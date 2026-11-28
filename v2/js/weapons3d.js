@@ -5,16 +5,16 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v186', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v186', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v186', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v186', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v186', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v186', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v186', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v186', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v186', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v186', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v187', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v187', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v187', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v187', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v187', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v187', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v187', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v187', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v187', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v187', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -80,7 +80,8 @@ const MONSTER_WEAPON_SPECS = {
   imugi_king_boss: [
     {
       weaponId: 'imugi_trident', hand: 'hand_l',
-      dirW: [-0.08, 0.16, 0.98], edgeW: [-0.72, 0.68, -0.12], palmY: 0.0, scaleMul: 0.68,
+      /* 뿔·어깨와 겹치지 않도록 바깥 전방으로 당당하게 치켜세운 용왕 삼지창 */
+      dirW: [-0.32, 0.22, 0.92], edgeW: [-0.72, 0.68, -0.12], palmY: 0.0, scaleMul: 0.66,
       modelOff: [0.366, 0.064, 0.339],
       trail: { baseY: 0.65, tipY: 1.44, col: 0xa4fff0, tail: 0x1ca898, glint: 0x62ffe4, scale: 1.65 }
     }
@@ -110,10 +111,10 @@ const MONSTER_WEAPON_SPECS = {
   cheonyeo_ghost: [
     {
       weaponId: 'cheonyeo_flame', hand: 'hand_l',
-      /* 실제 왼손 손바닥(modelOff) 바로 위에 떠도는 360도 입체 3D 청백 도깨비불 */
+      /* 실제 왼손 손바닥(modelOff) 앞쪽 허공에 어깨·머리카락 겹침 없이 떠도는 360도 입체 3D 청백 도깨비불 */
       dirW: [0.0, 0.94, 0.34], edgeW: [-0.20, -0.34, 0.92], palmY: 0.0, scaleMul: 1.05,
       modelOff: [0.172, -0.109, 0.090],
-      hoverW: [-0.08, 0.14, 0.12], anim: 'float'
+      hoverW: [-0.14, 0.20, 0.26], anim: 'float'
     }
   ]
 };
