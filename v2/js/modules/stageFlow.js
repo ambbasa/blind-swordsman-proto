@@ -782,8 +782,11 @@ function spawnBoss(opts) {
   }
   rt.bossFx.triggerSmokeBurst(e.x, e.z, false);
   if (rt.three && rt.three.lights) rt.three.lights.burst(e.x, 1.8, e.z, { color: 0xe64532, intensity: 6.0, duration: 0.65 });
-  /* §4.5 보스 등장 순간 1.2초 이름 카드 */
+  /* §4.5 보스 등장 순간 1.2초 이름 카드 + 막 결전(4·8·12·16장) 대치 컷씬 */
   rt.showBossCard(rt.S.stage);
+  if (!opts.sandbox && rt.S.stage && (rt.S.stage.id % 4 === 0) && rt.playStoryCutscene) {
+    rt.playStoryCutscene('boss_enter_' + rt.S.stage.id, { pauseGame: true });
+  }
   /* v0.22 보스 결계: 잡몹을 걷어내고, 영웅을 중심으로 원형 아레나를 세운다. */
   clearFieldForBoss();
   openArena(rt.S.hero.x, rt.S.hero.z);
@@ -1425,7 +1428,14 @@ function goStageNow(force) {
   }
   const { no: n, opts } = rt.pendingStage;
   rt.pendingStage = null;
-  startRun(opts || { stage: n });
+  const runOpts = opts || { stage: n };
+  if (!runOpts.sandbox && !runOpts.replay && rt.playStoryCutscene) {
+    const shown = rt.playStoryCutscene('stage_intro_' + n, {
+      onDone: function () { startRun(runOpts); }
+    });
+    if (shown) return n;
+  }
+  startRun(runOpts);
   return n;
 }
 function spawnPool() {

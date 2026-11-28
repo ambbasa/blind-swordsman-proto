@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v190';
+import { animateResultOverlay } from './uiMotion.js?v=v191';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -216,9 +216,19 @@ function endRun(win, msg) {
     if (retrySub) retrySub.hidden = true;
   }
   $('btnResultGo').classList.toggle('long', $('btnResultGo').textContent.length > 8);
-  rt.showOv('ov-result');
-  if (!(rt.qa && rt.qa.noDelay)) animateResultOverlay($('ov-result'), $('resultStars'), $('resultStats'));
-  rt.renderHud();
+  const showResultNow = function () {
+    rt.showOv('ov-result');
+    if (!(rt.qa && rt.qa.noDelay)) animateResultOverlay($('ov-result'), $('resultStars'), $('resultStats'));
+    rt.renderHud();
+  };
+  if (win && !rt.S.noScore && !rt.S.challenge && (st.id % 4 === 0) && rt.playStoryCutscene) {
+    const csId = st.id >= rt.STAGES.length ? 'ending_true' : ('act_clear_' + rt.actOf(st.id));
+    if (rt.playStoryCutscene(csId, { onDone: showResultNow })) {
+      rt.renderHud();
+      return;
+    }
+  }
+  showResultNow();
 }
 
 /* v0.43: 무리 간 간격 유지(separation). 좁은 무리에서 서로 밀어내 한 덩어리로 겹치지 않게 한다.

@@ -1,7 +1,8 @@
 /* v2/js/modules/codexView.js — 심안: 묵검 v1.21 3탭 도감 & 3D 도감 뷰어 컨트롤러 */
 
 import { CODEX_MILESTONES } from '../meta.js';
-import { STAGES } from './stages.js';
+import { STAGES, ACT_NAMES } from './stages.js';
+import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
 import { EVO_RECIPES } from './upgrades.js';
 import { PAT_CODE } from './bossCatalog.js';
 
@@ -56,7 +57,9 @@ export function renderCodexView(opts) {
     onClaimMilestone,
     startCodex3d,
     playCodexAnim3d,
-    stopCodex3d
+    stopCodex3d,
+    onPlayCutscene,
+    unlockAllStory
   } = opts;
   if (!bodyEl) return;
 
@@ -83,11 +86,12 @@ export function renderCodexView(opts) {
   }
 
   const defaultTab = opts.allowModelPreview ? '3d' : 'mon';
-  const ctab = tab === 'mon' || tab === 'pat' ? tab : defaultTab;
+  const ctab = (tab === 'mon' || tab === 'pat' || tab === 'story') ? tab : defaultTab;
   const out = [];
   out.push(
     '<div class="codex-tabs" role="tablist" aria-label="도감 분류">' +
     (opts.allowModelPreview ? '<button type="button" data-codextab="3d" class="' + (ctab === '3d' ? 'on' : '') + '">3D 뷰어</button>' : '') +
+    '<button type="button" data-codextab="story" class="' + (ctab === 'story' ? 'on' : '') + '">이야기</button>' +
     '<button type="button" data-codextab="mon" class="' + (ctab === 'mon' ? 'on' : '') + '">귀물·보스</button>' +
     '<button type="button" data-codextab="pat" class="' + (ctab === 'pat' ? 'on' : '') + '">진화·기믹</button>' +
     '</div>'
@@ -110,6 +114,23 @@ export function renderCodexView(opts) {
       '<div class="codex-3d-hint">좌우 드래그로 360도 회전</div>' +
       '</div></div>'
     );
+  } else if (ctab === 'story') {
+    const seen = (save && save.seenStory) || {};
+    const maxUnlocked = Math.max(1, (save && save.stage) || 1);
+    for (let a = 1; a <= 4; a++) {
+      out.push('<div class="codex-group"><h3>제' + a + '막 · ' + (ACT_NAMES[a] || '') + '</h3><div class="codex-story-list">');
+      STORY_ORDER.forEach(function (cid) {
+        const sc = STORY_CUTSCENES[cid];
+        if (!sc || sc.act !== a) return;
+        const unlocked = !!(unlockAllStory || seen[cid] || sc.stageId <= maxUnlocked);
+        out.push(
+          '<button type="button" class="codex-story-btn' + (unlocked ? '' : ' locked') + '" data-csid="' + cid + '"' + (unlocked ? '' : ' disabled') + '>' +
+          '<div><b>' + (unlocked ? sc.title : '???') + '</b><span>' + sc.kicker + '</span></div>' +
+          '<em>' + (unlocked ? '재생' : '잠김') + '</em></button>'
+        );
+      });
+      out.push('</div></div>');
+    }
   } else if (ctab === 'mon') {
     out.push('<div class="codex-group"><h3>귀물 ' + counts.mon + '/8</h3><div class="codex-grid">');
     monCode.forEach(function (m) {
@@ -145,6 +166,12 @@ export function renderCodexView(opts) {
   }
 
   bodyEl.innerHTML = out.join('');
+  Array.prototype.forEach.call(bodyEl.querySelectorAll('button[data-csid]'), function (sb) {
+    sb.addEventListener('click', function () {
+      const cid = sb.getAttribute('data-csid');
+      if (cid && onPlayCutscene) onPlayCutscene(cid);
+    });
+  });
   Array.prototype.forEach.call(bodyEl.querySelectorAll('button[data-codextab]'), function (tb) {
     tb.addEventListener('click', function () {
       const next = tb.getAttribute('data-codextab') || defaultTab;

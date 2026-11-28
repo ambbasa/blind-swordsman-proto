@@ -811,3 +811,28 @@ import { actCoinMul } from '../../v2/js/modules/economy.js';
   assert.equal(evKills.doneCount, 1, 'evalRunMissions evaluates kills mission');
   console.log('v1.80 FEEDBACK FIXES (STAR_CHESTS, STAGE1_MISSIONS, KILLS_EVAL) PASSED');
 }
+
+/* --- v1.91 4막 16장 완결 시나리오 & 24종 컷씬 무결성 검증 --- */
+import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modules/storyData.js';
+{
+  assert.equal(STORY_ORDER.length, 24, 'All 24 story cutscenes registered in STORY_ORDER');
+  for (let i = 1; i <= 16; i++) {
+    assert.ok(getStoryCutscene('stage_intro_' + i), `stage_intro_${i} exists`);
+  }
+  for (const b of [4, 8, 12, 16]) {
+    assert.ok(getStoryCutscene('boss_enter_' + b), `boss_enter_${b} exists`);
+  }
+  for (const cid of ['act_clear_1', 'act_clear_2', 'act_clear_3', 'ending_true']) {
+    assert.ok(getStoryCutscene(cid), `${cid} exists`);
+  }
+  for (const cid of STORY_ORDER) {
+    const sc = getStoryCutscene(cid);
+    assert.ok(sc && sc.beats && sc.beats.length >= 2, `${cid} has >= 2 beats`);
+    assert.ok(!/[\u4E00-\u9FFF]/.test(sc.title + sc.kicker), `${cid} title/kicker has zero hanja`);
+    for (const bt of sc.beats) {
+      assert.ok(bt.text && bt.text.length >= 10, `${cid} beat has text`);
+      assert.ok(!/[\u4E00-\u9FFF]/.test(bt.speaker + bt.text), `${cid} beat has zero hanja`);
+    }
+  }
+  console.log('v1.91 FULL SCENARIO & 24 CUTSCENES TESTS PASSED');
+}

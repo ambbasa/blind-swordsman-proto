@@ -3196,3 +3196,199 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
     transition-duration: .01ms !important;
   }
 }
+
+/* v1.91 수묵 시네마틱 컷씬 플레이어 (#ov-cutscene) & 도감 이야기 탭 */
+.cs-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #080707;
+  color: var(--paper, #efe4cc);
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .28s ease;
+}
+.cs-ov.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+.cs-bg {
+  position: absolute;
+  inset: -6%;
+  background-size: cover;
+  background-position: center;
+  opacity: .42;
+  filter: saturate(.88) contrast(1.08);
+  animation: csDrift 16s ease-in-out infinite alternate;
+}
+@keyframes csDrift {
+  0% { transform: scale(1.02) translate3d(0, 0, 0); }
+  100% { transform: scale(1.09) translate3d(-1.5%, -1%, 0); }
+}
+.cs-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 42%, rgba(8,8,10,.15) 0%, rgba(5,5,7,.88) 82%);
+  pointer-events: none;
+}
+.cs-ov.mood-frost .cs-vignette { background: radial-gradient(ellipse at 50% 42%, rgba(28,46,66,.22) 0%, rgba(5,9,15,.90) 82%); }
+.cs-ov.mood-blood .cs-vignette { background: radial-gradient(ellipse at 50% 42%, rgba(92,16,18,.26) 0%, rgba(10,4,6,.92) 82%); }
+.cs-ov.mood-abyss .cs-vignette { background: radial-gradient(ellipse at 50% 42%, rgba(16,66,70,.24) 0%, rgba(4,9,12,.92) 82%); }
+.cs-ov.mood-dawn  .cs-vignette { background: radial-gradient(ellipse at 50% 38%, rgba(224,174,104,.24) 0%, rgba(14,11,9,.86) 84%); }
+.cs-bar {
+  position: absolute;
+  left: 0; right: 0;
+  height: max(46px, 8vh);
+  background: #040405;
+  z-index: 2;
+  pointer-events: none;
+}
+.cs-bar.top { top: 0; border-bottom: 1px solid rgba(217,180,90,.22); }
+.cs-bar.bot { bottom: 0; border-top: 1px solid rgba(217,180,90,.22); }
+.cs-top-bar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(10px, env(safe-area-inset-top)) 16px 8px;
+}
+.cs-prog {
+  font-size: 12px;
+  letter-spacing: .12em;
+  color: rgba(239,228,204,.72);
+}
+.cs-skip-btn {
+  min-height: 44px;
+  min-width: 72px;
+  padding: 6px 14px;
+  border: 1px solid rgba(217,180,90,.42);
+  border-radius: 4px;
+  background: rgba(14,13,12,.78);
+  color: #efe4cc;
+  font: 600 13px/1 "InkSerif", serif;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+.cs-skip-btn:active { transform: scale(.96); }
+.cs-head {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  padding: 16px 20px 0;
+  margin-top: auto;
+}
+.cs-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: .18em;
+  color: #e6c478;
+}
+.cs-title {
+  margin: 0;
+  font: 700 clamp(22px, 5.5vw, 30px)/1.25 "InkSerif", serif;
+  letter-spacing: .08em;
+  color: #fff6e2;
+  text-shadow: 0 3px 16px rgba(0,0,0,.85);
+}
+.cs-dialog-box {
+  position: relative;
+  z-index: 4;
+  width: min(560px, 92%);
+  margin: 18px auto max(56px, 10vh);
+  padding: 18px 20px 14px;
+  background: linear-gradient(180deg, rgba(16,15,14,.92), rgba(10,9,9,.96));
+  border: 1px solid rgba(217,180,90,.36);
+  border-radius: 6px;
+  box-shadow: 0 12px 36px rgba(0,0,0,.72);
+}
+.cs-dialog-box.role-hero { border-color: rgba(235,198,108,.72); }
+.cs-dialog-box.role-boss { border-color: rgba(226,74,64,.82); background: linear-gradient(180deg, rgba(28,11,12,.94), rgba(14,7,8,.97)); }
+.cs-dialog-box.role-narration { border-color: rgba(190,180,162,.32); }
+.cs-speaker {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 3px;
+  font: 700 13px/1.2 "InkSerif", serif;
+  letter-spacing: .08em;
+  background: rgba(217,180,90,.20);
+  color: #ffe39c;
+}
+.cs-dialog-box.role-boss .cs-speaker {
+  background: rgba(210,48,40,.28);
+  color: #ff9c92;
+}
+.cs-text {
+  margin: 0;
+  min-height: 58px;
+  font: 500 15px/1.65 "InkSerif", serif;
+  color: #f4ebd8;
+  word-break: keep-all;
+}
+.cs-dialog-box.role-narration .cs-text {
+  color: #dfd4be;
+  font-style: italic;
+}
+.cs-next-hint {
+  margin-top: 10px;
+  text-align: right;
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: rgba(230,196,120,.78);
+  animation: csPulse 1.4s ease-in-out infinite;
+}
+@keyframes csPulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+.codex-story-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.codex-story-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid rgba(217,180,90,.28);
+  border-radius: 5px;
+  background: rgba(22,20,18,.82);
+  color: #efe4cc;
+  cursor: pointer;
+}
+.codex-story-btn.locked {
+  opacity: .42;
+  cursor: default;
+}
+.codex-story-btn b {
+  display: block;
+  font-size: 13px;
+  color: #f6dc9c;
+}
+.codex-story-btn span {
+  display: block;
+  font-size: 11px;
+  color: rgba(239,228,204,.68);
+  margin-top: 2px;
+}
+.codex-story-btn em {
+  font-style: normal;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: rgba(217,180,90,.16);
+  color: #f0d084;
+  white-space: nowrap;
+}
