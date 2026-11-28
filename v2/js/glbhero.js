@@ -1,11 +1,11 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v182';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v182';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v182';
+import { makeRig, tickPose } from './glbpose.js?v=v183';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v183';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v183';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v182', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v183', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -35,7 +35,7 @@ export function preloadHeroGlb() {
       return gltf;
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v182', e);
+    console.warn('[심안] hero.glb?v=v183', e);
     pending = null;
     return null;
   });
@@ -118,7 +118,7 @@ export function makeHeroGlb(height) {
             phys.emissive = new THREE.Color(0xffffff);
             phys.emissiveIntensity = 0.14;
           }
-          phys.customProgramCacheKey = function () { return 'hero-hades-ink-v181'; };
+          phys.customProgramCacheKey = function () { return 'hero-hades-ink-v183'; };
           mat.dispose();
           targetMat = phys;
         } else {
@@ -136,7 +136,7 @@ export function makeHeroGlb(height) {
             targetMat.emissive = new THREE.Color(0xfff6ea);
             targetMat.emissiveIntensity = 0.14;
           }
-          targetMat.customProgramCacheKey = function () { return 'hero-head-hades-ink-v181'; };
+          targetMat.customProgramCacheKey = function () { return 'hero-head-hades-ink-v183'; };
         }
         mat = targetMat;
         /* v1.63 엠버 앤 블레이드식 무선 + 2단 하드 툰 색면 + 순백 그래픽 하드 림라이트 */
@@ -167,15 +167,15 @@ export function makeHeroGlb(height) {
             "#include <dithering_fragment>",
             "vec3 vn = normalize(vNormal);\n" +
             "vec3 vv = normalize(vViewPosition);\n" +
-            "vec3 keyDir = normalize(vec3(0.55, 0.70, 0.50));\n" +
+            "vec3 keyDir = normalize(vec3(0.26, 0.84, 0.52));\n" +
             "float ndl = dot(vn, keyDir);\n" +
             "float ndlFw = max(0.02, fwidth(ndl) * 1.2);\n" +
-            "float deepInk = smoothstep(-0.22 - ndlFw, -0.22 + ndlFw, ndl);\n" +
-            "float midLit  = smoothstep(0.14 - ndlFw, 0.14 + ndlFw, ndl);\n" +
-            "float hatch = smoothstep(0.25, 0.45, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.52));\n" +
-            "vec3 midSh = mix(vec3(0.28, 0.30, 0.38), vec3(0.68, 0.71, 0.84), hatch);\n" +
-            "vec3 celShade = mix(vec3(0.32, 0.34, 0.44), midSh, deepInk);\n" +
-            "celShade = mix(celShade, vec3(1.12, 1.09, 1.04), midLit);\n" +
+            "float deepInk = smoothstep(-0.42 - ndlFw, -0.42 + ndlFw, ndl);\n" +
+            "float midLit  = smoothstep(-0.02 - ndlFw, -0.02 + ndlFw, ndl);\n" +
+            "float hatch = smoothstep(0.25, 0.45, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.48));\n" +
+            "vec3 midSh = mix(vec3(0.48, 0.52, 0.66), vec3(0.76, 0.79, 0.90), hatch);\n" +
+            "vec3 celShade = mix(vec3(0.40, 0.43, 0.56), midSh, deepInk);\n" +
+            "celShade = mix(celShade, vec3(1.14, 1.11, 1.06), midLit);\n" +
             "gl_FragColor.rgb *= celShade;\n" +
             "float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);\n" +
             "float rimSide = smoothstep(-0.10, 0.35, dot(vn, normalize(vec3(-0.80, 0.50, 0.30))));\n" +
