@@ -1,8 +1,8 @@
 /* v2/js/lobbyPreview3d.js — v0.85 로비·치장 화면 실시간 3D 주인공 미리보기 (M2M_Idle + 터치 회전 + 도포/검 강화 반영) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v187';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v187';
-import { tickWeaponFx3D } from './weapons3d.js?v=v187';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v188';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v188';
+import { tickWeaponFx3D } from './weapons3d.js?v=v188';
 
 let renderer = null;
 let scene = null;
@@ -219,7 +219,10 @@ export function startCodex3d(canvas, species) {
       cRoot = null; cModel = null;
     }
     const isBossM = /^boss|_boss$/.test(sp);
-    const codexH = sp === 'imugi_king_boss' ? 1.85 : (isBossM ? 2.35 : 2.15);
+    const isImugi = (sp === 'imugi_king_boss' || sp === 'boss_act4');
+    const codexH = isImugi ? 1.85 : (isBossM ? 2.35 : 2.15);
+    cCamera.position.set(0, isImugi ? 1.68 : 1.45, isImugi ? 6.6 : 5.4);
+    cCamera.lookAt(0, isImugi ? 1.38 : 1.15, 0);
     cModel = sp === 'hero' ? makeHeroGlb(2.2) : makeBossGlb(codexH, sp);
     if (!cModel) return false;
     cRoot = cModel.fit || cModel.root;
