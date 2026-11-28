@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v184';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v184';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v184';
+import { makeRig, tickPose } from './glbpose.js?v=v185';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v185';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v185';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -19,18 +19,18 @@ const EASTERN_KEYS = [
   'gumiho_boss', 'jeoseung_boss', 'samjoko', 'imugi_king_boss', 'jangsanbeom'
 ];
 const MODEL_URLS = {
-  boss:      new URL('../assets/models/boss.glb?v=v184', import.meta.url).href,
-  boss_act2: new URL('../assets/models/boss_act2.glb?v=v184', import.meta.url).href,
-  boss_act3: new URL('../assets/models/boss_act3.glb?v=v184', import.meta.url).href,
-  boss_act4: new URL('../assets/models/boss_act4.glb?v=v184', import.meta.url).href,
-  minion:    new URL('../assets/models/minion.glb?v=v184', import.meta.url).href,
-  heavy:     new URL('../assets/models/heavy.glb?v=v184', import.meta.url).href,
-  stone:     new URL('../assets/models/stone.glb?v=v184', import.meta.url).href
+  boss:      new URL('../assets/models/boss.glb?v=v185', import.meta.url).href,
+  boss_act2: new URL('../assets/models/boss_act2.glb?v=v185', import.meta.url).href,
+  boss_act3: new URL('../assets/models/boss_act3.glb?v=v185', import.meta.url).href,
+  boss_act4: new URL('../assets/models/boss_act4.glb?v=v185', import.meta.url).href,
+  minion:    new URL('../assets/models/minion.glb?v=v185', import.meta.url).href,
+  heavy:     new URL('../assets/models/heavy.glb?v=v185', import.meta.url).href,
+  stone:     new URL('../assets/models/stone.glb?v=v185', import.meta.url).href
 };
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v184', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v185', import.meta.url).href;
 }
 function isBossSp(sp) {
   return sp === 'boss' || sp === 'boss_act2' || sp === 'boss_act3' || sp === 'boss_act4' || (typeof sp === 'string' && sp.endsWith('_boss'));
@@ -175,8 +175,8 @@ export function makeBossGlb(height, species) {
         }
         if (mat && mat.dispose) mat.dispose();
         const inkMat = new THREE.MeshBasicMaterial({ map: texMap, color: 0xffffff });
-        const rimPow = bossSp ? 0.72 : 0.58;
-        inkMat.customProgramCacheKey = function () { return bossSp ? 'boss-hades-ink-v183' : 'mob-hades-ink-v183'; };
+        const rimPow = bossSp ? 0.24 : 0.16;
+        inkMat.customProgramCacheKey = function () { return bossSp ? 'boss-hades-ink-v185' : 'mob-hades-ink-v185'; };
         inkMat.onBeforeCompile = function (shader) {
           shader.vertexShader = shader.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
@@ -213,14 +213,13 @@ export function makeBossGlb(height, species) {
               'float _deepInk = smoothstep(-0.42 - _fw, -0.42 + _fw, _ndl);\n' +
               'float _midLit  = smoothstep(-0.02 - _fw, -0.02 + _fw, _ndl);\n' +
               'float _hiLit   = smoothstep(0.64 - _fw, 0.64 + _fw, _ndl);\n' +
-              'float _hatch = smoothstep(0.25, 0.45, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.48));\n' +
-              'vec3 _midShadow = mix(_col * vec3(0.46, 0.50, 0.66), _col * vec3(0.72, 0.75, 0.86), _hatch);\n' +
-              'vec3 _out = mix(_col * vec3(0.32, 0.35, 0.48), _midShadow, _deepInk);\n' +
-              '_out = mix(_out, _col * vec3(1.12, 1.10, 1.04), _midLit);\n' +
-              '_out = mix(_out, _col * vec3(1.26, 1.23, 1.15), _hiLit * 0.55);\n' +
+              'vec3 _midShadow = _col * vec3(0.62, 0.65, 0.78);\n' +
+              'vec3 _out = mix(_col * vec3(0.40, 0.43, 0.56), _midShadow, _deepInk);\n' +
+              '_out = mix(_out, _col * vec3(1.08, 1.06, 1.01), _midLit);\n' +
+              '_out = mix(_out, _col * vec3(1.18, 1.16, 1.10), _hiLit * 0.45);\n' +
               'float _nv = clamp(abs(dot(_n, _v)), 0.0, 1.0);\n' +
-              'float _rim = smoothstep(0.62, 0.68, 1.0 - _nv) * smoothstep(-0.10, 0.30, dot(_n, normalize(vec3(-0.75, 0.55, 0.35))));\n' +
-              '_out = mix(_out, vec3(1.0, 0.97, 0.90), _rim * ' + rimPow.toFixed(2) + ');\n' +
+              'float _rim = smoothstep(0.68, 0.86, 1.0 - _nv) * smoothstep(0.0, 0.40, dot(_n, normalize(vec3(-0.75, 0.55, 0.35))));\n' +
+              '_out = mix(_out, vec3(0.92, 0.94, 0.98), _rim * ' + rimPow.toFixed(2) + ');\n' +
               'gl_FragColor.rgb = min(_out, vec3(0.99));\n' +
               '#include <dithering_fragment>'
             );
