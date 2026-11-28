@@ -5,16 +5,16 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v184', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v184', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v184', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v184', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v184', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v184', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v184', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v184', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v184', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v184', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v185', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v185', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v185', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v185', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v185', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v185', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v185', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v185', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v185', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v185', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -46,35 +46,36 @@ const MONSTER_WEAPON_SPECS = {
   baekgol_skeleton: [
     {
       weaponId: 'baekgol_glaive', hand: 'hand_r',
-      dirW: [0.10, 0.24, 0.96], edgeW: [-0.20, 0.96, -0.20], palmY: 0.06, scaleMul: 1.0,
+      dirW: [0.10, 0.24, 0.96], edgeW: [0.22, -0.94, 0.24], palmY: 0.06, scaleMul: 1.22,
       trail: { baseY: 0.55, tipY: 1.35, col: 0xffd2a8, tail: 0xd93220, glint: 0xff5a38, scale: 1.05 }
     }
   ],
   dokkaebi_boss: [
     {
       weaponId: 'dokkaebi_kanabo', hand: 'hand_r',
-      dirW: [0.14, 0.16, 0.97], edgeW: [0.0, 0.98, -0.18], palmY: 0.08, scaleMul: 1.0,
+      /* 용암 균열·가시 정면(+Z)이 카메라·바깥쪽으로 당당하게 보이도록 정렬 + 묵직한 스케일 */
+      dirW: [0.14, 0.16, 0.97], edgeW: [0.88, 0.44, -0.18], palmY: 0.08, scaleMul: 1.26,
       trail: { baseY: 0.45, tipY: 1.72, col: 0xffd680, tail: 0xe0301c, glint: 0xff6238, scale: 1.55 }
     }
   ],
   susal_ghost: [
     {
       weaponId: 'susal_spear', hand: 'hand_r',
-      dirW: [0.06, 0.12, 0.99], edgeW: [0.0, 0.99, -0.12], palmY: 0.06, scaleMul: 1.0,
+      dirW: [0.06, 0.12, 0.99], edgeW: [0.85, 0.52, -0.10], palmY: 0.06, scaleMul: 1.12,
       trail: { baseY: 0.55, tipY: 1.36, col: 0xd0fff8, tail: 0x20bca8, glint: 0x72fff0, scale: 1.10 }
     }
   ],
   jeoseung_boss: [
     {
       weaponId: 'jeoseung_scythe', hand: 'hand_r',
-      dirW: [0.16, 0.50, 0.85], edgeW: [-0.65, -0.58, 0.48], palmY: 0.07, scaleMul: 0.92,
+      dirW: [0.16, 0.50, 0.85], edgeW: [-0.65, -0.58, 0.48], palmY: 0.07, scaleMul: 0.96,
       trail: { baseY: 1.20, tipY: 1.52, tipZ: 0.85, col: 0xffa088, tail: 0xc8141c, glint: 0xff3c28, scale: 1.65 }
     }
   ],
   imugi_king_boss: [
     {
       weaponId: 'imugi_trident', hand: 'hand_l',
-      dirW: [-0.08, 0.16, 0.98], edgeW: [0.0, 0.98, -0.16], palmY: 0.0, scaleMul: 0.72,
+      dirW: [-0.08, 0.16, 0.98], edgeW: [-0.72, 0.68, -0.12], palmY: 0.0, scaleMul: 0.72,
       modelOff: [0.28, -0.02, 0.34],
       trail: { baseY: 0.65, tipY: 1.44, col: 0xa4fff0, tail: 0x1ca898, glint: 0x62ffe4, scale: 1.65 }
     }
@@ -82,28 +83,29 @@ const MONSTER_WEAPON_SPECS = {
   mudang_wraith: [
     {
       weaponId: 'mudang_fan', hand: 'hand_r',
-      dirW: [0.22, 0.36, 0.90], edgeW: [0.15, -0.90, 0.38], palmY: 0.06, scaleMul: 1.0,
+      dirW: [0.22, 0.36, 0.90], edgeW: [0.15, -0.90, 0.38], palmY: 0.06, scaleMul: 1.08,
       trail: { baseY: 0.12, tipY: 0.64, col: 0xfff0b2, tail: 0xd98a22, glint: 0xffd25a, scale: 0.95 }
     },
     {
       weaponId: 'mudang_bell', hand: 'hand_l',
-      /* 방울은 고리가 위(grip=0.84), 종이 아래로 자연스럽게 매달리도록 -Y 방향을 아래로 정렬 */
-      dirW: [-0.08, 0.88, 0.46], edgeW: [0.0, -0.46, 0.88], palmY: 0.06, scaleMul: 1.0,
+      dirW: [-0.08, 0.88, 0.46], edgeW: [0.0, -0.46, 0.88], palmY: 0.06, scaleMul: 1.05,
       anim: 'sway'
     }
   ],
   gwibul_bomber: [
     {
       weaponId: 'gwibul_talisman', hand: 'hand_l',
-      dirW: [-0.06, 0.86, 0.50], edgeW: [0.0, -0.50, 0.86], palmY: 0.06, scaleMul: 1.0,
-      hoverW: [0, -0.04, 0.06], anim: 'pulse'
+      /* 손끝 앞 바깥 공간에 떠서 어깨/팔 관통 없이 붉은 부적 룬이 선명하게 노출 */
+      dirW: [-0.06, 0.86, 0.50], edgeW: [-0.35, -0.46, 0.82], palmY: 0.08, scaleMul: 1.18,
+      hoverW: [-0.14, 0.02, 0.22], anim: 'pulse'
     }
   ],
   cheonyeo_ghost: [
     {
       weaponId: 'cheonyeo_flame', hand: 'hand_l',
-      dirW: [0.0, 0.94, 0.34], edgeW: [0.0, -0.34, 0.94], palmY: 0.06, scaleMul: 1.0,
-      hoverW: [0, 0.12, 0.08], anim: 'float'
+      /* 머리카락/어깨와 떨어져 왼손 바깥 전방 허공에 떠도는 청백 도깨비불 */
+      dirW: [0.0, 0.94, 0.34], edgeW: [-0.28, -0.34, 0.90], palmY: 0.08, scaleMul: 1.18,
+      hoverW: [-0.18, 0.20, 0.24], anim: 'float'
     }
   ]
 };
@@ -246,8 +248,9 @@ export function attachHeroGreatDao3D(scene, swordMeshes, allMeshes) {
   slot.name = 'Hero_GreatDao_v183';
   slot.position.copy(HERO_GRIP_LOCAL);
   const qAlign = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), HERO_BLADE_DIR);
-  const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.35);
+  const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.72);
   slot.quaternion.copy(qAlign).multiply(qSpin);
+  slot.scale.set(1.12, 1.04, 1.18);
   handR.add(slot);
 
   const populate = function () {
