@@ -35,6 +35,7 @@ def parse_args():
     p.add_argument("--grip", type=float, default=0.16, help="Normalized grip height ratio from bottom [0..1]")
     p.add_argument("--tris", type=int, default=2800)
     p.add_argument("--rot-z", dest="rot_z", type=float, default=0.0)
+    p.add_argument("--depth-scale", dest="depth_scale", type=float, default=1.0, help="Inflate thin Y depth axis before rot_z")
     p.add_argument("--proj-blend", dest="proj_blend", type=float, default=0.82)
     p.add_argument("--preview", default="")
     return p.parse_args(argv)
@@ -65,7 +66,7 @@ def project_2d_concept_onto_uv(mesh_obj, concept_path, blend_strength=0.82):
     tex_px = np.array(tex_img.pixels[:], dtype=np.float32).reshape(th, tw, 4)
 
     # Load 2D concept image via Blender's native loader
-    c_img = bpy.data.images.load(concept_path)
+    c_img = bpy.data.images.load(os.path.abspath(concept_path))
     cw, ch = c_img.size[0], c_img.size[1]
     c_px = np.array(c_img.pixels[:], dtype=np.float32).reshape(ch, cw, 4)
     # Note: Blender images are bottom-to-top (row 0 = bottom = minZ, row ch-1 = top = maxZ!)
@@ -287,6 +288,11 @@ def main():
 
     # 3) Sharp 2D concept re-projection onto front & back faces
     project_2d_concept_onto_uv(obj, args.concept, blend_strength=args.proj_blend)
+
+    # 3b) Optional depth inflation along Y (before rot_z) so thick clubs/blades never look paper-thin
+    if abs(args.depth_scale - 1.0) > 1e-3:
+        obj.scale = (1.0, args.depth_scale, 1.0)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
     # 4) Scale to exact target length & shift grip center to (0, 0, 0)
     verts = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
