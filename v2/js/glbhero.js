@@ -1,12 +1,11 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v189';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v189';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v189';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v189';
+import { makeRig, tickPose } from './glbpose.js?v=v184';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v184';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v184';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v189', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v184', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -31,15 +30,12 @@ export function preloadHeroGlb() {
   ]).then(function (m) {
     cloneSkinned = m[1].clone;
     const loader = new m[0].GLTFLoader();
-    return Promise.all([
-      loader.loadAsync(URL_GLB),
-      preloadWeaponGlb('hero_jade_dao')
-    ]).then(function (res) {
-      source = res[0];
-      return res[0];
+    return loader.loadAsync(URL_GLB).then(function (gltf) {
+      source = gltf;
+      return gltf;
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v189', e);
+    console.warn('[심안] hero.glb?v=v184', e);
     pending = null;
     return null;
   });
@@ -219,9 +215,6 @@ export function makeHeroGlb(height) {
   const rig = externalAnim ? null : makeRig(scene);
   if (rig) rig.species = 'hero';
 
-  /* v1.84 2D 일러스트 Hunyuan3D 조형·텍스처 비취 대도 GLB 장착 */
-  const heroDao = attachHeroGreatDao3D(scene, swordMeshes, allMeshes);
-
   const mixer = new THREE.AnimationMixer(scene);
   const actions = mapGlbActions(mixer, source.animations, 'hero');
   if (actions.idle) {
@@ -231,13 +224,12 @@ export function makeHeroGlb(height) {
 
   let handR = null;
   scene.traverse(function (o) { if (o.isBone && o.name === 'hand_r') handR = o; });
-  const trailAnchor = heroDao ? heroDao.group : handR;
-  const trail = trailAnchor ? createWeaponTrail(fit, trailAnchor, {
-    baseLocal: heroDao ? heroDao.baseLocal : new THREE.Vector3(0, 0.12, 0.0),
-    tipLocal: heroDao ? heroDao.tipLocal : new THREE.Vector3(0, 1.05, 0.0),
+  const trail = handR ? createWeaponTrail(fit, handR, {
+    baseLocal: new THREE.Vector3(0, 0.12, 0.0),
+    tipLocal: new THREE.Vector3(0, 1.05, 0.0),
     color: 0xf4f8ff,
     tailColor: 0x5be8c4,
-    glintScale: 1.05
+    glintScale: 0.95
   }) : null;
 
   return {

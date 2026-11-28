@@ -232,11 +232,11 @@
     var aspect = bb.w / bb.h; if (aspect < 1) aspect = 1 / aspect;
     var circ = L / (2 * Math.PI * Math.max(rs.mean, 1));
     var sc = 1;
-    /* 끝을 40° 남짓 열어 둔 O도 동그라미로 읽는다(사람 손은 잘 닫지 않는다). */
-    sc *= clamp01((0.46 - closure) / 0.26);
-    sc *= clamp01((0.38 - rs.cv) / 0.38);
-    sc *= clamp01((cover - 0.62) / 0.28);
-    sc *= clamp01((loops - 0.62) / 0.28) * clamp01((1.45 - loops) / 0.4);
+    /* 끝을 조금 열어 두거나 마우스로 약간 각지게 그린 O도 동그라미로 관대하게 읽는다. */
+    sc *= clamp01((0.56 - closure) / 0.32);
+    sc *= clamp01((0.48 - rs.cv) / 0.44);
+    sc *= clamp01((cover - 0.56) / 0.28);
+    sc *= clamp01((loops - 0.56) / 0.28) * clamp01((1.50 - loops) / 0.42);
     sc *= clamp01((2.15 - aspect) / 1.15);
     sc *= clamp01((circ - 0.62) / 0.25) * clamp01((1.5 - circ) / 0.45);
     return sc;
@@ -255,7 +255,8 @@
       var a2 = Math.atan2(simple[i + 1].y - simple[i].y, simple[i + 1].x - simple[i].x);
       var d = Math.abs(a2 - a1);
       if (d > Math.PI) d = 2 * Math.PI - d;
-      out.push(d * 180 / Math.PI);
+      /* 실제 꺾임 각도(직선=0°, 직각=90°, 예각 Z 코너=120~150°) */
+      out.push(180 - d * 180 / Math.PI);
     }
     return { n: n, corners: out };
   }

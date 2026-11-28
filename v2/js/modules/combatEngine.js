@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v189';
+import { createLevelUpUi } from './levelUpUi.js?v=v184';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -299,7 +299,9 @@ function fireWave(w) {
   rt.S.wavesFired = rt.S.wavesFired || [];
   rt.S.wavesFired.push(w.t);
   const R = rt.ringR();
-  const total = w.n || 10;
+  const aliveN = (rt.S.zombies || []).filter(function (z) { return z && z.alive && !z.isBoss; }).length;
+  const hardCap = Math.min(34, Math.max(((rt.S.stage && rt.S.stage.spawn && rt.S.stage.spawn.max) || 26) + 4, 24));
+  const total = Math.min(w.n || 10, Math.max(6, hardCap - aliveN));
   const rr = w.r || [9, 10];
   const mix = w.mix || { imp: 1 };
   const sum = Object.keys(mix).reduce(function (a, k) { return a + mix[k]; }, 0) || 1;
@@ -307,6 +309,7 @@ function fireWave(w) {
   const FORMS = ['circle', 'pincer', 'rows'];
   const form = w.form || FORMS[((rt.S.stageNo || 1) + (rt.S.wavesFired.length)) % 3];
   rt.S.waveForm = form;
+  if (form === 'rows' && rt.showGuide && !rt.S.tutorial?.on) rt.showGuide('두 줄 행렬 — 한 번의 일섬으로 관통하세요', 2.4);
   const a0 = Math.random() * Math.PI * 2;
   function pickType() {
     let roll = Math.random() * sum, type = 'imp';

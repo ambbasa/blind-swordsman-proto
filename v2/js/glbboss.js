@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v189';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v189';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v189';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v189';
+import { makeRig, tickPose } from './glbpose.js?v=v184';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v184';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v184';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -20,18 +19,18 @@ const EASTERN_KEYS = [
   'gumiho_boss', 'jeoseung_boss', 'samjoko', 'imugi_king_boss', 'jangsanbeom'
 ];
 const MODEL_URLS = {
-  boss:      new URL('../assets/models/boss.glb?v=v189', import.meta.url).href,
-  boss_act2: new URL('../assets/models/boss_act2.glb?v=v189', import.meta.url).href,
-  boss_act3: new URL('../assets/models/boss_act3.glb?v=v189', import.meta.url).href,
-  boss_act4: new URL('../assets/models/boss_act4.glb?v=v189', import.meta.url).href,
-  minion:    new URL('../assets/models/minion.glb?v=v189', import.meta.url).href,
-  heavy:     new URL('../assets/models/heavy.glb?v=v189', import.meta.url).href,
-  stone:     new URL('../assets/models/stone.glb?v=v189', import.meta.url).href
+  boss:      new URL('../assets/models/boss.glb?v=v184', import.meta.url).href,
+  boss_act2: new URL('../assets/models/boss_act2.glb?v=v184', import.meta.url).href,
+  boss_act3: new URL('../assets/models/boss_act3.glb?v=v184', import.meta.url).href,
+  boss_act4: new URL('../assets/models/boss_act4.glb?v=v184', import.meta.url).href,
+  minion:    new URL('../assets/models/minion.glb?v=v184', import.meta.url).href,
+  heavy:     new URL('../assets/models/heavy.glb?v=v184', import.meta.url).href,
+  stone:     new URL('../assets/models/stone.glb?v=v184', import.meta.url).href
 };
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v189', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v184', import.meta.url).href;
 }
 function isBossSp(sp) {
   return sp === 'boss' || sp === 'boss_act2' || sp === 'boss_act3' || sp === 'boss_act4' || (typeof sp === 'string' && sp.endsWith('_boss'));
@@ -95,15 +94,12 @@ export function preloadMonsterGlb(species) {
   if (!flagOn || (!primaryUrl && !fallbackUrl)) return null;
   if (pendings[species]) return pendings[species];
   pendings[species] = ensureLoader().then(function (loader) {
-    return Promise.all([
-      loader.loadAsync(primaryUrl).catch(function () {
-        if (fallbackUrl && fallbackUrl !== primaryUrl) return loader.loadAsync(fallbackUrl);
-        throw new Error('no fallback for ' + species);
-      }),
-      preloadWeaponsForSpecies(species)
-    ]).then(function (res) {
-      sources[species] = res[0];
-      return res[0];
+    return loader.loadAsync(primaryUrl).catch(function () {
+      if (fallbackUrl && fallbackUrl !== primaryUrl) return loader.loadAsync(fallbackUrl);
+      throw new Error('no fallback for ' + species);
+    }).then(function (gltf) {
+      sources[species] = gltf;
+      return gltf;
     });
   }).catch(function (e) {
     console.warn('[심안] 몬스터 GLB 로드 실패:', species, e);
@@ -289,61 +285,34 @@ export function makeBossGlb(height, species) {
   const rig = externalAnim ? null : makeRig(scene);
   if (rig) rig.species = sp;
 
-  /* v1.84 2D 일러스트 Hunyuan3D 조형·텍스처 몬스터 전용 3D 무기 GLB 장착 */
-  const weaponFx = attachMonsterWeapon3D(scene, sp, targetH, k);
-
   const mixer = new THREE.AnimationMixer(scene);
   const actions = mapGlbActions(mixer, gltf.animations, sp);
-  const phaseSeed = Math.random();
-  if (actions.idle) {
-    actions.idle.play();
-    const idur = actions.idle.getClip().duration || 1.6;
-    actions.idle.time = phaseSeed * idur;
-  }
+  if (actions.idle) actions.idle.play();
   let handR = null;
   scene.traverse(function (o) { if (o.isBone && o.name === 'hand_r') handR = o; });
   const isBossModel = isBossSp(sp);
-  const isUnarmedBoss = (sp === 'boss_act2' || sp === 'gumiho_boss');
+  const isUnarmedBoss = (sp === 'boss_act2' || sp === 'boss_act3' || sp === 'boss_act4');
   const wfx = BOSS_WEAPON_FX[sp] || BOSS_WEAPON_FX.boss;
-  let trail = null;
-  if (weaponFx && weaponFx.primaryTrail) {
-    const pt = weaponFx.primaryTrail;
-    trail = createWeaponTrail(holder, pt.anchor, {
-      baseLocal: pt.baseLocal,
-      tipLocal: pt.tipLocal,
-      color: pt.col,
-      tailColor: pt.tail,
-      glintColor: pt.glint,
-      glintScale: pt.scale
-    });
-  } else if (handR && (isBossModel || sp === 'heavy')) {
-    trail = createWeaponTrail(holder, handR, {
-      baseLocal: new THREE.Vector3(0, isUnarmedBoss ? 0.02 : (isBossModel ? 0.55 : 0.30), 0),
-      tipLocal: new THREE.Vector3(0, isUnarmedBoss ? 0.28 : (isBossModel ? 1.65 : 1.20), 0),
-      color: isBossModel ? wfx.col : 0xe8d5b8,
-      tailColor: isBossModel ? wfx.tail : 0x7c5840,
-      glintColor: isBossModel ? wfx.glint : 0xffc864,
-      glintScale: isUnarmedBoss ? 0.72 : (isBossModel ? 1.45 : 1.05)
-    });
-  }
-
-  const allWeaponMeshes = bodyMeshes.filter(function (m) { return /weapon/i.test(m.name); });
-  if (weaponFx && weaponFx.weaponMeshes) {
-    for (let wi = 0; wi < weaponFx.weaponMeshes.length; wi++) allWeaponMeshes.push(weaponFx.weaponMeshes[wi]);
-  }
+  const trail = (handR && (isBossModel || sp === 'heavy')) ? createWeaponTrail(holder, handR, {
+    baseLocal: new THREE.Vector3(0, isUnarmedBoss ? 0.02 : (isBossModel ? 0.55 : 0.30), 0),
+    tipLocal: new THREE.Vector3(0, isUnarmedBoss ? 0.28 : (isBossModel ? 1.65 : 1.20), 0),
+    color: isBossModel ? wfx.col : 0xe8d5b8,
+    tailColor: isBossModel ? wfx.tail : 0x7c5840,
+    glintColor: isBossModel ? wfx.glint : 0xffc864,
+    glintScale: isUnarmedBoss ? 0.72 : (isBossModel ? 1.45 : 1.05)
+  }) : null;
 
   return {
     species: sp,
     root: holder,
     trail: trail,
-    weaponFx: weaponFx,
     impactFired: false,
     atkElapsed: 0,
     phase: 1,
     phaseT: 0,
-    weaponMeshes: allWeaponMeshes, body: body, outline: outline, bodyMeshes: bodyMeshes, outlineMeshes: outlineMeshes,
+    weaponMeshes: bodyMeshes.filter(function (m) { return /weapon/i.test(m.name); }), body: body, outline: outline, bodyMeshes: bodyMeshes, outlineMeshes: outlineMeshes,
     mixer: mixer, actions: actions, rig: rig, cur: 'idle', lockT: 0, prevBurst: null, atkAlt: 0,
-    mats: bodyMeshes.concat(outlineMeshes).concat(weaponFx ? weaponFx.weaponMeshes : []).map(function (m) { return m.material; }),
+    mats: bodyMeshes.concat(outlineMeshes).map(function (m) { return m.material; }),
     tris: Math.round(tris), ktx2: false,
     bbox: [+bInfo.sizeX.toFixed(3), +bInfo.sizeY.toFixed(3), +bInfo.sizeZ.toFixed(3)], fitScale: +k.toFixed(3)
   };
@@ -453,7 +422,6 @@ export function tickBossGlb(G, H, dt) {
       }
     });
   }
-  if (G.weaponFx) tickWeaponFx3D(G.weaponFx, dt);
   if (G.trail) {
     const swinging = G.lockT > 0.04 && (G.cur === 'attack' || G.cur === 'slam');
     updateWeaponTrail(G.trail, dt, swinging);
@@ -522,17 +490,6 @@ export function disposeMonsterGlb(G) {
     G.mixer.stopAllAction();
     G.mixer.uncacheRoot(G.root);
   }
-  if (G.weaponMeshes) {
-    for (let i = 0; i < G.weaponMeshes.length; i++) {
-      const m = G.weaponMeshes[i];
-      if (m) {
-        m.onBeforeRender = null;
-        if (m.material && !(m.material.userData && m.material.userData._sharedOutlineMat) && m.material.dispose) m.material.dispose();
-      }
-    }
-    G.weaponMeshes.length = 0;
-  }
-  G.weaponFx = null;
   if (G.bodyMeshes) {
     for (let i = 0; i < G.bodyMeshes.length; i++) {
       const m = G.bodyMeshes[i];
