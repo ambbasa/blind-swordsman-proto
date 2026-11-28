@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v183';
-import { createBossOverlay } from './bossOverlay.js?v=v183';
-import { createBossProjectiles } from './bossProjectiles.js?v=v183';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v184';
+import { createBossOverlay } from './bossOverlay.js?v=v184';
+import { createBossProjectiles } from './bossProjectiles.js?v=v184';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
