@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v208';
+import { createLevelUpUi } from './levelUpUi.js?v=v209';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1280,15 +1280,8 @@ function killZombie(z, rec) {
   rt.refreshSpirits();
 }
 function dropType() {
-  const r = Math.random();
-  if (r < 0.24) return 'xp';
-  if (r < 0.42) return 'coin';
-  if (r < 0.58) return 'heal';
-  if (r < 0.72) return 'dashplus';
-  if (r < 0.80) return 'ice';
-  if (r < 0.88) return 'fire';
-  if (r < 0.94) return 'poison';
-  return 'bell';
+  /* v2.09: 일반 적 추가 드롭은 엽전·경험치 구슬만 유지 (회복·자석·화약은 항아리 전용) */
+  return Math.random() < 0.65 ? 'coin' : 'xp';
 }
 function grantKill(mul) {
   /* v0.30 §7.2: 모드 배율 · v0.32 §6.1: 지형 배율 · v1.76: 막별 엽전 배율(3막 ×1.35, 4막 ×1.75) */
@@ -1325,22 +1318,14 @@ function collectItem(it, rec) {
   { let iw = 0; for (let ii = 0; ii < rt.S.items.length; ii++) { if (rt.S.items[ii] && rt.S.items[ii].alive) rt.S.items[iw++] = rt.S.items[ii]; } rt.S.items.length = iw; }
   if (rec) rec.items.push({ id: it.id, type: it.kind });
   if (it.kind === 'dashplus') {
-    /* §5.1 바닥 일섬 +1은 한 판 3번까지, 그 뒤에는 엽전 +10으로 바뀐다. */
-    if ((rt.S.floorDash || 0) >= 3) {
+    /* v2.09: 일섬 횟수 최대 5회 상한 고정 (일반 드롭에서는 제거, 상한 도달 시 엽전 +10) */
+    if ((rt.S.dashCount || 1) >= 5 || (rt.S.floorDash || 0) >= 3) {
       rt.save.coins += 10; rt.persist();
       rt.showJudge('일섬 상한 · 엽전 +10');
     } else {
       rt.S.floorDash = (rt.S.floorDash || 0) + 1;
-      rt.S.dashCount++;
+      rt.S.dashCount = Math.min(5, (rt.S.dashCount || 1) + 1);
       rt.inkFx.seal('일섬 ' + rt.S.dashCount, rt.FX_COLORS[ITEM_FX.dashplus || 'paper']);
-      if (rt.S.dash && rec && rec.type) {
-        const skip = (rt.S.dashQueue || []).concat(rt.S.dash.target ? [rt.S.dash.target] : []);
-        const more = rt.pickSpirits(rec.type, 1, { x: rt.S.dash.to.x, z: rt.S.dash.to.z }, rt.S.lastStrokeDir, skip);
-        if (more[0]) {
-          rt.S.dashQueue.push(more[0]);
-          if (rec.targets.indexOf(more[0].id) < 0) rec.targets.push(more[0].id);
-        }
-      }
     }
   } else if (it.kind === 'charm') {
     /* 부적 상자(잭팟): 강화 3연속 — §5.2 부적 상자는 지금처럼 멈추는 창을 쓴다. */
@@ -1720,7 +1705,7 @@ function upDesc(u) {
     + fmt1((rt.CFG.parryDmg || 0.5) + (rt.CFG.parryAwakenDmg || 0.4) * next) + ' · 참 +' + Math.round((rt.CFG.parryAwakenCharge || 14) * next);
   if (u.id === 'dmg') { const st = (u.steps || [1])[Math.min((u.steps || [1]).length - 1, upLv('dmg'))]; return '일섬 피해 ' + fmt1(rt.S.dashDmg) + ' → ' + fmt1(rt.S.dashDmg + st); }
   if (u.id === 'width') return '경로 폭 ' + fmt1(rt.S.pathR) + ' → ' + fmt1(rt.S.pathR + 0.55) + 'm';
-  if (u.id === 'dash') return '연쇄 ' + rt.S.dashCount + ' → ' + (rt.S.dashCount + 1) + '회';
+  if (u.id === 'dash') return '연쇄 ' + rt.S.dashCount + ' → ' + Math.min(5, (rt.S.dashCount || 1) + 1) + '회';
   if (u.id === 'charge') return '게이지 획득 +' + Math.round(25 * next) + '%';
   if (u.id === 'heal') return (rt.S.healMaxN || 0) < 3 ? '체력 +5 · 최대 체력 +2 (' + (rt.S.healMaxN || 0) + '/3)' : '체력 +5 (최대 체력은 3번까지)';
   if (u.id === 'ward') {
@@ -1825,7 +1810,7 @@ function applyUpgrade(id, auto) {
     rt.S.dashDmg = Math.round((rt.S.dashDmg + steps[Math.min(steps.length - 1, rt.S.upLv[id] - 1)]) * 100) / 100;
   }
   else if (id === 'width') rt.S.pathR += 0.55;
-  else if (id === 'dash') rt.S.dashCount += 1;
+  else if (id === 'dash') rt.S.dashCount = Math.min(5, (rt.S.dashCount || 1) + 1);
   else if (id === 'ring') { rt.S.ringLv = Math.min(rt.CFG.ringLvMax || 3, (rt.S.ringLv || 0) + 1); rt.applyRingBoost(); }
   else if (id === 'heal') {
     /* §5.1 최대 체력 +2는 3번까지, 그 뒤는 회복만 */
