@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v193';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v193';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v193';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v193';
+import { makeRig, tickPose } from './glbpose.js?v=v194';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v194';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v194';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v194';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -20,18 +20,18 @@ const EASTERN_KEYS = [
   'gumiho_boss', 'jeoseung_boss', 'samjoko', 'imugi_king_boss', 'jangsanbeom'
 ];
 const MODEL_URLS = {
-  boss:      new URL('../assets/models/boss.glb?v=v193', import.meta.url).href,
-  boss_act2: new URL('../assets/models/boss_act2.glb?v=v193', import.meta.url).href,
-  boss_act3: new URL('../assets/models/boss_act3.glb?v=v193', import.meta.url).href,
-  boss_act4: new URL('../assets/models/boss_act4.glb?v=v193', import.meta.url).href,
-  minion:    new URL('../assets/models/minion.glb?v=v193', import.meta.url).href,
-  heavy:     new URL('../assets/models/heavy.glb?v=v193', import.meta.url).href,
-  stone:     new URL('../assets/models/stone.glb?v=v193', import.meta.url).href
+  boss:      new URL('../assets/models/boss.glb?v=v194', import.meta.url).href,
+  boss_act2: new URL('../assets/models/boss_act2.glb?v=v194', import.meta.url).href,
+  boss_act3: new URL('../assets/models/boss_act3.glb?v=v194', import.meta.url).href,
+  boss_act4: new URL('../assets/models/boss_act4.glb?v=v194', import.meta.url).href,
+  minion:    new URL('../assets/models/minion.glb?v=v194', import.meta.url).href,
+  heavy:     new URL('../assets/models/heavy.glb?v=v194', import.meta.url).href,
+  stone:     new URL('../assets/models/stone.glb?v=v194', import.meta.url).href
 };
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v193', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v194', import.meta.url).href;
 }
 function isBossSp(sp) {
   return sp === 'boss' || sp === 'boss_act2' || sp === 'boss_act3' || sp === 'boss_act4' || (typeof sp === 'string' && sp.endsWith('_boss'));
@@ -51,7 +51,7 @@ const _inkOutlineCache = {};
 function getInkOutlineMat(thickness) {
   const key = thickness.toFixed(4);
   if (_inkOutlineCache[key]) return _inkOutlineCache[key];
-  const m = new THREE.MeshBasicMaterial({ color: 0x161822, side: THREE.BackSide });
+  const m = new THREE.MeshBasicMaterial({ color: 0x222634, side: THREE.BackSide });
   m.userData._sharedOutlineMat = true;
   m.customProgramCacheKey = function () { return 'hades-ink-outline-' + key; };
   m.onBeforeCompile = function (shader) {
@@ -180,7 +180,7 @@ export function makeBossGlb(height, species) {
         if (mat && mat.dispose) mat.dispose();
         const inkMat = new THREE.MeshBasicMaterial({ map: texMap, color: 0xffffff });
         const rimPow = bossSp ? 0.24 : 0.16;
-        inkMat.customProgramCacheKey = function () { return bossSp ? 'boss-hades-ink-v190' : 'mob-hades-ink-v190'; };
+        inkMat.customProgramCacheKey = function () { return bossSp ? 'boss-hades-ink-v194' : 'mob-hades-ink-v194'; };
         inkMat.onBeforeCompile = function (shader) {
           shader.vertexShader = shader.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
@@ -217,8 +217,8 @@ export function makeBossGlb(height, species) {
               'float _deepInk = smoothstep(-0.42 - _fw, -0.42 + _fw, _ndl);\n' +
               'float _midLit  = smoothstep(-0.02 - _fw, -0.02 + _fw, _ndl);\n' +
               'float _hiLit   = smoothstep(0.64 - _fw, 0.64 + _fw, _ndl);\n' +
-              'vec3 _midShadow = _col * vec3(0.62, 0.65, 0.78);\n' +
-              'vec3 _out = mix(_col * vec3(0.40, 0.43, 0.56), _midShadow, _deepInk);\n' +
+              'vec3 _midShadow = _col * vec3(0.82, 0.84, 0.90);\n' +
+              'vec3 _out = mix(_col * vec3(0.68, 0.70, 0.78), _midShadow, _deepInk);\n' +
               '_out = mix(_out, _col * vec3(1.08, 1.06, 1.01), _midLit);\n' +
               '_out = mix(_out, _col * vec3(1.18, 1.16, 1.10), _hiLit * 0.45);\n' +
               'float _nv = clamp(abs(dot(_n, _v)), 0.0, 1.0);\n' +
@@ -238,7 +238,7 @@ export function makeBossGlb(height, species) {
     }
   });
   /* v1.81 실제 Inverted-Hull 먹선 외곽선 메시 추가 (원본 지오메트리·스켈레톤 공유, 메모리 추가 0) */
-  const _hullThick = isBossSp(sp) ? 0.013 : 0.010;
+  const _hullThick = isBossSp(sp) ? 0.009 : 0.0065;
   const _hullMat = getInkOutlineMat(_hullThick);
   for (let i = 0; i < bodyMeshes.length; i++) {
     const bm = bodyMeshes[i];
