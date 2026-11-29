@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v226';
+import { createDashController } from './dashController.js?v=v227';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -869,12 +869,24 @@ function drawV31(ctx, r, hs, t) {
     const isPriority = !!(z.elite || z.heavy);
     if (zCurHp > 0 && (isPriority || (zCurHp < zMaxHp * 0.92 && shownMobHp < 6))) {
       if (!isPriority) shownMobHp++;
-      const bw = isPriority ? 22 : 13;
-      const bx = p.x - bw * 0.5, by = p.y - 6;
-      ctx.fillStyle = 'rgba(6,8,10,0.68)';
-      ctx.fillRect(bx - 0.5, by - 0.5, bw + 1, 2.8);
-      ctx.fillStyle = '#e43636';
-      ctx.fillRect(bx, by, bw * rt.clamp(zCurHp / zMaxHp, 0, 1), 1.8);
+      if (z.elite) {
+        const bw = 54, bh = 6;
+        const bx = p.x - bw * 0.5, by = p.y - 11;
+        ctx.fillStyle = 'rgba(8,6,6,0.86)';
+        ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
+        ctx.fillStyle = '#e43636';
+        ctx.fillRect(bx, by, bw * rt.clamp(zCurHp / zMaxHp, 0, 1), bh);
+        ctx.strokeStyle = '#ffe07a';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(bx - 1.2, by - 1.2, bw + 2.4, bh + 2.4);
+      } else {
+        const bw = isPriority ? 22 : 13;
+        const bx = p.x - bw * 0.5, by = p.y - 6;
+        ctx.fillStyle = 'rgba(6,8,10,0.68)';
+        ctx.fillRect(bx - 0.5, by - 0.5, bw + 1, 2.8);
+        ctx.fillStyle = '#e43636';
+        ctx.fillRect(bx, by, bw * rt.clamp(zCurHp / zMaxHp, 0, 1), 1.8);
+      }
     }
     /* 갑옷을 두른 장정 */
     if (z.armored && (z.armor || 0) > 0) {
@@ -908,6 +920,21 @@ function drawV31(ctx, r, hs, t) {
     /* v2.18: 정예 전용 특수 능력 시각화 (철갑 120° 방패 호 · 흑무 안개 고리 · 붉은 돌진 예고 · 특성 이름표, shadowBlur 금지) */
     if (z.elite && !z.isBoss) {
       ctx.save();
+      /* v2.27 정예 바닥 금빛·진홍 이중 오라 링 (잡몹 군중 속 즉시 식별, shadowBlur 금지) */
+      if (rt.projectXZ) {
+        const gp = rt.projectXZ(z.x, z.z, 0.06);
+        const ge = rt.projectXZ(z.x + (z.r || 1.05) * 1.45, z.z, 0.06);
+        if (gp.ok) {
+          const gr = Math.max(22, Math.min(64, Math.hypot(ge.x - gp.x, ge.y - gp.y)));
+          const ep = 0.5 + 0.5 * Math.sin(t * 6.0 + (z.id || 0));
+          ctx.strokeStyle = 'rgba(255,224,122,' + (0.58 + 0.34 * ep).toFixed(2) + ')';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr, gr * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(232,58,46,' + (0.52 + 0.32 * (1 - ep)).toFixed(2) + ')';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr * 0.78, gr * 0.44, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
       if (z.eliteAttr === 'shield' && !z.shieldBroken && rt.projectXZ) {
         const fa = z.faceAng || 0;
         const sr = (z.r || 0.72) + 0.85;
@@ -945,7 +972,7 @@ function drawV31(ctx, r, hs, t) {
           ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
         }
       }
-      const cx = p.x, cy = p.y - 24;
+      const cx = p.x, cy = p.y - 27;
       const tagMap = { shield: '철갑', ward: '혈석', fog: '흑무', rush: '돌진', split: '분열' };
       const tag = tagMap[z.eliteAttr] || '정예';
       ctx.fillStyle = 'rgba(14,12,10,0.82)';
@@ -1362,8 +1389,27 @@ function drawCursedWards(ctx, t) {
     const c = rt.projectXZ(w.x, w.z, 0.08);
     const edge = rt.projectXZ(w.x + (w.r || 1.05), w.z, 0.08);
     if (!c.ok) continue;
-    const rad = Math.max(18, Math.min(54, Math.hypot(edge.x - c.x, edge.y - c.y)));
+    const rad = Math.max(20, Math.min(58, Math.hypot(edge.x - c.x, edge.y - c.y)));
     const pulse = 0.5 + 0.5 * Math.sin(t * 7.5 + i);
+    /* v2.27 혈석 정예 <-> 공전 저주 혈석 맥동 진홍 연결선 */
+    if (w.ownerId && rt.S && rt.S.zombies) {
+      let own = null;
+      for (let oi = 0; oi < rt.S.zombies.length; oi++) {
+        const oz = rt.S.zombies[oi];
+        if (oz && oz.alive && oz.id === w.ownerId) { own = oz; break; }
+      }
+      if (own) {
+        const oc = rt.projectXZ(own.x, own.z, 0.35);
+        if (oc.ok) {
+          ctx.strokeStyle = 'rgba(255,72,58,' + (0.42 + 0.38 * pulse).toFixed(2) + ')';
+          ctx.lineWidth = 3.6;
+          ctx.beginPath(); ctx.moveTo(oc.x, oc.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,220,175,' + (0.55 + 0.35 * pulse).toFixed(2) + ')';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(oc.x, oc.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+        }
+      }
+    }
     if (!w.armed) {
       const f = rt.clamp((w.age || 0) / Math.max(0.1, w.armDur || 1.2), 0, 1);
       ctx.setLineDash([5, 4]);

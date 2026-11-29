@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v226';
+import { checkForbiddenHit } from './freeSlash.js?v=v227';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -562,6 +562,7 @@ function startSeg() {
   rt.S.shake = Math.max(rt.S.shake || 0, tgt.freeSlash ? (0.15 + (tgt.freeSegIdx || 0) * 0.04) : 0.16);
   rt.S.lastDash.segs.push({ from: from, to: raw, r: rt.pathR() });
   rt.S.lastDash.dmgMul = segDmgMul;
+  rt.S.lastDash.freeSegTotal = Math.max(rt.S.lastDash.freeSegTotal || 1, (tgt.freeSegIdx || 0) + 1 + ((rt.S.dashQueue && rt.S.dashQueue.length) || 0));
   rt.S.lastDash.vfxAt = rt.S.lastDash.vfxAt || rt.now();
   rt.afterimages(from, to);
   /* §3.1 + v0.50: 칼날 소리는 획 길이와 콤보 단계에 따라 날카롭고 풍성하게 오른다. */

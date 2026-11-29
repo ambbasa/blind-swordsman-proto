@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v226';
+import { createLevelUpUi } from './levelUpUi.js?v=v227';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -204,7 +204,7 @@ function doParry(rec) {
     hits.push(z.id);
     if (rushBonusR > 0) {
       z.rushState = 'idle'; z.rushCd = 3.8; z.rushT = 0;
-      z.stun = Math.max(z.stun || 0, 1.8);
+      z.stun = Math.max(z.stun || 0, 2.0);
       addCharge(12);
       rt.showJudge('돌진 받아치기! 대경직!');
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xffd86b, speed: 6.5 });
@@ -651,8 +651,10 @@ function hurtZombie(z, amount, why, rec) {
     const isWeak = (z.openUntil > nowT) || z.state === 'groggy';
     const isAuto = (why === 'bolt' || why === 'ward' || why === 'poison' || why === 'burn' || why === 'cloud' || why === 'ring' || why === 'inkstep');
     const weakBoost = isWeak ? ((1 + rt.gapBonus()) * (1 + (swordF.gapDmgMul || 0))) : 1;
-    /* v1.02 밸런스 정상화: 일반 타격 0.35 -> 0.50(스펀지 해소), 그로기/약점 극딜 1.85 -> 2.00 */
-    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.50 : 0.18) : (isWeak ? 2.00 * weakBoost : 0.50));
+    /* v2.27 보스 시전 중 피해 0.30배 저항, 기믹 파훼 빈틈(3.0초)/그로기 시 2.00배 극딜 */
+    const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy');
+    const baseMul = isCasting ? 0.30 : 0.50;
+    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.50 : 0.18) : (isWeak ? 2.00 * weakBoost : baseMul));
     let dealt = Math.min(z.hp, amount * mult);
     /* v0.70 귀문검(gapCharge): 보스 빈틈·그로기 타격 시 참 게이지 즉시 충전 */
     if (isWeak && !isAuto && swordF.gapCharge > 0 && rt.S) {
@@ -709,21 +711,29 @@ function hurtZombie(z, amount, why, rec) {
   if (why === 'slash' || why === 'echo' || why === 'counter') {
     const rule = breakHit(z, rec, amount);
     if (rule) { amount = rule.dmg; why = rule.why; }
-    /* v2.18 정예 철갑 방패 등 뒤/측면 파훼: 2배 치명타 + 방패 파괴 경직 */
+    /* v2.27 정예 기믹별 파훼 배율: 철갑(후면 파쇄 2.0x+1.6초 경직) · 돌진(패링 경직 2.0x / 비경직 0.55x) · 혈석(2연쇄+ 1.5x / 단타 0.65x) */
     if (z.eliteAttr === 'shield' && !z.shieldBroken) {
       z.shieldBroken = true;
-      z.stun = Math.max(z.stun || 0, 1.35);
+      z.stun = Math.max(z.stun || 0, 1.6);
       amount *= 2.0;
-      rt.showJudge('철갑 방패 파괴! 치명타!');
+      rt.showJudge('철갑 방패 파괴! 2배 치명타!');
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 16, { color: 0xffe07a, speed: 7.0 });
       if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
-    } else if (z.eliteAttr === 'rush' && (z.stun || 0) > 0) {
-      amount *= 1.5;
+    } else if (z.eliteAttr === 'rush') {
+      if ((z.stun || 0) > 0) amount *= 2.0;
+      else amount *= 0.55;
+    } else if (z.eliteAttr === 'ward') {
+      const segs = (rec && (rec.freeSegTotal || (rec.segs && rec.segs.length))) || 1;
+      amount *= (segs >= 2 ? 1.5 : 0.65);
     }
     /* v2.23 먹 발자국 취약 낙인: 웅덩이 위 적은 일섬 피해 +35~65% 증폭 */
     if ((z.inkVulnT || 0) > 0 && (z.inkVuln || 0) > 0) {
       amount *= (1 + z.inkVuln);
     }
+  } else if (z.elite) {
+    /* v2.27 정예 기믹 미파훼 시 자동/광역 피해 저항 (철갑 0.40x, 돌진 비경직 0.55x) */
+    if (z.eliteAttr === 'shield' && !z.shieldBroken) amount *= 0.40;
+    else if (z.eliteAttr === 'rush' && !(z.stun > 0)) amount *= 0.55;
   }
   /* v0.74 정예 봉인 보호: 3봉인 순서가 남아 있으면 자동·광역·오답 피해로 HP 1 아래로 죽지 않는다. */
   if (false && z.eliteSeq && z.seq && z.seq.length && z.seqI < z.seq.length && why !== 'seal-break') {

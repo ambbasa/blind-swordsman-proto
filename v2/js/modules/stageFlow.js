@@ -789,7 +789,7 @@ function spawnBoss(opts) {
     poise: 6, poiseLastHit: 0, poiseBreakSeq: 0, phaseCutInvulnUntil: 0
   };
   e.poise = e.poiseMax;
-  const _bTbl = [420,520,640,800,960,1120,1300,1520,1760,2020,2320,2680,3050,3450,3900,4400];
+  const _bTbl = [756,936,1152,1440,1728,2016,2340,2736,3168,3636,4176,4824,5490,6210,7020,7920];
   const _stId = (rt.S.stage && rt.S.stage.id) || 1;
   e.maxHp = opts.hp ?? (_stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09))));
   e.hp=e.maxHp; rt.S.autoDmg=0; rt.S.manualDmg=0;
@@ -1197,14 +1197,30 @@ function spawnZombie(opts) {
       for (let wi = 0; wi < wn; wi++) {
         const ang = wi * Math.PI;
         rt.S.cursedWards.push({
-          id: ++rt.S._id, ownerId: e.id, orbitR: 2.35, orbitAng: ang, orbitSpd: 1.55,
-          x: e.x + Math.cos(ang) * 2.35, z: e.z + Math.sin(ang) * 2.35,
-          r: 0.90, alive: true, armed: true, warm: 0, life: 999, grazed: false
+          id: ++rt.S._id, ownerId: e.id, orbitR: 2.55, orbitAng: ang, orbitSpd: 1.55,
+          x: e.x + Math.cos(ang) * 2.55, z: e.z + Math.sin(ang) * 2.55,
+          r: 1.05, age: 0, armDur: 0, alive: true, armed: true, warm: 0, life: 999, grazed: false
         });
       }
     } else if (e.eliteAttr === 'rush') {
       e.rushCd = 2.4; e.rushState = 'idle'; e.rushT = 0; e.rushDir = { x: 1, z: 0 };
     }
+    /* v2.27 정예 출현 시 주변 일반 몹 3.5m 밖으로 밀어 시인성 확보 + 상단 경고 */
+    const _zList = rt.S.zombies || [];
+    for (let zi = 0; zi < _zList.length; zi++) {
+      const oz = _zList[zi];
+      if (!oz || !oz.alive || oz.isBoss || oz.elite) continue;
+      const dx = oz.x - e.x, dz = oz.z - e.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 3.5) {
+        const ang = dist > 0.01 ? Math.atan2(dz, dx) : (zi * 1.37);
+        const np = rt.clipBound ? rt.clipBound({ x: e.x + Math.cos(ang) * 3.8, z: e.z + Math.sin(ang) * 3.8 }) : { x: e.x + Math.cos(ang) * 3.8, z: e.z + Math.sin(ang) * 3.8 };
+        oz.x = np.x; oz.z = np.z;
+        if (oz.obj) rt.placeGroup(oz.obj, oz.x, oz.z);
+      }
+    }
+    const _eLabel = { shield: '철갑', ward: '혈석', fog: '흑무', rush: '돌진', split: '분열' }[e.eliteAttr] || '정예';
+    if (rt.showJudge) rt.showJudge('정예 출현 · ' + _eLabel);
   }
   /* v0.23 변주 원귀: 테두리 빛으로 종류를 구분한다(돌진=청, 투척=보라, 자폭=주황). */
   if (def.tint && e.obj && e.obj.userData && e.obj.userData.rim && e.obj.userData.rim.material && e.obj.userData.rim.material.color) {
