@@ -58,9 +58,24 @@ export function simplifyRDP(pts, eps) {
 export function extractCleanVertices(rawPts, opts) {
   opts = opts || {};
   if (!rawPts || rawPts.length < 2) return [];
-  const minSegPx = opts.minSegPx != null ? opts.minSegPx : 18;
-  const minTurnRad = ((opts.minTurnDeg != null ? opts.minTurnDeg : 16) * Math.PI) / 180;
-  const eps = opts.rdpEps != null ? opts.rdpEps : 9;
+  const minSegPx = opts.minSegPx != null ? opts.minSegPx : 22;
+  const minTurnRad = ((opts.minTurnDeg != null ? opts.minTurnDeg : 22) * Math.PI) / 180;
+  const eps = opts.rdpEps != null ? opts.rdpEps : 13;
+
+  // 0) 직선 스와이프 보호: 모바일 엄지 스와이프의 자연스러운 완만한 호(최대 이탈 < 10.5% 및 < 16px)는 무조건 1직선 처리
+  const a0 = rawPts[0], b0 = rawPts[rawPts.length - 1];
+  const chordLen = Math.hypot(b0.x - a0.x, b0.y - a0.y);
+  if (chordLen >= 18) {
+    let maxDev2 = 0;
+    for (let i = 1; i < rawPts.length - 1; i++) {
+      const d2 = pointToSegDistSq(rawPts[i].x, rawPts[i].y, a0.x, a0.y, b0.x, b0.y);
+      if (d2 > maxDev2) maxDev2 = d2;
+    }
+    const maxDev = Math.sqrt(maxDev2);
+    if (maxDev < Math.max(16, chordLen * 0.105)) {
+      return [a0, b0];
+    }
+  }
 
   // 1) RDP 단순화
   let v = simplifyRDP(rawPts, eps);

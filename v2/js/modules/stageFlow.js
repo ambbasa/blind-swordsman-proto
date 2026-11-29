@@ -724,7 +724,8 @@ function setSpiritCount(n) {
   return livingMarks();
 }
 function spawnSpirit(opts) {
-  opts = opts || {};
+  /* v2.02: 자유 꺾기 일섬 전용 — 보스 소환 기물(3개)·분신·일반 몹 포함 모든 혼령 생성 원천 차단 */
+  return null;
   if (opts.boss) return spawnBoss(opts);
   if (!rt.S) return null;
   const shape = opts.shape || leastUsedShape();

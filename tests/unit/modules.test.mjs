@@ -994,15 +994,22 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const wardsTest = [{ alive: true, armed: true, x: 5, z: 0, r: 1.0 }];
   assert.ok(checkForbiddenHit({ x: 0, z: 0 }, { x: 10, z: 0 }, wardsTest, 1.0));
   assert.equal(checkForbiddenHit({ x: 0, z: 4 }, { x: 10, z: 4 }, wardsTest, 1.0), null);
-  // v2.01: Gentle <32 deg turn (22 deg) must be recognized as 2 segments
-  const rad22 = (22 * Math.PI) / 180;
+  // v2.02: Natural slightly-curved thumb swipe (10px bow over 200px) must stay 1 straight segment
+  const thumbArcPts = [
+    { x: 0, y: 0 }, { x: 50, y: 6 }, { x: 100, y: 10 }, { x: 150, y: 6 }, { x: 200, y: 0 }
+  ];
+  const thumbPlan = buildHeroSlashPlan(thumbArcPts, 3, { x: 0, z: 0 });
+  assert.equal(thumbPlan.usedCount, 1, 'v2.02: gentle thumb arc must NOT split into 2 dashes');
+
+  // v2.02: Intentional <32 deg corner (26 deg bend) must be recognized as 2 segments
+  const rad26 = (26 * Math.PI) / 180;
   const gentlePts = [
     { x: 0, y: 0 },
-    { x: 100, y: 0 },
-    { x: 100 + Math.cos(rad22) * 100, y: Math.sin(rad22) * 100 }
+    { x: 110, y: 0 },
+    { x: 110 + Math.cos(rad26) * 110, y: Math.sin(rad26) * 110 }
   ];
   const gentlePlan = buildHeroSlashPlan(gentlePts, 2, { x: 0, z: 0 });
-  assert.equal(gentlePlan.usedCount, 2, 'v2.01: 22-deg turn (<32 deg) must be detected as 2 segments');
+  assert.equal(gentlePlan.usedCount, 2, 'v2.02: 26-deg intentional bend (<32 deg) must be detected as 2 segments');
 
   // v2.01: Legacy gesture/spirit cards (perfect, reson) never appear in level-up picks
   const { rollUpgradePicks } = await import('../../v2/js/modules/runUpgrades.js');
