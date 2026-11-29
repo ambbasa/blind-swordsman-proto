@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v207';
+import { animateResultOverlay } from './uiMotion.js?v=v208';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -738,18 +738,21 @@ function stepDash(dt) {
   d.t += dt;
   const u = rt.clamp(d.t / d.dur, 0, 1);
   const sh = d.shape || (rt.S.lastDash && rt.S.lastDash.type) || null;
-  /* v1.38 무늬별 이동 궤적 분화: ㅣ(쾌속 직선 돌진) · —(횡참 곡선) · V(도약 포물선 점프) · Z(번개 3꺾임 지그재그) */
-  const k = sh === 'vline' ? (1 - Math.pow(1 - u, 3)) : (u * u * (3 - 2 * u));
+  /* v2.08: 자유 꺾기 일섬은 유저가 그린 경로 그대로 지면 밀착 직선 발도(점프·흔들림 0) */
+  const isFree = !!(d.freeSlash || (d.target && d.target.freeSlash));
+  const k = (isFree || sh === 'vline') ? (1 - Math.pow(1 - u, 3)) : (u * u * (3 - 2 * u));
   const dx = d.to.x - d.from.x, dz = d.to.z - d.from.z;
   const distL = Math.hypot(dx, dz) || 1;
   const px = -dz / distL, pz = dx / distL;
   let lat = 0, liftY = 0;
-  if (sh === 'vee') {
-    liftY = Math.sin(u * Math.PI) * 1.65;
-  } else if (sh === 'bolt') {
-    lat = Math.sin(u * Math.PI * 3) * Math.sin(u * Math.PI) * 1.05;
-  } else if (sh === 'hline') {
-    lat = Math.sin(u * Math.PI) * 0.55;
+  if (!isFree) {
+    if (sh === 'vee') {
+      liftY = Math.sin(u * Math.PI) * 1.65;
+    } else if (sh === 'bolt') {
+      lat = Math.sin(u * Math.PI * 3) * Math.sin(u * Math.PI) * 1.05;
+    } else if (sh === 'hline') {
+      lat = Math.sin(u * Math.PI) * 0.55;
+    }
   }
   rt.S.hero.x = d.from.x + dx * k + px * lat;
   rt.S.hero.z = d.from.z + dz * k + pz * lat;

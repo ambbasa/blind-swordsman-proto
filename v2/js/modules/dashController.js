@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v207';
+import { checkForbiddenHit } from './freeSlash.js?v=v208';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -432,7 +432,8 @@ function beginFreeDash(plan, opts) {
   const tStart = rt.now();
   rt.S.dashSeq = (rt.S.dashSeq || 0) + 1;
   const seqId = rt.S.dashSeq;
-  const shapeByTurns = ['hline', 'vee', 'bolt', 'bolt', 'star'][Math.min(4, Math.max(0, plan.segments.length - 1))];
+  /* v2.08: 자유 꺾기 일섬은 모든 구간에서 점프(vee)·지그재그 흔들림(bolt) 없이 지상 직선 발도 일섬(vline) 사용 */
+  const shapeByTurns = 'vline';
   const queue = plan.segments.map(function (seg, i) {
     return {
       id: 'free_' + seqId + '_' + i,
@@ -525,7 +526,7 @@ function startSeg() {
   const chained = !!(rt.S.lastDash && (rt.S.lastDash.chained || (tgt.freeSlash && tgt.freeSegIdx > 0)));
   const baseDashDur = chained ? ((stStyle && stStyle.chainDur) || 0.105) : ((stStyle && stStyle.dur) || 0.145);
   const segDmgMul = (tadj.dmgMul || 1) * (tgt.freeDmgMul || 1);
-  rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: segDmgMul, shape: shapeNow, forbiddenHit: forbiddenHit };
+  rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: segDmgMul, shape: shapeNow, freeSlash: !!tgt.freeSlash, forbiddenHit: forbiddenHit };
   rt.S.iframe = Math.max(rt.S.iframe || 0, baseDashDur + 0.12);
   rt.S.shake = Math.max(rt.S.shake || 0, tgt.freeSlash ? (0.15 + (tgt.freeSegIdx || 0) * 0.04) : 0.16);
   rt.S.lastDash.segs.push({ from: from, to: raw, r: rt.pathR() });

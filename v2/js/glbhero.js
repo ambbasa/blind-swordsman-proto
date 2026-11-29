@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v207';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v207';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v207';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v207';
+import { makeRig, tickPose } from './glbpose.js?v=v208';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v208';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v208';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v208';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v207', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v208', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -39,7 +39,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v207', e);
+    console.warn('[심안] hero.glb?v=v208', e);
     pending = null;
     return null;
   });
@@ -290,21 +290,21 @@ export function triggerHeroGlbBurst(G, name, shape) {
   if (name === 'slash') {
     const seq = ['slash', 'slash2', 'slash3'].filter(function (k) { return !!G.actions[k]; });
     if (!seq.length) return;
-    /* v1.38 무늬별 전용 공격 모션 매핑: —(횡베기) · ㅣ(관통베기) · V(도약 내려찍기) · Z(초고속 연쇄베기) */
+    /* v2.08: 기본 일섬은 지면 밀착 발도(slash 횡베기 ↔ slash2 관통베기)만 교차 재생 (도약 점프 모션 slash3 제외) */
+    const groundedSeq = ['slash', 'slash2'].filter(function (k) { return !!G.actions[k]; });
+    const pickSeq = groundedSeq.length ? groundedSeq : seq;
     if (shape === 'hline' && G.actions.slash) {
-      clipKey = 'slash'; ts = 1.45; G.lastComboStep = 1;
-    } else if (shape === 'vline' && G.actions.slash2) {
-      clipKey = 'slash2'; ts = 1.85; G.lastComboStep = 2;
-    } else if (shape === 'vee' && G.actions.slash3) {
-      clipKey = 'slash3'; ts = 2.65; G.lastComboStep = 3;
-    } else if (shape === 'bolt') {
-      clipKey = ((G.comboIdx & 1) && G.actions.slash2) ? 'slash2' : (G.actions.slash ? 'slash' : seq[0]);
-      ts = 2.45; G.lastComboStep = clipKey === 'slash2' ? 2 : 1;
+      clipKey = 'slash'; ts = 1.55; G.lastComboStep = 1;
+    } else if (shape === 'vline' || shape === 'bolt' || shape === 'free') {
+      const gIdx = (G.comboTimer > 0) ? (G.comboIdx % pickSeq.length) : 0;
+      clipKey = pickSeq[gIdx];
+      ts = clipKey === 'slash2' ? 1.95 : 1.65;
+      G.lastComboStep = clipKey === 'slash2' ? 2 : 1;
     } else {
-      const idx = (G.comboTimer > 0) ? (G.comboIdx % seq.length) : 0;
-      clipKey = seq[idx];
+      const idx = (G.comboTimer > 0) ? (G.comboIdx % pickSeq.length) : 0;
+      clipKey = pickSeq[idx];
       G.lastComboStep = idx + 1;
-      ts = clipKey === 'slash3' ? 2.55 : (clipKey === 'slash2' ? 1.45 : 1.25);
+      ts = clipKey === 'slash2' ? 1.85 : 1.55;
     }
     G.comboIdx = (G.comboIdx + 1) % seq.length;
     G.comboTimer = 1.15;
