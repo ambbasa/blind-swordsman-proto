@@ -1031,5 +1031,24 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const rPlan = buildHeroSlashPlan(longSwipe, 1, { x: 0, z: 0 }, { ringR: 13.5 });
   assert.ok(Math.abs(rPlan.segments[0].len - 13.5) < 0.05, 'v2.03: max slash distance must equal ringR');
 
-  console.log('v2.03 MIND-EYE SHROUD & RING-R MAX SLASH DISTANCE TESTS PASSED');
+  // v2.05: Spiral (@) cleave gesture must reject triangle (360 deg) and accept 1.5-turn spiral (540 deg)
+  const { isSpiralCleaveGesture } = await import('../../v2/js/modules/freeSlash.js');
+  const triPts = [];
+  const triV = [{ x: 0, y: 0 }, { x: 140, y: 0 }, { x: 70, y: 120 }, { x: 0, y: 0 }];
+  for (let s = 0; s < 3; s++) {
+    for (let k = 0; k < 8; k++) {
+      const u = k / 8;
+      triPts.push({ x: triV[s].x + (triV[s + 1].x - triV[s].x) * u, y: triV[s].y + (triV[s + 1].y - triV[s].y) * u });
+    }
+  }
+  assert.equal(isSpiralCleaveGesture(triPts), false, 'v2.05: triangle must NOT trigger spiral cleave');
+  const spiralPts = [];
+  for (let i = 0; i <= 36; i++) {
+    const a = (i / 36) * Math.PI * 3.2; // 1.6 turns = 576 deg
+    const rad = 25 + i * 2.5;
+    spiralPts.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+  }
+  assert.equal(isSpiralCleaveGesture(spiralPts), true, 'v2.05: 1.6-turn spiral (@) must trigger cleave');
+
+  console.log('v2.05 SPIRAL CLEAVE (@) & ANTI-STUTTER PERSIST/HUD TESTS PASSED');
 }

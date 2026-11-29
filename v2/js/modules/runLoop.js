@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v204';
+import { animateResultOverlay } from './uiMotion.js?v=v205';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -679,7 +679,9 @@ function step(dt) {
     for (let zi = 0; zi < rt.S.zombies.length; zi++) { if (rt.S.zombies[zi] && rt.S.zombies[zi].alive) rt.S.zombies[zw++] = rt.S.zombies[zi]; }
     rt.S.zombies.length = zw;
   }
-  rt.renderHud();
+  /* v2.05: 매 프레임 60Hz DOM 갱신 대신 10Hz(0.1초) 스로틀로 모바일 프레임 드랍 제거 */
+  rt.S._hudT = (rt.S._hudT || 0) + dt;
+  if (rt.S._hudT >= 0.10) { rt.S._hudT = 0; rt.renderHud(); }
   /* Check time after autoStroke/combat so a large timeScale dt cannot skip the last boss hit. */
   if (rt.S.playing && rt.S.timeLeft <= 0) {
     if (rt.S.boss && !rt.S.boss.alive) endRun(true, '시간을 버텼습니다.');

@@ -238,3 +238,40 @@ export function checkForbiddenHit(from, to, wards, pathR) {
   }
   return best;
 }
+
+/**
+ * 필살기 '참(@)' 전용 골뱅이(소용돌이) 제스처 판정.
+ * 삼각형(360°), 사각형(360°), Z/W/ㄷ(0~180°)과 절대 겹치지 않도록
+ * 한 방향으로 최소 1.3바퀴(465°) 이상 연속 감겨야만 참(@)으로 인정한다.
+ */
+export function isSpiralCleaveGesture(rawPts) {
+  if (!rawPts || rawPts.length < 12) return false;
+  // 미세 떨림 제거용 10px 간격 샘플링
+  const pts = [rawPts[0]];
+  let totalLen = 0;
+  for (let i = 1; i < rawPts.length; i++) {
+    const prev = pts[pts.length - 1];
+    const d = Math.hypot(rawPts[i].x - prev.x, rawPts[i].y - prev.y);
+    if (d >= 10) {
+      pts.push(rawPts[i]);
+      totalLen += d;
+    }
+  }
+  if (pts.length < 10 || totalLen < 170) return false;
+
+  let signedWind = 0;
+  let prevVx = pts[1].x - pts[0].x;
+  let prevVy = pts[1].y - pts[0].y;
+  for (let i = 2; i < pts.length; i++) {
+    const vx = pts[i].x - pts[i - 1].x;
+    const vy = pts[i].y - pts[i - 1].y;
+    if (Math.hypot(vx, vy) < 1e-3 || Math.hypot(prevVx, prevVy) < 1e-3) continue;
+    const cross = prevVx * vy - prevVy * vx;
+    const dot = prevVx * vx + prevVy * vy;
+    signedWind += Math.atan2(cross, dot);
+    prevVx = vx;
+    prevVy = vy;
+  }
+  // 465도 (약 1.29바퀴) 이상 한 방향으로 감기면 골뱅이(@) 확정
+  return Math.abs(signedWind) >= (465 * Math.PI) / 180;
+}

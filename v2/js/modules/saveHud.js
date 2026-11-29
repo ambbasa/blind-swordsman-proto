@@ -115,9 +115,19 @@ function migrateSave(o) {
     rt.telemetry.event('save_v4_refund', { refund: v4Refund });
   }
 }
+let _persistTimer = null;
+function flushPersist() {
+  if (_persistTimer) { clearTimeout(_persistTimer); _persistTimer = null; }
+  try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) {}
+}
 function persist(touch) {
   if (touch !== false) rt.save.lastSeen = Date.now();
-  try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) {}
+  /* v2.05: 전투 중 매 킬마다 동기 localStorage 쓰기로 인한 50~120ms 끊김 제거 (2초 디바운스, 비전투 시 즉시 저장) */
+  if (rt.S && rt.S.playing && !rt.S.paused) {
+    if (!_persistTimer) _persistTimer = setTimeout(flushPersist, 2000);
+    return;
+  }
+  flushPersist();
 }
 
 function showOv(id) {
@@ -353,12 +363,12 @@ function renderCharge() {
   const full = c >= max;
   w.classList.toggle('full', full);
   $('chargeFill').style.width = Math.min(100, (c / max) * 100) + '%';
-  if (t) setHudText(t, full ? '참 준비 (O)' : '참 ' + Math.floor(c));
+  if (t) setHudText(t, full ? '참 준비 (@)' : '참 ' + Math.floor(c));
   /* 게이지가 꽉 찬 순간, 매 판 최소 1회 O 유령 획과 안내를 함께 띄운다. */
   if (full && rt.S && rt.S.playing && !rt.S.chargeReadyHint) {
     rt.S.chargeReadyHint = true;
     rt.S.chargeGuide = Math.max(rt.S.chargeGuide || 0, 2.2);
-    showGuide('참 준비 — <b>O</b>를 그려 참을 터뜨리세요', 3.6);
+    showGuide('참 준비 — <b>골뱅이(@)</b>를 그려 참을 터뜨리세요', 3.6);
     if (rt.audio && rt.audio.gong) rt.audio.gong();
     if (rt.markSeen('charge')) rt.telemetry.event('first_moment', { kind: 'charge', stage: rt.S.stageNo });
   }

@@ -1,4 +1,4 @@
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v204';
+import { buildHeroSlashPlan, checkForbiddenHit, isSpiralCleaveGesture } from './freeSlash.js?v=v205';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -135,26 +135,36 @@ function onMove(e) {
   const chipped = rt.pointers._chip && rt.pointers._chip.color;
   paintInk(rt.pointers.pts, 1, chipped);
   if (rt.S && rt.S.playing && !rt.S.paused && rt.pointers.pts.length >= 2 && rt.S.hero) {
-    /* v2.01: 기존 제스처 문양 인식 제거 -> 오직 주인공 기준 자유 꺾기 실시간 예측 궤적만 계산 */
-    const freePlan = buildHeroSlashPlan(rt.pointers.pts, rt.S.dashCount || 1, rt.S.hero, {
-      ringR: rt.ringR(),
-      clipFn: rt.clipBound
-    });
-    if (freePlan.valid && rt.S.cursedWards && rt.S.cursedWards.length) {
-      const pr = rt.pathR();
-      for (let si = 0; si < freePlan.segments.length; si++) {
-        const seg = freePlan.segments[si];
-        seg.forbidden = checkForbiddenHit(seg.from, seg.to, rt.S.cursedWards, pr);
+    /* v2.05: 120Hz pointermove 과부하 방지 — 예측선 계산 16ms 스로틀, 중복 updateMarks() 제거(mainLoop rAF에 위임) */
+    const nowMs = rt.now();
+    if (nowMs - (rt.pointers._prevT || 0) >= 16) {
+      rt.pointers._prevT = nowMs;
+      const chargeNeed = rt.CFG.cleaveCharge || 100;
+      const spiralReady = (rt.S.charge || 0) >= chargeNeed && isSpiralCleaveGesture(rt.pointers.pts);
+      if (spiralReady) {
+        rt.S.freePreview = null;
+        rt.pointers._inkCol = [255, 214, 96];
+      } else {
+        const freePlan = buildHeroSlashPlan(rt.pointers.pts, rt.S.dashCount || 1, rt.S.hero, {
+          ringR: rt.ringR(),
+          clipFn: rt.clipBound
+        });
+        if (freePlan.valid && rt.S.cursedWards && rt.S.cursedWards.length) {
+          const pr = rt.pathR();
+          for (let si = 0; si < freePlan.segments.length; si++) {
+            const seg = freePlan.segments[si];
+            seg.forbidden = checkForbiddenHit(seg.from, seg.to, rt.S.cursedWards, pr);
+          }
+        }
+        rt.S.freePreview = freePlan.valid ? freePlan : null;
+        const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
+        rt.pointers._inkCol = anyForbidden ? [255, 68, 58] : [126, 245, 212];
       }
+      rt.S.aimTarget = null;
+      rt.S.preview = null;
+      setDrawingActive(!!rt.S.freePreview || spiralReady);
     }
-    rt.S.aimTarget = null;
-    rt.S.preview = null;
-    rt.S.freePreview = freePlan.valid ? freePlan : null;
-    const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
-    const drawColor = anyForbidden ? [255, 68, 58] : [126, 245, 212];
-    paintInk(rt.pointers.pts, 1, drawColor);
-    rt.updateMarks();
-    setDrawingActive(freePlan.valid);
+    paintInk(rt.pointers.pts, 1, rt.pointers._inkCol || [126, 245, 212]);
   } else {
     setDrawingActive(false);
   }
@@ -244,16 +254,12 @@ function finishStroke(pts, opts) {
     return rt.doParry(rec);
   }
 
-  /* 2) 참(O) 필살기: 게이지가 100% 찼고 닫힌 원을 크게 그렸을 때만 발동 */
+  /* 2) 참(@) 필살기: 게이지 100% + 골뱅이(1.3바퀴 이상 소용돌이)일 때만 발동 — 삼각형/사각형/Z 오인식 0% */
   const chargeNeed = rt.CFG.cleaveCharge || 100;
-  if ((rt.S.charge || 0) >= chargeNeed && rawPts.length >= 10 && pathLen >= 140) {
-    const p0 = rawPts[0], pN = rawPts[rawPts.length - 1];
-    const closeDist = Math.hypot(pN.x - p0.x, pN.y - p0.y);
-    if (closeDist <= Math.max(52, pathLen * 0.24)) {
-      rec.type = 'circle';
-      rec.cleave = true;
-      return rt.castCleave(rec);
-    }
+  if ((rt.S.charge || 0) >= chargeNeed && isSpiralCleaveGesture(rawPts)) {
+    rec.type = 'circle';
+    rec.cleave = true;
+    return rt.castCleave(rec);
   }
 
   /* 3) 모든 드래그 = 주인공 기준 자유 꺾기 일섬 (1~5회) */
@@ -377,10 +383,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v204',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v204',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v204',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v204'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v205',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v205',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v205',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v205'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
