@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v196';
+import { animateResultOverlay } from './uiMotion.js?v=v197';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -257,7 +257,7 @@ function separateCrowd(dt) {
     for (let j = i + 1; j < n; j++) {
       const b = list[j];
       const dx = a.x - b.x, dz = a.z - b.z;
-      const min = (a.r + b.r) * 1.12;
+      const min = (a.r + b.r) * 1.32;
       const d2 = dx * dx + dz * dz;
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2) || 0.001;
@@ -804,7 +804,13 @@ function updateCam(dt) {
     sy = Math.sin(ph * 2.3 + 0.8) * a * 0.65;
     sz += Math.sin(ph * 1.1 + 1.9) * a;
   }
-  rt.three.camera.position.set(rt.S.focus.x + rt.CFG.camOff.x + sx, rt.CFG.camOff.y + sy, rt.S.focus.z + rt.CFG.camOff.z + sz);
+  const _asp = (rt.three.camera && rt.three.camera.aspect) ? rt.three.camera.aspect : 1;
+  const _zoomK = _asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0;
+  rt.three.camera.position.set(
+    rt.S.focus.x + rt.CFG.camOff.x * _zoomK + sx,
+    rt.CFG.camOff.y * _zoomK + sy,
+    rt.S.focus.z + rt.CFG.camOff.z * _zoomK + sz
+  );
   rt.three.camera.lookAt(rt.S.focus.x, rt.CFG.camLookY, rt.S.focus.z);
 }
 

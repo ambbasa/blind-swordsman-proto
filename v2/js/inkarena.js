@@ -19,18 +19,18 @@
 import * as THREE from 'three';
 import * as TEX from './inktex3d.js';
 import { SKIN_VERT } from './inkbody3d.js';
-import { INK3D } from './inkhero3d.js?v=v196';
-import { attachSlotModels } from './glbprops.js?v=v196';
+import { INK3D } from './inkhero3d.js?v=v197';
+import { attachSlotModels } from './glbprops.js?v=v197';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from './modules/stageScenery.js';
 import { actFromStageId, getActTheme3D, applyThemeToInkUniforms } from './modules/actTheme3d.js';
 import { mulberry } from './inkbake.js';
 import { createFracturedRockGeo } from './modules/skillAssets3d.js';
 
 export const ARENA = {
-  R: 16.5,        /* 플레이 공간 반경 — 경계 클램프 */
-  RIM: 20.0,      /* 건축 띠(플레이 밖) */
-  CLIFF: 27,      /* 절벽 링 시작 */
-  GROUND: 42,     /* 바닥 평면 반경(넉넉히) */
+  R: 24.5,        /* v1.97 플레이 공간 반경 확장(16.5->24.5m, 면적 2.2배) */
+  RIM: 28.5,      /* 건축 띠(플레이 밖) */
+  CLIFF: 36,      /* 절벽 링 시작 */
+  GROUND: 58,     /* 바닥 평면 반경(넉넉히) */
   SEED: 20261120
 };
 
@@ -809,7 +809,18 @@ export function buildArena(opts) {
     .map(([key, side, depth, yawDeg, scaleMul]) => {
       const spec = LANDMARKS[key];
       const proxy = spec.proxy || key;
-      const { x, z } = groundPoint(side, depth);
+      const rawPt = groundPoint(side, depth);
+      /* v1.97 오픈 아레나: 기존 16스테이지 구도를 유지하되 외곽으로 1.48배 확장하고,
+         키 큰 지형지물(height > 1.5m)은 중앙 전투 바닥(R < 17.5m) 밖으로 밀어 시야를 개방한다. */
+      let x = rawPt.x * 1.48;
+      let z = rawPt.z * 1.48;
+      const _rad = Math.hypot(x, z);
+      const _isInteractive = key === 'interactiveBelfry' || key === 'interactiveBloodstone';
+      if (!_isInteractive && (spec.height || 0) > 1.5 && _rad > 0.1 && _rad < 17.5) {
+        const pushK = 17.5 / _rad;
+        x *= pushK;
+        z *= pushK;
+      }
       const yaw = Math.PI / 4 + ((yawDeg || 0) * Math.PI / 180);
       const sMul = scaleMul || 1;
       const bone = B.beginStructure(key + '-' + spots.length, x, z);

@@ -104,7 +104,7 @@ async function makeWorld() {
 
   const scene = new rt.THREE.Scene();
   scene.background = new rt.THREE.Color(clear);
-  scene.fog = new rt.THREE.FogExp2(clear, 0.007);
+  scene.fog = new rt.THREE.FogExp2(clear, 0.0042);
 
   const camera = new rt.THREE.PerspectiveCamera(rt.CFG.fov || 62, view.clientWidth / Math.max(1, view.clientHeight), 0.1, 200);
   camera.position.set(rt.CFG.camOff.x, rt.CFG.camOff.y, rt.CFG.camOff.z);
