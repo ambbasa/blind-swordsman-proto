@@ -1225,7 +1225,7 @@ export class BossFx {
     }
 
     /* 2) 폭발·충격파·커스텀 크레이터·횡참 검기·낙관 이벤트 */
-    const keep = [];
+    let writeE = 0;
     for (let i = 0; i < this.events.length; i++) {
       const e = this.events[i];
       e.t += dt;
@@ -1295,13 +1295,13 @@ export class BossFx {
         ctx.fillText(e.text, p.x, p.y);
       }
       ctx.restore();
-      if (k < 1) keep.push(e);
+      if (k < 1) this.events[writeE++] = e;
     }
-    this.events = keep;
+    this.events.length = writeE;
 
     /* 3) 보스 플로팅 데미지 숫자 */
     if (this.dmgNums.length) {
-      const keepD = [];
+      let writeD = 0;
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1321,10 +1321,10 @@ export class BossFx {
           ? ('rgba(255,226,112,' + alpha.toFixed(3) + ')')
           : ('rgba(248,236,214,' + alpha.toFixed(3) + ')');
         ctx.fillText(d.text, p.x, p.y);
-        if (k < 1) keepD.push(d);
+        if (k < 1) this.dmgNums[writeD++] = d;
       }
       ctx.restore();
-      this.dmgNums = keepD;
+      this.dmgNums.length = writeD;
     }
   }
 }

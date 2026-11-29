@@ -44,11 +44,13 @@ export class InkFx {
   evo(text, color) { this.list.push({ kind: 'evo', text: text, color: color, t: 0, dur: 1.8 }); }
 
   draw(ctx, project, hero, view, dt) {
-    const keep = [];
-    for (let i = 0; i < this.list.length; i++) {
-      const e = this.list[i];
+    const list = this.list;
+    if (!list.length) return;
+    let write = 0;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
       e.t += dt;
-      if (e.t < 0) { keep.push(e); continue; }
+      if (e.t < 0) { list[write++] = e; continue; }
       const k = Math.min(1, e.t / e.dur);
       ctx.save();
       if (e.kind === 'burst') drawBurst(ctx, e, k, project);
@@ -58,9 +60,9 @@ export class InkFx {
       else if (e.kind === 'ring') drawRing(ctx, e, k, project, hero);
       else if (e.kind === 'evo') drawEvo(ctx, e, k, view);
       ctx.restore();
-      if (k < 1) keep.push(e);
+      if (k < 1) list[write++] = e;
     }
-    this.list = keep;
+    list.length = write;
   }
 }
 

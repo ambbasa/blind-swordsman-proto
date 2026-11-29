@@ -939,5 +939,32 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.ok(rt.three.fx.length <= 24);
 
   runLoop.updateCam(0.016);
-  console.log('v1.98 REFACTOR SAFETY GATE (STATIC RECURSION + RUNTIME BOSS SEAL & VFX CAP) PASSED');
+
+  // v1.99: Verify zero-GC in-place compaction in InkFx.draw & BossFx.draw
+  const { InkFx } = await import('../../v2/js/inkfx.js');
+  const { BossFx } = await import('../../v2/js/bossFx.js');
+  const fakeCtx = {
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, stroke() {}, fill() {},
+    strokeText() {}, fillText() {}, setLineDash() {}, fillRect() {}, strokeRect() {}, closePath() {},
+    createRadialGradient: () => ({ addColorStop() {} }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+  };
+  const ifx = new InkFx();
+  ifx.ring(4, [255, 110, 40], 0.2);
+  ifx.ring(6, [255, 110, 40], 0.8);
+  const proj = () => ({ x: 100, y: 100, ok: true });
+  ifx.draw(fakeCtx, proj, { x: 0, z: 0 }, { w: 400, h: 700 }, 0.3);
+  assert.equal(ifx.list.length, 1, 'InkFx in-place compaction must keep only surviving entries');
+  ifx.draw(fakeCtx, proj, { x: 0, z: 0 }, { w: 400, h: 700 }, 0.6);
+  assert.equal(ifx.list.length, 0, 'InkFx in-place compaction must clear expired entries');
+
+  const bfx = new BossFx(null, mockScene);
+  bfx.spawnDamageNumber(0, 0, 5, false);
+  bfx.spawnDamageNumber(1, 1, 9, true);
+  bfx.draw(fakeCtx, proj, 0.8);
+  assert.equal(bfx.dmgNums.length, 1, 'BossFx dmgNums in-place compaction must keep surviving weak popup');
+  bfx.draw(fakeCtx, proj, 0.2);
+  assert.equal(bfx.dmgNums.length, 0, 'BossFx dmgNums in-place compaction must clear expired popups');
+
+  console.log('v1.98+v1.99 REFACTOR SAFETY GATE (STATIC RECURSION + RUNTIME BOSS SEAL, VFX CAP & ZERO-GC COMPACTION) PASSED');
 }

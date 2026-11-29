@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v198';
-import { createBossOverlay } from './bossOverlay.js?v=v198';
-import { createBossProjectiles } from './bossProjectiles.js?v=v198';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v199';
+import { createBossOverlay } from './bossOverlay.js?v=v199';
+import { createBossProjectiles } from './bossProjectiles.js?v=v199';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -302,7 +302,7 @@ function showBossCard(st, customLine) {
 /* §9.3 도감: 귀물 8칸 — 종류별로 처음 하나를 베면 도감에 오른다. */
 function codexMon(type) {
   if (!type) return;
-  const slot = rt.MON_CODE.filter(function (m) { return m.id === type; })[0];
+  const slot = rt.MON_CODE.find(function (m) { return m.id === type; });
   if (!slot) return;
   rt.save.codex = rt.save.codex || {};
   rt.save.codex.mon = rt.save.codex.mon || {};
@@ -1086,7 +1086,7 @@ function stepBossPat(z, dt) {
     z.bellT = (z.bellT || 0) - dt;
     if (z.bellT <= 0) {
       z.bellT = C.bell;
-      const sp = rt.livingMarks().filter(function (m) { return m.target === z; })[0];
+      const sp = rt.livingMarks().find(function (m) { return m.target === z; });
       if (sp) rt.ringSpiritBell(sp);
       z.ping = 0.6;
     }

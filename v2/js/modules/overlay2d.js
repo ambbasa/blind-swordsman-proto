@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v198';
+import { createDashController } from './dashController.js?v=v199';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -201,7 +201,7 @@ function updateMarks() {
   const aimId = rt.S.aimTarget && rt.S.aimTarget.alive ? rt.S.aimTarget.id : null;
   /* The boss's shape order rides on its spirit's bell; the boss itself carries no mark. */
   const marks = rt.livingMarks();
-  const bossSpirit = (rt.S.boss && rt.S.boss.alive && rt.S.boss.state !== 'clones') ? marks.filter(function (s) { return s.target === rt.S.boss; })[0] : null;
+  const bossSpirit = (rt.S.boss && rt.S.boss.alive && rt.S.boss.state !== 'clones') ? marks.find(function (s) { return s.target === rt.S.boss; }) : null;
   marks.forEach(function (s) {
     if (!s.obj || !s.obj.visible) return;
     const bp = rt.bellScreen(s);
@@ -267,7 +267,7 @@ function updateMarks() {
     ctx.restore();
   });
   if (aimId && rt.S.hero && rt.three && rt.three.camera) {
-    const tgt = marks.filter(function (s) { return s.id === aimId; })[0];
+    const tgt = marks.find(function (s) { return s.id === aimId; });
     if (tgt) {
       _proj.v.set(rt.S.hero.x, 0.4, rt.S.hero.z).project(rt.three.camera);
       const hx = (_proj.v.x * 0.5 + 0.5) * r.width;
@@ -677,11 +677,12 @@ function drawV31(ctx, r, hs, t) {
     ctx.font = '700 13px "InkSerif", serif';
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(0,0,0,0.9)';
-    ctx.shadowBlur = 4;
+    const _bossTitle = (rt.S.stage.bossName || '귀물 우두머리') + '  ·  ' + (boss.phase || 1) + '국면';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+    ctx.strokeText(_bossTitle, cx, y - 7);
     ctx.fillStyle = '#f4f8fa';
-    ctx.fillText((rt.S.stage.bossName || '귀물 우두머리') + '  ·  ' + (boss.phase || 1) + '국면', cx, y - 7);
-    ctx.shadowBlur = 0;
+    ctx.fillText(_bossTitle, cx, y - 7);
 
     ctx.fillStyle = 'rgba(18,12,14,0.96)';
     ctx.fillRect(x, y, w, h);
@@ -716,10 +717,12 @@ function drawV31(ctx, r, hs, t) {
     for (let ti = 1; ti < 4; ti++) ctx.fillRect(x + w * (ti / 4) - 0.5, py, 1, ph2);
     ctx.font = '700 10px "InkSerif", serif';
     ctx.textAlign = 'left';
-    ctx.shadowColor = 'rgba(0,0,0,0.95)';
-    ctx.shadowBlur = 4;
+    const _poiseLbl = isOpen ? '강인도 붕괴' : '강인도';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.92)';
+    ctx.strokeText(_poiseLbl, x, py + ph2 + 11);
     ctx.fillStyle = isOpen ? '#fff0a8' : '#f2d07b';
-    ctx.fillText(isOpen ? '강인도 붕괴' : '강인도', x, py + ph2 + 11);
+    ctx.fillText(_poiseLbl, x, py + ph2 + 11);
 
     ctx.font = '700 10.5px "InkSerif", serif';
     ctx.textAlign = 'center';

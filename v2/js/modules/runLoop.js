@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v198';
+import { animateResultOverlay } from './uiMotion.js?v=v199';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -425,7 +425,7 @@ function step(dt) {
         if (qb.state === 'veil' || qb.state === 'clones') { rt.revealBoss(qb); rt.dashAtBoss(qb, 'hline'); continue; }
       }
       if (rt.S.boss && rt.S.boss.alive) {
-        const lock = rt.livingMarks().filter(function (s) { return s.target && s.target.isBoss; })[0];
+        const lock = rt.livingMarks().find(function (s) { return s.target && s.target.isBoss; });
         sh = lock ? rt.spiritShape(lock) : (rt.S.boss.seq && rt.S.boss.seq[rt.S.boss.seqI]);
       } else {
         const counts = {};

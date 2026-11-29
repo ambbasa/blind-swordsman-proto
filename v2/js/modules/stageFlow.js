@@ -12,6 +12,22 @@ export function createStageFlow(rt) {
     const k = prop || 'mesh';
     (list || []).forEach(function (item) { if (item && item[k]) removeSceneObj(item[k]); });
   }
+  function disposeFxItem(f) {
+    if (!f) return;
+    if (f.mesh) removeSceneObj(f.mesh);
+    if (f.dispose) { f.dispose(); return; }
+    if (f.mesh && f.mesh.geometry && !f.mesh.userData.sharedGeom) f.mesh.geometry.dispose();
+    if (f.mesh && f.mesh.material && !f.mesh.userData._sharedOutlineMat) {
+      const mats = Array.isArray(f.mesh.material) ? f.mesh.material : [f.mesh.material];
+      mats.forEach(function (m) { if (m && m.dispose) m.dispose(); });
+    }
+  }
+  function pushArtFx(name, x, z, size) {
+    if (!rt.art || !rt.art.playFx || !rt.three) return;
+    if (rt.three.fx && rt.three.fx.length >= 24) disposeFxItem(rt.three.fx.shift());
+    const fx = rt.art.playFx(rt.three.scene, name, x, z, size);
+    if (fx && rt.three.fx) rt.three.fx.push(fx);
+  }
 function failStart(error) {
   rt.pendingStage = null;
   rt.quitRun();
@@ -198,7 +214,7 @@ function clearEntities() {
   rt.inkFx.clear();
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.clear();
   rt.bossFx.clear();
-  (rt.three.fx || []).forEach(function (f) { rt.three.scene.remove(f.mesh); });
+  (rt.three.fx || []).forEach(disposeFxItem);
   rt.three.fx = [];
   if (rt.three.ink && rt.three.ink.clear) rt.three.ink.clear();
   if (rt.three.paper && rt.three.paper.clear) rt.three.paper.clear();
@@ -470,10 +486,7 @@ function releaseSpirit(s) {
     if (rt.audio.bellCut) rt.audio.bellCut(pan, spiritShape(s));
     else rt.audio.bell(pan, spiritShape(s));
   }
-  if (rt.art && rt.art.playFx && rt.three) {
-    const fx = rt.art.playFx(rt.three.scene, 'ink-splat', s.x, s.z, 0.9);
-    if (fx) rt.three.fx.push(fx);
-  }
+  pushArtFx('ink-splat', s.x, s.z, 0.9);
   rt.destroySpirit(s);
 }
 /* A spirit stays on its zombie until that zombie dies. A free slot (under the cap) goes to the
@@ -1146,10 +1159,7 @@ function breakJar(j) {
   j.alive = false;
   if (!rt.S) return true;
   rt.S.jarsBroken = (rt.S.jarsBroken || 0) + 1;
-  if (rt.art && rt.art.playFx && rt.three) {
-    const fx = rt.art.playFx(rt.three.scene, 'ink-splat', j.x, j.z, 1.7);
-    if (fx) rt.three.fx.push(fx);
-  }
+  pushArtFx('ink-splat', j.x, j.z, 1.7);
   if (rt.three && rt.three.ink) rt.three.ink.hit(j.x, j.z, 0.7, 0.7);
   if (rt.audio && !rt.qa.mute) { rt.audio.hit(); if (rt.audio.paperCrush) rt.audio.paperCrush(0.9); if (rt.audio.paperTear) rt.audio.paperTear(0.55); }
   rt.S.shake = Math.max(rt.S.shake || 0, 0.18);
