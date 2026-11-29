@@ -1,25 +1,25 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES } from './upgrades.js';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v209';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v210';
 
 const MEDALLION_MAP = {
-  dmg:     { img: 'med_sword',     accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
-  width:   { img: 'med_sword',     accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
-  dash:    { img: 'med_sword',     accent: '#6ae8d8', glow: 'rgba(106,232,216,0.45)', tag: '연쇄' },
-  echo:    { img: 'med_sword',     accent: '#78e0c8', glow: 'rgba(120,224,200,0.45)', tag: '잔영' },
-  counter: { img: 'med_sword',     accent: '#82f0c8', glow: 'rgba(130,240,200,0.45)', tag: '반격' },
+  dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
+  width:   { img: 'med_width',     accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
+  dash:    { img: 'med_dash',      accent: '#6ae8d8', glow: 'rgba(106,232,216,0.45)', tag: '연쇄' },
+  echo:    { img: 'med_echo',      accent: '#78e0c8', glow: 'rgba(120,224,200,0.45)', tag: '잔영' },
+  counter: { img: 'med_counter',   accent: '#82f0c8', glow: 'rgba(130,240,200,0.45)', tag: '반격' },
   fire:    { img: 'med_fire',      accent: '#ff7a38', glow: 'rgba(255,122,56,0.52)',  tag: '화염' },
   ice:     { img: 'med_ice',       accent: '#52dcff', glow: 'rgba(82,220,255,0.50)',  tag: '빙결' },
   poison:  { img: 'med_poison',    accent: '#5ce072', glow: 'rgba(92,224,114,0.48)',  tag: '독무' },
-  bolt:    { img: 'med_lightning', accent: '#c46eff', glow: 'rgba(196,110,255,0.52)', tag: '뇌전' },
-  charge:  { img: 'med_lightning', accent: '#c46eff', glow: 'rgba(196,110,255,0.48)', tag: '참격' },
-  perfect: { img: 'med_bell',      accent: '#ffd25a', glow: 'rgba(255,210,90,0.50)',  tag: '정밀' },
-  reson:   { img: 'med_bell',      accent: '#ffd25a', glow: 'rgba(255,210,90,0.50)',  tag: '공명' },
-  ring:    { img: 'med_bell',      accent: '#f0c868', glow: 'rgba(240,200,104,0.45)', tag: '심안' },
-  parry:   { img: 'med_ward',      accent: '#78b8ff', glow: 'rgba(120,184,255,0.48)', tag: '패링' },
+  bolt:    { img: 'med_bolt',      accent: '#c46eff', glow: 'rgba(196,110,255,0.52)', tag: '뇌전' },
+  charge:  { img: 'med_charge',    accent: '#c46eff', glow: 'rgba(196,110,255,0.48)', tag: '참격' },
+  perfect: { img: 'med_perfect',   accent: '#ffd25a', glow: 'rgba(255,210,90,0.50)',  tag: '정밀' },
+  reson:   { img: 'med_reson',     accent: '#ffd25a', glow: 'rgba(255,210,90,0.50)',  tag: '공명' },
+  ring:    { img: 'med_ring',      accent: '#f0c868', glow: 'rgba(240,200,104,0.45)', tag: '심안' },
+  parry:   { img: 'med_parry',     accent: '#78b8ff', glow: 'rgba(120,184,255,0.48)', tag: '패링' },
   ward:    { img: 'med_ward',      accent: '#78b8ff', glow: 'rgba(120,184,255,0.48)', tag: '호신' },
-  heal:    { img: 'med_fire',      accent: '#ff6e58', glow: 'rgba(255,110,88,0.45)',  tag: '회복' },
-  inkstep: { img: 'med_ward',      accent: '#8aa8d8', glow: 'rgba(138,168,216,0.42)', tag: '먹길' }
+  heal:    { img: 'med_heal',      accent: '#ff6e58', glow: 'rgba(255,110,88,0.45)',  tag: '회복' },
+  inkstep: { img: 'med_inkstep',   accent: '#8aa8d8', glow: 'rgba(138,168,216,0.42)', tag: '먹길' }
 };
 
 export function medallionMeta(id) {
@@ -27,7 +27,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v209';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v210';
 }
 
 function highlightNumbers(str) {
