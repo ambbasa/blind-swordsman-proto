@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v217';
+import { checkForbiddenHit } from './freeSlash.js?v=v218';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -520,13 +520,39 @@ function startSeg() {
       rt.S.dashQueue = [];
     }
   }
+  /* v2.18 정예 전면 철갑 방패(120°): 정면으로 직선 진입 시 관통 불가 + 연쇄 일섬 즉시 중단 (플레이어 HP 피해 0) */
+  let shieldHit = null;
+  if (!forbiddenHit && tgt.freeSlash && rt.S.zombies && rt.S.zombies.length) {
+    const pr = rt.pathR();
+    let bestD = 1e9;
+    for (let si = 0; si < rt.S.zombies.length; si++) {
+      const ez = rt.S.zombies[si];
+      if (!ez || !ez.alive || ez.eliteAttr !== 'shield' || ez.shieldBroken || (ez.stun || 0) > 0 || (ez.frozen || 0) > 0) continue;
+      const sd = rt.segDist(ez.x, ez.z, from.x, from.z, raw.x, raw.z);
+      if (sd > pr + (ez.r || 0.72) + 0.25) continue;
+      const ax = from.x - ez.x, az = from.z - ez.z;
+      const al = Math.hypot(ax, az) || 1;
+      const fx = Math.cos(ez.faceAng || 0), fz = Math.sin(ez.faceAng || 0);
+      const dot = (ax / al) * fx + (az / al) * fz;
+      if (dot >= 0.5 && al < bestD) {
+        bestD = al;
+        const stopR = (ez.r || 0.72) + 0.95;
+        shieldHit = { elite: ez, hitX: ez.x + fx * stopR, hitZ: ez.z + fz * stopR };
+      }
+    }
+    if (shieldHit) {
+      raw = { x: shieldHit.hitX, z: shieldHit.hitZ };
+      to = { x: shieldHit.hitX, z: shieldHit.hitZ };
+      rt.S.dashQueue = [];
+    }
+  }
   const stStyle = (rt.SHAPE_STYLE && shapeNow && rt.SHAPE_STYLE[shapeNow]) || null;
   const slash = rt.makeSlash(from, raw, shapeNow);
   /* v1.30 발도술 가속 & 무늬별 리듬: 단타 0.12~0.16초, 연타 0.09~0.12초로 쾌속 절단 */
   const chained = !!(rt.S.lastDash && (rt.S.lastDash.chained || (tgt.freeSlash && tgt.freeSegIdx > 0)));
   const baseDashDur = chained ? ((stStyle && stStyle.chainDur) || 0.105) : ((stStyle && stStyle.dur) || 0.145);
   const segDmgMul = (tadj.dmgMul || 1) * (tgt.freeDmgMul || 1);
-  rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: segDmgMul, shape: shapeNow, freeSlash: !!tgt.freeSlash, forbiddenHit: forbiddenHit };
+  rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: segDmgMul, shape: shapeNow, freeSlash: !!tgt.freeSlash, forbiddenHit: forbiddenHit, shieldHit: shieldHit };
   rt.S.iframe = Math.max(rt.S.iframe || 0, baseDashDur + 0.12);
   rt.S.shake = Math.max(rt.S.shake || 0, tgt.freeSlash ? (0.15 + (tgt.freeSegIdx || 0) * 0.04) : 0.16);
   rt.S.lastDash.segs.push({ from: from, to: raw, r: rt.pathR() });
@@ -552,6 +578,16 @@ function resolveDash(d) {
     if (rt.inkFx) rt.inkFx.burst(fh.hitX, fh.hitZ, rt.FX_COLORS.red || [235, 58, 48], { r1: 52, n: 12, dur: 0.45, big: true });
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(fh.hitX, fh.hitZ, 16, { color: 0xff3b30, speed: 7.5 });
     if (rt.audio && rt.audio.explode) rt.audio.explode();
+    return;
+  }
+  if (d.shieldHit) {
+    const sh = d.shieldHit;
+    showJudge('철갑 방패 막힘 · 등 뒤로 꺾기!');
+    if (rt.spawnFloater) rt.spawnFloater(sh.hitX, sh.hitZ, '방패 막힘', 'warn');
+    if (rt.inkFx) rt.inkFx.burst(sh.hitX, sh.hitZ, rt.FX_COLORS.gold || [248, 212, 102], { r1: 42, n: 10, dur: 0.35 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.hitX, sh.hitZ, 14, { color: 0xffe07a, speed: 6.5 });
+    if (rt.audio && rt.audio.parry) rt.audio.parry();
+    else if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
     return;
   }
   rt.applyPath(d.from, hitTo, rt.S.lastDash, null);

@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v217';
+import { animateResultOverlay } from './uiMotion.js?v=v218';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -568,7 +568,6 @@ function step(dt) {
     if ((inContact || clubConnects) && !(z.isBoss && (z.hidden || z.state === 'seal' || z.state === 'sealing' || z.state === 'groggy'))) {
       /* 빙결·경직된 귀물은 몸이 굳은 사이 닿아도 해치지 못한다(얼음·충격이 실제로 방어가 된다). */
       if ((rt.S.iframe || 0) <= 0 && !rt.S.dash && !frozen && (!clubAttack || clubConnects)) {
-        if (z.eliteAttr === 'ice') { rt.addSlow(0.6, 1.2); rt.showJudge('얼음 — 느려진다'); }
         if (rt.mirrorSave('contact')) return;
         rt.noteHit();
         rt.S.hp -= rt.modeDmg(z.isBoss ? (rt.CFG.bossDmg || 2) : ((rt.CFG.zombieTypes[z.type] || {}).dmg || rt.CFG.dmg)) + rt.relicDmgAdd();
@@ -606,19 +605,58 @@ function step(dt) {
       }
     }
   });
-  /* v0.34 §6.3 정예 속성: 방울 정예는 주기적으로 몸을 봉인한다 */
-  (rt.S.zombies || []).forEach(function (z) {
-    if (!z.alive || !z.eliteAttr) return;
+  /* v2.18 정예 전용 특수 능력 틱: 철갑 방패 회전 · 호위 혈석 공전 · 붉은 섬광 돌진 */
+  const _ezs = rt.S.zombies || [];
+  for (let ei = 0; ei < _ezs.length; ei++) {
+    const z = _ezs[ei];
+    if (!z || !z.alive || !z.eliteAttr) continue;
     if (z.invuln > 0) z.invuln = Math.max(0, z.invuln - dt);
-    if (z.eliteAttr === 'bell') {
-      z.bellCd = (z.bellCd || 2.4) - dt;
-      if (z.bellCd <= 0) {
-        z.bellCd = 2.4; z.invuln = 0.5;
-        playAudio('bell', 0, 'hline');
-        rt.inkFx.ring(2.0, rt.FX_COLORS.gold, 0.4);
+    const stunned = (z.stun || 0) > 0 || (z.frozen || 0) > 0;
+    if (z.eliteAttr === 'shield' && !z.shieldBroken && !stunned && rt.S.hero) {
+      const targetA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
+      let diff = targetA - (z.faceAng || 0);
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const step = 2.6 * dt;
+      z.faceAng = (z.faceAng || 0) + (Math.abs(diff) <= step ? diff : Math.sign(diff) * step);
+    } else if (z.eliteAttr === 'ward' && rt.S.cursedWards) {
+      for (let wi = 0; wi < rt.S.cursedWards.length; wi++) {
+        const w = rt.S.cursedWards[wi];
+        if (!w || !w.alive || w.ownerId !== z.id) continue;
+        w.orbitAng = (w.orbitAng || 0) + (w.orbitSpd || 1.55) * dt;
+        w.x = z.x + Math.cos(w.orbitAng) * (w.orbitR || 2.35);
+        w.z = z.z + Math.sin(w.orbitAng) * (w.orbitR || 2.35);
+      }
+    } else if (z.eliteAttr === 'rush') {
+      if (stunned) {
+        if (z.rushState !== 'idle') { z.rushState = 'idle'; z.rushCd = 2.6; }
+      } else if (z.rushState === 'tele') {
+        z.rushT = (z.rushT || 0) - dt;
+        if (z.rushT <= 0) {
+          z.rushState = 'charge'; z.rushT = 0.36;
+          playAudio('slash', 0.8, 0);
+        }
+      } else if (z.rushState === 'charge') {
+        z.rushT = (z.rushT || 0) - dt;
+        z.x += (z.rushDir.x || 0) * 17.5 * dt;
+        z.z += (z.rushDir.z || 0) * 17.5 * dt;
+        if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
+        if (z.rushT <= 0) { z.rushState = 'idle'; z.rushCd = 3.4; }
+      } else {
+        z.rushCd = (z.rushCd == null ? 2.6 : z.rushCd) - dt;
+        if (z.rushCd <= 0 && rt.S.hero) {
+          const rx = rt.S.hero.x - z.x, rz = rt.S.hero.z - z.z;
+          const rl = Math.hypot(rx, rz) || 1;
+          if (rl <= 14) {
+            z.rushDir = { x: rx / rl, z: rz / rl };
+            z.rushState = 'tele'; z.rushT = 0.72;
+          } else {
+            z.rushCd = 0.6;
+          }
+        }
       }
     }
-  });
+  }
   /* v0.43: 무리 간 간격 유지 — 한 점에 겹쳐 뭉치지 않게 서로를 살짝 민다. */
   if (!rt.qa.noMove) separateCrowd(dt);
   /* v0.48: 무리도 고정 아레나 밖으로 나가지 않는다(절벽·난간 앞에서 멈춘다). */

@@ -290,7 +290,14 @@ function ringR() {
   const k = (rt.S && rt.S.terrain && rt.S.terrain.ringMul) || 1;
   const gk = (rt.S && rt.S.goal && rt.S.goal.ringMul) || 1;
   const sm = (rt.S && rt.S.stage && rt.S.stage.ringMul) || 1;
-  return base * k * gk * sm * (rt.relicOn(rt.save, 'needle') ? 0.9 : 1);
+  let fogMul = 1;
+  if (rt.S && rt.S.zombies) {
+    for (let fi = 0; fi < rt.S.zombies.length; fi++) {
+      const fz = rt.S.zombies[fi];
+      if (fz && fz.alive && fz.eliteAttr === 'fog') { fogMul = 0.78; break; }
+    }
+  }
+  return base * k * gk * sm * fogMul * (rt.relicOn(rt.save, 'needle') ? 0.9 : 1);
 }
 function applyRingBoost() {
   if (!rt.S) return ringR();
@@ -1109,16 +1116,33 @@ function spawnZombie(opts) {
   if (type === 'brute') { e.armor = rt.CFG.bruteArmor || 1; e.armored = true; e.shapeOv = null; }
   else if (type === 'stone') { e.cracks = 0; e.hasCracks = true; e.lastShape = null; }
   else if (type === 'elite') {
-    e.eliteSeq = true; e.seq = pickSeq(rt.CFG.eliteSeqLen || 3); e.seqI = 0;
-    /* v0.34 §6.3 정예 속성: 얼음(닿으면 느려짐) · 분열(죽으면 둘로) · 방울(주기적으로 봉인) */
-    const ATTRS = ['ice', 'split', 'bell'];
-    e.eliteAttr = ATTRS[((rt.S.stageNo || 1) + (rt.S._id % 3)) % 3];
-    const tintAttr = { ice: 0x7fd8ff, split: 0xc08aff, bell: 0xE8C04A }[e.eliteAttr];
+    e.eliteSeq = false; e.seq = []; e.seqI = 0;
+    /* v2.18 정예 전용 특수 능력 5종: 철갑(전면 120° 튕김·연쇄 중단), 혈석(호위 저주 결계), 흑무(심안 압박), 돌진(붉은 섬광 돌진), 분열 */
+    const ATTRS = ['shield', 'ward', 'fog', 'rush', 'split'];
+    e.eliteAttr = ATTRS[((rt.S.stageNo || 1) + (rt.S._id % 5)) % 5];
+    const tintAttr = { shield: 0xffe07a, ward: 0xff5a50, fog: 0x9b82e8, rush: 0xff8c42, split: 0xc08aff }[e.eliteAttr];
     if (e.obj && e.obj.userData && e.obj.userData.rim && e.obj.userData.rim.material) {
-      e.obj.userData.rim.material.color.setHex(tintAttr); e.obj.userData.rim.material.opacity = 0.62;
-      e.obj.userData.rimHex = tintAttr; e.obj.userData.rimOp = 0.62;
+      e.obj.userData.rim.material.color.setHex(tintAttr); e.obj.userData.rim.material.opacity = 0.68;
+      e.obj.userData.rimHex = tintAttr; e.obj.userData.rimOp = 0.68;
     }
-    e.bellCd = 2.4; e.invuln = 0;
+    e.invuln = 0;
+    if (e.eliteAttr === 'shield') {
+      e.shieldBroken = false;
+      e.faceAng = Math.atan2(((rt.S.hero && rt.S.hero.z) || 0) - e.z, ((rt.S.hero && rt.S.hero.x) || 0) - e.x);
+    } else if (e.eliteAttr === 'ward') {
+      rt.S.cursedWards = rt.S.cursedWards || [];
+      const wn = (rt.S.stageNo || 1) >= 6 ? 2 : 1;
+      for (let wi = 0; wi < wn; wi++) {
+        const ang = wi * Math.PI;
+        rt.S.cursedWards.push({
+          id: ++rt.S._id, ownerId: e.id, orbitR: 2.35, orbitAng: ang, orbitSpd: 1.55,
+          x: e.x + Math.cos(ang) * 2.35, z: e.z + Math.sin(ang) * 2.35,
+          r: 0.90, alive: true, armed: true, warm: 0, life: 999, grazed: false
+        });
+      }
+    } else if (e.eliteAttr === 'rush') {
+      e.rushCd = 2.4; e.rushState = 'idle'; e.rushT = 0; e.rushDir = { x: 1, z: 0 };
+    }
   }
   /* v0.23 변주 원귀: 테두리 빛으로 종류를 구분한다(돌진=청, 투척=보라, 자폭=주황). */
   if (def.tint && e.obj && e.obj.userData && e.obj.userData.rim && e.obj.userData.rim.material && e.obj.userData.rim.material.color) {

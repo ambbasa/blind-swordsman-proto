@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v217';
+import { createLevelUpUi } from './levelUpUi.js?v=v218';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -199,8 +199,16 @@ function doParry(rec) {
   rt.S.zombies.forEach(function (z) {
     if (!isRegularMob(z)) return;
     const d = rt.dist(z, rt.S.hero);
-    if (d > R + (z.r || 0.55)) return;
+    const rushBonusR = (z.eliteAttr === 'rush' && (z.rushState === 'tele' || z.rushState === 'charge')) ? 1.8 : 0;
+    if (d > R + (z.r || 0.55) + rushBonusR) return;
     hits.push(z.id);
+    if (rushBonusR > 0) {
+      z.rushState = 'idle'; z.rushCd = 3.8; z.rushT = 0;
+      z.stun = Math.max(z.stun || 0, 1.8);
+      addCharge(12);
+      rt.showJudge('돌진 받아치기! 대경직!');
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xffd86b, speed: 6.5 });
+    }
     hurtZombie(z, (rt.CFG.parryDmg || 0.5) + (rt.CFG.parryAwakenDmg || 0.4) * awaken, 'parry', r);
     if (z.alive) {
       const ux = d < 1e-3 ? 1 : (z.x - rt.S.hero.x) / d;
@@ -701,6 +709,17 @@ function hurtZombie(z, amount, why, rec) {
   if (why === 'slash' || why === 'echo' || why === 'counter') {
     const rule = breakHit(z, rec, amount);
     if (rule) { amount = rule.dmg; why = rule.why; }
+    /* v2.18 정예 철갑 방패 등 뒤/측면 파훼: 2배 치명타 + 방패 파괴 경직 */
+    if (z.eliteAttr === 'shield' && !z.shieldBroken) {
+      z.shieldBroken = true;
+      z.stun = Math.max(z.stun || 0, 1.35);
+      amount *= 2.0;
+      rt.showJudge('철갑 방패 파괴! 치명타!');
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 16, { color: 0xffe07a, speed: 7.0 });
+      if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
+    } else if (z.eliteAttr === 'rush' && (z.stun || 0) > 0) {
+      amount *= 1.5;
+    }
   }
   /* v0.74 정예 봉인 보호: 3봉인 순서가 남아 있으면 자동·광역·오답 피해로 HP 1 아래로 죽지 않는다. */
   if (false && z.eliteSeq && z.seq && z.seq.length && z.seqI < z.seq.length && why !== 'seal-break') {
@@ -1199,6 +1218,16 @@ function killZombie(z, rec) {
   }
   } else rt.codexMon(z.type);
   /* 분열 정예: 죽으면 둘로 갈라진다. */
+  /* v2.18 정예 사망 시 호위 혈석 해제 및 흑무 소멸 보너스 */
+  if (rt.S && z.eliteAttr === 'ward' && rt.S.cursedWards) {
+    for (let wi = 0; wi < rt.S.cursedWards.length; wi++) {
+      if (rt.S.cursedWards[wi] && rt.S.cursedWards[wi].ownerId === z.id) rt.S.cursedWards[wi].alive = false;
+    }
+  }
+  if (rt.S && z.eliteAttr === 'fog') {
+    addCharge(25);
+    rt.showJudge('먹안개 소멸 · 참 +25!');
+  }
   if (rt.S && z.eliteAttr === 'split' && !z.splitDone) {
     z.splitDone = true;
     for (let i = 0; i < 2; i++) {

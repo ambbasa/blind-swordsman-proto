@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v217';
+import { createDashController } from './dashController.js?v=v218';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -905,21 +905,57 @@ function drawV31(ctx, r, hs, t) {
       }
       ctx.restore();
     }
-    /* v2.17: 구 정예 3봉인 제스처 마크 완전 제거 — 깔끔한 금빛 정예 마름모 표식만 유지 */
+    /* v2.18: 정예 전용 특수 능력 시각화 (철갑 120° 방패 호 · 흑무 안개 고리 · 붉은 돌진 예고 · 특성 이름표, shadowBlur 금지) */
     if (z.elite && !z.isBoss) {
-      const cx = p.x, cy = p.y - 22;
       ctx.save();
-      ctx.fillStyle = '#ffe07a';
-      ctx.strokeStyle = 'rgba(18,12,6,0.92)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 6);
-      ctx.lineTo(cx + 5, cy);
-      ctx.lineTo(cx, cy + 6);
-      ctx.lineTo(cx - 5, cy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      if (z.eliteAttr === 'shield' && !z.shieldBroken && rt.projectXZ) {
+        const fa = z.faceAng || 0;
+        const sr = (z.r || 0.72) + 0.85;
+        ctx.strokeStyle = '#ffe07a';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        let started = false;
+        for (let si = -6; si <= 6; si++) {
+          const a = fa + (si / 6) * (Math.PI / 3);
+          const sp = rt.projectXZ(z.x + Math.cos(a) * sr, z.z + Math.sin(a) * sr, 0.16);
+          if (!sp.ok) continue;
+          if (!started) { ctx.moveTo(sp.x, sp.y); started = true; }
+          else ctx.lineTo(sp.x, sp.y);
+        }
+        ctx.stroke();
+      } else if (z.eliteAttr === 'fog' && rt.projectXZ) {
+        const fp = rt.projectXZ(z.x, z.z, 0.1);
+        if (fp.ok) {
+          ctx.strokeStyle = 'rgba(155,130,232,0.58)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath(); ctx.ellipse(fp.x, fp.y, 30, 18, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      } else if (z.eliteAttr === 'rush' && z.rushState === 'tele' && z.rushDir && rt.projectXZ) {
+        const r0 = rt.projectXZ(z.x, z.z, 0.14);
+        const r1 = rt.projectXZ(z.x + z.rushDir.x * 7.2, z.z + z.rushDir.z * 7.2, 0.14);
+        if (r0.ok && r1.ok) {
+          ctx.strokeStyle = 'rgba(255,68,54,0.34)';
+          ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
+          ctx.strokeStyle = '#ff5a48';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
+        }
+      }
+      const cx = p.x, cy = p.y - 24;
+      const tagMap = { shield: '철갑', ward: '혈석', fog: '흑무', rush: '돌진', split: '분열' };
+      const tag = tagMap[z.eliteAttr] || '정예';
+      ctx.fillStyle = 'rgba(14,12,10,0.82)';
+      ctx.strokeStyle = z.eliteAttr === 'shield' && z.shieldBroken ? 'rgba(160,160,160,0.55)' : '#ffe07a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(cx - 18, cy - 9, 36, 18, 9); ctx.fill(); ctx.stroke();
+      ctx.font = '700 10px "InkSerif", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe89c';
+      ctx.fillText(tag, cx, cy + 0.5);
       ctx.restore();
     }
   });
