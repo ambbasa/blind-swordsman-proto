@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v203';
+import { createDashController } from './dashController.js?v=v204';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -194,30 +194,6 @@ function updateMarks() {
       cx: hs.x, cy: hs.y, diamPx: diam, frac: r.width ? diam / r.width : 0,
       ringLv: rt.S.ringLv || 0, pts: pts, kind: 'ellipse'
     };
-    /* v2.03 심안 먹안개 영역: 심안 반경(=일섬 최대 사거리) 바깥을 어두운 먹빛으로 감싸고 경계를 선명히 표시 */
-    if (pts.length >= 6) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, r.width, r.height);
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let pi = 1; pi < pts.length; pi++) ctx.lineTo(pts[pi].x, pts[pi].y);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(7, 9, 13, 0.62)';
-      ctx.fill('evenodd');
-
-      // 경계 안쪽 부드러운 먹 번짐 페더링 + 청옥빛 심안 경계선
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let pi = 1; pi < pts.length; pi++) ctx.lineTo(pts[pi].x, pts[pi].y);
-      ctx.closePath();
-      ctx.strokeStyle = 'rgba(8, 10, 15, 0.45)';
-      ctx.lineWidth = 14;
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(130, 228, 204, 0.46)';
-      ctx.lineWidth = 2.0;
-      ctx.stroke();
-      ctx.restore();
-    }
   }
   drawSoulStreams(ctx, rt.livingMarks());
   const placed = [];

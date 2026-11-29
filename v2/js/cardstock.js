@@ -17,7 +17,7 @@ import * as THREE from 'three';
 export const WF = {
   uWfHero: { value: new THREE.Vector3(0, 0, 0) },
   uWfRange: { value: new THREE.Vector4(10.5, 17.5, 28.0, 0) }, // v1.38 넓고 완만한 청묵 비네팅
-  uWfAmt: { value: new THREE.Vector4(0.42, 0.76, 0, 1) },    // v1.38 원형 스포트라이트 제거, 자연스러운 외곽 어둠
+  uWfAmt: { value: new THREE.Vector4(0.68, 0.88, 0, 1) },    // v2.04 심안 반경(ringR) 밖 3D 수묵 먹안개 복원
   /* v0.43: 한지 톤 — 어둠이 아니라 '따뜻한 먹물'로 멀어진다(바탕이 밝아졌으므로). */
   uWfColor: { value: new THREE.Color(0.01, 0.009, 0.009) },
   /* 화면 위쪽(멀어지는) 방향 xz 와 앞뒤 압축 계수. 원근 카메라에서는 월드 원이 화면 타원보다
@@ -277,9 +277,10 @@ export function updateFade(hero, ringRadius, pulse, sightRadius, fogHex, enabled
   const range = WF.uWfRange.value;
   /* CFG.fogInner(0.86)/fogOuter(1.16) 을 그대로 쓰되, 월드 원이 화면 타원보다 넓게 보이는 만큼
      안쪽을 조금 당겨 심안 시야 원의 크기를 맞춘다. */
-  range.x = R * 1.38 * (1 - 0.05 * (pulse || 0));
-  range.y = R * 2.25;
-  range.z = Math.max(range.y + 1.5, (sightRadius || 12.5) * 2.1);
+  /* v2.04: 기존 3D 셰이더 심안 먹안개를 실제 심안 반경(R = 일섬 최대 사거리)에 밀착 복원 */
+  range.x = R * 0.88 * (1 - 0.05 * (pulse || 0));
+  range.y = R * 1.24;
+  range.z = Math.max(range.y + 2.5, R * 1.85);
   range.w = pulse || 0;
   WF.uWfHero.value.set(hero.x, 0, hero.z);
   WF.uWfAmt.value.w = enabled === false ? 0 : 1;
