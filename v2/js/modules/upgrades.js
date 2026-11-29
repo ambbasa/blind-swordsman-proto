@@ -49,7 +49,7 @@ export const RUN_UPGRADES = Object.freeze([
   { id: 'echo', name: '메아리 칼', desc: '일섬 0.5초 뒤 같은 경로에 잔영이 한 번 더 지나갑니다.', maxLv: 3 },
   { id: 'reson', name: '방울 공명', desc: '혼령이 붙는 순간 그 원귀에게 피해를 줍니다.', maxLv: 3 },
   { id: 'counter', name: '칼집 반격', desc: '완벽 패링 성공 시 가까운 적에게 자동 반격 일섬.', maxLv: 2 },
-  { id: 'inkstep', name: '먹 발자국', desc: '착지 자리에 먹 웅덩이 2초. 지나는 적이 느려집니다.', maxLv: 3 }
+  { id: 'inkstep', name: '먹 발자국', desc: '착지 시 먹폭발과 2.5초 먹 웅덩이를 남겨 웅덩이 위 적에게 일섬 취약(+35~65%)과 지속 피해를 줍니다.', maxLv: 3 }
 ]);
 
 export const EVO_RECIPES = Object.freeze([

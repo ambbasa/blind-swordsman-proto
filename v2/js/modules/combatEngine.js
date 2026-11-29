@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v222';
+import { createLevelUpUi } from './levelUpUi.js?v=v223';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -719,6 +719,10 @@ function hurtZombie(z, amount, why, rec) {
       if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
     } else if (z.eliteAttr === 'rush' && (z.stun || 0) > 0) {
       amount *= 1.5;
+    }
+    /* v2.23 먹 발자국 취약 낙인: 웅덩이 위 적은 일섬 피해 +35~65% 증폭 */
+    if ((z.inkVulnT || 0) > 0 && (z.inkVuln || 0) > 0) {
+      amount *= (1 + z.inkVuln);
     }
   }
   /* v0.74 정예 봉인 보호: 3봉인 순서가 남아 있으면 자동·광역·오답 피해로 HP 1 아래로 죽지 않는다. */
@@ -1701,32 +1705,64 @@ function stepEchoes(dt) {
   }
   list.length = w;
 }
-/* 먹 발자국: 착지 자리에 2초 웅덩이 — 지나는 적이 느려진다. */
+/* v2.23 먹 발자국 리워크: 착지 먹폭발 + 2.5초 웅덩이(일섬 피해 +35~65% 취약 낙인 + 지속 먹 피해) */
 function dropInkStep(at) {
   const lv = upLv('inkstep');
   if (!lv || !at || !rt.S) return null;
+  const cfg = rt.CFG.inkStep || {};
+  const idx = Math.min(2, lv - 1);
+  const r = cfg.r || 2.2;
+  const vuln = (cfg.vuln || [0.35, 0.50, 0.65])[idx];
+  const dps = (cfg.dps || [0.6, 0.9, 1.2])[idx];
+  const burst = (cfg.burst || [0.9, 1.3, 1.8])[idx];
   rt.S.inkSteps = rt.S.inkSteps || [];
-  rt.S.inkSteps.push({ x: at.x, z: at.z, t: rt.CFG.inkStep.dur || 2, r: rt.CFG.inkStep.r || 1.7, slow: (rt.CFG.inkStep.slow || [0.3, 0.4, 0.5])[Math.min(2, lv - 1)] });
+  const p = { x: at.x, z: at.z, t: cfg.dur || 2.5, r: r, vuln: vuln, dps: dps, tickT: 0.45 };
+  rt.S.inkSteps.push(p);
   if (rt.S.inkSteps.length > 14) rt.S.inkSteps.shift();
-  return rt.S.inkSteps[rt.S.inkSteps.length - 1];
+  const zs = rt.S.zombies || [];
+  for (let i = 0; i < zs.length; i++) {
+    const z = zs[i];
+    if (!z || !z.alive || z.isClone || z.isPillar || z.isTotem) continue;
+    if (rt.dist(z, p) > r + (z.r || 0.6)) continue;
+    z.inkVuln = Math.max(z.inkVuln || 0, vuln);
+    z.inkVulnT = Math.max(z.inkVulnT || 0, 0.6);
+    hurtZombie(z, burst, 'inkstep', rt.S.lastDash);
+  }
+  if (rt.inkFx) rt.inkFx.burst(at.x, at.z, rt.FX_COLORS.paper || [180, 198, 224], { r1: 30, n: 6, dur: 0.28 });
+  return p;
 }
 function stepInkSteps(dt) {
-  if (!rt.S.inkSteps || !rt.S.inkSteps.length) return;
-  rt.S.inkSteps.forEach(function (p) {
-    p.t -= dt;
-    if (p.t <= 0) return;
-    rt.S.zombies.forEach(function (z) {
-      if (!isRegularMob(z)) return;
-      if (rt.dist(z, p) > p.r + z.r) return;
-      z.slowT = Math.max(z.slowT || 0, 0.22);
-      z.inkSlow = p.slow;
-    });
-  });
-  let iw = 0;
-  for (let ii = 0; ii < rt.S.inkSteps.length; ii++) {
-    if (rt.S.inkSteps[ii].t > 0) rt.S.inkSteps[iw++] = rt.S.inkSteps[ii];
+  const zs = rt.S.zombies || [];
+  for (let zi = 0; zi < zs.length; zi++) {
+    const z = zs[zi];
+    if (z && z.inkVulnT > 0) {
+      z.inkVulnT = Math.max(0, z.inkVulnT - dt);
+      if (z.inkVulnT <= 0) z.inkVuln = 0;
+    }
   }
-  rt.S.inkSteps.length = iw;
+  const steps = rt.S.inkSteps;
+  if (!steps || !steps.length) return;
+  for (let pi = 0; pi < steps.length; pi++) {
+    const p = steps[pi];
+    p.t -= dt;
+    if (p.t <= 0) continue;
+    p.tickT = (p.tickT || 0) - dt;
+    const doTick = p.tickT <= 0;
+    if (doTick) p.tickT = 0.5;
+    for (let zi = 0; zi < zs.length; zi++) {
+      const z = zs[zi];
+      if (!z || !z.alive || z.isClone || z.isPillar || z.isTotem) continue;
+      if (rt.dist(z, p) > p.r + (z.r || 0.6)) continue;
+      z.inkVuln = Math.max(z.inkVuln || 0, p.vuln || 0.35);
+      z.inkVulnT = Math.max(z.inkVulnT || 0, 0.35);
+      if (doTick && p.dps > 0) hurtZombie(z, p.dps * 0.5, 'inkstep', null);
+    }
+  }
+  let iw = 0;
+  for (let ii = 0; ii < steps.length; ii++) {
+    if (steps[ii].t > 0) steps[iw++] = steps[ii];
+  }
+  steps.length = iw;
 }
 /** 원귀가 사라지거나 상태가 끝나면 먹 발자국 감속도 함께 끝난다. */
 function slowMulOf(z) {
@@ -1778,7 +1814,7 @@ function upDesc(u) {
   if (u.id === 'echo') { const m = (rt.CFG.echoCard.mul || [0.4, 0.55, 0.7])[Math.min(2, upLv('echo'))]; return '일섬 ' + rt.CFG.echoCard.delay + '초 뒤 같은 길에 ' + Math.round(m * 100) + '% 피해'; }
   if (u.id === 'reson') { const d = (rt.CFG.resonCard.dmg || [0.5, 0.8, 1.1])[Math.min(2, upLv('reson'))]; return '방울 피해 ' + fmt1(d); }
   if (u.id === 'counter') return next >= 2 ? '정확한 패링 → 자동 일섬 피해 ×1.5 · 참 +6' : '정확한 패링 → 자동 일섬 1회';
-  if (u.id === 'inkstep') { const sl = (rt.CFG.inkStep.slow || [0.3, 0.4, 0.5])[Math.min(2, upLv('inkstep'))]; return '먹 웅덩이 · 감속 ' + Math.round(sl * 100) + '% · 2초'; }
+  if (u.id === 'inkstep') { const idx = Math.min(2, upLv('inkstep')); const v = (rt.CFG.inkStep.vuln || [0.35, 0.50, 0.65])[idx]; const b = (rt.CFG.inkStep.burst || [0.9, 1.3, 1.8])[idx]; return '착지 먹폭발 ' + fmt1(b) + ' · 일섬 취약 +' + Math.round(v * 100) + '% · 2.5초'; }
   return u.desc;
 }
 function upCardLevelText(u) {

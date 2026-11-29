@@ -1,6 +1,6 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES } from './upgrades.js';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v222';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v223';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -27,7 +27,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v222';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v223';
 }
 
 function highlightNumbers(str) {
@@ -73,8 +73,10 @@ export function createLevelUpUi(deps) {
     }
     if (u.id === 'counter') return lv >= 2 ? '완벽 패링 시 자동 반격 피해 ×1.5 · 참 +6.' : '완벽 패링 성공 시 가까운 적에게 자동 반격 일섬 1회.';
     if (u.id === 'inkstep') {
-      const sl = (rt.CFG.inkStep.slow || [0.3, 0.4, 0.5])[Math.min(2, Math.max(0, lv - 1))];
-      return '착지 지점에 2초 먹 웅덩이를 남겨 적을 ' + Math.round(sl * 100) + '% 감속.';
+      const idx = Math.min(2, Math.max(0, lv - 1));
+      const v = (rt.CFG.inkStep.vuln || [0.35, 0.50, 0.65])[idx];
+      const b = (rt.CFG.inkStep.burst || [0.9, 1.3, 1.8])[idx];
+      return '착지 먹폭발 +' + fmt1(b) + ' · 2.5초 먹 웅덩이 위 적 일섬 피해 +' + Math.round(v * 100) + '%(취약) 및 지속 피해.';
     }
     return u.desc;
   }
