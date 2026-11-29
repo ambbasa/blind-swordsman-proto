@@ -53,13 +53,13 @@ export function simplifyRDP(pts, eps) {
 /**
  * 단순화된 꼭짓점에서 미세 떨림·완만한 곡선 코너를 병합해 깔끔한 꺾임 꼭짓점만 남긴다.
  * - minSegPx: 이보다 짧은 미세 꼬리 구간은 병합
- * - minTurnDeg: 이 각도(기본 32°) 미만으로 살짝 휜 구간은 직선으로 통합
+ * - minTurnDeg: 이 각도(기본 45°) 미만으로 살짝 휜 구간은 직선으로 통합
  */
 export function extractCleanVertices(rawPts, opts) {
   opts = opts || {};
   if (!rawPts || rawPts.length < 2) return [];
   const minSegPx = opts.minSegPx != null ? opts.minSegPx : 22;
-  const minTurnRad = ((opts.minTurnDeg != null ? opts.minTurnDeg : 22) * Math.PI) / 180;
+  const minTurnRad = ((opts.minTurnDeg != null ? opts.minTurnDeg : 45) * Math.PI) / 180;
   const eps = opts.rdpEps != null ? opts.rdpEps : 13;
 
   // 0) 직선 스와이프 보호: 모바일 엄지 스와이프의 자연스러운 완만한 호(최대 이탈 < 10.5% 및 < 16px)는 무조건 1직선 처리

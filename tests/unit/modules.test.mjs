@@ -1027,15 +1027,24 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const thumbPlan = buildHeroSlashPlan(thumbArcPts, 3, { x: 0, z: 0 });
   assert.equal(thumbPlan.usedCount, 1, 'v2.02: gentle thumb arc must NOT split into 2 dashes');
 
-  // v2.02: Intentional <32 deg corner (26 deg bend) must be recognized as 2 segments
-  const rad26 = (26 * Math.PI) / 180;
-  const gentlePts = [
+  // v2.15: Turn angle threshold >= 45 deg (<45 deg merges to 1 straight, >=45 deg splits to 2)
+  const rad35 = (35 * Math.PI) / 180;
+  const shallowPts = [
     { x: 0, y: 0 },
     { x: 110, y: 0 },
-    { x: 110 + Math.cos(rad26) * 110, y: Math.sin(rad26) * 110 }
+    { x: 110 + Math.cos(rad35) * 110, y: Math.sin(rad35) * 110 }
   ];
-  const gentlePlan = buildHeroSlashPlan(gentlePts, 2, { x: 0, z: 0 });
-  assert.equal(gentlePlan.usedCount, 2, 'v2.02: 26-deg intentional bend (<32 deg) must be detected as 2 segments');
+  const shallowPlan = buildHeroSlashPlan(shallowPts, 2, { x: 0, z: 0 });
+  assert.equal(shallowPlan.usedCount, 1, 'v2.15: 35-deg bend (<45 deg) must stay 1 segment');
+
+  const rad50 = (50 * Math.PI) / 180;
+  const sharpPts = [
+    { x: 0, y: 0 },
+    { x: 110, y: 0 },
+    { x: 110 + Math.cos(rad50) * 110, y: Math.sin(rad50) * 110 }
+  ];
+  const sharpPlan = buildHeroSlashPlan(sharpPts, 2, { x: 0, z: 0 });
+  assert.equal(sharpPlan.usedCount, 2, 'v2.15: 50-deg bend (>=45 deg) must be detected as 2 segments');
 
   // v2.01: Legacy gesture/spirit cards (perfect, reson) never appear in level-up picks
   const { rollUpgradePicks } = await import('../../v2/js/modules/runUpgrades.js');
