@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v195';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v195';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v196';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v196';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,7 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v195';
+import { INK3D } from './inkhero3d.js?v=v196';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -288,22 +288,39 @@ export function build(species, opt) {
     }
   }
   const glbSpecies = resolveEasternGlbSpecies(species, opt);
+  const attachGlb = function (G) {
+    if (!G || H.glb) return false;
+    root.add(G.root);
+    if (G.body) G.body.castShadow = mesh.castShadow;
+    G.mats.forEach(function (m) { m.opacity = H.opacity; m.transparent = H.opacity < 0.999; H.mats.push(m); });
+    hookBossGlb(G, H);
+    mesh.visible = false;
+    if (hull) hull.visible = false;
+    H.body = G.root;
+    H.hull = null;
+    H.glb = G;
+    group.userData.poseSource = 'glb_' + glbSpecies;
+    return true;
+  };
   const glbReady = H.hd2d ? null : bossGlbReady(glbSpecies);
   if (glbReady) {
-    glbReady.then(function () {
-      const G = makeBossGlb(C.h, glbSpecies);
-      if (!G) return;
-      root.add(G.root);
-      if (G.body) G.body.castShadow = mesh.castShadow;
-      G.mats.forEach(function (m) { m.opacity = H.opacity; m.transparent = H.opacity < 0.999; H.mats.push(m); });
-      hookBossGlb(G, H);
+    /* v1.96: 이미 캐시된 GLB는 첫 프레임에 즉시 동기 연결하고, 네트워크 로딩 중에는
+       구버전 프로시저럴 3D 몬스터(mesh/hull)가 잠깐 비치지 않도록 숨긴다(실패 시에만 복구). */
+    const syncG = makeBossGlb(C.h, glbSpecies);
+    if (!attachGlb(syncG)) {
       mesh.visible = false;
       if (hull) hull.visible = false;
-      H.body = G.root;
-      H.hull = null;
-      H.glb = G;
-      group.userData.poseSource = 'glb_' + glbSpecies;
-    }).catch(function (e) { console.warn('[심안] 몬스터 GLB 연결 실패 — 기본 3D 유지', species, e); });
+      glbReady.then(function () {
+        if (!attachGlb(makeBossGlb(C.h, glbSpecies))) {
+          mesh.visible = true;
+          if (hull) hull.visible = true;
+        }
+      }).catch(function (e) {
+        mesh.visible = true;
+        if (hull) hull.visible = true;
+        console.warn('[심안] 몬스터 GLB 연결 실패 — 기본 3D 유지', species, e);
+      });
+    }
   }
   LIVE++;
   return group;
