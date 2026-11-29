@@ -836,3 +836,108 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   }
   console.log('v1.91 FULL SCENARIO & 24 CUTSCENES TESTS PASSED');
 }
+
+
+/* v1.98: Refactor Safety Gate — static self-recursion scan across all v2/js/ + runtime boss seal / VFX / cam tests */
+{
+  const walkJs = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+    d.isDirectory() ? walkJs(dir + '/' + d.name) : (d.name.endsWith('.js') ? [dir + '/' + d.name] : [])
+  );
+  const allJs = walkJs(path.resolve('v2/js'));
+  for (const f of allJs) {
+    const src = fs.readFileSync(f, 'utf8');
+    const re = /function\s+(\w+)\s*\([^)]*\)\s*\{([^{}]{1,140})\}/g;
+    let m;
+    while ((m = re.exec(src))) {
+      const [, name, body] = m;
+      const bare = new RegExp(`(?<!\\.)\\b${name}\\s*\\(`);
+      assert.equal(
+        bare.test(body) && !/\breturn\b/.test(body),
+        false,
+        `Self-recursive helper wrapper found in ${f}: function ${name}`
+      );
+    }
+  }
+
+  let sealStarted = 0;
+  const mockScene = { add() {}, remove() {} };
+  const rt = {
+    $: () => null,
+    THREE: { DoubleSide: 2, AdditiveBlending: 2, NormalBlending: 1 },
+    S: {
+      playing: true, elapsed: 10, hp: 30, maxHp: 30, shake: 0, goldEdge: 0, combo: 2, charge: 0,
+      hero: { x: 0, z: 0 }, focus: { x: 0, z: 0 }, cam: { x: 0, z: 0 },
+      zombies: [], spirits: [], shots: [], hazards: [], reflects: [],
+      stage: { id: 1, boss: { patterns: ['charge'], seal: true } }, stageNo: 1,
+      evo: { fireTrail: true }, upgrades: { dash: 2 }, pool: ['hline', 'vline', 'vee'],
+    },
+    CFG: {
+      arenaR: 16, cleaveCharge: 100, explodeDmg: 3, burnDur: 3, flinchDur: 0.14,
+      bossPat: { walk: 2.6, poise: 6, groggyT: 3.4, seal: { t: 4 }, kiai: { t: 2.2, win: 0.4, grace: 0.08, dmg: 2, charge: 20 } },
+      camOff: { x: 18, y: 36, z: 18 }, camLookY: 1.2, iframeMs: 800,
+    },
+    FX_COLORS: { fire: [255, 110, 40], gold: [242, 204, 121], jade: [100, 232, 198] },
+    SHAPE_UNLOCK: {}, TOTEM_SHAPES: ['vline', 'vee'],
+    save: {},
+    audio: { bell() {}, drum() {}, hit() {}, parry() {}, gong() {}, bossBreak() {}, setBossMode() {} },
+    art: { heroBlock() {}, playFx() { return { mesh: { id: 'fx' }, life: 0.3, max: 0.3 }; }, kickChar() {}, heroComboStep: () => 1 },
+    three: {
+      scene: mockScene, fx: [], hero: {}, heroSpr: { visible: true },
+      camera: { aspect: 0.56, position: { set() {} }, lookAt() {} },
+      ink: { hit() {} }, paper: { hit() {} },
+    },
+    fxinkStat: { hits: 0 },
+    bossFx: { spawnDamageNumber() {}, triggerGroggyBreak() {}, triggerKiaiBurst() {}, triggerSmokeBurst() {}, pushChargePoint() {} },
+    inkFx: { burst() {}, ring() {}, evo() {}, fly() {} },
+    telemetry: { event() {} },
+    bossCfg: () => ({ patterns: ['charge'], seal: true }),
+    bossTiming: () => ({ walkT: 2.6, teleT: 1.2, chargeSp: 16, chargeT: 0.4, stunT: 1.0 }),
+    swordFx: () => ({ gapCharge: 0, gapDmgMul: 0, parryPoiseAdd: 0, groggyAdd: 0 }),
+    livingMarks: () => [],
+    pickBossOrbitShapes: () => ['vline', 'vee'],
+    relicOn: () => false, gapBonus: () => 0, poiseBonus: () => 0,
+    a11yShake: () => false, reducedMotion: () => false,
+    haptic() {}, showJudge() {}, toast() {}, bumpDaily() {}, renderHud() {}, addHitstop() {}, addSlow() {}, addCharge() {},
+    dist: (a, b) => Math.hypot((a.x || 0) - (b.x || 0), (a.z || 0) - (b.z || 0)),
+    clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
+    placeGroup() {}, worldBounds: () => ({ x: 0, z: 0, r: 24.5 }),
+    arenaActive: () => true, arenaR: () => 16, clampPointToArena: (x, z) => ({ x, z }),
+    now: () => 1000, modeDmg: (d) => d, groundYAt: () => 0,
+  };
+
+  const { createBossEngine } = await import('../../v2/js/modules/bossEngine.js');
+  const { createCombatEngine } = await import('../../v2/js/modules/combatEngine.js');
+  const { createRunLoop } = await import('../../v2/js/modules/runLoop.js');
+  const bossEng = createBossEngine(rt);
+  rt.bossPoise = bossEng.bossPoise;
+  rt.bossPat = bossEng.bossPat;
+  rt.bossPhaseCheck = bossEng.bossPhaseCheck;
+  rt.refreshBossGlyphs = bossEng.refreshBossGlyphs;
+  rt.startSeal = (z) => { sealStarted++; bossEng.startSeal(z); };
+  const combatEng = createCombatEngine(rt);
+  const runLoop = createRunLoop(rt);
+
+  const boss = {
+    id: 1, isBoss: true, alive: true, hp: 5, maxHp: 20, hpTrail: 5,
+    x: 2, z: 2, r: 1.1, phase: 2, state: 'groggy', stateT: 0.5,
+    openUntil: 13.4, poise: 0, poiseMax: 6, seq: ['hline', 'vline'], seqI: 0, shape: 'hline',
+  };
+  rt.S.boss = boss;
+  rt.S.zombies.push(boss);
+  combatEng.hurtZombie(boss, 10, 'slash', { shape: 'hline', hits: [] });
+  assert.equal(boss.hp, 0);
+  assert.equal(sealStarted, 1);
+  assert.equal(boss.state, 'seal');
+  assert.equal(boss.openUntil, 0);
+  assert.ok(rt.S.shake > 0);
+
+  const boss2 = { ...boss, id: 2, hp: 0, state: 'groggy', openUntil: 99 };
+  bossEng.stepBoss(boss2, 0.016);
+  assert.equal(boss2.state, 'seal');
+
+  for (let i = 0; i < 30; i++) combatEng.fireLanding({ x: 0, z: 0 });
+  assert.ok(rt.three.fx.length <= 24);
+
+  runLoop.updateCam(0.016);
+  console.log('v1.98 REFACTOR SAFETY GATE (STATIC RECURSION + RUNTIME BOSS SEAL & VFX CAP) PASSED');
+}
