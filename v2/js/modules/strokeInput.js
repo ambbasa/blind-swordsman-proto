@@ -417,10 +417,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v192',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v192',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v192',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v192'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v193',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v193',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v193',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v193'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
