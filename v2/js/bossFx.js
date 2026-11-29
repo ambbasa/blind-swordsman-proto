@@ -340,7 +340,7 @@ export class BossFx {
       t: 0,
       dur: isWeak ? 0.92 : 0.72
     });
-    if (this.dmgNums.length > 18) this.dmgNums.shift();
+    if (this.dmgNums.length > 10) this.dmgNums.shift();
   }
 
   triggerSlamImpact(x, z, r) {

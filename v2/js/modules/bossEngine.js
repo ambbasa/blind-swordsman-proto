@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v197';
-import { createBossOverlay } from './bossOverlay.js?v=v197';
-import { createBossProjectiles } from './bossProjectiles.js?v=v197';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v198';
+import { createBossOverlay } from './bossOverlay.js?v=v198';
+import { createBossProjectiles } from './bossProjectiles.js?v=v198';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -9,10 +9,10 @@ export function createBossEngine(rt) {
     if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
   }
   function addShake(val) {
-    addShake(val);
+    if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, val);
   }
   function addGoldEdge(val) {
-    addGoldEdge(val);
+    if (rt.S) rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, val);
   }
   function removeSceneObj(obj) {
     if (obj && rt.three && rt.three.scene) rt.three.scene.remove(obj);
@@ -30,7 +30,9 @@ function stepBoss(z, dt) {
   z.stateT = (z.stateT || 0) + dt;
   // The run clock pauses during the seal; its timeout must use the boss clock.
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);
-  if (!z.hp || z.openUntil > rt.S.elapsed) return true;
+  /* v1.98 안전망: 어떤 경로로든 보스 HP가 0 이하인데 봉인 상태가 아니면 즉시 봉인으로 전환 */
+  if (z.hp <= 0.001) { z.hp = 0; startSeal(z); return true; }
+  if (z.openUntil > rt.S.elapsed) return true;
   const pats = bossPatList(z);
   if (pats) {
     if (z.cue) z.cue.t += dt;
@@ -1526,6 +1528,7 @@ function stepShrink(dt) {
 /* 봉인 마무리: 순서를 다 베면 무릎 꿇는다. 획이 교차하는 한붓별(⛤)을 그려야 끝난다. */
 function startSeal(z) {
   endBossSide(z);
+  z.openUntil = 0;
   z.state = 'seal'; z.stateT = 0;
   refreshBossGlyphs(z);
   rt.showJudge('봉인하라');

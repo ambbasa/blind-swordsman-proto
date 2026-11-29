@@ -18,12 +18,18 @@ export class InkFx {
   constructor() { this.list = []; }
   clear() { this.list = []; }
   /** Ring and sparks bursting out of a world point. */
+  _cap(maxN) {
+    const lim = maxN || 28;
+    while (this.list.length >= lim) this.list.shift();
+  }
   burst(x, z, color, opts) {
+    this._cap(28);
     opts = opts || {};
     this.list.push({ kind: 'burst', x: x, z: z, y: opts.y || 0.5, color: color, t: 0, dur: opts.dur || 0.5, r1: opts.r1 || 42, n: opts.n || 8, big: !!opts.big });
   }
   /** Dots flying from a world point to a screen point (a HUD label). */
   fly(x, z, to, color, n) {
+    this._cap(24);
     for (let i = 0; i < (n || 4); i++) {
       this.list.push({ kind: 'fly', x: x, z: z, y: 0.6, to: to, color: color, t: -i * 0.05, dur: 0.55, jx: (Math.random() - 0.5) * 30, jy: -10 - Math.random() * 20 });
     }

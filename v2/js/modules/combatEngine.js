@@ -1,22 +1,26 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v197';
+import { createLevelUpUi } from './levelUpUi.js?v=v198';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
   function spawnArtFx(name, x, z, size) {
     if (!rt.art || !rt.art.playFx || !rt.three) return null;
+    if (rt.three.fx && rt.three.fx.length >= 24) {
+      const old = rt.three.fx.shift();
+      if (old && old.mesh && rt.three.scene) rt.three.scene.remove(old.mesh);
+    }
     const fx = rt.art.playFx(rt.three.scene, name, x, z, size);
     if (fx && rt.three.fx) rt.three.fx.push(fx);
     return fx;
   }
   function addShake(val) {
-    if (rt.S) addShake(val);
+    if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, val);
   }
   function isRegularMob(z) {
     return !!(z && z.alive && !z.isBoss && !z.isClone && !z.isPillar && !z.isTotem);
   }
   function triggerHeroBlockPose() {
-    triggerHeroBlockPose();
+    if (rt.art && rt.art.heroBlock && rt.three && rt.three.hero) rt.art.heroBlock(rt.three.hero);
   }
   const $ = rt.$;
 /* v0.31 §3.5: 지금 닿기 직전(W초 안)인 공격을 찾는다 — 돌진·투척 부적·자폭 점화·보스 돌진. */
@@ -678,7 +682,7 @@ function hurtZombie(z, amount, why, rec) {
     const d = inkDir(rec, z);
     if (rt.three && rt.three.ink) { rt.three.ink.hit(z.x, z.z, d.x, d.z); rt.fxinkStat.hits++; }
     if (rt.three && rt.three.paper) rt.three.paper.hit(z.x, 1.5, z.z, { size: isWeak ? 1.7 : 1.25 });
-    if (rt.spawnFloater && dealt >= 0.4) rt.spawnFloater(z.x, z.z, (dealt >= 10 ? Math.round(dealt) : dealt.toFixed(1)) + (isWeak ? '!' : ''), isWeak ? 'weak' : (rec && rec.perfect ? 'crit' : 'dmg'));
+    /* v1.98: 보스 데미지는 바로 위 bossFx.spawnDamageNumber 1곳에서만 표시(이중 겹침 제거) */
     z.flinchT = rt.CFG.flinchDur || 0.14;
     if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1);
     z.seqI = Math.min(z.seq.length - 1, Math.floor((1 - z.hp / z.maxHp) * z.seq.length));
@@ -1454,16 +1458,21 @@ function frostLanding(at) {
 function fireLanding(at) {
   if (!rt.S || !at) return;
   const R = 2.7;
-  spawnArtFx('ink-splat', at.x, at.z, 2.4);
-  rt.inkFx.burst(at.x, at.z, rt.FX_COLORS.fire, { r1: 48, n: 12, dur: 0.42, big: true });
-  if (rt.three) {
-    if (rt.three.lights) rt.three.lights.burst(at.x, 1.3, at.z, { color: 0xff6a28, intensity: 6.5, duration: 0.32, distance: 14 });
-    if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.6, r1: R * 1.15, colorHex: 0xff6a28, coreHex: 0xfff0b8, dur: 0.36 });
-    if (rt.three.vfx3d) {
-      rt.three.vfx3d.spawnSwirl(at.x, at.z, { r0: 0.7, r1: R * 1.1, accentHex: 0xff7038, dur: 0.38 });
-      rt.three.vfx3d.spawnSparks(at.x, at.z, 22, { color: 0xff9842, speed: 7.8 });
+  const nowEl = rt.S.elapsed || 0;
+  const heavyVfxOk = (nowEl - (rt.S._lastFireVfxT || -1)) >= 0.16;
+  if (heavyVfxOk) {
+    rt.S._lastFireVfxT = nowEl;
+    spawnArtFx('ink-splat', at.x, at.z, 2.2);
+    rt.inkFx.burst(at.x, at.z, rt.FX_COLORS.fire, { r1: 42, n: 8, dur: 0.36, big: false });
+    if (rt.three) {
+      if (rt.three.lights) rt.three.lights.burst(at.x, 1.3, at.z, { color: 0xff6a28, intensity: 4.5, duration: 0.24, distance: 12 });
+      if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.6, r1: R * 1.05, colorHex: 0xff6a28, coreHex: 0xffe4a0, dur: 0.30 });
+      if (rt.three.vfx3d) {
+        rt.three.vfx3d.spawnSwirl(at.x, at.z, { r0: 0.7, r1: R, accentHex: 0xff7038, dur: 0.30 });
+        rt.three.vfx3d.spawnSparks(at.x, at.z, 12, { color: 0xff9842, speed: 7.2 });
+      }
+      triggerGroundCrackHeat(at.x, at.z, R * 1.1, 0xff6a28);
     }
-    triggerGroundCrackHeat(at.x, at.z, R * 1.25, 0xff6a28);
   }
   rt.S.zombies.forEach(function (z) {
     if (!z.alive) return;
