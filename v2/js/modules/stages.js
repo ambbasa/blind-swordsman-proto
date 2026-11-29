@@ -332,7 +332,7 @@ export const STAGES = [
     waves: buildWaves([28, 68, 110, 152, 182], 30, [{ imp: 0.6, brute: 0.3, charger: 0.1 }, { imp: 0.5, brute: 0.28, charger: 0.14, stone: 0.08 }, { imp: 0.42, brute: 0.26, charger: 0.18, thrower: 0.08, stone: 0.06 }], 2),
     spawn: { ms: 680, max: 44, earlyMax: 12, earlyMinMs: 1050 },
     boss: { telegraph: 1.15, charge: 19, adds: 0, hazard: 2, patterns: ['charge', 'kiai', 'donut', 'gaze'], seal: true },
-    starCombo: 30, star3: { kind: 'goal', text: '석등을 60초 지키기' }, subgoal: { id: 'guard', t: 60, hp: 10, label: '석등 지키기 60초' }, bossVisual: { var: 3, scale: 0.96 }, bossName: '탑을 감은 안개', bossLine: '구름에 잠긴 탑의 종지기',
+    starCombo: 30, star3: { kind: 'combo' }, bossVisual: { var: 3, scale: 0.96 }, bossName: '탑을 감은 안개', bossLine: '구름에 잠긴 탑의 종지기',
     atmo: { clear: 0x101a1e, fogCol: [14, 24, 28], fog: 0.032, moon: 17.0, amb: 5.2, hemiI: 6.4, fill: 3.4, hemi: 0x6f8a92, ground: 0x0d1417, moonCol: 0xbcd8dc, tint: 'linear-gradient(180deg, rgba(38,86,96,0.20) 0%, rgba(6,20,26,0.30) 100%)' }
   },
   {
@@ -362,7 +362,7 @@ export const STAGES = [
     waves: buildWaves([28, 70, 114, 156, 194, 222], 34, [{ imp: 0.5, brute: 0.28, bomber: 0.22 }, { imp: 0.4, brute: 0.26, bomber: 0.18, charger: 0.16 }, { imp: 0.32, brute: 0.24, bomber: 0.18, charger: 0.16, stone: 0.1 }], 2),
     spawn: { ms: 580, max: 48, earlyMax: 13, earlyMinMs: 980 },
     boss: { telegraph: 1.0, charge: 21, adds: 0, hazard: 3, patterns: ['clones', 'soak', 'donut', 'pizza'], phase2: ['slam', 'gaze'], seal: true },
-    starCombo: 38, star3: { kind: 'goal', text: '정예 3마리 사냥' }, subgoal: { id: 'hunt', n: 3, t: 220, label: '정예 3마리 사냥' }, bossVisual: { var: 3, scale: 1.0 }, bossName: '고목에 깃든 것', bossLine: '잎이 진 나무에 뿌리내린 원혼',
+    starCombo: 38, star3: { kind: 'combo' }, bossVisual: { var: 3, scale: 1.0 }, bossName: '고목에 깃든 것', bossLine: '잎이 진 나무에 뿌리내린 원혼',
     atmo: { clear: 0x121a14, fogCol: [16, 24, 18], fog: 0.030, moon: 17.5, amb: 5.3, hemiI: 6.2, fill: 3.4, hemi: 0x74886e, ground: 0x0f1410, moonCol: 0xbfd6bc, tint: 'linear-gradient(180deg, rgba(46,84,52,0.20) 0%, rgba(8,20,10,0.30) 100%)' }
   },
   {
@@ -409,7 +409,7 @@ export const STAGES = [
     waves: buildWaves([30, 74, 120, 166, 204], 40, [{ imp: 0.38, brute: 0.28, thrower: 0.34 }, { imp: 0.3, brute: 0.26, thrower: 0.22, charger: 0.22 }, { imp: 0.24, brute: 0.24, thrower: 0.2, charger: 0.16, bomber: 0.16 }], 2),
     spawn: { ms: 520, max: 54, earlyMax: 14, earlyMinMs: 900 },
     boss: { telegraph: 0.92, charge: 23, adds: 0, hazard: 4, patterns: ['slam', 'tether', 'pizza'], phase2: ['rhythm', 'wardRing'], seal: true },
-    starCombo: 50, star3: { kind: 'goal', text: '어둠 60초 버티기' }, subgoal: { id: 'dark', t: 60, label: '어둠 60초 버티기' }, bossVisual: { var: 3, scale: 1.06 }, bossName: '뼈의 뱃사공', bossLine: '마른 강에서 삯을 받는 자',
+    starCombo: 50, star3: { kind: 'combo' }, bossVisual: { var: 3, scale: 1.06 }, bossName: '뼈의 뱃사공', bossLine: '마른 강에서 삯을 받는 자',
     atmo: { clear: 0x221714, fogCol: [38, 28, 22], fog: 0.026, moon: 22.5, amb: 7.4, hemiI: 6.8, fill: 4.8, hemi: 0xb4a088, ground: 0x241a16, moonCol: 0xf4d8b8, tint: 'linear-gradient(180deg, rgba(120,88,58,0.14) 0%, rgba(34,18,12,0.18) 100%)' }
   },
   {
@@ -424,7 +424,7 @@ export const STAGES = [
     waves: buildWaves([28, 70, 114, 156, 194, 222], 42, [{ imp: 0.34, brute: 0.28, charger: 0.38 }, { imp: 0.28, brute: 0.26, charger: 0.24, bomber: 0.22 }, { imp: 0.22, brute: 0.24, charger: 0.2, bomber: 0.18, stone: 0.16 }], 2),
     spawn: { ms: 500, max: 56, earlyMax: 15, earlyMinMs: 880 },
     boss: { telegraph: 0.88, charge: 24, adds: 0, hazard: 5, patterns: ['volley', 'crossSlash', 'meteor'], phase2: ['rhythm', 'kiai'], seal: true },
-    starCombo: 54, star3: { kind: 'goal', text: '성벽 정예 3기 격파' }, subgoal: { id: 'hunt', n: 3, t: 240, label: '성벽 정예 3기 격파' }, bossVisual: { var: 3, scale: 1.1 }, bossName: '성벽의 활잡이', bossLine: '혈월 아래 성벽을 지키는 자',
+    starCombo: 54, star3: { kind: 'combo' }, bossVisual: { var: 3, scale: 1.1 }, bossName: '성벽의 활잡이', bossLine: '혈월 아래 성벽을 지키는 자',
     atmo: { clear: 0x22090d, fogCol: [40, 10, 14], fog: 0.030, moon: 23.0, amb: 7.8, hemiI: 6.4, fill: 5.0, hemi: 0xb0706a, ground: 0x220b0e, moonCol: 0xff8a72, tint: 'linear-gradient(180deg, rgba(170,20,30,0.20) 0%, rgba(48,2,8,0.24) 100%)' }
   },
   {
@@ -471,7 +471,7 @@ export const STAGES = [
     waves: buildWaves([30, 74, 120, 166, 204], 46, [{ imp: 0.3, brute: 0.3, thrower: 0.4 }, { imp: 0.25, brute: 0.25, thrower: 0.25, charger: 0.25 }, { imp: 0.2, brute: 0.2, thrower: 0.25, charger: 0.2, bomber: 0.15 }], 2),
     spawn: { ms: 450, max: 60, earlyMax: 15, earlyMinMs: 820 },
     boss: { telegraph: 0.88, charge: 24, adds: 0, hazard: 5, patterns: ['gaze', 'donut', 'meteor'], phase2: ['rhythm', 'tether', 'clones'], seal: true },
-    starCombo: 56, star3: { kind: 'goal', text: '나루터 어둠 45초 생존' }, subgoal: { id: 'dark', t: 45, label: '나루터 어둠 45초 생존' }, bossVisual: { var: 1, scale: 1.09 }, bossName: '망각의 사공', bossLine: '이름을 잊은 자만 건널 수 있다',
+    starCombo: 56, star3: { kind: 'combo' }, bossVisual: { var: 1, scale: 1.09 }, bossName: '망각의 사공', bossLine: '이름을 잊은 자만 건널 수 있다',
     atmo: { clear: 0x0e0c18, fogCol: [20, 18, 38], fog: 0.034, moon: 18.0, amb: 6.0, hemiI: 6.0, fill: 4.4, hemi: 0x8f86c8, ground: 0x120f1e, moonCol: 0xd4c6ff, tint: 'linear-gradient(180deg, rgba(96,76,175,0.22) 0%, rgba(16,12,32,0.34) 100%)' }
   },
   {
@@ -486,7 +486,7 @@ export const STAGES = [
     waves: buildWaves([28, 70, 114, 156, 194, 222], 48, [{ imp: 0.3, brute: 0.3, charger: 0.2, thrower: 0.2 }, { imp: 0.22, brute: 0.25, charger: 0.28, thrower: 0.25 }, { imp: 0.18, brute: 0.22, charger: 0.22, thrower: 0.2, bomber: 0.18 }], 2),
     spawn: { ms: 440, max: 62, earlyMax: 16, earlyMinMs: 800 },
     boss: { telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['crossSlash', 'pizza', 'soak'], phase2: ['mimic', 'rhythm', 'wardRing'], seal: true },
-    starCombo: 60, star3: { kind: 'goal', text: '누각 정예 3기 격파' }, subgoal: { id: 'hunt', n: 3, t: 225, label: '누각 정예 3기 격파' }, bossVisual: { var: 2, scale: 1.1 }, bossName: '칠흑의 장수', bossLine: '성벽 위 모든 화살이 너를 향한다',
+    starCombo: 60, star3: { kind: 'combo' }, bossVisual: { var: 2, scale: 1.1 }, bossName: '칠흑의 장수', bossLine: '성벽 위 모든 화살이 너를 향한다',
     atmo: { clear: 0x130b1c, fogCol: [28, 14, 42], fog: 0.032, moon: 19.0, amb: 6.2, hemiI: 6.2, fill: 4.5, hemi: 0xa684d4, ground: 0x160d22, moonCol: 0xe2ccff, tint: 'linear-gradient(180deg, rgba(125,74,195,0.22) 0%, rgba(22,10,38,0.34) 100%)' }
   },
   {

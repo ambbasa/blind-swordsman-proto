@@ -806,8 +806,8 @@ import { actCoinMul } from '../../v2/js/modules/economy.js';
   STAGES.forEach((st) => {
     assert.ok(st.boss && st.boss.telegraph >= 0.88, `Stage ${st.id} telegraph >= 0.88s (got ${st.boss && st.boss.telegraph})`);
   });
-  assert.ok(stageOf(14).subgoal && stageOf(14).subgoal.id === 'dark', 'Stage 14 has dark survival subgoal');
-  assert.ok(stageOf(15).subgoal && stageOf(15).subgoal.id === 'hunt', 'Stage 15 has elite hunt subgoal');
+  assert.ok(!stageOf(14).subgoal, 'v2.25: Stage 14 subgoal removed');
+  assert.ok(!stageOf(15).subgoal, 'v2.25: Stage 15 subgoal removed');
 
   // 4) Act 3 & Act 4 coin multipliers
   assert.equal(actCoinMul(1), 1.0);
