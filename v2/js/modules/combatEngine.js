@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v220';
+import { createLevelUpUi } from './levelUpUi.js?v=v221';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1018,8 +1018,9 @@ function makeSlash(from, to, shape) {
   }
   rt.fxinkStat.slashes++;
   if (elemNow === 'fire' && rt.art.trailTex) {
-    const tgeo = new rt.THREE.PlaneGeometry(rt.pathR() * 2.2, len);
-    const trail = new rt.THREE.Mesh(tgeo, rt.trailMaterial());
+    if (!rt._sharedFireTrailGeo) rt._sharedFireTrailGeo = new rt.THREE.PlaneGeometry(1, 1);
+    const trail = new rt.THREE.Mesh(rt._sharedFireTrailGeo, rt.trailMaterial());
+    trail.scale.set(rt.pathR() * 2.2, len, 1);
     trail.rotation.set(-Math.PI / 2, 0, yaw);
     trail.position.set((from.x + to.x) / 2, 0.06, (from.z + to.z) / 2);
     rt.three.scene.add(trail);
@@ -1319,11 +1320,18 @@ function grantKill(mul) {
   rt.save.coins += c; rt.persist();
 }
 /* Screen point (inside #app) of a HUD element, for pickups flying to it. */
+const _hudPtCache = {};
+let _hudPtT = 0;
 function hudPoint(id) {
+  const now = rt.now ? rt.now() : Date.now();
+  if (_hudPtCache[id] && now - _hudPtT < 1800) return _hudPtCache[id];
   const el = $(id), app = $('app');
   if (!el || !app) return { x: 30, y: 30 };
   const a = app.getBoundingClientRect(), b = el.getBoundingClientRect();
-  return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2 };
+  _hudPtT = now;
+  const pt = { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2 };
+  _hudPtCache[id] = pt;
+  return pt;
 }
 const ITEM_FX = {
   coin: 'gold', xp: 'jade', heal: 'vermilion', herb: 'vermilion', dashplus: 'jade', ice: 'ice', fire: 'fire', poison: 'poison',
@@ -1396,7 +1404,8 @@ function collectItem(it, rec) {
     if (rt.audio && rt.audio.pickup) rt.audio.pickup(1);
   }
   else if (it.kind === 'bell') rt.startBell(it.shape, it.dur);
-  rt.renderHud();
+  /* v2.21: 다량 XP·엽전 흡수 시 프레임당 수십 회 DOM 갱신 차단 (10Hz HUD 스로틀에 위임) */
+  if (it.kind !== 'xp' && it.kind !== 'coin') rt.renderHud();
 }
 function addCharge(n) {
   if (!rt.S) return;

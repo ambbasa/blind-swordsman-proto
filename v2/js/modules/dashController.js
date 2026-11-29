@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v220';
+import { checkForbiddenHit } from './freeSlash.js?v=v221';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -158,15 +158,20 @@ function scoreDash(rec) {
   /* v0.98: 구 comboFire 키 제거 (화살검은 comboBreak의 emberSave/emberMul로 통합) */
 }
 
+let _sightWaveTimer = 0;
 function triggerSightWave() {
   if (!rt.S) return;
   rt.S.sightWave = 1;
   const app = $('app');
   if (app) {
+    if (_sightWaveTimer) clearTimeout(_sightWaveTimer);
     app.classList.remove('sight-wave');
-    void app.offsetWidth;
-    app.classList.add('sight-wave');
-    setTimeout(function () { app.classList.remove('sight-wave'); }, rt.qa.noDelay ? 0 : 700);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () { app.classList.add('sight-wave'); });
+    } else {
+      app.classList.add('sight-wave');
+    }
+    _sightWaveTimer = setTimeout(function () { app.classList.remove('sight-wave'); _sightWaveTimer = 0; }, rt.qa.noDelay ? 0 : 700);
   }
 }
 function dashDirOf(tgt, from) {

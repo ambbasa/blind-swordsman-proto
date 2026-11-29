@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v220';
+import { createDashController } from './dashController.js?v=v221';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1222,15 +1222,27 @@ function showJudge(text) {
   if (!el) return;
   el.hidden = false;
   el.textContent = text;
-  el.classList.remove('show');
-  void el.offsetWidth;
-  el.classList.add('show');
+  /* v2.21: 동기 레이아웃 강제 리플로우(offsetWidth) 제거 — Web Animations API 우선 재시작 */
+  const anims = el.getAnimations ? el.getAnimations() : null;
+  if (anims && anims.length) {
+    for (let i = 0; i < anims.length; i++) { anims[i].currentTime = 0; anims[i].play(); }
+    el.classList.add('show');
+  } else {
+    el.classList.remove('show');
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { el.classList.add('show'); });
+    else el.classList.add('show');
+  }
 }
 /* A spirit announces itself with one bell from its side of the screen; the pitch tells the shape. */
 function stampSkill(kind, x, z) {
-  const live = (rt.S.skillStamps || []).filter(fx => rt.S.elapsed - fx.start < .4);
-  live.push({kind, x, z, start: rt.S.elapsed});
-  rt.S.skillStamps = live;
+  const arr = rt.S.skillStamps || (rt.S.skillStamps = []);
+  const now = rt.S.elapsed;
+  let w = 0;
+  for (let i = 0; i < arr.length; i++) {
+    if (now - arr[i].start < 0.4) arr[w++] = arr[i];
+  }
+  arr.length = w;
+  arr.push({ kind: kind, x: x, z: z, start: now });
 }
 const { ringSpiritBell, triggerComboBurst, comboBreak, comboReward, scoreDash, triggerSightWave, clampPointToArena, worldBounds, resolvePropCollision, clipWorld, clipBound, clampHeroToArena, dashEndPoint, enqueueInputBuf, consumeInputBuf, beginDash, beginFreeDash, startSeg, resolveDash, landDash, landingShock } = createDashController(rt, { showJudge, stampSkill });
 /* 제자리 탭 → 칼집 패링: 반경 2.4m 넉백·경직·0.5 피해. 성공 시 parry 사운드 + 히트스톱. */

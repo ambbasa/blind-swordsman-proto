@@ -1,4 +1,4 @@
-import { buildHeroSlashPlan, checkForbiddenHit, isSpiralCleaveGesture } from './freeSlash.js?v=v220';
+import { buildHeroSlashPlan, checkForbiddenHit, isSpiralCleaveGesture } from './freeSlash.js?v=v221';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -67,15 +67,16 @@ function paintInk(pts, fading, color) {
   ctx.closePath();
   /* v1.58 엠버 앤 블레이드 × 청묵 발광 붓획: 청묵 바탕 위에서 또렷한 이중 엠버 글로우 + 백옥 코어 */
   const strokeHex = color || '#4eead0';
+  /* v2.21: 모바일 120Hz 드래그 끊김 주범(shadowBlur) 완전 제거 — 2중 스트로크 외곽 글로우로 대체 */
   ctx.save();
-  ctx.shadowColor = hexRgba(strokeHex, 0.65 * a);
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = hexRgba(strokeHex, 0.54 * a);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = hexRgba(strokeHex, 0.85 * a);
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = hexRgba(strokeHex, 0.22 * a);
+  ctx.lineWidth = 8.5;
   ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.fillStyle = hexRgba(strokeHex, 0.56 * a);
+  ctx.fill();
+  ctx.strokeStyle = hexRgba(strokeHex, 0.88 * a);
+  ctx.lineWidth = 1.2;
   ctx.stroke();
   /* 중앙 날카로운 백옥 코어 필획 */
   ctx.beginPath();
@@ -101,8 +102,19 @@ function paintInk(pts, fading, color) {
   }
   ctx.restore();
 }
+let _inkRect = null, _inkRectT = 0;
+function refreshInkRect(force) {
+  const el = $('ink');
+  if (!el) return { left: 0, top: 0 };
+  const now = rt.now ? rt.now() : Date.now();
+  if (force || !_inkRect || now - _inkRectT > 1500) {
+    _inkRect = el.getBoundingClientRect();
+    _inkRectT = now;
+  }
+  return _inkRect;
+}
 function localPts(e) {
-  const r = $('ink').getBoundingClientRect();
+  const r = refreshInkRect(false);
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
 /* HUD 잠금(drawing-active): 제스처 획이 실제로 판정되는 동안에만 #hud/#quickCards를 어둡게 하고 터치를 잠근다.
@@ -123,6 +135,7 @@ function onDown(e) {
     const p = localPts(e);
     if (p.y >= rt.viewBox().height * (1 - (rt.CFG.quick.zone || 0.22))) return;
   }
+  refreshInkRect(true);
   rt.pointers.down = true; rt.pointers.id = e.pointerId; rt.pointers.pts = [localPts(e)];
   setDrawingActive(false);
   try { $('app').setPointerCapture(e.pointerId); } catch (err) {}
@@ -131,9 +144,7 @@ function onDown(e) {
 function onMove(e) {
   if (!rt.pointers.down || e.pointerId !== rt.pointers.id) return;
   const p = localPts(e), last = rt.pointers.pts[rt.pointers.pts.length - 1];
-  if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 1) rt.pointers.pts.push(p);
-  const chipped = rt.pointers._chip && rt.pointers._chip.color;
-  paintInk(rt.pointers.pts, 1, chipped);
+  if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 3) rt.pointers.pts.push(p);
   if (rt.S && rt.S.playing && !rt.S.paused && rt.pointers.pts.length >= 2 && rt.S.hero) {
     /* v2.05: 120Hz pointermove 과부하 방지 — 예측선 계산 16ms 스로틀, 중복 updateMarks() 제거(mainLoop rAF에 위임) */
     const nowMs = rt.now();
@@ -167,9 +178,11 @@ function onMove(e) {
       rt.S.aimTarget = null;
       rt.S.preview = null;
       setDrawingActive(!!rt.S.freePreview || spiralReady);
+      paintInk(rt.pointers.pts, 1, rt.pointers._inkCol || [126, 245, 212]);
     }
-    paintInk(rt.pointers.pts, 1, rt.pointers._inkCol || [126, 245, 212]);
   } else {
+    const chipped = rt.pointers._chip && rt.pointers._chip.color;
+    paintInk(rt.pointers.pts, 1, chipped);
     setDrawingActive(false);
   }
 }
@@ -388,10 +401,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v220',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v220',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v220',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v220'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v221',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v221',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v221',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v221'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

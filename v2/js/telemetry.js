@@ -28,11 +28,21 @@ export function createTelemetry(opts) {
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify({ v: VERSION, e: events.slice(-MAX) })); dirty = 0; } catch (e) {}
   }
+  let _saveTimer = 0;
+  function scheduleSave() {
+    if (_saveTimer) return;
+    const run = function () { _saveTimer = 0; if (dirty > 0) save(); };
+    if (typeof requestIdleCallback === 'function') {
+      _saveTimer = requestIdleCallback(run, { timeout: 5000 });
+    } else {
+      _saveTimer = setTimeout(run, 4000);
+    }
+  }
   function event(name, data) {
     events.push({ t: Date.now(), n: name, d: data || null });
-    if (events.length > MAX) events = events.slice(-MAX);
-    /* 매 이벤트마다 쓰지 않는다 — 20개마다, 그리고 판이 끝날 때. */
-    if (++dirty >= 20) save();
+    if (events.length > MAX) events.splice(0, events.length - MAX);
+    /* v2.21: 전투 중 동기 localStorage.setItem(2000건 JSON 직렬화) 끊김 차단 — 유휴 시 지연 저장 */
+    if (++dirty >= 60) scheduleSave();
   }
   function all() { return events.slice(); }
   function clear() { events = []; save(); }
