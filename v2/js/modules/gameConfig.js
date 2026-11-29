@@ -32,18 +32,18 @@ export const CFG = {
   xpBase: 9, xpStep: 5, xpPerKill: 1,
   /* Hit feedback: white flash, stagger and knockback (stone resists); death sinks and fades. */
   flinchDur: 0.14, hitKnockZ: 0.35, stoneKnockMul: 0.35, dieDur: 0.5,
-  dashDur: 0.28, pathRadius: 1.35, dashDmg: 2.5, spiritHp: 1,
+  dashDur: 0.28, pathRadius: 1.35, dashDmg: 25, spiritHp: 1,
   /* Zombie kinds: hp grows over the run by (1 + hpGrowth * t / timeLimit). */
   zombieTypes: {
-    imp: { hp: 2, speed: 1.0, r: 0.55, dmg: 1, xp: 1, coin: 1 },
-    brute: { hp: 5, speed: 0.9, r: 0.7, dmg: 1, xp: 2, coin: 2 },
-    stone: { hp: 10, speed: 0.6, r: 0.9, dmg: 2, xp: 3, coin: 3 },
+    imp: { hp: 20, speed: 1.0, r: 0.55, dmg: 1, xp: 1, coin: 1 },
+    brute: { hp: 50, speed: 0.9, r: 0.7, dmg: 1, xp: 2, coin: 2 },
+    stone: { hp: 100, speed: 0.6, r: 0.9, dmg: 2, xp: 3, coin: 3 },
     /* v0.23 후반 장(5~12장) 변주: 빠른 돌진형·부적 투척형·자폭형 */
-    charger: { hp: 3, speed: 1.1, r: 0.56, dmg: 1, xp: 2, coin: 2, dashSpeed: 5.6, dashRange: 7.5, dashCd: 3.4, dashT: 0.3, windT: 0.35, tint: 0x8fd8ff },
-    thrower: { hp: 3, speed: 0.78, r: 0.55, dmg: 1, xp: 2, coin: 2, hold: 4.6, throwRange: 10, throwCd: 2.9, shotSpeed: 7.2, tint: 0xd8b6ff },
-    bomber: { hp: 2, speed: 1.34, r: 0.5, dmg: 1, xp: 2, coin: 2, fuseR: 2.0, fuse: 0.85, blastR: 2.7, blastDmg: 2, tint: 0xffc06a },
+    charger: { hp: 32, speed: 1.1, r: 0.56, dmg: 1, xp: 2, coin: 2, dashSpeed: 5.6, dashRange: 7.5, dashCd: 3.4, dashT: 0.3, windT: 0.35, tint: 0x8fd8ff },
+    thrower: { hp: 30, speed: 0.78, r: 0.55, dmg: 1, xp: 2, coin: 2, hold: 4.6, throwRange: 10, throwCd: 2.9, shotSpeed: 7.2, tint: 0xd8b6ff },
+    bomber: { hp: 24, speed: 1.34, r: 0.5, dmg: 1, xp: 2, coin: 2, fuseR: 2.0, fuse: 0.85, blastR: 2.7, blastDmg: 2, tint: 0xffc06a },
     /* 정예 원귀: 금테를 두른 느린 귀물. 처치하면 부적 상자(강화 3연속)를 떨어뜨린다. */
-    elite: { hp: 12, speed: 0.8, r: 0.85, dmg: 1, xp: 5, coin: 6 }
+    elite: { hp: 360, speed: 0.82, r: 1.05, dmg: 2, xp: 10, coin: 15 }
   },
   /* v0.23 투척 부적·보스 장판 */
   shotSpeed: 7.2, shotR: 0.42, shotDmg: 1, shotLife: 3.2,
@@ -62,11 +62,11 @@ export const CFG = {
   /* 혼령 회수 되돌림(hysteresis): 획득 1.02R, 회수 1.15R(안개 경계 fogOuter 1.16 바로 안). */
   spiritReleaseMul: 1.15, spiritAcquireMul: 1.02,
   /* 제자리 탭 = 칼집 패링 */
-  parryR: 2.4, parryPush: 1.6, parryStun: 0.35, parryDmg: 0.5, parryCd: 0.45, parryFailCd: 0.2, parryIframe: 0.2, parryHitstop: 0.05,
+  parryR: 2.4, parryPush: 1.6, parryStun: 0.35, parryDmg: 5, parryCd: 0.45, parryFailCd: 0.2, parryIframe: 0.2, parryHitstop: 0.05,
   /* 선입력 버퍼 */
   inputBufMs: 200,
   /* 참(斬) 필살기 */
-  cleaveCharge: 100, cleaveR: 12, cleaveDmgMul: 3, cleaveBossDmg: 6, cleaveGainKill: 7, cleaveGainWave: 15, cleaveGainBoss: 10,
+  cleaveCharge: 100, cleaveR: 12, cleaveDmgMul: 3, cleaveBossDmg: 60, cleaveGainKill: 7, cleaveGainWave: 15, cleaveGainBoss: 10,
   /* 자석 수집 */
   magnetR: 2.2, magnetDur: 0.18, magnetStep: 0.6, magnetMax: 3.8,
   /* 포위 웨이브 */
@@ -139,17 +139,17 @@ export const CFG = {
   comboTimeout: 2.8, bpm: 100,
   /* v0.23 아이템 개편: 자동 흡수·수명 · 원소 각인 · 정확한 획 · 칼집 각성 */
   autoPickR: 1.25, itemLife: 24, tempElemDur: 12, elemLvMax: 3,
-  iceDurStep: 0.5, shatterStep: 1, burnDurStep: 0.5, burnDmgStep: 0.3,
-  poisonMaxStep: 1, poisonDmgStep: 0.25, cloudRStep: 0.6,
+  iceDurStep: 0.5, shatterStep: 10, burnDurStep: 0.5, burnDmgStep: 3,
+  poisonMaxStep: 1, poisonDmgStep: 2, cloudRStep: 0.6,
   perfectDmgMul: 1.5, perfectStep: 0.15, perfectThresh: 0.80, perfectThreshStep: 0.05,
-  parryAwakenR: 0.45, parryAwakenDmg: 0.4, parryAwakenCharge: 14, parryAwakenStun: 0.12,
+  parryAwakenR: 0.45, parryAwakenDmg: 4, parryAwakenCharge: 14, parryAwakenStun: 0.12,
   bellMyriadDur: 12,
   comboBurstAt: [4, 8, 12],
   comboBurstR: [3.2, 4.2, 5.2], comboBurstDmg: [1, 1.5, 2],
   practiceSec: 10, practiceSpawns: 6, comboBurstMs: 220,
-  iceDur: 2.5, burnDur: 3, burnPeriod: 0.75, burnDmg: 1,
-  poisonMax: 5, poisonDur: 4, poisonPeriod: 1, poisonDmgPer: 0.75,
-  shatterDmg: 4, explodeDmg: 3, explodeR: 2.5,
+  iceDur: 2.5, burnDur: 3, burnPeriod: 0.75, burnDmg: 10,
+  poisonMax: 5, poisonDur: 4, poisonPeriod: 1, poisonDmgPer: 8,
+  shatterDmg: 40, explodeDmg: 30, explodeR: 2.5,
   bellDur: 8, slowDur: 0.45, slowScale: 0.35,
   sightWaveDur: 0.45,
   /* Fog outside the mind's-eye ring: clear inside fogInner x ring, fully fogged at fogOuter x ring. */
@@ -176,11 +176,11 @@ export const CFG = {
   /* v0.31 §5.2 멈추지 않는 선택: 0.3배 1.5초 + 아래 카드 3장, 4초 안에 고르면 자동 추천. */
   quick: { slow: 0.3, slowDur: 1.5, pickSec: 4.0, zone: 0.22 },
   /* v0.31 §5.3 새 카드 */
-  ward: { n: 2, r: 2.2, dmg: 0.8, period: 0.35, r2: 2.6, n3: 4, spin: 2.1, manryunR: 1.2, manryunSlow: 0.3 },
-  boltCard: { every: 4.5, r: 2.2, dmg: 2.2, tele: 0.6, range: 6, lvStep: 0.4, lvMax: 5, freeze: 1.5 },
+  ward: { n: 2, r: 2.2, dmg: 8, period: 0.35, r2: 2.6, n3: 4, spin: 2.1, manryunR: 1.2, manryunSlow: 0.3 },
+  boltCard: { every: 4.5, r: 2.2, dmg: 22, tele: 0.6, range: 6, lvStep: 0.4, lvMax: 5, freeze: 1.5 },
   echoCard: { delay: 0.4, mul: [0.4, 0.55, 0.7] },
-  resonCard: { dmg: [0.65, 0.95, 1.25] },
-  inkStep: { dur: 2.5, r: 2.2, vuln: [0.35, 0.50, 0.65], dps: [0.6, 0.9, 1.2], burst: [0.9, 1.3, 1.8] },
+  resonCard: { dmg: [6, 9, 12] },
+  inkStep: { dur: 2.5, r: 2.2, vuln: [0.35, 0.50, 0.65], dps: [6, 9, 12], burst: [9, 13, 18] },
   /* 자동 피해(호신부·벼락부적)는 총 피해의 25%를 넘지 않는다 — 제스처 정체성 유지(§17-4). */
   /* v0.31 §5.5 판 안 경험치: 곡선(7+4n+0.6n²)이 정해졌으니, 목표 레벨(1장 4~5·12장 8~9)에 맞게
      한 마리의 경험치 양을 맞춘다. v0.23 이후 연쇄·참·자동으로 처치 밀도가 2~3배가 되어 0.3으로 낮춤. */

@@ -424,7 +424,7 @@ export const STAGES = [
     waves: buildWaves([28, 70, 114, 156, 194, 222], 42, [{ imp: 0.34, brute: 0.28, charger: 0.38 }, { imp: 0.28, brute: 0.26, charger: 0.24, bomber: 0.22 }, { imp: 0.22, brute: 0.24, charger: 0.2, bomber: 0.18, stone: 0.16 }], 2),
     spawn: { ms: 500, max: 56, earlyMax: 15, earlyMinMs: 880 },
     boss: { telegraph: 0.88, charge: 24, adds: 0, hazard: 5, patterns: ['volley', 'crossSlash', 'meteor'], phase2: ['rhythm', 'kiai'], seal: true },
-    starCombo: 54, star3: { kind: 'goal', text: '줄어든 시간에 클리어' }, subgoal: { id: 'timed', cut: 0.25, add: 0.6, label: '시간 -25% · 처치 +0.6초' }, bossVisual: { var: 3, scale: 1.1 }, bossName: '성벽의 활잡이', bossLine: '혈월 아래 성벽을 지키는 자',
+    starCombo: 54, star3: { kind: 'goal', text: '성벽 정예 3기 격파' }, subgoal: { id: 'hunt', n: 3, t: 240, label: '성벽 정예 3기 격파' }, bossVisual: { var: 3, scale: 1.1 }, bossName: '성벽의 활잡이', bossLine: '혈월 아래 성벽을 지키는 자',
     atmo: { clear: 0x22090d, fogCol: [40, 10, 14], fog: 0.030, moon: 23.0, amb: 7.8, hemiI: 6.4, fill: 5.0, hemi: 0xb0706a, ground: 0x220b0e, moonCol: 0xff8a72, tint: 'linear-gradient(180deg, rgba(170,20,30,0.20) 0%, rgba(48,2,8,0.24) 100%)' }
   },
   {

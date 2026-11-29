@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v223';
+import { createLevelUpUi } from './levelUpUi.js?v=v224';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -68,7 +68,7 @@ function preciseParry(prec, rec) {
   const awaken = upLv('parry');
   const isJust = (prec.t || 0) <= (rt.CFG.justParryWin || 0.18);
   const mul = (rt.CFG.preciseDmgMul || 2) * (isJust ? 1.35 : 1);
-  const dmg = ((rt.CFG.parryDmg || 0.5) + (rt.CFG.parryAwakenDmg || 0.4) * awaken) * mul;
+  const dmg = ((rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * awaken) * mul;
   rt.S.parryCd = rt.CFG.parryCd || 0.45;
   rt.S.iframe = Math.max(rt.S.iframe || 0, isJust ? 0.55 : 0.45);
   rt.S.parryFlash = isJust ? 0.32 : 0.25;
@@ -209,7 +209,7 @@ function doParry(rec) {
       rt.showJudge('돌진 받아치기! 대경직!');
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xffd86b, speed: 6.5 });
     }
-    hurtZombie(z, (rt.CFG.parryDmg || 0.5) + (rt.CFG.parryAwakenDmg || 0.4) * awaken, 'parry', r);
+    hurtZombie(z, (rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * awaken, 'parry', r);
     if (z.alive) {
       const ux = d < 1e-3 ? 1 : (z.x - rt.S.hero.x) / d;
       const uz = d < 1e-3 ? 0 : (z.z - rt.S.hero.z) / d;
@@ -748,7 +748,7 @@ function hurtZombie(z, amount, why, rec) {
     const d = inkDir(rec, z);
     if (rt.three && rt.three.ink) { rt.three.ink.hit(z.x, z.z, d.x, d.z); rt.fxinkStat.hits++; }
     if (rt.three && rt.three.paper) rt.three.paper.hit(z.x, 1.0, z.z, { size: z.type === 'stone' ? 1.6 : 1.1 });
-    if (rt.spawnFloater && effectiveDamage >= 0.4) rt.spawnFloater(z.x, z.z, effectiveDamage >= 10 ? String(Math.round(effectiveDamage)) : effectiveDamage.toFixed(1), (rec && rec.perfect) || why === 'shatter' || why === 'explode' ? 'crit' : 'dmg');
+    if (rt.spawnFloater && effectiveDamage >= 0.4) rt.spawnFloater(z.x, z.z, String(Math.max(1, Math.round(effectiveDamage))), (rec && rec.perfect) || why === 'shatter' || why === 'explode' ? 'crit' : 'dmg');
     /* Stagger: a white flash and a short shove along the cut; the boss and status ticks do not shove. */
     z.flinchT = rt.CFG.flinchDur || 0.14;
     if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1);
@@ -1797,7 +1797,7 @@ function upDesc(u) {
   if (u.id === 'perfect') return '정확도 ' + Math.round(((rt.CFG.perfectThresh || 0.8) - (rt.CFG.perfectThreshStep || 0.05) * (next - 1)) * 100)
     + '% 이상이면 ×' + fmt1((rt.CFG.perfectDmgMul || 1.5) + (rt.CFG.perfectStep || 0.15) * (next - 1));
   if (u.id === 'parry') return '패링 반경 ' + fmt1((rt.CFG.parryR || 2.4) + (rt.CFG.parryAwakenR || 0.45) * next) + 'm · 충격파 '
-    + fmt1((rt.CFG.parryDmg || 0.5) + (rt.CFG.parryAwakenDmg || 0.4) * next) + ' · 참 +' + Math.round((rt.CFG.parryAwakenCharge || 14) * next);
+    + fmt1((rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * next) + ' · 참 +' + Math.round((rt.CFG.parryAwakenCharge || 14) * next);
   if (u.id === 'dmg') { const st = (u.steps || [1])[Math.min((u.steps || [1]).length - 1, upLv('dmg'))]; return '일섬 피해 ' + fmt1(rt.S.dashDmg) + ' → ' + fmt1(rt.S.dashDmg + st); }
   if (u.id === 'width') return '경로 폭 ' + fmt1(rt.S.pathR) + ' → ' + fmt1(rt.S.pathR + 0.55) + 'm';
   if (u.id === 'dash') return '연쇄 ' + rt.S.dashCount + ' → ' + Math.min(5, (rt.S.dashCount || 1) + 1) + '회';

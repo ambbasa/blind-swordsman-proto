@@ -789,7 +789,7 @@ function spawnBoss(opts) {
     poise: 6, poiseLastHit: 0, poiseBreakSeq: 0, phaseCutInvulnUntil: 0
   };
   e.poise = e.poiseMax;
-  const _bTbl = [28,34,42,50,56,64,72,82,92,102,114,128,140,155,172,195];
+  const _bTbl = [420,520,640,800,960,1120,1300,1520,1760,2020,2320,2680,3050,3450,3900,4400];
   const _stId = (rt.S.stage && rt.S.stage.id) || 1;
   e.maxHp = opts.hp ?? (_stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09))));
   e.hp=e.maxHp; rt.S.autoDmg=0; rt.S.manualDmg=0;
@@ -1166,7 +1166,7 @@ function spawnZombie(opts) {
   const grow = 1 + (rt.CFG.hpGrowth || 0) * rt.clamp(rt.S.elapsed / rt.runLimit(), 0, 1);
   const e = {
     id: ++rt.S._id, kind: 'zombie', type: type, x: p.x, z: p.z, r: def.r, alive: true,
-    hp: opts.hp != null ? opts.hp : def.hp * grow * ((rt.S.stage && rt.S.stage.hpScale) || 1), maxHp: opts.hp != null ? opts.hp : def.hp * grow * ((rt.S.stage && rt.S.stage.hpScale) || 1),
+    hp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.18) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 3.7))), maxHp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.18) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 3.7))),
     frozen: 0, burn: 0, burnTick: 0, poison: 0, poisonT: 0, poisonTick: 0, stun: 0,
     marked: false, shape: null, isBoss: false, elite: type === 'elite'
   };
@@ -1177,6 +1177,7 @@ function spawnZombie(opts) {
   if (type === 'brute') { e.armor = rt.CFG.bruteArmor || 1; e.armored = true; e.shapeOv = null; }
   else if (type === 'stone') { e.cracks = 0; e.hasCracks = true; e.lastShape = null; }
   else if (type === 'elite') {
+    if (e.obj && e.obj.scale) e.obj.scale.multiplyScalar(1.5);
     e.eliteSeq = false; e.seq = []; e.seqI = 0;
     /* v2.18 정예 전용 특수 능력 5종: 철갑(전면 120° 튕김·연쇄 중단), 혈석(호위 저주 결계), 흑무(심안 압박), 돌진(붉은 섬광 돌진), 분열 */
     const ATTRS = ['shield', 'ward', 'fog', 'rush', 'split'];
@@ -1851,8 +1852,8 @@ function refreshElemSlots() {
 }
 function elemIceDur() { return (rt.CFG.iceDur || 2.5) + (rt.CFG.iceDurStep || 0.5) * Math.max(0, elemLv('ice') - 1); }
 function elemShatterDmg() { return (rt.CFG.shatterDmg || 4) + (rt.CFG.shatterStep || 1) * Math.max(0, elemLv('ice') - 1); }
-function frostImpact(lv) { return 1 + .5 * Math.max(0,lv-1); }
-function fireImpact(lv) { return 2 + Math.max(0, lv - 1); }
+function frostImpact(lv) { return 10 + 5 * Math.max(0, lv - 1); }
+function fireImpact(lv) { return 20 + 10 * Math.max(0, lv - 1); }
 function elemBurnDur() { return (rt.CFG.burnDur || 3) + (rt.CFG.burnDurStep || 0.5) * Math.max(0, elemLv('fire') - 1); }
 function elemBurnDmg() { return (rt.CFG.burnDmg || 1) + (rt.CFG.burnDmgStep || 0.3) * Math.max(0, elemLv('fire') - 1); }
 function elemPoisonMax() { return Math.round((rt.CFG.poisonMax || 5) + (rt.CFG.poisonMaxStep || 1) * Math.max(0, elemLv('poison') - 1)); }
