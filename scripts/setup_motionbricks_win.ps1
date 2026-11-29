@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 
 Write-Host "=== [심안: 묵검] NVIDIA MotionBricks (Windows RTX 3070) ===" -ForegroundColor Cyan
 
-# 1. 필수 도구 확인 (git-lfs, uv)
+# 1. 필수 도구 확인 (git, uv)
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "git이 설치되어 있지 않습니다." }
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
   Write-Host "[1/4] uv 설치 중..." -ForegroundColor Yellow
@@ -37,7 +37,7 @@ try {
 
   if (-not (Test-Path (Join-Path $InstallDir "checkpoints\MotionBricks"))) {
     Write-Host "[4/4] Hugging Face에서 nvidia/MotionBricks 가중치 다운로드 중..." -ForegroundColor Green
-    uv run hf download nvidia/MotionBricks --local-dir checkpoints/MotionBricks
+    uvx --from huggingface_hub hf download nvidia/MotionBricks --local-dir checkpoints/MotionBricks
   } else {
     Write-Host "[4/4] 가중치 이미 존재함 (checkpoints/MotionBricks)" -ForegroundColor DarkGreen
   }
@@ -45,11 +45,10 @@ try {
   Write-Host ""
   Write-Host "설치 완료! 첫 실행 시 RTX 3070용 TensorRT 플랜 빌드에 2~5분 걸리며 이후 캐시됩니다." -ForegroundColor Cyan
   Write-Host "예시 실행:" -ForegroundColor Yellow
-  Write-Host "  cd $InstallDir"
-  Write-Host "  uv run python -m app.inbetweener_demo"
+  Write-Host "  cd $InstallDir; uv run python -m app.inbetweener_demo"
   Write-Host ""
   Write-Host "BVH 추출 후 우리 몬스터 GLB에 이식:" -ForegroundColor Yellow
-  Write-Host '  & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python scripts/blender/retarget_bvh_to_glb.py -- --glb v2/assets/models/monsters/dokkaebi_boss.glb --bvh scripts/blender/_mocap_bvh/walk.bvh --clip Walk'
+  Write-Host '  & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python scripts/blender/retarget_bvh_to_glb.py -- --glb v2/assets/models/monsters/dokkaebi_boss.glb --bvh "$env:USERPROFILE\.gemini\tools\motionbricks\assets\motions\soma\locomotion\bs_1d_linear\Neutral_walk_forward_002__A057.bvh" --clip Walk --start 1 --end 60'
 
   if ($RunDemo) {
     Write-Host "[RUN] SOMA Inbetweener 데모 시작..." -ForegroundColor Green
