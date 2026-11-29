@@ -1,5 +1,7 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
+import { checkForbiddenHit } from './freeSlash.js?v=v200';
+
 export function createDashController(rt, deps) {
   const $ = rt.$;
   const showJudge = deps.showJudge;
@@ -356,6 +358,10 @@ function consumeInputBuf() {
   if (!rt.S.playing || rt.S.paused) return false;
   if (b.type === 'circle') return false;
   rt.S.comboGrace = Math.max(rt.S.comboGrace || 0, 0.12);
+  if (b.freePlan) {
+    beginFreeDash(b.freePlan, { quality: b.quality, tInput: b.t0, chained: true });
+    return true;
+  }
   beginDash(b.type, { dir: b.dir, quality: b.quality, tInput: b.t0, chained: true });
   return true;
 }
@@ -400,6 +406,51 @@ function beginDash(shape, opts) {
   rt.S.dashQueue = targets.slice();
   /* Only the first cut of a one-bell spell is the slow cinematic; later cuts run at full speed. */
   if (rt.S.bellT > 0 && rt.S.bellShape === shape && targets.length && !rt.S.bellCine) { rt.S.bellCine = true; rt.triggerCinematic(); }
+  startSeg();
+  return rec;
+}
+/* v2.0 자유 꺾기 일섬: 유저가 그린 1~5구간 폴리라인을 주인공 위치에서 순차 연쇄 일섬으로 실행한다. */
+function beginFreeDash(plan, opts) {
+  opts = opts || {};
+  if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash || !plan || !plan.valid || !plan.segments.length) return null;
+  if (rt.terrainDashingBlocked()) {
+    showJudge('뿌리에 묶였다');
+    enqueueInputBuf({ freePlan: plan, type: 'hline', t0: opts.tInput || rt.now(), ttl: 550, quality: opts.quality || 1 });
+    return { type: 'free', targets: [], hits: [], items: [], bound: true };
+  }
+  rt.S.dashQuality = (opts.quality != null) ? opts.quality : 1.0;
+  if ((rt.S.elemSlots || []).length >= 2) rt.S.elemIdx = ((rt.S.elemIdx || 0) + 1) % 2;
+  const tStart = rt.now();
+  rt.S.dashSeq = (rt.S.dashSeq || 0) + 1;
+  const seqId = rt.S.dashSeq;
+  const shapeByTurns = ['hline', 'vee', 'bolt', 'bolt', 'star'][Math.min(4, Math.max(0, plan.segments.length - 1))];
+  const queue = plan.segments.map(function (seg, i) {
+    return {
+      id: 'free_' + seqId + '_' + i,
+      alive: true,
+      worldAnchor: true,
+      wx: seg.to.x,
+      wz: seg.to.z,
+      freeSlash: true,
+      freeSegIdx: i,
+      freeDmgMul: seg.dmgMul || 1.0,
+      freeCount: plan.segments.length
+    };
+  });
+  const rec = {
+    type: shapeByTurns,
+    freeSlash: true,
+    freeSegCount: plan.segments.length,
+    targets: queue.map(function (t) { return t.id; }),
+    hits: [], items: [],
+    t0: tStart, tInput: opts.tInput || tStart, chained: !!opts.chained, hitstopMs: 0,
+    segs: [], elem: rt.curElem(), cinematic: false, quality: rt.S.dashQuality
+  };
+  rt.S.lastDash = rec;
+  rt.S.dashQueue = queue;
+  if (plan.segments.length >= 2) {
+    showJudge(plan.segments.length >= 4 ? (plan.segments.length + '연쇄 폭풍 일섬!') : (plan.segments.length + '연쇄 꺾기!'));
+  }
   startSeg();
   return rec;
 }
@@ -449,16 +500,27 @@ function startSeg() {
     raw = { x: from.x + (raw.x - from.x) * u, z: from.z + (raw.z - from.z) * u };
     to = { x: from.x + (to0.x - from.x) * u, z: from.z + (to0.z - from.z) * u };
   }
+  /* v2.0 자유 꺾기 금지 기물 충돌 검사: 저주 혈석에 닿으면 그 지점에서 튕겨 연쇄 중단 */
+  let forbiddenHit = null;
+  if (tgt.freeSlash && rt.S.cursedWards && rt.S.cursedWards.length) {
+    forbiddenHit = checkForbiddenHit(from, raw, rt.S.cursedWards, rt.pathR());
+    if (forbiddenHit) {
+      raw = { x: forbiddenHit.hitX, z: forbiddenHit.hitZ };
+      to = { x: forbiddenHit.hitX, z: forbiddenHit.hitZ };
+      rt.S.dashQueue = [];
+    }
+  }
   const stStyle = (rt.SHAPE_STYLE && shapeNow && rt.SHAPE_STYLE[shapeNow]) || null;
   const slash = rt.makeSlash(from, raw, shapeNow);
   /* v1.30 발도술 가속 & 무늬별 리듬: 단타 0.12~0.16초, 연타 0.09~0.12초로 쾌속 절단 */
-  const chained = !!(rt.S.lastDash && rt.S.lastDash.chained);
-  const baseDashDur = chained ? ((stStyle && stStyle.chainDur) || 0.11) : ((stStyle && stStyle.dur) || 0.15);
-  rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: tadj.dmgMul || 1, shape: shapeNow };
+  const chained = !!(rt.S.lastDash && (rt.S.lastDash.chained || (tgt.freeSlash && tgt.freeSegIdx > 0)));
+  const baseDashDur = chained ? ((stStyle && stStyle.chainDur) || 0.105) : ((stStyle && stStyle.dur) || 0.145);
+  const segDmgMul = (tadj.dmgMul || 1) * (tgt.freeDmgMul || 1);
+  rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: segDmgMul, shape: shapeNow, forbiddenHit: forbiddenHit };
   rt.S.iframe = Math.max(rt.S.iframe || 0, baseDashDur + 0.12);
-  rt.S.shake = Math.max(rt.S.shake || 0, 0.16);
+  rt.S.shake = Math.max(rt.S.shake || 0, tgt.freeSlash ? (0.15 + (tgt.freeSegIdx || 0) * 0.04) : 0.16);
   rt.S.lastDash.segs.push({ from: from, to: raw, r: rt.pathR() });
-  rt.S.lastDash.dmgMul = tadj.dmgMul || 1;
+  rt.S.lastDash.dmgMul = segDmgMul;
   rt.S.lastDash.vfxAt = rt.S.lastDash.vfxAt || rt.now();
   rt.afterimages(from, to);
   /* §3.1 + v0.50: 칼날 소리는 획 길이와 콤보 단계에 따라 날카롭고 풍성하게 오른다. */
@@ -469,14 +531,40 @@ function resolveDash(d) {
   if (!d || d.judged) return;
   d.judged = true;
   const hitTo = d.raw || d.to;
+  /* v2.0 금지 기물(저주 혈석) 피격 시 반동 + 플레이어 피해 1 + 연쇄 중단 */
+  if (d.forbiddenHit) {
+    const fh = d.forbiddenHit;
+    if (fh.ward) fh.ward.alive = false;
+    rt.S.iframe = 0;
+    if (rt.heroHurtForce) rt.heroHurtForce(1, '저주 기물을 베었습니다.');
+    showJudge('저주 기물 피격!');
+    rt.toast('붉은 저주 기물(✕)은 피해 꺾어 베세요');
+    if (rt.inkFx) rt.inkFx.burst(fh.hitX, fh.hitZ, rt.FX_COLORS.red || [235, 58, 48], { r1: 52, n: 12, dur: 0.45, big: true });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(fh.hitX, fh.hitZ, 16, { color: 0xff3b30, speed: 7.5 });
+    if (rt.audio && rt.audio.explode) rt.audio.explode();
+    return;
+  }
   rt.applyPath(d.from, hitTo, rt.S.lastDash, null);
+  /* v2.0 자유 꺾기 아슬아슬 회피 보너스: 저주 기물 바로 옆을 스쳐 지나가면 기예 보너스 */
+  if (d.target && d.target.freeSlash && rt.S.cursedWards && rt.S.cursedWards.length) {
+    for (let wi = 0; wi < rt.S.cursedWards.length; wi++) {
+      const w = rt.S.cursedWards[wi];
+      if (!w || !w.alive || !w.armed || w.grazed) continue;
+      const sd = rt.segDist(w.x, w.z, d.from.x, d.from.z, hitTo.x, hitTo.z);
+      if (sd <= (w.r || 1.05) + 2.15) {
+        w.grazed = true;
+        if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + 180;
+        if (rt.spawnFloater) rt.spawnFloater(w.x, w.z, '아슬아슬 +180', 'score');
+      }
+    }
+  }
   /* §5.3 메아리 칼: 이 일섬의 경로를 0.5초 뒤 한 번 더 지나간다. */
   rt.queueEcho(rt.S.lastDash);
   /* §3.3 15콤보 폭 보상은 한 번만 — 이 일섬이 그 혜택을 썼다. */
   if (rt.S.pathWideN > 0) rt.S.pathWideN = Math.max(0, rt.S.pathWideN - 1);
   const boss = rt.S && rt.S.boss;
   /* Only a dash aimed at the boss (its spirit, so its current shape) advances the order; grazing it on the way to another spirit does not. */
-  const aimed = d.target && (d.target === boss || d.target.target === boss);
+  const aimed = d.target && (d.target === boss || d.target.target === boss || d.target.freeSlash);
   const fake = d.target && d.target.target;
   if (fake && fake.isClone && fake.alive) rt.popClone(fake, true);
   if (boss && boss.alive && aimed && rt.segDist(boss.x, boss.z, d.from.x, d.from.z, hitTo.x, hitTo.z) <= rt.pathR() + boss.r) {
@@ -588,5 +676,5 @@ function landingShock(at) {
   if (rt.S.lastDash) rt.S.lastDash.shock = { x: at.x, z: at.z, r: R, push: push };
 }
 
-  return { ringSpiritBell, triggerComboBurst, comboBreak, comboReward, scoreDash, triggerSightWave, clampPointToArena, worldBounds, resolvePropCollision, clipWorld, clipBound, clampHeroToArena, dashEndPoint, enqueueInputBuf, consumeInputBuf, beginDash, startSeg, resolveDash, landDash, landingShock };
+  return { ringSpiritBell, triggerComboBurst, comboBreak, comboReward, scoreDash, triggerSightWave, clampPointToArena, worldBounds, resolvePropCollision, clipWorld, clipBound, clampHeroToArena, dashEndPoint, enqueueInputBuf, consumeInputBuf, beginDash, beginFreeDash, startSeg, resolveDash, landDash, landingShock };
 }

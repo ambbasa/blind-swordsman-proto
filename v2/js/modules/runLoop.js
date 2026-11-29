@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v199';
+import { animateResultOverlay } from './uiMotion.js?v=v200';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -449,6 +449,8 @@ function step(dt) {
   rt.onTick(dt);
   /* §6.2 장별 부목표 */
   rt.tickGoal(dt);
+  /* v2.0 전장 금지 기물(저주 혈석) 주기 소환 및 수명 갱신 */
+  stepCursedWards(dt);
   const goalPos = (rt.S.goal && rt.S.goal.id === 'guard' && rt.S.goal.pos) ? rt.S.goal.pos : null;
   rt.S.zombies.forEach(function (z) {
     if (!z.alive) return;
@@ -812,6 +814,42 @@ function updateCam(dt) {
     rt.S.focus.z + rt.CFG.camOff.z * _zoomK + sz
   );
   rt.three.camera.lookAt(rt.S.focus.x, rt.CFG.camLookY, rt.S.focus.z);
+}
+
+
+/* v2.0 자유 꺾기 금지 기물(저주 혈석): 12초 이후 주기 소환, 1.2초 예고 후 활성화(수명 14초) */
+function stepCursedWards(dt) {
+  if (!rt.S || !rt.S.playing || rt.S.tutorial || rt.S.sandbox) return;
+  if (!rt.S.cursedWards) rt.S.cursedWards = [];
+  const wards = rt.S.cursedWards;
+  let wIdx = 0;
+  for (let i = 0; i < wards.length; i++) {
+    const w = wards[i];
+    if (!w || !w.alive) continue;
+    w.age += dt;
+    if (!w.armed && w.age >= w.armDur) w.armed = true;
+    if (w.age < w.life) wards[wIdx++] = w;
+  }
+  wards.length = wIdx;
+  const el = rt.S.elapsed || 0;
+  if (el < 12) return;
+  if (rt.S._nextWardT == null) rt.S._nextWardT = 13;
+  const maxW = ((rt.S.stage && rt.S.stage.act) || 1) >= 2 ? 3 : 2;
+  if (el >= rt.S._nextWardT && wards.length < maxW) {
+    rt.S._nextWardT = el + 10.5 + Math.random() * 3.0;
+    const h = rt.S.hero || { x: 0, z: 0 };
+    const b = rt.S.boss && rt.S.boss.alive ? rt.S.boss : null;
+    for (let tries = 0; tries < 8; tries++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 6.0 + Math.random() * 6.5;
+      const cand = rt.clipBound ? rt.clipBound({ x: h.x + Math.cos(ang) * rad, z: h.z + Math.sin(ang) * rad }) : { x: h.x + Math.cos(ang) * rad, z: h.z + Math.sin(ang) * rad };
+      if (Math.hypot(cand.x - h.x, cand.z - h.z) < 4.5) continue;
+      if (b && Math.hypot(cand.x - b.x, cand.z - b.z) < 3.6) continue;
+      if (wards.some(function (o) { return Math.hypot(cand.x - o.x, cand.z - o.z) < 4.2; })) continue;
+      wards.push({ id: ++rt.S._id, x: cand.x, z: cand.z, r: 1.05, age: 0, armDur: 1.2, life: 14.5, armed: false, alive: true, grazed: false });
+      break;
+    }
+  }
 }
 
   return { endRun, step, stepDash, updateCam };

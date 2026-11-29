@@ -967,4 +967,24 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.equal(bfx.dmgNums.length, 0, 'BossFx dmgNums in-place compaction must clear expired popups');
 
   console.log('v1.98+v1.99 REFACTOR SAFETY GATE (STATIC RECURSION + RUNTIME BOSS SEAL, VFX CAP & ZERO-GC COMPACTION) PASSED');
+
+  // v2.0: Free-Path Polyline Slash (1~5 segments, overflow cap, cursed ward collision & damage multiplier)
+  const { buildHeroSlashPlan, checkForbiddenHit, segmentDamageMultiplier } = await import('../../v2/js/modules/freeSlash.js');
+  const gShape = [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 120 }];
+  const plan2 = buildHeroSlashPlan(gShape, 2, { x: 0, z: 0 });
+  assert.equal(plan2.valid, true);
+  assert.equal(plan2.usedCount, 2);
+  assert.equal(plan2.overflowCount, 0);
+  assert.equal(plan2.segments[1].dmgMul, segmentDamageMultiplier(1));
+  const plan1 = buildHeroSlashPlan(gShape, 1, { x: 0, z: 0 });
+  assert.equal(plan1.usedCount, 1);
+  assert.equal(plan1.overflowCount, 1);
+  const w5Shape = [{ x: 0, y: 0 }, { x: 80, y: 90 }, { x: 160, y: 0 }, { x: 240, y: 90 }, { x: 320, y: 0 }, { x: 400, y: 90 }];
+  const plan5 = buildHeroSlashPlan(w5Shape, 5, { x: 0, z: 0 });
+  assert.equal(plan5.usedCount, 5);
+  assert.equal(plan5.segments[4].dmgMul, 1.85);
+  const wardsTest = [{ alive: true, armed: true, x: 5, z: 0, r: 1.0 }];
+  assert.ok(checkForbiddenHit({ x: 0, z: 0 }, { x: 10, z: 0 }, wardsTest, 1.0));
+  assert.equal(checkForbiddenHit({ x: 0, z: 4 }, { x: 10, z: 4 }, wardsTest, 1.0), null);
+  console.log('v2.00 FREE-PATH POLYLINE SLASH & CURSED WARD TESTS PASSED');
 }

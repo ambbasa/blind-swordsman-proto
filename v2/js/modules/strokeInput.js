@@ -1,3 +1,4 @@
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v200';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -150,11 +151,29 @@ function onMove(e) {
     rt.S.aimTarget = aim;
     const color = rt.inkColorFor(type);
     rt.pointers._chip = { x: p.x, y: p.y, type: type, conf: rec.bestScore || 0, color: color, hint: type ? '' : ambiguousHint(rec) };
+    /* v2.0 자유 꺾기 일섬 실시간 바닥 예측 궤적 */
+    let freePlan = null;
+    if (type !== 'tap' && type !== 'circle' && rt.S.hero) {
+      freePlan = buildHeroSlashPlan(rt.pointers.pts, rt.S.dashCount || 1, rt.S.hero, {
+        ringR: rt.ringR(),
+        clipFn: rt.clipBound
+      });
+      if (freePlan.valid && rt.S.cursedWards && rt.S.cursedWards.length) {
+        const pr = rt.pathR();
+        for (let si = 0; si < freePlan.segments.length; si++) {
+          const seg = freePlan.segments[si];
+          seg.forbidden = checkForbiddenHit(seg.from, seg.to, rt.S.cursedWards, pr);
+        }
+      }
+    }
+    rt.S.freePreview = (freePlan && freePlan.valid) ? freePlan : null;
+    const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
+    const drawColor = anyForbidden ? [255, 68, 58] : color;
     rt.S.preview = {
       show: !!to, to: to,
       chip: rt.pointers._chip
     };
-    paintInk(rt.pointers.pts, 1, color);
+    paintInk(rt.pointers.pts, 1, drawColor);
     rt.updateMarks();
     /* HUD 잠금은 '지금 쓸 수 있는 제스처 획'이 판정된 때만 켠다.
        - tap(짧은 탭 = 칼잡 패링)은 손을 때며 바로 끝나므로 잠그지 않는다.
@@ -172,7 +191,7 @@ function onUp(e) {
   const pts = rt.pointers.pts;
   rt.pointers._chip = null;
   setDrawingActive(false);
-  if (rt.S) { rt.S.preview = null; rt.S.aimTarget = null; }
+  if (rt.S) { rt.S.preview = null; rt.S.aimTarget = null; rt.S.freePreview = null; }
   finishStroke(pts);
 }
 /* 모호한(45°) 직선은 조준으로 확정한다: 획 방향 콘 안 혼령의 hline/vline 분포를 따름. */
@@ -284,6 +303,36 @@ function finishStroke(pts, opts) {
   if (rec.type !== 'circle' && !totemStroke && rt.chantStroke(rec.type)) { rec.chant = true; return rec; }
   /* O = 전 화면 참(斬) 필살기 */
   if (rec.type === 'circle') { rec.cleave = true; return rt.castCleave(rec); }
+  /* v2.0 자유 꺾기 일섬(Hero-Anchored Polyline Slash): 유저가 그린 방향·꺾임 그대로 주인공 위치에서 발동 */
+  if (rt.beginFreeDash && rt.S.hero && pts && pts.length >= 2) {
+    const plan = buildHeroSlashPlan(pts, rt.S.dashCount || 1, rt.S.hero, {
+      ringR: rt.ringR(),
+      clipFn: rt.clipBound
+    });
+    if (plan.valid) {
+      rt.S.strokeLenRatio = rt.clamp((rt.G.pathLen(pts) - 60) / 220, 0, 1);
+      const stumblingF = !!(rt.S.terrain && rt.S.terrain.stumbleT > 0);
+      if (rt.S.dash || (rt.S.dashQueue && rt.S.dashQueue.length) || stumblingF) {
+        const qresF = rt.enqueueInputBuf({
+          freePlan: plan, type: 'hline', t0: tInput,
+          ttl: (stumblingF ? 550 : Math.max(450, rt.CFG.inputBufMs || 200)),
+          quality: 1.0
+        });
+        rt.inkFade = 0.20;
+        rt.haptic(10);
+        rt.showJudge(stumblingF ? '비틀 — 다음 획' : (qresF.size >= 2 ? (qresF.size + '연속 예약!') : '예약'));
+        rec.buffered = true;
+        rec.queueSize = qresF.size;
+        return rec;
+      }
+      const fdash = rt.beginFreeDash(plan, { quality: 1.0, tInput: tInput });
+      rec.targets = fdash && fdash.targets;
+      rec.dash = fdash;
+      rec.freeSlash = true;
+      if (fdash && rt.S.tutorial) rt.tutorialFirstSuccess();
+      return rec;
+    }
+  }
   const activeAnchorStroke = (rt.S.spirits || []).some(function (m) {
     return m && m.alive && (m.orbitSlot != null || m.zoneTag) && (m.shape === rec.type || rt.spiritShape(m) === rec.type);
   });
@@ -417,10 +466,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v199',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v199',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v199',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v199'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v200',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v200',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v200',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v200'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

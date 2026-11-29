@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v199';
+import { createDashController } from './dashController.js?v=v200';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -455,6 +455,9 @@ function drawOverlays(ctx, r, hs) {
     }
     ctx.restore();
   }
+  /* v2.0 전장 금지 기물(저주 혈석) + 자유 꺾기 실시간 예측 궤적 */
+  drawCursedWards(ctx, t);
+  drawFreePreview(ctx, t);
   /* 8) 지금 일섬에 실린 원소: 주인공 발밑 오라, 바닥 부적은 남은 시간 고리 */
   drawHeroElement(ctx, t);
   /* 9) 체력이 깎인 원귀의 체력 막대 (심안 안이거나 혼령이 붙은 적만) */
@@ -1198,7 +1201,7 @@ function stampSkill(kind, x, z) {
   live.push({kind, x, z, start: rt.S.elapsed});
   rt.S.skillStamps = live;
 }
-const { ringSpiritBell, triggerComboBurst, comboBreak, comboReward, scoreDash, triggerSightWave, clampPointToArena, worldBounds, resolvePropCollision, clipWorld, clipBound, clampHeroToArena, dashEndPoint, enqueueInputBuf, consumeInputBuf, beginDash, startSeg, resolveDash, landDash, landingShock } = createDashController(rt, { showJudge, stampSkill });
+const { ringSpiritBell, triggerComboBurst, comboBreak, comboReward, scoreDash, triggerSightWave, clampPointToArena, worldBounds, resolvePropCollision, clipWorld, clipBound, clampHeroToArena, dashEndPoint, enqueueInputBuf, consumeInputBuf, beginDash, beginFreeDash, startSeg, resolveDash, landDash, landingShock } = createDashController(rt, { showJudge, stampSkill });
 /* 제자리 탭 → 칼집 패링: 반경 2.4m 넉백·경직·0.5 피해. 성공 시 parry 사운드 + 히트스톱. */
 /* v1.32 제로-GC 수묵 플로팅 데미지 & 기예 점수 팝업 풀 */
 const _floaters = [];
@@ -1241,5 +1244,134 @@ function drawFloaters(ctx, dt) {
   }
   ctx.restore();
 }
-  return { _proj, beginDash, beginOnebell, brushMark, clampHeroToArena, clampPointToArena, clearOnebell, clipBound, clipWorld, comboBreak, comboReward, consumeInputBuf, dashEndPoint, endOnebell, enqueueInputBuf, failHint, inkColorFor, landDash, landingShock, loadMarkImages, onebellSlash, resolveDash, resolvePropCollision, ringSpiritBell, scoreDash, secondScore, showJudge, spawnFloater, stampSkill, startSeg, syncGroundEffects, triggerSightWave, updateMarks, worldBounds };
+
+/* v2.0 전장 금지 기물(저주 혈석) 2D 경고 렌더링 */
+function drawCursedWards(ctx, t) {
+  const wards = rt.S && rt.S.cursedWards;
+  if (!wards || !wards.length || !rt.projectXZ) return;
+  ctx.save();
+  for (let i = 0; i < wards.length; i++) {
+    const w = wards[i];
+    if (!w || !w.alive) continue;
+    const c = rt.projectXZ(w.x, w.z, 0.08);
+    const edge = rt.projectXZ(w.x + (w.r || 1.05), w.z, 0.08);
+    if (!c.ok) continue;
+    const rad = Math.max(18, Math.min(54, Math.hypot(edge.x - c.x, edge.y - c.y)));
+    const pulse = 0.5 + 0.5 * Math.sin(t * 7.5 + i);
+    if (!w.armed) {
+      const f = rt.clamp((w.age || 0) / Math.max(0.1, w.armDur || 1.2), 0, 1);
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(255,90,72,' + (0.45 + 0.35 * f).toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,190,120,0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad * (1 - 0.3 * f), rad * 0.62 * (1 - 0.3 * f), 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(135,16,24,' + (0.34 + 0.16 * pulse).toFixed(2) + ')';
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,68,58,' + (0.78 + 0.22 * pulse).toFixed(2) + ')';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+      // 중앙 금지 낙관 (X)
+      const xr = rad * 0.34;
+      ctx.strokeStyle = '#ffd6cc';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(c.x - xr, c.y - xr * 0.72); ctx.lineTo(c.x + xr, c.y + xr * 0.72);
+      ctx.moveTo(c.x + xr, c.y - xr * 0.72); ctx.lineTo(c.x - xr, c.y + xr * 0.72);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* v2.0 자유 꺾기 일섬 실시간 바닥 예측 궤적 + 적중 대상 하이라이트 */
+function drawFreePreview(ctx, t) {
+  const plan = rt.S && rt.S.freePreview;
+  if (!plan || !plan.valid || !plan.segments.length || !rt.projectXZ) return;
+  const pr = rt.pathR ? rt.pathR() : 1.0;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // 1) 예측 경로에 베일 몬스터 하이라이트 링
+  const mobs = rt.S.zombies || [];
+  for (let mi = 0; mi < mobs.length; mi++) {
+    const z = mobs[mi];
+    if (!z || !z.alive || z.isClone || z.isPillar || z.isTotem) continue;
+    let hit = false;
+    for (let si = 0; si < plan.segments.length; si++) {
+      const sg = plan.segments[si];
+      const endPt = sg.forbidden ? { x: sg.forbidden.hitX, z: sg.forbidden.hitZ } : sg.to;
+      if (rt.segDist(z.x, z.z, sg.from.x, sg.from.z, endPt.x, endPt.z) <= pr + (z.r || 0.6)) {
+        hit = true;
+        break;
+      }
+    }
+    if (!hit) continue;
+    const mp = rt.projectXZ(z.x, z.z, 0.12);
+    if (!mp.ok) continue;
+    const mr = z.isBoss ? 34 : 20;
+    ctx.strokeStyle = z.isBoss ? 'rgba(255,214,96,0.92)' : 'rgba(126,245,212,0.88)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(mp.x, mp.y, mr, mr * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // 2) 허용 구간 수묵 예측선 (1 -> 2 -> ... -> N)
+  for (let i = 0; i < plan.segments.length; i++) {
+    const sg = plan.segments[i];
+    const p0 = rt.projectXZ(sg.from.x, sg.from.z, 0.14);
+    const endW = sg.forbidden ? { x: sg.forbidden.hitX, z: sg.forbidden.hitZ } : sg.to;
+    const p1 = rt.projectXZ(endW.x, endW.z, 0.14);
+    if (!p0.ok || !p1.ok) continue;
+    const isDanger = !!sg.forbidden;
+    // 외곽 글로우
+    ctx.strokeStyle = isDanger ? 'rgba(255,58,48,0.45)' : 'rgba(94,238,206,0.34)';
+    ctx.lineWidth = 10 + i * 1.4;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+    // 중심선
+    ctx.strokeStyle = isDanger ? '#ff4638' : (i === 0 ? '#9effe4' : '#ffe082');
+    ctx.lineWidth = 3.6 + i * 0.5;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+
+    // 꼭짓점 순번 배지
+    ctx.fillStyle = isDanger ? '#b81814' : '#102428';
+    ctx.strokeStyle = isDanger ? '#ffb8a8' : '#ffe494';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p1.x, p1.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = '700 11px "InkSerif", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(isDanger ? '✕' : String(i + 1), p1.x, p1.y);
+    if (isDanger) {
+      ctx.font = '700 12px "InkSerif", serif';
+      ctx.strokeStyle = 'rgba(10,8,8,0.92)'; ctx.lineWidth = 3.5;
+      ctx.strokeText('저주 기물 위험!', p1.x, p1.y - 20);
+      ctx.fillStyle = '#ff7266';
+      ctx.fillText('저주 기물 위험!', p1.x, p1.y - 20);
+      break;
+    }
+  }
+
+  // 3) 허용 일섬 횟수 초과 구간(흐린 점선)
+  if (plan.overflowSegments && plan.overflowSegments.length) {
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(200,205,212,0.45)';
+    ctx.lineWidth = 2.5;
+    for (let j = 0; j < plan.overflowSegments.length; j++) {
+      const osg = plan.overflowSegments[j];
+      const op0 = rt.projectXZ(osg.from.x, osg.from.z, 0.14);
+      const op1 = rt.projectXZ(osg.to.x, osg.to.z, 0.14);
+      if (!op0.ok || !op1.ok) continue;
+      ctx.beginPath(); ctx.moveTo(op0.x, op0.y); ctx.lineTo(op1.x, op1.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+  return { _proj, beginDash, beginFreeDash, beginOnebell, brushMark, clampHeroToArena, clampPointToArena, clearOnebell, clipBound, clipWorld, comboBreak, comboReward, consumeInputBuf, dashEndPoint, endOnebell, enqueueInputBuf, failHint, inkColorFor, landDash, landingShock, loadMarkImages, onebellSlash, resolveDash, resolvePropCollision, ringSpiritBell, scoreDash, secondScore, showJudge, spawnFloater, stampSkill, startSeg, syncGroundEffects, triggerSightWave, updateMarks, worldBounds };
 }
