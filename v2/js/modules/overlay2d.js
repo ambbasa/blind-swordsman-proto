@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v216';
+import { createDashController } from './dashController.js?v=v217';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -905,27 +905,21 @@ function drawV31(ctx, r, hs, t) {
       }
       ctx.restore();
     }
-    /* 정예: 머리 위 봉인 순서 3개 — 지금 차례만 밝다 */
-    if (z.eliteSeq && z.seq && z.seq.length) {
-      const n = z.seq.length, gap = 23, w = n * gap;
+    /* v2.17: 구 정예 3봉인 제스처 마크 완전 제거 — 깔끔한 금빛 정예 마름모 표식만 유지 */
+    if (z.elite && !z.isBoss) {
+      const cx = p.x, cy = p.y - 22;
       ctx.save();
-      for (let i = 0; i < n; i++) {
-        const cx = p.x - w / 2 + gap * (i + 0.5), cy = p.y - 26;
-        const done = i < z.seqI, cur = i === z.seqI;
-        ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2);
-        ctx.fillStyle = done ? 'rgba(255,214,110,0.18)' : 'rgba(8,7,9,0.74)';
-        ctx.fill();
-        ctx.strokeStyle = done ? 'rgba(255,214,110,0.5)' : (cur ? 'rgba(255,214,110,0.95)' : 'rgba(240,232,210,0.26)');
-        ctx.lineWidth = cur ? 2.2 : 1.2;
-        ctx.stroke();
-        ctx.fillStyle = done ? 'rgba(255,214,110,0.5)' : (cur ? 'rgba(255,244,214,1)' : 'rgba(240,232,210,0.4)');
-        ctx.font = '700 12px "InkSerif", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        brushMark(ctx,z.seq[i],cx,cy,6);
-        if (i < n - 1) {
-          ctx.strokeStyle = 'rgba(240,232,210,0.22)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(cx + 11, cy); ctx.lineTo(cx + gap - 11, cy); ctx.stroke();
-        }
-      }
+      ctx.fillStyle = '#ffe07a';
+      ctx.strokeStyle = 'rgba(18,12,6,0.92)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 6);
+      ctx.lineTo(cx + 5, cy);
+      ctx.lineTo(cx, cy + 6);
+      ctx.lineTo(cx - 5, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
   });
