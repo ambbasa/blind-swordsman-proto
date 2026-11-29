@@ -894,7 +894,7 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
     bossTiming: () => ({ walkT: 2.6, teleT: 1.2, chargeSp: 16, chargeT: 0.4, stunT: 1.0 }),
     swordFx: () => ({ gapCharge: 0, gapDmgMul: 0, parryPoiseAdd: 0, groggyAdd: 0 }),
     livingMarks: () => [],
-    pickBossOrbitShapes: () => ['vline', 'vee'],
+    pickBossOrbitShapes: () => ['vline', 'vee'], spawnSpirit: () => ({ alive: true, x: 0, z: 0 }),
     relicOn: () => false, gapBonus: () => 0, poiseBonus: () => 0,
     a11yShake: () => false, reducedMotion: () => false,
     haptic() {}, showJudge() {}, toast() {}, bumpDaily() {}, renderHud() {}, addHitstop() {}, addSlow() {}, addCharge() {},
