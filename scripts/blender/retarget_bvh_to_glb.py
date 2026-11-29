@@ -388,7 +388,7 @@ def main():
                 src_frame = build_frame_matrix(sp["upperarm_r"] - sp["upperarm_l"], sp["neck"] - sp["chest"])
                 r_delta = src_frame @ tgt_chest_rest_frame.transposed()
                 r_desired = r_delta @ tgt_rest_rot[b]
-            elif b in ("hand_l", "hand_r", "head"):
+            elif b in ("hand_l", "hand_r", "neck", "head"):
                 # Keep hands aligned with forearm grip and head/horns upright without foreshortening
                 tpb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
                 tpb.keyframe_insert(data_path="rotation_quaternion", frame=out_f)
