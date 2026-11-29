@@ -219,7 +219,7 @@ def main():
         # Right-hand rule: anatomical_right x up (+Z) points FORWARD.
         # If (thigh_r - thigh_l) x +Z points OPPOSITE to tgt_fwd, then _l and _r are viewer-swapped!
         inferred_fwd = tgt_lr_vec.cross(Vector((0.0, 0.0, 1.0)))
-        if inferred_fwd.dot(tgt_fwd) < 0.0:
+        if inferred_fwd.dot(tgt_fwd) > 0.0:
             for a, b in SWAP_PAIRS:
                 va = src_map.get(a)
                 vb = src_map.get(b)
