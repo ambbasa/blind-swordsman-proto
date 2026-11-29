@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v200';
-import { createBossOverlay } from './bossOverlay.js?v=v200';
-import { createBossProjectiles } from './bossProjectiles.js?v=v200';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v201';
+import { createBossOverlay } from './bossOverlay.js?v=v201';
+import { createBossProjectiles } from './bossProjectiles.js?v=v201';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -30,8 +30,8 @@ function stepBoss(z, dt) {
   z.stateT = (z.stateT || 0) + dt;
   // The run clock pauses during the seal; its timeout must use the boss clock.
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);
-  /* v1.98 안전망: 어떤 경로로든 보스 HP가 0 이하인데 봉인 상태가 아니면 즉시 봉인으로 전환 */
-  if (z.hp <= 0.001) { z.hp = 0; startSeal(z); return true; }
+  /* v2.01: 보스 HP가 0 이하이면 한붓별(★) 제스처 봉인 없이 즉시 처치 */
+  if (z.hp <= 0.001) { z.hp = 0; if (rt.killZombie) rt.killZombie(z, rt.S.lastDash); return true; }
   if (z.openUntil > rt.S.elapsed) return true;
   const pats = bossPatList(z);
   if (pats) {
@@ -516,13 +516,16 @@ function breakTotem(t) {
 }
 /** The boss's pattern list for its current phase, or null for the old charge-only loop.
     v0.32 §4.4: 12장은 무늬 1/3마다 페이즈가 열려 3페이즈까지 쌓인다. */
+const LEGACY_GESTURE_PATS = { chant: 1, clash: 1, shuffle: 1, veil: 1 };
 function bossPatList(z) {
   const B = bossCfg();
   if (!B.patterns) return null;
   const ph = (z && z.phase) || 1;
-  if (ph >= 3 && B.phase3) return B.patterns.concat(B.phase2 || [], B.phase3);
-  if (ph >= 2 && B.phase2) return B.patterns.concat(B.phase2);
-  return B.patterns;
+  const raw = (ph >= 3 && B.phase3) ? B.patterns.concat(B.phase2 || [], B.phase3)
+    : ((ph >= 2 && B.phase2) ? B.patterns.concat(B.phase2) : B.patterns);
+  /* v2.01: 제스처 문양 입력을 강제하던 영창·합겨루기·셔플·은신 패턴 제외 */
+  const clean = raw.filter(function (k) { return !LEGACY_GESTURE_PATS[k]; });
+  return clean.length ? clean : ['charge', 'slam'];
 }
 function refreshBossGlyphs(z) {
   rt.livingMarks().forEach(function (m) {
@@ -640,7 +643,8 @@ function bossActiveShape(z) {
   return z.shape || (z.seq && z.seq[z.seqI]) || 'hline';
 }
 function spawnZoneSpirit(x, z, tag, ttl, preferredShape) {
-  if (!rt.S) return null;
+  /* v2.01: 자유 꺾기 전용 — 보스 기믹 혼령 생성 비활성화 */
+  return null;
   const used = [];
   if (rt.S.boss && rt.S.boss.alive) used.push(bossActiveShape(rt.S.boss));
   (rt.S.spirits || []).forEach(function (sp) {
@@ -654,7 +658,8 @@ function spawnZoneSpirit(x, z, tag, ttl, preferredShape) {
 }
 /* v1.03 / v1.22 보스 중심 삼각형 대형 시계방향 회전 혼령 3개 — 보스 무늬 및 3개 상호 중복 완전 차단 */
 function syncBossOrbitSpirits(dt) {
-  if (!rt.S || !rt.S.boss || !rt.S.boss.alive) return;
+  /* v2.01: 자유 꺾기 전용 — 보스 주변 회전 혼령 비활성화 */
+  return;
   const z = rt.S.boss;
   const orbitR = 5.8; /* 보스 내려찍기(3.4m)·도넛 내부(3.3m)보다 넉넉히 큰 안전 탈출 반경 */
   if (dt) rt.S.bossOrbitAng = (rt.S.bossOrbitAng || 0) + 0.34 * dt; /* 시계방향 천천히 회전 */

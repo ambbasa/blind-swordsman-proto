@@ -58,9 +58,9 @@ export function simplifyRDP(pts, eps) {
 export function extractCleanVertices(rawPts, opts) {
   opts = opts || {};
   if (!rawPts || rawPts.length < 2) return [];
-  const minSegPx = opts.minSegPx != null ? opts.minSegPx : 26;
-  const minTurnRad = ((opts.minTurnDeg != null ? opts.minTurnDeg : 32) * Math.PI) / 180;
-  const eps = opts.rdpEps != null ? opts.rdpEps : 14;
+  const minSegPx = opts.minSegPx != null ? opts.minSegPx : 18;
+  const minTurnRad = ((opts.minTurnDeg != null ? opts.minTurnDeg : 16) * Math.PI) / 180;
+  const eps = opts.rdpEps != null ? opts.rdpEps : 9;
 
   // 1) RDP 단순화
   let v = simplifyRDP(rawPts, eps);

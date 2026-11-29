@@ -116,7 +116,7 @@ function drawBossPat(ctx, r, hs) {
       : z.state === 'clash' && z.clash
         ? { kind: 'clash', seq: [z.clash.shape], i: 0, frac: 1 - rt.clamp(z.clash.t / Math.max(0.01, z.clash.win), 0, 1), title: '합 겨루기 ' + Math.min(z.clash.i + 1, z.clash.need) + '/' + z.clash.need + ' — 즉시 베어라!' }
         : null;
-  if (want) rt.bossFx.drawGestureFocalDock(ctx, r, hs, want, t, rt.brushMark);
+  /* v2.01: 제스처 강제 도크(봉인/영창/합겨루기) 비활성화 */
   /* 결계 수축: 부적 기둥마다 발밑 금빛 고리와 빛기둥 */
   const sk = rt.S.arena && rt.S.arena.shrink;
   if (sk) {

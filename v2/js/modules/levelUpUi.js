@@ -1,6 +1,6 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES } from './upgrades.js';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v200';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v201';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_sword',     accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -27,7 +27,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v200';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v201';
 }
 
 function highlightNumbers(str) {
@@ -57,7 +57,7 @@ export function createLevelUpUi(deps) {
     }
     if (u.id === 'dash') {
       const val = lv > upLv('dash') ? rt.S.dashCount + 1 : rt.S.dashCount;
-      return '같은 무늬 혼령으로 최대 ' + val + '회 연속 돌진합니다.';
+      return '한 번의 드래그로 최대 ' + val + '회까지 꺾으며 연쇄 일섬합니다.';
     }
     if (u.id === 'charge') return '참 필살기 게이지 획득량이 +' + Math.round(25 * lv) + '% 증가합니다.';
     if (u.id === 'heal') return '체력 +5 회복 · 최대 체력 +2 증가 (' + Math.min(3, (rt.S.healMaxN || 0) + (lv > upLv('heal') ? 1 : 0)) + '/3).';
@@ -71,7 +71,7 @@ export function createLevelUpUi(deps) {
       const d = (rt.CFG.resonCard.dmg || [0.5, 0.8, 1.1])[Math.min(2, Math.max(0, lv - 1))];
       return '혼령이 붙는 순간 공명 파동으로 +' + fmt1(d) + ' 피해.';
     }
-    if (u.id === 'counter') return lv >= 2 ? '완벽 패링 시 자동 일섬 피해 ×1.5 · 참 +6.' : '완벽 패링 성공 시 가까운 혼령으로 자동 일섬 1회.';
+    if (u.id === 'counter') return lv >= 2 ? '완벽 패링 시 자동 반격 피해 ×1.5 · 참 +6.' : '완벽 패링 성공 시 가까운 적에게 자동 반격 일섬 1회.';
     if (u.id === 'inkstep') {
       const sl = (rt.CFG.inkStep.slow || [0.3, 0.4, 0.5])[Math.min(2, Math.max(0, lv - 1))];
       return '착지 지점에 2초 먹 웅덩이를 남겨 적을 ' + Math.round(sl * 100) + '% 감속.';

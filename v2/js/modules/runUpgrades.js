@@ -12,7 +12,8 @@ export function cardNameOfKey(k) {
 }
 
 export function rollUpgradePicks(n, upLvFn, elemLvFn, hasSecondSlot) {
-  const pool = RUN_UPGRADES.filter((u) => upLvFn(u.id) < (u.maxLv || 99));
+  const LEGACY_GESTURE_CARDS = { perfect: 1, reson: 1 };
+  const pool = RUN_UPGRADES.filter((u) => !LEGACY_GESTURE_CARDS[u.id] && upLvFn(u.id) < (u.maxLv || 99));
   const picks = [];
   const canElem = (u) => {
     if (!isElemKey(u.id)) return true;

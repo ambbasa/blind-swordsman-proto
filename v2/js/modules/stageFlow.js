@@ -493,7 +493,8 @@ function releaseSpirit(s) {
    nearest zombie inside the mind's-eye ring that has no spirit yet, the boss first. */
 const _astHeld = new Set(), _astPool = [], _astOnPool = [];
 function assignSpiritTargets() {
-  if (!rt.S) return;
+  /* v2.01: 자유 꺾기 일섬 전용 전환 — 기존 혼령 마크 자동 부착 비활성화 */
+  return;
   const R = rt.arenaActive() ? rt.arenaR()+rt.dist(rt.S.hero,rt.S.arena)+1 : ringR();
   const capBase = Math.min(rt.CFG.spiritMax || 5, rt.S.spiritCap || rt.CFG.spiritCapStart || 3);
   let extraCap = 0;

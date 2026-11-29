@@ -865,7 +865,7 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
     $: () => null,
     THREE: { DoubleSide: 2, AdditiveBlending: 2, NormalBlending: 1 },
     S: {
-      playing: true, elapsed: 10, hp: 30, maxHp: 30, shake: 0, goldEdge: 0, combo: 2, charge: 0,
+      playing: true, elapsed: 10, hp: 30, maxHp: 30, shake: 0, goldEdge: 0, combo: 2, charge: 0, xp: 0, level: 1,
       hero: { x: 0, z: 0 }, focus: { x: 0, z: 0 }, cam: { x: 0, z: 0 },
       zombies: [], spirits: [], shots: [], hazards: [], reflects: [],
       stage: { id: 1, boss: { patterns: ['charge'], seal: true } }, stageNo: 1,
@@ -874,17 +874,17 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
     CFG: {
       arenaR: 16, cleaveCharge: 100, explodeDmg: 3, burnDur: 3, flinchDur: 0.14,
       bossPat: { walk: 2.6, poise: 6, groggyT: 3.4, seal: { t: 4 }, kiai: { t: 2.2, win: 0.4, grace: 0.08, dmg: 2, charge: 20 } },
-      camOff: { x: 18, y: 36, z: 18 }, camLookY: 1.2, iframeMs: 800,
+      camOff: { x: 18, y: 36, z: 18 }, camLookY: 1.2, iframeMs: 800, zombieTypes: { imp: { xp: 1, score: 10 } },
     },
     FX_COLORS: { fire: [255, 110, 40], gold: [242, 204, 121], jade: [100, 232, 198] },
     SHAPE_UNLOCK: {}, TOTEM_SHAPES: ['vline', 'vee'],
-    save: {},
+    save: { coins: 0 },
     audio: { bell() {}, drum() {}, hit() {}, parry() {}, gong() {}, bossBreak() {}, setBossMode() {} },
     art: { heroBlock() {}, playFx() { return { mesh: { id: 'fx' }, life: 0.3, max: 0.3 }; }, kickChar() {}, heroComboStep: () => 1 },
     three: {
       scene: mockScene, fx: [], hero: {}, heroSpr: { visible: true },
       camera: { aspect: 0.56, position: { set() {} }, lookAt() {} },
-      ink: { hit() {} }, paper: { hit() {} },
+      ink: { hit() {}, splat() {}, kill() {} }, paper: { hit() {}, dissolve() {} },
     },
     fxinkStat: { hits: 0 },
     bossFx: { spawnDamageNumber() {}, triggerGroggyBreak() {}, triggerKiaiBurst() {}, triggerSmokeBurst() {}, pushChargePoint() {} },
@@ -895,6 +895,13 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
     swordFx: () => ({ gapCharge: 0, gapDmgMul: 0, parryPoiseAdd: 0, groggyAdd: 0 }),
     livingMarks: () => [],
     pickBossOrbitShapes: () => ['vline', 'vee'], spawnSpirit: () => ({ alive: true, x: 0, z: 0 }),
+    endBossSide() {}, endShrink() {}, clearOrbitSpirits() {}, clearArena() {}, destroySpirit() {},
+    renderVulnBadge() {}, codexBoss() {}, codexMon() {}, goalOnKill() {}, trailOf: () => ({ id: 'ink' }),
+    spawnDrop() {}, gainXp() {}, maybeEnd() {}, bumpCombo() {}, recordKill() {}, onKill() {}, spawnFloater() {},
+    endRun() {}, dropCoins() {}, bumpQuest() {}, onBossKill() {}, stopBossBgm() {},
+    addXp() {}, awardStyleKill() {}, removeEntityVisual() {}, checkRunMissions() {}, updateMissionHud() {},
+    hideArena() {}, bossMinions: () => [], elemIceDur: () => 2, elemPoisonMax: () => 5,
+    onEnemyDeath() {}, assignSpiritTargets() {}, coinMult: () => 1, modeCoin: () => 1, terrainCoinMul: () => 1, xpMult: () => 1, maybeLevel() {}, persist() {}, xpNeed: () => 999, refreshSpirits() {}, spawnCoin() {}, spawnItem() {}, dropItem() {},
     relicOn: () => false, gapBonus: () => 0, poiseBonus: () => 0,
     a11yShake: () => false, reducedMotion: () => false,
     haptic() {}, showJudge() {}, toast() {}, bumpDaily() {}, renderHud() {}, addHitstop() {}, addSlow() {}, addCharge() {},
@@ -924,16 +931,17 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   };
   rt.S.boss = boss;
   rt.S.zombies.push(boss);
+  let bossKilled = 0;
+  rt.killZombie = (z) => { z.alive = false; bossKilled++; };
   combatEng.hurtZombie(boss, 10, 'slash', { shape: 'hline', hits: [] });
   assert.equal(boss.hp, 0);
-  assert.equal(sealStarted, 1);
-  assert.equal(boss.state, 'seal');
-  assert.equal(boss.openUntil, 0);
+  assert.equal(boss.alive, false, 'v2.01: boss must die immediately at 0 HP without legacy star seal');
   assert.ok(rt.S.shake > 0);
 
-  const boss2 = { ...boss, id: 2, hp: 0, state: 'groggy', openUntil: 99 };
+  const boss2 = { ...boss, id: 2, alive: true, hp: 0, state: 'groggy', openUntil: 99 };
   bossEng.stepBoss(boss2, 0.016);
-  assert.equal(boss2.state, 'seal');
+  assert.equal(boss2.alive, false, 'v2.01: stepBoss safety net must kill boss at 0 HP');
+  assert.equal(bossKilled, 1);
 
   for (let i = 0; i < 30; i++) combatEng.fireLanding({ x: 0, z: 0 });
   assert.ok(rt.three.fx.length <= 24);
@@ -986,5 +994,30 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const wardsTest = [{ alive: true, armed: true, x: 5, z: 0, r: 1.0 }];
   assert.ok(checkForbiddenHit({ x: 0, z: 0 }, { x: 10, z: 0 }, wardsTest, 1.0));
   assert.equal(checkForbiddenHit({ x: 0, z: 4 }, { x: 10, z: 4 }, wardsTest, 1.0), null);
-  console.log('v2.00 FREE-PATH POLYLINE SLASH & CURSED WARD TESTS PASSED');
+  // v2.01: Gentle <32 deg turn (22 deg) must be recognized as 2 segments
+  const rad22 = (22 * Math.PI) / 180;
+  const gentlePts = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100 + Math.cos(rad22) * 100, y: Math.sin(rad22) * 100 }
+  ];
+  const gentlePlan = buildHeroSlashPlan(gentlePts, 2, { x: 0, z: 0 });
+  assert.equal(gentlePlan.usedCount, 2, 'v2.01: 22-deg turn (<32 deg) must be detected as 2 segments');
+
+  // v2.01: Legacy gesture/spirit cards (perfect, reson) never appear in level-up picks
+  const { rollUpgradePicks } = await import('../../v2/js/modules/runUpgrades.js');
+  for (let trial = 0; trial < 20; trial++) {
+    const picks = rollUpgradePicks(3, () => 0, () => 0, true);
+    for (const pk of picks) {
+      assert.notEqual(pk.id, 'perfect', 'perfect card must be excluded');
+      assert.notEqual(pk.id, 'reson', 'reson card must be excluded');
+    }
+  }
+
+  // v2.01: bossPatList must strip legacy gesture-only patterns (chant, clash, shuffle, veil)
+  rt.S.stage.boss.patterns = ['charge', 'chant', 'clash', 'veil', 'shuffle', 'slam'];
+  const cleanPats = bossEng.bossPatList({ phase: 1 });
+  assert.deepEqual(cleanPats, ['charge', 'slam']);
+
+  console.log('v2.01 FREE-PATH SLASH (<32 DEG) & FULL LEGACY GESTURE/SPIRIT REMOVAL TESTS PASSED');
 }

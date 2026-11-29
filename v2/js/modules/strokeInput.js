@@ -1,4 +1,4 @@
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v200';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v201';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -134,53 +134,27 @@ function onMove(e) {
   if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 1) rt.pointers.pts.push(p);
   const chipped = rt.pointers._chip && rt.pointers._chip.color;
   paintInk(rt.pointers.pts, 1, chipped);
-  if (rt.S && rt.S.playing && !rt.S.paused && rt.pointers.pts.length >= 3 && rt.G && rt.G.recognize) {
-    const rec = rt.G.recognize(rt.pointers.pts, { allowBolt: true });
-    const res = resolveStrokeType(rec, rt.pointers.pts);
-    const type = res.type;
-    let aim = null, to = null;
-    if (type && type !== 'tap' && type !== 'circle') {
-      const dir = AUTO_TARGET[type] ? null : rt.strokeAimDir(rt.pointers.pts, type);
-      if (rt.S.sandbox || !rt.S.pool || rt.S.pool.indexOf(type) >= 0) aim = rt.pickSpirits(type, 1, rt.S.hero, dir, null)[0] || null;
-      if (aim && (rt.now() - (rt.pointers._prevT || 0) > 12)) {
-        rt.pointers._prevT = rt.now();
-        const end = rt.dashEndPoint(rt.S.hero, aim);
-        to = { x: end.x, z: end.z };
+  if (rt.S && rt.S.playing && !rt.S.paused && rt.pointers.pts.length >= 2 && rt.S.hero) {
+    /* v2.01: 기존 제스처 문양 인식 제거 -> 오직 주인공 기준 자유 꺾기 실시간 예측 궤적만 계산 */
+    const freePlan = buildHeroSlashPlan(rt.pointers.pts, rt.S.dashCount || 1, rt.S.hero, {
+      ringR: rt.ringR(),
+      clipFn: rt.clipBound
+    });
+    if (freePlan.valid && rt.S.cursedWards && rt.S.cursedWards.length) {
+      const pr = rt.pathR();
+      for (let si = 0; si < freePlan.segments.length; si++) {
+        const seg = freePlan.segments[si];
+        seg.forbidden = checkForbiddenHit(seg.from, seg.to, rt.S.cursedWards, pr);
       }
     }
-    rt.S.aimTarget = aim;
-    const color = rt.inkColorFor(type);
-    rt.pointers._chip = { x: p.x, y: p.y, type: type, conf: rec.bestScore || 0, color: color, hint: type ? '' : ambiguousHint(rec) };
-    /* v2.0 자유 꺾기 일섬 실시간 바닥 예측 궤적 */
-    let freePlan = null;
-    if (type !== 'tap' && type !== 'circle' && rt.S.hero) {
-      freePlan = buildHeroSlashPlan(rt.pointers.pts, rt.S.dashCount || 1, rt.S.hero, {
-        ringR: rt.ringR(),
-        clipFn: rt.clipBound
-      });
-      if (freePlan.valid && rt.S.cursedWards && rt.S.cursedWards.length) {
-        const pr = rt.pathR();
-        for (let si = 0; si < freePlan.segments.length; si++) {
-          const seg = freePlan.segments[si];
-          seg.forbidden = checkForbiddenHit(seg.from, seg.to, rt.S.cursedWards, pr);
-        }
-      }
-    }
-    rt.S.freePreview = (freePlan && freePlan.valid) ? freePlan : null;
+    rt.S.aimTarget = null;
+    rt.S.preview = null;
+    rt.S.freePreview = freePlan.valid ? freePlan : null;
     const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
-    const drawColor = anyForbidden ? [255, 68, 58] : color;
-    rt.S.preview = {
-      show: !!to, to: to,
-      chip: rt.pointers._chip
-    };
+    const drawColor = anyForbidden ? [255, 68, 58] : [126, 245, 212];
     paintInk(rt.pointers.pts, 1, drawColor);
     rt.updateMarks();
-    /* HUD 잠금은 '지금 쓸 수 있는 제스처 획'이 판정된 때만 켠다.
-       - tap(짧은 탭 = 칼잡 패링)은 손을 때며 바로 끝나므로 잠그지 않는다.
-       - 아직 배우지 않은 무늬(획은 인식됐지만 pool에 없음)도 잠그지 않는다.
-       - 혼령/기물 조준(to)이 걸리면 항상 잠근다. */
-    const usable = !!type && type !== 'tap' && (rt.S.sandbox || !rt.S.pool || rt.S.pool.indexOf(type) >= 0);
-    setDrawingActive(usable || !!to);
+    setDrawingActive(freePlan.valid);
   } else {
     setDrawingActive(false);
   }
@@ -256,61 +230,40 @@ function finishStroke(pts, opts) {
   rt.lastStroke = (pts || []).slice(); rt.inkFade = 0.28;
   paintInk(rt.lastStroke, 1);
   if (!rt.S || !rt.S.playing || rt.S.paused) return null;
-  const { rec, res } = readStroke(pts);
   const tInput = rt.now();
-  rt.S.lastRec = rec;
-  /* §13 데이터: 획 하나하나의 의도/결과/점수/2등 점수/길이/실패 이유 — 인식 튜닝의 원자료다. */
-  rt.telemetry.event('stroke', {
-    want: (rt.S.aimTarget && rt.S.aimTarget.alive) ? rt.spiritShape(rt.S.aimTarget) : null,
-    tInput, aimedId: rt.S.aimTarget ? rt.S.aimTarget.id : null, resolved: res.type || null,
-    got: rec.type || null, best: rec.best || null, score: +(rec.bestScore || 0).toFixed(2),
-    second: rt.secondScore(rec), len: Math.round(rt.G.pathLen(pts)), why: rec.reason || null
-  });
   rt.S.aimTarget = null;
   rt.S.preview = null;
-  const read = (rt.G.readMessage && rt.G.readMessage(rec)) || '';
-  rec.readMessage = read;
-  if (rt.S.boss && rt.S.boss.alive && rt.S.boss.state === 'seal') {
-    if (rec.type === 'star') rec.seal = rt.sealStroke();
-    else rt.toast('획이 교차하는 한붓별(⛤)을 그려 봉인하세요');
-    return rec;
+  rt.S.freePreview = null;
+  const rawPts = pts || [];
+  const pathLen = rt.G && rt.G.pathLen ? rt.G.pathLen(rawPts) : 0;
+  const rec = { type: 'free', pts: rawPts, len: pathLen, freeSlash: true };
+
+  /* 1) 짧은 탭 = 칼집 패링 */
+  if (opts.tap || rawPts.length < 2 || pathLen < 24) {
+    rec.type = 'tap';
+    return rt.doParry(rec);
   }
-  /* 제자리 탭 = 칼집 패링 (인식기는 이미 tap을 읽는다) */
-  if (rec.type === 'tap' || opts.tap) return rt.doParry(rec);
-  /* v0.26 보스 패턴: 은신 중에는 무늬와 상관없이 획의 방향만 본다. */
-  /* 기물 무늬는 은신·영창 중에도 그 기물로 일섬한다(피할 곳은 늘 열려 있어야 한다). */
-  const totemStroke = rt.TOTEM_SHAPES.indexOf(rec.type) >= 0;
-  if (!totemStroke && rt.veilStroke(pts)) { rec.veil = true; return rec; }
-  if (!res.type) {
-    rt.inkFade = 0.16;
-    const diag = (rec.reason === 'short')
-      ? '조금 더 길게 그어 보세요'
-      : (rec.readMessage || rt.failHint());
-    rt.toast(diag);
-    setTimeout(clearInk, rt.qa.noDelay ? 80 : 160);
-    return rec;
+
+  /* 2) 참(O) 필살기: 게이지가 100% 찼고 닫힌 원을 크게 그렸을 때만 발동 */
+  const chargeNeed = rt.CFG.cleaveCharge || 100;
+  if ((rt.S.charge || 0) >= chargeNeed && rawPts.length >= 10 && pathLen >= 140) {
+    const p0 = rawPts[0], pN = rawPts[rawPts.length - 1];
+    const closeDist = Math.hypot(pN.x - p0.x, pN.y - p0.y);
+    if (closeDist <= Math.max(52, pathLen * 0.24)) {
+      rec.type = 'circle';
+      rec.cleave = true;
+      return rt.castCleave(rec);
+    }
   }
-  if (res.type !== rec.type) {
-    rec.type = res.type;
-    rec.label = (rt.G.LABELS && rt.G.LABELS[res.type]) || rec.label;
-    rec.tieResolved = true;
-  }
-  /* v0.34 §6.2 9장 부목표: 한 무늬 구간에 다른 무늬를 그리면 목표 실패 */
-  if (rt.goalOnStroke(rec.type)) { rec.goalFail = true; return rec; }
-  /* v0.32 §4.4 8장 「합 겨루기」: 1.2초 안에 뜬 무늬를 그리면 한 합을 받아친다. */
-  if (rt.S.boss && rt.S.boss.alive && rt.S.boss.state === 'clash' && !totemStroke && rt.clashStroke(rec.type)) { rec.clash = true; return rec; }
-  /* 영창 중에는 무늬 획이 영창을 끊는 데 쓰인다. */
-  if (rec.type !== 'circle' && !totemStroke && rt.chantStroke(rec.type)) { rec.chant = true; return rec; }
-  /* O = 전 화면 참(斬) 필살기 */
-  if (rec.type === 'circle') { rec.cleave = true; return rt.castCleave(rec); }
-  /* v2.0 자유 꺾기 일섬(Hero-Anchored Polyline Slash): 유저가 그린 방향·꺾임 그대로 주인공 위치에서 발동 */
-  if (rt.beginFreeDash && rt.S.hero && pts && pts.length >= 2) {
-    const plan = buildHeroSlashPlan(pts, rt.S.dashCount || 1, rt.S.hero, {
+
+  /* 3) 모든 드래그 = 주인공 기준 자유 꺾기 일섬 (1~5회) */
+  if (rt.beginFreeDash && rt.S.hero) {
+    const plan = buildHeroSlashPlan(rawPts, rt.S.dashCount || 1, rt.S.hero, {
       ringR: rt.ringR(),
       clipFn: rt.clipBound
     });
     if (plan.valid) {
-      rt.S.strokeLenRatio = rt.clamp((rt.G.pathLen(pts) - 60) / 220, 0, 1);
+      rt.S.strokeLenRatio = rt.clamp((pathLen - 50) / 220, 0, 1);
       const stumblingF = !!(rt.S.terrain && rt.S.terrain.stumbleT > 0);
       if (rt.S.dash || (rt.S.dashQueue && rt.S.dashQueue.length) || stumblingF) {
         const qresF = rt.enqueueInputBuf({
@@ -328,52 +281,10 @@ function finishStroke(pts, opts) {
       const fdash = rt.beginFreeDash(plan, { quality: 1.0, tInput: tInput });
       rec.targets = fdash && fdash.targets;
       rec.dash = fdash;
-      rec.freeSlash = true;
       if (fdash && rt.S.tutorial) rt.tutorialFirstSuccess();
       return rec;
     }
   }
-  const activeAnchorStroke = (rt.S.spirits || []).some(function (m) {
-    return m && m.alive && (m.orbitSlot != null || m.zoneTag) && (m.shape === rec.type || rt.spiritShape(m) === rec.type);
-  });
-  if (!rt.S.sandbox && !activeAnchorStroke && rt.S.pool && rt.S.pool.indexOf(rec.type) < 0 && rt.TOTEM_SHAPES.indexOf(rec.type) < 0) {
-    const gotName = (rt.G && rt.G.NAMES && rt.G.NAMES[rec.type]) ? (rt.G.NAMES[rec.type] + '(' + (rt.SHAPE_MARK[rec.type] || '') + ')으로 읽혔어요 · ') : '';
-    rt.toast(gotName + '지금은 ' + rt.S.pool.map(sh => rt.SHAPE_MARK[sh] || sh).join(' · ') + ' 무늬를 그리세요');
-    rt.inkFade = 0.16;
-    setTimeout(clearInk, rt.qa.noDelay ? 80 : 160);
-    return rec;
-  }
-  /* 스마트 타겟팅 이원화: 직선은 그은 방향, V/⚡는 위협도순 자동 */
-  const dir = AUTO_TARGET[rec.type] ? null : rt.strokeAimDir(pts, rec.type);
-  if (rec.type === 'hline' || rec.type === 'vline') rt.S.lastAxis = rec.type;
-  rt.S.lastStrokeDir = dir;
-  rec.dir = dir;
-  rec.combo = rt.S.combo;
-  /* 칼날 소리의 높이: 화면에서 그린 획 길이를 0~1로 옮긴다(80px~280px). */
-  rt.S.strokeLenRatio = rt.clamp((rt.G.pathLen(pts) - 80) / 200, 0, 1);
-  /* 선입력 버퍼: 돌진·비틀거림 중에 들어온 획은 버리지 않고 2칸 FIFO 큐에 예약한다. */
-  const stumbling = !!(rt.S.terrain && rt.S.terrain.stumbleT > 0);
-  if (rt.S.dash || (rt.S.dashQueue && rt.S.dashQueue.length) || stumbling) {
-    const qres = rt.enqueueInputBuf({
-      type: rec.type, dir: dir, t0: tInput,
-      ttl: (stumbling ? 550 : Math.max(450, rt.CFG.inputBufMs || 200)) + Math.round((rt.swordFx(rt.save).chainGrace || 0) * 1000),
-      quality: (rec.q != null ? rec.q : rec.bestScore)
-    });
-    rt.inkFade = 0.20;
-    rt.haptic(10);
-    rt.showJudge(stumbling ? '비틀 — 다음 획' : (qres.size >= 3 ? '3연속 예약!' : (qres.size >= 2 ? '2연속 예약' : '예약')));
-    rec.buffered = true;
-    rec.queueSize = qres.size;
-    rec.targets = [];
-    return rec;
-  }
-  /* §4.2 빈틈 선입력: 걷는 보스의 빈틈이 0.5초 안에 열리면, 튕길 획을 버리지 않고 그 순간 자동으로 낸다. */
-  if (bufferGapStroke(rec, dir)) { rec.gapBuffered = true; return rec; }
-  const dash = rt.beginDash(rec.type, { dir: dir, quality: (rec.q != null ? rec.q : rec.bestScore), tInput: tInput });
-  rec.targets = dash && dash.targets;
-  rec.dash = dash;
-  /* §8.1 튜토리얼 첫 성공: 0.05초 히트스톱 + 칼소리 + "일섬!" */
-  if (dash && dash.targets && dash.targets.length && rt.S.tutorial) rt.tutorialFirstSuccess();
   return rec;
 }
 /* §4.2: 빈틈이 0.5초 안에 열리는 순간에 그은 획은 선입력으로 잡아 둔다 — 튕기고 다시 긋는 일을 줄인다. */
@@ -466,10 +377,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v200',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v200',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v200',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v200'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v201',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v201',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v201',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v201'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

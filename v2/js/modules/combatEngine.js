@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v200';
+import { createLevelUpUi } from './levelUpUi.js?v=v201';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -553,7 +553,8 @@ function setEnemyShape(z, shape, label) {
 }
 /** 그은 획에만 적용되는 파훼 규칙. null이면 평소 피해. */
 function breakHit(z, rec, amount) {
-  if (!z || z.isBoss || !rt.S) return null;
+  /* v2.01: 자유 꺾기 일섬 전용 — 기존 제스처 문양 파훼/튕김 비활성화 */
+  return null;
   const shape = rec && rec.type;
   if (!shape) return null;
   /* 장정: 첫 일섬은 갑옷만 깨고(피해 0.5) 혼령 무늬가 다른 무늬로 바뀐다. 바뀐 무늬로 베면 즉사. */
@@ -687,7 +688,7 @@ function hurtZombie(z, amount, why, rec) {
     if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1);
     z.seqI = Math.min(z.seq.length - 1, Math.floor((1 - z.hp / z.maxHp) * z.seq.length));
     z.shape = z.seq[z.seqI];
-    if (z.hp <= 0.001) { z.hp = 0; rt.startSeal(z); }
+    if (z.hp <= 0.001) { z.hp = 0; killZombie(z, rec); }
     else { rt.bossPhaseCheck(z); rt.refreshBossGlyphs(z); }
     return;
   }
@@ -702,7 +703,7 @@ function hurtZombie(z, amount, why, rec) {
     if (rule) { amount = rule.dmg; why = rule.why; }
   }
   /* v0.74 정예 봉인 보호: 3봉인 순서가 남아 있으면 자동·광역·오답 피해로 HP 1 아래로 죽지 않는다. */
-  if (z.eliteSeq && z.seq && z.seq.length && z.seqI < z.seq.length && why !== 'seal-break') {
+  if (false && z.eliteSeq && z.seq && z.seq.length && z.seqI < z.seq.length && why !== 'seal-break') {
     const capDmg = Math.max(0, z.hp - 1);
     amount = Math.min(amount * (why === 'seal-step' || why === 'seal-wrong' ? 1 : 0.2), capDmg);
   }

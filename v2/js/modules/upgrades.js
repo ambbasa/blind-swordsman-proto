@@ -14,7 +14,7 @@ export const MODE_ORDER = Object.freeze(['train', 'jeongseok', 'gosu']);
 export const MODE_NOTE = Object.freeze({
   train: '예고 ×1.5 · 받는 피해 ×0.5 · 별 2개까지 · 엽전 ×0.7',
   jeongseok: '예고 ×1 · 받는 피해 ×1 · 별 3개 · 엽전 ×1',
-  gosu: '예고 ×0.85 · 받는 피해 ×1.5 · 보스 무늬 +2 · 금별 · 엽전 ×1.4'
+  gosu: '예고 ×0.85 · 받는 피해 ×1.5 · 금별 · 엽전 ×1.4'
 });
 
 export function modeOf(id) {
@@ -35,7 +35,7 @@ export function challengeOf(id) {
 export const RUN_UPGRADES = Object.freeze([
   { id: 'dmg', name: '일섬 위력', desc: '일섬이 더 큰 상처를 남깁니다.', maxLv: 8, steps: [1, 0.8, 0.6, 0.5, 0.4, 0.4, 0.4, 0.4] },
   { id: 'width', name: '경로 폭', desc: '베기 선이 넓어져 더 많은 것을 스칩니다.', maxLv: 6 },
-  { id: 'dash', name: '일섬 횟수', desc: '같은 모양 혼령 방향으로 한 번 더 돌진합니다.', maxLv: 4 },
+  { id: 'dash', name: '일섬 횟수', desc: '한 번의 획으로 꺾을 수 있는 연쇄 일섬 횟수가 +1 늘어납니다 (최대 5연쇄).', maxLv: 4 },
   { id: 'ring', name: '심안 반경', desc: '심안(먹안개)이 넓어집니다. Lv3이 최대입니다.', maxLv: 3 },
   { id: 'charge', name: '참 게이지', desc: '참 게이지가 더 빨리 차오릅니다.', maxLv: 5 },
   { id: 'heal', name: '체력 회복', desc: '체력 +5, 이번 판 최대 체력 +2(최대 체력은 3번까지).', maxLv: 99 },
@@ -48,7 +48,7 @@ export const RUN_UPGRADES = Object.freeze([
   { id: 'bolt', name: '진노의 벼락부적', desc: '4.5초마다 무리 한가운데에 떨어집니다. 예고 0.6초.', maxLv: 5, auto: true },
   { id: 'echo', name: '메아리 칼', desc: '일섬 0.5초 뒤 같은 경로에 잔영이 한 번 더 지나갑니다.', maxLv: 3 },
   { id: 'reson', name: '방울 공명', desc: '혼령이 붙는 순간 그 원귀에게 피해를 줍니다.', maxLv: 3 },
-  { id: 'counter', name: '칼집 반격', desc: '정확한 패링 성공 시 가장 가까운 혼령으로 자동 일섬.', maxLv: 2 },
+  { id: 'counter', name: '칼집 반격', desc: '완벽 패링 성공 시 가까운 적에게 자동 반격 일섬.', maxLv: 2 },
   { id: 'inkstep', name: '먹 발자국', desc: '착지 자리에 먹 웅덩이 2초. 지나는 적이 느려집니다.', maxLv: 3 }
 ]);
 
