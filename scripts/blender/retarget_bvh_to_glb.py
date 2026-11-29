@@ -98,6 +98,7 @@ def parse_args():
     ap.add_argument("--start", type=int, default=1, help="Start frame in BVH")
     ap.add_argument("--end", type=int, default=0, help="End frame in BVH (0 = auto full length)")
     ap.add_argument("--yaw-deg", type=float, default=0.0, help="Extra manual yaw offset in degrees")
+    ap.add_argument("--loop-blend", type=int, default=6, help="Frames to slerp-blend at end for seamless looping (0 to disable)")
     return ap.parse_args(argv)
 
 
@@ -246,30 +247,34 @@ def main():
             return None
         return (src_arm.matrix_world @ src_arm.pose.bones[sb].head).copy()
 
-    # 3. Auto-align source BVH facing yaw to target GLB facing yaw using frame f_start
+    # 3. Auto-align source BVH facing yaw to target GLB facing yaw using mean heading over f_start..f_end
     f_start = max(1, args.start)
     f_end = args.end if args.end > f_start else int(scene.frame_end)
+    fwd_accum = Vector((0.0, 0.0, 0.0))
+    for f in range(f_start, f_end + 1):
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        # Use pelvis + shoulder average forward (stable against single-foot toe rotation)
+        p_lr = get_src_pos("thigh_r") - get_src_pos("thigh_l")
+        p_lr.z = 0.0
+        if p_lr.length > 1e-4:
+            fwd_accum += p_lr.cross(Vector((0.0, 0.0, 1.0))).normalized()
+    src_fwd = fwd_accum.normalized() if fwd_accum.length > 1e-4 else Vector((0.0, -1.0, 0.0))
+    # Verify sign against toe_l if available on frame f_start
     scene.frame_set(f_start)
     bpy.context.view_layer.update()
-
-    # Compare actual forward vectors (from foot->toe if available, else hip L->R cross +Z)
-    src_fwd = None
     if "foot_l" in src_map and "toe_l" in src_map:
         sf = get_src_pos("toe_l") - get_src_pos("foot_l")
         sf.z = 0.0
-        if sf.length > 1e-4:
-            src_fwd = sf.normalized()
-    if src_fwd is None:
-        src_lr = get_src_pos("thigh_r") - get_src_pos("thigh_l")
-        src_lr.z = 0.0
-        src_fwd = src_lr.cross(Vector((0.0, 0.0, 1.0))).normalized()
+        if sf.length > 1e-4 and sf.dot(src_fwd) < 0.0:
+            src_fwd = -src_fwd
 
     src_ang = math.atan2(src_fwd.y, src_fwd.x)
     tgt_ang = math.atan2(tgt_fwd.y, tgt_fwd.x)
     auto_yaw = tgt_ang - src_ang + math.radians(args.yaw_deg)
     src_arm.rotation_euler[2] += auto_yaw
     bpy.context.view_layer.update()
-    print(f"[INFO] Auto-aligned BVH yaw by {math.degrees(auto_yaw):.1f} deg (tgt_fwd={tuple(round(c,2) for c in tgt_fwd)})")
+    print(f"[INFO] Auto-aligned BVH mean yaw by {math.degrees(auto_yaw):.1f} deg (tgt_fwd={tuple(round(c,2) for c in tgt_fwd)})")
 
     # Sanity check height & compute vertical bob scale
     src_hips_z_samples = []
@@ -334,10 +339,17 @@ def main():
             if b == "pelvis":
                 src_frame = build_frame_matrix(sp["thigh_r"] - sp["thigh_l"], sp["spine"] - sp["pelvis"])
                 r_delta = src_frame @ tgt_pelvis_rest_frame.transposed()
+                r_pelvis_delta = r_delta
                 r_desired = r_delta @ tgt_rest_rot[b]
                 dz = (sp["pelvis"].z - src_hips_mean_z) * pelvis_scale
                 pos_world = tgt_pelvis_rest_pos.copy()
                 pos_world.z += dz
+            elif b == "spine" and "upperarm_l" in sp and "upperarm_r" in sp and "neck" in sp:
+                # Smoothly distribute torso twist 50/50 between pelvis and chest so waist never creases
+                chest_frame = build_frame_matrix(sp["upperarm_r"] - sp["upperarm_l"], sp["neck"] - sp["chest"])
+                r_chest_delta = chest_frame @ tgt_chest_rest_frame.transposed()
+                q_mid = r_pelvis_delta.to_quaternion().slerp(r_chest_delta.to_quaternion(), 0.5)
+                r_desired = q_mid.to_matrix() @ tgt_rest_rot[b]
             elif b == "chest" and "upperarm_l" in sp and "upperarm_r" in sp and "neck" in sp:
                 src_frame = build_frame_matrix(sp["upperarm_r"] - sp["upperarm_l"], sp["neck"] - sp["chest"])
                 r_delta = src_frame @ tgt_chest_rest_frame.transposed()
@@ -367,6 +379,27 @@ def main():
             tpb.keyframe_insert(data_path="rotation_quaternion", frame=out_f)
             if b == "pelvis":
                 tpb.keyframe_insert(data_path="location", frame=out_f)
+
+    # Optional seamless loop blend on last N frames toward frame 1
+    total_f = f_end - f_start + 1
+    lb = max(0, min(args.loop_blend, total_f // 4))
+    if lb >= 2:
+        scene.frame_set(1)
+        bpy.context.view_layer.update()
+        f1_rot = {b: target_arm.pose.bones[b].rotation_quaternion.copy() for b in mapped_bones}
+        f1_loc = target_arm.pose.bones["pelvis"].location.copy() if "pelvis" in mapped_bones else None
+        for k in range(lb):
+            frm = total_f - lb + 1 + k
+            t = (k + 1) / float(lb)
+            scene.frame_set(frm)
+            bpy.context.view_layer.update()
+            for b in mapped_bones:
+                tpb = target_arm.pose.bones[b]
+                tpb.rotation_quaternion = tpb.rotation_quaternion.slerp(f1_rot[b], t)
+                tpb.keyframe_insert(data_path="rotation_quaternion", frame=frm)
+                if b == "pelvis" and f1_loc is not None:
+                    tpb.location = tpb.location.lerp(f1_loc, t)
+                    tpb.keyframe_insert(data_path="location", frame=frm)
 
     src_act = src_arm.animation_data.action if src_arm.animation_data else None
     bpy.data.objects.remove(src_arm, do_unlink=True)
