@@ -1292,7 +1292,8 @@ function refreshTitleHelp() {
   const note = $('titleStageNote');
   if (note) {
     const stars = (rt.save.stars || {})[st.id] || 0;
-    note.innerHTML = '제' + chAct + '막 ' + chActName + ' · ' + st.tag + ' · 목표 ' + timeFmt + ' · 별 '
+    const alName = (st.arenaLayout && st.arenaLayout.name) ? (' · ' + st.arenaLayout.name) : '';
+    note.innerHTML = '제' + chAct + '막 ' + chActName + alName + ' · ' + st.tag + ' · 목표 ' + timeFmt + ' · 별 '
       + '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars))
       + (rt.save.bestScore ? ' · 최고 ' + rt.save.bestScore : '')
       + ' · ' + rt.curMode().name;

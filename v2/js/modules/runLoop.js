@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v206';
+import { animateResultOverlay } from './uiMotion.js?v=v207';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -625,10 +625,21 @@ function step(dt) {
   if (rt.S.zombies.length) {
     const wb = rt.worldBounds();
     if (wb) {
-      const lim = wb.r + 0.35;
+      const _al = rt.S.stage && rt.S.stage.arenaLayout;
+      const isCorr = !!(_al && _al.kind === 'corridor');
+      const hw = isCorr ? ((_al.halfW || 9.2) + 0.35) : 0;
+      const hl = isCorr ? ((_al.halfL || 22.8) + 0.35) : 0;
+      const baseR = (_al && _al.kind === 'altar' && _al.r) ? Math.min(wb.r, _al.r) : wb.r;
+      const lim = baseR + 0.35;
       for (let i = 0; i < rt.S.zombies.length; i++) {
         const z = rt.S.zombies[i];
         if (!z.alive || z.isClone || z.isPillar || z.isTotem) continue;
+        if (isCorr) {
+          if (z.x < wb.x - hw) z.x = wb.x - hw;
+          else if (z.x > wb.x + hw) z.x = wb.x + hw;
+          if (z.z < wb.z - hl) z.z = wb.z - hl;
+          else if (z.z > wb.z + hl) z.z = wb.z + hl;
+        }
         const dx = z.x - wb.x, dz = z.z - wb.z, ro = Math.hypot(dx, dz);
         if (ro > lim) { const k = lim / ro; z.x = wb.x + dx * k; z.z = wb.z + dz * k; }
       }
@@ -798,7 +809,15 @@ function updateCam(dt) {
      영웅이 울타리에 닿으면 화면 안에서 영웅이 가장자리로 걸어가고, 배경(절벽·병풍)은 그대로 남는다. */
   const wb = rt.worldBounds();
   if (wb) {
-    const R = Math.max(4, wb.r - 5.6);
+    const _al = rt.S.stage && rt.S.stage.arenaLayout;
+    if (_al && _al.kind === 'corridor') {
+      const cw = Math.max(2.5, (_al.halfW || 9.2) - 2.2);
+      const cl = Math.max(4.0, (_al.halfL || 22.8) - 5.2);
+      tx = rt.clamp(tx, wb.x - cw, wb.x + cw);
+      tz = rt.clamp(tz, wb.z - cl, wb.z + cl);
+    }
+    const baseR = (_al && _al.kind === 'altar' && _al.r) ? Math.min(wb.r, _al.r) : wb.r;
+    const R = Math.max(4, baseR - 5.6);
     const dx = tx - wb.x, dz = tz - wb.z, ro = Math.hypot(dx, dz);
     if (ro > R) { tx = wb.x + dx * R / ro; tz = wb.z + dz * R / ro; }
   }
@@ -854,11 +873,29 @@ function stepCursedWards(dt) {
   }
   wards.length = wIdx;
   const el = rt.S.elapsed || 0;
-  if (el < 12) return;
-  if (rt.S._nextWardT == null) rt.S._nextWardT = 13;
-  const maxW = ((rt.S.stage && rt.S.stage.act) || 1) >= 2 ? 3 : 2;
+  const st = rt.S.stage;
+  const al = st && st.arenaLayout;
+  const isAltar = !!(al && al.kind === 'altar');
+  /* v2.07 저주 제단 지형: 시작 4초에 4방 대칭 제단 기물을 먼저 배치해 기교 시험장 형성 */
+  if (isAltar && !rt.S._altarWardsInit && el >= 4.0) {
+    rt.S._altarWardsInit = true;
+    const wb = rt.worldBounds() || { x: 0, z: 0 };
+    const corners = [[-7.2, -7.2], [7.2, -7.2], [-7.2, 7.2], [7.2, 7.2]];
+    for (let ci = 0; ci < corners.length; ci++) {
+      wards.push({
+        id: ++rt.S._id, x: wb.x + corners[ci][0], z: wb.z + corners[ci][1],
+        r: 1.05, age: 0, armDur: 1.5, life: 24.0, armed: false, alive: true, grazed: false
+      });
+    }
+    rt.toast('저주 제단 — 대칭 기물을 피해 꺾기 일섬으로 스쳐 지나가세요');
+  }
+  if (el < (isAltar ? 8 : 12)) return;
+  if (rt.S._nextWardT == null) rt.S._nextWardT = isAltar ? 9.5 : 13;
+  const bonusW = ((al && al.wardBonus) || 0) + ((st && st.wardBonus) || 0);
+  const maxW = (((st && st.act) || 1) >= 2 ? 3 : 2) + bonusW;
+  const spawnInterval = isAltar ? 6.8 : ((st && st.wardBonus) ? 8.0 : 10.5);
   if (el >= rt.S._nextWardT && wards.length < maxW) {
-    rt.S._nextWardT = el + 10.5 + Math.random() * 3.0;
+    rt.S._nextWardT = el + spawnInterval + Math.random() * 2.5;
     const h = rt.S.hero || { x: 0, z: 0 };
     const b = rt.S.boss && rt.S.boss.alive ? rt.S.boss : null;
     for (let tries = 0; tries < 8; tries++) {

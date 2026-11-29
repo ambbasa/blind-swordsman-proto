@@ -7,6 +7,44 @@
 
 export const MAX_STAGE = 999;
 
+/* v2.07: 3종 아레나 지형 변주 (막 내 1·4장=개방 광장, 2장=좁은 회랑, 3장=저주 제단) */
+export const ARENA_LAYOUTS = Object.freeze({
+  open: Object.freeze({
+    kind: 'open',
+    name: '개방 광장',
+    desc: '사방 포위 대응 · 3~5꺾기 광역 일섬',
+    r: 24.5,
+    wardBonus: 0,
+    grazePts: 180
+  }),
+  corridor: Object.freeze({
+    kind: 'corridor',
+    name: '좁은 회랑',
+    desc: '좌우 폭 제한 · 직선 관통 & 지그재그 일섬 특화',
+    halfW: 9.2,
+    halfL: 22.8,
+    wardBonus: 0,
+    grazePts: 180
+  }),
+  altar: Object.freeze({
+    kind: 'altar',
+    name: '저주 제단',
+    desc: '대칭 금지 기물 배치 · 정교한 꺾기 스침(+260) 시험장',
+    r: 21.5,
+    wardBonus: 2,
+    grazePts: 260
+  })
+});
+
+export function arenaLayoutOf(stageOrId) {
+  if (stageOrId && typeof stageOrId === 'object' && stageOrId.arenaLayout) return stageOrId.arenaLayout;
+  const id = Math.max(1, (typeof stageOrId === 'object' ? (stageOrId && stageOrId.id) : stageOrId) | 0);
+  const pos = ((id - 1) % 4) + 1;
+  if (pos === 2) return ARENA_LAYOUTS.corridor;
+  if (pos === 3) return ARENA_LAYOUTS.altar;
+  return ARENA_LAYOUTS.open;
+}
+
 export const ACT_NAMES = Object.freeze({
   1: '폐허의 도성',
   2: '안개 산사',
@@ -468,6 +506,11 @@ export const STAGES = [
   }
 ];
 
+/* v2.07: 수제작 1~16장에 막 내 역할별 3종 아레나 지형(광장·회랑·제단) 부여 */
+STAGES.forEach(function (st) {
+  st.arenaLayout = arenaLayoutOf(st.id);
+});
+
 /* v2.06: 17장~∞ 시드 기반 무한 챕터 생성 및 캐시 */
 const _infStageCache = new Map();
 
@@ -579,6 +622,7 @@ function buildInfiniteStage(n) {
     ringMul: +ringMul.toFixed(3),
     speedMul: +speedMul.toFixed(3),
     wardBonus: wardBonus,
+    arenaLayout: arenaLayoutOf(id),
     modifiers: modifiers
   };
   _infStageCache.set(id, gen);

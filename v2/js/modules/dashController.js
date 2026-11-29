@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v206';
+import { checkForbiddenHit } from './freeSlash.js?v=v207';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -281,11 +281,20 @@ function clipWorld(p, pad) {
   const er = pad == null ? 0.55 : pad;
   const res = resolvePropCollision(x, z, er);
   x = res.x; z = res.z;
+  const layout = rt.S && rt.S.stage && rt.S.stage.arenaLayout;
+  const bx = b ? b.x : 0, bz = b ? b.z : 0;
+  if (layout && layout.kind === 'corridor') {
+    const hw = Math.max(3, (layout.halfW || 9.2) - er);
+    const hl = Math.max(4, (layout.halfL || 22.8) - er);
+    x = rt.clamp(x, bx - hw, bx + hw);
+    z = rt.clamp(z, bz - hl, bz + hl);
+  }
   if (!b) return { x: x, z: z };
-  const R = Math.max(2, b.r - er);
-  const dx = x - b.x, dz = z - b.z, ro = Math.hypot(dx, dz);
+  const limR = (layout && layout.kind === 'altar' && layout.r) ? Math.min(b.r, layout.r) : b.r;
+  const R = Math.max(2, limR - er);
+  const dx = x - bx, dz = z - bz, ro = Math.hypot(dx, dz);
   if (ro <= R) return { x: x, z: z };
-  return { x: b.x + dx * R / ro, z: b.z + dz * R / ro };
+  return { x: bx + dx * R / ro, z: bz + dz * R / ro };
 }
 function clipBound(p) {
   const w = clipWorld(p);
@@ -553,8 +562,11 @@ function resolveDash(d) {
       const sd = rt.segDist(w.x, w.z, d.from.x, d.from.z, hitTo.x, hitTo.z);
       if (sd <= (w.r || 1.05) + 2.15) {
         w.grazed = true;
-        if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + 180;
-        if (rt.spawnFloater) rt.spawnFloater(w.x, w.z, '아슬아슬 +180', 'score');
+        const _al = rt.S && rt.S.stage && rt.S.stage.arenaLayout;
+        const _modBonus = (rt.S && rt.S.stage && rt.S.stage.wardBonus >= 2) ? 60 : 0;
+        const _gPts = ((_al && _al.grazePts) || 180) + _modBonus;
+        if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + _gPts;
+        if (rt.spawnFloater) rt.spawnFloater(w.x, w.z, '아슬아슬 +' + _gPts, 'score');
       }
     }
   }

@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v206';
+import { createDashController } from './dashController.js?v=v207';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -456,6 +456,7 @@ function drawOverlays(ctx, r, hs) {
     ctx.restore();
   }
   /* v2.0 전장 금지 기물(저주 혈석) + 자유 꺾기 실시간 예측 궤적 */
+  drawArenaLayoutBounds(ctx, t);
   drawCursedWards(ctx, t);
   drawFreePreview(ctx, t);
   /* 8) 지금 일섬에 실린 원소: 주인공 발밑 오라, 바닥 부적은 남은 시간 고리 */
@@ -1241,6 +1242,69 @@ function drawFloaters(ctx, dt) {
     ctx.fillStyle = f.kind === 'weak' ? '#ff644c' : (f.kind === 'score' ? '#7ef5d4' : (f.kind === 'crit' ? '#ffd978' : '#f4efe6'));
     ctx.strokeText(f.text, p.x + f.ox, p.y - rise);
     ctx.fillText(f.text, p.x + f.ox, p.y - rise);
+  }
+  ctx.restore();
+}
+
+/* v2.07 3종 아레나 지형(좁은 회랑 · 저주 제단) 바닥 수묵 경계 투영 */
+function drawArenaLayoutBounds(ctx, t) {
+  const al = rt.S && rt.S.stage && rt.S.stage.arenaLayout;
+  if (!al || al.kind === 'open' || !rt.projectXZ) return;
+  const wb = rt.worldBounds ? (rt.worldBounds() || { x: 0, z: 0 }) : { x: 0, z: 0 };
+  ctx.save();
+  if (al.kind === 'corridor') {
+    const hw = al.halfW || 9.2;
+    const hl = al.halfL || 22.8;
+    const pts = [
+      [wb.x - hw, wb.z - hl], [wb.x + hw, wb.z - hl],
+      [wb.x + hw, wb.z + hl], [wb.x - hw, wb.z + hl]
+    ];
+    ctx.strokeStyle = 'rgba(218, 178, 108, 0.52)';
+    ctx.lineWidth = 3.0;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath();
+    for (let s = 0; s < 4; s++) {
+      const a = pts[s], b = pts[(s + 1) % 4];
+      const steps = s % 2 === 1 ? 10 : 5;
+      for (let k = 0; k <= steps; k++) {
+        const u = k / steps;
+        const p = rt.projectXZ(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 0.08);
+        if (!p.ok) continue;
+        if (s === 0 && k === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 회랑 좌우 경계 말뚝 표식
+    ctx.fillStyle = 'rgba(232, 192, 92, 0.78)';
+    for (let zi = -3; zi <= 3; zi++) {
+      const zz = wb.z + zi * (hl / 3.2);
+      for (let side = -1; side <= 1; side += 2) {
+        const p = rt.projectXZ(wb.x + side * hw, zz, 0.14);
+        if (!p.ok) continue;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (al.kind === 'altar') {
+    const rad = al.r || 21.5;
+    const pulse = 0.36 + 0.12 * Math.sin(t * 2.2);
+    ctx.strokeStyle = 'rgba(196, 56, 52, ' + pulse.toFixed(2) + ')';
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    let started = false;
+    const segs = 32;
+    for (let i = 0; i <= segs; i++) {
+      const ang = (i / segs) * Math.PI * 2;
+      const p = rt.projectXZ(wb.x + Math.cos(ang) * rad, wb.z + Math.sin(ang) * rad, 0.08);
+      if (!p.ok) continue;
+      if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
   ctx.restore();
 }

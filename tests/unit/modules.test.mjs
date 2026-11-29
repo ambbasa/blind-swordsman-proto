@@ -27,7 +27,7 @@ import {
 } from '../../v2/js/meta.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from '../../v2/js/modules/itemArt.js';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from '../../v2/js/modules/stageScenery.js';
-import { STAGES, MAX_STAGE, STAGE_MODIFIERS, ACT_NAMES, HANJI_TONE, actOf, chapterActOf, chapterCycleOf, actNameOf, formatStageTime, stageOf } from '../../v2/js/modules/stages.js';
+import { STAGES, MAX_STAGE, ARENA_LAYOUTS, STAGE_MODIFIERS, ACT_NAMES, HANJI_TONE, actOf, arenaLayoutOf, chapterActOf, chapterCycleOf, actNameOf, formatStageTime, stageOf } from '../../v2/js/modules/stages.js';
 import { MODES, MODE_ORDER, CHALLENGES, RUN_UPGRADES, EVO_RECIPES, modeOf, challengeOf } from '../../v2/js/modules/upgrades.js';
 import { PAT_CODE, getPatternMeta } from '../../v2/js/modules/bossCatalog.js';
 import { createInputQueue, createDashLatencyTracker } from '../../v2/js/modules/inputQueue.js';
@@ -171,6 +171,14 @@ assert.ok(stageRecommendedPower(32) > stageRecommendedPower(16));
 assert.equal(stageOf(25), stageOf(25), 'infinite stage lookup is deterministically cached');
 assert.equal(formatStageTime(300), '5:00');
 assert.ok(actNameOf(5).includes('1윤회'));
+assert.equal(Object.keys(ARENA_LAYOUTS).length, 3, '3 arena layouts defined');
+assert.equal(stageOf(1).arenaLayout.kind, 'open');
+assert.equal(stageOf(2).arenaLayout.kind, 'corridor');
+assert.equal(stageOf(3).arenaLayout.kind, 'altar');
+assert.equal(stageOf(4).arenaLayout.kind, 'open');
+assert.equal(stageOf(18).arenaLayout.kind, 'corridor', 'infinite pos 2 gets corridor');
+assert.equal(stageOf(19).arenaLayout.kind, 'altar', 'infinite pos 3 gets altar');
+assert.equal(arenaLayoutOf(19).grazePts, 260, 'altar boosts graze bonus');
 STAGES.forEach((st, i) => {
   assert.equal(st.id, i + 1);
   assert.equal(st.act, actOf(st.id));
