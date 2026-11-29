@@ -99,6 +99,8 @@ def parse_args():
     ap.add_argument("--end", type=int, default=0, help="End frame in BVH (0 = auto full length)")
     ap.add_argument("--yaw-deg", type=float, default=0.0, help="Extra manual yaw offset in degrees")
     ap.add_argument("--loop-blend", type=int, default=6, help="Frames to slerp-blend at end for seamless looping (0 to disable)")
+    ap.add_argument("--speed", type=float, default=1.0, help="Playback speed multiplier (1.0 = exact real-time BVH speed)")
+    ap.add_argument("--thigh-damp", type=float, default=0.82, help="Thigh swing damping (0.82 prevents loincloth clipping)")
     return ap.parse_args(argv)
 
 
@@ -112,6 +114,22 @@ def match_source_bone(src_names, aliases):
             if k.endswith(a):
                 return orig
     return None
+
+
+def read_bvh_fps(bvh_path):
+    try:
+        with open(bvh_path, "r", encoding="utf-8", errors="ignore") as f:
+            for _ in range(400):
+                line = f.readline()
+                if not line:
+                    break
+                if line.strip().lower().startswith("frame time:"):
+                    ft = float(line.split(":")[1].strip())
+                    if ft > 1e-6:
+                        return 1.0 / ft
+    except Exception:
+        pass
+    return 30.0
 
 
 def build_frame_matrix(right_v, up_v):
@@ -248,10 +266,26 @@ def main():
         return (src_arm.matrix_world @ src_arm.pose.bones[sb].head).copy()
 
     # 3. Auto-align source BVH facing yaw to target GLB facing yaw using mean heading over f_start..f_end
+    bvh_fps = read_bvh_fps(bvh_path)
+    step = max(1.0, (bvh_fps / float(args.fps)) * max(0.25, args.speed))
     f_start = max(1, args.start)
-    f_end = args.end if args.end > f_start else int(scene.frame_end)
+    # If --end is given, treat it as OUTPUT frame count when bvh_fps > args.fps so clip duration matches ~2s
+    raw_end = int(scene.frame_end)
+    if args.end > f_start:
+        span_src = int(round((args.end - f_start) * step))
+        f_end = min(raw_end, f_start + span_src)
+    else:
+        f_end = raw_end
+    sample_frames = []
+    cur = float(f_start)
+    while int(round(cur)) <= f_end:
+        sample_frames.append(int(round(cur)))
+        cur += step
+    if len(sample_frames) < 4:
+        sample_frames = list(range(f_start, min(raw_end, f_start + 30) + 1))
+    print(f"[INFO] BVH native FPS={bvh_fps:.1f}, target={args.fps}fps, speed={args.speed}x -> {len(sample_frames)} output frames (src {sample_frames[0]}..{sample_frames[-1]})")
     fwd_accum = Vector((0.0, 0.0, 0.0))
-    for f in range(f_start, f_end + 1):
+    for f in sample_frames:
         scene.frame_set(f)
         bpy.context.view_layer.update()
         # Use pelvis + shoulder average forward (stable against single-foot toe rotation)
@@ -278,7 +312,7 @@ def main():
 
     # Sanity check height & compute vertical bob scale
     src_hips_z_samples = []
-    for f in range(f_start, f_end + 1):
+    for f in sample_frames:
         scene.frame_set(f)
         bpy.context.view_layer.update()
         src_hips_z_samples.append(get_src_pos("pelvis").z)
@@ -324,10 +358,10 @@ def main():
     new_act = bpy.data.actions.new(name=args.clip)
     target_arm.animation_data.action = new_act
 
-    for f in range(f_start, f_end + 1):
+    for idx_f, f in enumerate(sample_frames):
         scene.frame_set(f)
         bpy.context.view_layer.update()
-        out_f = f - f_start + 1
+        out_f = idx_f + 1
 
         sp = {k: get_src_pos(k) for k in src_map}
 
@@ -354,8 +388,8 @@ def main():
                 src_frame = build_frame_matrix(sp["upperarm_r"] - sp["upperarm_l"], sp["neck"] - sp["chest"])
                 r_delta = src_frame @ tgt_chest_rest_frame.transposed()
                 r_desired = r_delta @ tgt_rest_rot[b]
-            elif b in ("hand_l", "hand_r"):
-                # Keep natural rest hand orientation relative to forearm (matches Idle & weapon grip)
+            elif b in ("hand_l", "hand_r", "head"):
+                # Keep hands aligned with forearm grip and head/horns upright without foreshortening
                 tpb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
                 tpb.keyframe_insert(data_path="rotation_quaternion", frame=out_f)
                 continue
@@ -365,6 +399,9 @@ def main():
                     v_src = sp[child_key] - sp[b]
                     if v_src.length > 1e-5:
                         q_swing = tgt_rest_dir[b].rotation_difference(v_src.normalized())
+                        if b in ("thigh_l", "thigh_r") and args.thigh_damp < 0.999:
+                            from mathutils import Quaternion
+                            q_swing = Quaternion((1.0, 0.0, 0.0, 0.0)).slerp(q_swing, max(0.3, min(1.0, args.thigh_damp)))
                         r_desired = q_swing.to_matrix() @ tgt_rest_rot[b]
                     else:
                         r_desired = cur_world.to_3x3().to_quaternion().to_matrix()
@@ -381,7 +418,7 @@ def main():
                 tpb.keyframe_insert(data_path="location", frame=out_f)
 
     # Optional seamless loop blend on last N frames toward frame 1
-    total_f = f_end - f_start + 1
+    total_f = len(sample_frames)
     lb = max(0, min(args.loop_blend, total_f // 4))
     if lb >= 2:
         scene.frame_set(1)
@@ -422,7 +459,7 @@ def main():
         export_image_format="WEBP",
         export_materials="EXPORT",
     )
-    print(f"[OK] Retargeted '{args.clip}' ({len(mapped_bones)} bones, frames {f_start}..{f_end}) -> {out_path}")
+    print(f"[OK] Retargeted '{args.clip}' ({len(mapped_bones)} bones, {len(sample_frames)} frames @ {args.fps}fps) -> {out_path}")
 
 
 if __name__ == "__main__":
