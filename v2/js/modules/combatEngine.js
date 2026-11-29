@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v219';
+import { createLevelUpUi } from './levelUpUi.js?v=v220';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1367,7 +1367,9 @@ function collectItem(it, rec) {
       setTimeout(function () { if (rt.audio) rt.audio.bell(0.4, 'vee'); }, 120);
       setTimeout(function () { if (rt.audio) rt.audio.bell(-0.4, 'hline'); }, 240);
     }
-    rt.showJudge('부적 상자!');
+    rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + 2);
+    addCharge(15);
+    rt.showJudge('부적 상자! 체력 +2 · 참 +15');
     openLevelUp();
   } else if (it.kind === 'heal') {
     rt.S.hp = Math.min(rt.maxHp(), rt.S.hp + 3);

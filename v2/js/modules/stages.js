@@ -606,14 +606,17 @@ function buildInfiniteStage(n) {
       earlyMinMs: Math.max(640, 780 - Math.min(120, over * 3))
     },
     boss: Object.assign({}, base.boss, {
-      telegraph: Math.max(0.72, +((base.boss.telegraph || 0.88) - Math.min(0.14, cycle * 0.03)).toFixed(2)),
+      telegraph: Math.max(0.70, +(((base.boss.telegraph || 0.88) - Math.min(0.14, cycle * 0.03)) * (id % 4 === 0 ? 0.92 : 1)).toFixed(2)),
       charge: Math.min(32, (base.boss.charge || 24) + Math.min(6, cycle * 2)),
-      hazard: Math.min(8, (base.boss.hazard || 5) + Math.min(2, cycle))
+      hazard: Math.min(8, (base.boss.hazard || 5) + Math.min(2, cycle)),
+      cycleFinale: (id % 4 === 0),
+      phase2: (id % 4 === 0) ? ['wardRing', 'crossSlash', 'rhythm', 'tether'] : base.boss.phase2,
+      phase3: (id % 4 === 0) ? ['meteor', 'mimic', 'pizza', 'kiai'] : base.boss.phase3
     }),
     starCombo: Math.min(120, 60 + over * 2),
     star3: { kind: 'combo', n: Math.min(120, 60 + over * 2) },
-    bossVisual: Object.assign({}, base.bossVisual, { scale: Math.min(1.24, +(base.bossVisual.scale + cycle * 0.03).toFixed(2)) }),
-    bossName: cycle + '윤회 ' + base.bossName,
+    bossVisual: Object.assign({}, base.bossVisual, { scale: Math.min(1.26, +(base.bossVisual.scale + cycle * 0.03 + (id % 4 === 0 ? 0.04 : 0)).toFixed(2)) }),
+    bossName: (id % 4 === 0 ? (cycle + '윤회 결전 · ') : (cycle + '윤회 ')) + base.bossName,
     bossLine: base.bossLine,
     atmo: Object.assign({}, base.atmo),
     hpScale: hpScale,

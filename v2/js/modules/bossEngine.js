@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v219';
-import { createBossOverlay } from './bossOverlay.js?v=v219';
-import { createBossProjectiles } from './bossProjectiles.js?v=v219';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v220';
+import { createBossOverlay } from './bossOverlay.js?v=v220';
+import { createBossProjectiles } from './bossProjectiles.js?v=v220';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -1621,7 +1621,15 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   const cutTitle = title || pfx.title;
   const cutMsg = msg || pfx.msg;
   z.phase = nextPhase;
-  if (nextPhase === 2) z.phase2 = true;
+  if (nextPhase === 2) {
+    z.phase2 = true;
+    if (rt.S && rt.S.stage && rt.S.stage.boss && rt.S.stage.boss.cycleFinale && !z._vanguardSpawned && rt.spawnZombie) {
+      z._vanguardSpawned = true;
+      const vx = z.x + 3.2, vz = z.z + 2.2;
+      const vg = rt.spawnZombie('elite', vx, vz);
+      if (vg) { vg.elite = true; rt.showJudge('윤회 결전 — 정예 호위 출현!'); }
+    }
+  }
   if (nextPhase === 3) z.phase3 = true;
   if (z.obj && rt.art && rt.art.setBossPhase) rt.art.setBossPhase(z.obj, nextPhase, pfx.auraHex);
   playAudio('setBossPhase', nextPhase);

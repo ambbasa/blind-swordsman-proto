@@ -153,6 +153,7 @@ function startReadyRun(opts) {
   rt.applyCameraLens();
   applyRingBoost();
   closeArena(true);
+  syncArenaLayoutProps3D(st);
   if (rt.three && rt.three.chunks) { const _tc = performance.now(); rt.three.chunks.reset(0, 0); rt.perfMark('chunksReset', performance.now() - _tc, { stage: stageNo }); }
   rt.renderHud();
   rt.lastTs = 0;
@@ -883,6 +884,66 @@ function openArena(cx, cz) {
 }
 /* 결계는 판마다 같은 모양이라 한 번만 만들어 재사용한다.
    매번 새로 만들면 재질이 새로 생기고(→ 프로그램 재링크) 지오메트리도 다시 올라간다. */
+let _arenaLayoutCache = {};
+/* v2.20: 3종 아레나 3D 시각 강화 — 좁은 회랑(돌난간) · 저주 제단(4방 혈석 기둥) */
+function syncArenaLayoutProps3D(st) {
+  if (!rt.three || !rt.three.scene || !rt.THREE) return;
+  const THREE = rt.THREE;
+  const al = st && st.arenaLayout;
+  const kind = (al && al.kind) || 'plaza';
+  Object.keys(_arenaLayoutCache).forEach(function (k) {
+    const g = _arenaLayoutCache[k];
+    if (g) g.visible = (k === kind);
+  });
+  if (kind === 'plaza') return;
+  if (_arenaLayoutCache[kind]) {
+    if (_arenaLayoutCache[kind].parent !== rt.three.scene) rt.three.scene.add(_arenaLayoutCache[kind]);
+    _arenaLayoutCache[kind].visible = true;
+    return;
+  }
+  const grp = new THREE.Group();
+  grp.name = 'arena-layout-' + kind;
+  if (kind === 'corridor') {
+    const hw = (al && al.halfW) || 9.2;
+    const hl = (al && al.halfL) || 22.8;
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3b3835, roughness: 0.9, metalness: 0.08 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x6b5d49, roughness: 0.78, metalness: 0.14 });
+    const postGeo = new THREE.BoxGeometry(0.62, 1.85, 0.62);
+    const capGeo = new THREE.BoxGeometry(0.78, 0.24, 0.78);
+    const railGeo = new THREE.BoxGeometry(0.28, 0.36, hl * 2);
+    [-1, 1].forEach(function (side) {
+      const x = side * (hw + 0.55);
+      const rail = new THREE.Mesh(railGeo, stoneMat);
+      rail.position.set(x, 0.92, 0);
+      grp.add(rail);
+      for (let z = -hl; z <= hl + 0.1; z += 4.56) {
+        const post = new THREE.Mesh(postGeo, stoneMat);
+        post.position.set(x, 0.92, z);
+        grp.add(post);
+        const cap = new THREE.Mesh(capGeo, capMat);
+        cap.position.set(x, 1.94, z);
+        grp.add(cap);
+      }
+    });
+  } else if (kind === 'altar') {
+    const R = ((al && al.r) || 21.5) + 0.4;
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x261a1e, roughness: 0.85, metalness: 0.15 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xe63b32, transparent: true, opacity: 0.85 });
+    const baseGeo = new THREE.CylinderGeometry(1.15, 1.45, 0.7, 6);
+    const bodyGeo = new THREE.CylinderGeometry(0.55, 0.95, 4.4, 6);
+    const ringGeo = new THREE.TorusGeometry(0.88, 0.09, 8, 24);
+    for (let i = 0; i < 4; i++) {
+      const a = i * (Math.PI * 0.5);
+      const px = Math.cos(a) * R, pz = Math.sin(a) * R;
+      const b = new THREE.Mesh(baseGeo, rockMat); b.position.set(px, 0.35, pz); grp.add(b);
+      const p = new THREE.Mesh(bodyGeo, rockMat); p.position.set(px, 2.55, pz); grp.add(p);
+      const r1 = new THREE.Mesh(ringGeo, glowMat); r1.rotation.x = Math.PI * 0.5; r1.position.set(px, 2.1, pz); grp.add(r1);
+      const r2 = new THREE.Mesh(ringGeo, glowMat); r2.rotation.x = Math.PI * 0.5; r2.scale.set(0.82, 0.82, 0.82); r2.position.set(px, 3.4, pz); grp.add(r2);
+    }
+  }
+  _arenaLayoutCache[kind] = grp;
+  rt.three.scene.add(grp);
+}
 let _arenaCache = null;
 /** The barrier's ring, inner ring and wall, as one group (also used to pre-compile its shaders). */
 function makeArenaGroup(r) {
