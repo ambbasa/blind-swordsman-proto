@@ -139,6 +139,18 @@ function makeSweepBrushTex(THREE) {
   return tx;
 }
 
+const INK_SERIF_FONT = '"InkSerif", "Gowun Batang", serif';
+function drawOutlinedLabel(ctx, text, x, y, fillStyle, font, lineWidth, strokeStyle, baseline) {
+  if (font) ctx.font = font;
+  ctx.textAlign = 'center';
+  if (baseline) ctx.textBaseline = baseline;
+  ctx.strokeStyle = strokeStyle || 'rgba(10,12,16,0.92)';
+  ctx.lineWidth = lineWidth || 4;
+  ctx.fillStyle = fillStyle;
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+}
+
 export class BossFx {
   constructor() {
     this.events = [];
@@ -532,11 +544,7 @@ export class BossFx {
     ctx.strokeStyle = urgent ? '#FFF0C2' : pal.danger; ctx.lineWidth = 3; ctx.stroke();
     ctx.beginPath(); ctx.arc(hp.x, hp.y, 7 + 3 * Math.sin(t * 20), 0, Math.PI * 2);
     ctx.fillStyle = pal.danger; ctx.fill();
-    ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(10,12,16,0.92)'; ctx.lineWidth = 4;
-    ctx.fillStyle = pal.parryLight;
-    ctx.strokeText('등 뒤로 일섬!', hp.x, hp.y - 24);
-    ctx.fillText('등 뒤로 일섬!', hp.x, hp.y - 24);
+    drawOutlinedLabel(ctx, '등 뒤로 일섬!', hp.x, hp.y - 24, pal.parryLight, '700 13px ' + INK_SERIF_FONT, 4);
     ctx.restore();
   }
 
@@ -569,11 +577,7 @@ export class BossFx {
       }
     }
     const tp = project(bx, bz, 2.3);
-    ctx.font = '700 14px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(10,12,16,0.92)'; ctx.lineWidth = 4;
-    ctx.fillStyle = '#4DD4FF';
-    ctx.strokeText('안전 칸으로 일섬!', tp.x, tp.y);
-    ctx.fillText('안전 칸으로 일섬!', tp.x, tp.y);
+    drawOutlinedLabel(ctx, '안전 칸으로 일섬!', tp.x, tp.y, '#4DD4FF', '700 14px ' + INK_SERIF_FONT, 4);
     ctx.restore();
   }
 
@@ -621,10 +625,8 @@ export class BossFx {
     }
     const c = project(bx, bz, 2.3);
     ctx.font = '700 14px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#4DD4FF';
-    ctx.strokeStyle = 'rgba(10,12,16,0.9)'; ctx.lineWidth = 4;
     const msg = safeInside ? '안으로 진입!' : '밖으로 이탈!';
-    ctx.strokeText(msg, c.x, c.y); ctx.fillText(msg, c.x, c.y);
+    drawOutlinedLabel(ctx, msg, c.x, c.y, '#4DD4FF', null, 4, 'rgba(10,12,16,0.9)');
     ctx.restore();
   }
 
@@ -650,11 +652,7 @@ export class BossFx {
       ctx.strokeStyle = '#F2B84B'; ctx.lineWidth = 3.2; ctx.stroke();
       groundPoly(ctx, project, p.x, p.z, Math.max(0.2, (p.r || 2.2) * (1 - u)), 32, t * 0.6);
       ctx.strokeStyle = '#FFF3C4'; ctx.lineWidth = 2.2; ctx.stroke();
-      ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
-      ctx.strokeStyle = 'rgba(10,12,16,0.9)'; ctx.lineWidth = 4;
-      ctx.fillStyle = '#FFE494';
-      ctx.strokeText('결계 진입!', base.x, base.y - 24);
-      ctx.fillText('결계 진입!', base.x, base.y - 24);
+      drawOutlinedLabel(ctx, '결계 진입!', base.x, base.y - 24, '#FFE494', '700 13px ' + INK_SERIF_FONT, 4, 'rgba(10,12,16,0.9)');
     }
     ctx.restore();
   }
@@ -674,10 +672,8 @@ export class BossFx {
     ctx.setLineDash([]);
     const mx = (bp.x + hp.x) * 0.5, my = (bp.y + hp.y) * 0.5 - 16;
     ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(10,12,16,0.92)'; ctx.lineWidth = 4;
-    ctx.fillStyle = frac >= 0.78 ? '#85F5D4' : '#FF9A8A';
     const txt = '사슬 절단 ' + Math.round(frac * 100) + '%';
-    ctx.strokeText(txt, mx, my); ctx.fillText(txt, mx, my);
+    drawOutlinedLabel(ctx, txt, mx, my, frac >= 0.78 ? '#85F5D4' : '#FF9A8A', null, 4);
     ctx.restore();
   }
 
@@ -695,11 +691,8 @@ export class BossFx {
     ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(hs.x, hs.y, innerR, 0, Math.PI * 2); ctx.stroke();
     ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(10,12,16,0.92)'; ctx.lineWidth = 4;
-    ctx.fillStyle = inJust ? '#85F5D4' : '#F2CC79';
     const txt = (inJust ? '막기! ' : '리듬 패링 ') + (beatIdx + 1) + '/' + totalBeats;
-    ctx.strokeText(txt, hs.x, hs.y - innerR - 12);
-    ctx.fillText(txt, hs.x, hs.y - innerR - 12);
+    drawOutlinedLabel(ctx, txt, hs.x, hs.y - innerR - 12, inJust ? '#85F5D4' : '#F2CC79', null, 4);
     const tp = project(bx, bz, 1.5);
     const gr = inJust ? 26 : 14;
     ctx.translate(tp.x, tp.y);
@@ -884,12 +877,7 @@ export class BossFx {
       ctx.lineWidth = 4.2;
       ctx.stroke();
 
-      ctx.font = '700 18px "InkSerif", serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(14,10,8,0.92)';
-      ctx.strokeText('파훼 · 지금 탭!', hp.x, hp.y - 26);
-      ctx.fillStyle = '#ffe580';
-      ctx.fillText('파훼 · 지금 탭!', hp.x, hp.y - 26);
+      drawOutlinedLabel(ctx, '파훼 · 지금 탭!', hp.x, hp.y - 26, '#ffe580', '700 18px "InkSerif", serif', 5, 'rgba(14,10,8,0.92)', 'middle');
     }
     ctx.restore();
   }
@@ -1198,12 +1186,7 @@ export class BossFx {
         ctx.lineWidth = 2.6;
         ctx.stroke();
         if (heroPos && Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z) < 5.5) {
-          ctx.font = '700 12px "InkSerif", serif';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(16,12,8,0.9)';
-          ctx.strokeText('탭!', head.x, head.y - 22);
-          ctx.fillStyle = '#ffe580';
-          ctx.fillText('탭!', head.x, head.y - 22);
+          drawOutlinedLabel(ctx, '탭!', head.x, head.y - 22, '#ffe580', '700 12px "InkSerif", serif', 3, 'rgba(16,12,8,0.9)', 'middle');
         }
       }
     }

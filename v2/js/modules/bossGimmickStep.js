@@ -6,6 +6,9 @@ export function createBossGimmickStep(rt, deps) {
     spawnDonutZoneSpirit, spawnPizzaSafeSpirit, bossJustDodge,
     bossPoise, spawnBossShot, spawnBossWave
   } = deps;
+  function playAudio(method) {
+    if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
+  }
 
   /* v1.02 신규 기믹 1: 청록 도넛 안전지대 댄스 (2연속 In/Out) */
   function stepDonut(z, dt, P) {
@@ -18,7 +21,7 @@ export function createBossGimmickStep(rt, deps) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0x4dd4ff, intensity: 6.5, duration: 0.34, distance: 16 });
         if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: dn.safeInside ? dn.innerR : 0.6, r1: dn.safeInside ? dn.outerR : dn.innerR, colorHex: 0xff4d3d, coreHex: 0x85f5d4, dur: 0.40 });
       }
-      if (rt.audio && rt.audio.bossSlam) rt.audio.bossSlam();
+      playAudio('bossSlam');
       z._strikeFxT = 0.28; z._strikeAnim = 'slam';
       if (hit && !rt.S.dash) applyVulnStack('도넛 결계 폭발에 맞았습니다.');
       else {
@@ -28,7 +31,7 @@ export function createBossGimmickStep(rt, deps) {
         z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 1.4);
         rt.addHitstop(0.04);
         rt.inkFx.ring(3.6, rt.FX_COLORS.gold, 0.45);
-        if (rt.audio && rt.audio.justParry) rt.audio.justParry();
+        playAudio('justParry');
         rt.showJudge('도넛 파훼! 빈틈 노출!');
       }
       if (z.state !== 'donut') { clearZoneSpirits('donut'); z.donut = null; return true; }
@@ -36,7 +39,7 @@ export function createBossGimmickStep(rt, deps) {
         dn.step = 1; dn.safeInside = !dn.safeInside; z.stateT = 0;
         spawnDonutZoneSpirit(z, dn);
         rt.showJudge(dn.safeInside ? '연속 결계 — 안쪽 혼령으로!' : '연속 결계 — 바깥 혼령으로!');
-        if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'circle');
+        playAudio('bell', 0, 'circle');
       } else {
         clearZoneSpirits('donut');
         z.donut = null; z.openUntil = Math.max(z.openUntil || 0, rt.S.elapsed + 1.4);
@@ -59,14 +62,14 @@ export function createBossGimmickStep(rt, deps) {
         p.done = true;
         rt.addCharge(25);
         bossPoise(z, 2.0);
-        if (rt.audio && rt.audio.justParry) rt.audio.justParry();
+        playAudio('justParry');
         rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.48);
         if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(p.x, p.z, { r0: 0.5, r1: 4.0, colorHex: 0xf2b84b, coreHex: 0xfff8dc, dur: 0.36 });
         notePatSeen('soak', 'clear');
         rt.showJudge('결계 흡수! 참 +25 · 강인도 -2');
       } else if (p.t >= p.dur) {
         p.done = true;
-        if (rt.audio && rt.audio.explode) rt.audio.explode();
+        playAudio('explode');
         applyVulnStack('결계 기둥이 폭주했습니다.');
       } else {
         remain++;
@@ -97,7 +100,7 @@ export function createBossGimmickStep(rt, deps) {
         }
         z.rhythm = null; if (z.state === 'rhythm') { z.state = 'walk'; z.stateT = 0; }
       } else {
-        if (rt.audio && rt.audio.drum) rt.audio.drum();
+        playAudio('drum');
       }
     }
     return true;
@@ -112,7 +115,7 @@ export function createBossGimmickStep(rt, deps) {
       z.tether = null;
       z.openUntil = Math.max(z.openUntil || 0, rt.S.elapsed + 1.8);
       bossPoise(z, 1.5);
-      if (rt.audio && rt.audio.justParry) rt.audio.justParry();
+      playAudio('justParry');
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 20, { color: 0x85f5d4, speed: 7.5 });
       notePatSeen('tether', 'break');
       rt.showJudge('사슬 절단 — 빈틈 노출!');
@@ -148,7 +151,7 @@ export function createBossGimmickStep(rt, deps) {
         bossPoise(z, 1.5);
         rt.addCharge(12);
         z.openUntil = Math.max(z.openUntil || 0, rt.S.elapsed + 1.6);
-        if (rt.audio && rt.audio.justParry) rt.audio.justParry();
+        playAudio('justParry');
         rt.showJudge('배후 회피 성공 — 빈틈 노출!');
       }
       z.gaze = null; if (z.state === 'gaze') { z.state = 'walk'; z.stateT = 0; }
@@ -165,7 +168,7 @@ export function createBossGimmickStep(rt, deps) {
       const rel = (((ha - pz.baseA) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       const sliceIdx = Math.floor(rel / (Math.PI / 3)) % 6;
       const inDanger = ((sliceIdx % 2 === 1) === !!pz.oddDanger) && rt.dist(z, rt.S.hero) <= 9.5;
-      if (rt.audio && rt.audio.bossSlam) rt.audio.bossSlam();
+      playAudio('bossSlam');
       if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff4d3d, intensity: 6.5, duration: 0.3, distance: 16 });
       z._strikeFxT = 0.28; z._strikeAnim = 'strike';
       if (inDanger && !rt.S.dash) applyVulnStack('부채꼴 절단에 피격되었습니다.');
@@ -176,7 +179,7 @@ export function createBossGimmickStep(rt, deps) {
         z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 1.4);
         rt.addHitstop(0.04);
         rt.inkFx.ring(3.6, rt.FX_COLORS.gold, 0.45);
-        if (rt.audio && rt.audio.justParry) rt.audio.justParry();
+        playAudio('justParry');
         rt.showJudge('안전 칸 파훼! 빈틈 노출!');
       }
       if (z.state !== 'pizza') { clearZoneSpirits('pizza'); z.pizza = null; return true; }
@@ -184,7 +187,7 @@ export function createBossGimmickStep(rt, deps) {
         pz.step = 1; pz.oddDanger = !pz.oddDanger; z.stateT = 0;
         spawnPizzaSafeSpirit(z, pz);
         rt.showJudge('교차 절단 — 다음 안전 칸으로!');
-        if (rt.audio && rt.audio.drum) rt.audio.drum();
+        playAudio('drum');
       } else {
         clearZoneSpirits('pizza');
         z.pizza = null; z.openUntil = Math.max(z.openUntil || 0, rt.S.elapsed + 1.4);
@@ -200,7 +203,7 @@ export function createBossGimmickStep(rt, deps) {
     const sw = z.sweep;
     if (!z._warnTicked && z.stateT >= sw.tele * 0.78) {
       z._warnTicked = true;
-      if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
+      playAudio('bell', 0, 'vline');
     }
     if (z.stateT >= sw.tele) {
       z._warnTicked = false;

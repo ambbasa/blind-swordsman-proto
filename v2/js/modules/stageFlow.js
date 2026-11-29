@@ -2,6 +2,16 @@
 
 export function createStageFlow(rt) {
   const $ = rt.$;
+  function playAudio(method) {
+    if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
+  }
+  function removeSceneObj(obj) {
+    if (obj && rt.three && rt.three.scene) rt.three.scene.remove(obj);
+  }
+  function clearSceneMeshes(list, prop) {
+    const k = prop || 'mesh';
+    (list || []).forEach(function (item) { if (item && item[k]) removeSceneObj(item[k]); });
+  }
 function failStart(error) {
   rt.pendingStage = null;
   rt.quitRun();
@@ -31,7 +41,7 @@ function startReadyRun(opts) {
   rt.hideOvs();
   rt.closeQuickCards();
   clearEntities();
-  if (rt.audio && rt.audio.setBossMode) rt.audio.setBossMode(false);
+  playAudio('setBossMode', false);
   /* 판 모드는 타이틀에서 고른 save.mode를 따른다(이전 판의 S.mode에 묶이지 않게). */
   const runMode = rt.modeOf(rt.save.mode || 'jeongseok').id;
   /* 소개 카드를 거치지 않고 바로 시작하는 경로(QA·다시 버튼)도 예열은 반드시 거친다.
@@ -198,9 +208,9 @@ function clearEntities() {
     if (s.dispose) s.dispose();
   });
   rt.three.slashes = [];
-  (rt.S.shots || []).forEach(function (sh) { if (sh.mesh) rt.three.scene.remove(sh.mesh); });
-  (rt.S.hazards || []).forEach(function (h) { if (h.mesh) rt.three.scene.remove(h.mesh); });
-  (rt.S.reflects || []).forEach(function (r) { if (r.mesh) rt.three.scene.remove(r.mesh); });
+  clearSceneMeshes(rt.S.shots);
+  clearSceneMeshes(rt.S.hazards);
+  clearSceneMeshes(rt.S.reflects);
   rt.S.shots = []; rt.S.hazards = []; rt.S.reflects = [];
 }
 
@@ -691,7 +701,7 @@ function setSpiritCount(n) {
   while (livingMarks().length > n) {
     const s = rt.S.spirits[rt.S.spirits.length - 1];
     s.alive = false;
-    if (s.obj && rt.three) rt.three.scene.remove(s.obj);
+    removeSceneObj(s.obj);
     rt.S.spirits.pop();
   }
   while (livingMarks().length < n) spawnSpirit({ force: true });
@@ -821,7 +831,7 @@ function clearFieldForBoss() {
   });
   rt.S.waveIds = [];
   rt.S.spirits = (rt.S.spirits || []).filter(function (s) {
-    if (s.target && !s.target.alive) { if (s.obj && rt.three) rt.three.scene.remove(s.obj); return false; }
+    if (s.target && !s.target.alive) { removeSceneObj(s.obj); return false; }
     return true;
   });
   return n;
@@ -1296,7 +1306,7 @@ function renderStageSelect(sel) {
         if (unlocked < (a - 1) * 4 + 1) return;
         titleAct = a;
         if (selActOf(rt.titleSel || 1) !== a) rt.titleSel = (a - 1) * 4 + 1;
-        if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
+        playAudio('bell', 0, 'hline');
         refreshTitleHelp();
         previewStageWorld(rt.titleSel);
       });
@@ -1314,7 +1324,7 @@ function renderStageSelect(sel) {
     b.addEventListener('click', function () {
       if (b.disabled) return;
       rt.titleSel = +b.getAttribute('data-stage');
-      if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
+      playAudio('bell', 0, 'hline');
       refreshTitleHelp();
       previewStageWorld(rt.titleSel);
     });

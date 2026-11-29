@@ -1,11 +1,20 @@
-import { animateResultOverlay } from './uiMotion.js?v=v194';
+import { animateResultOverlay } from './uiMotion.js?v=v195';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
+  function syncHeroSpr(liftY) {
+    if (rt.three && rt.three.heroSpr) {
+      if (liftY !== undefined) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z, liftY);
+      else rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+    }
+  }
+  function playAudio(method) {
+    if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
+  }
   const $ = rt.$;
 function endRun(win, msg) {
   if (!rt.S || rt.S.won || rt.S.lost) return;
-  if (rt.audio && rt.audio.setBossMode) rt.audio.setBossMode(false);
+  playAudio('setBossMode', false);
   rt.S.won = win; rt.S.lost = !win; rt.S.playing = false; rt.S.paused = 'result'; rt.S.dash = null;
   rt.setDrawingActive(false);
   rt.closeQuickCards();
@@ -306,7 +315,7 @@ function step(dt) {
     const k = 1 - (1 - u) * (1 - u);
     rt.S.hero.x = rt.S.bounce.from.x + (rt.S.bounce.to.x - rt.S.bounce.from.x) * k;
     rt.S.hero.z = rt.S.bounce.from.z + (rt.S.bounce.to.z - rt.S.bounce.from.z) * k;
-    if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z, 0);
+    syncHeroSpr(0);
     if (u >= 1) rt.S.bounce = null;
   }
   if (rt.S.hurtFlash > 0) {
@@ -550,8 +559,8 @@ function step(dt) {
         const kn = rt.CFG.hitKnock || 0.6;
         rt.S.hero.x += (rt.S.hero.x - z.x) / d * kn;
         rt.S.hero.z += (rt.S.hero.z - z.z) / d * kn;
-        if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
-        if (rt.audio && rt.audio.drum) rt.audio.drum();
+        syncHeroSpr();
+        playAudio('drum');
         rt.renderHud();
         if (rt.S.hp <= 0) {
           const deathMsg = clubAttack
@@ -583,7 +592,7 @@ function step(dt) {
       z.bellCd = (z.bellCd || 2.4) - dt;
       if (z.bellCd <= 0) {
         z.bellCd = 2.4; z.invuln = 0.5;
-        if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
+        playAudio('bell', 0, 'hline');
         rt.inkFx.ring(2.0, rt.FX_COLORS.gold, 0.4);
       }
     }
@@ -681,7 +690,7 @@ function finishCurrentDash() {
   if (!rt.S || !rt.S.dash) return;
   const d = rt.S.dash;
   rt.S.hero.x = d.to.x; rt.S.hero.z = d.to.z;
-  if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+  syncHeroSpr();
   rt.resolveDash(d);
   rt.landDash(d);
   rt.S.dash = null;
@@ -709,7 +718,7 @@ function stepDash(dt) {
   }
   rt.S.hero.x = d.from.x + dx * k + px * lat;
   rt.S.hero.z = d.from.z + dz * k + pz * lat;
-  if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z, liftY);
+  syncHeroSpr(liftY);
   if (u >= 0.85) rt.resolveDash(d);
   /* v0.49.2 테일 캔슬: 판정이 끝난 뒤(u>=0.88) 예약된 후속 획이 대기 중이면 잔여 프레임을 생략하고 즉시 다음 일섬으로 연결 */
   const tailCancel = u >= 0.88 && d.judged && !(rt.S.dashQueue && rt.S.dashQueue.length) && rt.S.inputQueue && rt.S.inputQueue.size() > 0;
@@ -717,7 +726,7 @@ function stepDash(dt) {
     if (tailCancel) {
       d.tailCanceled = true;
       rt.S.hero.x = d.to.x; rt.S.hero.z = d.to.z;
-      if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+      syncHeroSpr();
     }
     rt.landDash(d); rt.S.dash = null; rt.startSeg();
   }

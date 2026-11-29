@@ -1,10 +1,26 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v194';
-import { createBossOverlay } from './bossOverlay.js?v=v194';
-import { createBossProjectiles } from './bossProjectiles.js?v=v194';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v195';
+import { createBossOverlay } from './bossOverlay.js?v=v195';
+import { createBossProjectiles } from './bossProjectiles.js?v=v195';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
   const $ = rt.$;
+  function playAudio(method) {
+    if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
+  }
+  function addShake(val) {
+    addShake(val);
+  }
+  function addGoldEdge(val) {
+    addGoldEdge(val);
+  }
+  function removeSceneObj(obj) {
+    if (obj && rt.three && rt.three.scene) rt.three.scene.remove(obj);
+  }
+  function detachSceneObj(holder, key) {
+    const k = key || 'obj';
+    if (holder && holder[k]) { removeSceneObj(holder[k]); holder[k] = null; }
+  }
 function stepBoss(z, dt) {
   if (!z || !z.alive || !rt.S) return false;
   const B = (rt.S.stage && rt.S.stage.boss) || {};
@@ -50,7 +66,7 @@ function stepBoss(z, dt) {
     const durT = teleT * (z.teleMul || 1);
     if (!z._warnTicked && z.stateT >= durT * 0.78) {
       z._warnTicked = true;
-      if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
+      playAudio('bell', 0, 'vline');
     }
     if (z.stateT > durT) {
       z.state = 'charge'; z.stateT = 0; z._trailT = 0; z._warnTicked = false;
@@ -186,13 +202,13 @@ function mirrorSave(why) {
   if (!rt.relicOn(rt.save, 'mirror') || !rt.S || rt.S.mirrorUsed) return false;
   rt.S.mirrorUsed = true;
   rt.S.iframe = Math.max(rt.S.iframe || 0, rt.CFG.iframeMs / 1000);
-  rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.2);
+  addGoldEdge(0.2);
   rt.showJudge('거울이 막았다');
   if (rt.three && rt.three.shaderFx3d && rt.S && rt.S.hero) {
     rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, false, true);
     rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.8, r1: 4.4, colorHex: 0x62e8c8, coreHex: 0xfff8dc, dur: 0.40 });
   }
-  if (rt.audio && rt.audio.parry) rt.audio.parry();
+  playAudio('parry');
   rt.telemetry.event('relic', { id: 'mirror', stage: rt.S.stageNo, why: why || null });
   return true;
 }
@@ -213,7 +229,7 @@ function heroHurt(n, why) {
   if (rt.three && rt.three.heroSpr && rt.art.kickChar) rt.art.kickChar(rt.three.heroSpr, 1);
   const app = $('app');
   if (app) app.classList.add('hurt');
-  if (rt.audio && rt.audio.drum) rt.audio.drum();
+  playAudio('drum');
   rt.renderHud();
   if (rt.S.hp <= 0) rt.endRun(false, why || '귀물에게 닿았습니다.');
 }
@@ -224,7 +240,7 @@ function bomberBlast(z) {
     const fx = rt.art.playFx(rt.three.scene, 'ink-splat', z.x, z.z, R);
     if (fx) rt.three.fx.push(fx);
   }
-  rt.S.shake = Math.max(rt.S.shake || 0, 0.5);
+  addShake(0.5);
   if (rt.S.hero && Math.hypot(rt.S.hero.x - z.x, rt.S.hero.z - z.z) <= R + 0.5) heroHurt(kd.blastDmg || 2, '자폭하는 귀물에 닿았습니다.');
   rt.S.zombies.forEach(function (o) {
     if (o === z || !o.alive || o.isBoss) return;
@@ -431,7 +447,7 @@ function reflectTotem(t, b) {
   mesh.position.set(t.x, 1.1, t.z);
   if (rt.three) rt.three.scene.add(mesh);
   rt.S.reflects.push({ x: t.x, z: t.z, t: 0, mesh: mesh });
-  rt.S.shake = Math.max(rt.S.shake || 0, 0.3);
+  addShake(0.3);
   rt.inkFx.burst(t.x, t.z, rt.FX_COLORS.gold, { r1: 40, n: 8, dur: 0.4 });
   rt.inkFx.ring(1.8, rt.FX_COLORS.gold, 0.4);
   rt.showJudge('역류!');
@@ -444,8 +460,8 @@ function reflectHit(b) {
   b.state = 'stun'; b.stateT = 0; b.stunT = rt.CFG.reflectStun || 1.0;
   rt.addCharge(rt.CFG.reflectCharge || 12);
   rt.addHitstop(rt.CFG.hitstopBreak || 0.10);
-  rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.18);
-  rt.S.shake = Math.max(rt.S.shake || 0, 0.75);
+  addGoldEdge(0.18);
+  addShake(0.75);
   rt.inkFx.ring(2.6, rt.FX_COLORS.gold, 0.5);
   rt.inkFx.burst(b.x, b.z, rt.FX_COLORS.gold, { r1: 54, n: 12, dur: 0.5 });
   rt.showJudge('역류 명중!');
@@ -458,14 +474,14 @@ function stepReflects(dt) {
   rt.S.reflects = rt.S.reflects.filter(function (r) {
     r.t += dt;
     const b = rt.S.boss;
-    if (!b || !b.alive) { if (r.mesh && rt.three) rt.three.scene.remove(r.mesh); return false; }
+    if (!b || !b.alive) { removeSceneObj(r.mesh); return false; }
     const dx = b.x - r.x, dz = b.z - r.z, L = Math.hypot(dx, dz) || 1;
     const sp = 15;
     r.x += dx / L * sp * dt; r.z += dz / L * sp * dt;
     if (r.mesh) { r.mesh.position.set(r.x, 1.1, r.z); r.mesh.rotation.y += dt * 12; }
     if (L < (b.r || 1) + 0.6 || r.t > 3) {
       if (L < (b.r || 1) + 0.6) reflectHit(b);
-      if (r.mesh && rt.three) rt.three.scene.remove(r.mesh);
+      removeSceneObj(r.mesh);
       return false;
     }
     return true;
@@ -554,7 +570,7 @@ function startBossPattern(z, id) {
   if (id === 'kiai') {
     z.state = 'kiai'; z.kiai = { lock: false, open: false, t: P.kiai.t * (z.teleMul || 1) };
     bossCue(z, 'gold', id);
-    if (rt.audio && rt.audio.charge) rt.audio.charge(z.kiai.t);
+    playAudio('charge', z.kiai.t);
   } else if (id === 'slam') startSlam(z, P.slam.tele * (z.teleMul || 1));
   else if (id === 'sweep') startSweep(z);
   else if (id === 'clones') startClones(z);
@@ -602,7 +618,7 @@ function clearZoneSpirits(tag) {
     const sp = rt.S.spirits[i];
     if (sp && sp.alive && sp.zoneTag && (!tag || sp.zoneTag === tag)) {
       sp.alive = false;
-      if (sp.obj && rt.three && rt.three.scene) { rt.three.scene.remove(sp.obj); sp.obj = null; }
+      detachSceneObj(sp);
     }
   }
 }
@@ -612,7 +628,7 @@ function clearOrbitSpirits() {
     const sp = rt.S.spirits[i];
     if (sp && sp.alive && sp.orbitSlot != null) {
       sp.alive = false;
-      if (sp.obj && rt.three && rt.three.scene) { rt.three.scene.remove(sp.obj); sp.obj = null; }
+      detachSceneObj(sp);
     }
   }
 }
@@ -652,7 +668,7 @@ function syncBossOrbitSpirits(dt) {
       sp.zoneTtl -= dt;
       if (sp.zoneTtl <= 0) {
         sp.alive = false;
-        if (sp.obj && rt.three && rt.three.scene) { rt.three.scene.remove(sp.obj); sp.obj = null; }
+        detachSceneObj(sp);
       }
     }
   }
@@ -689,7 +705,7 @@ function startDonut(z) {
   spawnDonutZoneSpirit(z, z.donut);
   bossCue(z, 'jade', 'donut');
   rt.showJudge(firstSafeIn ? '도넛 결계 — 안쪽 혼령으로 일섬!' : '도넛 결계 — 바깥 혼령으로 이탈!');
-  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'circle');
+  playAudio('bell', 0, 'circle');
 }
 function startSoak(z) {
   z.state = 'soak'; z.stateT = 0; z.pat = 'soak';
@@ -707,7 +723,7 @@ function startSoak(z) {
   z.soak = { pillars: pillars };
   bossCue(z, 'gold', 'soak');
   rt.showJudge('호박빛 결계 기둥 — 기둥 혼령으로 일섬!');
-  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
+  playAudio('bell', 0, 'bolt');
 }
 /* v1.03 신규 기믹 5: 시선 회피 (Gaze) — 보스 등 뒤에 전용 혼령 자동 생성 */
 function startGaze(z) {
@@ -721,7 +737,7 @@ function startGaze(z) {
   spawnZoneSpirit(z.x + Math.cos(backA) * 3.2, z.z + Math.sin(backA) * 3.2, 'gaze', dur + 0.4, 'hline');
   bossCue(z, 'red', 'gaze');
   rt.showJudge('붉은 시선 — 보스 등 뒤 혼령으로 일섬!');
-  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
+  playAudio('bell', 0, 'vline');
 }
 /* v1.03 신규 기믹 6: 6조각 부채꼴 순차 절단 (Pizza) — 매 안전 칸에 전용 혼령 배치 */
 function spawnPizzaSafeSpirit(z, pz) {
@@ -744,7 +760,7 @@ function startPizza(z) {
   spawnPizzaSafeSpirit(z, z.pizza);
   bossCue(z, 'jade', 'pizza');
   rt.showJudge('부채꼴 절단 — 청록 안전 칸 혼령으로 일섬!');
-  if (rt.audio && rt.audio.drum) rt.audio.drum();
+  playAudio('drum');
 }
 function startRhythm(z) {
   z.state = 'rhythm'; z.stateT = 0; z.pat = 'rhythm';
@@ -754,7 +770,7 @@ function startRhythm(z) {
   z.rhythm = { idx: 0, beats: [+(base[0] * tm).toFixed(2), +(base[1] * tm).toFixed(2), +(base[2] * tm).toFixed(2)], t: 0, ok: 0, handled: false };
   bossCue(z, 'jade', 'rhythm');
   rt.showJudge('삼연격 — 박자에 맞춰 탭 3회!');
-  if (rt.audio && rt.audio.drum) rt.audio.drum();
+  playAudio('drum');
 }
 function rhythmTap() {
   const z = rt.S && rt.S.boss;
@@ -767,7 +783,7 @@ function rhythmTap() {
     rh.handled = true;
     rh.ok++;
     if (rt.art && rt.art.heroBlock && rt.three && rt.three.hero) rt.art.heroBlock(rt.three.hero);
-    if (rt.audio && rt.audio.justParry) rt.audio.justParry();
+    playAudio('justParry');
     rt.haptic([20, 14, 34]);
     rt.addHitstop(0.065);
     rt.addCharge(8);
@@ -792,7 +808,7 @@ function startTether(z) {
   spawnZoneSpirit(z.x + Math.cos(escA) * 8.4, z.z + Math.sin(escA) * 8.4, 'tether', dur + 0.4, 'hline');
   bossCue(z, 'red', 'tether');
   rt.showJudge('혈사슬 결속 — 외곽 혼령으로 일섬해 절단!');
-  if (rt.audio && rt.audio.charge) rt.audio.charge(1.5);
+  playAudio('charge', 1.5);
 }
 function startCharge(z) {
   z.state = 'telegraph'; z.stateT = 0; z.pat = 'charge'; z._warnTicked = false;
@@ -823,7 +839,7 @@ function startSweep(z) {
     stun: SW.stun || 0.85
   };
   bossCue(z, 'red', 'sweep');
-  if (rt.audio && rt.audio.drum) rt.audio.drum();
+  playAudio('drum');
 }
 /* ---------- v0.32 §4.4 막 보스 전용 패턴 ----------
    8장 무명 검귀 — 합 겨루기(1.2초)와 흉내(방금 그은 궤적 추적)
@@ -833,10 +849,10 @@ function startClash(z) {
   z.clash = { i: 0, need: rt.CFG.clashRounds || 3, win: rt.CFG.clashWin || 1.2, t: 0, shape: rt.pickSeq(1)[0] };
   z.pat = 'clash';
   bossCue(z, 'jade', 'clash');
-  rt.S.shake = Math.max(rt.S.shake || 0, 0.35);
+  addShake(0.35);
   rt.inkFx.burst(z.x, z.z, rt.FX_COLORS.gold, { r1: 44, n: 8, dur: 0.4 });
   rt.showJudge('합!');
-  if (rt.audio && rt.audio.gong) rt.audio.gong();
+  playAudio('gong');
 }
 function clashStroke(type) {
   const z = rt.S && rt.S.boss;
@@ -845,7 +861,7 @@ function clashStroke(type) {
   if (!type || type === 'tap' || type === 'circle') return false;
   if (type !== c.shape) {
     rt.showJudge('틀린 합');
-    if (rt.audio && rt.audio.whiff) rt.audio.whiff();
+    playAudio('whiff');
     clashRoundFail(z, true);
     return true;
   }
@@ -860,7 +876,7 @@ function clashStroke(type) {
   const ca = rt.clampPointToArena(z.x, z.z, 1.2);
   z.x = ca.x; z.z = ca.z;
   if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
-  rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.2);
+  addGoldEdge(0.2);
   rt.addHitstop(0.1);
   rt.addCharge(8);
   if (rt.audio) rt.audio.parry();
@@ -913,7 +929,7 @@ function changeBossShape(z, gold) {
   if (gold) {
     z.shuffle.gold = z.shuffle.win || 0.4;
     z.rimFlash = z.shuffle.gold;
-    if (rt.audio && rt.audio.bell) rt.audio.bell(0, z.shape);
+    playAudio('bell', 0, z.shape);
   }
   refreshBossGlyphs(z);
 }
@@ -987,7 +1003,7 @@ function stepBossPat(z, dt) {
         }
         rt.triggerGroundCrackHeat(z.x, z.z, 5.4, 0xff4234);
       }
-      if (rt.audio && rt.audio.bossSlam) rt.audio.bossSlam();
+      playAudio('bossSlam');
       rt.S.fogPulse = Math.max(rt.S.fogPulse || 0, 0.55);
       /* §3.4 대응 2개: 기물 뒤에 숨었으면(기물·보스 선분 0.8m 안) 피해 1로 경감. */
       const cover = totemCover(z);
@@ -1000,7 +1016,7 @@ function stepBossPat(z, dt) {
   if (st === 'slamTele') {
     if (!z._warnTicked && z.stateT >= z.slam.tele * 0.78) {
       z._warnTicked = true;
-      if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
+      playAudio('bell', 0, 'vline');
     }
     /* v0.50: 순간이동 대신 마지막 0.38초 동안 포물선 도약 후 내려찍기 */
     const leapDur = Math.min(0.38, z.slam.tele * 0.42);
@@ -1036,7 +1052,7 @@ function stepBossPat(z, dt) {
       if (rt.three && rt.three.ink) rt.three.ink.kill(z.x, z.z, 0, 1, { scale: 1.85 });
       if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 1.25, z.z, { color: 0xf25236, intensity: 7.0, duration: 0.48 });
       if (rt.art && rt.art.playFx && rt.three) { const fx = rt.art.playFx(rt.three.scene, 'ink-splat', z.x, z.z, L.r); if (fx) rt.three.fx.push(fx); }
-      rt.S.shake = Math.max(rt.S.shake || 0, 0.72);
+      addShake(0.72);
       if (rt.audio) { if (rt.audio.bossSlam) rt.audio.bossSlam(); else rt.audio.explode(); }
       /* v0.52 다단 패턴: 2페이즈 또는 4장 이상에서는 착지 지점 양옆에 여진 장판 2개 추가 */
       if (z.phase2 || (rt.S.stageNo || 1) >= 4) {
@@ -1095,7 +1111,7 @@ function stepBossPat(z, dt) {
     const vDur = z.volleyTele || P.volley.tele;
     if (!z._warnTicked && z.stateT >= vDur * 0.78) {
       z._warnTicked = true;
-      if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
+      playAudio('bell', 0, 'vline');
     }
     if (z.stateT > vDur) {
       z._warnTicked = false;
@@ -1170,7 +1186,7 @@ function heroHurtForce(n, why, opts) {
   if (rt.S.hp <= 0) rt.S.deathWhy = why;
   rt.S.iframe = rt.CFG.iframeMs / 1000;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
-  rt.S.shake = Math.max(rt.S.shake || 0, 0.8);
+  addShake(0.8);
   if (rt.three && rt.three.heroSpr && rt.art.kickChar) rt.art.kickChar(rt.three.heroSpr, 1);
   const app = $('app');
   if (app) app.classList.add('hurt');
@@ -1220,7 +1236,7 @@ function bossGroggy(z) {
   z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0;
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 2.2; rt.S.camZoomAmt = 4.2; }
   z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + gt);
-  rt.S.shake = Math.max(rt.S.shake || 0, 0.72);
+  addShake(0.72);
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.085);
   rt.bossFx.triggerGroggyBreak(z.x, z.z);
   if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 7.4, colorHex: 0xffd258, coreHex: 0xfffdf0, dur: 0.56 });
@@ -1230,7 +1246,7 @@ function bossGroggy(z) {
     rt.three.vfx3d.triggerImpactFrame({ dur: 0.08, safe: rt.a11yShake() });
     rt.triggerGroundCrackHeat(z.x, z.z, 5.5, 0xffd26a);
   }
-  if (rt.audio && rt.audio.bossBreak) rt.audio.bossBreak();
+  playAudio('bossBreak');
   if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.085;
   rt.showJudge('자세 붕괴 — 일섬!');
   rt.toast('귀물의 자세가 무너졌습니다 — 지금 일섬 피해 2.00배');
@@ -1256,12 +1272,12 @@ function kiaiTap() {
     rt.telemetry.event('parry', { target: 'kiai', errMs: Math.round((z.stateT - (z.kiai.t - kiaiWin(K))) * 1000), result: 'early' });
     if (z.kiai.early <= 1) {
       rt.showJudge('아직 — 조금만 더');
-      if (rt.audio && rt.audio.whiff) rt.audio.whiff();
+      playAudio('whiff');
       return { kiai: 'earlyGrace' };
     }
     z.kiai.lock = true;
     rt.showJudge('이르다!');
-    if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+    playAudio('whiff', true);
     return { kiai: 'early' };
   }
   rt.telemetry.event('parry', { target: 'kiai', errMs: Math.round((z.stateT - (z.kiai.t - kiaiWin(K))) * 1000), result: 'parry' });
@@ -1270,7 +1286,7 @@ function kiaiTap() {
   if (rt.three && rt.three.shaderFx3d && rt.S && rt.S.hero) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.9, r1: 5.5, colorHex: 0xffe07a, coreHex: 0xffffff, dur: 0.42 });
   rt.addHitstop(0.15);
   /* §3.1: 받아치기에는 화면 가장자리 금빛 번쩍임 0.2초. */
-  rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.2);
+  addGoldEdge(0.2);
   rt.addCharge(K.charge || 20);
   if (rt.audio) rt.audio.parry();
   rt.inkFx.ring(4, rt.FX_COLORS.gold, 0.5);
@@ -1304,7 +1320,7 @@ function startClones(z) {
 function popClone(c, counter) {
   if (!c || !c.alive) return;
   c.alive = false;
-  if (c.obj && rt.three) rt.three.scene.remove(c.obj);
+  removeSceneObj(c.obj);
   rt.inkFx.burst(c.x, c.z, rt.FX_COLORS.poison, { r1: 40, n: 8, dur: 0.45 });
   if (counter) { rt.showJudge('가짜!'); heroHurtForce(bossPat().clones.dmg, '분신에게 반격당했습니다.'); }
   rt.assignSpiritTargets();
@@ -1473,7 +1489,7 @@ const geosPillar = {};
 function breakPillar(p) {
   if (!p.alive) return;
   p.alive = false;
-  if (p.obj && rt.three) rt.three.scene.remove(p.obj);
+  removeSceneObj(p.obj);
   if (rt.art && rt.art.playFx && rt.three) { const fx = rt.art.playFx(rt.three.scene, 'ink-splat', p.x, p.z, 1.6); if (fx) rt.three.fx.push(fx); }
   if (rt.audio) rt.audio.hit();
   const sk = rt.S.arena && rt.S.arena.shrink;
@@ -1491,7 +1507,7 @@ function endShrink(crush) {
   if (!sk) return;
   /* §3.4 대응 2개: 기둥을 2개 이상 부쉈으면 짓눌림이 가볍다(피해 1). */
   const broken = sk.pillars.filter(function (p) { return !p.alive; }).length;
-  sk.pillars.forEach(function (p) { if (p.alive) { p.alive = false; if (p.obj && rt.three) rt.three.scene.remove(p.obj); } });
+  sk.pillars.forEach(function (p) { if (p.alive) { p.alive = false; removeSceneObj(p.obj); } });
   rt.S.arena.shrink = null;
   rt.S.arena.r = rt.S.arena.r0 || rt.CFG.arenaR || 12;
   if (rt.three && rt.three.arena) rt.three.arena.group.scale.set(1, 1, 1);
@@ -1537,9 +1553,9 @@ function chantStroke(type) {
   const z = rt.S && rt.S.boss;
   if (!z || !z.alive || z.state !== 'chant' || !z.chant) return false;
   const c = z.chant;
-  if (type !== c.seq[c.i]) { rt.showJudge('틀린 획'); if (rt.audio && rt.audio.whiff) rt.audio.whiff(); return true; }
+  if (type !== c.seq[c.i]) { rt.showJudge('틀린 획'); playAudio('whiff'); return true; }
   c.i++;
-  if (rt.audio && rt.audio.bellCut) rt.audio.bellCut(0, type);
+  playAudio('bellCut', 0, type);
   if (c.i < c.seq.length) { rt.showJudge('끊음 ' + c.i + '/' + c.seq.length); return true; }
   z.chant = null;
   z.state = 'stun'; z.stateT = 0; z.stunT = bossPat().chant.stun;
@@ -1560,7 +1576,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (nextPhase === 2) z.phase2 = true;
   if (nextPhase === 3) z.phase3 = true;
   if (z.obj && rt.art && rt.art.setBossPhase) rt.art.setBossPhase(z.obj, nextPhase, pfx.auraHex);
-  if (rt.audio && rt.audio.setBossPhase) rt.audio.setBossPhase(nextPhase);
+  playAudio('setBossPhase', nextPhase);
   z.phaseCutInvulnUntil = nowT + invulnDur;
   const pMax = z.poiseMax || 6;
   z.poise = Math.min(pMax, (z.poise || 0) + pMax * (nextPhase === 3 ? 0.45 : 0.40));
@@ -1581,7 +1597,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (rt.three && rt.three.shaderFx3d) {
     rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.4, r1: Math.max(5.8, pfx.swirlR * 1.25), colorHex: pfx.hex, coreHex: pfx.core || 0xfff8ee, dur: 0.56 });
   }
-  rt.S.shake = Math.max(rt.S.shake || 0, nextPhase === 3 ? 0.85 : 0.72);
+  addShake(nextPhase === 3 ? 0.85 : 0.72);
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.07);
   rt.inkFx.ring(nextPhase === 3 ? rt.arenaR() : pfx.swirlR, pfx.ringCss || (nextPhase === 3 ? rt.FX_COLORS.gold : rt.FX_COLORS.vermilion), 0.78);
   if (rt.three && rt.three.vfx3d) {
@@ -1599,7 +1615,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
     rt.three.vfx3d.triggerImpactFrame({ dur: 0.085, safe: rt.a11yShake() });
     rt.triggerGroundCrackHeat(z.x, z.z, pfx.swirlR, pCol);
   }
-  if (rt.audio && rt.audio.gong) rt.audio.gong();
+  playAudio('gong');
   if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.075;
   rt.showJudge(cutTitle);
   rt.toast(cutMsg);
