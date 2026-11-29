@@ -275,7 +275,7 @@ export const STAGES = [
   },
   {
     id: 2, act: 1, name: '무너진 성문', sub: '성곽 위에 매달린 원혼', map: 'map2', tag: '정예 사냥', role: '정예 사냥',
-    goal: '일섬 횟수를 늘려 ㄱ·ㄴ으로 꺾어 베세요. 중간 정예 2체가 부적 상자를 떨굽니다.',
+    goal: '일섬 횟수를 늘려 직각(ㄱ·ㄴ)으로 뚜렷하게 꺾어 베세요. 중간 정예 2체가 부적 상자를 떨굽니다.',
     tip: '금테를 두른 정예 원귀를 베면 즉시 강화 부적 상자가 떨어집니다.',
     time: 180, eliteAt: 55, elites: [55, 110], bossAt: 140, bossShapes: 4, bossFreezeTimer: true,
     shapes: ['hline', 'vline'], spiritCap: 1,

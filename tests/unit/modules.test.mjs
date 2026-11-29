@@ -1027,24 +1027,32 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const thumbPlan = buildHeroSlashPlan(thumbArcPts, 3, { x: 0, z: 0 });
   assert.equal(thumbPlan.usedCount, 1, 'v2.02: gentle thumb arc must NOT split into 2 dashes');
 
-  // v2.15: Turn angle threshold >= 45 deg (<45 deg merges to 1 straight, >=45 deg splits to 2)
-  const rad35 = (35 * Math.PI) / 180;
+  // v2.16: Turn threshold >= 68 deg + rounded one-thumb U-turn collapse into 1 clean apex vertex
+  const rad55 = (55 * Math.PI) / 180;
   const shallowPts = [
     { x: 0, y: 0 },
     { x: 110, y: 0 },
-    { x: 110 + Math.cos(rad35) * 110, y: Math.sin(rad35) * 110 }
+    { x: 110 + Math.cos(rad55) * 110, y: Math.sin(rad55) * 110 }
   ];
   const shallowPlan = buildHeroSlashPlan(shallowPts, 2, { x: 0, z: 0 });
-  assert.equal(shallowPlan.usedCount, 1, 'v2.15: 35-deg bend (<45 deg) must stay 1 segment');
+  assert.equal(shallowPlan.usedCount, 1, 'v2.16: 55-deg bend (<68 deg) must stay 1 segment');
 
-  const rad50 = (50 * Math.PI) / 180;
+  const rad75 = (75 * Math.PI) / 180;
   const sharpPts = [
     { x: 0, y: 0 },
     { x: 110, y: 0 },
-    { x: 110 + Math.cos(rad50) * 110, y: Math.sin(rad50) * 110 }
+    { x: 110 + Math.cos(rad75) * 110, y: Math.sin(rad75) * 110 }
   ];
   const sharpPlan = buildHeroSlashPlan(sharpPts, 2, { x: 0, z: 0 });
-  assert.equal(sharpPlan.usedCount, 2, 'v2.15: 50-deg bend (>=45 deg) must be detected as 2 segments');
+  assert.equal(sharpPlan.usedCount, 2, 'v2.16: 75-deg hasty right-angle bend (>=68 deg) must split to 2 segments');
+  assert.equal(sharpPlan.screenVertices.length, 3, 'v2.16: screenVertices must expose exact 2D corner coords');
+
+  // Rounded one-thumb U-turn must collapse its curved bottom into 1 clean apex (2 segments, not 3)
+  const uTurnPts = [
+    { x: 0, y: 0 }, { x: 0, y: 120 }, { x: 35, y: 146 }, { x: 75, y: 120 }, { x: 75, y: 0 }
+  ];
+  const uPlan = buildHeroSlashPlan(uTurnPts, 3, { x: 0, z: 0 });
+  assert.equal(uPlan.usedCount, 2, 'v2.16: rounded U-turn must collapse to 1 apex corner (2 segments)');
 
   // v2.01: Legacy gesture/spirit cards (perfect, reson) never appear in level-up picks
   const { rollUpgradePicks } = await import('../../v2/js/modules/runUpgrades.js');

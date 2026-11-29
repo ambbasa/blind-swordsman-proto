@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v215';
+import { createDashController } from './dashController.js?v=v216';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1433,6 +1433,63 @@ function drawFreePreview(ctx, t) {
       ctx.beginPath(); ctx.moveTo(op0.x, op0.y); ctx.lineTo(op1.x, op1.y); ctx.stroke();
     }
     ctx.setLineDash([]);
+  }
+
+  // 4) v2.16: 손가락 2D 궤적 위 실시간 꼭짓점 마커(금빛 마름모 + 순번) 및 연쇄 횟수 배지 (shadowBlur 금지)
+  const sv = plan.screenVertices;
+  if (sv && sv.length >= 2) {
+    // 꺾임 꼭짓점(중간 정점들): 금빛 마름모 + 순번
+    for (let k = 1; k < sv.length - 1; k++) {
+      const vp = sv[k];
+      const r = 9;
+      ctx.fillStyle = '#141c20';
+      ctx.strokeStyle = '#ffe07a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(vp.x, vp.y - r);
+      ctx.lineTo(vp.x + r, vp.y);
+      ctx.lineTo(vp.x, vp.y + r);
+      ctx.lineTo(vp.x - r, vp.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffe89c';
+      ctx.beginPath();
+      ctx.arc(vp.x, vp.y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 초과 꺾임 꼭짓점(일섬 횟수 한계 초과): 흐린 회색 X 표시
+    const ovv = plan.overflowVertices;
+    if (ovv && ovv.length) {
+      ctx.strokeStyle = 'rgba(200,206,214,0.55)';
+      ctx.lineWidth = 2;
+      for (let oi = 0; oi < ovv.length; oi++) {
+        const op = ovv[oi];
+        ctx.beginPath();
+        ctx.moveTo(op.x - 5, op.y - 5); ctx.lineTo(op.x + 5, op.y + 5);
+        ctx.moveTo(op.x + 5, op.y - 5); ctx.lineTo(op.x - 5, op.y + 5);
+        ctx.stroke();
+      }
+    }
+    // 2연쇄 이상 장전 시 손가락 끝 위쪽 소형 배지
+    if (plan.usedCount >= 2) {
+      const tip = sv[sv.length - 1];
+      const bx = tip.x;
+      const by = Math.max(46, tip.y - 34);
+      const label = plan.usedCount + '연쇄';
+      ctx.fillStyle = 'rgba(14,18,24,0.88)';
+      ctx.strokeStyle = '#ffe07a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(bx - 26, by - 12, 52, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '700 12px "InkSerif", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe89c';
+      ctx.fillText(label, bx, by + 0.5);
+    }
   }
   ctx.restore();
 }

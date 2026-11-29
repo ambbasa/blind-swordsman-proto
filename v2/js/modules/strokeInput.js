@@ -1,4 +1,4 @@
-import { buildHeroSlashPlan, checkForbiddenHit, isSpiralCleaveGesture } from './freeSlash.js?v=v215';
+import { buildHeroSlashPlan, checkForbiddenHit, isSpiralCleaveGesture } from './freeSlash.js?v=v216';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -156,6 +156,10 @@ function onMove(e) {
             seg.forbidden = checkForbiddenHit(seg.from, seg.to, rt.S.cursedWards, pr);
           }
         }
+        const prevSegs = rt.pointers._lastSegCount || 1;
+        const nextSegs = freePlan.valid ? freePlan.usedCount : 0;
+        if (nextSegs > prevSegs && nextSegs >= 2 && rt.haptic) rt.haptic(9);
+        rt.pointers._lastSegCount = nextSegs;
         rt.S.freePreview = freePlan.valid ? freePlan : null;
         const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
         rt.pointers._inkCol = anyForbidden ? [255, 68, 58] : [126, 245, 212];
@@ -172,6 +176,7 @@ function onMove(e) {
 function onUp(e) {
   if (!rt.pointers.down || (e.pointerId != null && e.pointerId !== rt.pointers.id)) return;
   rt.pointers.down = false;
+  rt.pointers._lastSegCount = 0;
   const pts = rt.pointers.pts;
   rt.pointers._chip = null;
   setDrawingActive(false);
@@ -383,10 +388,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v215',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v215',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v215',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v215'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v216',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v216',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v216',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v216'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

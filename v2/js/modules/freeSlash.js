@@ -53,13 +53,14 @@ export function simplifyRDP(pts, eps) {
 /**
  * 단순화된 꼭짓점에서 미세 떨림·완만한 곡선 코너를 병합해 깔끔한 꺾임 꼭짓점만 남긴다.
  * - minSegPx: 이보다 짧은 미세 꼬리 구간은 병합
- * - minTurnDeg: 이 각도(기본 45°) 미만으로 살짝 휜 구간은 직선으로 통합
+ * - minTurnDeg: 이 각도(기본 68°) 미만으로 살짝 휜 구간은 직선으로 통합
+ * - 한 손 둥근 U자 곡선 보정: 짧은 호(<= 72px)에서 같은 방향으로 연속 꺾인 2개 꼭짓점은 1개 정점으로 병합
  */
 export function extractCleanVertices(rawPts, opts) {
   opts = opts || {};
   if (!rawPts || rawPts.length < 2) return [];
   const minSegPx = opts.minSegPx != null ? opts.minSegPx : 22;
-  const minTurnRad = ((opts.minTurnDeg != null ? opts.minTurnDeg : 45) * Math.PI) / 180;
+  const minTurnRad = ((opts.minTurnDeg != null ? opts.minTurnDeg : 68) * Math.PI) / 180;
   const eps = opts.rdpEps != null ? opts.rdpEps : 13;
 
   // 0) 직선 스와이프 보호: 모바일 엄지 스와이프의 자연스러운 완만한 호(최대 이탈 < 10.5% 및 < 16px)는 무조건 1직선 처리
@@ -95,6 +96,34 @@ export function extractCleanVertices(rawPts, opts) {
   }
   v = dedup;
   if (v.length <= 2) return v;
+
+  // 2.5) 한 손 둥근 U/V 곡선 보정: 짧은 호(<= 72px)에서 같은 방향으로 연속 꺾이면 1개 정점으로 병합
+  const curveBridgePx = opts.curveBridgePx != null ? opts.curveBridgePx : 72;
+  let merged = true;
+  while (merged && v.length >= 4) {
+    merged = false;
+    for (let i = 1; i < v.length - 2; i++) {
+      const a = v[i - 1], b = v[i], c = v[i + 1], d = v[i + 2];
+      const bc = Math.hypot(c.x - b.x, c.y - b.y);
+      if (bc > curveBridgePx) continue;
+      const v1x = b.x - a.x, v1y = b.y - a.y;
+      const v2x = c.x - b.x, v2y = c.y - b.y;
+      const v3x = d.x - c.x, v3y = d.y - c.y;
+      const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y), l3 = Math.hypot(v3x, v3y);
+      if (l1 < 1e-4 || l2 < 1e-4 || l3 < 1e-4) continue;
+      const cr1 = v1x * v2y - v1y * v2x;
+      const cr2 = v2x * v3y - v2y * v3x;
+      if (cr1 * cr2 <= 0) continue; // 반대 방향(S/Z 꺾기)은 보존
+      const cos1 = (v1x * v2x + v1y * v2y) / (l1 * l2);
+      const cos2 = (v2x * v3x + v2y * v3y) / (l2 * l3);
+      if (cos1 < 0.93 && cos2 < 0.93) {
+        const apex = { x: (b.x + c.x) * 0.5, y: (b.y + c.y) * 0.5 };
+        v.splice(i, 2, apex);
+        merged = true;
+        break;
+      }
+    }
+  }
 
   // 3) 꺾임 각도가 minTurnRad 미만인 중간 꼭짓점은 직선으로 병합
   const cosLimit = Math.cos(minTurnRad);
@@ -141,7 +170,7 @@ export function buildHeroSlashPlan(rawPts, maxSegs, heroPos, opts) {
   const cap = Math.max(1, Math.min(5, (maxSegs | 0) || 1));
   const verts = extractCleanVertices(rawPts, opts);
   if (verts.length < 2) {
-    return { valid: false, segments: [], overflowSegments: [], totalTurns: 0, usedCount: 0, overflowCount: 0 };
+    return { valid: false, segments: [], overflowSegments: [], screenVertices: [], overflowVertices: [], totalTurns: 0, usedCount: 0, overflowCount: 0 };
   }
 
   const ringR = opts.ringR || 10.5;
@@ -154,6 +183,8 @@ export function buildHeroSlashPlan(rawPts, maxSegs, heroPos, opts) {
   const totalRawSegs = verts.length - 1;
   const segments = [];
   const overflowSegments = [];
+  const screenVertices = [verts[0]];
+  const overflowVertices = [];
   let cur = { x: heroPos.x, z: heroPos.z };
 
   for (let i = 0; i < totalRawSegs; i++) {
@@ -177,20 +208,24 @@ export function buildHeroSlashPlan(rawPts, maxSegs, heroPos, opts) {
     };
     if (segments.length < cap) {
       segments.push(seg);
+      screenVertices.push(p1);
       cur = { x: clipped.x, z: clipped.z };
     } else {
       overflowSegments.push(seg);
+      overflowVertices.push(p1);
       cur = { x: clipped.x, z: clipped.z };
     }
   }
 
   if (!segments.length) {
-    return { valid: false, segments: [], overflowSegments: [], totalTurns: 0, usedCount: 0, overflowCount: 0 };
+    return { valid: false, segments: [], overflowSegments: [], screenVertices: [], overflowVertices: [], totalTurns: 0, usedCount: 0, overflowCount: 0 };
   }
   return {
     valid: true,
     segments,
     overflowSegments,
+    screenVertices,
+    overflowVertices,
     totalTurns: Math.max(0, segments.length - 1),
     usedCount: segments.length,
     overflowCount: overflowSegments.length
