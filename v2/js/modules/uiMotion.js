@@ -65,13 +65,25 @@ export function animateOrbFocus(orbEl, detailEl) {
     if (!A) return;
     try {
       if (orbEl) {
+        const parentRow = orbEl.parentElement;
+        if (parentRow) {
+          const allPillars = parentRow.querySelectorAll('.eb-pillar');
+          for (let i = 0; i < allPillars.length; i++) {
+            allPillars[i].style.opacity = '';
+            allPillars[i].style.transform = '';
+          }
+        }
         const pillar = orbEl.querySelector('.eb-pillar');
         if (pillar) {
           A.animate(pillar, {
             opacity: [0, 1],
             scaleY: [0.35, 1],
             duration: 240,
-            ease: 'outQuint'
+            ease: 'outQuint',
+            onComplete: function () {
+              pillar.style.opacity = '';
+              pillar.style.transform = '';
+            }
           });
         }
         const crest = orbEl.querySelector('.eb-crest');
