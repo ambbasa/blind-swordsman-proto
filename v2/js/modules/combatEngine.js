@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v221';
+import { createLevelUpUi } from './levelUpUi.js?v=v222';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -957,7 +957,7 @@ function makeSlash(from, to, shape) {
   if (customHot != null && s.material && s.material.uniforms && s.material.uniforms.uHot && s.material.uniforms.uHot.value) {
     s.material.uniforms.uHot.value.set(customHot);
   }
-  rt.three.scene.add(s.mesh);
+  if (s.mesh && s.mesh.parent !== rt.three.scene) rt.three.scene.add(s.mesh);
   rt.three.slashes = rt.three.slashes || [];
   rt.three.slashes.push(s);
   /* 3D 검기 아크: 바닥 궤적 위로 솟는 입체 먹 리본 */
@@ -969,7 +969,7 @@ function makeSlash(from, to, shape) {
       height: (trId === 'gold_leaf' ? 0.85 : (isCustomTrail ? 0.70 : 0.50)) + rt.pathR() * 0.14,
       width: Math.max(isCustomTrail ? 1.25 : 0.9, rt.pathR() * (isCustomTrail ? 1.18 : 0.95) * wMul)
     });
-    rt.three.scene.add(arc.mesh);
+    if (arc.mesh && arc.mesh.parent !== rt.three.scene) rt.three.scene.add(arc.mesh);
     rt.three.slashes.push(arc);
   } catch (e) {}
   if (rt.three.ink) rt.three.ink.slash(from, to);
@@ -1075,20 +1075,39 @@ function makeBossSlash(from, to, opts) {
     return s.mesh;
   } catch (e) { return null; }
 }
+/* v2.22: 일섬 시작 끊김 주범(매 일섬 4회 3D SkinnedMesh/Skeleton 신규 생성) 완전 제거 — 0-할당 풀링 수묵 잔상 */
+let _ghostPool = null;
+let _ghostCursor = 0;
+function ensureGhostPool() {
+  if (_ghostPool && _ghostPool.length && _ghostPool[0].parent === rt.three.scene) return _ghostPool;
+  if (!rt.three || !rt.three.scene || !rt.THREE) return null;
+  const THREE = rt.THREE;
+  const geo = rt._sharedGhostGeo || (rt._sharedGhostGeo = new THREE.PlaneGeometry(0.88, 1.75));
+  _ghostPool = [];
+  for (let i = 0; i < 12; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0x1a2628, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(geo, mat);
+    m.visible = false;
+    m.frustumCulled = false;
+    m.userData = { pooledGhost: true };
+    rt.three.scene.add(m);
+    _ghostPool.push(m);
+  }
+  return _ghostPool;
+}
 function afterimages(from, to) {
-  for (let i = 1; i <= 4; i++) {
-    const u = i / 5;
-    const g = rt.art.makeChar('afterimage');
-    if (g.userData.sprite) {
-      const mat = g.userData.sprite.material;
-      const op = 0.28 - i * 0.05;
-      if (g.userData.rig) rt.art.setCharOpacity(g, op);
-      else mat.opacity = op;
-      if (mat.blending != null && !g.userData.rig) mat.blending = rt.THREE.NormalBlending;
-    }
-    g.position.set(from.x + (to.x - from.x) * u, 0, from.z + (to.z - from.z) * u);
-    rt.three.scene.add(g);
-    rt.three.fx.push({ mesh: g, life: 0.16 + i * 0.03, max: 0.22 });
+  const pool = ensureGhostPool();
+  if (!pool) return;
+  const cam = rt.three && rt.three.camera;
+  for (let i = 1; i <= 3; i++) {
+    const u = i / 4;
+    const m = pool[_ghostCursor % pool.length];
+    _ghostCursor = (_ghostCursor + 1) % pool.length;
+    m.position.set(from.x + (to.x - from.x) * u, 0.92, from.z + (to.z - from.z) * u);
+    if (cam) m.quaternion.copy(cam.quaternion);
+    m.material.opacity = 0.26 - i * 0.05;
+    m.visible = true;
+    rt.three.fx.push({ mesh: m, life: 0.15 + i * 0.03, max: 0.21, pooled: true });
   }
 }
 function cutBoss(s) { cutSpirit(s); }

@@ -179,17 +179,18 @@ h2 { margin: 0 0 8px; font-size: 20px; }
 /* #sightFog 캔버스도 제거됨(v0.39 2단계): 시야 안개는 재질·후처리의 월드 거리 fade-to-dark 가 맡는다. */
 #mindWave {
   position: absolute; inset: 0; pointer-events: none; z-index: 3;
-  background: radial-gradient(circle at var(--hero-x, 50%) var(--hero-y, 50%), rgba(237,227,207,0.0) 0%, rgba(237,227,207,0.0) 40%, transparent 70%);
+  background: radial-gradient(circle at var(--hero-x, 50%) var(--hero-y, 50%), rgba(237,227,207,0.2) 0%, rgba(14,12,10,0.14) 28%, transparent 62%);
   opacity: 0;
+  will-change: transform, opacity;
   transform-origin: var(--hero-x, 50%) var(--hero-y, 50%);
 }
 #app.sight-wave #mindWave {
-  animation: mindWave 0.7s ease-out both;
+  animation: mindWave 0.55s ease-out both;
 }
 @keyframes mindWave {
-  0% { opacity: 0.55; transform: scale(0.35); background: radial-gradient(circle at var(--hero-x, 50%) var(--hero-y, 50%), rgba(237,227,207,0.2) 0%, rgba(14,12,10,0.15) 28%, transparent 62%); }
-  55% { opacity: 0.4; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.35); }
+  0% { opacity: 0.52; transform: scale(0.38); }
+  55% { opacity: 0.34; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.32); }
 }
 .shapes-help .hanji-chip {
   width: 48px; height: 48px; border: 0; background: url(../../assets/v2/bg/hanji-paper.png) center/cover no-repeat;
@@ -2893,7 +2894,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v221') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v222') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;

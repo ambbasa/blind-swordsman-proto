@@ -331,7 +331,7 @@ function loop(ts) {
       const f = fx[i];
       f.life -= raw;
       fadeFx(f.mesh, Math.max(0, f.life / f.max * 0.85));
-      if (f.life <= 0) { if (f.mesh && f.mesh.userData && f.mesh.userData.rig) rt.disposeCharGeom(f.mesh); rt.three.scene.remove(f.mesh); continue; }
+      if (f.life <= 0) { if (f.pooled && f.mesh) { f.mesh.visible = false; continue; } if (f.mesh && f.mesh.userData && f.mesh.userData.rig) rt.disposeCharGeom(f.mesh); rt.three.scene.remove(f.mesh); continue; }
       fx[fxN++] = f;
     }
     fx.length = fxN;
