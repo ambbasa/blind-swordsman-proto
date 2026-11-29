@@ -646,27 +646,41 @@ def get_clips(key, archetype, H):
         return {"Idle": idle, "Walk": walk, "Attack": attack, "Hit": hit, "Die": die}
 
     if archetype == "float":
+        # 5-keyframe figure-8 eerie levitation + 90-deg delayed skirt pendulum lag
         idle = [
-            (0.00, {"chest": (4, 0, 0), "head": (-3, 2, 0), "skirt_mid": (6, 0, 2), "skirt_hem": (10, 0, 3),
-                    "upperarm_l": (-12, 0, -10), "forearm_l": (-34, 0, 0), "upperarm_r": (-12, 0, 10), "forearm_r": (-34, 0, 0)},
-                   {"pelvis": (0, 0.02 * H, 0)}),
-            (0.85, {"chest": (-2, 0, 0), "head": (2, -2, 0), "skirt_mid": (-5, 0, -2), "skirt_hem": (-9, 0, -3),
-                    "upperarm_l": (-18, 0, -14), "forearm_l": (-40, 0, 0), "upperarm_r": (-18, 0, 14), "forearm_r": (-40, 0, 0)},
-                   {"pelvis": (0, 0.09 * H, 0)}),
-            (1.70, {"chest": (4, 0, 0), "head": (-3, 2, 0), "skirt_mid": (6, 0, 2), "skirt_hem": (10, 0, 3),
-                    "upperarm_l": (-12, 0, -10), "forearm_l": (-34, 0, 0), "upperarm_r": (-12, 0, 10), "forearm_r": (-34, 0, 0)},
-                   {"pelvis": (0, 0.02 * H, 0)}),
+            (0.00, {"pelvis": (2, 0, 2), "chest": (4, 3, -1), "head": (-3, 4, 3), "skirt_mid": (8, 0, -4), "skirt_hem": (4, 0, -8),
+                    "upperarm_l": (-12, 0, -10), "forearm_l": (-34, 0, 0), "upperarm_r": (-16, 0, 12), "forearm_r": (-38, 0, 0)},
+                   {"pelvis": (0.025 * H, 0.03 * H, 0)}),
+            (0.45, {"pelvis": (-1, 3, 0), "chest": (-2, -2, 2), "head": (2, 0, -2), "skirt_mid": (-4, 0, 2), "skirt_hem": (10, 0, -3),
+                    "upperarm_l": (-18, 0, -14), "forearm_l": (-42, 0, 0), "upperarm_r": (-14, 0, 14), "forearm_r": (-34, 0, 0)},
+                   {"pelvis": (0.0, 0.10 * H, 0.015 * H)}),
+            (0.90, {"pelvis": (2, 0, -2), "chest": (4, -3, 1), "head": (-3, -4, -3), "skirt_mid": (8, 0, 4), "skirt_hem": (4, 0, 8),
+                    "upperarm_l": (-16, 0, -12), "forearm_l": (-38, 0, 0), "upperarm_r": (-12, 0, 10), "forearm_r": (-34, 0, 0)},
+                   {"pelvis": (-0.025 * H, 0.03 * H, 0)}),
+            (1.35, {"pelvis": (-1, -3, 0), "chest": (-2, 2, -2), "head": (2, 0, 2), "skirt_mid": (-4, 0, -2), "skirt_hem": (10, 0, 3),
+                    "upperarm_l": (-14, 0, -14), "forearm_l": (-34, 0, 0), "upperarm_r": (-18, 0, 14), "forearm_r": (-42, 0, 0)},
+                   {"pelvis": (0.0, 0.10 * H, -0.015 * H)}),
+            (1.80, {"pelvis": (2, 0, 2), "chest": (4, 3, -1), "head": (-3, 4, 3), "skirt_mid": (8, 0, -4), "skirt_hem": (4, 0, -8),
+                    "upperarm_l": (-12, 0, -10), "forearm_l": (-34, 0, 0), "upperarm_r": (-16, 0, 12), "forearm_r": (-38, 0, 0)},
+                   {"pelvis": (0.025 * H, 0.03 * H, 0)}),
         ]
+        # 5-keyframe ghostly forward glide with trailing hem wave & arm drift
         walk = [
-            (0.00, {"pelvis": (10, 4, 2), "chest": (12, -4, 0), "head": (-10, 0, 0), "skirt_mid": (18, 0, 5), "skirt_hem": (26, 0, 8),
-                    "upperarm_l": (-30, 0, -10), "forearm_l": (-28, 0, 0), "upperarm_r": (-24, 0, 10), "forearm_r": (-32, 0, 0)},
-                   {"pelvis": (0, 0.05 * H, 0)}),
-            (0.45, {"pelvis": (12, -4, -2), "chest": (14, 4, 0), "head": (-12, 0, 0), "skirt_mid": (14, 0, -5), "skirt_hem": (22, 0, -8),
-                    "upperarm_l": (-24, 0, -12), "forearm_l": (-32, 0, 0), "upperarm_r": (-30, 0, 12), "forearm_r": (-28, 0, 0)},
-                   {"pelvis": (0, 0.12 * H, 0)}),
-            (0.90, {"pelvis": (10, 4, 2), "chest": (12, -4, 0), "head": (-10, 0, 0), "skirt_mid": (18, 0, 5), "skirt_hem": (26, 0, 8),
-                    "upperarm_l": (-30, 0, -10), "forearm_l": (-28, 0, 0), "upperarm_r": (-24, 0, 10), "forearm_r": (-32, 0, 0)},
-                   {"pelvis": (0, 0.05 * H, 0)}),
+            (0.00, {"pelvis": (12, 5, 3), "chest": (14, -5, -2), "head": (-12, 2, 2), "skirt_mid": (22, 0, 6), "skirt_hem": (30, 0, -2),
+                    "upperarm_l": (-34, 0, -10), "forearm_l": (-26, 0, 0), "upperarm_r": (-22, 0, 12), "forearm_r": (-36, 0, 0)},
+                   {"pelvis": (0.03 * H, 0.05 * H, 0.01 * H)}),
+            (0.24, {"pelvis": (10, 0, 0), "chest": (12, 0, 0), "head": (-10, 0, -2), "skirt_mid": (16, 0, 2), "skirt_hem": (26, 0, 10),
+                    "upperarm_l": (-28, 0, -14), "forearm_l": (-32, 0, 0), "upperarm_r": (-28, 0, 14), "forearm_r": (-32, 0, 0)},
+                   {"pelvis": (0.0, 0.13 * H, 0.02 * H)}),
+            (0.48, {"pelvis": (12, -5, -3), "chest": (14, 5, 2), "head": (-12, -2, -2), "skirt_mid": (22, 0, -6), "skirt_hem": (30, 0, 2),
+                    "upperarm_l": (-22, 0, -12), "forearm_l": (-36, 0, 0), "upperarm_r": (-34, 0, 10), "forearm_r": (-26, 0, 0)},
+                   {"pelvis": (-0.03 * H, 0.05 * H, 0.01 * H)}),
+            (0.72, {"pelvis": (10, 0, 0), "chest": (12, 0, 0), "head": (-10, 0, 2), "skirt_mid": (16, 0, -2), "skirt_hem": (26, 0, -10),
+                    "upperarm_l": (-28, 0, -14), "forearm_l": (-32, 0, 0), "upperarm_r": (-28, 0, 14), "forearm_r": (-32, 0, 0)},
+                   {"pelvis": (0.0, 0.13 * H, 0.02 * H)}),
+            (0.96, {"pelvis": (12, 5, 3), "chest": (14, -5, -2), "head": (-12, 2, 2), "skirt_mid": (22, 0, 6), "skirt_hem": (30, 0, -2),
+                    "upperarm_l": (-34, 0, -10), "forearm_l": (-26, 0, 0), "upperarm_r": (-22, 0, 12), "forearm_r": (-36, 0, 0)},
+                   {"pelvis": (0.03 * H, 0.05 * H, 0.01 * H)}),
         ]
         if key == "mudang_wraith":
             # Dual-wield Shaman Ritual: shake left bronze bell (hand_l) while sweeping right golden fan (hand_r)!
@@ -782,21 +796,45 @@ def get_clips(key, archetype, H):
                     "leg_bl_up": (28, 0, 0),  "leg_bl_lo": (-18, 0, 0), "leg_br_up": (-26, 0, 0), "leg_br_lo": (34, 0, 0)},
                    {"spine_mid": (0, -0.02 * H, 0)}),
         ]
-        attack = [
-            (0.00, {"spine_mid": (0, 0, 0), "head": (0, 0, 0)}, {"spine_mid": (0, 0, 0)}),
-            (0.22, {"spine_mid": (14, 0, 0), "spine_front": (-10, 0, 0), "head": (-12, 0, 0),
-                    "leg_fl_up": (-24, 0, 0), "leg_fl_lo": (58, 0, 0), "leg_fr_up": (-24, 0, 0), "leg_fr_lo": (58, 0, 0),
-                    "leg_bl_up": (-28, 0, 0), "leg_bl_lo": (52, 0, 0), "leg_br_up": (-28, 0, 0), "leg_br_lo": (52, 0, 0)},
-                   {"spine_mid": (0, -0.14 * H, -0.08 * H)}),
-            (0.46, {"spine_mid": (-18, 0, 0), "spine_front": (-8, 0, 0), "head": (10, 0, 0),
-                    "leg_fl_up": (-58, 0, 0), "leg_fl_lo": (22, 0, 0), "leg_fr_up": (-52, 0, 0), "leg_fr_lo": (28, 0, 0),
-                    "leg_bl_up": (42, 0, 0),  "leg_bl_lo": (12, 0, 0), "leg_br_up": (42, 0, 0),  "leg_br_lo": (12, 0, 0)},
-                   {"spine_mid": (0, 0.14 * H, 0.18 * H)}),
-            (0.66, {"spine_mid": (10, 0, 0), "spine_front": (8, 0, 0), "head": (6, 0, 0),
-                    "leg_fl_up": (-18, 0, 0), "leg_fl_lo": (44, 0, 0), "leg_fr_up": (-18, 0, 0), "leg_fr_lo": (44, 0, 0)},
-                   {"spine_mid": (0, -0.08 * H, 0.10 * H)}),
-            (0.90, {"spine_mid": (0, 0, 0), "head": (0, 0, 0)}, {"spine_mid": (0, 0, 0)}),
-        ]
+        if key == "bulgasari_charger":
+            # Heavy iron-armored beast: lower horned head & scrape hoof -> explosive bull gore ram!
+            attack = [
+                (0.00, {"spine_mid": (0, 0, 0), "spine_front": (0, 0, 0), "head": (0, 0, 0)}, {"spine_mid": (0, 0, 0)}),
+                (0.22, {"spine_mid": (10, 0, 0), "spine_front": (18, 0, 0), "head": (28, 0, 0), "tail_1": (0, 18, 0),
+                        "leg_fl_up": (-18, 0, 0), "leg_fl_lo": (46, 0, 0), "leg_fr_up": (-26, 0, 0), "leg_fr_lo": (54, 0, 0),
+                        "leg_bl_up": (-22, 0, 0), "leg_bl_lo": (44, 0, 0), "leg_br_up": (-22, 0, 0), "leg_br_lo": (44, 0, 0)},
+                       {"spine_mid": (0, -0.10 * H, -0.10 * H)}),
+                (0.36, {"spine_mid": (12, 0, 0), "spine_front": (22, 0, 0), "head": (34, 0, 0), "tail_1": (0, -16, 0),
+                        "leg_fl_up": (-22, 0, 0), "leg_fl_lo": (52, 0, 0), "leg_fr_up": (10, 0, 0), "leg_fr_lo": (48, 0, 0),
+                        "leg_bl_up": (-28, 0, 0), "leg_bl_lo": (50, 0, 0), "leg_br_up": (-28, 0, 0), "leg_br_lo": (50, 0, 0)},
+                       {"spine_mid": (0, -0.12 * H, -0.12 * H)}),
+                # Explosive horn-upward gore lunge!
+                (0.54, {"spine_mid": (-8, 0, 0), "spine_front": (-18, 0, 0), "head": (-32, 0, 0), "tail_1": (0, 10, 0),
+                        "leg_fl_up": (-40, 0, 0), "leg_fl_lo": (18, 0, 0), "leg_fr_up": (-36, 0, 0), "leg_fr_lo": (22, 0, 0),
+                        "leg_bl_up": (36, 0, 0),  "leg_bl_lo": (14, 0, 0), "leg_br_up": (36, 0, 0),  "leg_br_lo": (14, 0, 0)},
+                       {"spine_mid": (0, 0.04 * H, 0.22 * H)}),
+                (0.74, {"spine_mid": (6, 0, 0), "spine_front": (4, 0, 0), "head": (-8, 0, 0),
+                        "leg_fl_up": (-16, 0, 0), "leg_fl_lo": (36, 0, 0), "leg_fr_up": (-16, 0, 0), "leg_fr_lo": (36, 0, 0)},
+                       {"spine_mid": (0, -0.05 * H, 0.12 * H)}),
+                (0.96, {"spine_mid": (0, 0, 0), "spine_front": (0, 0, 0), "head": (0, 0, 0)}, {"spine_mid": (0, 0, 0)}),
+            ]
+        else:
+            # Jangsanbeom: deep feline crouch -> soaring tiger pounce -> claw landing!
+            attack = [
+                (0.00, {"spine_mid": (0, 0, 0), "head": (0, 0, 0)}, {"spine_mid": (0, 0, 0)}),
+                (0.22, {"spine_mid": (16, 0, 0), "spine_front": (-12, 0, 0), "head": (-14, 0, 0), "tail_1": (0, 22, 0), "tail_2": (0, 28, 0),
+                        "leg_fl_up": (-26, 0, 0), "leg_fl_lo": (62, 0, 0), "leg_fr_up": (-26, 0, 0), "leg_fr_lo": (62, 0, 0),
+                        "leg_bl_up": (-30, 0, 0), "leg_bl_lo": (56, 0, 0), "leg_br_up": (-30, 0, 0), "leg_br_lo": (56, 0, 0)},
+                       {"spine_mid": (0, -0.15 * H, -0.09 * H)}),
+                (0.46, {"spine_mid": (-22, 0, 0), "spine_front": (-10, 0, 0), "head": (12, 0, 0), "tail_1": (0, -20, 0), "tail_2": (0, -24, 0),
+                        "leg_fl_up": (-64, 0, 0), "leg_fl_lo": (20, 0, 0), "leg_fr_up": (-56, 0, 0), "leg_fr_lo": (26, 0, 0),
+                        "leg_bl_up": (44, 0, 0),  "leg_bl_lo": (12, 0, 0), "leg_br_up": (44, 0, 0),  "leg_br_lo": (12, 0, 0)},
+                       {"spine_mid": (0, 0.16 * H, 0.20 * H)}),
+                (0.66, {"spine_mid": (12, 0, 0), "spine_front": (10, 0, 0), "head": (8, 0, 0),
+                        "leg_fl_up": (-20, 0, 0), "leg_fl_lo": (46, 0, 0), "leg_fr_up": (-20, 0, 0), "leg_fr_lo": (46, 0, 0)},
+                       {"spine_mid": (0, -0.09 * H, 0.10 * H)}),
+                (0.90, {"spine_mid": (0, 0, 0), "head": (0, 0, 0)}, {"spine_mid": (0, 0, 0)}),
+            ]
         hit = [
             (0.00, {"spine_front": (0, 0, 0), "head": (0, 0, 0)}, {"spine_mid": (0, 0, 0)}),
             (0.14, {"spine_mid": (-10, 6, 0), "spine_front": (-14, 8, 0), "head": (-14, 0, 8)}, {"spine_mid": (0, -0.04 * H, -0.07 * H)}),
@@ -816,27 +854,40 @@ def get_clips(key, archetype, H):
         return {"Idle": idle, "Walk": walk, "Attack": attack, "Hit": hit, "Die": die}
 
     if archetype == "serpent":
+        # 5-keyframe traveling S-wave (head -> chest -> spine -> tail_1 -> tail_2 -> tail_3 phase lag)
         idle = [
-            (0.00, {"spine": (2, 7, 0), "chest": (2, -7, 0), "tail_1": (0, 14, 0), "tail_2": (0, -18, 0), "tail_3": (0, 14, 0),
+            (0.00, {"pelvis": (0, 6, 0), "spine": (2, 10, 0), "chest": (2, -6, 0), "head": (-2, -4, 0), "tail_1": (0, 16, 0), "tail_2": (0, 4, 0), "tail_3": (0, -16, 0),
                     "upperarm_l": (-10, 0, -10), "forearm_l": (-28, 0, 0), "upperarm_r": (-10, 0, 10), "forearm_r": (-28, 0, 0)},
-                   {"pelvis": (0, 0, 0)}),
-            (0.85, {"spine": (-2, -7, 0), "chest": (-2, 7, 0), "tail_1": (0, -14, 0), "tail_2": (0, 18, 0), "tail_3": (0, -14, 0),
-                    "upperarm_l": (-14, 0, -14), "forearm_l": (-34, 0, 0), "upperarm_r": (-14, 0, 14), "forearm_r": (-34, 0, 0)},
+                   {"pelvis": (0, 0.00, 0)}),
+            (0.45, {"pelvis": (0, 0, 0), "spine": (-1, 2, 0), "chest": (-2, 10, 0), "head": (0, -8, 0), "tail_1": (0, 4, 0), "tail_2": (0, 20, 0), "tail_3": (0, 8, 0),
+                    "upperarm_l": (-13, 0, -13), "forearm_l": (-32, 0, 0), "upperarm_r": (-13, 0, 13), "forearm_r": (-32, 0, 0)},
                    {"pelvis": (0, 0.03 * H, 0)}),
-            (1.70, {"spine": (2, 7, 0), "chest": (2, -7, 0), "tail_1": (0, 14, 0), "tail_2": (0, -18, 0), "tail_3": (0, 14, 0),
+            (0.90, {"pelvis": (0, -6, 0), "spine": (-2, -10, 0), "chest": (-2, 6, 0), "head": (2, 4, 0), "tail_1": (0, -16, 0), "tail_2": (0, -4, 0), "tail_3": (0, 16, 0),
+                    "upperarm_l": (-14, 0, -14), "forearm_l": (-34, 0, 0), "upperarm_r": (-14, 0, 14), "forearm_r": (-34, 0, 0)},
+                   {"pelvis": (0, 0.01 * H, 0)}),
+            (1.35, {"pelvis": (0, 0, 0), "spine": (1, -2, 0), "chest": (2, -10, 0), "head": (0, 8, 0), "tail_1": (0, -4, 0), "tail_2": (0, -20, 0), "tail_3": (0, -8, 0),
+                    "upperarm_l": (-12, 0, -12), "forearm_l": (-30, 0, 0), "upperarm_r": (-12, 0, 12), "forearm_r": (-30, 0, 0)},
+                   {"pelvis": (0, 0.03 * H, 0)}),
+            (1.80, {"pelvis": (0, 6, 0), "spine": (2, 10, 0), "chest": (2, -6, 0), "head": (-2, -4, 0), "tail_1": (0, 16, 0), "tail_2": (0, 4, 0), "tail_3": (0, -16, 0),
                     "upperarm_l": (-10, 0, -10), "forearm_l": (-28, 0, 0), "upperarm_r": (-10, 0, 10), "forearm_r": (-28, 0, 0)},
-                   {"pelvis": (0, 0, 0)}),
+                   {"pelvis": (0, 0.00, 0)}),
         ]
         walk = [
-            (0.00, {"pelvis": (6, 12, 0), "spine": (4, -10, 0), "tail_1": (0, 22, 0), "tail_2": (0, -28, 0), "tail_3": (0, 24, 0),
-                    "upperarm_l": (-16, 0, -10), "forearm_l": (-28, 0, 0), "upperarm_r": (-8, 0, 10), "forearm_r": (-24, 0, 0)},
-                   {"pelvis": (0, 0, 0)}),
-            (0.45, {"pelvis": (6, -12, 0), "spine": (4, 10, 0), "tail_1": (0, -22, 0), "tail_2": (0, 28, 0), "tail_3": (0, -24, 0),
-                    "upperarm_l": (-8, 0, -10), "forearm_l": (-24, 0, 0), "upperarm_r": (-16, 0, 10), "forearm_r": (-28, 0, 0)},
-                   {"pelvis": (0, 0.02 * H, 0)}),
-            (0.90, {"pelvis": (6, 12, 0), "spine": (4, -10, 0), "tail_1": (0, 22, 0), "tail_2": (0, -28, 0), "tail_3": (0, 24, 0),
-                    "upperarm_l": (-16, 0, -10), "forearm_l": (-28, 0, 0), "upperarm_r": (-8, 0, 10), "forearm_r": (-24, 0, 0)},
-                   {"pelvis": (0, 0, 0)}),
+            (0.00, {"pelvis": (6, 14, 0), "spine": (4, 8, 0), "chest": (4, -12, 0), "head": (-4, -6, 0), "tail_1": (0, 26, 0), "tail_2": (0, 6, 0), "tail_3": (0, -26, 0),
+                    "upperarm_l": (-18, 0, -10), "forearm_l": (-28, 0, 0), "upperarm_r": (-8, 0, 10), "forearm_r": (-24, 0, 0)},
+                   {"pelvis": (0.02 * H, 0.00, 0)}),
+            (0.24, {"pelvis": (5, 0, 0), "spine": (3, -12, 0), "chest": (3, 10, 0), "head": (-3, -8, 0), "tail_1": (0, 6, 0), "tail_2": (0, 32, 0), "tail_3": (0, 10, 0),
+                    "upperarm_l": (-12, 0, -12), "forearm_l": (-26, 0, 0), "upperarm_r": (-12, 0, 12), "forearm_r": (-26, 0, 0)},
+                   {"pelvis": (0.0, 0.03 * H, 0)}),
+            (0.48, {"pelvis": (6, -14, 0), "spine": (4, -8, 0), "chest": (4, 12, 0), "head": (-4, 6, 0), "tail_1": (0, -26, 0), "tail_2": (0, -6, 0), "tail_3": (0, 26, 0),
+                    "upperarm_l": (-8, 0, -10), "forearm_l": (-24, 0, 0), "upperarm_r": (-18, 0, 10), "forearm_r": (-28, 0, 0)},
+                   {"pelvis": (-0.02 * H, 0.00, 0)}),
+            (0.72, {"pelvis": (5, 0, 0), "spine": (3, 12, 0), "chest": (3, -10, 0), "head": (-3, 8, 0), "tail_1": (0, -6, 0), "tail_2": (0, -32, 0), "tail_3": (0, -10, 0),
+                    "upperarm_l": (-12, 0, -12), "forearm_l": (-26, 0, 0), "upperarm_r": (-12, 0, 12), "forearm_r": (-26, 0, 0)},
+                   {"pelvis": (0.0, 0.03 * H, 0)}),
+            (0.96, {"pelvis": (6, 14, 0), "spine": (4, 8, 0), "chest": (4, -12, 0), "head": (-4, -6, 0), "tail_1": (0, 26, 0), "tail_2": (0, 6, 0), "tail_3": (0, -26, 0),
+                    "upperarm_l": (-18, 0, -10), "forearm_l": (-28, 0, 0), "upperarm_r": (-8, 0, 10), "forearm_r": (-24, 0, 0)},
+                   {"pelvis": (0.02 * H, 0.00, 0)}),
         ]
         # Right-Hand Jade Dragon Trident (hand_r): coil serpent spine & raise long trident high -> thunderous forward thrust & breath!
         attack = [
@@ -877,16 +928,20 @@ def get_clips(key, archetype, H):
         ]
         return {"Idle": idle, "Walk": walk, "Attack": attack, "Hit": hit, "Die": die}
 
-    # avian (Samjoko)
+    # avian (Samjoko): 5-keyframe aerodynamic 90-deg wing_in -> wing_out whip phase lag + body lift + talon tuck
     idle = [
-        (0.00, {"wing_in_l": (0, 0, 22), "wing_out_l": (0, 0, 14), "wing_in_r": (0, 0, -22), "wing_out_r": (0, 0, -14), "tail_1": (8, 0, 0)}, {"body": (0, 0.02 * H, 0)}),
-        (0.45, {"wing_in_l": (0, 0, -36), "wing_out_l": (0, 0, -24), "wing_in_r": (0, 0, 36), "wing_out_r": (0, 0, 24), "tail_1": (-8, 0, 0)}, {"body": (0, 0.12 * H, 0)}),
-        (0.90, {"wing_in_l": (0, 0, 22), "wing_out_l": (0, 0, 14), "wing_in_r": (0, 0, -22), "wing_out_r": (0, 0, -14), "tail_1": (8, 0, 0)}, {"body": (0, 0.02 * H, 0)}),
+        (0.00, {"body": (4, 0, 0), "head": (-4, 0, 0), "wing_in_l": (0, 0, 32), "wing_out_l": (0, 0, -12), "wing_in_r": (0, 0, -32), "wing_out_r": (0, 0, 12), "tail_1": (10, 0, 0), "talon_l": (-10, 0, 0), "talon_r": (-10, 0, 0)}, {"body": (0, 0.03 * H, 0)}),
+        (0.24, {"body": (-2, 0, 0), "head": (2, 0, 0), "wing_in_l": (0, 0, -12), "wing_out_l": (0, 0, 26), "wing_in_r": (0, 0, 12), "wing_out_r": (0, 0, -26), "tail_1": (2, 0, 0), "talon_l": (-16, 0, 0), "talon_r": (-16, 0, 0)}, {"body": (0, 0.10 * H, 0)}),
+        (0.48, {"body": (-6, 0, 0), "head": (4, 0, 0), "wing_in_l": (0, 0, -40), "wing_out_l": (0, 0, -8), "wing_in_r": (0, 0, 40), "wing_out_r": (0, 0, 8), "tail_1": (-10, 0, 0), "talon_l": (-22, 0, 0), "talon_r": (-22, 0, 0)}, {"body": (0, 0.14 * H, 0)}),
+        (0.72, {"body": (0, 0, 0), "head": (0, 0, 0), "wing_in_l": (0, 0, 8), "wing_out_l": (0, 0, -32), "wing_in_r": (0, 0, -8), "wing_out_r": (0, 0, 32), "tail_1": (-2, 0, 0), "talon_l": (-14, 0, 0), "talon_r": (-14, 0, 0)}, {"body": (0, 0.07 * H, 0)}),
+        (0.96, {"body": (4, 0, 0), "head": (-4, 0, 0), "wing_in_l": (0, 0, 32), "wing_out_l": (0, 0, -12), "wing_in_r": (0, 0, -32), "wing_out_r": (0, 0, 12), "tail_1": (10, 0, 0), "talon_l": (-10, 0, 0), "talon_r": (-10, 0, 0)}, {"body": (0, 0.03 * H, 0)}),
     ]
     walk = [
-        (0.00, {"body": (14, 0, 0), "wing_in_l": (0, 0, 28), "wing_out_l": (0, 0, 20), "wing_in_r": (0, 0, -28), "wing_out_r": (0, 0, -20)}, {"body": (0, 0.04 * H, 0)}),
-        (0.32, {"body": (14, 0, 0), "wing_in_l": (0, 0, -44), "wing_out_l": (0, 0, -32), "wing_in_r": (0, 0, 44), "wing_out_r": (0, 0, 32)}, {"body": (0, 0.14 * H, 0)}),
-        (0.64, {"body": (14, 0, 0), "wing_in_l": (0, 0, 28), "wing_out_l": (0, 0, 20), "wing_in_r": (0, 0, -28), "wing_out_r": (0, 0, -20)}, {"body": (0, 0.04 * H, 0)}),
+        (0.00, {"body": (18, 0, 0), "head": (-14, 0, 0), "wing_in_l": (8, 0, 38), "wing_out_l": (4, 0, -16), "wing_in_r": (8, 0, -38), "wing_out_r": (4, 0, 16), "tail_1": (12, 0, 0), "talon_l": (22, 0, 0), "talon_r": (22, 0, 0)}, {"body": (0, 0.04 * H, 0)}),
+        (0.18, {"body": (14, 0, 0), "head": (-10, 0, 0), "wing_in_l": (2, 0, -14), "wing_out_l": (-4, 0, 30), "wing_in_r": (2, 0, 14), "wing_out_r": (-4, 0, -30), "tail_1": (2, 0, 0), "talon_l": (26, 0, 0), "talon_r": (26, 0, 0)}, {"body": (0, 0.11 * H, 0)}),
+        (0.36, {"body": (10, 0, 0), "head": (-8, 0, 0), "wing_in_l": (-8, 0, -48), "wing_out_l": (-6, 0, -12), "wing_in_r": (-8, 0, 48), "wing_out_r": (-6, 0, 12), "tail_1": (-10, 0, 0), "talon_l": (30, 0, 0), "talon_r": (30, 0, 0)}, {"body": (0, 0.16 * H, 0)}),
+        (0.54, {"body": (14, 0, 0), "head": (-10, 0, 0), "wing_in_l": (0, 0, 10), "wing_out_l": (2, 0, -38), "wing_in_r": (0, 0, -10), "wing_out_r": (2, 0, 38), "tail_1": (0, 0, 0), "talon_l": (26, 0, 0), "talon_r": (26, 0, 0)}, {"body": (0, 0.09 * H, 0)}),
+        (0.72, {"body": (18, 0, 0), "head": (-14, 0, 0), "wing_in_l": (8, 0, 38), "wing_out_l": (4, 0, -16), "wing_in_r": (8, 0, -38), "wing_out_r": (4, 0, 16), "tail_1": (12, 0, 0), "talon_l": (22, 0, 0), "talon_r": (22, 0, 0)}, {"body": (0, 0.04 * H, 0)}),
     ]
     # avian (Samjoko — solar feather ranged cast + hovering wing beat!)
     attack = [
