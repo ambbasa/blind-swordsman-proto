@@ -5,6 +5,14 @@
 
 import { getStoryCutscene } from './storyData.js';
 
+const PORTRAIT_BY_ACT = {
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v226',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v226',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v226',
+  4: 'assets/portraits/portrait_imugi.webp?v=v226'
+};
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v226';
+
 export function createCutscenePlayer(rt) {
   const $ = rt.$;
   let active = null;
@@ -67,6 +75,20 @@ export function createCutscenePlayer(rt) {
     if (boxEl) {
       boxEl.classList.remove('role-hero', 'role-boss', 'role-narration');
       boxEl.classList.add('role-' + (beat.role || 'narration'));
+    }
+    const pwEl = $('csPortraitWrap'), pImg = $('csPortrait');
+    if (pwEl && pImg) {
+      if (beat.role === 'hero' || beat.role === 'boss') {
+        const src = beat.role === 'hero' ? PORTRAIT_HERO : (PORTRAIT_BY_ACT[scene.act || 1] || PORTRAIT_BY_ACT[1]);
+        if (pImg.getAttribute('src') !== src) pImg.setAttribute('src', src);
+        pImg.alt = beat.speaker || '';
+        pwEl.hidden = false;
+        pwEl.classList.remove('side-left', 'side-right', 'show');
+        pwEl.classList.add(beat.role === 'hero' ? 'side-left' : 'side-right', 'show');
+      } else {
+        pwEl.classList.remove('show', 'side-left', 'side-right');
+        pwEl.hidden = true;
+      }
     }
     if (spEl) {
       spEl.textContent = beat.speaker || '';

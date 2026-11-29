@@ -2894,7 +2894,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v225') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v226') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3405,4 +3405,95 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   background: rgba(217,180,90,.16);
   color: #f0d084;
   white-space: nowrap;
+}
+
+/* v2.26: 컷신 2D 초상화 + 전투 중 멈추지 않는 보스/주인공 1줄 대사 띠 (GPU 컴포지터 전용) */
+.cs-portrait-wrap {
+  position: absolute;
+  bottom: 168px;
+  left: 50%;
+  width: min(260px, 56vw);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transform: translate(-50%, 14px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  will-change: transform, opacity;
+}
+.cs-portrait-wrap.show { opacity: 1; transform: translate(-50%, 0); }
+.cs-portrait-wrap.side-left.show { transform: translate(-68%, 0); }
+.cs-portrait-wrap.side-right.show { transform: translate(-32%, 0); }
+.cs-portrait {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.85));
+}
+.battle-quote {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  width: min(390px, 90vw);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(14, 16, 22, 0.94), rgba(22, 18, 16, 0.92));
+  border: 1px solid rgba(218, 182, 108, 0.65);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+  z-index: 28;
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+  will-change: transform, opacity;
+}
+.battle-quote.show { opacity: 1; transform: translate(-50%, 0); }
+.battle-quote.role-boss { border-color: rgba(236, 92, 74, 0.78); }
+.battle-quote.role-hero { border-color: rgba(94, 232, 194, 0.78); }
+.bq-portrait {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  background: radial-gradient(circle, rgba(36, 32, 28, 0.95), rgba(10, 10, 14, 0.98));
+  border: 1.5px solid rgba(232, 196, 118, 0.82);
+}
+.bq-body { min-width: 0; flex: 1; text-align: left; }
+.bq-name {
+  display: block;
+  font: 700 11px/1.2 "InkSerif", serif;
+  color: #f4d482;
+  letter-spacing: 0.06em;
+  margin-bottom: 2px;
+}
+.battle-quote.role-boss .bq-name { color: #ff9c86; }
+.battle-quote.role-hero .bq-name { color: #7ef2d4; }
+.bq-text {
+  margin: 0;
+  font: 400 12.5px/1.38 "InkSerif", serif;
+  color: #f4ece0;
+  word-break: keep-all;
+}
+.result-boss-quote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(16, 14, 18, 0.78);
+  border: 1px solid rgba(218, 182, 108, 0.42);
+}
+.result-boss-quote img {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border: 1.5px solid rgba(232, 196, 118, 0.72);
 }

@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v225';
-import { createBossOverlay } from './bossOverlay.js?v=v225';
-import { createBossProjectiles } from './bossProjectiles.js?v=v225';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v226';
+import { createBossOverlay } from './bossOverlay.js?v=v226';
+import { createBossProjectiles } from './bossProjectiles.js?v=v226';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -281,6 +281,35 @@ function bossVisualOf(st) {
   const v = (st && st.bossVisual) || {};
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
+const _BQ_PORTRAIT = {
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v226',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v226',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v226',
+  4: 'assets/portraits/portrait_imugi.webp?v=v226'
+};
+let _bqTimer = 0;
+function showBattleQuote(role, actNo, speaker, text, ms) {
+  const el = $('battleQuote');
+  if (!el || !text) return;
+  const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
+  if (img) {
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v226' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+  }
+  if (nm) nm.textContent = speaker || '';
+  if (tx) tx.textContent = text;
+  el.classList.remove('role-boss', 'role-hero', 'show');
+  el.classList.add(role === 'hero' ? 'role-hero' : 'role-boss');
+  el.hidden = false;
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { el.classList.add('show'); });
+  else el.classList.add('show');
+  if (_bqTimer) clearTimeout(_bqTimer);
+  _bqTimer = setTimeout(function () {
+    el.classList.remove('show');
+    el.hidden = true;
+    _bqTimer = 0;
+  }, rt.qa.noDelay ? 200 : (ms || 2800));
+}
 let bossCardT = null;
 function showBossCard(st, customLine) {
   const el = $('bossCard');
@@ -292,6 +321,7 @@ function showBossCard(st, customLine) {
   if (nm) nm.textContent = (isActFinale && bq && bq.title) ? bq.title : (st.bossName || '귀물');
   if (ln) ln.textContent = customLine || ((isActFinale && bq && bq.enter) ? bq.enter : (st.bossLine || ''));
   el.hidden = false; el.classList.add('show');
+  showBattleQuote('boss', act, (nm && nm.textContent) || '', (ln && ln.textContent) || '', 2800);
   if (bossCardT) clearTimeout(bossCardT);
   const ms = rt.qa.noDelay ? 200 : ((isActFinale || customLine) ? 1850 : 1200);
   bossCardT = setTimeout(function () { el.classList.remove('show'); el.hidden = true; bossCardT = null; }, ms);
@@ -1623,6 +1653,8 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   z.phase = nextPhase;
   if (nextPhase === 2) {
     z.phase2 = true;
+    const _bq2 = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
+    if (_bq2 && _bq2.phase2) showBattleQuote('boss', act, _bq2.title || (rt.S.stage && rt.S.stage.bossName) || '보스', _bq2.phase2, 3000);
     if (rt.S && rt.S.stage && rt.S.stage.boss && rt.S.stage.boss.cycleFinale && !z._vanguardSpawned && rt.spawnZombie) {
       z._vanguardSpawned = true;
       const vx = z.x + 3.2, vz = z.z + 2.2;

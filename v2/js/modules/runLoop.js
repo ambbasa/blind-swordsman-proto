@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v225';
+import { animateResultOverlay } from './uiMotion.js?v=v226';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -129,10 +129,19 @@ function endRun(win, msg) {
       const stMap = rt.save.stars || {};
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
-        '<h3>심안 완성 — 긴 밤이 걷히다</h3>' +
-        '<p>마지막 한붓별이 이무기 용왕의 비늘을 닫자, 무간의 심연을 덮고 있던 먹안개가 서서히 걷혔다. 눈을 감고도 세상을 베어낸 검객은 조용히 칼집을 닫고 새벽빛 속으로 걸어 나갔다.</p>' +
+        '<h3>심안 완성 — 윤회의 수호자</h3>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v226" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
+    } else if (win && (st.id % 4 === 0) && !rt.S.challenge && rt.BOSS_QUOTES) {
+      const _bAct = rt.actOf(st.id || 1);
+      const _bqEnd = rt.BOSS_QUOTES[_bAct];
+      const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
+      if (_bqEnd && _bqEnd.seal) {
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v226" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.hidden = false;
+      }
     } else {
       endEl.innerHTML = '';
       endEl.hidden = true;

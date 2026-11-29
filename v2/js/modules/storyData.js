@@ -30,13 +30,13 @@ export const STORY_CUTSCENES = Object.freeze({
       {
         speaker: '심안',
         role: 'hero',
-        text: '눈은 멀었으나, 어둠 속을 스치는 방울 소리와 살기는 더 또렷하다.',
+        text: '흑월의 밤에 두 눈의 빛을 바쳤으나, 원념의 결을 읽는 심안은 더 또렷하다.',
         sfx: 'bell'
       },
       {
         speaker: '심안',
         role: 'hero',
-        text: '첫 번째 가로 획으로 밤을 가르마. 살아남은 자들의 새벽이 올 때까지.',
+        text: '봉인석 파편으로 벼린 묵검으로 밤을 가르마. 살아남은 자들의 새벽이 올 때까지.',
         sfx: 'bell'
       }
     ])
