@@ -1,6 +1,6 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES } from './upgrades.js';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v202';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v203';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_sword',     accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -27,7 +27,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v202';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v203';
 }
 
 function highlightNumbers(str) {
@@ -39,7 +39,7 @@ export function createLevelUpUi(deps) {
 
   function upDescAt(u, lv) {
     if (lv <= 0) return u.desc;
-    if (u.id === 'ring') return '심안(먹안개) 반경이 Lv' + Math.min(rt.CFG.ringLvMax || 3, lv) + ' 단계로 넓어집니다.';
+    if (u.id === 'ring') return '심안 시야와 일섬 최대 사거리가 Lv' + Math.min(rt.CFG.ringLvMax || 3, lv) + ' 단계로 넓어집니다.';
     if (u.id === 'ice') return '적 이동·공격을 ' + fmt1(elemScale(rt.CFG.iceDur || 2.5, rt.CFG.iceDurStep || 0.5, lv)) + '초 빙결하고 파열 시 +' + fmt1(elemScale(rt.CFG.shatterDmg || 4, rt.CFG.shatterStep || 1, lv)) + ' 피해를 입힙니다.';
     if (u.id === 'fire') return '일섬 명중 즉시 화염 폭발로 +' + rt.fireImpact(lv) + ' 추가 피해를 입힙니다.';
     if (u.id === 'poison') return '독 최대 ' + Math.round(elemScale(rt.CFG.poisonMax || 5, rt.CFG.poisonMaxStep || 1, lv)) + '중첩 · 사망 시 반경 ' + fmt1(elemScale(rt.CFG.poisonCloudR || 2, rt.CFG.cloudRStep || 0.6, lv)) + 'm 독구름을 퍼뜨립니다.';

@@ -144,10 +144,11 @@ export function buildHeroSlashPlan(rawPts, maxSegs, heroPos, opts) {
     return { valid: false, segments: [], overflowSegments: [], totalTurns: 0, usedCount: 0, overflowCount: 0 };
   }
 
-  const ringR = opts.ringR || 7.2;
-  const pxPerM = opts.pxPerM || 32;
-  const minSegM = opts.minSegM != null ? opts.minSegM : Math.max(2.8, ringR * 0.42);
-  const maxSegM = opts.maxSegM != null ? opts.maxSegM : Math.max(7.2, ringR * 1.18);
+  const ringR = opts.ringR || 10.5;
+  const pxPerM = opts.pxPerM || 20;
+  const minSegM = opts.minSegM != null ? opts.minSegM : Math.max(2.6, ringR * 0.28);
+  /* v2.03: 심안 반경(ringR)이 곧 1구간 일섬의 정확한 최대 사거리 */
+  const maxSegM = opts.maxSegM != null ? opts.maxSegM : ringR;
   const clipFn = typeof opts.clipFn === 'function' ? opts.clipFn : (p) => p;
 
   const totalRawSegs = verts.length - 1;

@@ -36,7 +36,7 @@ export const RUN_UPGRADES = Object.freeze([
   { id: 'dmg', name: '일섬 위력', desc: '일섬이 더 큰 상처를 남깁니다.', maxLv: 8, steps: [1, 0.8, 0.6, 0.5, 0.4, 0.4, 0.4, 0.4] },
   { id: 'width', name: '경로 폭', desc: '베기 선이 넓어져 더 많은 것을 스칩니다.', maxLv: 6 },
   { id: 'dash', name: '일섬 횟수', desc: '한 번의 획으로 꺾을 수 있는 연쇄 일섬 횟수가 +1 늘어납니다 (최대 5연쇄).', maxLv: 4 },
-  { id: 'ring', name: '심안 반경', desc: '심안(먹안개)이 넓어집니다. Lv3이 최대입니다.', maxLv: 3 },
+  { id: 'ring', name: '심안 반경', desc: '심안 시야와 일섬 최대 사거리가 함께 넓어집니다. (Lv3 최대)', maxLv: 3 },
   { id: 'charge', name: '참 게이지', desc: '참 게이지가 더 빨리 차오릅니다.', maxLv: 5 },
   { id: 'heal', name: '체력 회복', desc: '체력 +5, 이번 판 최대 체력 +2(최대 체력은 3번까지).', maxLv: 99 },
   { id: 'perfect', name: '정확한 획', desc: '획을 깔끔하게 그릴수록(인식 정확도 기준 이상) 일섬이 더 깊이 듭니다.', maxLv: 3 },

@@ -276,7 +276,7 @@ function fitGroundRingR() {
   /* project() reads matrixWorldInverse, which is stale until the next render after the camera moves. */
   rt.three.camera.updateMatrixWorld();
   const target = screenRingPx() * 2;
-  let lo = 1.2, hi = 12;
+  let lo = 1.2, hi = 22;
   for (let i = 0; i < 18; i++) {
     const mid = (lo + hi) / 2;
     if (groundCircleWidth(mid, 0) < target) lo = mid; else hi = mid;

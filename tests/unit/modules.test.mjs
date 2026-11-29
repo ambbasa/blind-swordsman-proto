@@ -1026,5 +1026,10 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const cleanPats = bossEng.bossPatList({ phase: 1 });
   assert.deepEqual(cleanPats, ['charge', 'slam']);
 
-  console.log('v2.01 FREE-PATH SLASH (<32 DEG) & FULL LEGACY GESTURE/SPIRIT REMOVAL TESTS PASSED');
+  // v2.03: Mind's Eye radius (ringR) equals exact max single-segment slash distance
+  const longSwipe = [{ x: 0, y: 0 }, { x: 600, y: 0 }];
+  const rPlan = buildHeroSlashPlan(longSwipe, 1, { x: 0, z: 0 }, { ringR: 13.5 });
+  assert.ok(Math.abs(rPlan.segments[0].len - 13.5) < 0.05, 'v2.03: max slash distance must equal ringR');
+
+  console.log('v2.03 MIND-EYE SHROUD & RING-R MAX SLASH DISTANCE TESTS PASSED');
 }
