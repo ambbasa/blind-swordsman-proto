@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v218';
-import { createBossOverlay } from './bossOverlay.js?v=v218';
-import { createBossProjectiles } from './bossProjectiles.js?v=v218';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v219';
+import { createBossOverlay } from './bossOverlay.js?v=v219';
+import { createBossProjectiles } from './bossProjectiles.js?v=v219';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -357,7 +357,7 @@ function bossCfg() { return (rt.S && rt.S.stage && rt.S.stage.boss) || {}; }
 function bossHasNewGimmick() {
   const B = bossCfg();
   const all = (B.patterns || []).concat(B.phase2 || [], B.phase3 || []);
-  return all.some(function (id) { return id === 'donut' || id === 'soak' || id === 'rhythm' || id === 'tether' || id === 'gaze' || id === 'pizza'; });
+  return all.some(function (id) { return id === 'donut' || id === 'soak' || id === 'rhythm' || id === 'tether' || id === 'gaze' || id === 'pizza' || id === 'wardRing' || id === 'crossSlash' || id === 'meteor'; });
 }
 /** The boss's standing totems (기물): fixed dash targets that take turns throwing a slow charm. */
 const _bmList = [];
@@ -397,7 +397,7 @@ function summonDodgeTarget(boss) {
 function stepBossSummons(dt) {
   const M = bossPat().summon;
   const b = rt.S && rt.S.boss;
-  const inGimmick = !!(b && b.alive && (b.state === 'donut' || b.state === 'soak' || b.state === 'rhythm' || b.state === 'tether' || b.state === 'gaze' || b.state === 'pizza'));
+  const inGimmick = !!(b && b.alive && (b.state === 'donut' || b.state === 'soak' || b.state === 'rhythm' || b.state === 'tether' || b.state === 'gaze' || b.state === 'pizza' || b.state === 'wardRing' || b.state === 'crossSlash' || b.state === 'meteor'));
   const keepLimit = bossHasNewGimmick() ? 1 : M.keep;
   rt.S.summonT = (rt.S.summonT || 0) - dt;
   if (!inGimmick && rt.S.summonT <= 0 && bossMinions().length < keepLimit) { rt.S.summonT = M.every; summonDodgeTarget(rt.S.boss); }
@@ -605,6 +605,9 @@ function startBossPattern(z, id) {
   else if (id === 'tether') startTether(z);
   else if (id === 'gaze') startGaze(z);
   else if (id === 'pizza') startPizza(z);
+  else if (id === 'wardRing') startWardRing(z);
+  else if (id === 'crossSlash') startCrossSlash(z);
+  else if (id === 'meteor') startMeteor(z);
   else startCharge(z);
 }
 /* v1.02 신규 레이드·액션 기믹 4종 (donut · soak · rhythm · tether) + 취약 중첩 */
@@ -769,6 +772,43 @@ function startPizza(z) {
   rt.showJudge('부채꼴 절단 — 청록 안전 칸 혼령으로 일섬!');
   playAudio('drum');
 }
+/* v2.19 신규 보스 시그니처 1: 저주 혈석 진 — 보스 주변 3~4방에 저주 혈석 배치 (꺾어 파고들기 시험) */
+function startWardRing(z) {
+  z.state = 'wardRing'; z.stateT = 0; z.pat = 'wardRing';
+  const dur = 1.45 * (z.teleMul || 1);
+  rt.S.cursedWards = rt.S.cursedWards || [];
+  const cnt = (rt.S.stageNo || 1) >= 12 ? 4 : 3;
+  const rRing = 4.2;
+  const baseA = Math.atan2(((rt.S.hero && rt.S.hero.z) || 0) - z.z, ((rt.S.hero && rt.S.hero.x) || 0) - z.x) + Math.PI / cnt;
+  for (let i = 0; i < cnt; i++) {
+    const a = baseA + (i * Math.PI * 2) / cnt;
+    const p = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * rRing, z: z.z + Math.sin(a) * rRing }) : { x: z.x + Math.cos(a) * rRing, z: z.z + Math.sin(a) * rRing };
+    rt.S.cursedWards.push({
+      id: ++rt.S._id, bossWard: true, x: p.x, z: p.z, r: 0.96,
+      alive: true, armed: false, warm: 0.65, life: 7.2, grazed: false
+    });
+  }
+  z.wardRing = { dur: dur, count: cnt };
+  bossCue(z, 'red', 'wardRing');
+  rt.showJudge('저주 혈석 진 — 빈틈으로 꺾어 베세요!');
+}
+/* v2.19 신규 보스 시그니처 2: 십자 검기 난무 (+ → × 2연속 교차 검기) */
+function startCrossSlash(z) {
+  z.state = 'crossSlash'; z.stateT = 0; z.pat = 'crossSlash';
+  const dur = 1.15 * (z.teleMul || 1);
+  z.crossSlash = { step: 0, baseAng: 0, width: 1.75, len: 13.5, dur: dur };
+  bossCue(z, 'red', 'crossSlash');
+}
+/* v2.19 신규 보스 시그니처 3: 낙화 연쇄 장판 (플레이어 위치 추적 3연속 낙하 장판) */
+function startMeteor(z) {
+  z.state = 'meteor'; z.stateT = 0; z.pat = 'meteor';
+  const dur = 0.88 * (z.teleMul || 1);
+  const hx = (rt.S.hero && rt.S.hero.x) || z.x;
+  const hz = (rt.S.hero && rt.S.hero.z) || z.z;
+  z.meteor = { idx: 0, total: 3, x: hx, z: hz, r: 3.1, dur: dur, dodged: 0 };
+  bossCue(z, 'red', 'meteor');
+}
+
 function startRhythm(z) {
   z.state = 'rhythm'; z.stateT = 0; z.pat = 'rhythm';
   const ph = z.phase || 1;

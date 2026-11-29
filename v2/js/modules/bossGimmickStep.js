@@ -38,7 +38,7 @@ export function createBossGimmickStep(rt, deps) {
       if (dn.step === 0) {
         dn.step = 1; dn.safeInside = !dn.safeInside; z.stateT = 0;
         spawnDonutZoneSpirit(z, dn);
-        rt.showJudge(dn.safeInside ? '연속 결계 — 안쪽 혼령으로!' : '연속 결계 — 바깥 혼령으로!');
+        rt.showJudge(dn.safeInside ? '연속 결계 — 안쪽으로 일섬!' : '연속 결계 — 바깥으로 일섬!');
         playAudio('bell', 0, 'circle');
       } else {
         clearZoneSpirits('donut');
@@ -250,6 +250,94 @@ export function createBossGimmickStep(rt, deps) {
     return true;
   }
 
+  /* v2.19 신규 기믹 1: 저주 혈석 진 */
+  function stepWardRing(z, dt, P) {
+    if (!z.wardRing) return null;
+    if (z.stateT >= z.wardRing.dur) {
+      notePatSeen('wardRing', 'dodge');
+      z.wardRing = null;
+      z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 1.5);
+      z.state = 'walk'; z.stateT = 0;
+    }
+    return true;
+  }
+
+  /* v2.19 신규 기믹 2: 십자 검기 난무 (+ → × 2연속 교차 참격) */
+  function stepCrossSlash(z, dt, P) {
+    if (!z.crossSlash) return null;
+    const cs = z.crossSlash;
+    if (z.stateT >= cs.dur) {
+      const hx = rt.S.hero.x - z.x, hz = rt.S.hero.z - z.z;
+      const distH = Math.hypot(hx, hz);
+      let hit = false;
+      if (distH <= cs.len) {
+        for (let k = 0; k < 2; k++) {
+          const ang = cs.baseAng + k * (Math.PI * 0.5);
+          const perp = Math.abs(-Math.sin(ang) * hx + Math.cos(ang) * hz);
+          if (perp <= cs.width) { hit = true; break; }
+        }
+      }
+      if (rt.three && rt.three.shaderFx3d) {
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 8.5, colorHex: 0xff4638, coreHex: 0xffe07a, dur: 0.34 });
+      }
+      playAudio('bossSlam');
+      z._strikeFxT = 0.25; z._strikeAnim = 'sweep';
+      if (hit && !rt.S.dash) {
+        applyVulnStack('십자 검기에 베였습니다.');
+      } else {
+        notePatSeen('crossSlash', 'dodge');
+        bossPoise(z, 1.1);
+        rt.addCharge(8);
+        rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.35);
+        playAudio('justParry');
+        rt.showJudge(cs.step === 0 ? '십자 회피! 대각선 주의!' : '십자 검기 파훼! 빈틈!');
+      }
+      if (cs.step === 0) {
+        cs.step = 1; cs.baseAng = Math.PI * 0.25; z.stateT = 0;
+      } else {
+        z.crossSlash = null;
+        z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 1.6);
+        z.state = 'walk'; z.stateT = 0;
+      }
+    }
+    return true;
+  }
+
+  /* v2.19 신규 기믹 3: 낙화 연쇄 장판 (3연속 추적 원형 폭발) */
+  function stepMeteor(z, dt, P) {
+    if (!z.meteor) return null;
+    const mt = z.meteor;
+    if (z.stateT >= mt.dur) {
+      const d = Math.hypot(rt.S.hero.x - mt.x, rt.S.hero.z - mt.z);
+      if (rt.three && rt.three.shaderFx3d) {
+        rt.three.shaderFx3d.spawnShockwave(mt.x, mt.z, { r0: 0.4, r1: mt.r, colorHex: 0xff6232, coreHex: 0xffe494, dur: 0.35 });
+      }
+      if (rt.inkFx) rt.inkFx.burst(mt.x, mt.z, rt.FX_COLORS.red || [240, 74, 52], { r1: 48, n: 10, dur: 0.35 });
+      playAudio('bossSlam');
+      if (d <= mt.r && !rt.S.dash) {
+        applyVulnStack('낙화 장판에 피격되었습니다.');
+      } else {
+        mt.dodged = (mt.dodged || 0) + 1;
+        rt.addCharge(5);
+      }
+      mt.idx += 1;
+      if (mt.idx < mt.total) {
+        mt.x = rt.S.hero.x; mt.z = rt.S.hero.z; z.stateT = 0;
+      } else {
+        if (mt.dodged >= 3) {
+          notePatSeen('meteor', 'dodge');
+          bossPoise(z, 1.4);
+          rt.showJudge('낙화 3연쇄 완파! 보스 빈틈!');
+          playAudio('justParry');
+        }
+        z.meteor = null;
+        z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 1.6);
+        z.state = 'walk'; z.stateT = 0;
+      }
+    }
+    return true;
+  }
+
   const HANDLERS = {
     donut: stepDonut,
     soak: stepSoak,
@@ -257,7 +345,10 @@ export function createBossGimmickStep(rt, deps) {
     tether: stepTether,
     gaze: stepGaze,
     pizza: stepPizza,
-    sweepTele: stepSweepTele
+    sweepTele: stepSweepTele,
+    wardRing: stepWardRing,
+    crossSlash: stepCrossSlash,
+    meteor: stepMeteor
   };
 
   function stepBossGimmick(z, dt, P) {

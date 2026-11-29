@@ -23,7 +23,10 @@ export const PAT_COST = Object.freeze({
   rhythm: [1.9, 0],
   tether: [2.8, 0],
   gaze: [1.5, 0],
-  pizza: [2.9, 0]
+  pizza: [2.9, 0],
+  wardRing: [2.6, 0],
+  crossSlash: [2.4, 0],
+  meteor: [2.7, 0]
 });
 
 /* 패턴별 예고 색 계열(red: 회피 · gold: 패링/소크 · jade: 파훼/안전지대) */
@@ -45,7 +48,10 @@ export const PAT_CUE = Object.freeze({
   rhythm: 'gold',
   tether: 'red',
   gaze: 'red',
-  pizza: 'jade'
+  pizza: 'jade',
+  wardRing: 'red',
+  crossSlash: 'red',
+  meteor: 'red'
 });
 
 /* v1.08: 막별(1~4막) 고유 페이즈 전환 연출 프로필
@@ -202,7 +208,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     return { mode: 'dodge', name: '궤적 흉내', hint: '직각으로 일섬 회피', f: clamp01((z.mimic.t || 0) / Math.max(0.01, z.mimic.tele)), sweetStart: 0.78 };
   }
   if (st === 'clones') {
-    return { mode: 'break', name: '환영 분신', hint: '방울 울리는 본체 베기', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, P.clones.t)), sweetStart: 0.85 };
+    return { mode: 'break', name: '환영 분신', hint: '빛나는 진짜 본체를 일섬!', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, P.clones.t)), sweetStart: 0.85 };
   }
   if (st === 'veil') {
     return { mode: 'break', name: '어둠 은신', hint: '비취 물결 쪽으로 베기', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, P.veil.t)), sweetStart: 0.85 };
@@ -234,13 +240,22 @@ export function buildBossBannerInfo(z, P, bt, act) {
       }
     }
     const f = p0 ? clamp01((p0.t || 0) / Math.max(0.01, p0.dur)) : 1;
-    return { mode: 'soak', name: '결계 기둥', hint: '기둥 혼령으로 일섬! (' + remCount + '남음)', f: f, sweetStart: 0.72 };
+    return { mode: 'soak', name: '결계 기둥', hint: '결계 기둥을 일섬으로 파괴! (' + remCount + '남음)', f: f, sweetStart: 0.72 };
   }
   if (st === 'gaze' && z.gaze) {
-    return { mode: 'dodge', name: '붉은 시선', hint: '보스 등 뒤 혼령으로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.gaze.dur)), sweetStart: 0.78 };
+    return { mode: 'dodge', name: '붉은 시선', hint: '보스 등 뒤로 꺾어 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.gaze.dur)), sweetStart: 0.78 };
   }
   if (st === 'pizza' && z.pizza) {
     return { mode: 'dodge', name: '부채꼴 절단', hint: '청록 안전 칸으로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.pizza.dur)), sweetStart: 0.78 };
+  }
+  if (st === 'wardRing' && z.wardRing) {
+    return { mode: 'dodge', name: '저주 혈석 진', hint: '혈석 사이로 꺾어 파고들기!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.wardRing.dur)), sweetStart: 0.78 };
+  }
+  if (st === 'crossSlash' && z.crossSlash) {
+    return { mode: 'dodge', name: '십자 검기 난무', hint: '교차 검기 빈 칸으로 꺾어 회피!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.crossSlash.dur)), sweetStart: 0.76 };
+  }
+  if (st === 'meteor' && z.meteor) {
+    return { mode: 'dodge', name: '낙화 연쇄 장판 ' + ((z.meteor.idx || 0) + 1) + '/3', hint: '3연속 낙하 장판을 일섬으로 회피!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.meteor.dur)), sweetStart: 0.76 };
   }
   if (st === 'rhythm' && z.rhythm) {
     const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;
@@ -255,7 +270,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     };
   }
   if (st === 'tether' && z.tether) {
-    return { mode: 'dodge', name: '혈사슬 결속', hint: '외곽 혼령으로 일섬해 절단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.tether.dur)), sweetStart: 0.75 };
+    return { mode: 'dodge', name: '혈사슬 결속', hint: '외곽으로 일섬해 사슬 절단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.tether.dur)), sweetStart: 0.75 };
   }
   if (st === 'kiai' && z.kiai) {
     return { mode: 'parry', name: '기합 파동', hint: z.kiai.open ? '지금 탭으로 받아치기!' : '금빛 순간에 탭!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.kiai.t)), sweetStart: 0.75, sweetOpen: !!z.kiai.open };

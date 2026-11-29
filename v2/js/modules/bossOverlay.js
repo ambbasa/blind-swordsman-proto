@@ -153,6 +153,40 @@ function drawBossPat(ctx, r, hs) {
     ctx.fillStyle = gold ? 'rgba(255,236,190,0.98)' : 'rgba(200,190,170,0.6)';
     ctx.fillText((s.locked ? '무늬 고정' : (gold ? '지금 — 무늬 고정' : '무늬가 바뀝니다')) + '  ' + Math.max(0, Math.ceil(s.dur - s.t)) + '초', r.width * 0.5, 118);
   }
+  /* v2.19 신규 보스 기믹 예고: 십자 검기 난무(+/×) 및 낙화 연쇄 장판 (shadowBlur 금지) */
+  if (z.state === 'crossSlash' && z.crossSlash) {
+    const cs = z.crossSlash;
+    const f = rt.clamp(z.stateT / Math.max(0.01, cs.dur), 0, 1);
+    for (let k = 0; k < 2; k++) {
+      const ang = cs.baseAng + k * (Math.PI * 0.5);
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const pA = rt.projectXZ(z.x - ca * cs.len, z.z - sa * cs.len, 0.12);
+      const pB = rt.projectXZ(z.x + ca * cs.len, z.z + sa * cs.len, 0.12);
+      if (!pA.ok || !pB.ok) continue;
+      ctx.strokeStyle = 'rgba(255,62,48,' + (0.22 + 0.32 * f).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(16, cs.width * wpc * 1.45);
+      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,214,126,' + (0.45 + 0.5 * f).toFixed(3) + ')';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+    }
+  }
+  if (z.state === 'meteor' && z.meteor) {
+    const mt = z.meteor;
+    const f = rt.clamp(z.stateT / Math.max(0.01, mt.dur), 0, 1);
+    const mp = rt.projectXZ(mt.x, mt.z, 0.12);
+    if (mp.ok) {
+      const rx = mt.r * wpc, ry = rx * 0.58;
+      ctx.fillStyle = 'rgba(255,74,48,' + (0.14 + 0.24 * f).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,112,74,0.92)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ffe082';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
