@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v227';
+import { createDashController } from './dashController.js?v=v228';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -904,6 +904,19 @@ function drawV31(ctx, r, hs, t) {
       ctx.beginPath(); ctx.arc(p.x, p.y + 8, Math.max(14, (z.r || 0.6) * wpp * 1.4 + 6 * k), 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
+    /* v2.28 분열 정예 분열체 보랏빛 고리 표식 */
+    if (z.splitTwin && rt.projectXZ) {
+      const sp = rt.projectXZ(z.x, z.z, 0.06);
+      if (sp.ok) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(202,146,255,0.88)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.ellipse(sp.x, sp.y, 18, 10, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
     /* 돌덩이 금 */
     if (z.hasCracks && z.cracks > 0) {
       ctx.save();
@@ -1426,6 +1439,14 @@ function drawCursedWards(ctx, t) {
       ctx.strokeStyle = 'rgba(255,68,58,' + (0.78 + 0.22 * pulse).toFixed(2) + ')';
       ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+      /* v2.28 보스 저주 혈석 진(bossWard) 외곽 금빛 점선 링으로 정예 공전 혈석과 구분 */
+      if (w.bossWard) {
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = 'rgba(255,224,122,' + (0.68 + 0.32 * pulse).toFixed(2) + ')';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(c.x, c.y, rad * 1.24, rad * 0.62 * 1.24, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
       // 중앙 금지 낙관 (X)
       const xr = rad * 0.34;
       ctx.strokeStyle = '#ffd6cc';

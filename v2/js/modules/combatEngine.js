@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v227';
+import { createLevelUpUi } from './levelUpUi.js?v=v228';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -725,6 +725,9 @@ function hurtZombie(z, amount, why, rec) {
     } else if (z.eliteAttr === 'ward') {
       const segs = (rec && (rec.freeSegTotal || (rec.segs && rec.segs.length))) || 1;
       amount *= (segs >= 2 ? 1.5 : 0.65);
+    } else if (z.eliteAttr === 'fog') {
+      const segs = (rec && (rec.freeSegTotal || (rec.segs && rec.segs.length))) || 1;
+      if (segs >= 2 || (rec && rec.type === 'circle')) amount *= 1.5;
     }
     /* v2.23 먹 발자국 취약 낙인: 웅덩이 위 적은 일섬 피해 +35~65% 증폭 */
     if ((z.inkVulnT || 0) > 0 && (z.inkVuln || 0) > 0) {
@@ -1264,12 +1267,30 @@ function killZombie(z, rec) {
   }
   if (rt.S && z.eliteAttr === 'split' && !z.splitDone) {
     z.splitDone = true;
+    const baseA = Math.random() * Math.PI * 2;
     for (let i = 0; i < 2; i++) {
-      const a = Math.random() * Math.PI * 2;
-      rt.spawnZombie({ x: z.x + Math.cos(a) * 1.1, z: z.z + Math.sin(a) * 1.1, type: 'imp' });
+      const a = baseA + i * Math.PI;
+      const ch = rt.spawnZombie({ x: z.x + Math.cos(a) * 1.35, z: z.z + Math.sin(a) * 1.35, type: 'imp' }) || (rt.S.zombies && rt.S.zombies[rt.S.zombies.length - 1]);
+      if (ch) { ch.splitGroupId = z.id; ch.splitTwin = true; }
     }
-    rt.showJudge('분열!');
+    rt.showJudge('분열! 2.5초 내 동시 처치 시 참 +20');
     rt.telemetry.event('elite_attr', { attr: 'split', stage: rt.S.stageNo });
+  }
+  /* v2.28 분열체 동시(2.5초 내) 처치 파훼 보상 */
+  if (rt.S && z.splitGroupId) {
+    rt.S._splitKills = rt.S._splitKills || {};
+    const nowT = rt.S.elapsed || 0;
+    const prevT = rt.S._splitKills[z.splitGroupId];
+    if (prevT != null && (nowT - prevT) <= 2.5) {
+      delete rt.S._splitKills[z.splitGroupId];
+      addCharge(20);
+      rt.S.styleScore = (rt.S.styleScore || 0) + 250;
+      rt.showJudge('분열 동시 파훼! 참 +20!');
+      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.7, r1: 4.5, colorHex: 0xd09aff, coreHex: 0xffe89c, dur: 0.38 });
+      if (rt.audio && rt.audio.justParry) rt.audio.justParry();
+    } else {
+      rt.S._splitKills[z.splitGroupId] = nowT;
+    }
   }
   if (rt.S && !z.isBoss) rt.goalOnKill(z);
   if (rt.three && rt.three.shaderFx3d) {

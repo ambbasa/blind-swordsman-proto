@@ -52,6 +52,32 @@ function drawBossPat(ctx, r, hs) {
     rt.S.firstPatIcon.t -= rt.frameDt;
     if (rt.S.firstPatIcon.t <= 0) rt.S.firstPatIcon = null;
   }
+  /* v2.28 보스 기믹 파훼 3.0초 빈틈(openUntil) 금빛 카운트다운 링 + 배지 (shadowBlur 금지) */
+  if (onScr && (z.openUntil || 0) > t && z.state !== 'groggy') {
+    const rem = Math.max(0, z.openUntil - t);
+    const frac = rt.clamp(rem / 3.0, 0, 1);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 10.0);
+    const rx = Math.max(36, (z.r || 1.6) * wpc * 1.45);
+    const ry = rx * 0.56;
+    ctx.strokeStyle = 'rgba(255,214,102,0.28)';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,224,116,' + (0.76 + 0.24 * pulse).toFixed(2) + ')';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac); ctx.stroke();
+    const headP = rt.projectXZ(z.x, z.z, 3.3);
+    if (headP.ok) {
+      const bx = headP.x, by = headP.y - 12;
+      ctx.fillStyle = 'rgba(20,14,6,0.88)';
+      ctx.strokeStyle = '#ffe07a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(bx - 44, by - 11, 88, 22, 11); ctx.fill(); ctx.stroke();
+      ctx.font = '700 11px "InkSerif", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe89c';
+      ctx.fillText('빈틈 2× · ' + rem.toFixed(1) + 's', bx, by + 0.5);
+    }
+  }
   /* 기모으기 게이지: v0.53 주인공 바로 아래 시선 고정대 대형 타이밍 게이지 + 소용돌이 */
   if (z.state === 'kiai' && z.kiai) {
     const K = P.kiai, T = z.kiai.t, f = rt.clamp(z.stateT / T, 0, 1), g0 = (T - kiaiWin(K)) / T;
