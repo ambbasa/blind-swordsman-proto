@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v205';
+import { animateResultOverlay } from './uiMotion.js?v=v206';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -35,17 +35,21 @@ function endRun(win, msg) {
   if (win && !rt.S.noScore && !rt.S.challenge) {
     rt.save.stars = rt.save.stars || {};
     rt.save.stars[st.id] = Math.max(rt.save.stars[st.id] || 0, stars);
-    /* v0.70 먹묵(벼림 재료) 지급 + 일일 수련 클리어 카운트 */
-    const inkGain = 1 + rt.actOf(st.id) + (stars >= 3 ? 1 : 0);
+    /* v2.06 먹묵(벼림 재료) 지급 + 무한 챕터 보상 스케일링 */
+    const rScale = (st && st.rewardScale) || 1;
+    const inkGain = Math.round((1 + rt.actOf(st.id) + (stars >= 3 ? 1 : 0)) * rScale);
     rt.save.ink = (rt.save.ink || 0) + inkGain;
     rt.S.inkGain = inkGain;
     rt.bumpDaily('q_clear', 1);
-    const next = Math.min(rt.STAGES.length, (rt.S.stageNo || st.id) + 1);
-    rt.save.stage = Math.max(rt.save.stage || 1, rt.S.stageNo >= rt.STAGES.length ? rt.STAGES.length : next);
-    /* v0.23: 막의 마지막 장을 깨면 다음 막이 열린다. 마지막 장이면 올 클리어. */
+    const maxSt = rt.MAX_STAGE || 999;
+    const next = Math.min(maxSt, (rt.S.stageNo || st.id) + 1);
+    rt.save.stage = Math.max(rt.save.stage || 1, next);
+    /* v2.06: 막의 마지막 장을 깨면 다음 막(5막 이후 무한 윤회 포함)이 열린다. */
     if ((st.id % 4) === 0) {
-      if (st.id < rt.STAGES.length) rt.toast('제' + (rt.actOf(st.id) + 1) + '막 「' + rt.ACT_NAMES[rt.actOf(st.id) + 1] + '」 열림');
-      else rt.toast('올 클리어 — 나락의 끝을 베었습니다');
+      const nextAct = (rt.chapterActOf ? rt.chapterActOf(st.id) : rt.actOf(st.id)) + 1;
+      const nextName = rt.actNameOf ? rt.actNameOf(nextAct) : (rt.ACT_NAMES[rt.actOf(next)] || '');
+      if (st.id === rt.STAGES.length) rt.toast('무한 윤회 해금 — 제5막 「' + nextName + '」 열림');
+      else rt.toast('제' + nextAct + '막 「' + nextName + '」 열림');
     }
     rt.renderStageSelect(st.id);
   }
@@ -76,7 +80,8 @@ function endRun(win, msg) {
   rt.telemetry.event('fps', { stage: rt.S.stageNo || st.id, avg: +fprep.avg.toFixed(1), low: +fprep.min.toFixed(1), q: (rt.three && rt.three.bloom) ? rt.three.bloom.quality : null });
   rt.telemetry.save();
   if (rt.audio) rt.audio.stopBgm();
-  const nextSt = rt.STAGES[(rt.S.stageNo || st.id)];
+  const nextId = (rt.S.stageNo || st.id) + 1;
+  const nextSt = nextId <= (rt.MAX_STAGE || 999) ? rt.stageOf(nextId) : null;
   $('resultKicker').textContent = rt.S.stageNo ? (rt.S.stageNo + '장 · ' + st.name + ' · ' + rt.curMode().name) : '연습';
   $('resultTitle').textContent = win ? '베었다' : '쓰러졌다';
   try {
@@ -275,7 +280,9 @@ function step(dt) {
     if (rt.S.boss?.alive && rt.art.tickChar) rt.art.tickChar(rt.S.boss.obj,'boss','boss:'+rt.S.boss.state,dt,0,0);
     return;
   }
-  rt.S.elapsed += dt; rt.S.timeLeft -= dt;
+  rt.S.elapsed += dt;
+  const _bossFreeze = !!(rt.S.boss && rt.S.boss.alive && rt.S.stage && rt.S.stage.bossFreezeTimer !== false);
+  if (!_bossFreeze) rt.S.timeLeft -= dt;
   if (rt.S.iframe > 0) rt.S.iframe -= dt;
   if (rt.S.rushT > 0) rt.S.rushT = Math.max(0, rt.S.rushT - dt);
   if (rt.S.parryCd > 0) rt.S.parryCd = Math.max(0, rt.S.parryCd - dt);
@@ -359,10 +366,22 @@ function step(dt) {
   }
   const bossAlive = !!(rt.S.boss && rt.S.boss.alive);
   if (bossAlive && !rt.S.sandbox) rt.stepBossSummons(dt);
-  /* 중간 정예(보스 전 엘리트) — 스테이지별 1회 */
-  if (!rt.S.sandbox && !bossAlive && rt.S.eliteAt > 0 && !rt.S.eliteDone && rt.S.elapsed >= rt.S.eliteAt) {
-    rt.S.eliteDone = true;
-    rt.spawnEliteEvent();
+  /* v2.06: 중간 정예(보스 전 엘리트) — 다중 스케줄(elites[]) 지원 (2~4회 부적 상자 피크) */
+  if (!rt.S.sandbox && !bossAlive) {
+    const eliteSched = (rt.S.stage && Array.isArray(rt.S.stage.elites) && rt.S.stage.elites.length)
+      ? rt.S.stage.elites
+      : (rt.S.eliteAt > 0 ? [rt.S.eliteAt] : []);
+    if (eliteSched.length) {
+      rt.S.elitesDone = rt.S.elitesDone || {};
+      for (let ei = 0; ei < eliteSched.length; ei++) {
+        const et = eliteSched[ei];
+        if (et > 0 && !rt.S.elitesDone[et] && rt.S.elapsed >= et) {
+          rt.S.elitesDone[et] = true;
+          rt.S.eliteDone = true;
+          rt.spawnEliteEvent();
+        }
+      }
+    }
   }
   /* 포위 웨이브 (스테이지별 스케줄). 보스 결계 안에서는 잔몹을 부르지 않는다. */
   if (!rt.S.sandbox && !bossAlive && rt.S.challenge !== 'bossrush') {
@@ -488,7 +507,8 @@ function step(dt) {
     if (!rt.qa.noMove && !frozen && !bossHandled && !(z.flinchT > 0 && !z.isBoss)) {
       const kd = rt.CFG.zombieTypes[z.type] || rt.CFG.zombieTypes.imp;
       /* The boss speeds up the farther it is outside the ring, so a dashing hero cannot outrun it. */
-      let sp = z.isBoss ? (rt.CFG.bossSpeed || 1) * (1 + (rt.CFG.bossCatchUp || 0) * Math.max(0, d - rt.ringR())) : zsp * kd.speed * rt.slowMulOf(z) * rt.terrainSlowMul(z);
+      const stSpeedMul = (rt.S.stage && rt.S.stage.speedMul) || 1;
+      let sp = z.isBoss ? (rt.CFG.bossSpeed || 1) * stSpeedMul * (1 + (rt.CFG.bossCatchUp || 0) * Math.max(0, d - rt.ringR())) : zsp * kd.speed * stSpeedMul * rt.slowMulOf(z) * rt.terrainSlowMul(z);
       /* 공격 예비 동작 동안은 발이 묶인다(웅크린 채로 밀고 들어오지 않는다). */
       if (!z.isBoss && z.atkTele > 0) sp *= rt.CFG.atkTeleSp || 0.22;
       /* §6.2 수호: 석등을 노리는 무리는 주인공이 아니라 석등으로 간다. */

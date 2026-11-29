@@ -73,11 +73,13 @@ export function computeCombatPower(saveObj = {}) {
   return Math.round(val);
 }
 
-/** 스테이지별 권장 전투력 (1~16장: 5·10·16장 소프트 벽) */
+/** 스테이지별 권장 전투력 (1~16장 수제작 + 17장~∞ 무한 윤회 스케일링) */
 export function stageRecommendedPower(stageNo) {
   const tbl = [80, 90, 100, 120, 150, 175, 200, 225, 260, 300, 335, 370, 410, 445, 480, 520];
-  const idx = Math.max(0, Math.min(tbl.length - 1, (Number(stageNo || 1) | 0) - 1));
-  return tbl[idx];
+  const n = Math.max(1, (Number(stageNo || 1) | 0));
+  if (n <= tbl.length) return tbl[n - 1];
+  const over = n - tbl.length;
+  return Math.round(tbl[tbl.length - 1] + over * 42 + Math.pow(over, 1.15) * 6);
 }
 
 export function forgeCostOf(currentForgeLv) {

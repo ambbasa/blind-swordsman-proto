@@ -350,7 +350,8 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
   background: transparent; mix-blend-mode: normal; opacity: 1;
   transition: background .7s ease;
 }
-.act-tabs { display: flex; gap: 4px; margin: 6px 0 4px; }
+.act-tabs { display: flex; gap: 4px; margin: 6px 0 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.act-tabs::-webkit-scrollbar { display: none; }
 .act-tab {
   flex: 1; padding: 5px 2px 4px; border: 0; cursor: pointer; text-align: center;
   background: rgba(239,228,204,.03); box-shadow: inset 0 0 0 1px rgba(239,228,204,.14);

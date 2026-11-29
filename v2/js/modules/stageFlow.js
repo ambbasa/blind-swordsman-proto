@@ -52,7 +52,7 @@ function startReadyRun(opts) {
   const _tRun = performance.now();
   opts = opts || {};
   /* QA sandbox도 장을 지정할 수 있다(v0.32 지형·보스 검증). 지정이 없으면 1장. */
-  const stageNo = rt.clamp((opts.stage != null ? opts.stage : (opts.sandbox ? 1 : (rt.save.stage || 1))) | 0, 1, rt.STAGES.length);
+  const stageNo = rt.clamp((opts.stage != null ? opts.stage : (opts.sandbox ? 1 : (rt.save.stage || 1))) | 0, 1, rt.MAX_STAGE || 999);
   const st = rt.stageOf(stageNo);
   rt.hideOvs();
   rt.closeQuickCards();
@@ -289,7 +289,8 @@ function ringR() {
   /* §6.1 5장 짙은 안개 띠: 원 반경이 10초 주기로 ±8% 숨쉰다. §9.4 안개 바늘: −10% */
   const k = (rt.S && rt.S.terrain && rt.S.terrain.ringMul) || 1;
   const gk = (rt.S && rt.S.goal && rt.S.goal.ringMul) || 1;
-  return base * k * gk * (rt.relicOn(rt.save, 'needle') ? 0.9 : 1);
+  const sm = (rt.S && rt.S.stage && rt.S.stage.ringMul) || 1;
+  return base * k * gk * sm * (rt.relicOn(rt.save, 'needle') ? 0.9 : 1);
 }
 function applyRingBoost() {
   if (!rt.S) return ringR();
@@ -780,7 +781,9 @@ function spawnBoss(opts) {
     poise: 6, poiseLastHit: 0, poiseBreakSeq: 0, phaseCutInvulnUntil: 0
   };
   e.poise = e.poiseMax;
-  e.maxHp=opts.hp ?? [28,34,42,50,56,64,72,82,92,102,114,128,140,155,172,195][rt.S.stage.id-1] ?? 28;
+  const _bTbl = [28,34,42,50,56,64,72,82,92,102,114,128,140,155,172,195];
+  const _stId = (rt.S.stage && rt.S.stage.id) || 1;
+  e.maxHp = opts.hp ?? (_stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09))));
   e.hp=e.maxHp; rt.S.autoDmg=0; rt.S.manualDmg=0;
   const vis = e.shape;
   /* §4.5 보스 개성: 장마다 외형 변주(머리 장신구·장기 4종, 무기 3종, 크기 0.9~1.15배) */
@@ -1043,7 +1046,7 @@ function titlePrewarm() {
   };
   const startGround = function () {
     if (!rt.three || rt.S) return;
-    const sel = rt.clamp(rt.titleSel || rt.save.stage || 1, 1, rt.STAGES.length);
+    const sel = ((rt.clamp(rt.titleSel || rt.save.stage || 1, 1, rt.MAX_STAGE || 999) - 1) % rt.STAGES.length) + 1;
     const act = rt.actOf(sel);
     const ids = rt.STAGES.filter(function (s) { return rt.actOf(s.id) === act; }).map(function (s) { return s.id; });
     ids.sort(function (a, b) { return (a === sel ? -1 : 0) - (b === sel ? -1 : 0); });
@@ -1095,7 +1098,7 @@ function spawnZombie(opts) {
   const grow = 1 + (rt.CFG.hpGrowth || 0) * rt.clamp(rt.S.elapsed / rt.runLimit(), 0, 1);
   const e = {
     id: ++rt.S._id, kind: 'zombie', type: type, x: p.x, z: p.z, r: def.r, alive: true,
-    hp: opts.hp != null ? opts.hp : def.hp * grow, maxHp: opts.hp != null ? opts.hp : def.hp * grow,
+    hp: opts.hp != null ? opts.hp : def.hp * grow * ((rt.S.stage && rt.S.stage.hpScale) || 1), maxHp: opts.hp != null ? opts.hp : def.hp * grow * ((rt.S.stage && rt.S.stage.hpScale) || 1),
     frozen: 0, burn: 0, burnTick: 0, poison: 0, poisonT: 0, poisonTick: 0, stun: 0,
     marked: false, shape: null, isBoss: false, elite: type === 'elite'
   };
@@ -1228,7 +1231,7 @@ function unlockedShapes(runNo) {
   return rt.SHAPE_UNLOCK.slice(0, n);
 }
 function upcomingRun() {
-  return rt.clamp(rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1), 1, rt.STAGES.length);
+  return rt.clamp(rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1), 1, rt.MAX_STAGE || 999);
 }
 function titleChip(shape) {
   const alt = rt.SHAPE_MARK[shape] || shape;
@@ -1239,15 +1242,16 @@ function titleChip(shape) {
 /* v0.23 해금: 앞 장을 깨면 다음 장이 열리고, 한 막에 들어서 첫 장을 깼다면
    그 막의 네 장은 순서와 상관없이 도전할 수 있다(막 단위 도전 해금). */
 function unlockedMax() {
-  if (rt.developerMode) return rt.STAGES.length;
-  const seq = rt.clamp(rt.save.stage || 1, 1, rt.STAGES.length);
+  const maxCap = rt.MAX_STAGE || 999;
+  if (rt.developerMode) return Math.min(maxCap, Math.max(32, ((rt.save.stage || 1) | 0) + 4));
+  const seq = rt.clamp(rt.save.stage || 1, 1, maxCap);
   const actStart = Math.floor((seq - 1) / 4) * 4 + 1;
-  const actEnd = Math.min(rt.STAGES.length, actStart + 3);
+  const actEnd = Math.min(maxCap, actStart + 3);
   const stars = rt.save.stars || {};
   if (seq > actStart && (stars[actStart] || 0) > 0) return actEnd;
   return seq;
 }
-function selActOf(n) { return Math.max(1, Math.min(4, Math.floor(((n | 0) - 1) / 4) + 1)); }
+function selActOf(n) { return Math.max(1, Math.floor(((n | 0) - 1) / 4) + 1); }
 let titleAct = null;
 function previewStageWorld(n) {
   if (!rt.three || (rt.S && rt.S.playing)) return;
@@ -1267,7 +1271,7 @@ function refreshTitleHelp() {
   const pool = (st.shapes || ['hline']).slice();
   if (el) el.innerHTML = pool.map(titleChip).join('');
   const sub = $('titleSub');
-  if (sub) sub.textContent = st.sub + ' — 먹안개 안쪽 혼령의 종 모양을 그려, 그 혼령 방향으로 일섬 돌진하세요';
+  if (sub) sub.textContent = st.sub + ' — 원하는 방향으로 꺾어 그려 일섬하고, 골뱅이(@)로 참을 해방하세요';
   const btn = $('btnStart');
   if (btn) btn.textContent = sel + '장 출전';
   const chTitle = $('lobbyChapterTitle');
@@ -1275,17 +1279,20 @@ function refreshTitleHelp() {
   const chMode = $('lobbyModeTag');
   if (chTitle) chTitle.textContent = '제' + st.id + '장 · ' + st.name;
   if (chMode) chMode.textContent = rt.curMode().name;
+  const chAct = rt.chapterActOf ? rt.chapterActOf(st.id) : (rt.actOf ? rt.actOf(st.id) : selActOf(st.id));
+  const chActName = rt.actNameOf ? rt.actNameOf(chAct) : ((rt.ACT_NAMES && rt.actOf) ? (rt.ACT_NAMES[rt.actOf(st.id)] || '') : '');
+  const timeFmt = rt.formatStageTime ? rt.formatStageTime(st.time) : (st.time + '초');
   if (chSub) {
     const stars = (rt.save.stars || {})[st.id] || 0;
     const recPw = rt.stageRecommendedPower(st.id);
-    chSub.textContent = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) + ' · 제' + rt.actOf(st.id) + '막 · 권장 ' + recPw + ' ▾';
+    chSub.textContent = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) + ' · 제' + chAct + '막 · ' + timeFmt + ' · 권장 ' + recPw + ' ▾';
   }
   if ($('btnStagePrev')) $('btnStagePrev').disabled = sel <= 1;
   if ($('btnStageNext')) $('btnStageNext').disabled = sel >= maxU;
   const note = $('titleStageNote');
   if (note) {
     const stars = (rt.save.stars || {})[st.id] || 0;
-    note.innerHTML = '제' + rt.actOf(st.id) + '막 ' + rt.ACT_NAMES[rt.actOf(st.id)] + ' · ' + st.tag + ' · 목표 ' + st.time + '초 · 별 '
+    note.innerHTML = '제' + chAct + '막 ' + chActName + ' · ' + st.tag + ' · 목표 ' + timeFmt + ' · 별 '
       + '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars))
       + (rt.save.bestScore ? ' · 최고 ' + rt.save.bestScore : '')
       + ' · ' + rt.curMode().name;
@@ -1299,18 +1306,23 @@ function renderStageSelect(sel) {
   const box = $('titleStages');
   if (!box) return;
   const unlocked = unlockedMax();
-  const cur = rt.clamp(sel || rt.titleSel || rt.save.stage || 1, 1, rt.STAGES.length);
+  const maxCap = rt.MAX_STAGE || 999;
+  const cur = rt.clamp(sel || rt.titleSel || rt.save.stage || 1, 1, maxCap);
   if (titleAct == null || titleAct !== selActOf(cur)) titleAct = selActOf(cur);
+  const maxAct = Math.max(4, selActOf(unlocked));
+  const actList = [];
+  for (let a = 1; a <= maxAct; a++) actList.push(a);
   const tabs = $('actTabs');
   if (tabs) {
-    tabs.innerHTML = [1, 2, 3, 4].map(function (a) {
+    tabs.innerHTML = actList.map(function (a) {
       const first = (a - 1) * 4 + 1;
       const openA = unlocked >= first;
       let stars = 0;
       for (let i = 0; i < 4; i++) stars += ((rt.save.stars || {})[first + i] || 0);
       const on = a === titleAct;
+      const aName = rt.actNameOf ? rt.actNameOf(a) : (rt.ACT_NAMES[((a - 1) % 4) + 1] || '');
       return '<button type="button" class="act-tab' + (on ? ' on' : '') + (openA ? '' : ' lock') + '" data-act="' + a + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">'
-        + '<b>제' + a + '막</b><span>' + rt.ACT_NAMES[a] + '</span><i>' + (openA ? ('★ ' + stars + '/12') : '잠김') + '</i></button>';
+        + '<b>제' + a + '막</b><span>' + aName + '</span><i>' + (openA ? ('★ ' + stars + '/12') : '잠김') + '</i></button>';
     }).join('');
     tabs.querySelectorAll('[data-act]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1324,13 +1336,15 @@ function renderStageSelect(sel) {
       });
     });
   }
-  const list = rt.STAGES.filter(function (s2) { return selActOf(s2.id) === titleAct; });
+  const firstId = (titleAct - 1) * 4 + 1;
+  const list = [0, 1, 2, 3].map(function (i) { return rt.stageOf(firstId + i); });
   box.innerHTML = list.map(function (s2) {
     const lock = s2.id > unlocked;
     const stars = (rt.save.stars || {})[s2.id] || 0;
     const st = lock ? '' : ('<span class="st">' + '★'.repeat(stars) + '<i>' + '☆'.repeat(Math.max(0, 3 - stars)) + '</i></span>');
+    const tLabel = rt.formatStageTime ? rt.formatStageTime(s2.time) : (s2.time + '초');
     return '<button type="button" class="stage-chip' + (s2.id === cur ? ' on' : '') + (lock ? ' lock' : '') + '" data-stage="' + s2.id + '"' + (lock ? ' disabled' : '') + '>'
-      + '<b>' + (lock ? '·' : (s2.id + '장')) + '</b>' + (lock ? '잠김<br>' + s2.name : s2.name) + st + '<span class="tm">' + s2.time + '초</span></button>';
+      + '<b>' + (lock ? '·' : (s2.id + '장')) + '</b>' + (lock ? '잠김<br>' + s2.name : s2.name) + st + '<span class="tm">' + tLabel + '</span></button>';
   }).join('');
   box.querySelectorAll('[data-stage]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -1345,7 +1359,8 @@ function renderStageSelect(sel) {
 /* 스테이지 인트로 카드 → 잠시 뒤 자동 출전(버튼·화면 탭으로 바로 시작) */
 function setChapterArt(st) {
   const app = $('app');
-  const artId = st.id > 12 ? (st.id - 4) : st.id;
+  const baseId = ((st.id - 1) % 16) + 1;
+  const artId = baseId > 12 ? (baseId - 4) : baseId;
   app.style.setProperty('--chapter-art', 'url("' + new URL('../assets/ink-edition/stage-' + artId + '.webp', import.meta.url).href + '")');
   app.dataset.act = st.act;
 }

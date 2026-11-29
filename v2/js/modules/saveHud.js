@@ -78,7 +78,7 @@ function loadSave() {
   rt.save.levelMode = 'pause';
   if (rt.save.mode === 'gosu' && !rt.gosuUnlocked()) rt.save.mode = 'jeongseok';
   rt.save.tutorialDone = rt.save.tutorialDone ? 1 : 0;
-  rt.save.stage = rt.clamp(rt.save.stage | 0 || 1, 1, rt.STAGES.length);
+  rt.save.stage = rt.clamp(rt.save.stage | 0 || 1, 1, rt.MAX_STAGE || 999);
   rt.save.version = rt.SAVE_VERSION;
 }
 /* v2 → v3 이전: 예전 세이브에 메타 칸이 없으면 기본값으로 메우고, 도감 구조도 맞춘다. */
@@ -239,7 +239,13 @@ function renderHud() {
     fillHp();
     return;
   }
-  setHudText($('timer'), Math.max(0, Math.ceil(rt.S.timeLeft)));
+  const bossFreeze = !!(rt.S.boss && rt.S.boss.alive && rt.S.stage && rt.S.stage.bossFreezeTimer !== false);
+  if (bossFreeze) {
+    setHudText($('timer'), '결전');
+  } else {
+    const tSec = Math.max(0, Math.ceil(rt.S.timeLeft));
+    setHudText($('timer'), Math.floor(tSec / 60) + ':' + String(tSec % 60).padStart(2, '0'));
+  }
   const permElem = rt.S.dashElem;
   const temp = (rt.S.tempElem && rt.S.tempElem.t > 0) ? rt.S.tempElem : null;
   const elemLvBit = (permElem && rt.elemLv(permElem) > 1) ? ('Lv' + rt.elemLv(permElem)) : '';
