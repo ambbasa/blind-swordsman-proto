@@ -1,14 +1,12 @@
 """Blender 5.3 headless retargeter: SOMA / Mixamo / standard BVH -> Siman 18-bone monster/hero GLB.
 
 Uses World-Space Bone-Vector Swing Alignment (computed from animated joint positions)
-instead of raw BVH rest-pose deltas. This is 100% immune to:
-  - SOMA's +X-along-bone rest hierarchy (which has a 90-deg Hips offset in every frame)
-  - A-pose vs T-pose rest differences
-  - Differing bone rolls between BVH and glTF skeletons
-
-Locks horizontal pelvis translation in-place while preserving height-scaled vertical bob,
-and preserves 100% of existing meshes, UVs, WebP textures, skinning weights, and all OTHER
-animation clips in the target GLB while replacing ONLY --clip.
+with automatic anatomical Left/Right mirror detection (via foot forward direction) so:
+  - SOMA's +X-along-bone rest hierarchy never rotates or twists the rig
+  - Rigs whose _l/_r labels are viewer-relative (-X/+X) automatically swap L<->R
+    and align forward facing direction with zero moonwalking or backwards knees
+  - Horizontal pelvis translation is locked in-place with height-scaled vertical bob
+  - 100% of meshes, UVs, WebP textures, skinning, and untouched clips are preserved.
 
 Usage (Windows PowerShell):
   & "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" --background `
@@ -49,11 +47,9 @@ MIXAMO_ALIASES = {
     "upperarm_l": ["leftarm", "l_shoulder", "left_shoulder", "upperarm_l", "lshldr", "mixamorig:leftarm"],
     "forearm_l":  ["leftforearm", "l_elbow", "left_elbow", "forearm_l", "lforearm", "mixamorig:leftforearm"],
     "hand_l":     ["lefthand", "l_wrist", "left_wrist", "hand_l", "lhand", "mixamorig:lefthand"],
-    "hand_l_end": ["lefthandmiddle1", "lefthandmiddle", "lefthandindex1"],
     "upperarm_r": ["rightarm", "r_shoulder", "right_shoulder", "upperarm_r", "rshldr", "mixamorig:rightarm"],
     "forearm_r":  ["rightforearm", "r_elbow", "right_elbow", "forearm_r", "rforearm", "mixamorig:rightforearm"],
     "hand_r":     ["righthand", "r_wrist", "right_wrist", "hand_r", "rhand", "mixamorig:righthand"],
-    "hand_r_end": ["righthandmiddle1", "righthandmiddle", "righthandindex1"],
 }
 
 SOMA_LEG_OVERRIDES = {
@@ -63,7 +59,6 @@ SOMA_LEG_OVERRIDES = {
     "shin_r":  ["rightshin"],
 }
 
-# Child landmark used to define each bone's anatomical direction vector
 AIM_CHILD = {
     "spine":      "chest",
     "chest":      "neck",
@@ -77,11 +72,19 @@ AIM_CHILD = {
     "foot_r":     "toe_r",
     "upperarm_l": "forearm_l",
     "forearm_l":  "hand_l",
-    "hand_l":     "hand_l_end",
     "upperarm_r": "forearm_r",
     "forearm_r":  "hand_r",
-    "hand_r":     "hand_r_end",
 }
+
+SWAP_PAIRS = [
+    ("thigh_l", "thigh_r"),
+    ("shin_l", "shin_r"),
+    ("foot_l", "foot_r"),
+    ("toe_l", "toe_r"),
+    ("upperarm_l", "upperarm_r"),
+    ("forearm_l", "forearm_r"),
+    ("hand_l", "hand_r"),
+]
 
 
 def parse_args():
@@ -128,7 +131,7 @@ def build_frame_matrix(right_v, up_v):
 
 def main():
     import bpy
-    from mathutils import Matrix, Vector
+    from mathutils import Vector
 
     args = parse_args()
     glb_path = Path(args.glb).resolve()
@@ -194,6 +197,43 @@ def main():
         if sb:
             src_map[key] = sb
 
+    def get_tgt_rest_pos(bname):
+        return (target_arm.matrix_world @ target_arm.data.bones[bname].head_local).copy()
+
+    def get_tgt_rest_tail(bname):
+        return (target_arm.matrix_world @ target_arm.data.bones[bname].tail_local).copy()
+
+    # Detect whether target rig's _l/_r labels are viewer-mirrored relative to its foot forward axis.
+    # For an anatomical character standing along +Z: up x (anatomical_right - anatomical_left) = BACKWARD (-fwd),
+    # i.e. (anatomical_right - anatomical_left) x up = FORWARD (+fwd).
+    tgt_fwd = Vector((0.0, -1.0, 0.0))  # default glTF +Z -> Blender -Y
+    if "foot_l" in tgt_names:
+        fv = get_tgt_rest_tail("foot_l") - get_tgt_rest_pos("foot_l")
+        fv.z = 0.0
+        if fv.length > 1e-4:
+            tgt_fwd = fv.normalized()
+
+    if "thigh_l" in tgt_names and "thigh_r" in tgt_names:
+        tgt_lr_vec = get_tgt_rest_pos("thigh_r") - get_tgt_rest_pos("thigh_l")
+        tgt_lr_vec.z = 0.0
+        # Right-hand rule: anatomical_right x up (+Z) points FORWARD.
+        # If (thigh_r - thigh_l) x +Z points OPPOSITE to tgt_fwd, then _l and _r are viewer-swapped!
+        inferred_fwd = tgt_lr_vec.cross(Vector((0.0, 0.0, 1.0)))
+        if inferred_fwd.dot(tgt_fwd) < 0.0:
+            for a, b in SWAP_PAIRS:
+                va = src_map.get(a)
+                vb = src_map.get(b)
+                if va is not None or vb is not None:
+                    if vb is not None:
+                        src_map[a] = vb
+                    else:
+                        src_map.pop(a, None)
+                    if va is not None:
+                        src_map[b] = va
+                    else:
+                        src_map.pop(b, None)
+            print("[INFO] Auto-swapped L<->R mapping (target rig uses viewer-relative _l/_r)")
+
     mapped_bones = [b for b in HIERARCHY_ORDER if b in tgt_names and b in src_map]
     for b in mapped_bones:
         print(f"  map: {src_map[b]} -> {b}")
@@ -206,26 +246,30 @@ def main():
             return None
         return (src_arm.matrix_world @ src_arm.pose.bones[sb].head).copy()
 
-    def get_tgt_rest_pos(bname):
-        return (target_arm.matrix_world @ target_arm.data.bones[bname].head_local).copy()
-
     # 3. Auto-align source BVH facing yaw to target GLB facing yaw using frame f_start
     f_start = max(1, args.start)
     f_end = args.end if args.end > f_start else int(scene.frame_end)
     scene.frame_set(f_start)
     bpy.context.view_layer.update()
 
-    src_lr = (get_src_pos("thigh_r") - get_src_pos("thigh_l"))
-    src_lr.z = 0.0
-    tgt_lr = (get_tgt_rest_pos("thigh_r") - get_tgt_rest_pos("thigh_l"))
-    tgt_lr.z = 0.0
-    if src_lr.length > 1e-5 and tgt_lr.length > 1e-5:
-        src_ang = math.atan2(src_lr.y, src_lr.x)
-        tgt_ang = math.atan2(tgt_lr.y, tgt_lr.x)
-        auto_yaw = tgt_ang - src_ang + math.radians(args.yaw_deg)
-        src_arm.rotation_euler[2] += auto_yaw
-        bpy.context.view_layer.update()
-        print(f"[INFO] Auto-aligned BVH yaw by {math.degrees(auto_yaw):.1f} deg")
+    # Compare actual forward vectors (from foot->toe if available, else hip L->R cross +Z)
+    src_fwd = None
+    if "foot_l" in src_map and "toe_l" in src_map:
+        sf = get_src_pos("toe_l") - get_src_pos("foot_l")
+        sf.z = 0.0
+        if sf.length > 1e-4:
+            src_fwd = sf.normalized()
+    if src_fwd is None:
+        src_lr = get_src_pos("thigh_r") - get_src_pos("thigh_l")
+        src_lr.z = 0.0
+        src_fwd = src_lr.cross(Vector((0.0, 0.0, 1.0))).normalized()
+
+    src_ang = math.atan2(src_fwd.y, src_fwd.x)
+    tgt_ang = math.atan2(tgt_fwd.y, tgt_fwd.x)
+    auto_yaw = tgt_ang - src_ang + math.radians(args.yaw_deg)
+    src_arm.rotation_euler[2] += auto_yaw
+    bpy.context.view_layer.update()
+    print(f"[INFO] Auto-aligned BVH yaw by {math.degrees(auto_yaw):.1f} deg (tgt_fwd={tuple(round(c,2) for c in tgt_fwd)})")
 
     # Sanity check height & compute vertical bob scale
     src_hips_z_samples = []
@@ -255,8 +299,7 @@ def main():
             if v.length > 1e-5:
                 tgt_rest_dir[b] = v.normalized()
         else:
-            b_data = target_arm.data.bones[b]
-            v = (target_arm.matrix_world @ b_data.tail_local) - (target_arm.matrix_world @ b_data.head_local)
+            v = get_tgt_rest_tail(b) - get_tgt_rest_pos(b)
             if v.length > 1e-5:
                 tgt_rest_dir[b] = v.normalized()
 
@@ -281,7 +324,6 @@ def main():
         bpy.context.view_layer.update()
         out_f = f - f_start + 1
 
-        # Snapshot all source joint world positions for this frame
         sp = {k: get_src_pos(k) for k in src_map}
 
         for b in mapped_bones:
@@ -300,6 +342,11 @@ def main():
                 src_frame = build_frame_matrix(sp["upperarm_r"] - sp["upperarm_l"], sp["neck"] - sp["chest"])
                 r_delta = src_frame @ tgt_chest_rest_frame.transposed()
                 r_desired = r_delta @ tgt_rest_rot[b]
+            elif b in ("hand_l", "hand_r"):
+                # Keep natural rest hand orientation relative to forearm (matches Idle & weapon grip)
+                tpb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+                tpb.keyframe_insert(data_path="rotation_quaternion", frame=out_f)
+                continue
             else:
                 child_key = AIM_CHILD.get(b)
                 if child_key and child_key in sp and b in tgt_rest_dir:
@@ -310,7 +357,6 @@ def main():
                     else:
                         r_desired = cur_world.to_3x3().to_quaternion().to_matrix()
                 else:
-                    # End effectors (head/hands/feet without tip): inherit parent cleanly
                     r_desired = cur_world.to_3x3().to_quaternion().to_matrix()
 
             m_desired = r_desired.to_4x4()
@@ -322,13 +368,11 @@ def main():
             if b == "pelvis":
                 tpb.keyframe_insert(data_path="location", frame=out_f)
 
-    # Remove source BVH armature & temporary action
     src_act = src_arm.animation_data.action if src_arm.animation_data else None
     bpy.data.objects.remove(src_arm, do_unlink=True)
     if src_act and src_act != new_act and src_act not in existing_actions:
         bpy.data.actions.remove(src_act)
 
-    # Push all preserved actions + new action onto NLA tracks
     for tr in list(target_arm.animation_data.nla_tracks):
         target_arm.animation_data.nla_tracks.remove(tr)
     for act in existing_actions + [new_act]:
