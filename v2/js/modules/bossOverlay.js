@@ -43,7 +43,6 @@ function drawBossPat(ctx, r, hs) {
       }
     }
     const elapsedT = rt.S.elapsed || 0;
-    if (bInfo) rt.bossFx.drawSkillBanner(ctx, r, bInfo, elapsedT);
     if (rt.bossFx.drawRaidWarning) {
       rt.bossFx.drawRaidWarning(ctx, r, bInfo, elapsedT, function (mode) {
         if (rt.audio && rt.audio.bell) rt.audio.bell(0, mode === 'parry' || mode === 'burn' ? 'bolt' : 'hline');

@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v261';
+import { createDashController } from './dashController.js?v=v262';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -743,7 +743,7 @@ function drawV31(ctx, r, hs, t) {
         ? '국면 전환 — 기합 충격파 주의'
         : isOpen
           ? '자세 붕괴 — 지금 일섬 피해 2.00배'
-          : '회피·패링·특수 획으로 자세를 무너뜨리세요';
+          : '회피·패링·일섬으로 자세를 무너뜨리세요';
     ctx.fillStyle = isOpen || isSeal ? '#ffe68c' : (isPhaseCut ? '#ff9c82' : '#d6cbb5');
     ctx.fillText(hint, cx, py + ph + 13);
     ctx.restore();

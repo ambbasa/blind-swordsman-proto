@@ -1648,11 +1648,13 @@ function segDist(px, pz, ax, az, bx, bz) {
 }
 
 function projectXZ(x, z, y) {
-  if (!rt.three || !rt.three.camera) return { x: 0, y: 0 };
+  if (!rt.three || !rt.three.camera) return { x: 0, y: 0, ok: false };
   const box = viewBox();
   if (!rt._proj.v) rt._proj.v = new rt.THREE.Vector3();
   rt._proj.v.set(x, y == null ? 0.4 : y, z).project(rt.three.camera);
-  return { x: (rt._proj.v.x * 0.5 + 0.5) * box.width, y: (-rt._proj.v.y * 0.5 + 0.5) * box.height };
+  const px = (rt._proj.v.x * 0.5 + 0.5) * box.width;
+  const py = (-rt._proj.v.y * 0.5 + 0.5) * box.height;
+  return { x: px, y: py, ok: Number.isFinite(px) && Number.isFinite(py) && rt._proj.v.z <= 1.05 };
 }
 /* 화면 상자(#app)는 뷰포트를 꽉 채우므로, 창 크기가 그대로면 다시 재지 않는다.
    예전에는 projectXZ 가 호출될 때마다 getBoundingClientRect 를 불러 한 프레임에 150~250번

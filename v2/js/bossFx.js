@@ -479,85 +479,96 @@ export class BossFx {
   }
 
   /* =====================================================================
-   * v261 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
+   * v262 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
    * ===================================================================== */
   drawRaidWarning(ctx, r, info, t, onTrigger) {
     const nowT = t || 0;
     if (!this._raidWarn) {
-      this._raidWarn = { active: false, key: '', mode: 'dodge', name: '', alert: '', t0: 0, dur: 1.55, lastSeen: -9 };
+      this._raidWarn = { key: '', t0: 0 };
     }
+    if (!info) { this._raidWarn.key = ''; return; }
     const rw = this._raidWarn;
-    if (info && info.wowAlert) {
-      rw.lastSeen = nowT;
-      const key = info.stateKey || (info.name + '|' + info.wowAlert);
-      if (rw.key !== key) {
-        rw.key = key;
-        rw.mode = info.mode || 'dodge';
-        rw.name = info.name || '';
-        rw.alert = info.wowAlert;
-        rw.t0 = nowT;
-        rw.dur = info.mode === 'burn' ? 1.35 : 1.55;
-        rw.active = true;
-        if (typeof onTrigger === 'function') onTrigger(rw.mode);
-      }
-    } else if (nowT - rw.lastSeen > 0.35) {
-      rw.key = '';
+    const key = info.stateKey || (info.name + '|' + (info.wowAlert || info.hint || ''));
+    if (rw.key !== key) {
+      rw.key = key;
+      rw.t0 = nowT;
+      if (typeof onTrigger === 'function') onTrigger(info.mode || 'dodge');
     }
-    if (!rw.active) return;
-    const age = nowT - rw.t0;
-    if (age < 0 || age >= rw.dur) { rw.active = false; return; }
 
-    const S = BANNER_STYLE[rw.mode] || BANNER_STYLE.dodge;
-    const fadeIn = clamp(age / 0.14, 0, 1);
-    const fadeOut = age > rw.dur - 0.32 ? clamp((rw.dur - age) / 0.32, 0, 1) : 1;
-    const alpha = fadeIn * fadeOut;
-    const scale = 0.88 + 0.12 * fadeIn;
-    const pulse = 0.5 + 0.5 * Math.sin(nowT * 22);
+    const S = BANNER_STYLE[info.mode] || BANNER_STYLE.dodge;
+    const f = clamp(info.f || 0, 0, 1);
+    const sweet = info.sweetStart != null ? clamp(info.sweetStart, 0, 0.95) : 0.78;
+    const isNow = !!info.sweetOpen || (info.mode === 'dodge' && f >= sweet);
+    const hasRem = typeof info.rem === 'number' && isFinite(info.rem);
+    const age = Math.max(0, nowT - rw.t0);
+    const popIn = clamp(age / 0.14, 0, 1);
+    const isIntro = age < 1.1;
+    const pulse = 0.5 + 0.5 * Math.sin(nowT * 24);
 
-    const w = Math.min(352, r.width - 28);
-    const h = 48;
+    const w = Math.min(360, r.width - 24);
+    const h = 52;
     const cx = r.width * 0.5;
-    const cy = Math.round(r.height * 0.245);
+    const cy = 152;
 
     ctx.save();
-    ctx.globalAlpha = alpha;
     ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
+    if (isIntro) {
+      const sc = 0.92 + 0.08 * popIn;
+      ctx.scale(sc, sc);
+    }
 
-    /* DBM식 가로 그라데이션 리본 배경 */
-    const bgG = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
-    bgG.addColorStop(0.0, 'rgba(12,10,12,0)');
-    bgG.addColorStop(0.14, S.bg);
-    bgG.addColorStop(0.86, S.bg);
-    bgG.addColorStop(1.0, 'rgba(12,10,12,0)');
-    ctx.fillStyle = bgG;
-    ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+    /* 통합 DBM 배너 배경 */
+    ctx.fillStyle = isNow
+      ? (info.mode === 'parry' ? 'rgba(92,64,14,0.94)' : (info.mode === 'burn' ? 'rgba(12,56,46,0.94)' : 'rgba(84,18,16,0.94)'))
+      : S.bg;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 8);
+    else ctx.rect(-w * 0.5, -h * 0.5, w, h);
+    ctx.fill();
 
-    /* 상하 발광 경계선 */
-    ctx.fillStyle = S.border;
-    ctx.fillRect(-w * 0.42, -h * 0.5, w * 0.84, 2);
-    ctx.fillRect(-w * 0.42, h * 0.5 - 2, w * 0.84, 2);
+    ctx.strokeStyle = (isNow || isIntro) ? ('rgba(255,244,196,' + (0.72 + 0.28 * pulse).toFixed(3) + ')') : S.border;
+    ctx.lineWidth = (isNow || isIntro) ? 2.4 : 1.6;
+    ctx.stroke();
 
-    /* 좌우 경보 세로 마커 */
+    /* 좌측 역할 배지 */
+    const bw = 60;
     ctx.fillStyle = S.accent;
-    ctx.fillRect(-w * 0.42, -h * 0.5 + 4, 4, h - 8);
-    ctx.fillRect(w * 0.42 - 4, -h * 0.5 + 4, 4, h - 8);
-
-    /* 1행: [역할] · 스킬명 */
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-w * 0.5 + 7, -h * 0.5 + 6, bw, 18, 4);
+    else ctx.rect(-w * 0.5 + 7, -h * 0.5 + 6, bw, 18);
+    ctx.fill();
+    ctx.font = '700 11px "InkSerif", sans-serif';
+    ctx.fillStyle = '#140f0c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 11px "InkSerif", sans-serif';
-    ctx.fillStyle = S.accent;
-    ctx.fillText('경보 [' + S.tag + '] · ' + rw.name, 0, -11, w * 0.78);
+    ctx.fillText(S.tag, -w * 0.5 + 7 + bw * 0.5, -h * 0.5 + 15);
 
-    /* 2행: 큼직한 1줄 즉시 행동 명령 */
-    ctx.font = '800 17px "InkSerif", "Gowun Batang", sans-serif';
-    ctx.strokeStyle = 'rgba(0,0,0,0.88)';
-    ctx.lineWidth = 4;
-    const msg = '▶ ' + rw.alert;
-    ctx.strokeText(msg, 0, 10, w * 0.82);
-    ctx.fillStyle = pulse > 0.5 ? '#fff8d6' : '#ffe28a';
-    ctx.fillText(msg, 0, 10, w * 0.82);
+    /* 1행 중앙: 스킬명 · 우측: 남은 시전 시간 */
+    ctx.textAlign = 'left';
+    ctx.font = '700 12.5px "InkSerif", serif';
+    ctx.fillStyle = '#fff5dc';
+    ctx.fillText(info.name || '', -w * 0.5 + bw + 13, -h * 0.5 + 15, w - bw - 108);
+
+    ctx.textAlign = 'right';
+    ctx.font = '700 11.5px "InkSerif", sans-serif';
+    const urgent = isNow || (hasRem && info.rem <= 0.65);
+    ctx.fillStyle = urgent ? '#fff08a' : 'rgba(235,215,175,0.92)';
+    const statusCore = info.mode === 'burn' ? '극딜' : (isNow ? (info.mode === 'parry' ? '지금 탭!' : (info.mode === 'dodge' ? '지금 회피!' : '지금 파훼!')) : '시전');
+    ctx.fillText(hasRem ? (statusCore + ' ' + info.rem.toFixed(1) + '초') : statusCore, w * 0.5 - 10, -h * 0.5 + 15, 86);
+
+    /* 2행: 크고 선명한 즉시 행동 지시문 */
+    ctx.textAlign = 'center';
+    ctx.font = '800 14.5px "InkSerif", "Gowun Batang", sans-serif';
+    ctx.fillStyle = (isNow || isIntro) ? '#fff6b2' : '#ffd88a';
+    const actTxt = '▶ ' + (info.wowAlert || info.hint || S.hint);
+    ctx.fillText(actTxt, 0, 7, w - 18);
+
+    /* 하단 타이밍 바 */
+    const bx = -w * 0.5 + 7, by = h * 0.5 - 10, barW = w - 14, barH = 5;
+    ctx.fillStyle = 'rgba(10,8,8,0.75)';
+    ctx.fillRect(bx, by, barW, barH);
+    ctx.fillStyle = isNow ? '#fff4be' : S.accent;
+    ctx.fillRect(bx, by, barW * f, barH);
     ctx.restore();
   }
 

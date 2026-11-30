@@ -2566,7 +2566,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* ========== v1.16 실전 전투·보스전·일시정지 390x844 미세 교정 ========== */
 /* 1) 보스전 진입 시 튜토리얼 건너뛰기 칩과 보스 HP 바 겹침 원천 차단 */
 #app.boss-active #btnSkip { display: none; }
-/* v261: 보스전 중 상단 HP·DBM 시전바·중앙 경보와 겹치지 않도록 guide/toast는 하단, judgeFlash는 경보 아래로 분리 */
+/* v262: 보스전 중 상단 HP·DBM 시전바·중앙 경보와 겹치지 않도록 guide/toast는 하단, judgeFlash는 경보 아래로 분리 */
 #app.boss-active #guide { top: auto; bottom: calc(114px + env(safe-area-inset-bottom, 0px)); }
 #app.boss-active #toast { top: auto; bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
 #app.boss-active #judgeFlash { top: 33%; }
@@ -2609,7 +2609,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .style-hud{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(255,214,110,0.14);border:1px solid rgba(255,214,110,0.38);color:#ffe28a}
 #app.rush-active::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:8;box-shadow:inset 0 0 64px rgba(235,58,42,0.42);animation:rushPulse 0.9s ease-in-out infinite alternate}
 @keyframes rushPulse{from{opacity:.45}to{opacity:.95}}
-/* v261: 전 화면 UX/UI 글자 줄맞춤 일괄 교정 */
+/* v262: 전 화면 UX/UI 글자 줄맞춤 일괄 교정 */
 .ov h1, .ov h2, .ov h3, .ov h4,
 .ov p, .ov .sub, .ov .stage-name, .ov .stage-sub, .ov .stage-goal, .ov .stage-tip,
 .ov .stage-note, .ov .mode-note, .ov .shop-note, .ov .pause-note, .ov .train-note,
@@ -2967,7 +2967,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v261') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v262') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
