@@ -29,7 +29,6 @@ void main() {
 `;
 
 const WATER_FRAG = /* glsl */`
-precision mediump float;
 uniform float uTime;
 uniform float uFlowDir;
 uniform vec2 uHeroPos;
