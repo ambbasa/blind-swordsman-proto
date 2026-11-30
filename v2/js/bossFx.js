@@ -204,7 +204,7 @@ export class BossFx {
     const impactPool = [];
     for (let i = 0; i < 6; i++) impactPool.push({ mesh: makePlane(impactTex, 0.060), active: false, x: 0, z: 0, r: 3, t: 0, dur: 1.2, seed: 0 });
 
-    /* v265: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
+    /* v266: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
     const beamVert = [
       'varying vec2 vUv;',
       'void main() {',
@@ -263,7 +263,7 @@ export class BossFx {
       beamPool.push(bmMesh);
     }
 
-    /* v265: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
+    /* v266: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
     const zoneFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -363,7 +363,7 @@ export class BossFx {
     zoneMesh.renderOrder = 2;
     scene.add(zoneMesh);
 
-    /* v265: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
+    /* v266: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
     const bandFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -401,7 +401,7 @@ export class BossFx {
       bandPool.push(bMesh);
     }
 
-    /* v265: 3D 저주 혈석 기물 풀 (수묵 핏빛 소용돌이/균열 바닥 오라 + 부유하는 3D 혈석 수정·위성·고리) */
+    /* v266: 3D 저주 혈석 기물 풀 (수묵 핏빛 소용돌이/균열 바닥 오라 + 부유하는 3D 혈석 수정·위성·고리) */
     const wardVortexTex = loadTex('assets/fx-sumie/boss_blood_vortex.webp');
     const wardCrackTex = loadTex('assets/fx-sumie/boss_crimson_crack.webp');
     const wardCrystalGeo = new THREE.OctahedronGeometry(0.28, 0);
@@ -467,7 +467,60 @@ export class BossFx {
       });
     }
 
-    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool, cursedWardPool };
+    /* v266: 구미호 원혼 흡수(soulOrbs) 3D 입체 원혼 구슬 + 3D 여우불 고리 + 보스 연결 광선 풀 */
+    const soulOrbGeo = new THREE.IcosahedronGeometry(0.36, 1);
+    const soulOrbRingGeo = new THREE.TorusGeometry(0.56, 0.046, 8, 24);
+    const soulBeamGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 8);
+    soulBeamGeo.rotateX(Math.PI * 0.5);
+    const soulOrbMat = new THREE.MeshStandardMaterial({
+      color: 0x2c0618, emissive: 0xff2848, emissiveIntensity: 1.65,
+      roughness: 0.22, metalness: 0.35, flatShading: true
+    });
+    const soulOrbShellMat = new THREE.MeshBasicMaterial({
+      color: 0xff6880, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const soulOrbRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffe488, transparent: true, opacity: 0.90,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const soulBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xff4c62, transparent: true, opacity: 0.72,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const soulOrbPool = [];
+    for (let si = 0; si < 6; si++) {
+      const sg = new THREE.Group();
+      const decMat = new THREE.MeshBasicMaterial({
+        map: wardVortexTex, transparent: true, opacity: 0.80,
+        blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
+      });
+      const decMesh = new THREE.Mesh(geo, decMat);
+      decMesh.position.y = 0.058;
+      decMesh.renderOrder = 3;
+      const orbGrp = new THREE.Group();
+      orbGrp.position.y = 0.85;
+      const coreMesh = new THREE.Mesh(soulOrbGeo, soulOrbMat);
+      const shellMesh = new THREE.Mesh(soulOrbGeo, soulOrbShellMat);
+      shellMesh.scale.setScalar(1.32);
+      const r1 = new THREE.Mesh(soulOrbRingGeo, soulOrbRingMat);
+      r1.rotation.x = Math.PI * 0.42;
+      const r2 = new THREE.Mesh(soulOrbRingGeo, soulOrbRingMat);
+      r2.rotation.set(-Math.PI * 0.35, Math.PI * 0.3, 0);
+      orbGrp.add(coreMesh, shellMesh, r1, r2);
+      sg.add(decMesh, orbGrp);
+      sg.visible = false;
+      sg.frustumCulled = false;
+      scene.add(sg);
+
+      const beam = new THREE.Mesh(soulBeamGeo, soulBeamMat);
+      beam.visible = false;
+      beam.frustumCulled = false;
+      scene.add(beam);
+      soulOrbPool.push({ group: sg, decMesh: decMesh, orbGrp: orbGrp, r1: r1, r2: r2, beam: beam });
+    }
+
+    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool, cursedWardPool, soulOrbPool };
   }
 
   spawnImpact3D(x, z, r, dur) {
@@ -507,6 +560,13 @@ export class BossFx {
         const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.volleyTele || 0.8), 0, 1);
         show = true; bx = boss.x; bz = boss.z;
         R = 2.35 + 0.35 * u; rot = (t || 0) * 1.1; op = 0.45 + 0.42 * u;
+      } else if (boss.state === 'soulOrbs' && boss.soulOrbs) {
+        const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.soulOrbs.dur), 0, 1);
+        show = true; bx = boss.x; bz = boss.z;
+        R = 3.6 - 0.8 * u; rot = -(t || 0) * 1.3; op = 0.62 + 0.30 * u;
+      } else if (boss.state === 'clones') {
+        show = true; bx = boss.x; bz = boss.z;
+        R = 2.6 + 0.35 * Math.sin((t || 0) * 5.0); rot = (t || 0) * 0.9; op = 0.65;
       }
       bm.visible = show;
       if (show) {
@@ -535,7 +595,7 @@ export class BossFx {
       if (sw) sw.visible = false;
     }
 
-    /* 1.8) v265: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
+    /* 1.8) v266: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
     const bp = g.beamPool;
     if (bp && bp.length >= 2) {
       bp[0].visible = false;
@@ -695,7 +755,44 @@ export class BossFx {
       }
     }
 
-    /* 1.9) v265: 3D 저주 혈석 기물 풀 동기화 */
+    /* 1.85) v266: 구미호 원혼 흡수(soulOrbs) 3D 구슬 + 보스 연결 광선 동기화 */
+    const sop = g.soulOrbPool;
+    if (sop && sop.length) {
+      for (let si = 0; si < sop.length; si++) {
+        sop[si].group.visible = false;
+        sop[si].beam.visible = false;
+      }
+      if (boss && boss.alive && boss.state === 'soulOrbs' && boss.soulOrbs && boss.soulOrbs.orbs) {
+        const orbs = boss.soulOrbs.orbs;
+        const nowT = t || 0;
+        let slotIdx = 0;
+        for (let oi = 0; oi < orbs.length && slotIdx < sop.length; oi++) {
+          const ob = orbs[oi];
+          if (!ob || !ob.alive) continue;
+          const slot = sop[slotIdx++];
+          slot.group.visible = true;
+          slot.group.position.set(ob.x, 0, ob.z);
+          const pulse = 1.0 + 0.14 * Math.sin(nowT * 7.5 + oi);
+          slot.decMesh.scale.set(1.15 * pulse, 1, 1.15 * pulse);
+          slot.decMesh.rotation.y = nowT * 1.9 + oi;
+          slot.orbGrp.position.y = 0.88 + 0.14 * Math.sin(nowT * 4.8 + oi);
+          slot.orbGrp.rotation.y = nowT * 2.2 + oi;
+          slot.r1.rotation.z = nowT * 3.4;
+          slot.r2.rotation.y = -nowT * 2.8;
+          /* 3D 연결 광선 (원혼 구슬 <-> 보스) */
+          const dx = boss.x - ob.x, dz = boss.z - ob.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.2) {
+            slot.beam.visible = true;
+            slot.beam.position.set((ob.x + boss.x) * 0.5, 0.88, (ob.z + boss.z) * 0.5);
+            slot.beam.scale.set(1, 1, dist);
+            slot.beam.rotation.y = Math.atan2(dx, dz);
+          }
+        }
+      }
+    }
+
+    /* 1.9) v266: 3D 저주 혈석 기물 풀 동기화 */
     const wp = g.cursedWardPool;
     if (wp && wp.length) {
       for (let wi = 0; wi < wp.length; wi++) wp[wi].group.visible = false;
@@ -950,7 +1047,7 @@ export class BossFx {
   }
 
   /* =====================================================================
-   * v265 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
+   * v266 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
    * ===================================================================== */
   drawRaidWarning(ctx, r, info, t, onTrigger) {
     const nowT = t || 0;
@@ -1714,7 +1811,7 @@ export class BossFx {
     ctx.restore();
   }
 
-  /* v265: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
+  /* v266: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
   drawShots(ctx, project, shots, t, heroPos) {
     if (!shots || !shots.length) return;
     ctx.save();
