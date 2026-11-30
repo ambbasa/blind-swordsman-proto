@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v233';
+import { createLevelUpUi } from './levelUpUi.js?v=v234';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -424,6 +424,23 @@ function applyPath(from, to, rec, skip) {
   const thresh = (rt.CFG.perfectThresh || 0.80) - (rt.CFG.perfectThreshStep || 0.05) * Math.max(0, pLv - 1);
   const perfect = pLv > 0 && quality >= thresh;
   rt.bumpDaily('q_slash', 1);
+  /* v2.34 원혼 흡수 구슬 절단 판정 */
+  const _bso = rt.S && rt.S.boss;
+  if (_bso && _bso.alive && _bso.state === 'soulOrbs' && _bso.soulOrbs && _bso.soulOrbs.orbs) {
+    const _orbs = _bso.soulOrbs.orbs;
+    for (let oi = 0; oi < _orbs.length; oi++) {
+      const ob = _orbs[oi];
+      if (!ob || !ob.alive) continue;
+      if (rt.segDist(ob.x, ob.z, from.x, from.z, to.x, to.z) <= r + (ob.r || 1.05)) {
+        ob.alive = false;
+        _bso.soulOrbs.cut = (_bso.soulOrbs.cut || 0) + 1;
+        addCharge(6);
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(ob.x, ob.z, 12, { color: 0xffd26a, speed: 6.8 });
+        if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
+        if (rt.showJudge) rt.showJudge('원혼 구슬 절단 (' + _bso.soulOrbs.cut + '/' + _orbs.length + ')');
+      }
+    }
+  }
   const shNow = (rec && (rec.shape || rec.type)) || (rt.S && rt.S.lastStroke) || null;
   if (shNow && rt.S) {
     if (rt.relicOn(rt.save, 'mono_seal')) {

@@ -41,7 +41,8 @@ function drawBossPat(ctx, r, hs) {
     });
     ctx.restore();
   }
-  if (!z || !z.alive || !bossPatList(z) || rt.dist(z, rt.S.hero) > rt.ringR()) return;
+  /* v2.34 심안 반경 밖 보스 스킬 예고 증발 버그 수정: 보스가 살아 있으면 거리 무관 항상 예고 렌더링 */
+  if (!z || !z.alive) return;
   const P = bossPat(), t = rt.S.elapsed || 0;
   const bp = rt.projectXZ(z.x, z.z, 0.05), wpc = rt.worldPerCss();
   /* 분신 중에는 진짜에게만 붙는 표시(예고 고리·문구·기세)를 숨긴다 — 진짜는 방울로만 가린다. */
@@ -179,38 +180,140 @@ function drawBossPat(ctx, r, hs) {
     ctx.fillStyle = gold ? 'rgba(255,236,190,0.98)' : 'rgba(200,190,170,0.6)';
     ctx.fillText((s.locked ? '무늬 고정' : (gold ? '지금 — 무늬 고정' : '무늬가 바뀝니다')) + '  ' + Math.max(0, Math.ceil(s.dur - s.t)) + '초', r.width * 0.5, 118);
   }
-  /* v2.19 신규 보스 기믹 예고: 십자 검기 난무(+/×) 및 낙화 연쇄 장판 (shadowBlur 금지) */
+  /* v2.34 일반 보스 돌진(tele) 예고 경로 + 저주 혈석 진(wardRing) 결계 원 */
+  if (z.state === 'tele' && z.aim) {
+    const f = rt.clamp(z.stateT / Math.max(0.1, (rt.S.stage && rt.S.stage.boss && rt.S.stage.boss.telegraph) || 1.0), 0, 1);
+    const dx = z.aim.x - z.x, dz = z.aim.z - z.z, L = Math.hypot(dx, dz) || 1;
+    rt.bossFx.drawChargeTele(ctx, rt.projectXZ, z.x, z.z, z.x + (dx / L) * 10, z.z + (dz / L) * 10, f, t);
+  }
+  if (z.state === 'wardRing' && z.wardRing && onScr) {
+    const f = rt.clamp(z.stateT / Math.max(0.1, z.wardRing.dur), 0, 1);
+    const rx = 4.2 * wpc, ry = rx * 0.58;
+    ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = 'rgba(255,76,60,' + (0.55 + 0.40 * f).toFixed(2) + ')';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  /* v2.34 고대비 십자 검기 난무(+/×): 진홍 외곽 + 0->100% 차오르는 폭발 코어 */
   if (z.state === 'crossSlash' && z.crossSlash) {
     const cs = z.crossSlash;
     const f = rt.clamp(z.stateT / Math.max(0.01, cs.dur), 0, 1);
+    const lw = Math.max(20, cs.width * wpc * 1.55);
     for (let k = 0; k < 2; k++) {
       const ang = cs.baseAng + k * (Math.PI * 0.5);
       const ca = Math.cos(ang), sa = Math.sin(ang);
       const pA = rt.projectXZ(z.x - ca * cs.len, z.z - sa * cs.len, 0.12);
       const pB = rt.projectXZ(z.x + ca * cs.len, z.z + sa * cs.len, 0.12);
       if (!pA.ok || !pB.ok) continue;
-      ctx.strokeStyle = 'rgba(255,62,48,' + (0.22 + 0.32 * f).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(16, cs.width * wpc * 1.45);
+      ctx.strokeStyle = 'rgba(255,48,36,0.34)';
+      ctx.lineWidth = lw;
       ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,214,126,' + (0.45 + 0.5 * f).toFixed(3) + ')';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,112,64,' + (0.35 + 0.45 * f).toFixed(2) + ')';
+      ctx.lineWidth = Math.max(4, lw * f);
+      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+      ctx.strokeStyle = '#fff0b8';
+      ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
     }
   }
+  /* v2.34 고대비 낙화 연쇄 장판: 선명한 주홍 테두리 + 0->100% 폭발 채움 원 */
   if (z.state === 'meteor' && z.meteor) {
     const mt = z.meteor;
     const f = rt.clamp(z.stateT / Math.max(0.01, mt.dur), 0, 1);
     const mp = rt.projectXZ(mt.x, mt.z, 0.12);
     if (mp.ok) {
       const rx = mt.r * wpc, ry = rx * 0.58;
-      ctx.fillStyle = 'rgba(255,74,48,' + (0.14 + 0.24 * f).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(255,44,32,0.26)';
       ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,112,74,0.92)';
-      ctx.lineWidth = 2.6;
+      ctx.fillStyle = 'rgba(255,124,62,' + (0.28 + 0.36 * f).toFixed(2) + ')';
+      ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ff4432';
+      ctx.lineWidth = 3.2;
       ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#ffe082';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#fff0b0';
+      ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  /* v2.34 WoW 기믹 1: 삼재 파동 (좌·중·우 3구역 — 위험 진홍 vs 안전 비취) */
+  if (z.state === 'safetyDance' && z.safetyDance) {
+    const sd = z.safetyDance;
+    const f = rt.clamp(z.stateT / Math.max(0.01, sd.dur), 0, 1);
+    const xs = [sd.cx - sd.bandW, sd.cx, sd.cx + sd.bandW];
+    for (let bi = 0; bi < 3; bi++) {
+      const isSafe = (bi === sd.safeBand);
+      const x0 = xs[bi] - sd.bandW * 0.48, x1 = xs[bi] + sd.bandW * 0.48;
+      const z0 = sd.cz - 11.5, z1 = sd.cz + 11.5;
+      const c1 = rt.projectXZ(x0, z0, 0.1), c2 = rt.projectXZ(x1, z0, 0.1), c3 = rt.projectXZ(x1, z1, 0.1), c4 = rt.projectXZ(x0, z1, 0.1);
+      if (!c1.ok || !c2.ok || !c3.ok || !c4.ok) continue;
+      ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y); ctx.lineTo(c4.x, c4.y); ctx.closePath();
+      ctx.fillStyle = isSafe ? 'rgba(52,242,168,0.20)' : ('rgba(255,48,38,' + (0.22 + 0.34 * f).toFixed(2) + ')');
+      ctx.fill();
+      ctx.strokeStyle = isSafe ? '#3cf2aa' : '#ff4638';
+      ctx.lineWidth = isSafe ? 3.0 : 2.2;
+      ctx.stroke();
+    }
+  }
+  /* v2.34 WoW 기믹 2: 원혼 흡수 (수렴 구슬 + 보스 연결 점선) */
+  if (z.state === 'soulOrbs' && z.soulOrbs) {
+    const orbs = z.soulOrbs.orbs || [];
+    const pulse = 0.5 + 0.5 * Math.sin(t * 9.0);
+    for (let oi = 0; oi < orbs.length; oi++) {
+      const ob = orbs[oi];
+      if (!ob || !ob.alive) continue;
+      const op = rt.projectXZ(ob.x, ob.z, 0.55);
+      if (!op.ok) continue;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(255,88,72,0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(op.x, op.y); ctx.lineTo(bp.x, bp.y); ctx.stroke();
+      ctx.setLineDash([]);
+      const orad = 14 + 3 * pulse;
+      ctx.fillStyle = 'rgba(255,58,64,0.88)';
+      ctx.beginPath(); ctx.arc(op.x, op.y, orad, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffe89c';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(op.x, op.y, orad + 3, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  /* v2.34 WoW 기믹 3: 흑월 흡인 (중심 위험 원 + 바깥 비취 안전 경계 + 0->100% 채움) */
+  if (z.state === 'vortexPull' && z.vortexPull) {
+    const vp = z.vortexPull;
+    const f = rt.clamp(z.stateT / Math.max(0.01, vp.dur), 0, 1);
+    const rx = vp.r * wpc, ry = rx * 0.58;
+    ctx.fillStyle = 'rgba(220,32,68,0.26)';
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,72,96,' + (0.24 + 0.34 * f).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3cf2aa';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  /* v2.34 WoW 기믹 4: 선풍 검기 (0.8초 예고 후 회전 굵은 붉은 광선) */
+  if (z.state === 'laserSweep' && z.laserSweep) {
+    const ls = z.laserSweep;
+    const isWarn = z.stateT < ls.warn;
+    const ca = Math.cos(ls.curA), sa = Math.sin(ls.curA);
+    const p0 = rt.projectXZ(z.x, z.z, 0.25);
+    const p1 = rt.projectXZ(z.x + ca * ls.len, z.z + sa * ls.len, 0.25);
+    if (p0.ok && p1.ok) {
+      const lw = Math.max(18, ls.width * wpc * 1.45);
+      if (isWarn) {
+        const wf = rt.clamp(z.stateT / Math.max(0.01, ls.warn), 0, 1);
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = 'rgba(255,82,60,' + (0.55 + 0.40 * wf).toFixed(2) + ')';
+        ctx.lineWidth = lw * 0.7;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = 'rgba(255,44,36,0.78)';
+        ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        ctx.strokeStyle = '#fff2c2';
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      }
     }
   }
   ctx.restore();

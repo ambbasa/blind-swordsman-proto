@@ -345,6 +345,153 @@ export function createBossGimmickStep(rt, deps) {
     return true;
   }
 
+  /* v2.34 WoW 기믹 1: 삼재 파동 (좌·중·우 3구역 순차 폭발) */
+  function stepSafetyDance(z, dt, P) {
+    if (!z.safetyDance) return null;
+    const sd = z.safetyDance;
+    if (z.stateT >= sd.dur) {
+      const relX = (rt.S.hero.x - sd.cx);
+      const band = relX < -sd.bandW * 0.5 ? 0 : (relX > sd.bandW * 0.5 ? 2 : 1);
+      const hit = (band !== sd.safeBand);
+      playAudio('bossSlam');
+      z._strikeFxT = 0.25; z._strikeAnim = 'slam';
+      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 9.0, colorHex: 0xff4638, coreHex: 0xffe07a, dur: 0.34 });
+      if (hit) {
+        sd.failed = true;
+        applyVulnStack('삼재 파동에 휩쓸렸습니다.');
+      } else {
+        rt.addCharge(8);
+        rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.35);
+        playAudio('justParry');
+      }
+      sd.step += 1;
+      if (sd.step < sd.total) {
+        sd.safeBand = sd.seq[sd.step];
+        z.stateT = 0;
+        rt.showJudge('삼재 파동 ' + (sd.step + 1) + '/3 — 다음 초록 안전 띠로!');
+      } else {
+        if (!sd.failed) {
+          notePatSeen('safetyDance', 'dodge');
+          bossPoise(z, 1.4);
+          z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
+          rt.showJudge('삼재 파동 완파! 3초 빈틈 노출!');
+        }
+        z.safetyDance = null;
+        z.state = 'walk'; z.stateT = 0;
+      }
+    }
+    return true;
+  }
+
+  /* v2.34 WoW 기믹 2: 원혼 흡수 (외곽 구슬 수렴 → 일섬으로 차단) */
+  function stepSoulOrbs(z, dt, P) {
+    if (!z.soulOrbs) return null;
+    const so = z.soulOrbs;
+    let aliveN = 0;
+    for (let i = 0; i < so.orbs.length; i++) {
+      const ob = so.orbs[i];
+      if (!ob || !ob.alive) continue;
+      const dx = z.x - ob.x, dz = z.z - ob.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      if (d <= (z.r || 1.5) + 0.6) {
+        ob.alive = false;
+        so.absorbed += 1;
+        const heal = Math.round((z.maxHp || 1000) * 0.05);
+        z.hp = Math.min(z.maxHp, z.hp + heal);
+        applyVulnStack('보스가 원혼을 흡수해 폭발했습니다!');
+        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 6.5, colorHex: 0xff3a48, coreHex: 0xffb8a0, dur: 0.35 });
+        continue;
+      }
+      ob.x += (dx / d) * ob.spd * dt;
+      ob.z += (dz / d) * ob.spd * dt;
+      aliveN++;
+    }
+    if (aliveN === 0 || z.stateT >= so.dur) {
+      if (so.absorbed === 0 && so.cut >= so.total) {
+        notePatSeen('soulOrbs', 'parry');
+        bossPoise(z, 1.8);
+        rt.addCharge(16);
+        z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
+        playAudio('justParry');
+        rt.showJudge('원혼 흡수 완전 차단! 3초 빈틈!');
+      }
+      z.soulOrbs = null;
+      z.state = 'walk'; z.stateT = 0;
+    }
+    return true;
+  }
+
+  /* v2.34 WoW 기믹 3: 흑월 흡인 (중심 끌어당김 + 반경 5.2m 대폭발) */
+  function stepVortexPull(z, dt, P) {
+    if (!z.vortexPull) return null;
+    const vp = z.vortexPull;
+    if (rt.S.hero && !rt.S.dash) {
+      const dx = z.x - rt.S.hero.x, dz = z.z - rt.S.hero.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      if (d > 1.2) {
+        const pull = vp.pullSpd * dt;
+        const np = rt.clipBound ? rt.clipBound({ x: rt.S.hero.x + (dx / d) * pull, z: rt.S.hero.z + (dz / d) * pull }) : { x: rt.S.hero.x + (dx / d) * pull, z: rt.S.hero.z + (dz / d) * pull };
+        rt.S.hero.x = np.x; rt.S.hero.z = np.z;
+        if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+      }
+    }
+    if (z.stateT >= vp.dur) {
+      const d = rt.dist(z, rt.S.hero);
+      playAudio('bossSlam');
+      z._strikeFxT = 0.30; z._strikeAnim = 'slam';
+      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: vp.r * 1.15, colorHex: 0xd83254, coreHex: 0xffe09a, dur: 0.40 });
+      if (d <= vp.r) {
+        applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.');
+      } else {
+        notePatSeen('vortexPull', 'dodge');
+        bossPoise(z, 1.5);
+        rt.addCharge(12);
+        z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
+        rt.inkFx.ring(3.8, rt.FX_COLORS.gold, 0.42);
+        playAudio('justParry');
+        rt.showJudge('흑월 흡인 탈출! 3초 빈틈 노출!');
+      }
+      z.vortexPull = null;
+      z.state = 'walk'; z.stateT = 0;
+    }
+    return true;
+  }
+
+  /* v2.34 WoW 기믹 4: 선풍 검기 (0.8초 예고 후 220° 회전 광선) */
+  function stepLaserSweep(z, dt, P) {
+    if (!z.laserSweep) return null;
+    const ls = z.laserSweep;
+    if (ls.hitCd > 0) ls.hitCd = Math.max(0, ls.hitCd - dt);
+    if (z.stateT >= ls.warn) {
+      const prog = rt.clamp((z.stateT - ls.warn) / Math.max(0.1, ls.sweepDur), 0, 1);
+      ls.curA = ls.startA + ls.sweepArc * prog;
+      if (rt.S.hero && ls.hitCd <= 0) {
+        const hx = rt.S.hero.x - z.x, hz = rt.S.hero.z - z.z;
+        const ca = Math.cos(ls.curA), sa = Math.sin(ls.curA);
+        const along = hx * ca + hz * sa;
+        const perp = Math.abs(-sa * hx + ca * hz);
+        if (along >= 0.4 && along <= ls.len && perp <= ls.width) {
+          ls.failed = true;
+          ls.hitCd = 0.65;
+          applyVulnStack('선풍 검기 광선에 베였습니다.');
+        }
+      }
+      if (prog >= 1) {
+        if (!ls.failed) {
+          notePatSeen('laserSweep', 'dodge');
+          bossPoise(z, 1.6);
+          rt.addCharge(14);
+          z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
+          playAudio('justParry');
+          rt.showJudge('선풍 검기 완파! 3초 빈틈 노출!');
+        }
+        z.laserSweep = null;
+        z.state = 'walk'; z.stateT = 0;
+      }
+    }
+    return true;
+  }
+
   const HANDLERS = {
     donut: stepDonut,
     soak: stepSoak,
@@ -355,7 +502,11 @@ export function createBossGimmickStep(rt, deps) {
     sweepTele: stepSweepTele,
     wardRing: stepWardRing,
     crossSlash: stepCrossSlash,
-    meteor: stepMeteor
+    meteor: stepMeteor,
+    safetyDance: stepSafetyDance,
+    soulOrbs: stepSoulOrbs,
+    vortexPull: stepVortexPull,
+    laserSweep: stepLaserSweep
   };
 
   function stepBossGimmick(z, dt, P) {

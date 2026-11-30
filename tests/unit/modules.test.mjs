@@ -379,8 +379,8 @@ import { PAT_COST, PAT_CUE, ACT_PHASE_FX, getActPhaseFx, bossPatternMean, buildB
 import { GIMMICK_DRILLS, getDrillDef, createDrillState, handleDrillInput } from '../../v2/js/modules/trainingDrills.js';
 
 {
-  assert.equal(Object.keys(PAT_COST).length, 22);
-  assert.equal(Object.keys(PAT_CUE).length, 21);
+  assert.equal(Object.keys(PAT_COST).length, 26);
+  assert.equal(Object.keys(PAT_CUE).length, 25);
   assert.equal(Object.keys(ACT_PHASE_FX).length, 4);
   for (let act = 1; act <= 4; act++) {
     const p2 = getActPhaseFx(act, 2);

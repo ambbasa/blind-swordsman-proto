@@ -26,7 +26,11 @@ export const PAT_COST = Object.freeze({
   pizza: [2.9, 0],
   wardRing: [2.6, 0],
   crossSlash: [2.4, 0],
-  meteor: [2.7, 0]
+  meteor: [2.7, 0],
+  safetyDance: [3.6, 0],
+  soulOrbs: [4.2, 0],
+  vortexPull: [2.4, 0],
+  laserSweep: [3.4, 0]
 });
 
 /* 패턴별 예고 색 계열(red: 회피 · gold: 패링/소크 · jade: 파훼/안전지대) */
@@ -51,7 +55,11 @@ export const PAT_CUE = Object.freeze({
   pizza: 'jade',
   wardRing: 'red',
   crossSlash: 'red',
-  meteor: 'red'
+  meteor: 'red',
+  safetyDance: 'jade',
+  soulOrbs: 'gold',
+  vortexPull: 'red',
+  laserSweep: 'red'
 });
 
 /* v1.08: 막별(1~4막) 고유 페이즈 전환 연출 프로필
@@ -256,6 +264,20 @@ export function buildBossBannerInfo(z, P, bt, act) {
   }
   if (st === 'meteor' && z.meteor) {
     return { mode: 'dodge', name: '낙화 연쇄 장판 ' + ((z.meteor.idx || 0) + 1) + '/3', hint: '3연속 낙하 장판을 일섬으로 회피!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.meteor.dur)), sweetStart: 0.76 };
+  }
+  if (st === 'safetyDance' && z.safetyDance) {
+    return { mode: 'dodge', name: '삼재 파동 ' + ((z.safetyDance.step || 0) + 1) + '/3', hint: '초록 안전 띠로 일섬 이동!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.safetyDance.dur)), sweetStart: 0.75 };
+  }
+  if (st === 'soulOrbs' && z.soulOrbs) {
+    return { mode: 'parry', name: '원혼 흡수 (' + (z.soulOrbs.cut || 0) + '/' + (z.soulOrbs.total || 3) + ')', hint: '보스로 모이는 붉은 구슬을 꺾기 일섬으로 차단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.soulOrbs.dur)), sweetStart: 0.78 };
+  }
+  if (st === 'vortexPull' && z.vortexPull) {
+    return { mode: 'dodge', name: '흑월 흡인', hint: '빨려들기 전에 바깥 비취 원 밖으로 일섬 탈출!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.vortexPull.dur)), sweetStart: 0.76 };
+  }
+  if (st === 'laserSweep' && z.laserSweep) {
+    const ls = z.laserSweep;
+    const isWarn = (z.stateT || 0) < ls.warn;
+    return { mode: 'dodge', name: '선풍 검기', hint: isWarn ? '붉은 검기 예고 — 측면으로 이동!' : '회전 검기를 따라 보스 주위로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, ls.warn + ls.sweepDur)), sweetStart: 0.75 };
   }
   if (st === 'rhythm' && z.rhythm) {
     const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;
