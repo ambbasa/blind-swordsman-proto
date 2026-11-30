@@ -42,7 +42,7 @@ export const RELICS = [
   { id: 'sheath',     name: '금실 칼집',   price: 650,  unlock: 5,  rarity: '영웅', desc: '모든 보스 패링·간발 회피 판정 창 +0.12초, 성공 시 강인도 추가 −0.8.' },
   { id: 'echo_bell',  name: '여음 청',     price: 750,  unlock: 6,  rarity: '영웅', desc: '방울이 울린 혼령을 1초 안에 베면 근처 같은 무늬 적에게 공명 피해.' },
   { id: 'blood',      name: '혈월 부적',   price: 750,  unlock: 7,  rarity: '영웅', desc: '체력이 절반 아래일 때 일섬 피해 +25%.' },
-  { id: 'tower',      name: '거꾸로 된 탑', price: 850,  unlock: 8,  rarity: '영웅', desc: '보스 무늬 수 −1, 대신 받는 피해 +1 (고위험 속공 빌드).' },
+  { id: 'tower',      name: '거꾸로 된 탑', price: 850,  unlock: 8,  rarity: '영웅', desc: '보스 무늬 수 −1, 대신 받는 피해 +10 (고위험 속공 빌드).' },
   { id: 'eye',        name: '세 번째 눈',  price: 900,  unlock: 10, rarity: '영웅', desc: '모든 보스 예고 방울 간격 −20%, 빈틈 노출 시간 +0.25초.' },
   { id: 'mono_seal',  name: '획고 인장',   price: 1000, unlock: 11, rarity: '전설', mutex: 'multi_seal', desc: '직전과 같은 획으로 연속 일섬 시 피해 +10% 중첩 (최대 +30%). 만획 인장과 동시 장착 불가.' },
   { id: 'multi_seal', name: '만획 인장',   price: 1100, unlock: 14, rarity: '전설', mutex: 'mono_seal',  desc: '서로 다른 획 3연속 성공 시 일섬 폭 +15% · 콤보 유지 +0.4초. 획고 인장과 동시 장착 불가.' }

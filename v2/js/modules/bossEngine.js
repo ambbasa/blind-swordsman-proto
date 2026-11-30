@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v229';
-import { createBossOverlay } from './bossOverlay.js?v=v229';
-import { createBossProjectiles } from './bossProjectiles.js?v=v229';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v230';
+import { createBossOverlay } from './bossOverlay.js?v=v230';
+import { createBossProjectiles } from './bossProjectiles.js?v=v230';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -100,9 +100,11 @@ function stepBoss(z, dt) {
     if ((rt.S.iframe || 0) <= 0 && !rt.S.dash && rt.dist(z, rt.S.hero) < z.r + 0.7) {
       if (mirrorSave('boss-charge')) return true;
       noteHit();
-      const chDmg = calcHeroDamage(rt.CFG.bossDmg || 25);
-      rt.S.hp -= chDmg;
-      if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + chDmg, 'warn');
+      const chDmg = rt.absorbWardDamage ? rt.absorbWardDamage(calcHeroDamage(rt.CFG.bossDmg || 25)) : calcHeroDamage(rt.CFG.bossDmg || 25);
+      if (chDmg > 0) {
+        rt.S.hp -= chDmg;
+        if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + chDmg, 'warn');
+      }
       rt.S.iframe = rt.CFG.iframeMs / 1000;
       rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
       const d = rt.dist(z, rt.S.hero) || 1;
@@ -216,7 +218,7 @@ function mirrorSave(why) {
   rt.telemetry.event('relic', { id: 'mirror', stage: rt.S.stageNo, why: why || null });
   return true;
 }
-/* §9.4 거꾸로 된 탑: 받는 피해 +1 */
+/* §9.4 거꾸로 된 탑: 받는 피해 +10 */
 function relicDmgAdd() { return rt.relicOn(rt.save, 'tower') ? 10 : 0; }
 /* v2.29 1~16장 적 공격력 스케일(1.00x → 2.20x) + 모드 배율 + 취약 중첩(+25%/+50%) 단일 피격 계산 */
 function enemyAtkScale() {
@@ -235,7 +237,8 @@ function heroHurt(n, why) {
   if ((rt.S.iframe || 0) > 0 || rt.S.dash) return;
   if (mirrorSave(why)) return;
   noteHit();
-  const dmg = calcHeroDamage(n);
+  const dmg = rt.absorbWardDamage ? rt.absorbWardDamage(calcHeroDamage(n)) : calcHeroDamage(n);
+  if (dmg <= 0) { rt.S.iframe = 0.28; rt.renderHud(); return; }
   rt.S.hp -= dmg;
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why || '귀물에게 닿았습니다.';
@@ -296,10 +299,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v229',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v229',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v229',
-  4: 'assets/portraits/portrait_imugi.webp?v=v229'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v230',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v230',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v230',
+  4: 'assets/portraits/portrait_imugi.webp?v=v230'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -307,7 +310,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v229' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v230' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1272,7 +1275,8 @@ function heroHurtForce(n, why, opts) {
     dmg = rt.CFG.firstForcedDmg || 18;
     rt.showJudge('처음은 가볍게');
   }
-  dmg = calcHeroDamage(dmg);
+  dmg = rt.absorbWardDamage ? rt.absorbWardDamage(calcHeroDamage(dmg)) : calcHeroDamage(dmg);
+  if (dmg <= 0) { rt.S.iframe = 0.28; rt.renderHud(); return true; }
   noteHit();
   rt.S.hp -= dmg;
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');

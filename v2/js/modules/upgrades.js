@@ -44,7 +44,7 @@ export const RUN_UPGRADES = Object.freeze([
   { id: 'ice', name: '얼음 각인', desc: '얼음 일섬 — 이동과 공격을 멈추고, 화염으로 깨뜨립니다.', maxLv: 3 },
   { id: 'fire', name: '화염 각인', desc: '화염 일섬 — 명중 즉시 추가 피해를 줍니다.', maxLv: 3 },
   { id: 'poison', name: '독 각인', desc: '독 일섬 — 중첩 상한과 독구름이 커집니다.', maxLv: 3 },
-  { id: 'ward', name: '회전 호신부', desc: '부적 2개가 몸 둘레를 돕니다. 접촉 8 피해.', maxLv: 3, auto: true },
+  { id: 'ward', name: '호신 결계', desc: '주기적으로 피해를 흡수하는 호신 결계(45/75/110)를 두릅니다.', maxLv: 3 },
   { id: 'bolt', name: '진노의 벼락부적', desc: '4.5초마다 무리 한가운데에 떨어집니다. 예고 0.6초.', maxLv: 5, auto: true },
   { id: 'echo', name: '메아리 칼', desc: '일섬 0.5초 뒤 같은 경로에 잔영이 한 번 더 지나갑니다.', maxLv: 3 },
   { id: 'reson', name: '방울 공명', desc: '혼령이 붙는 순간 그 원귀에게 피해를 줍니다.', maxLv: 3 },

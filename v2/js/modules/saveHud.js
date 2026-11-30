@@ -179,7 +179,7 @@ function hideGuide() {
   rt.guideUntil = 0;
   el.hidden = true;
 }
-let shownMaxHp, shownHp;
+let shownMaxHp, shownHp, shownWardHp;
 let shownVulnText = '';
 function renderVulnBadge() {
   const vb = $('vulnBadge');
@@ -192,22 +192,25 @@ function renderVulnBadge() {
 }
 function fillHp() {
   renderVulnBadge();
-  const n = maxHp(), cur = rt.S ? rt.S.hp : n;
-  if (n === shownMaxHp && cur === shownHp) return;
-  shownMaxHp = n; shownHp = cur;
-  /* v1.32 상단 HUD 다이어트: 최대 체력 10 초과 시 컴팩트 HP 바 + 숫자로 시야 확보 */
+  const n = maxHp(), cur = rt.S ? rt.S.hp : n, wHp = (rt.S && rt.S.wardHp) ? Math.round(rt.S.wardHp) : 0;
+  if (n === shownMaxHp && cur === shownHp && wHp === shownWardHp) return;
+  shownMaxHp = n; shownHp = cur; shownWardHp = wHp;
+  /* v2.30 상단/하단 HUD HP 바: #hpPips i 구형 피프 규칙과 충돌 방지를 위해 <span> 사용 + 지연 잔상 + 호신 결계 보호막 */
   const more = $('hpMore');
   if (n > 10) {
     const pct = Math.max(0, Math.min(100, (cur / Math.max(1, n)) * 100)).toFixed(1);
+    const shPct = Math.max(0, Math.min(100, (wHp / Math.max(1, n)) * 100)).toFixed(1);
     let fill = $('hpPips').querySelector('.hp-bar-fill');
     let trail = $('hpPips').querySelector('.hp-bar-trail');
-    if (!fill || !trail) {
-      $('hpPips').innerHTML = '<span class="hp-bar-wrap"><i class="hp-bar-trail" style="width:' + pct + '%"></i><i class="hp-bar-fill" style="width:' + pct + '%"></i></span>';
+    let shield = $('hpPips').querySelector('.hp-bar-shield');
+    if (!fill || !trail || !shield) {
+      $('hpPips').innerHTML = '<span class="hp-bar-wrap"><span class="hp-bar-trail" style="width:' + pct + '%"></span><span class="hp-bar-fill" style="width:' + pct + '%"></span><span class="hp-bar-shield" style="width:' + shPct + '%"></span></span>';
     } else {
       fill.style.width = pct + '%';
       trail.style.width = pct + '%';
+      shield.style.width = shPct + '%';
     }
-    if (more) more.textContent = Math.max(0, Math.ceil(cur)) + '/' + n;
+    if (more) more.textContent = Math.max(0, Math.ceil(cur)) + '/' + n + (wHp > 0 ? (' +' + wHp) : '');
   } else {
     let h = '', i;
     for (i = 0; i < n; i++) h += '<i' + (i < cur ? '' : ' class="off"') + '></i>';

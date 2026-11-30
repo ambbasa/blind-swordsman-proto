@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v229';
+import { createDashController } from './dashController.js?v=v230';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1043,38 +1043,31 @@ function drawV31(ctx, r, hs, t) {
     }
     ctx.restore();
   }
-  /* v1.00 회전 호신부: 이중 금박 궤도 + 잔광 호 + 회전 부적 */
+  /* v2.30 호신 결계(배리어): 활성 시 청옥·금빛 먹선 보호막 링 + 잔여 시간 호, 쿨타임 중 옅은 충전 호 (shadowBlur 금지) */
   const w = rt.wardInfo();
-  if (w) {
-    const isManryun = !!(rt.S.evo && rt.S.evo.manryun);
-    ctx.save();
-    ctx.strokeStyle = isManryun ? 'rgba(130,248,216,0.34)' : 'rgba(255,214,110,0.26)';
-    ctx.lineWidth = isManryun ? 2.4 : 1.6;
-    ctx.beginPath();
-    for (let i = 0; i <= 40; i++) {
-      const a = i / 40 * Math.PI * 2;
-      const p = rt.projectXZ(rt.S.hero.x + Math.cos(a) * w.r, rt.S.hero.z + Math.sin(a) * w.r, 0.06);
-      if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
-    }
-    ctx.stroke();
-    ctx.restore();
-    for (let i = 0; i < w.n; i++) {
-      const a = (rt.S.wardSpin || 0) + i * Math.PI * 2 / w.n;
-      const p = rt.projectXZ(rt.S.hero.x + Math.cos(a) * w.r, rt.S.hero.z + Math.sin(a) * w.r, 0.6);
-      /* 잔광 꼬리(3점 호) */
+  if (w && rt.S.hero && rt.projectXZ) {
+    const hc = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.45);
+    const hf = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.06);
+    if (hc.ok && hf.ok) {
+      const br = Math.max(24, Math.min(44, 1.25 * wpp));
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (let ti = 1; ti <= 3; ti++) {
-        const ta = a - ti * 0.22;
-        const tp = rt.projectXZ(rt.S.hero.x + Math.cos(ta) * w.r, rt.S.hero.z + Math.sin(ta) * w.r, 0.56);
-        ctx.fillStyle = isManryun ? ('rgba(120,248,216,' + (0.32 - ti * 0.08).toFixed(2) + ')') : ('rgba(255,216,118,' + (0.30 - ti * 0.08).toFixed(2) + ')');
-        ctx.beginPath(); ctx.arc(tp.x, tp.y, 9 - ti * 2, 0, Math.PI * 2); ctx.fill();
+      if (w.hp > 0) {
+        const tFrac = rt.clamp(w.t / Math.max(0.1, w.dur), 0, 1);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 7.0);
+        ctx.fillStyle = w.manryun ? 'rgba(110,245,218,0.12)' : 'rgba(110,196,255,0.12)';
+        ctx.beginPath(); ctx.arc(hc.x, hc.y, br, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = w.manryun ? ('rgba(130,248,216,' + (0.65 + 0.25 * pulse).toFixed(2) + ')') : ('rgba(128,208,255,' + (0.65 + 0.25 * pulse).toFixed(2) + ')');
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(hc.x, hc.y, br, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,228,136,0.88)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(hf.x, hf.y, br * 1.05, br * 0.56, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * tFrac); ctx.stroke();
+      } else if (w.cdT > 0) {
+        const cFrac = rt.clamp(1 - w.cdT / Math.max(0.1, w.cd), 0, 1);
+        ctx.strokeStyle = 'rgba(128,208,255,0.34)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(hf.x, hf.y, br * 0.92, br * 0.50, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * cFrac); ctx.stroke();
       }
-      ctx.restore();
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(.32 * Math.sin(a));
-      rt.paintSkill(ctx, 'ward', 0, 0, isManryun ? 36 : 32, isManryun ? 42 : 38);
       ctx.restore();
     }
   }

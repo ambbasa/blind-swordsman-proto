@@ -62,7 +62,7 @@ export const CFG = {
   /* 혼령 회수 되돌림(hysteresis): 획득 1.02R, 회수 1.15R(안개 경계 fogOuter 1.16 바로 안). */
   spiritReleaseMul: 1.15, spiritAcquireMul: 1.02,
   /* 제자리 탭 = 칼집 패링 */
-  parryR: 2.4, parryPush: 1.6, parryStun: 0.35, parryDmg: 5, parryCd: 0.45, parryFailCd: 0.2, parryIframe: 0.2, parryHitstop: 0.05,
+  parryR: 2.4, parryPush: 1.6, parryStun: 0.35, parryDmg: 15, parryCd: 0.45, parryFailCd: 0.2, parryIframe: 0.2, parryHitstop: 0.05,
   /* 선입력 버퍼 */
   inputBufMs: 200,
   /* 참(斬) 필살기 */
@@ -142,7 +142,7 @@ export const CFG = {
   iceDurStep: 0.5, shatterStep: 10, burnDurStep: 0.5, burnDmgStep: 3,
   poisonMaxStep: 1, poisonDmgStep: 2, cloudRStep: 0.6,
   perfectDmgMul: 1.5, perfectStep: 0.15, perfectThresh: 0.80, perfectThreshStep: 0.05,
-  parryAwakenR: 0.45, parryAwakenDmg: 4, parryAwakenCharge: 14, parryAwakenStun: 0.12,
+  parryAwakenR: 0.45, parryAwakenDmg: 12, parryAwakenCharge: 14, parryAwakenStun: 0.12,
   bellMyriadDur: 12,
   comboBurstAt: [4, 8, 12],
   comboBurstR: [3.2, 4.2, 5.2], comboBurstDmg: [1, 1.5, 2],
@@ -176,7 +176,7 @@ export const CFG = {
   /* v0.31 §5.2 멈추지 않는 선택: 0.3배 1.5초 + 아래 카드 3장, 4초 안에 고르면 자동 추천. */
   quick: { slow: 0.3, slowDur: 1.5, pickSec: 4.0, zone: 0.22 },
   /* v0.31 §5.3 새 카드 */
-  ward: { n: 2, r: 2.2, dmg: 8, period: 0.35, r2: 2.6, n3: 4, spin: 2.1, manryunR: 1.2, manryunSlow: 0.3 },
+  ward: { shield: [45, 75, 110], dur: [5.5, 6.5, 7.5], cd: [12, 10, 8], breakR: [0, 3.0, 3.5], breakStun: [0, 0.3, 0.8], breakCharge: [0, 0, 10], manryunBonus: 35, manryunCdMul: 0.82 },
   boltCard: { every: 4.5, r: 2.2, dmg: 22, tele: 0.6, range: 6, lvStep: 0.4, lvMax: 5, freeze: 1.5 },
   echoCard: { delay: 0.4, mul: [0.4, 0.55, 0.7] },
   resonCard: { dmg: [6, 9, 12] },

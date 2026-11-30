@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v229';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v230';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -103,9 +103,13 @@ function bindUi() {
     else rt.showOv('ov-title');
   });
   $('btnResultShop').addEventListener('click', function () { rt.refreshShop(); rt.showOv('ov-shop'); });
+  if ($('btnBossRush')) $('btnBossRush').addEventListener('click', function () {
+    const n = rt.clamp((rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1)) | 0, 1, rt.MAX_STAGE || 16);
+    rt.startRun({ stage: n, bossOnly: true });
+  });
   if ($('btnResultRetry')) $('btnResultRetry').addEventListener('click', function () {
     const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;
-    rt.startRun({ stage: n });
+    rt.startRun({ stage: n, bossOnly: !!(rt.S && rt.S.bossOnly) });
   });
   if ($('btnResultTitle')) $('btnResultTitle').addEventListener('click', function () {
     rt.hideOvs(); rt.showOv('ov-title');
@@ -114,7 +118,7 @@ function bindUi() {
     const n = (rt.S && rt.S.won && rt.S.nextStage) ? rt.S.nextStage : ((rt.S && rt.S.stageNo) || rt.save.stage || 1);
     if (rt.S && !rt.S.noScore) rt.telemetry.event('result_choice', { stage: rt.S.stageNo, next: n, won: rt.S.won, action: n === rt.S.stageNo ? 'retry' : 'advance' });
     if (rt.S && rt.S.won && rt.S.nextStage && !rt.qa.noDelay) { rt.beginStage(n); return; }
-    rt.startRun({ stage: n });
+    rt.startRun({ stage: n, bossOnly: !!(rt.S && rt.S.bossOnly && n === rt.S.stageNo) });
   });
   if ($('btnStageGo')) $('btnStageGo').addEventListener('click', function (e) { e.stopPropagation(); rt.goStageNow(true); });
   if ($('ov-stage')) $('ov-stage').addEventListener('click', function () { rt.goStageNow(true); });

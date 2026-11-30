@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v229';
+import { createLevelUpUi } from './levelUpUi.js?v=v230';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1610,34 +1610,84 @@ function wardInfo() {
   const lv = upLv('ward');
   if (!lv) return null;
   const W = rt.CFG.ward || {};
+  const idx = Math.min(2, Math.max(0, lv - 1));
+  const isMan = !!(rt.S && rt.S.evo && rt.S.evo.manryun);
+  const maxShield = ((W.shield && W.shield[idx]) || [45, 75, 110][idx]) + (isMan ? (W.manryunBonus || 35) : 0);
+  const dur = (W.dur && W.dur[idx]) || [5.5, 6.5, 7.5][idx];
+  const cd = ((W.cd && W.cd[idx]) || [12, 10, 8][idx]) * (isMan ? (W.manryunCdMul || 0.82) : 1);
   return {
-    lv: lv,
-    n: lv >= 3 ? (W.n3 || 4) : (W.n || 2),
-    r: (lv >= 2 ? (W.r2 || 2.6) : (W.r || 2.2)) + ((rt.S.evo && rt.S.evo.manryun) ? (W.manryunR || 1.2) : 0),
-    dmg: W.dmg || 0.8, period: W.period || 0.35
+    lv: lv, maxShield: maxShield, dur: dur, cd: cd,
+    breakR: (W.breakR && W.breakR[idx]) || 0,
+    breakStun: (W.breakStun && W.breakStun[idx]) || 0,
+    breakCharge: (W.breakCharge && W.breakCharge[idx]) || 0,
+    manryun: isMan,
+    hp: (rt.S && rt.S.wardHp) || 0,
+    t: (rt.S && rt.S.wardT) || 0,
+    cdT: (rt.S && rt.S.wardCd) || 0
   };
+}
+function activateWard() {
+  const w = wardInfo();
+  if (!w || !rt.S) return;
+  rt.S.wardHp = w.maxShield;
+  rt.S.wardMax = w.maxShield;
+  rt.S.wardT = w.dur;
+  rt.S.wardCd = 0;
+  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'circle');
+  if (rt.inkFx) rt.inkFx.ring(2.2, [120, 210, 255], 0.34);
+  if (rt.renderHud) rt.renderHud();
 }
 function stepWard(dt) {
   const w = wardInfo();
-  if (!w) return;
-  rt.S.wardSpin = (rt.S.wardSpin || 0) + dt * (rt.CFG.ward.spin || 2.1);
-  rt.S.wardTick = (rt.S.wardTick || 0) + dt;
-  if (rt.S.wardTick < w.period) return;
-  rt.S.wardTick -= w.period;
-  for (let i = 0; i < w.n; i++) {
-    const a = rt.S.wardSpin + i * Math.PI * 2 / w.n;
-    const p = { x: rt.S.hero.x + Math.cos(a) * w.r, z: rt.S.hero.z + Math.sin(a) * w.r };
-    rt.S.zombies.forEach(function (z) {
-      if (!z.alive || z.isClone || z.isPillar || z.isTotem) return;
-      if (rt.dist(z, p) > 0.62 + (z.r || 0.5)) return;
-      const damage = Math.min(w.dmg,autoBudget());
-      if (damage < .001) return;
-      hurtZombie(z, damage, 'ward', rt.S.lastDash);
-      rt.inkFx.burst(p.x, p.z, (rt.S.evo && rt.S.evo.manryun) ? rt.FX_COLORS.jade : rt.FX_COLORS.gold, { r1: 24, n: 6, dur: 0.24 });
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(p.x, p.z, 6, { color: (rt.S.evo && rt.S.evo.manryun) ? 0x8ef5d4 : 0xffd26a, speed: 5.4 });
-      if (z.alive && rt.S.evo && rt.S.evo.manryun) { z.slowT = Math.max(z.slowT || 0, rt.CFG.ward.manryunSlow || 0.3); tintZombie(z); }
-    });
+  if (!w || !rt.S) return;
+  if ((rt.S.wardHp || 0) > 0) {
+    rt.S.wardT = (rt.S.wardT || 0) - dt;
+    if (rt.S.wardT <= 0) {
+      rt.S.wardHp = 0;
+      rt.S.wardT = 0;
+      rt.S.wardCd = w.cd;
+      if (rt.renderHud) rt.renderHud();
+    }
+  } else {
+    rt.S.wardCd = Math.max(0, (rt.S.wardCd || 0) - dt);
+    if (rt.S.wardCd <= 0) activateWard();
   }
+}
+function absorbWardDamage(dmg) {
+  if (!rt.S || dmg <= 0 || !((rt.S.wardHp || 0) > 0)) return dmg;
+  const w = wardInfo();
+  const absorbed = Math.min(rt.S.wardHp, dmg);
+  rt.S.wardHp = Math.max(0, rt.S.wardHp - absorbed);
+  const rem = Math.max(0, dmg - absorbed);
+  if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '결계 -' + Math.round(absorbed), 'score');
+  if (rt.S.wardHp <= 0) {
+    rt.S.wardT = 0;
+    rt.S.wardCd = w ? w.cd : 10;
+    if (rt.inkFx && rt.S.hero) rt.inkFx.burst(rt.S.hero.x, rt.S.hero.z, [120, 210, 255], { r1: 44, n: 12, dur: 0.36 });
+    if (rt.three && rt.three.shaderFx3d && rt.S.hero) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: (w && w.breakR) || 2.8, colorHex: 0x78c8ff, coreHex: 0xffffff, dur: 0.34 });
+    if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
+    if (w && w.breakR > 0 && rt.S.hero && rt.S.zombies) {
+      for (let zi = 0; zi < rt.S.zombies.length; zi++) {
+        const z = rt.S.zombies[zi];
+        if (!z || !z.alive || z.isBoss) continue;
+        const d = rt.dist(z, rt.S.hero);
+        if (d <= w.breakR) {
+          const ux = d > 0.01 ? (z.x - rt.S.hero.x) / d : 1, uz = d > 0.01 ? (z.z - rt.S.hero.z) / d : 0;
+          z.x += ux * 1.8; z.z += uz * 1.8;
+          if (w.breakStun > 0) z.stun = Math.max(z.stun || 0, w.breakStun);
+          if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
+        }
+      }
+    }
+    if (w && w.breakCharge > 0) {
+      addCharge(w.breakCharge);
+      rt.showJudge('호신 결계 파열! 참 +' + w.breakCharge);
+    } else {
+      rt.showJudge('호신 결계 파열!');
+    }
+  }
+  if (rt.renderHud) rt.renderHud();
+  return rem;
 }
 function boltPeriod() {
   const B = rt.CFG.boltCard || {};
@@ -1837,8 +1887,9 @@ function upDesc(u) {
   if (u.id === 'charge') return '게이지 획득 +' + Math.round(25 * next) + '%';
   if (u.id === 'heal') return (rt.S.healMaxN || 0) < 3 ? '체력 30% 회복 · 최대 체력 +30 (' + (rt.S.healMaxN || 0) + '/3)' : '체력 30% 회복 (최대 체력은 3번까지)';
   if (u.id === 'ward') {
-    const lv = Math.min(3, upLv('ward') + 1);
-    return '부적 ' + (lv >= 3 ? (rt.CFG.ward.n3 || 4) : (rt.CFG.ward.n || 2)) + '개 · 반경 ' + fmt1(lv >= 2 ? (rt.CFG.ward.r2 || 2.6) : (rt.CFG.ward.r || 2.2)) + 'm · 접촉 ' + fmt1(rt.CFG.ward.dmg || 0.8);
+    const W = rt.CFG.ward || {};
+    const idx = Math.min(2, Math.max(0, upLv('ward')));
+    return '결계 ' + ((W.shield && W.shield[idx]) || 45) + ' · ' + ((W.dur && W.dur[idx]) || 5.5) + '초 / 쿨 ' + ((W.cd && W.cd[idx]) || 12) + '초';
   }
   if (u.id === 'bolt') {
     const lv = Math.min(rt.CFG.boltCard.lvMax || 5, upLv('bolt') + 1);
@@ -1958,7 +2009,7 @@ function applyUpgrade(id, auto) {
   else if (id === 'parry') { rt.toast('칼집 각성 Lv' + rt.S.upLv.parry); }
   /* v0.98: 삭제된 구 카드(bell, magnet) 분기 정리 */
   else if (id === 'charge') rt.S.chargeLv = (rt.S.chargeLv || 0) + 1;
-  else if (id === 'ward') { rt.S.wardSpin = rt.S.wardSpin || 0; rt.showJudge('회전 호신부 Lv' + rt.S.upLv.ward); }
+  else if (id === 'ward') { activateWard(); rt.showJudge('호신 결계 Lv' + rt.S.upLv.ward); }
   else if (id === 'bolt') { rt.S.boltT = boltPeriod(); rt.showJudge('벼락부적 Lv' + rt.S.upLv.bolt); }
   else if (id === 'echo') { rt.toast('메아리 칼 Lv' + rt.S.upLv.echo); }
   else if (id === 'reson') { rt.toast('방울 공명 Lv' + rt.S.upLv.reson); }
@@ -1983,5 +2034,5 @@ function bossTiming() {
     stunT: B.stun != null ? B.stun : 1.2
   };
 }
-  return { addCharge, addHitstop, afterimages, applyElement, applyPath, applyUpgrade, autoShare, boltPeriod, bossTiming, cardNameOf, castCleave, checkEvolutions, closeQuickCards, collectItem, cutBoss, destroySpirit, doParry, dropInkStep, evoHints, evoMatInfo, fireLanding, fireWave, frostLanding, gainXp, gapInfo, hurtZombie, incomingParryThreat, killZombie, magnetPull, makeBossSlash, makeSlash, openLevelUp, otherShape, pickQuick, pickUpgrade, preciseTarget, queueEcho, recommendedPick, slowMulOf, spawnEliteEvent, stepBolt, stepBolts, stepDying, stepEchoes, stepInkSteps, stepWard, tickQuick, tickStatuses, tintZombie, triggerGroundCrackHeat, upCardLevelText, upDesc, upLv, wardInfo };
+  return { absorbWardDamage, addCharge, addHitstop, afterimages, applyElement, applyPath, applyUpgrade, autoShare, boltPeriod, bossTiming, cardNameOf, castCleave, checkEvolutions, closeQuickCards, collectItem, cutBoss, destroySpirit, doParry, dropInkStep, evoHints, evoMatInfo, fireLanding, fireWave, frostLanding, gainXp, gapInfo, hurtZombie, incomingParryThreat, killZombie, magnetPull, makeBossSlash, makeSlash, openLevelUp, otherShape, pickQuick, pickUpgrade, preciseTarget, queueEcho, recommendedPick, slowMulOf, spawnEliteEvent, stepBolt, stepBolts, stepDying, stepEchoes, stepInkSteps, stepWard, tickQuick, tickStatuses, tintZombie, triggerGroundCrackHeat, upCardLevelText, upDesc, upLv, wardInfo };
 }

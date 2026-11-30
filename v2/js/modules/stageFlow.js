@@ -158,7 +158,14 @@ function startReadyRun(opts) {
   rt.renderHud();
   rt.lastTs = 0;
   if (rt.audio) { rt.audio.setQuiet(rt.qa.mute, rt.qa.noDelay); rt.audio.startBgm(); }
-  if (!opts.sandbox) {
+  if (opts.bossOnly) {
+    /* v2.30 보스전 직행 테스트 모드: 잡몹 웨이브 생략, 즉시 해당 장 보스 소환 */
+    rt.S.bossOnly = true;
+    rt.S.noScore = true;
+    rt.S.charge = 50;
+    rt.S.dashCount = Math.max(rt.S.dashCount || 1, 2);
+    spawnBoss();
+  } else if (!opts.sandbox) {
     spawnOpening();
     snapSpiritsToTargets();
   }
@@ -167,7 +174,7 @@ function startReadyRun(opts) {
   const btnSkip = $('btnSkip');
   if (btnSkip) btnSkip.hidden = true;
   /* §8.1: 1장 첫 진입(또는 타이틀 "수련" 다시 보기)에만 3단 몸통 튜토리얼. */
-  const wantTut = !opts.sandbox && (opts.replay || (stageNo === 1 && !rt.save.tutorialDone));
+  const wantTut = !opts.sandbox && !opts.bossOnly && (opts.replay || (stageNo === 1 && !rt.save.tutorialDone));
   if (wantTut) rt.startTutorial(!!opts.replay);
   if (rt.three) { rt.three.camera.position.set(rt.CFG.camOff.x, rt.CFG.camOff.y, rt.CFG.camOff.z); }
   if (!opts.sandbox) {
