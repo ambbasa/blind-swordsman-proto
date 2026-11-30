@@ -5,16 +5,16 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v257', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v257', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v257', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v257', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v257', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v257', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v257', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v257', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v257', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v257', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v258', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v258', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v258', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v258', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v258', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v258', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v258', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v258', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v258', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v258', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -502,73 +502,43 @@ export function createCleaveFlameHud3D() {
         mat.map.minFilter = THREE.LinearMipmapLinearFilter;
         mat.map.magFilter = THREE.LinearFilter;
       }
-      mat.customProgramCacheKey = function () { return 'cleave-hud-flame-v257'; };
+      mat.customProgramCacheKey = function () { return 'cleave-hud-flame-v258'; };
       mat.onBeforeCompile = function (shader) {
         shader.uniforms.uChargePct = uniforms.uChargePct;
         shader.uniforms.uTime = uniforms.uTime;
         shader.uniforms.uYMin = uniforms.uYMin;
         shader.uniforms.uYMax = uniforms.uYMax;
         shader.uniforms.uFull = uniforms.uFull;
-        shader.vertexShader = 'varying float vLocalY;
-' + shader.vertexShader.replace(
+        shader.vertexShader = 'varying float vLocalY;\n' + shader.vertexShader.replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>
-vLocalY = position.y;'
+          '#include <begin_vertex>\nvLocalY = position.y;'
         );
         shader.fragmentShader =
-          'uniform float uChargePct;
-uniform float uTime;
-uniform float uYMin;
-uniform float uYMax;
-uniform float uFull;
-varying float vLocalY;
-' +
+          'uniform float uChargePct;\nuniform float uTime;\nuniform float uYMin;\nuniform float uYMax;\nuniform float uFull;\nvarying float vLocalY;\n' +
           shader.fragmentShader.replace(
             '#include <dithering_fragment>',
-            'vec3 vn = normalize(vNormal);
-' +
-            'vec3 vv = normalize(vViewPosition);
-' +
-            'float ndl = dot(vn, normalize(vec3(-0.55, 0.65, 0.52)));
-' +
-            'float ndlFw = max(0.09, fwidth(ndl) * 1.45);
-' +
-            'float toonBand = smoothstep(-ndlFw, ndlFw, ndl);
-' +
-            'vec3 texC = gl_FragColor.rgb;
-' +
-            'float coreGlow = clamp(0.78 + 0.32 * smoothstep(0.65, 0.95, texC.b), 0.0, 1.0);
-' +
-            'vec3 shaded = texC * mix(vec3(0.76, 0.80, 0.88), vec3(1.04, 1.02, 0.99), toonBand);
-' +
-            'float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);
-' +
-            'float fresFw = max(0.07, fwidth(fres) * 1.80);
-' +
-            'float hardRim = smoothstep(0.64 - fresFw, 0.64 + fresFw, fres);
-' +
-            'shaded = mix(shaded, vec3(0.94, 0.97, 1.0), hardRim * 0.36);
-' +
-            'vec3 fullRgb = mix(shaded, texC * 1.48, coreGlow);
-' +
-            'float blaze = 1.0 + uFull * (0.28 + 0.22 * sin(uTime * 11.0 + vLocalY * 6.0));
-' +
-            'fullRgb = min(fullRgb * blaze, vec3(1.38));
-' +
-            'float hNorm = clamp((vLocalY - uYMin) / max(0.0001, uYMax - uYMin), 0.0, 1.0);
-' +
-            'float wave = sin(vLocalY * 14.0 + uTime * 5.2) * 0.025;
-' +
-            'float fillMask = 1.0 - smoothstep(uChargePct - 0.055, uChargePct + 0.055, hNorm + wave);
-' +
-            'vec3 ghostRgb = mix(vec3(0.32, 0.82, 1.0), vec3(0.88, 0.98, 1.0), hardRim);
-' +
-            'float ghostAlpha = 0.14 + hardRim * 0.42 + fres * 0.24;
-' +
-            'gl_FragColor.rgb = mix(ghostRgb, fullRgb, fillMask);
-' +
-            'gl_FragColor.a = mix(ghostAlpha, 0.98, fillMask);
-' +
+            'vec3 vn = normalize(vNormal);\n' +
+            'vec3 vv = normalize(vViewPosition);\n' +
+            'float ndl = dot(vn, normalize(vec3(-0.55, 0.65, 0.52)));\n' +
+            'float ndlFw = max(0.09, fwidth(ndl) * 1.45);\n' +
+            'float toonBand = smoothstep(-ndlFw, ndlFw, ndl);\n' +
+            'vec3 texC = gl_FragColor.rgb;\n' +
+            'float coreGlow = clamp(0.78 + 0.32 * smoothstep(0.65, 0.95, texC.b), 0.0, 1.0);\n' +
+            'vec3 shaded = texC * mix(vec3(0.76, 0.80, 0.88), vec3(1.04, 1.02, 0.99), toonBand);\n' +
+            'float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);\n' +
+            'float fresFw = max(0.07, fwidth(fres) * 1.80);\n' +
+            'float hardRim = smoothstep(0.64 - fresFw, 0.64 + fresFw, fres);\n' +
+            'shaded = mix(shaded, vec3(0.94, 0.97, 1.0), hardRim * 0.36);\n' +
+            'vec3 fullRgb = mix(shaded, texC * 1.48, coreGlow);\n' +
+            'float blaze = 1.0 + uFull * (0.28 + 0.22 * sin(uTime * 11.0 + vLocalY * 6.0));\n' +
+            'fullRgb = min(fullRgb * blaze, vec3(1.38));\n' +
+            'float hNorm = clamp((vLocalY - uYMin) / max(0.0001, uYMax - uYMin), 0.0, 1.0);\n' +
+            'float wave = sin(vLocalY * 14.0 + uTime * 5.2) * 0.025;\n' +
+            'float fillMask = 1.0 - smoothstep(uChargePct - 0.055, uChargePct + 0.055, hNorm + wave);\n' +
+            'vec3 ghostRgb = mix(vec3(0.32, 0.82, 1.0), vec3(0.88, 0.98, 1.0), hardRim);\n' +
+            'float ghostAlpha = 0.14 + hardRim * 0.42 + fres * 0.24;\n' +
+            'gl_FragColor.rgb = mix(ghostRgb, fullRgb, fillMask);\n' +
+            'gl_FragColor.a = mix(ghostAlpha, 0.98, fillMask);\n' +
             '#include <dithering_fragment>'
           );
       };
