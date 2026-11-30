@@ -40,7 +40,6 @@ export function createBossGimmickStep(rt, deps) {
       if (dn.step === 0) {
         dn.step = 1; dn.safeInside = !dn.safeInside; z.stateT = 0;
         spawnDonutZoneSpirit(z, dn);
-        rt.showJudge(dn.safeInside ? '연속 결계 — 안쪽으로 일섬!' : '연속 결계 — 바깥으로 일섬!');
         playAudio('bell', 0, 'circle');
       } else {
         clearZoneSpirits('donut');
@@ -191,7 +190,6 @@ export function createBossGimmickStep(rt, deps) {
       if (pz.step === 0) {
         pz.step = 1; pz.oddDanger = !pz.oddDanger; z.stateT = 0;
         spawnPizzaSafeSpirit(z, pz);
-        rt.showJudge('교차 절단 — 다음 안전 칸으로!');
         playAudio('drum');
       } else {
         clearZoneSpirits('pizza');
@@ -374,7 +372,6 @@ export function createBossGimmickStep(rt, deps) {
       if (sd.step < sd.total) {
         sd.safeBand = sd.seq[sd.step];
         z.stateT = 0;
-        rt.showJudge('삼재 파동 ' + (sd.step + 1) + '/3 — 다음 초록 안전 띠로!');
       } else {
         if (!sd.failed) {
           notePatSeen('safetyDance', 'dodge');

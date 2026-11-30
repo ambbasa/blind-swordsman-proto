@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v260';
-import { createBossOverlay } from './bossOverlay.js?v=v260';
-import { createBossProjectiles } from './bossProjectiles.js?v=v260';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v261';
+import { createBossOverlay } from './bossOverlay.js?v=v261';
+import { createBossProjectiles } from './bossProjectiles.js?v=v261';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -307,10 +307,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v260',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v260',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v260',
-  4: 'assets/portraits/portrait_imugi.webp?v=v260'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v261',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v261',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v261',
+  4: 'assets/portraits/portrait_imugi.webp?v=v261'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -318,7 +318,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v260' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v261' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -608,7 +608,7 @@ function bossCue(z, color, id) {
   }
   rt.S.bossTips = rt.S.bossTips || {};
   const tip = (bossPat().tips || {})[id];
-  if (tip && !rt.S.bossTips[id]) { rt.S.bossTips[id] = true; rt.hideGuide(); rt.toast(tip); }
+  if (tip && !rt.S.bossTips[id]) { rt.S.bossTips[id] = true; rt.hideGuide(); }
 }
 function nextBossPattern(z) {
   const list = bossPatList(z);
@@ -627,12 +627,7 @@ function startBossPattern(z, id) {
   if (first && rt.S) {
     rt.addSlow(rt.CFG.firstPatSlow || 0.5, rt.CFG.firstPatSlowDur || 0.6);
     rt.S.firstPatIcon = { id: id, c: rt.PAT_CUE[id] || 'red', t: 1.6 };
-    const hint = rt.getPatternHint ? rt.getPatternHint(id) : '';
-    if (hint) {
-      rt.showGuide('<b>' + hint + '</b>', 2.2);
-      const shortAct = hint.indexOf('—') >= 0 ? hint.split('—')[1].trim() : hint;
-      if (rt.showJudge) rt.showJudge(shortAct);
-    }
+    /* v261: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
     rt.telemetry.event('first_moment', { kind: 'pattern', id: id, stage: rt.S.stageNo });
   }
   rt.telemetry.event('boss_pattern', { p: id, stage: rt.S && rt.S.stageNo, start: true, first: first });
@@ -788,7 +783,6 @@ function startDonut(z) {
   z.donut = { step: 0, safeInside: firstSafeIn, innerR: 3.3, outerR: 9.2, dur: 1.65 * (z.teleMul || 1) };
   spawnDonutZoneSpirit(z, z.donut);
   bossCue(z, 'jade', 'donut');
-  rt.showJudge(firstSafeIn ? '도넛 결계 — 안쪽 혼령으로 일섬!' : '도넛 결계 — 바깥 혼령으로 이탈!');
   playAudio('bell', 0, 'circle');
 }
 function startSoak(z) {
@@ -806,7 +800,6 @@ function startSoak(z) {
   }
   z.soak = { pillars: pillars };
   bossCue(z, 'gold', 'soak');
-  rt.showJudge('호박빛 결계 기둥 — 기둥 혼령으로 일섬!');
   playAudio('bell', 0, 'bolt');
 }
 /* v1.03 신규 기믹 5: 시선 회피 (Gaze) — 보스 등 뒤에 전용 혼령 자동 생성 */
@@ -820,7 +813,6 @@ function startGaze(z) {
   const backA = aimA + Math.PI;
   spawnZoneSpirit(z.x + Math.cos(backA) * 3.2, z.z + Math.sin(backA) * 3.2, 'gaze', dur + 0.4, 'hline');
   bossCue(z, 'red', 'gaze');
-  rt.showJudge('붉은 시선 — 보스 등 뒤 혼령으로 일섬!');
   playAudio('bell', 0, 'vline');
 }
 /* v1.03 신규 기믹 6: 6조각 부채꼴 순차 절단 (Pizza) — 매 안전 칸에 전용 혼령 배치 */
@@ -843,7 +835,6 @@ function startPizza(z) {
   z.pizza = { step: 0, baseA: baseA, oddDanger: false, dur: 1.45 * (z.teleMul || 1) };
   spawnPizzaSafeSpirit(z, z.pizza);
   bossCue(z, 'jade', 'pizza');
-  rt.showJudge('부채꼴 절단 — 청록 안전 칸 혼령으로 일섬!');
   playAudio('drum');
 }
 /* v2.34 WoW 레이드 기믹 1 (1막 도깨비): 삼재 파동 (하이간 안전 춤 — 좌·중·우 3구역 순차 폭발) */
@@ -854,7 +845,6 @@ function startSafetyDance(z) {
   if (Math.random() < 0.5) seq.reverse();
   z.safetyDance = { step: 0, total: 3, seq: seq, safeBand: seq[0], bandW: 6.2, cx: z.x, cz: z.z, dur: dur, failed: false };
   bossCue(z, 'jade', 'safetyDance');
-  rt.showJudge('삼재 파동 — 초록 안전 띠로 일섬!');
 }
 /* v2.34 WoW 레이드 기믹 2 (2막 구미호): 원혼 흡수 (구슬 수렴 차단 — 꺾기 일섬으로 구슬 절단) */
 function startSoulOrbs(z) {
@@ -871,7 +861,6 @@ function startSoulOrbs(z) {
   }
   z.soulOrbs = { orbs: orbs, total: cnt, cut: 0, absorbed: 0, dur: dur };
   bossCue(z, 'gold', 'soulOrbs');
-  rt.showJudge('원혼 흡수 — 모이는 구슬을 일섬으로 베어 끊으세요!');
 }
 /* v2.34 WoW 레이드 기믹 3 (3막 저승사자): 흑월 흡인 (특이점 끌어당김 + 중심 대폭발 탈출) */
 function startVortexPull(z) {
@@ -880,7 +869,6 @@ function startVortexPull(z) {
   z.vortexPull = { r: 5.2, pullSpd: 3.1, dur: dur };
   if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 5.2, dur: dur, colorHex: 0xd83254, safeHex: 0x3cf2aa });
   bossCue(z, 'red', 'vortexPull');
-  rt.showJudge('흑월 흡인 — 바깥 비취 원 밖으로 일섬 탈출!');
 }
 /* v2.35 WoW 레이드 기믹 5 (3·4막 2페이즈): 혈월 멸살 (사피론/아즈샤라 기둥 뒤 엄폐) */
 function startLosBlast(z) {
@@ -895,7 +883,6 @@ function startLosBlast(z) {
   }
   z.losBlast = { pillars: pillars, dur: dur };
   bossCue(z, 'jade', 'losBlast');
-  rt.showJudge('혈월 멸살 — 석비 뒤 초록 엄폐 그림자로 일섬!');
 }
 /* v2.35 WoW 레이드 기믹 6 (2·4막): 연쇄 낙뢰 (번개 말뚝 2개 꺾기 절단) */
 function startChainStake(z) {
@@ -910,7 +897,6 @@ function startChainStake(z) {
   }
   z.chainStake = { stakes: stakes, cut: 0, dur: dur };
   bossCue(z, 'gold', 'chainStake');
-  rt.showJudge('연쇄 낙뢰 — 번개 말뚝 2개를 꺾어 베어 끊으세요!');
 }
 /* v2.34 WoW 레이드 기믹 4 (4막 혈월 이무기): 선풍 검기 (크툰/미미론 회전 광선 추적 회피) */
 function startLaserSweep(z) {
@@ -919,7 +905,6 @@ function startLaserSweep(z) {
   const dir = Math.random() < 0.5 ? 1 : -1;
   z.laserSweep = { warn: 0.80 * (z.teleMul || 1), sweepDur: 2.4, startA: baseA, curA: baseA, sweepArc: Math.PI * 1.25 * dir, len: 14.5, width: 1.55, hitCd: 0, failed: false };
   bossCue(z, 'red', 'laserSweep');
-  rt.showJudge('선풍 검기 — 회전 광선을 따라 일섬!');
 }
 /* v2.19 신규 보스 시그니처 1: 저주 혈석 진 — 보스 주변 3~4방에 저주 혈석 배치 (꺾어 파고들기 시험) */
 function startWardRing(z) {
@@ -939,7 +924,6 @@ function startWardRing(z) {
   }
   z.wardRing = { dur: dur, count: cnt };
   bossCue(z, 'red', 'wardRing');
-  rt.showJudge('저주 혈석 진 — 빈틈으로 꺾어 베세요!');
 }
 /* v2.19 신규 보스 시그니처 2: 십자 검기 난무 (+ → × 2연속 교차 검기) */
 function startCrossSlash(z) {
@@ -965,7 +949,6 @@ function startRhythm(z) {
   const tm = rt.clamp(z.teleMul || 1, 0.85, 1.35);
   z.rhythm = { idx: 0, beats: [+(base[0] * tm).toFixed(2), +(base[1] * tm).toFixed(2), +(base[2] * tm).toFixed(2)], t: 0, ok: 0, handled: false };
   bossCue(z, 'jade', 'rhythm');
-  rt.showJudge('삼연격 — 박자에 맞춰 탭 3회!');
   playAudio('drum');
 }
 function rhythmTap() {
@@ -1003,7 +986,6 @@ function startTether(z) {
   const escA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
   spawnZoneSpirit(z.x + Math.cos(escA) * 8.4, z.z + Math.sin(escA) * 8.4, 'tether', dur + 0.4, 'hline');
   bossCue(z, 'red', 'tether');
-  rt.showJudge('혈사슬 결속 — 외곽 혼령으로 일섬해 절단!');
   playAudio('charge', 1.5);
 }
 function startCharge(z) {
@@ -1108,8 +1090,6 @@ function startMimic(z) {
   z.mimic = { dir: dir, tele: rt.CFG.mimicTele || 0.8, t: 0, dur: rt.CFG.mimicDur || 0.45, started: false };
   z.pat = 'mimic';
   bossCue(z, 'red', 'mimic');
-  rt.showJudge('흉내');
-  rt.toast('귀물이 방금 그은 궤적을 따라옵니다 — 그 선과 직각으로 비켜서세요');
 }
 function startShuffle(z) {
   z.state = 'shuffle'; z.stateT = 0;
@@ -1445,8 +1425,6 @@ function bossGroggy(z) {
   }
   playAudio('bossBreak');
   if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.085;
-  rt.showJudge('자세 붕괴 — 일섬!');
-  rt.toast('귀물의 자세가 무너졌습니다 — 지금 일섬 피해 2.00배');
   rt.telemetry.event('boss_poise_break', { stage: rt.S.stageNo, seq: z.poiseBreakSeq || 1, phase: z.phase || 1 });
 }
 /** Ends whatever side pieces a pattern left out: clones, the fog veil, a chant, a kiai. */

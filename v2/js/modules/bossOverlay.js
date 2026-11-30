@@ -165,6 +165,13 @@ function drawBossPat(ctx, r, hs) {
       if (gpSafe.ok) drawWorldTag(ctx, gpSafe.x, gpSafe.y, '등 뒤 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
     } else if (z.state === 'pizza' && z.pizza) {
       rt.bossFx.drawPizzaTele(ctx, rt.projectXZ, z.x, z.z, z.pizza.baseA, z.pizza.oddDanger, z.stateT / Math.max(0.1, z.pizza.dur), tt2);
+      for (let ps = 0; ps < 6; ps++) {
+        const isDanger = (ps % 2 === 1) === !!z.pizza.oddDanger;
+        if (isDanger) continue;
+        const midA = z.pizza.baseA + (ps + 0.5) * (Math.PI / 3);
+        const spSafe = rt.projectXZ(z.x + Math.cos(midA) * 5.2, z.z + Math.sin(midA) * 5.2, 0.2);
+        if (spSafe.ok) drawWorldTag(ctx, spSafe.x, spSafe.y, '안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
+      }
     }
     for (let zi = 0; zi < (rt.S.spirits || []).length; zi++) {
       const zsp = rt.S.spirits[zi];
@@ -235,7 +242,7 @@ function drawBossPat(ctx, r, hs) {
     ctx.fillText((s.locked ? '위치 고정' : (gold ? '지금 — 일섬 고정!' : '위치가 바뀝니다')) + '  ' + Math.max(0, Math.ceil(s.dur - s.t)) + '초', r.width * 0.5, 118);
   }
   /* v2.34 일반 보스 돌진(tele) 예고 경로 + 저주 혈석 진(wardRing) 결계 원 */
-  if (z.state === 'tele' && z.aim) {
+  if ((z.state === 'telegraph' || z.state === 'tele') && z.aim) {
     const f = rt.clamp(z.stateT / Math.max(0.1, (rt.S.stage && rt.S.stage.boss && rt.S.stage.boss.telegraph) || 1.0), 0, 1);
     const dx = z.aim.x - z.x, dz = z.aim.z - z.z, L = Math.hypot(dx, dz) || 1;
     rt.bossFx.drawChargeTele(ctx, rt.projectXZ, z.x, z.z, z.x + (dx / L) * 10, z.z + (dz / L) * 10, f, t);
