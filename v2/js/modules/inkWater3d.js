@@ -69,19 +69,19 @@ float voronoiCaustic(vec2 x, float t) {
     }
   }
   float edge = sqrt(md2) - sqrt(md1);
-  return 1.0 - smoothstep(0.02, 0.24, edge);
+  return 1.0 - smoothstep(0.015, 0.19, edge);
 }
 
 void main() {
   float centerDist = abs(vUv.y - 0.5) * 2.0;
 
   /* 2겹 교차 흐르는 Voronoi 수면 빛 그물망 (진짜 물결 굴절 패턴) */
-  vec2 uvA = vec2(vUv.x * 1.45 - uTime * 0.85 * uFlowDir, vUv.y * 3.4 + sin(vUv.x * 1.2 - uTime) * 0.12);
-  vec2 uvB = vec2(vUv.x * 2.35 - uTime * 1.35 * uFlowDir + 1.7, vUv.y * 5.2 - cos(vUv.x * 0.9 + uTime * 0.8) * 0.14);
+  vec2 uvA = vec2(vUv.x * 1.15 - uTime * 0.95 * uFlowDir, vUv.y * 3.8 + sin(vUv.x * 1.2 - uTime) * 0.14);
+  vec2 uvB = vec2(vUv.x * 1.95 - uTime * 1.50 * uFlowDir + 2.3, vUv.y * 5.8 - cos(vUv.x * 0.9 + uTime * 0.8) * 0.16);
 
-  float c1 = voronoiCaustic(uvA, uTime * 1.6);
-  float c2 = voronoiCaustic(uvB, uTime * 2.2);
-  float caustics = clamp(c1 * 0.65 + c2 * 0.55 + c1 * c2 * 0.8, 0.0, 1.0);
+  float c1 = voronoiCaustic(uvA, uTime * 1.8);
+  float c2 = voronoiCaustic(uvB, uTime * 2.4);
+  float caustics = clamp(c1 * 0.72 + c2 * 0.62 + c1 * c2 * 1.1, 0.0, 1.0);
 
   /* 강변 굴곡 마스크 */
   float shoreWave = sin(vUv.x * 5.0 - uTime * 1.8 * uFlowDir) * 0.06 + (c1 - 0.5) * 0.14;
@@ -90,18 +90,18 @@ void main() {
 
   /* 수심 그라데이션 (역전 smoothstep 금지) */
   float depth = 1.0 - smoothstep(0.10, 0.92, centerDist);
-  vec3 col = mix(uShallowCol * 1.35, uDeepCol * 1.28, depth);
+  vec3 col = mix(uShallowCol * 1.55, uDeepCol * 1.35, depth);
 
-  /* 수면 Caustics 빛 그물망 + 여울 스트림 */
-  float streamMask = 1.0 - smoothstep(0.55, 0.98, centerDist);
-  vec3 causticCol = mix(uShallowCol * 2.1, uMoonCol * 1.35, 0.62);
-  col = mix(col, causticCol, clamp(caustics * 0.68 * streamMask, 0.0, 0.88));
+  /* 선명한 수면 Voronoi Caustics 빛 그물망 + 여울 스트림 */
+  float streamMask = 1.0 - smoothstep(0.62, 0.98, centerDist);
+  vec3 causticTint = mix(vec3(0.28, 0.72, 0.94), uMoonCol, 0.45);
+  col += causticTint * caustics * 0.78 * streamMask;
 
-  /* 수면 법선 근사 + 반짝이는 달빛 윤슬 */
-  float glint = pow(clamp(c1 * c2 * 1.45, 0.0, 1.0), 2.2);
+  /* 교차 지점 반짝이는 달빛 윤슬(glint) + 프레넬 */
+  float glint = pow(clamp(c1 * c2 * 1.6, 0.0, 1.0), 1.8);
   vec3 V = normalize(vViewDir);
-  float fresnel = pow(1.0 - clamp(V.y, 0.0, 1.0), 1.8);
-  col += uMoonCol * (glint * 1.15 + fresnel * 0.35);
+  float fresnel = pow(1.0 - clamp(V.y, 0.0, 1.0), 1.7);
+  col += vec3(0.78, 0.94, 1.0) * (glint * 1.15 + fresnel * 0.25);
 
   /* 주인공 발밑 실시간 3중 수면 동심원 파동 */
   float hDist = length(vWorldPos.xz - uHeroPos);
