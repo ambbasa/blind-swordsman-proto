@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v238';
+import { createLevelUpUi } from './levelUpUi.js?v=v239';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -296,7 +296,10 @@ function castCleave(rec) {
   if (rt.three && rt.three.lights && rt.S.hero) rt.three.lights.burst(rt.S.hero.x, 2.2, rt.S.hero.z, { color: 0x4eead0, intensity: 5.8, duration: 0.38, distance: 18 });
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnSwirl(rt.S.hero.x, rt.S.hero.z, { r0: 1.6, r1: R * 1.08, accentHex: 0x4eead0, dur: 0.48 });
-    if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R * 1.18, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.46 });
+    if (rt.three.shaderFx3d) {
+      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R * 1.18, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.46 });
+      if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(rt.S.hero.x, rt.S.hero.z, { r: R * 0.88, glowHex: 0x4eead0, dur: 1.45 });
+    }
     rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 20, { color: 0xf5ce68, speed: 8.4 });
     for (let li = 0; li < 2; li++) {
       const la = Math.random() * Math.PI * 2;
@@ -993,7 +996,7 @@ function makeSlash(from, to, shape) {
   if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
     const _cb = (rt.S && rt.S.combo) || 0;
     const _elEdge = elemNow === 'fire' ? 0xff7042 : (elemNow === 'ice' ? 0x86ecff : (elemNow === 'poison' ? 0xc27aff : (_cb >= 60 ? 0xfff2bd : (_cb >= 40 ? 0xff844c : 0xffd26a))));
-    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 2.35 * wMul, edgeHex: _elEdge, dur: 0.56 });
+    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 1.75 * wMul, edgeHex: _elEdge, dur: 0.48 });
   }
   const tr = rt.trailOf(rt.save);
   const trId = (tr && tr.id) || 'ink';
@@ -1337,7 +1340,7 @@ function killZombie(z, rec) {
     const tr = rt.trailOf(rt.save);
     const edgeHex = z.isBoss ? 0xffd65a : (tr && tr.id !== 'ink' ? tr.coreHex : (z.burning ? 0xff6e38 : (z.frozen ? 0x86ecff : (z.poison ? 0xc27aff : 0xff9a44))));
     rt.three.shaderFx3d.spawnDissolve(z.x, z.z, { scale: z.isBoss ? 2.1 : 1.05, edgeHex: edgeHex, dur: z.isBoss ? 0.85 : 0.50 });
-    if ((z.elite || z.isBoss) && rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(z.x, z.z, { r: z.isBoss ? 3.8 : 2.1, dur: 1.5, inkHex: 0x120c18, rimHex: edgeHex });
+    if (rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(z.x, z.z, { r: z.isBoss ? 3.8 : (z.elite ? 2.1 : 1.15), dur: z.isBoss ? 1.8 : (z.elite ? 1.4 : 0.95), inkHex: 0x120c18, rimHex: edgeHex });
   }
   if (rt.S) {
     rt.S.kills = (rt.S.kills || 0) + 1;

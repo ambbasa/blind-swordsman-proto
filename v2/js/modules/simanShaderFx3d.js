@@ -131,22 +131,24 @@ varying vec3 vLocalPos;
 
 void main() {
   float ndotv = abs(dot(normalize(vNormalW), normalize(vViewDir)));
-  float fresnel = pow(1.0 - clamp(ndotv, 0.0, 1.0), 2.35);
+  float fresnel = pow(1.0 - clamp(ndotv, 0.0, 1.0), 1.55);
 
   /* 조선 창살·부적 느낌의 흐르는 격자 문양 */
   float ang = atan(vLocalPos.z, vLocalPos.x);
-  float bandY = sin(vLocalPos.y * 16.0 - uTime * 3.2);
-  float bandA = sin(ang * 8.0 + vLocalPos.y * 4.0);
-  float lattice = smoothstep(0.76, 0.98, abs(bandY * bandA));
+  float bandY = sin(vLocalPos.y * 14.0 - uTime * 3.0);
+  float bandA = sin(ang * 8.0 + vLocalPos.y * 3.6 - uTime * 1.2);
+  float lattice = smoothstep(0.68, 0.96, abs(bandY * bandA));
 
-  /* v2.36 광학 편광 간섭 무늬 (adapted from gokayfem/glsl-studies optics/06_stress_fringes, MIT) */
-  float retard = fresnel * 11.0 + vLocalPos.y * 3.5 - uTime * 2.4;
+  /* v2.39 광학 편광 간섭 무늬 (adapted from gokayfem/glsl-studies optics/06_stress_fringes, MIT) */
+  float retard = fresnel * 10.5 + vLocalPos.y * 3.8 - uTime * 2.6;
   vec3 fringe = 0.5 + 0.5 * cos(retard + vec3(0.0, 2.094, 4.188));
-  float yMask = smoothstep(-0.85, -0.15, vLocalPos.y);
-  float energy = (fresnel * 0.98 + lattice * 0.28 + uPulse * 0.88) * yMask;
-  vec3 baseCol = mix(uColor, uRimColor, clamp(fresnel + uPulse * 0.6, 0.0, 1.0));
-  vec3 col = mix(baseCol, baseCol * (0.78 + 0.55 * fringe), clamp(fresnel * 0.72, 0.0, 0.72)) * (1.08 + uPulse * 1.35);
-  float alpha = clamp(energy * uOpacity, 0.0, 0.92);
+  float yMask = smoothstep(-0.90, -0.15, vLocalPos.y);
+  float domeBody = 0.16 + fresnel * 0.92 + lattice * 0.36 + uPulse * 0.42;
+  float energy = domeBody * yMask;
+  vec3 deepCol = uColor * 0.52;
+  vec3 baseCol = mix(deepCol, uRimColor, clamp(fresnel * 1.05 + lattice * 0.35 + uPulse * 0.45, 0.0, 1.0));
+  vec3 col = mix(baseCol, mix(baseCol, fringe * 1.15, 0.52), clamp(fresnel * 0.85, 0.0, 0.85)) * (1.0 + uPulse * 0.55);
+  float alpha = clamp(energy * uOpacity, 0.0, 0.88);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -173,16 +175,18 @@ void main() {
   float widthEnv = max(0.06, taper * (1.0 - 0.30 * uProgress));
   float distV = abs(v) / widthEnv;
   if (distV > 1.2) discard;
-  /* 갈필(乾筆) 붓털 다중 결 + 한지 치아(paper tooth) 스킵 (모든 smoothstep lo < hi 준수) */
-  float bristles = 0.58 + 0.42 * sin(v * 22.0 + dbNoise(vec2(u * 5.0 + uSeed, v * 3.5)) * 3.8);
-  float tooth = dbNoise(vec2(u * 18.0 + uSeed, v * 10.0));
-  float loT = clamp(0.08 + 0.30 * (1.0 - u) + 0.28 * uProgress, 0.04, 0.72);
-  float drySkip = smoothstep(loT, loT + 0.24, bristles * 0.72 + tooth * 0.48);
-  float core = (1.0 - smoothstep(0.18, 0.95, distV)) * drySkip;
-  float rim = (1.0 - smoothstep(0.55, 1.18, distV)) * smoothstep(0.24, 0.62, distV) * drySkip;
-  float fade = (1.0 - smoothstep(0.50, 1.0, uProgress));
-  vec3 col = mix(uInkCol * 0.6, uEdgeCol * 1.85, clamp(rim * 1.9 + u * 0.42, 0.0, 1.0));
-  float alpha = clamp((core * 0.96 + rim * 0.92) * fade, 0.0, 0.98);
+  /* 갈필 붓털 다중 결 + 한지 치아(paper tooth) 스킵 (모든 smoothstep lo < hi 준수) */
+  float bristles = 0.50 + 0.50 * sin(v * 28.0 + dbNoise(vec2(u * 6.0 + uSeed, v * 4.0)) * 4.2);
+  float fineHair = 0.50 + 0.50 * sin(v * 52.0 - u * 5.0 + uSeed);
+  float tooth = dbNoise(vec2(u * 20.0 + uSeed, v * 11.0));
+  float loT = clamp(0.24 + 0.30 * (1.0 - u) + 0.32 * uProgress, 0.16, 0.80);
+  float drySkip = smoothstep(loT, loT + 0.18, bristles * 0.58 + fineHair * 0.18 + tooth * 0.42);
+  float core = (1.0 - smoothstep(0.12, 0.88, distV)) * drySkip;
+  float rim = (1.0 - smoothstep(0.58, 1.14, distV)) * smoothstep(0.36, 0.72, distV) * drySkip;
+  float tipGlow = smoothstep(0.64, 0.98, u) * core;
+  float fade = (1.0 - smoothstep(0.48, 1.0, uProgress));
+  vec3 col = mix(uInkCol * 0.48, uEdgeCol * 1.55, clamp(rim * 1.35 + tipGlow * 0.78, 0.0, 1.0));
+  float alpha = clamp((core * 0.92 + rim * 0.88) * fade, 0.0, 0.96);
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -258,19 +262,21 @@ void main() {
   float r = length(p);
   if (r > 1.0) discard;
   float ang = atan(p.y, p.x);
-  float spokes = 7.0;
+  float spokes = 8.0;
   float sector = floor((ang + 3.14159) / (6.28318 / spokes));
-  float jitter = (crHash(sector + uSeed) - 0.5) * 0.28;
-  float bend = sin(r * 11.0 + sector * 2.1 + uSeed) * 0.09;
+  float jitter = (crHash(sector + uSeed) - 0.5) * 0.24;
+  float bend = sin(r * 13.0 + sector * 2.3 + uSeed) * 0.10;
   float localA = fract((ang + 3.14159) / (6.28318 / spokes) + jitter + bend) - 0.5;
-  float halfW = max(0.02, 0.09 * (1.0 - r * 0.52));
-  float crackLine = (1.0 - smoothstep(0.012, halfW, abs(localA))) * (1.0 - smoothstep(0.16, 0.96, r)) * smoothstep(0.05, 0.16, r);
-  float craterRim = (1.0 - smoothstep(0.0, 0.14, abs(r - 0.42))) * 0.40;
-  float reveal = smoothstep(max(0.0, r - 0.08), r + 0.12, clamp(uProgress * 3.8, 0.0, 1.15));
-  float fade = 1.0 - smoothstep(0.55, 1.0, uProgress);
-  float hot = (1.0 - smoothstep(0.0, 0.52, uProgress)) * (crackLine + craterRim);
-  vec3 col = mix(uCrackCol, uGlowCol * 1.65, clamp(hot * 1.4, 0.0, 1.0));
-  float alpha = clamp((crackLine * 0.94 + craterRim * 0.58) * reveal * fade, 0.0, 0.96);
+  float halfW = max(0.032, 0.16 * (1.0 - r * 0.48));
+  float crackCore = (1.0 - smoothstep(0.014, halfW * 0.58, abs(localA))) * (1.0 - smoothstep(0.20, 0.98, r)) * smoothstep(0.04, 0.14, r);
+  float crackGlow = (1.0 - smoothstep(halfW * 0.45, halfW * 1.45, abs(localA))) * (1.0 - smoothstep(0.18, 0.96, r)) * smoothstep(0.04, 0.14, r);
+  float craterCore = (1.0 - smoothstep(0.08, 0.24, r)) * 0.72;
+  float craterRim = (1.0 - smoothstep(0.0, 0.12, abs(r - 0.36))) * 0.65;
+  float reveal = smoothstep(max(0.0, r - 0.10), r + 0.12, clamp(uProgress * 5.5 + 0.18, 0.0, 1.25));
+  float fade = 1.0 - smoothstep(0.62, 1.0, uProgress);
+  float hot = 1.0 - smoothstep(0.0, 0.78, uProgress);
+  vec3 col = mix(uCrackCol, uGlowCol * 1.55, clamp((crackGlow * 0.85 + craterRim * 0.95) * (0.35 + 0.65 * hot) - crackCore * 0.45, 0.0, 1.0));
+  float alpha = clamp((crackCore * 0.96 + crackGlow * 0.65 + craterCore + craterRim * 0.72) * reveal * fade, 0.0, 0.96);
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -286,13 +292,14 @@ void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   if (r > 1.0) discard;
-  float front = mix(0.12, 0.88, uProgress);
-  float env = exp(-pow((r - front) * 5.6, 2.0));
-  float wave = 0.5 + 0.5 * cos((r - front) * 34.0 - uProgress * 6.0);
-  float crest = pow(wave, 2.2) * env;
-  float fade = (1.0 - smoothstep(0.58, 1.0, uProgress));
-  vec3 col = mix(uCol, vec3(0.95, 0.99, 1.0), crest * 0.75);
-  float alpha = clamp(crest * 0.92 * fade, 0.0, 0.95);
+  float front = mix(0.16, 0.88, uProgress);
+  float env = exp(-pow((r - front) * 4.0, 2.0));
+  float phase = cos((r - front) * 32.0 - uProgress * 7.0);
+  float crest = pow(max(0.0, phase), 1.5) * env;
+  float trough = pow(max(0.0, -phase), 1.4) * env;
+  float fade = (1.0 - smoothstep(0.62, 1.0, uProgress));
+  vec3 col = mix(uCol * 0.22, mix(uCol, vec3(0.96, 1.0, 1.0), crest * 0.72), clamp(crest * 1.4 / max(0.05, crest + trough), 0.0, 1.0));
+  float alpha = clamp((crest * 0.92 + trough * 0.48) * fade, 0.0, 0.92);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -354,7 +361,7 @@ export class SimanShaderFx3D {
       });
       const mesh = new THREE.Mesh(this._disGeo, mat);
       mesh.visible = false;
-      mesh.renderOrder = 8;
+      mesh.renderOrder = 8; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._dissolves.push({ active: false, age: 0, dur: 0.55, rise: 0.9, mesh, mat });
     }
@@ -380,7 +387,7 @@ export class SimanShaderFx3D {
       });
       const mesh = new THREE.Mesh(this._shockGeo, mat);
       mesh.visible = false;
-      mesh.renderOrder = 7;
+      mesh.renderOrder = 7; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._shocks.push({ active: false, age: 0, dur: 0.45, r0: 0.8, r1: 5.5, mesh, mat });
     }
@@ -393,10 +400,10 @@ export class SimanShaderFx3D {
       transparent: true,
       depthWrite: false,
       side: THREE.FrontSide,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       uniforms: {
         uTime: { value: 0 },
-        uOpacity: { value: 0.52 },
+        uOpacity: { value: 0.78 },
         uPulse: { value: 0 },
         uColor: { value: new THREE.Color(0x52d4b8) },
         uRimColor: { value: new THREE.Color(0xf6e2a2) },
@@ -404,8 +411,8 @@ export class SimanShaderFx3D {
     });
     this._heroShield = new THREE.Mesh(this._fieldGeo, this._heroShieldMat);
     this._heroShield.visible = false;
-    this._heroShield.scale.set(0.95, 1.15, 0.95);
-    this._heroShield.renderOrder = 9;
+    this._heroShield.scale.set(1.15, 1.32, 1.15);
+    this._heroShield.renderOrder = 10; this._heroShield.frustumCulled = false;
     this.group.add(this._heroShield);
     this._heroPulse = 0;
 
@@ -428,7 +435,7 @@ export class SimanShaderFx3D {
       });
       const mesh = new THREE.Mesh(this._fieldGeo, mat);
       mesh.visible = false;
-      mesh.renderOrder = 9;
+      mesh.renderOrder = 9; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._barriers.push({ active: false, age: 0, dur: 0.55, r0: 1.1, r1: 2.0, mesh, mat });
     }
@@ -520,7 +527,7 @@ export class SimanShaderFx3D {
     for (let i = 0; i < (isHigh ? 6 : 4); i++) {
       const mat = new THREE.ShaderMaterial({
         vertexShader: SHOCK_VERT, fragmentShader: WATER_RIPPLE_FRAG,
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
         uniforms: { uProgress: { value: 0 }, uCol: { value: new THREE.Color(0x7ee2f4) } }
       });
       const mesh = new THREE.Mesh(this._rippleGeo, mat);
@@ -600,9 +607,9 @@ export class SimanShaderFx3D {
     }
     this._heroShield.visible = true;
     this._heroShield.position.set(x, 1.05, z);
-    const s = 0.96 + this._heroPulse * 0.42;
-    this._heroShield.scale.set(s, s * 1.18, s);
-    this._heroShieldMat.uniforms.uOpacity.value = active ? 0.50 : (this._heroPulse * 0.85);
+    const s = 1.15 + this._heroPulse * 0.28;
+    this._heroShield.scale.set(s, s * 1.16, s);
+    this._heroShieldMat.uniforms.uOpacity.value = active ? 0.78 : (this._heroPulse * 0.82);
     this._heroShieldMat.uniforms.uPulse.value = this._heroPulse;
   }
 
