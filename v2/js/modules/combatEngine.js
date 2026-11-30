@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v235';
+import { createLevelUpUi } from './levelUpUi.js?v=v236';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1552,6 +1552,7 @@ function checkEvolutions(ctx) {
 }
 /* 빙결 참격: 착지점이 얼어붙고 부서지는 얼음 파편이 퍼진다. */
 function frostLanding(at) {
+  if (at && rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnFrostPlate) rt.three.shaderFx3d.spawnFrostPlate(at.x, at.z, { r: 2.9, dur: 1.7 });
   if (!rt.S || !at) return;
   const R = 4.2;
   spawnArtFx('ink-splat', at.x, at.z, 3.4);
@@ -1700,11 +1701,15 @@ function absorbWardDamage(dmg) {
   rt.S.wardHp = Math.max(0, rt.S.wardHp - absorbed);
   const rem = Math.max(0, dmg - absorbed);
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '결계 -' + Math.round(absorbed), 'score');
+  if (rt.three && rt.three.shaderFx3d && rt.S.hero) rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, rt.S.wardHp > 0, true);
   if (rt.S.wardHp <= 0) {
     rt.S.wardT = 0;
     rt.S.wardCd = w ? w.cd : 10;
     if (rt.inkFx && rt.S.hero) rt.inkFx.burst(rt.S.hero.x, rt.S.hero.z, [120, 210, 255], { r1: 44, n: 12, dur: 0.36 });
-    if (rt.three && rt.three.shaderFx3d && rt.S.hero) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: (w && w.breakR) || 2.8, colorHex: 0x78c8ff, coreHex: 0xffffff, dur: 0.34 });
+    if (rt.three && rt.three.shaderFx3d && rt.S.hero) {
+      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: (w && w.breakR) || 2.8, colorHex: 0x78c8ff, coreHex: 0xffffff, dur: 0.34 });
+      if (w && w.manryun && rt.three.shaderFx3d.spawnFrostPlate) rt.three.shaderFx3d.spawnFrostPlate(rt.S.hero.x, rt.S.hero.z, { r: 3.8, dur: 1.8 });
+    }
     if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
     const effBreakR = (w && w.manryun) ? Math.max(4.2, w.breakR || 0) : ((w && w.breakR) || 0);
     if (effBreakR > 0 && rt.S.hero && rt.S.zombies) {

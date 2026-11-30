@@ -139,10 +139,13 @@ void main() {
   float bandA = sin(ang * 8.0 + vLocalPos.y * 4.0);
   float lattice = smoothstep(0.76, 0.98, abs(bandY * bandA));
 
-  /* 하단 바닥면 자연 페이드 */
+  /* v2.36 광학 편광 간섭 무늬 (adapted from gokayfem/glsl-studies optics/06_stress_fringes, MIT) */
+  float retard = fresnel * 11.0 + vLocalPos.y * 3.5 - uTime * 2.4;
+  vec3 fringe = 0.5 + 0.5 * cos(retard + vec3(0.0, 2.094, 4.188));
   float yMask = smoothstep(-0.85, -0.15, vLocalPos.y);
-  float energy = (fresnel * 0.95 + lattice * 0.28 + uPulse * 0.85) * yMask;
-  vec3 col = mix(uColor, uRimColor, clamp(fresnel + uPulse * 0.6, 0.0, 1.0)) * (1.05 + uPulse * 1.3);
+  float energy = (fresnel * 0.98 + lattice * 0.28 + uPulse * 0.88) * yMask;
+  vec3 baseCol = mix(uColor, uRimColor, clamp(fresnel + uPulse * 0.6, 0.0, 1.0));
+  vec3 col = mix(baseCol, baseCol * (0.78 + 0.55 * fringe), clamp(fresnel * 0.72, 0.0, 0.72)) * (1.08 + uPulse * 1.35);
   float alpha = clamp(energy * uOpacity, 0.0, 0.92);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
@@ -164,22 +167,22 @@ float dbNoise(vec2 p) {
   return mix(mix(dbHash(i), dbHash(i + vec2(1.0, 0.0)), f.x), mix(dbHash(i + vec2(0.0, 1.0)), dbHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void main() {
-  /* u: 획 진행(0 꼬리 -> 1 칼끝), v: 붓폭(0..1) */
   float u = vUv.x;
   float v = vUv.y * 2.0 - 1.0;
-  float taper = smoothstep(0.0, 0.22, u) * smoothstep(1.0, 0.72, u);
-  float widthEnv = max(0.04, taper * (1.0 - 0.35 * uProgress));
+  float taper = smoothstep(0.0, 0.20, u) * (1.0 - smoothstep(0.74, 1.0, u));
+  float widthEnv = max(0.06, taper * (1.0 - 0.30 * uProgress));
   float distV = abs(v) / widthEnv;
   if (distV > 1.2) discard;
-  /* 갈필(乾筆) 붓털 다중 결 + 한지 치아(paper tooth) 스킵 */
-  float bristles = 0.55 + 0.45 * sin(v * 26.0 + dbNoise(vec2(u * 6.0 + uSeed, v * 4.0)) * 4.2);
-  float tooth = dbNoise(vec2(u * 22.0 + uSeed, v * 14.0));
-  float drySkip = smoothstep(0.18 + 0.45 * (1.0 - u) + 0.32 * uProgress, 0.85, bristles * 0.65 + tooth * 0.55);
-  float core = smoothstep(1.0, 0.22, distV) * drySkip;
-  float rim = smoothstep(1.12, 0.65, distV) * (1.0 - smoothstep(0.55, 0.18, distV)) * drySkip;
-  float fade = (1.0 - smoothstep(0.45, 1.0, uProgress)) * smoothstep(0.0, 0.08, uProgress + 0.04);
-  vec3 col = mix(uInkCol, uEdgeCol * 1.45, clamp(rim * 1.4 + u * 0.45, 0.0, 1.0));
-  float alpha = (core * 0.88 + rim * 0.65) * fade;
+  /* 갈필(乾筆) 붓털 다중 결 + 한지 치아(paper tooth) 스킵 (모든 smoothstep lo < hi 준수) */
+  float bristles = 0.55 + 0.45 * sin(v * 24.0 + dbNoise(vec2(u * 6.0 + uSeed, v * 4.0)) * 4.0);
+  float tooth = dbNoise(vec2(u * 20.0 + uSeed, v * 12.0));
+  float loT = clamp(0.14 + 0.38 * (1.0 - u) + 0.28 * uProgress, 0.05, 0.80);
+  float drySkip = smoothstep(loT, loT + 0.28, bristles * 0.65 + tooth * 0.55);
+  float core = (1.0 - smoothstep(0.22, 1.0, distV)) * drySkip;
+  float rim = (1.0 - smoothstep(0.65, 1.15, distV)) * smoothstep(0.18, 0.55, distV) * drySkip;
+  float fade = (1.0 - smoothstep(0.45, 1.0, uProgress));
+  vec3 col = mix(uInkCol, uEdgeCol * 1.55, clamp(rim * 1.6 + u * 0.55, 0.0, 1.0));
+  float alpha = clamp((core * 0.92 + rim * 0.80) * fade, 0.0, 0.96);
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -202,17 +205,16 @@ float ibNoise(vec2 p) {
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float ang = atan(p.y, p.x);
-  float warp = (ibNoise(p * 3.2 + uSeed) - 0.5) * 0.28 + (ibNoise(vec2(ang * 2.4, uSeed)) - 0.5) * 0.16;
+  float warp = (ibNoise(p * 3.2 + uSeed) - 0.5) * 0.26 + (ibNoise(vec2(ang * 2.4, uSeed)) - 0.5) * 0.14;
   float r = length(p) + warp;
-  float edgeR = mix(0.28, 0.94, 1.0 - pow(1.0 - clamp(uProgress * 2.2, 0.0, 1.0), 2.0));
+  float edgeR = mix(0.32, 0.92, 1.0 - pow(1.0 - clamp(uProgress * 2.4, 0.0, 1.0), 2.0));
   if (r > edgeR + 0.06) discard;
-  /* 한지 위 먹물 가장자리 안료 응집(drying-edge pigment ring) + 내부 역류 번짐 */
-  float inside = smoothstep(edgeR + 0.04, edgeR - 0.12, r);
-  float pigmentRing = smoothstep(edgeR - 0.22, edgeR - 0.03, r) * inside;
+  float inside = 1.0 - smoothstep(edgeR - 0.12, edgeR + 0.04, r);
+  float pigmentRing = smoothstep(edgeR - 0.24, edgeR - 0.03, r) * inside;
   float backrun = ibNoise(p * 5.8 - uSeed) * 0.35;
   float fade = 1.0 - smoothstep(0.68, 1.0, uProgress);
-  vec3 col = mix(uInkCol * (0.75 + backrun), uRimCol, pigmentRing * 0.85);
-  float alpha = (inside * 0.42 + pigmentRing * 0.50) * fade;
+  vec3 col = mix(uInkCol * (0.78 + backrun), uRimCol * 1.25, pigmentRing * 0.90);
+  float alpha = clamp((inside * 0.48 + pigmentRing * 0.55) * fade, 0.0, 0.92);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -231,14 +233,93 @@ void main() {
   float r = length(p);
   if (r > 1.0) discard;
   float ang = atan(p.y, p.x);
-  /* 대수 나선 소용돌이(logarithmic spiral arms) + 중심으로 빨려드는 흐름 */
-  float spiral = sin(ang * 5.0 + log(max(0.06, r)) * 6.5 - uTime * 7.5);
-  float arm = smoothstep(-0.2, 0.85, spiral) * smoothstep(1.0, 0.18, r) * smoothstep(0.04, 0.24, r);
-  float chargeRing = smoothstep(uProgress + 0.04, uProgress, r) * 0.32;
-  float safeRim = smoothstep(0.88, 0.96, r) * smoothstep(1.0, 0.97, r);
-  vec3 col = mix(uCol, uCol * 1.65, arm) + uSafeCol * safeRim * 1.4;
-  float alpha = clamp(arm * 0.56 + chargeRing + safeRim * 0.92, 0.0, 0.95);
+  float spiral = sin(ang * 5.0 + log(max(0.06, r)) * 6.5 - uTime * 8.0);
+  float arm = smoothstep(-0.2, 0.82, spiral) * (1.0 - smoothstep(0.20, 1.0, r)) * smoothstep(0.04, 0.22, r);
+  float chargeRing = (1.0 - smoothstep(max(0.02, uProgress - 0.04), uProgress + 0.04, r)) * 0.34;
+  float safeRim = smoothstep(0.86, 0.95, r) * (1.0 - smoothstep(0.96, 1.0, r));
+  vec3 col = mix(uCol, uCol * 1.75, arm) + uSafeCol * safeRim * 1.45;
+  float alpha = clamp(arm * 0.65 + chargeRing + safeRim * 0.95, 0.0, 0.96);
   if (alpha < 0.02) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+/* ---------- 7. Radial Ground Fracture & Crater (adapted from gokayfem/glsl-studies sculpt/03_crater & 15_fracture, MIT) ---------- */
+const CRACK_FRAG = /* glsl */`
+precision mediump float;
+uniform float uProgress;
+uniform float uSeed;
+uniform vec3 uCrackCol;
+uniform vec3 uGlowCol;
+varying vec2 vUv;
+float crHash(float n) { return fract(sin(n) * 43758.5453); }
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+  float ang = atan(p.y, p.x);
+  float spokes = 7.0;
+  float sector = floor((ang + 3.14159) / (6.28318 / spokes));
+  float jitter = (crHash(sector + uSeed) - 0.5) * 0.28;
+  float bend = sin(r * 11.0 + sector * 2.1 + uSeed) * 0.09;
+  float localA = fract((ang + 3.14159) / (6.28318 / spokes) + jitter + bend) - 0.5;
+  float halfW = max(0.02, 0.09 * (1.0 - r * 0.52));
+  float crackLine = (1.0 - smoothstep(0.012, halfW, abs(localA))) * (1.0 - smoothstep(0.16, 0.96, r)) * smoothstep(0.05, 0.16, r);
+  float craterRim = (1.0 - smoothstep(0.0, 0.14, abs(r - 0.42))) * 0.40;
+  float reveal = smoothstep(max(0.0, r - 0.08), r + 0.12, clamp(uProgress * 3.8, 0.0, 1.15));
+  float fade = 1.0 - smoothstep(0.55, 1.0, uProgress);
+  float hot = (1.0 - smoothstep(0.0, 0.52, uProgress)) * (crackLine + craterRim);
+  vec3 col = mix(uCrackCol, uGlowCol * 1.65, clamp(hot * 1.4, 0.0, 1.0));
+  float alpha = clamp((crackLine * 0.94 + craterRim * 0.58) * reveal * fade, 0.0, 0.96);
+  if (alpha < 0.02) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+/* ---------- 8. Capillary Water Wave Packet (adapted from gokayfem/glsl-studies liquids/02_expanding_capillary_wave_packet, MIT) ---------- */
+const WATER_RIPPLE_FRAG = /* glsl */`
+precision mediump float;
+uniform float uProgress;
+uniform vec3 uCol;
+varying vec2 vUv;
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+  float front = mix(0.12, 0.88, uProgress);
+  float env = exp(-pow((r - front) * 5.6, 2.0));
+  float wave = 0.5 + 0.5 * cos((r - front) * 34.0 - uProgress * 6.0);
+  float crest = pow(wave, 2.2) * env;
+  float fade = (1.0 - smoothstep(0.58, 1.0, uProgress));
+  vec3 col = mix(uCol, vec3(0.95, 0.99, 1.0), crest * 0.75);
+  float alpha = clamp(crest * 0.92 * fade, 0.0, 0.95);
+  if (alpha < 0.015) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+/* ---------- 9. Pancake Frost Plate (adapted from gokayfem/glsl-studies ice/06_pancake_ice_with_raised_rims, MIT) ---------- */
+const FROST_FRAG = /* glsl */`
+precision mediump float;
+uniform float uProgress;
+uniform float uSeed;
+uniform vec3 uIceCol;
+uniform vec3 uRimCol;
+varying vec2 vUv;
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float ang = atan(p.y, p.x);
+  float hex = cos(mod(ang + uSeed, 1.0472) - 0.5236);
+  float r = length(p) / max(0.75, hex * 0.92 + 0.14);
+  float edge = mix(0.32, 0.94, 1.0 - pow(1.0 - clamp(uProgress * 3.0, 0.0, 1.0), 2.2));
+  if (r > edge + 0.05) discard;
+  float inside = 1.0 - smoothstep(edge - 0.08, edge + 0.03, r);
+  float raisedRim = smoothstep(edge - 0.18, edge - 0.02, r) * inside;
+  float glint = pow(max(0.0, sin(p.x * 16.0 + p.y * 14.0 + uSeed) * cos(p.x * 12.0 - p.y * 18.0)), 3.0) * 0.45;
+  float fade = 1.0 - smoothstep(0.65, 1.0, uProgress);
+  vec3 col = mix(uIceCol, uRimCol * 1.38, clamp(raisedRim * 0.85 + glint, 0.0, 1.0));
+  float alpha = clamp((inside * 0.38 + raisedRim * 0.60 + glint * 0.25) * fade, 0.0, 0.94);
+  if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -416,6 +497,53 @@ export class SimanShaderFx3D {
       this.group.add(mesh);
       this._vortexes.push({ active: false, age: 0, dur: 1.85, mesh, mat });
     }
+    /* 7) Radial Ground Crack 풀 (4슬롯) */
+    this._crackGeo = new THREE.PlaneGeometry(2, 2);
+    this._crackGeo.rotateX(-Math.PI * 0.5);
+    this._cracks = [];
+    for (let i = 0; i < (isHigh ? 4 : 3); i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: SHOCK_VERT, fragmentShader: CRACK_FRAG,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+        uniforms: { uProgress: { value: 0 }, uSeed: { value: 0 }, uCrackCol: { value: new THREE.Color(0x1a0c0e) }, uGlowCol: { value: new THREE.Color(0xff5a38) } }
+      });
+      const mesh = new THREE.Mesh(this._crackGeo, mat);
+      mesh.visible = false; mesh.renderOrder = 6;
+      this.group.add(mesh);
+      this._cracks.push({ active: false, age: 0, dur: 1.4, mesh, mat });
+    }
+
+    /* 8) Capillary Water Ripple 풀 (6슬롯) */
+    this._rippleGeo = new THREE.PlaneGeometry(2, 2);
+    this._rippleGeo.rotateX(-Math.PI * 0.5);
+    this._ripples = [];
+    for (let i = 0; i < (isHigh ? 6 : 4); i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: SHOCK_VERT, fragmentShader: WATER_RIPPLE_FRAG,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        uniforms: { uProgress: { value: 0 }, uCol: { value: new THREE.Color(0x7ee2f4) } }
+      });
+      const mesh = new THREE.Mesh(this._rippleGeo, mat);
+      mesh.visible = false; mesh.renderOrder = 7;
+      this.group.add(mesh);
+      this._ripples.push({ active: false, age: 0, dur: 0.65, mesh, mat });
+    }
+
+    /* 9) Pancake Frost Plate 풀 (4슬롯) */
+    this._frostGeo = new THREE.PlaneGeometry(2, 2);
+    this._frostGeo.rotateX(-Math.PI * 0.5);
+    this._frosts = [];
+    for (let i = 0; i < (isHigh ? 4 : 3); i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: SHOCK_VERT, fragmentShader: FROST_FRAG,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+        uniforms: { uProgress: { value: 0 }, uSeed: { value: 0 }, uIceCol: { value: new THREE.Color(0x72c8ec) }, uRimCol: { value: new THREE.Color(0xeaf8ff) } }
+      });
+      const mesh = new THREE.Mesh(this._frostGeo, mat);
+      mesh.visible = false; mesh.renderOrder = 6;
+      this.group.add(mesh);
+      this._frosts.push({ active: false, age: 0, dur: 1.8, mesh, mat });
+    }
     this._t = 0;
   }
 
@@ -512,7 +640,7 @@ export class SimanShaderFx3D {
     const len = Math.max(0.8, Math.hypot(dx, dz));
     const ang = Math.atan2(dz, dx);
     slot.active = true; slot.age = 0; slot.dur = opts.dur || 0.34;
-    slot.mesh.position.set((x0 + x1) * 0.5, opts.y != null ? opts.y : 0.24, (z0 + z1) * 0.5);
+    slot.mesh.position.set((x0 + x1) * 0.5, opts.y != null ? opts.y : 0.36, (z0 + z1) * 0.5);
     slot.mesh.rotation.set(0, -ang, 0);
     slot.mesh.scale.set(len * 1.06, 1, opts.width || 1.65);
     slot.mesh.visible = true;
@@ -532,7 +660,7 @@ export class SimanShaderFx3D {
     }
     if (!slot) slot = this._blooms[0];
     slot.active = true; slot.age = 0; slot.dur = opts.dur || 2.2;
-    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.08, z);
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.16, z);
     slot.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
     slot.mesh.scale.setScalar(opts.r || 2.3);
     slot.mesh.visible = true;
@@ -552,7 +680,7 @@ export class SimanShaderFx3D {
     }
     if (!slot) slot = this._vortexes[0];
     slot.active = true; slot.age = 0; slot.dur = opts.dur || 1.85;
-    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.14, z);
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.20, z);
     slot.mesh.scale.setScalar(opts.r || 5.2);
     slot.mesh.visible = true;
     const u = slot.mat.uniforms;
@@ -560,6 +688,62 @@ export class SimanShaderFx3D {
     u.uProgress.value = 0;
     u.uCol.value.setHex(opts.colorHex != null ? opts.colorHex : 0xd83254);
     u.uSafeCol.value.setHex(opts.safeHex != null ? opts.safeHex : 0x3cf2aa);
+  }
+
+  /** v2.36 방사형 3D 지면 균열/분화구 */
+  spawnGroundCrack(x, z, opts = {}) {
+    if (!this._cracks || !this._cracks.length) return;
+    let slot = null;
+    for (let i = 0; i < this._cracks.length; i++) {
+      if (!this._cracks[i].active) { slot = this._cracks[i]; break; }
+    }
+    if (!slot) slot = this._cracks[0];
+    slot.active = true; slot.age = 0; slot.dur = opts.dur || 1.45;
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.16, z);
+    slot.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    slot.mesh.scale.setScalar(opts.r || 3.8);
+    slot.mesh.visible = true;
+    const u = slot.mat.uniforms;
+    u.uProgress.value = 0;
+    u.uSeed.value = Math.random() * 50;
+    u.uCrackCol.value.setHex(opts.crackHex != null ? opts.crackHex : 0x1a0c0e);
+    u.uGlowCol.value.setHex(opts.glowHex != null ? opts.glowHex : 0xff5a38);
+  }
+
+  /** v2.36 강물 모세관 간섭 물결 파동 3D 링 */
+  spawnWaterRipple(x, z, opts = {}) {
+    if (!this._ripples || !this._ripples.length) return;
+    let slot = null;
+    for (let i = 0; i < this._ripples.length; i++) {
+      if (!this._ripples[i].active) { slot = this._ripples[i]; break; }
+    }
+    if (!slot) slot = this._ripples[0];
+    slot.active = true; slot.age = 0; slot.dur = opts.dur || 0.65;
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.18, z);
+    slot.mesh.scale.setScalar(opts.r || 2.8);
+    slot.mesh.visible = true;
+    slot.mat.uniforms.uProgress.value = 0;
+    slot.mat.uniforms.uCol.value.setHex(opts.colorHex != null ? opts.colorHex : 0x7ee2f4);
+  }
+
+  /** v2.36 3D 서리 결정 빙판 */
+  spawnFrostPlate(x, z, opts = {}) {
+    if (!this._frosts || !this._frosts.length) return;
+    let slot = null;
+    for (let i = 0; i < this._frosts.length; i++) {
+      if (!this._frosts[i].active) { slot = this._frosts[i]; break; }
+    }
+    if (!slot) slot = this._frosts[0];
+    slot.active = true; slot.age = 0; slot.dur = opts.dur || 1.75;
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.17, z);
+    slot.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    slot.mesh.scale.setScalar(opts.r || 2.9);
+    slot.mesh.visible = true;
+    const u = slot.mat.uniforms;
+    u.uProgress.value = 0;
+    u.uSeed.value = Math.random() * 50;
+    u.uIceCol.value.setHex(opts.iceHex != null ? opts.iceHex : 0x72c8ec);
+    u.uRimCol.value.setHex(opts.rimHex != null ? opts.rimHex : 0xeaf8ff);
   }
 
   update(dt, camera) {
@@ -635,6 +819,33 @@ export class SimanShaderFx3D {
       s.mat.uniforms.uTime.value = this._t;
       s.mat.uniforms.uProgress.value = p;
     }
+
+    for (let i = 0; i < this._cracks.length; i++) {
+      const s = this._cracks[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.mesh.visible = false; continue; }
+      s.mat.uniforms.uProgress.value = p;
+    }
+
+    for (let i = 0; i < this._ripples.length; i++) {
+      const s = this._ripples[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.mesh.visible = false; continue; }
+      s.mat.uniforms.uProgress.value = p;
+    }
+
+    for (let i = 0; i < this._frosts.length; i++) {
+      const s = this._frosts[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.mesh.visible = false; continue; }
+      s.mat.uniforms.uProgress.value = p;
+    }
   }
 
   dispose() {
@@ -651,6 +862,12 @@ export class SimanShaderFx3D {
     (this._brushes || []).forEach((s) => s.mat.dispose());
     (this._blooms || []).forEach((s) => s.mat.dispose());
     (this._vortexes || []).forEach((s) => s.mat.dispose());
+    if (this._crackGeo) this._crackGeo.dispose();
+    if (this._rippleGeo) this._rippleGeo.dispose();
+    if (this._frostGeo) this._frostGeo.dispose();
+    (this._cracks || []).forEach((s) => s.mat.dispose());
+    (this._ripples || []).forEach((s) => s.mat.dispose());
+    (this._frosts || []).forEach((s) => s.mat.dispose());
     if (this.group.parent) this.group.parent.remove(this.group);
   }
 }

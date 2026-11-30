@@ -358,7 +358,10 @@ export function createBossGimmickStep(rt, deps) {
       const hit = (band !== sd.safeBand);
       playAudio('bossSlam');
       z._strikeFxT = 0.25; z._strikeAnim = 'slam';
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 9.0, colorHex: 0xff4638, coreHex: 0xffe07a, dur: 0.34 });
+      if (rt.three && rt.three.shaderFx3d) {
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 9.0, colorHex: 0xff4638, coreHex: 0xffe07a, dur: 0.34 });
+        if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: 4.5, glowHex: 0xff5a38, dur: 1.5 });
+      }
       if (hit) {
         sd.failed = true;
         applyVulnStack('삼재 파동에 휩쓸렸습니다.');
@@ -442,7 +445,10 @@ export function createBossGimmickStep(rt, deps) {
       const d = rt.dist(z, rt.S.hero);
       playAudio('bossSlam');
       z._strikeFxT = 0.30; z._strikeAnim = 'slam';
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: vp.r * 1.15, colorHex: 0xd83254, coreHex: 0xffe09a, dur: 0.40 });
+      if (rt.three && rt.three.shaderFx3d) {
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: vp.r * 1.15, colorHex: 0xd83254, coreHex: 0xffe09a, dur: 0.40 });
+        if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: vp.r * 0.95, glowHex: 0xff3b5c, dur: 1.65 });
+      }
       if (d <= vp.r) {
         applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.');
       } else {
@@ -514,7 +520,10 @@ export function createBossGimmickStep(rt, deps) {
       }
       playAudio('bossSlam');
       z._strikeFxT = 0.32; z._strikeAnim = 'slam';
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 14.0, colorHex: 0xff3438, coreHex: 0xffe49c, dur: 0.45 });
+      if (rt.three && rt.three.shaderFx3d) {
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 14.0, colorHex: 0xff3438, coreHex: 0xffe49c, dur: 0.45 });
+        if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: 5.8, glowHex: 0xff4638, dur: 1.8 });
+      }
       if (!safe) {
         applyVulnStack('혈월 멸살에 직격되었습니다! (석비 뒤 엄폐 필요)');
       } else {

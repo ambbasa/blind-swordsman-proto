@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v235';
+import { checkForbiddenHit } from './freeSlash.js?v=v236';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -688,7 +688,12 @@ function landingShock(at) {
     const _tfx = TERRAIN_LAND_FX[_baseSt];
     if (_tfx) {
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(at.x, at.z, _tfx.n, { color: _tfx.color, speed: _tfx.water ? 5.6 : 4.2 });
-      if (_tfx.water && rt.inkFx) rt.inkFx.ring(_tfx.r, _tfx.ring, 0.34);
+      if (_tfx.water) {
+        if (rt.inkFx) rt.inkFx.ring(_tfx.r, _tfx.ring, 0.34);
+        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnWaterRipple) rt.three.shaderFx3d.spawnWaterRipple(at.x, at.z, { r: 2.6, dur: 0.68, colorHex: _tfx.color });
+      } else if (_baseSt === 6 && rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnFrostPlate) {
+        rt.three.shaderFx3d.spawnFrostPlate(at.x, at.z, { r: 1.9, dur: 1.2 });
+      }
     }
     const _cb = rt.S.combo || 0;
     if (_cb >= 20 && rt.three && rt.three.vfx3d) {
@@ -704,7 +709,10 @@ function landingShock(at) {
   const landDmg = (st && st.landDmgMul > 0) ? (rt.dashDmg() * st.landDmgMul) : 0;
   if (landDmg > 0 && at) {
     rt.inkFx.ring(R, rt.FX_COLORS.violet || 0xc07eff, 0.42);
-    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.45, r1: R * 1.18, colorHex: 0xc07eff, coreHex: 0xfff0ff, dur: 0.34 });
+    if (rt.three && rt.three.shaderFx3d) {
+      rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.45, r1: R * 1.18, colorHex: 0xc07eff, coreHex: 0xfff0ff, dur: 0.34 });
+      if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(at.x, at.z, { r: R * 1.25, glowHex: 0xc07eff, dur: 1.25 });
+    }
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(at.x, at.z, 14, { color: 0xd09aff, speed: 6.4 });
   }
   rt.magnetPull(at);

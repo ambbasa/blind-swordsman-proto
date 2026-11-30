@@ -376,7 +376,7 @@ function loop(ts) {
     if (rt.three.lights) rt.three.lights.update(dt);
     if (rt.three.vfx3d) rt.three.vfx3d.update(dt);
     if (rt.three.shaderFx3d) {
-      if (rt.S && rt.S.hero) rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, !!(rt.S.playing && rt.relicOn(rt.save, 'mirror') && !rt.S.mirrorUsed), false);
+      if (rt.S && rt.S.hero) rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, !!(rt.S.playing && (((rt.S.wardHp || 0) > 0) || (rt.relicOn(rt.save, 'mirror') && !rt.S.mirrorUsed))), false);
       else rt.three.shaderFx3d.syncHeroShield(0, 0, false, false);
       rt.three.shaderFx3d.update(dt, rt.three.camera);
     }
