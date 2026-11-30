@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v246';
+import { createLevelUpUi } from './levelUpUi.js?v=v247';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1096,6 +1096,10 @@ function makeSlash(from, to, shape) {
 function makeBossSlash(from, to, opts) {
   if (!rt.three || !rt.three.scene) return null;
   opts = opts || {};
+  if (from && to && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
+    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: (opts.width || 2.8) * 0.95, dur: 0.56, kind: 'boss' });
+    if (rt.three.lights) rt.three.lights.burst((from.x + to.x) * 0.5, 1.6, (from.z + to.z) * 0.5, { color: 0xff2e38, intensity: 5.2, duration: 0.28, distance: 15 });
+  }
   const q = (rt.three.bloom && rt.three.bloom.quality) || rt.fxQ;
   const actNo = rt.actOf((rt.S && rt.S.stageNo) || rt.save.stage || 1);
   const ACT_SLASH_PAL = {
