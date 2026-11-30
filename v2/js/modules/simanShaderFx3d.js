@@ -149,6 +149,100 @@ void main() {
 }
 `;
 
+/* ---------- 4. Dry-Brush Bristle Slash (adapted from gokayfem/glsl-studies print/10_dry_brush_bristle_skips, MIT) ---------- */
+const DRY_BRUSH_FRAG = /* glsl */`
+precision mediump float;
+uniform float uProgress;
+uniform float uSeed;
+uniform vec3 uInkCol;
+uniform vec3 uEdgeCol;
+varying vec2 vUv;
+float dbHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float dbNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(dbHash(i), dbHash(i + vec2(1.0, 0.0)), f.x), mix(dbHash(i + vec2(0.0, 1.0)), dbHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  /* u: 획 진행(0 꼬리 -> 1 칼끝), v: 붓폭(0..1) */
+  float u = vUv.x;
+  float v = vUv.y * 2.0 - 1.0;
+  float taper = smoothstep(0.0, 0.22, u) * smoothstep(1.0, 0.72, u);
+  float widthEnv = max(0.04, taper * (1.0 - 0.35 * uProgress));
+  float distV = abs(v) / widthEnv;
+  if (distV > 1.2) discard;
+  /* 갈필(乾筆) 붓털 다중 결 + 한지 치아(paper tooth) 스킵 */
+  float bristles = 0.55 + 0.45 * sin(v * 26.0 + dbNoise(vec2(u * 6.0 + uSeed, v * 4.0)) * 4.2);
+  float tooth = dbNoise(vec2(u * 22.0 + uSeed, v * 14.0));
+  float drySkip = smoothstep(0.18 + 0.45 * (1.0 - u) + 0.32 * uProgress, 0.85, bristles * 0.65 + tooth * 0.55);
+  float core = smoothstep(1.0, 0.22, distV) * drySkip;
+  float rim = smoothstep(1.12, 0.65, distV) * (1.0 - smoothstep(0.55, 0.18, distV)) * drySkip;
+  float fade = (1.0 - smoothstep(0.45, 1.0, uProgress)) * smoothstep(0.0, 0.08, uProgress + 0.04);
+  vec3 col = mix(uInkCol, uEdgeCol * 1.45, clamp(rim * 1.4 + u * 0.45, 0.0, 1.0));
+  float alpha = (core * 0.88 + rim * 0.65) * fade;
+  if (alpha < 0.02) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+/* ---------- 5. Watercolor Pigment-Edge Ink Bloom (adapted from gokayfem/glsl-studies print/07_watercolor_pigment & 08_backrun_bloom, MIT) ---------- */
+const INK_BLOOM_FRAG = /* glsl */`
+precision mediump float;
+uniform float uProgress;
+uniform float uSeed;
+uniform vec3 uInkCol;
+uniform vec3 uRimCol;
+varying vec2 vUv;
+float ibHash(vec2 p) { return fract(sin(dot(p, vec2(41.7, 289.3))) * 43758.5453); }
+float ibNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(ibHash(i), ibHash(i + vec2(1.0, 0.0)), f.x), mix(ibHash(i + vec2(0.0, 1.0)), ibHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float ang = atan(p.y, p.x);
+  float warp = (ibNoise(p * 3.2 + uSeed) - 0.5) * 0.28 + (ibNoise(vec2(ang * 2.4, uSeed)) - 0.5) * 0.16;
+  float r = length(p) + warp;
+  float edgeR = mix(0.28, 0.94, 1.0 - pow(1.0 - clamp(uProgress * 2.2, 0.0, 1.0), 2.0));
+  if (r > edgeR + 0.06) discard;
+  /* 한지 위 먹물 가장자리 안료 응집(drying-edge pigment ring) + 내부 역류 번짐 */
+  float inside = smoothstep(edgeR + 0.04, edgeR - 0.12, r);
+  float pigmentRing = smoothstep(edgeR - 0.22, edgeR - 0.03, r) * inside;
+  float backrun = ibNoise(p * 5.8 - uSeed) * 0.35;
+  float fade = 1.0 - smoothstep(0.68, 1.0, uProgress);
+  vec3 col = mix(uInkCol * (0.75 + backrun), uRimCol, pigmentRing * 0.85);
+  float alpha = (inside * 0.42 + pigmentRing * 0.50) * fade;
+  if (alpha < 0.015) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+/* ---------- 6. Draining Vortex Funnel (adapted from gokayfem/glsl-studies liquids/11_draining_vortex_funnel, MIT) ---------- */
+const VORTEX_FRAG = /* glsl */`
+precision mediump float;
+uniform float uTime;
+uniform float uProgress;
+uniform vec3 uCol;
+uniform vec3 uSafeCol;
+varying vec2 vUv;
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+  float ang = atan(p.y, p.x);
+  /* 대수 나선 소용돌이(logarithmic spiral arms) + 중심으로 빨려드는 흐름 */
+  float spiral = sin(ang * 5.0 + log(max(0.06, r)) * 6.5 - uTime * 7.5);
+  float arm = smoothstep(-0.2, 0.85, spiral) * smoothstep(1.0, 0.18, r) * smoothstep(0.04, 0.24, r);
+  float chargeRing = smoothstep(uProgress + 0.04, uProgress, r) * 0.32;
+  float safeRim = smoothstep(0.88, 0.96, r) * smoothstep(1.0, 0.97, r);
+  vec3 col = mix(uCol, uCol * 1.65, arm) + uSafeCol * safeRim * 1.4;
+  float alpha = clamp(arm * 0.56 + chargeRing + safeRim * 0.92, 0.0, 0.95);
+  if (alpha < 0.02) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
 export class SimanShaderFx3D {
   constructor(scene, opts = {}) {
     this.scene = scene;
@@ -257,6 +351,71 @@ export class SimanShaderFx3D {
       this.group.add(mesh);
       this._barriers.push({ active: false, age: 0, dur: 0.55, r0: 1.1, r1: 2.0, mesh, mat });
     }
+    /* 4) Dry-Brush Slash 풀 (6슬롯) */
+    this._brushGeo = new THREE.PlaneGeometry(1, 1);
+    this._brushGeo.rotateX(-Math.PI * 0.5);
+    this._brushes = [];
+    for (let i = 0; i < (isHigh ? 6 : 4); i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: SHOCK_VERT,
+        fragmentShader: DRY_BRUSH_FRAG,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          uProgress: { value: 0 }, uSeed: { value: 0 },
+          uInkCol: { value: new THREE.Color(0x14181e) },
+          uEdgeCol: { value: new THREE.Color(0xffd26a) }
+        }
+      });
+      const mesh = new THREE.Mesh(this._brushGeo, mat);
+      mesh.visible = false; mesh.renderOrder = 8;
+      this.group.add(mesh);
+      this._brushes.push({ active: false, age: 0, dur: 0.34, mesh, mat });
+    }
+
+    /* 5) Watercolor Ink Bloom 풀 (8슬롯) */
+    this._bloomGeo = new THREE.PlaneGeometry(2, 2);
+    this._bloomGeo.rotateX(-Math.PI * 0.5);
+    this._blooms = [];
+    for (let i = 0; i < (isHigh ? 8 : 5); i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: SHOCK_VERT,
+        fragmentShader: INK_BLOOM_FRAG,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          uProgress: { value: 0 }, uSeed: { value: 0 },
+          uInkCol: { value: new THREE.Color(0x16121a) },
+          uRimCol: { value: new THREE.Color(0x6b3a8c) }
+        }
+      });
+      const mesh = new THREE.Mesh(this._bloomGeo, mat);
+      mesh.visible = false; mesh.renderOrder = 4;
+      this.group.add(mesh);
+      this._blooms.push({ active: false, age: 0, dur: 2.2, mesh, mat });
+    }
+
+    /* 6) Draining Vortex Funnel 풀 (2슬롯) */
+    this._vortexGeo = new THREE.PlaneGeometry(2, 2);
+    this._vortexGeo.rotateX(-Math.PI * 0.5);
+    this._vortexes = [];
+    for (let i = 0; i < 2; i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: SHOCK_VERT,
+        fragmentShader: VORTEX_FRAG,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 }, uProgress: { value: 0 },
+          uCol: { value: new THREE.Color(0xd83254) },
+          uSafeCol: { value: new THREE.Color(0x3cf2aa) }
+        }
+      });
+      const mesh = new THREE.Mesh(this._vortexGeo, mat);
+      mesh.visible = false; mesh.renderOrder = 6;
+      this.group.add(mesh);
+      this._vortexes.push({ active: false, age: 0, dur: 1.85, mesh, mat });
+    }
     this._t = 0;
   }
 
@@ -341,6 +500,68 @@ export class SimanShaderFx3D {
     u.uPulse.value = 1.0;
   }
 
+  /** v2.35 갈필(乾筆) 붓결 3D 일섬 검기 리본 */
+  spawnDryBrushSlash(x0, z0, x1, z1, opts = {}) {
+    if (!this._brushes || !this._brushes.length) return;
+    let slot = null;
+    for (let i = 0; i < this._brushes.length; i++) {
+      if (!this._brushes[i].active) { slot = this._brushes[i]; break; }
+    }
+    if (!slot) slot = this._brushes[0];
+    const dx = x1 - x0, dz = z1 - z0;
+    const len = Math.max(0.8, Math.hypot(dx, dz));
+    const ang = Math.atan2(dz, dx);
+    slot.active = true; slot.age = 0; slot.dur = opts.dur || 0.34;
+    slot.mesh.position.set((x0 + x1) * 0.5, opts.y != null ? opts.y : 0.24, (z0 + z1) * 0.5);
+    slot.mesh.rotation.set(0, -ang, 0);
+    slot.mesh.scale.set(len * 1.06, 1, opts.width || 1.65);
+    slot.mesh.visible = true;
+    const u = slot.mat.uniforms;
+    u.uProgress.value = 0;
+    u.uSeed.value = Math.random() * 60;
+    u.uInkCol.value.setHex(opts.inkHex != null ? opts.inkHex : 0x12161c);
+    u.uEdgeCol.value.setHex(opts.edgeHex != null ? opts.edgeHex : 0xffd26a);
+  }
+
+  /** v2.35 먹물 가장자리 안료 응집 3D 웅덩이/번짐 */
+  spawnInkBloom(x, z, opts = {}) {
+    if (!this._blooms || !this._blooms.length) return;
+    let slot = null;
+    for (let i = 0; i < this._blooms.length; i++) {
+      if (!this._blooms[i].active) { slot = this._blooms[i]; break; }
+    }
+    if (!slot) slot = this._blooms[0];
+    slot.active = true; slot.age = 0; slot.dur = opts.dur || 2.2;
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.08, z);
+    slot.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    slot.mesh.scale.setScalar(opts.r || 2.3);
+    slot.mesh.visible = true;
+    const u = slot.mat.uniforms;
+    u.uProgress.value = 0;
+    u.uSeed.value = Math.random() * 80;
+    u.uInkCol.value.setHex(opts.inkHex != null ? opts.inkHex : 0x16121c);
+    u.uRimCol.value.setHex(opts.rimHex != null ? opts.rimHex : 0x7c48a8);
+  }
+
+  /** v2.35 흑월 흡인 / 기모으기 3D 소용돌이 깔때기 */
+  spawnVortex(x, z, opts = {}) {
+    if (!this._vortexes || !this._vortexes.length) return;
+    let slot = null;
+    for (let i = 0; i < this._vortexes.length; i++) {
+      if (!this._vortexes[i].active) { slot = this._vortexes[i]; break; }
+    }
+    if (!slot) slot = this._vortexes[0];
+    slot.active = true; slot.age = 0; slot.dur = opts.dur || 1.85;
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.14, z);
+    slot.mesh.scale.setScalar(opts.r || 5.2);
+    slot.mesh.visible = true;
+    const u = slot.mat.uniforms;
+    u.uTime.value = this._t;
+    u.uProgress.value = 0;
+    u.uCol.value.setHex(opts.colorHex != null ? opts.colorHex : 0xd83254);
+    u.uSafeCol.value.setHex(opts.safeHex != null ? opts.safeHex : 0x3cf2aa);
+  }
+
   update(dt, camera) {
     const d = Math.min(0.05, Math.max(0, Number(dt || 0.016)));
     this._t += d;
@@ -386,6 +607,34 @@ export class SimanShaderFx3D {
       b.mat.uniforms.uOpacity.value = 0.78 * (1 - p);
       b.mat.uniforms.uPulse.value = Math.max(0, 1 - p * 1.6);
     }
+
+    for (let i = 0; i < this._brushes.length; i++) {
+      const s = this._brushes[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.mesh.visible = false; continue; }
+      s.mat.uniforms.uProgress.value = p;
+    }
+
+    for (let i = 0; i < this._blooms.length; i++) {
+      const s = this._blooms[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.mesh.visible = false; continue; }
+      s.mat.uniforms.uProgress.value = p;
+    }
+
+    for (let i = 0; i < this._vortexes.length; i++) {
+      const s = this._vortexes[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.mesh.visible = false; continue; }
+      s.mat.uniforms.uTime.value = this._t;
+      s.mat.uniforms.uProgress.value = p;
+    }
   }
 
   dispose() {
@@ -396,6 +645,12 @@ export class SimanShaderFx3D {
     this._dissolves.forEach((s) => s.mat.dispose());
     this._shocks.forEach((s) => s.mat.dispose());
     this._barriers.forEach((b) => b.mat.dispose());
+    if (this._brushGeo) this._brushGeo.dispose();
+    if (this._bloomGeo) this._bloomGeo.dispose();
+    if (this._vortexGeo) this._vortexGeo.dispose();
+    (this._brushes || []).forEach((s) => s.mat.dispose());
+    (this._blooms || []).forEach((s) => s.mat.dispose());
+    (this._vortexes || []).forEach((s) => s.mat.dispose());
     if (this.group.parent) this.group.parent.remove(this.group);
   }
 }

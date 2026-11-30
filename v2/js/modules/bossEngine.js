@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v234';
-import { createBossOverlay } from './bossOverlay.js?v=v234';
-import { createBossProjectiles } from './bossProjectiles.js?v=v234';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v235';
+import { createBossOverlay } from './bossOverlay.js?v=v235';
+import { createBossProjectiles } from './bossProjectiles.js?v=v235';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -299,10 +299,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v234',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v234',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v234',
-  4: 'assets/portraits/portrait_imugi.webp?v=v234'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v235',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v235',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v235',
+  4: 'assets/portraits/portrait_imugi.webp?v=v235'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -310,7 +310,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v234' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v235' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -585,7 +585,7 @@ function bossCue(z, color, id) {
   z.cue = { c: color, t: 0 };
   if (rt.audio) {
     const isParryPat = (id === 'kiai' || id === 'rhythm');
-    const isZonePat = (id === 'donut' || id === 'pizza' || id === 'crossSlash' || id === 'meteor' || id === 'slam' || id === 'gaze' || id === 'wardRing' || id === 'safetyDance' || id === 'vortexPull' || id === 'laserSweep');
+    const isZonePat = (id === 'donut' || id === 'pizza' || id === 'crossSlash' || id === 'meteor' || id === 'slam' || id === 'gaze' || id === 'wardRing' || id === 'safetyDance' || id === 'vortexPull' || id === 'laserSweep' || id === 'losBlast');
     if (isParryPat) {
       if (rt.audio.gong) rt.audio.gong();
       if (rt.audio.bell) setTimeout(function () { if (rt.audio && rt.S && rt.S.playing) rt.audio.bell(0, 'bolt'); }, 90);
@@ -633,6 +633,7 @@ function startBossPattern(z, id) {
     z.state = 'kiai'; z.kiai = { lock: false, open: false, t: P.kiai.t * (z.teleMul || 1) };
     bossCue(z, 'gold', id);
     playAudio('charge', z.kiai.t);
+    if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 4.8, dur: z.kiai.t, colorHex: 0xffb44c, safeHex: 0xffe89c });
   } else if (id === 'slam') startSlam(z, P.slam.tele * (z.teleMul || 1));
   else if (id === 'sweep') startSweep(z);
   else if (id === 'clones') startClones(z);
@@ -669,6 +670,8 @@ function startBossPattern(z, id) {
   else if (id === 'soulOrbs') startSoulOrbs(z);
   else if (id === 'vortexPull') startVortexPull(z);
   else if (id === 'laserSweep') startLaserSweep(z);
+  else if (id === 'losBlast') startLosBlast(z);
+  else if (id === 'chainStake') startChainStake(z);
   else startCharge(z);
 }
 /* v1.02 신규 레이드·액션 기믹 4종 (donut · soak · rhythm · tether) + 취약 중첩 */
@@ -867,8 +870,39 @@ function startVortexPull(z) {
   z.state = 'vortexPull'; z.stateT = 0; z.pat = 'vortexPull';
   const dur = 1.85 * (z.teleMul || 1);
   z.vortexPull = { r: 5.2, pullSpd: 3.1, dur: dur };
+  if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 5.2, dur: dur, colorHex: 0xd83254, safeHex: 0x3cf2aa });
   bossCue(z, 'red', 'vortexPull');
   rt.showJudge('흑월 흡인 — 바깥 비취 원 밖으로 일섬 탈출!');
+}
+/* v2.35 WoW 레이드 기믹 5 (3·4막 2페이즈): 혈월 멸살 (사피론/아즈샤라 기둥 뒤 엄폐) */
+function startLosBlast(z) {
+  z.state = 'losBlast'; z.stateT = 0; z.pat = 'losBlast';
+  const dur = 2.25 * (z.teleMul || 1);
+  const baseA = Math.atan2(((rt.S.hero && rt.S.hero.z) || 0) - z.z, ((rt.S.hero && rt.S.hero.x) || 0) - z.x);
+  const pillars = [];
+  for (let i = 0; i < 2; i++) {
+    const a = baseA + (i === 0 ? 0.72 : -0.72);
+    const p = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * 4.8, z: z.z + Math.sin(a) * 4.8 }) : { x: z.x + Math.cos(a) * 4.8, z: z.z + Math.sin(a) * 4.8 };
+    pillars.push({ x: p.x, z: p.z, ang: a });
+  }
+  z.losBlast = { pillars: pillars, dur: dur };
+  bossCue(z, 'jade', 'losBlast');
+  rt.showJudge('혈월 멸살 — 석비 뒤 초록 엄폐 그림자로 일섬!');
+}
+/* v2.35 WoW 레이드 기믹 6 (2·4막): 연쇄 낙뢰 (번개 말뚝 2개 꺾기 절단) */
+function startChainStake(z) {
+  z.state = 'chainStake'; z.stateT = 0; z.pat = 'chainStake';
+  const dur = 2.25 * (z.teleMul || 1);
+  const baseA = Math.random() * Math.PI * 2;
+  const stakes = [];
+  for (let i = 0; i < 2; i++) {
+    const a = baseA + i * Math.PI * 0.85;
+    const p = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * 5.2, z: z.z + Math.sin(a) * 5.2 }) : { x: z.x + Math.cos(a) * 5.2, z: z.z + Math.sin(a) * 5.2 };
+    stakes.push({ x: p.x, z: p.z, alive: true });
+  }
+  z.chainStake = { stakes: stakes, cut: 0, dur: dur };
+  bossCue(z, 'gold', 'chainStake');
+  rt.showJudge('연쇄 낙뢰 — 번개 말뚝 2개를 꺾어 베어 끊으세요!');
 }
 /* v2.34 WoW 레이드 기믹 4 (4막 혈월 이무기): 선풍 검기 (크툰/미미론 회전 광선 추적 회피) */
 function startLaserSweep(z) {

@@ -316,6 +316,54 @@ function drawBossPat(ctx, r, hs) {
       }
     }
   }
+  /* v2.35 WoW 기믹 5: 혈월 멸살 (석비 2기 + 뒤쪽 비취 안전 엄폐 그림자) */
+  if (z.state === 'losBlast' && z.losBlast) {
+    const lb = z.losBlast;
+    const f = rt.clamp(z.stateT / Math.max(0.01, lb.dur), 0, 1);
+    const rr = 12.5 * wpc;
+    ctx.strokeStyle = 'rgba(255,44,40,' + (0.45 + 0.45 * f).toFixed(2) + ')';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rr * f, rr * 0.58 * f, 0, 0, Math.PI * 2); ctx.stroke();
+    for (let pi = 0; pi < lb.pillars.length; pi++) {
+      const pl = lb.pillars[pi];
+      const p0 = rt.projectXZ(pl.x, pl.z, 0.12);
+      const aL = pl.ang - 0.34, aR = pl.ang + 0.34;
+      const far1 = rt.projectXZ(z.x + Math.cos(aL) * 13.5, z.z + Math.sin(aL) * 13.5, 0.12);
+      const far2 = rt.projectXZ(z.x + Math.cos(aR) * 13.5, z.z + Math.sin(aR) * 13.5, 0.12);
+      if (p0.ok && far1.ok && far2.ok) {
+        ctx.fillStyle = 'rgba(46,242,168,0.28)';
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(far1.x, far1.y); ctx.lineTo(far2.x, far2.y); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#3cf2aa'; ctx.lineWidth = 2.4; ctx.stroke();
+      }
+      if (p0.ok) {
+        ctx.fillStyle = '#2a262c'; ctx.strokeStyle = '#ffe29c'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.roundRect(p0.x - 10, p0.y - 26, 20, 30, 4); ctx.fill(); ctx.stroke();
+      }
+    }
+  }
+  /* v2.35 WoW 기믹 6: 연쇄 낙뢰 (번개 말뚝 2개 + 붉은 전격 선) */
+  if (z.state === 'chainStake' && z.chainStake) {
+    const cs = z.chainStake;
+    const f = rt.clamp(z.stateT / Math.max(0.01, cs.dur), 0, 1);
+    const s0 = cs.stakes[0], s1 = cs.stakes[1];
+    const p0 = s0 ? rt.projectXZ(s0.x, s0.z, 0.5) : null;
+    const p1 = s1 ? rt.projectXZ(s1.x, s1.z, 0.5) : null;
+    if (p0 && p1 && p0.ok && p1.ok && (s0.alive || s1.alive)) {
+      ctx.strokeStyle = 'rgba(255,62,48,' + (0.45 + 0.50 * f).toFixed(2) + ')';
+      ctx.lineWidth = 5 + 5 * f;
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      ctx.strokeStyle = '#fff0b8'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+    }
+    for (let si = 0; si < cs.stakes.length; si++) {
+      const sk = cs.stakes[si];
+      if (!sk || !sk.alive) continue;
+      const sp = rt.projectXZ(sk.x, sk.z, 0.5);
+      if (!sp.ok) continue;
+      ctx.fillStyle = 'rgba(116,220,255,0.88)'; ctx.strokeStyle = '#ffe89c'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 

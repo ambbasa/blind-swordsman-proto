@@ -351,7 +351,7 @@ export const STAGES = [
     mix: [[0, { imp: 0.66, brute: 0.24, thrower: 0.1 }], [65, { imp: 0.5, brute: 0.26, thrower: 0.14, stone: 0.1 }], [145, { imp: 0.4, brute: 0.24, thrower: 0.16, charger: 0.1, stone: 0.1 }]],
     waves: buildWaves([30, 74, 120, 166, 204], 32, [{ imp: 0.54, brute: 0.28, thrower: 0.18 }, { imp: 0.44, brute: 0.26, thrower: 0.16, stone: 0.14 }, { imp: 0.36, brute: 0.24, thrower: 0.18, charger: 0.12, stone: 0.1 }], 2),
     spawn: { ms: 620, max: 46, earlyMax: 12, earlyMinMs: 1000 },
-    boss: { telegraph: 1.05, charge: 20, adds: 0, hazard: 3, patterns: ['volley', 'soak', 'meteor', 'donut'], seal: true },
+    boss: { telegraph: 1.05, charge: 20, adds: 0, hazard: 3, patterns: ['chainStake', 'soak', 'meteor', 'donut'], seal: true },
     starCombo: 34, star3: { kind: 'combo' }, bossVisual: { var: 3, scale: 0.98 }, bossName: '눈 밑의 중', bossLine: '향을 끊지 못한 채 눈에 덮인 자',
     atmo: { clear: 0x161d25, fogCol: [22, 30, 40], fog: 0.034, moon: 16.0, amb: 5.4, hemiI: 6.8, fill: 3.6, hemi: 0x8aa0b4, ground: 0x11161d, moonCol: 0xdcecf8, tint: 'linear-gradient(180deg, rgba(120,160,200,0.20) 0%, rgba(14,24,38,0.30) 100%)' }
   },
@@ -381,7 +381,7 @@ export const STAGES = [
     mix: [[0, { imp: 0.58, brute: 0.26, thrower: 0.16 }], [75, { imp: 0.42, brute: 0.26, thrower: 0.18, charger: 0.14 }], [160, { imp: 0.32, brute: 0.24, thrower: 0.18, charger: 0.14, bomber: 0.12 }]],
     waves: buildWaves([30, 74, 118, 162, 204, 236], 36, [{ imp: 0.46, brute: 0.28, thrower: 0.26 }, { imp: 0.38, brute: 0.26, thrower: 0.2, charger: 0.16 }, { imp: 0.3, brute: 0.24, thrower: 0.18, charger: 0.16, bomber: 0.12 }], 2),
     spawn: { ms: 520, max: 50, earlyMax: 13, earlyMinMs: 950 },
-    boss: { telegraph: 0.9, charge: 22, adds: 0, hazard: 4, patterns: ['soulOrbs', 'crossSlash', 'gaze'], phase2: ['mimic', 'pizza', 'kiai'], seal: true },
+    boss: { telegraph: 0.9, charge: 22, adds: 0, hazard: 4, patterns: ['soulOrbs', 'crossSlash', 'gaze'], phase2: ['chainStake', 'pizza', 'kiai'], seal: true },
     starCombo: 42, star3: { kind: 'combo' }, bossVisual: { var: 1, scale: 1.1 }, bossName: '무명 검귀', bossLine: '눈을 잃은 채 길을 지키는 자',
     atmo: { clear: 0x171a22, fogCol: [24, 26, 34], fog: 0.036, moon: 15.5, amb: 5.6, hemiI: 7.0, fill: 3.8, hemi: 0x8c8ea4, ground: 0x13151b, moonCol: 0xd6d2e8, tint: 'linear-gradient(180deg, rgba(92,86,150,0.18) 0%, rgba(14,14,30,0.30) 100%)' }
   },
@@ -443,7 +443,7 @@ export const STAGES = [
     mix: [[0, { imp: 0.4, brute: 0.26, charger: 0.34 }], [75, { imp: 0.28, brute: 0.26, charger: 0.24, bomber: 0.22 }], [160, { imp: 0.2, brute: 0.24, charger: 0.22, bomber: 0.2, thrower: 0.14 }]],
     waves: buildWaves([30, 74, 118, 162, 204, 236], 44, [{ imp: 0.3, brute: 0.28, charger: 0.42 }, { imp: 0.24, brute: 0.26, charger: 0.26, bomber: 0.24 }, { imp: 0.18, brute: 0.24, charger: 0.22, bomber: 0.2, thrower: 0.16 }], 2),
     spawn: { ms: 460, max: 58, earlyMax: 15, earlyMinMs: 860 },
-    boss: { telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['vortexPull', 'wardRing', 'rhythm'], phase2: ['crossSlash', 'tether', 'kiai'], phase3: ['mimic', 'pizza', 'donut'], seal: true },
+    boss: { telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['vortexPull', 'wardRing', 'rhythm'], phase2: ['losBlast', 'crossSlash', 'kiai'], phase3: ['mimic', 'pizza', 'donut'], seal: true },
     starCombo: 58, star3: { kind: 'combo' }, bossVisual: { var: 2, scale: 1.15 }, bossName: '나락의 주인', bossLine: '검은 달이 떨어지는 자리를 지키는 것',
     atmo: { clear: 0x2a0709, fogCol: [40, 8, 12], fog: 0.028, moon: 26.0, amb: 8.4, hemiI: 7.2, fill: 5.4, hemi: 0xc08a80, ground: 0x2a0b10, moonCol: 0xff7a5c, tint: 'linear-gradient(180deg, rgba(150,16,26,0.20) 0%, rgba(44,2,8,0.24) 100%)' }
   },
@@ -490,7 +490,7 @@ export const STAGES = [
     mix: [[0, { imp: 0.28, brute: 0.27, charger: 0.25, thrower: 0.2 }], [145, { imp: 0.18, brute: 0.22, charger: 0.22, thrower: 0.2, bomber: 0.18 }]],
     waves: buildWaves([28, 70, 114, 156, 194, 222], 48, [{ imp: 0.3, brute: 0.3, charger: 0.2, thrower: 0.2 }, { imp: 0.22, brute: 0.25, charger: 0.28, thrower: 0.25 }, { imp: 0.18, brute: 0.22, charger: 0.22, thrower: 0.2, bomber: 0.18 }], 2),
     spawn: { ms: 440, max: 62, earlyMax: 16, earlyMinMs: 800 },
-    boss: { telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['laserSweep', 'crossSlash', 'pizza'], phase2: ['soulOrbs', 'rhythm', 'wardRing'], seal: true },
+    boss: { telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['laserSweep', 'crossSlash', 'pizza'], phase2: ['chainStake', 'soulOrbs', 'rhythm'], seal: true },
     starCombo: 60, star3: { kind: 'combo' }, bossVisual: { var: 2, scale: 1.1 }, bossName: '칠흑의 장수', bossLine: '성벽 위 모든 화살이 너를 향한다',
     atmo: { clear: 0x130b1c, fogCol: [28, 14, 42], fog: 0.032, moon: 19.0, amb: 6.2, hemiI: 6.2, fill: 4.5, hemi: 0xa684d4, ground: 0x160d22, moonCol: 0xe2ccff, tint: 'linear-gradient(180deg, rgba(125,74,195,0.22) 0%, rgba(22,10,38,0.34) 100%)' }
   },
@@ -505,7 +505,7 @@ export const STAGES = [
     mix: [[0, { imp: 0.25, brute: 0.25, charger: 0.25, thrower: 0.25 }], [155, { imp: 0.16, brute: 0.22, charger: 0.22, thrower: 0.2, bomber: 0.2 }]],
     waves: buildWaves([30, 74, 118, 162, 204, 236], 50, [{ imp: 0.25, brute: 0.3, charger: 0.25, thrower: 0.2 }, { imp: 0.2, brute: 0.25, charger: 0.25, thrower: 0.15, bomber: 0.15 }, { imp: 0.16, brute: 0.22, charger: 0.22, thrower: 0.2, bomber: 0.2 }], 1),
     spawn: { ms: 420, max: 64, earlyMax: 16, earlyMinMs: 780 },
-    boss: { telegraph: 0.88, charge: 26, adds: 0, hazard: 6, patterns: ['laserSweep', 'wardRing', 'crossSlash', 'meteor'], phase2: ['vortexPull', 'soulOrbs', 'rhythm', 'kiai'], phase3: ['laserSweep', 'meteor', 'pizza', 'kiai'], seal: true },
+    boss: { telegraph: 0.88, charge: 26, adds: 0, hazard: 6, patterns: ['laserSweep', 'wardRing', 'crossSlash', 'meteor'], phase2: ['losBlast', 'vortexPull', 'soulOrbs', 'rhythm'], phase3: ['losBlast', 'laserSweep', 'meteor', 'kiai'], seal: true },
     starCombo: 64, star3: { kind: 'combo', n: 64 }, bossVisual: { var: 3, scale: 1.14 }, bossName: '이무기 용왕', bossLine: '천 년의 원념이 깃든 심연의 끝',
     atmo: { clear: 0x0d0816, fogCol: [22, 12, 38], fog: 0.036, moon: 20.0, amb: 6.4, hemiI: 6.2, fill: 4.6, hemi: 0xb292e6, ground: 0x120a1f, moonCol: 0xead8ff, tint: 'linear-gradient(180deg, rgba(135,84,215,0.25) 0%, rgba(16,8,30,0.38) 100%)' }
   }

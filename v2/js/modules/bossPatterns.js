@@ -30,7 +30,9 @@ export const PAT_COST = Object.freeze({
   safetyDance: [3.6, 0],
   soulOrbs: [4.2, 0],
   vortexPull: [2.4, 0],
-  laserSweep: [3.4, 0]
+  laserSweep: [3.4, 0],
+  losBlast: [2.6, 0],
+  chainStake: [2.5, 0]
 });
 
 /* 패턴별 예고 색 계열(red: 회피 · gold: 패링/소크 · jade: 파훼/안전지대) */
@@ -59,7 +61,9 @@ export const PAT_CUE = Object.freeze({
   safetyDance: 'jade',
   soulOrbs: 'gold',
   vortexPull: 'red',
-  laserSweep: 'red'
+  laserSweep: 'red',
+  losBlast: 'jade',
+  chainStake: 'gold'
 });
 
 /* v1.08: 막별(1~4막) 고유 페이즈 전환 연출 프로필
@@ -278,6 +282,12 @@ export function buildBossBannerInfo(z, P, bt, act) {
     const ls = z.laserSweep;
     const isWarn = (z.stateT || 0) < ls.warn;
     return { mode: 'dodge', name: '선풍 검기', hint: isWarn ? '붉은 검기 예고 — 측면으로 이동!' : '회전 검기를 따라 보스 주위로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, ls.warn + ls.sweepDur)), sweetStart: 0.75 };
+  }
+  if (st === 'losBlast' && z.losBlast) {
+    return { mode: 'dodge', name: '혈월 멸살', hint: '석비 뒤 초록 엄폐 그림자로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.losBlast.dur)), sweetStart: 0.76 };
+  }
+  if (st === 'chainStake' && z.chainStake) {
+    return { mode: 'parry', name: '연쇄 낙뢰 (' + (z.chainStake.cut || 0) + '/2)', hint: '번개 말뚝 2개를 꺾기 일섬으로 절단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.chainStake.dur)), sweetStart: 0.76 };
   }
   if (st === 'rhythm' && z.rhythm) {
     const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;

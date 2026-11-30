@@ -320,6 +320,9 @@ export function createBossGimmickStep(rt, deps) {
         rt.three.shaderFx3d.spawnShockwave(mt.x, mt.z, { r0: 0.4, r1: mt.r, colorHex: 0xff6232, coreHex: 0xffe494, dur: 0.35 });
       }
       if (rt.inkFx) rt.inkFx.burst(mt.x, mt.z, rt.FX_COLORS.red || [240, 74, 52], { r1: 48, n: 10, dur: 0.35 });
+      /* v2.35 WoW 바닥 빼기(혈월 잔화): 2페이즈 이상 낙화 폭발 자리에 5.5초 잔류 장판 생성 */
+      if ((z.phase || 1) >= 2 && rt.spawnHazard) rt.spawnHazard(mt.x, mt.z, { r: 2.1, life: 5.5, delay: 0.15 });
+      if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(mt.x, mt.z, { r: mt.r * 0.95, dur: 2.2, inkHex: 0x2a0c10, rimHex: 0xff5a38 });
       playAudio('bossSlam');
       if (d <= mt.r) {
         applyVulnStack('낙화 장판에 피격되었습니다.');
@@ -492,6 +495,71 @@ export function createBossGimmickStep(rt, deps) {
     return true;
   }
 
+  /* v2.35 WoW 기믹 5: 혈월 멸살 (석비 뒤 안전 그림자 엄폐 판정) */
+  function stepLosBlast(z, dt, P) {
+    if (!z.losBlast) return null;
+    const lb = z.losBlast;
+    if (z.stateT >= lb.dur) {
+      let safe = false;
+      if (rt.S.hero) {
+        const hx = rt.S.hero.x - z.x, hz = rt.S.hero.z - z.z;
+        const hd = Math.hypot(hx, hz);
+        const ha = Math.atan2(hz, hx);
+        for (let i = 0; i < lb.pillars.length; i++) {
+          const pl = lb.pillars[i];
+          const pd = Math.hypot(pl.x - z.x, pl.z - z.z);
+          const diff = Math.abs(Math.atan2(Math.sin(ha - pl.ang), Math.cos(ha - pl.ang)));
+          if (hd >= pd + 0.3 && diff <= 0.36) { safe = true; break; }
+        }
+      }
+      playAudio('bossSlam');
+      z._strikeFxT = 0.32; z._strikeAnim = 'slam';
+      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 14.0, colorHex: 0xff3438, coreHex: 0xffe49c, dur: 0.45 });
+      if (!safe) {
+        applyVulnStack('혈월 멸살에 직격되었습니다! (석비 뒤 엄폐 필요)');
+      } else {
+        notePatSeen('losBlast', 'dodge');
+        bossPoise(z, 1.8);
+        rt.addCharge(15);
+        z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
+        rt.inkFx.ring(4.2, rt.FX_COLORS.gold, 0.45);
+        playAudio('justParry');
+        rt.showJudge('석비 엄폐 성공! 3초 빈틈 노출!');
+      }
+      z.losBlast = null;
+      z.state = 'walk'; z.stateT = 0;
+    }
+    return true;
+  }
+
+  /* v2.35 WoW 기믹 6: 연쇄 낙뢰 (번개 말뚝 2개 절단 시 파훼) */
+  function stepChainStake(z, dt, P) {
+    if (!z.chainStake) return null;
+    const cs = z.chainStake;
+    if ((cs.cut || 0) >= 2) {
+      notePatSeen('chainStake', 'parry');
+      bossPoise(z, 1.6);
+      rt.addCharge(15);
+      z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
+      playAudio('justParry');
+      rt.showJudge('연쇄 낙뢰 차단! 3초 빈틈 노출!');
+      z.chainStake = null;
+      z.state = 'walk'; z.stateT = 0;
+      return true;
+    }
+    if (z.stateT >= cs.dur) {
+      playAudio('bossSlam');
+      const s0 = cs.stakes[0], s1 = cs.stakes[1];
+      if (rt.three && rt.three.vfx3d && s0 && s1) {
+        rt.three.vfx3d.spawnLightning({ x: s0.x, y: 1.4, z: s0.z }, { x: s1.x, y: 1.4, z: s1.z }, { color: 0xff4c38, core: 0xfffce8, hold: 0.2, fade: 0.24, sparks: 18 });
+      }
+      applyVulnStack('연쇄 낙뢰가 폭발했습니다!');
+      z.chainStake = null;
+      z.state = 'walk'; z.stateT = 0;
+    }
+    return true;
+  }
+
   const HANDLERS = {
     donut: stepDonut,
     soak: stepSoak,
@@ -506,7 +574,9 @@ export function createBossGimmickStep(rt, deps) {
     safetyDance: stepSafetyDance,
     soulOrbs: stepSoulOrbs,
     vortexPull: stepVortexPull,
-    laserSweep: stepLaserSweep
+    laserSweep: stepLaserSweep,
+    losBlast: stepLosBlast,
+    chainStake: stepChainStake
   };
 
   function stepBossGimmick(z, dt, P) {

@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v234';
+import { createLevelUpUi } from './levelUpUi.js?v=v235';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -440,6 +440,23 @@ function applyPath(from, to, rec, skip) {
         if (rt.showJudge) rt.showJudge('원혼 구슬 절단 (' + _bso.soulOrbs.cut + '/' + _orbs.length + ')');
       }
     }
+  }
+  /* v2.35 연쇄 낙뢰(chainStake) 말뚝 절단 판정 */
+  if (_bso && _bso.alive && _bso.state === 'chainStake' && _bso.chainStake && _bso.chainStake.stakes) {
+    const _stks = _bso.chainStake.stakes;
+    let cutThis = 0;
+    for (let si = 0; si < _stks.length; si++) {
+      const sk = _stks[si];
+      if (!sk || !sk.alive) continue;
+      if (rt.segDist(sk.x, sk.z, from.x, from.z, to.x, to.z) <= r + 1.15) {
+        sk.alive = false;
+        _bso.chainStake.cut = (_bso.chainStake.cut || 0) + 1;
+        cutThis++;
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sk.x, sk.z, 14, { color: 0x8ce8ff, speed: 7.2 });
+        if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
+      }
+    }
+    if (cutThis > 0 && rt.showJudge) rt.showJudge('낙뢰 말뚝 절단 (' + _bso.chainStake.cut + '/2)');
   }
   const shNow = (rec && (rec.shape || rec.type)) || (rt.S && rt.S.lastStroke) || null;
   if (shNow && rt.S) {
@@ -972,6 +989,12 @@ function makeSlash(from, to, shape) {
   const q = (rt.three && rt.three.bloom && rt.three.bloom.quality) || rt.fxQ;
   /* The cut shows the element it actually applies: a ground charm (12 s) over the engraved one. */
   const elemNow = rt.S ? rt.curElem() : null;
+  /* v2.35 갈필(乾筆) 붓결 3D 일섬 검기 리본 발현 */
+  if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
+    const _cb = (rt.S && rt.S.combo) || 0;
+    const _elEdge = elemNow === 'fire' ? 0xff7042 : (elemNow === 'ice' ? 0x86ecff : (elemNow === 'poison' ? 0xc27aff : (_cb >= 60 ? 0xfff2bd : (_cb >= 40 ? 0xff844c : 0xffd26a))));
+    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 1.55 * wMul, edgeHex: _elEdge, dur: 0.34 });
+  }
   const tr = rt.trailOf(rt.save);
   const trId = (tr && tr.id) || 'ink';
   const isCustomTrail = trId !== 'ink';
@@ -1822,6 +1845,10 @@ function dropInkStep(at) {
   const p = { x: at.x, z: at.z, t: cfg.dur || 2.5, r: r, vuln: vuln, dps: dps, tickT: 0.45 };
   rt.S.inkSteps.push(p);
   if (rt.S.inkSteps.length > 14) rt.S.inkSteps.shift();
+  /* v2.35 먹물 가장자리 안료 응집 3D 웅덩이 번짐 */
+  if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) {
+    rt.three.shaderFx3d.spawnInkBloom(at.x, at.z, { r: r * 1.08, dur: cfg.dur || 2.5, inkHex: 0x16101e, rimHex: 0x884cb8 });
+  }
   const zs = rt.S.zombies || [];
   for (let i = 0; i < zs.length; i++) {
     const z = zs[i];
