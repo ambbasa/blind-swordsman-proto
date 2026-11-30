@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v245';
+import { checkForbiddenHit } from './freeSlash.js?v=v246';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -710,9 +710,16 @@ function landingShock(at) {
   if (at && rt.three && rt.three.shaderFx3d) {
     const _sfx = rt.three.shaderFx3d;
     const _elNow = rt.curElem ? rt.curElem() : null;
-    if (_elNow === 'poison' && _sfx.spawnInkBloom) _sfx.spawnInkBloom(at.x, at.z, { r: 2.1, dur: 1.35, inkHex: 0x160c22, rimHex: 0xb66eff });
-    else if (_elNow === 'ice' && _sfx.spawnFrostPlate) _sfx.spawnFrostPlate(at.x, at.z, { r: 2.2, dur: 1.4 });
-    else if (_elNow === 'fire' && _sfx.spawnGroundCrack) _sfx.spawnGroundCrack(at.x, at.z, { r: 2.4, glowHex: 0xff622e, dur: 1.35 });
+    if (_elNow === 'poison' && _sfx.spawnInkBloom) {
+      _sfx.spawnInkBloom(at.x, at.z, { r: 2.3, dur: 1.35, inkHex: 0x160c22, rimHex: 0xb66eff });
+      if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0xa662ff, intensity: 4.2, duration: 0.28, distance: 12 });
+    } else if (_elNow === 'ice' && _sfx.spawnFrostPlate) {
+      _sfx.spawnFrostPlate(at.x, at.z, { r: 2.4, dur: 1.45 });
+      if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0x7eeeff, intensity: 4.4, duration: 0.28, distance: 13 });
+    } else if (_elNow === 'fire' && _sfx.spawnGroundCrack) {
+      _sfx.spawnGroundCrack(at.x, at.z, { r: 2.5, glowHex: 0xff622e, dur: 1.35, kind: 'fire' });
+      if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0xff6428, intensity: 4.8, duration: 0.30, distance: 13 });
+    }
     if (sh === 'vee' || sh === 'z' || sh === 'hline') {
       const _shCol = sh === 'z' ? 0x72e6ff : (sh === 'vee' ? 0xffa84c : 0xe4b8ff);
       _sfx.spawnShockwave(at.x, at.z, { r0: 0.5, r1: R * 1.28, colorHex: _shCol, coreHex: 0xffffff, dur: 0.40 });

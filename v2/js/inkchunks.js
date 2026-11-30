@@ -150,7 +150,19 @@ function createArenaWorld(opts) {
         g.lineWidth = Math.max(0.8, width + extra) * unit;
         g.stroke();
       }
-      // v2.40: 정적 점선 제거 — 실시간 흐르는 3D GLSL 강물(inkWater3d.js)이 이 강바닥 위를 정확히 덮음
+      // Subtle pale flowing current streaks along the river spine
+      g.save();
+      g.strokeStyle = rippleCol;
+      g.globalAlpha = 0.24;
+      g.setLineDash([unit * 2.4, unit * 2.0]);
+      g.lineWidth = unit * 0.20;
+      g.stroke();
+      g.setLineDash([unit * 1.4, unit * 3.1]);
+      g.lineDashOffset = unit * 1.5;
+      g.globalAlpha = 0.14;
+      g.lineWidth = unit * 0.85;
+      g.stroke();
+      g.restore();
     } else {
       g.strokeStyle = plan.path;
       const width = 6.8;

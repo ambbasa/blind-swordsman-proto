@@ -6,12 +6,12 @@
 import { getStoryCutscene } from './storyData.js';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v245',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v245',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v245',
-  4: 'assets/portraits/portrait_imugi.webp?v=v245'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v246',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v246',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v246',
+  4: 'assets/portraits/portrait_imugi.webp?v=v246'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v245';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v246';
 
 export function createCutscenePlayer(rt) {
   const $ = rt.$;

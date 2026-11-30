@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v245';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v246';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -128,13 +128,19 @@ function bindUi() {
     const fx = rt.three && rt.three.shaderFx3d;
     const h = rt.S && rt.S.hero;
     if (!fx || !h) return;
-    if (fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(h.x - 4.6, h.z - 2.6, h.x + 4.6, h.z - 1.4, { width: 1.9, edgeHex: 0xffd26a, dur: 1.2 });
-    if (fx.spawnGroundCrack) fx.spawnGroundCrack(h.x, h.z + 2.6, { r: 3.6, glowHex: 0xff5a38, dur: 2.0 });
-    if (fx.spawnWaterRipple) fx.spawnWaterRipple(h.x - 4.2, h.z + 0.6, { r: 3.2, dur: 1.4, colorHex: 0x7ee2f4 });
-    if (fx.spawnInkBloom) fx.spawnInkBloom(h.x + 4.0, h.z + 0.8, { r: 2.5, dur: 2.2, inkHex: 0x16101e, rimHex: 0x9b5de5 });
-    if (fx.spawnFrostPlate) fx.spawnFrostPlate(h.x - 3.6, h.z + 3.2, { r: 2.4, dur: 2.2 });
-    if (fx.spawnVortex) fx.spawnVortex(h.x + 3.6, h.z + 3.2, { r: 3.0, dur: 2.0, colorHex: 0xd83254, safeHex: 0x3cf2aa });
-    if (rt.showJudge) rt.showJudge('GLSL 셰이더 6종 동시 발동!');
+    if (fx.spawnDryBrushSlash) {
+      fx.spawnDryBrushSlash(h.x - 4.8, h.z - 3.0, h.x + 4.8, h.z - 2.2, { width: 2.2, dur: 1.4, kind: 'slash' });
+      fx.spawnDryBrushSlash(h.x - 4.6, h.z - 0.6, h.x + 4.6, h.z - 0.2, { width: 2.0, dur: 1.4, kind: 'lightning' });
+      fx.spawnDryBrushSlash(h.x - 4.8, h.z + 5.2, h.x + 4.8, h.z + 4.4, { width: 2.4, dur: 1.5, kind: 'boss' });
+    }
+    if (fx.spawnGroundCrack) {
+      fx.spawnGroundCrack(h.x - 4.2, h.z + 2.2, { r: 2.6, dur: 2.0, kind: 'fire' });
+      fx.spawnGroundCrack(h.x, h.z + 2.6, { r: 2.8, dur: 2.0 });
+    }
+    if (fx.spawnFrostPlate) fx.spawnFrostPlate(h.x + 4.2, h.z + 2.2, { r: 2.6, dur: 2.0 });
+    if (fx.spawnVortex) fx.spawnVortex(h.x + 3.8, h.z - 2.6, { r: 2.6, dur: 2.0, colorHex: 0xd83254 });
+    if (fx.spawnInkBloom) fx.spawnInkBloom(h.x - 3.8, h.z - 2.6, { r: 2.4, dur: 2.0 });
+    if (rt.showJudge) rt.showJudge('수묵 VFX 10종 세트 발동!');
   });
   if ($('btnResultRetry')) $('btnResultRetry').addEventListener('click', function () {
     const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;
