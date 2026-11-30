@@ -1,8 +1,9 @@
 /**
  * v2/js/modules/inkWater3d.js
- * 심안(SIMAN) v0.57 — 10장 '뼈의 강' · 14장 '망각의 나루' 스테이지별 커스텀 GLSL 프로시저럴 강물 셰이더
- * - angle · offset · centerFn · widthFn 지원으로 두 강 스테이지의 위치·흐름 방향·곡선·수색을 완전히 차별화
- * - 다중 옥타브 FBM 유속 파문 · 법선 섭동 · 프레넬 달빛 반사 · 붓번짐 강변 물거품
+ * 심안(SIMAN) v2.40 — 10장 '뼈의 강' · 14장 '망각의 나루' 커스텀 GLSL 프로시저럴 강물 셰이더
+ * - routeWorld 스플라인 지원으로 다리·나루터(stageScenery)와 1:1 정합
+ * - 다중 옥타브 FBM 유속 파문 · 여울 빛줄기 · 프레넬 달빛 반사 · 강변 포말 · 주인공 발밑 실시간 수면 파동
+ * - 모든 smoothstep(lo, hi, x)에서 lo < hi 준수 (모바일 GPU 호환)
  */
 import * as THREE from 'three';
 
@@ -16,8 +17,8 @@ void main() {
   vUv = uv;
   vec3 pos = position;
   float edgeMask = sin(clamp(uv.y, 0.0, 1.0) * 3.14159265);
-  float swell = sin(uv.x * 3.4 - uTime * 2.2 + uv.y * 2.4) * 0.036
-              + cos(uv.x * 7.2 - uTime * 3.5 - uv.y * 4.1) * 0.018;
+  float swell = sin(uv.x * 2.8 - uTime * 2.4 + uv.y * 2.6) * 0.032
+              + cos(uv.x * 6.4 - uTime * 3.8 - uv.y * 4.2) * 0.016;
   pos.y += swell * edgeMask;
   vec4 wp = modelMatrix * vec4(pos, 1.0);
   vWorldPos = wp.xyz;
@@ -27,8 +28,10 @@ void main() {
 `;
 
 const WATER_FRAG = /* glsl */`
+precision mediump float;
 uniform float uTime;
 uniform float uFlowDir;
+uniform vec2 uHeroPos;
 uniform vec3 uDeepCol;
 uniform vec3 uShallowCol;
 uniform vec3 uFoamCol;
@@ -56,7 +59,7 @@ float noise(vec2 p) {
 
 float fbm(vec2 p) {
   float v = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     v += a * noise(p);
     p = p * 2.03 + vec2(17.1, 31.7);
     a *= 0.5;
@@ -67,83 +70,155 @@ float fbm(vec2 p) {
 void main() {
   float centerDist = abs(vUv.y - 0.5) * 2.0;
 
-  /* 강 길이 방향(vUv.x)을 따라 흐르는 2겹 교차 유속 좌표 — 회전된 강에서도 유속이 정확히 일치 */
-  vec2 flow1 = vec2(vUv.x * 2.4 - uTime * 0.68 * uFlowDir, vUv.y * 3.8 + uTime * 0.09);
-  vec2 flow2 = vec2(vUv.x * 5.1 - uTime * 1.15 * uFlowDir, vUv.y * 6.5 - uTime * 0.15);
+  /* 강 길이 방향(vUv.x)으로 흐르는 2겹 교차 유속 좌표 */
+  vec2 flow1 = vec2(vUv.x * 2.2 - uTime * 0.92 * uFlowDir, vUv.y * 4.2 + uTime * 0.12);
+  vec2 flow2 = vec2(vUv.x * 4.8 - uTime * 1.55 * uFlowDir, vUv.y * 7.2 - uTime * 0.18);
 
   float n1 = fbm(flow1);
   float n2 = fbm(flow2 + n1 * 0.65);
   float wave = mix(n1, n2, 0.55);
 
-  float shoreNoise = (n1 - 0.5) * 0.26;
-  float edgeAlpha = 1.0 - smoothstep(0.48 + shoreNoise, 1.0, centerDist);
+  float shoreNoise = (n1 - 0.5) * 0.24;
+  float edgeAlpha = 1.0 - smoothstep(0.56 + shoreNoise, 1.0, centerDist);
   if (edgeAlpha < 0.02) discard;
 
   float eps = 0.07;
   float nx = fbm(flow1 + vec2(eps, 0.0)) - fbm(flow1 - vec2(eps, 0.0));
   float nz = fbm(flow2 + vec2(0.0, eps)) - fbm(flow2 - vec2(0.0, eps));
-  vec3 N = normalize(vec3(-nx * 1.7, 1.0, -nz * 1.7));
+  vec3 N = normalize(vec3(-nx * 1.9, 1.0, -nz * 1.9));
   vec3 V = normalize(vViewDir);
   vec3 L = normalize(uLightDir);
   vec3 H = normalize(L + V);
 
-  float depth = smoothstep(0.95, 0.16, centerDist);
+  /* 모바일 GPU 호환: 역전 smoothstep 대신 1.0 - smoothstep(lo, hi, x) */
+  float depth = 1.0 - smoothstep(0.16, 0.95, centerDist);
   vec3 col = mix(uShallowCol, uDeepCol, depth);
 
-  /* 수묵 담채 윤슬 + 잔물결 띠 */
-  float rippleBand = smoothstep(0.50, 0.76, wave);
-  col = mix(col, uShallowCol * 1.42 + vec3(0.04, 0.05, 0.04), rippleBand * 0.40);
+  /* 실시간 흐르는 여울 빛줄기 + 잔물결 띠 */
+  float streak = smoothstep(0.52, 0.82, sin(vUv.y * 14.0 + n1 * 5.2) * 0.5 + 0.5) * smoothstep(0.42, 0.78, n2);
+  float rippleBand = smoothstep(0.48, 0.74, wave);
+  col = mix(col, uShallowCol * 1.58 + uMoonCol * 0.18, clamp(rippleBand * 0.44 + streak * 0.48, 0.0, 0.85));
 
-  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.6);
-  col += uMoonCol * fresnel * 0.36;
+  /* 프레넬 달빛 반사 + 윤슬 하이라이트 */
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.1);
+  col += uMoonCol * fresnel * 0.42;
 
-  float spec = pow(max(dot(N, H), 0.0), 34.0);
-  col += uMoonCol * spec * (0.62 + 0.42 * rippleBand);
+  float spec = pow(max(dot(N, H), 0.0), 26.0);
+  col += uMoonCol * spec * (0.72 + 0.55 * rippleBand);
 
-  float foamBand = smoothstep(0.54, 0.80, centerDist + shoreNoise * 0.85) * (1.0 - smoothstep(0.84, 1.0, centerDist + shoreNoise * 0.55));
-  float foamBreak = smoothstep(0.32, 0.70, n2);
-  col = mix(col, uFoamCol, clamp(foamBand * foamBreak * 0.84, 0.0, 0.88));
+  /* 주인공 발밑 실시간 동심원 수면 파동 */
+  float hDist = length(vWorldPos.xz - uHeroPos);
+  float hEnv = (1.0 - smoothstep(0.25, 3.4, hDist)) * smoothstep(0.05, 0.35, hDist);
+  float hWave = pow(max(0.0, cos(hDist * 10.5 - uTime * 7.8)), 2.0) * hEnv;
+  col += mix(uFoamCol, uMoonCol, 0.55) * hWave * 0.82;
 
-  float alpha = clamp(edgeAlpha * (0.78 + 0.16 * depth), 0.0, 0.92);
+  /* 강변 붓번짐 물거품 */
+  float foamBand = smoothstep(0.58, 0.82, centerDist + shoreNoise * 0.80) * (1.0 - smoothstep(0.86, 1.0, centerDist + shoreNoise * 0.50));
+  float foamBreak = smoothstep(0.30, 0.68, n2);
+  col = mix(col, uFoamCol, clamp(foamBand * foamBreak * 0.88, 0.0, 0.90));
+
+  float alpha = clamp(edgeAlpha * (0.82 + 0.14 * depth + hWave * 0.12), 0.0, 0.95);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `;
 
+function sampleRouteSpine(routeWorld, samples) {
+  const pts = routeWorld.map((p) => [p[0], p[1]]);
+  function beyond(a, b) {
+    const dx = a[0] - b[0], dz = a[1] - b[1];
+    const d = Math.hypot(dx, dz) || 1;
+    const s = 28 / d;
+    return [a[0] + dx * s, a[1] + dz * s];
+  }
+  pts.unshift(beyond(pts[0], pts[1]));
+  pts.push(beyond(pts[pts.length - 1], pts[pts.length - 2]));
+
+  /* inkchunks.js의 traceRoute() quadraticCurveTo 경로와 동일한 2차 베지어 구간 샘플링 */
+  const segs = [];
+  let prev = pts[0];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const ctrl = pts[i];
+    const next = i === pts.length - 2 ? pts[pts.length - 1] : [(ctrl[0] + pts[i + 1][0]) * 0.5, (ctrl[1] + pts[i + 1][1]) * 0.5];
+    segs.push([prev, ctrl, next]);
+    prev = next;
+  }
+
+  const out = [];
+  const totalSegs = segs.length;
+  for (let s = 0; s <= samples; s++) {
+    const gt = (s / samples) * totalSegs;
+    const si = Math.min(totalSegs - 1, Math.floor(gt));
+    const t = Math.min(1, Math.max(0, gt - si));
+    const [p0, p1, p2] = segs[si];
+    const it = 1 - t;
+    const x = it * it * p0[0] + 2 * it * t * p1[0] + t * t * p2[0];
+    const z = it * it * p0[1] + 2 * it * t * p1[1] + t * t * p2[1];
+    out.push([x, z]);
+  }
+  return out;
+}
+
 export function createInkRiver3D(scene, opts = {}) {
-  const centerFn = opts.centerFn || ((u) => 5.5 * Math.sin(u * 0.085) + 2.0 * Math.sin(u * 0.021 + 1.3));
-  const widthFn = opts.widthFn || ((u) => 2.1 + 0.7 * Math.sin(u * 0.13 + 0.6));
-  const angle = Number(opts.angle || 0);
-  const offset = Number(opts.offset || 0);
   const flowDir = Number(opts.flowDir || 1);
-  const cosA = Math.cos(angle);
-  const sinA = Math.sin(angle);
   const segX = opts.segX || 120;
   const segZ = opts.segZ || 6;
-  const halfSpan = opts.halfSpan || 46;
 
   const vertCount = (segX + 1) * (segZ + 1);
   const pos = new Float32Array(vertCount * 3);
   const uv = new Float32Array(vertCount * 2);
   const idx = [];
 
-  for (let ix = 0; ix <= segX; ix++) {
-    const uNorm = ix / segX;
-    const lx = -halfSpan + uNorm * (halfSpan * 2);
-    const cz = centerFn(lx) + offset;
-    const hw = widthFn(lx) * 1.18;
-    for (let iz = 0; iz <= segZ; iz++) {
-      const vNorm = iz / segZ;
-      const lz = cz + (vNorm - 0.5) * 2.0 * hw;
-      const wx = lx * cosA - lz * sinA;
-      const wz = lx * sinA + lz * cosA;
-      const vi = ix * (segZ + 1) + iz;
-      pos[vi * 3] = wx;
-      pos[vi * 3 + 1] = 0.055;
-      pos[vi * 3 + 2] = wz;
-      uv[vi * 2] = uNorm * 10.0;
-      uv[vi * 2 + 1] = vNorm;
+  if (Array.isArray(opts.routeWorld) && opts.routeWorld.length >= 2) {
+    const spine = sampleRouteSpine(opts.routeWorld, segX);
+    const hw = Number(opts.halfWidth || 3.45);
+    let accLen = 0;
+    for (let ix = 0; ix <= segX; ix++) {
+      const cur = spine[ix];
+      const prev = spine[Math.max(0, ix - 1)];
+      const next = spine[Math.min(segX, ix + 1)];
+      if (ix > 0) accLen += Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
+      let tx = next[0] - prev[0], tz = next[1] - prev[1];
+      const tl = Math.hypot(tx, tz) || 1;
+      tx /= tl; tz /= tl;
+      const nx = -tz, nz = tx;
+      for (let iz = 0; iz <= segZ; iz++) {
+        const vNorm = iz / segZ;
+        const sideOff = (vNorm - 0.5) * 2.0 * hw;
+        const vi = ix * (segZ + 1) + iz;
+        pos[vi * 3] = cur[0] + nx * sideOff;
+        pos[vi * 3 + 1] = 0.058;
+        pos[vi * 3 + 2] = cur[1] + nz * sideOff;
+        uv[vi * 2] = accLen * 0.14;
+        uv[vi * 2 + 1] = vNorm;
+      }
+    }
+  } else {
+    const centerFn = opts.centerFn || ((u) => 5.5 * Math.sin(u * 0.085) + 2.0 * Math.sin(u * 0.021 + 1.3));
+    const widthFn = opts.widthFn || ((u) => 2.1 + 0.7 * Math.sin(u * 0.13 + 0.6));
+    const angle = Number(opts.angle || 0);
+    const offset = Number(opts.offset || 0);
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const halfSpan = opts.halfSpan || 46;
+    for (let ix = 0; ix <= segX; ix++) {
+      const uNorm = ix / segX;
+      const lx = -halfSpan + uNorm * (halfSpan * 2);
+      const cz = centerFn(lx) + offset;
+      const hw = widthFn(lx) * 1.18;
+      for (let iz = 0; iz <= segZ; iz++) {
+        const vNorm = iz / segZ;
+        const lz = cz + (vNorm - 0.5) * 2.0 * hw;
+        const wx = lx * cosA - lz * sinA;
+        const wz = lx * sinA + lz * cosA;
+        const vi = ix * (segZ + 1) + iz;
+        pos[vi * 3] = wx;
+        pos[vi * 3 + 1] = 0.058;
+        pos[vi * 3 + 2] = wz;
+        uv[vi * 2] = uNorm * 10.0;
+        uv[vi * 2 + 1] = vNorm;
+      }
     }
   }
 
@@ -172,10 +247,11 @@ export function createInkRiver3D(scene, opts = {}) {
     uniforms: {
       uTime: { value: 0 },
       uFlowDir: { value: flowDir },
-      uDeepCol: { value: new THREE.Color(opts.deepCol ?? 0x1d3740) },
-      uShallowCol: { value: new THREE.Color(opts.shallowCol ?? 0x5c848a) },
-      uFoamCol: { value: new THREE.Color(opts.foamCol ?? 0xf0e7d4) },
-      uMoonCol: { value: new THREE.Color(opts.moonCol ?? 0xfff0d4) },
+      uHeroPos: { value: new THREE.Vector2(9999, 9999) },
+      uDeepCol: { value: new THREE.Color(opts.deepCol ?? 0x102a3c) },
+      uShallowCol: { value: new THREE.Color(opts.shallowCol ?? 0x2f6478) },
+      uFoamCol: { value: new THREE.Color(opts.foamCol ?? 0xdceef6) },
+      uMoonCol: { value: new THREE.Color(opts.moonCol ?? 0xcce8ff) },
       uLightDir: { value: new THREE.Vector3(-0.42, 0.78, 0.46).normalize() },
     },
   });
@@ -190,8 +266,11 @@ export function createInkRiver3D(scene, opts = {}) {
   return {
     mesh,
     material: mat,
-    update(dt) {
+    update(dt, heroPos) {
       mat.uniforms.uTime.value += Math.min(0.05, Number(dt || 0.016));
+      if (heroPos && heroPos.x != null && heroPos.z != null) {
+        mat.uniforms.uHeroPos.value.set(heroPos.x, heroPos.z);
+      }
     },
     dispose() {
       if (scene && typeof scene.remove === 'function') scene.remove(mesh);
