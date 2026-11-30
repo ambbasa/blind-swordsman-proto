@@ -622,7 +622,7 @@ function buildInfiniteStage(n) {
     bossVisual: Object.assign({}, base.bossVisual, { scale: Math.min(1.26, +(base.bossVisual.scale + cycle * 0.03 + (id % 4 === 0 ? 0.04 : 0)).toFixed(2)) }),
     bossName: (id % 4 === 0 ? (cycle + '윤회 결전 · ') : (cycle + '윤회 ')) + base.bossName,
     bossLine: base.bossLine,
-    atmo: Object.assign({}, base.atmo),
+    atmo: Object.assign({}, base.atmo, { samsaraCycle: cycle }),
     hpScale: hpScale,
     dmgScale: dmgScale,
     rewardScale: rewardScale,

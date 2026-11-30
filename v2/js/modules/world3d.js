@@ -15,12 +15,21 @@ function switchMap(id, stageNo) {
       try { if (m && m.group) rt.paintCard(m.group, 'prop'); } catch (e) {}
       if (rt.three.chunks && rt.three.chunks.arena && typeof rt.three.chunks.arena.tickTheme === 'function') rt.three.chunks.arena.tickTheme(performance.now() * 0.001);
     if (rt.three.atmo) { try { rt.three.atmo.dispose(); } catch (e) {} }
-      try { rt.three.atmo = new rt.StageAtmosphere(rt.three.scene, st); } catch (e) { rt.three.atmo = null; }
+      const _stNum = Math.max(1, (st | 0) || 1);
+      const _baseSt = ((_stNum - 1) % 16) + 1;
+      const _cycle = Math.floor((_stNum - 1) / 16);
+      try { rt.three.atmo = new rt.StageAtmosphere(rt.three.scene, _baseSt); } catch (e) { rt.three.atmo = null; }
       const _t1 = performance.now();
-      setupChunkWorld(st, m.id);
-      rt.perfMark('switchMap.chunks', performance.now() - _t1, { stage: st, map: m.id });
+      setupChunkWorld(_baseSt, m.id);
+      rt.perfMark('switchMap.chunks', performance.now() - _t1, { stage: _baseSt, map: m.id });
       if (rt.S) { rt.S.mapId = m.id; rt.S.mapStage = st; }
       rt.applyFxinkAtmo(m.id);
+      /* v2.31 윤회 맵(17장+): 원 스테이지 테마·지형·소품은 그대로 유지하고 안개 색감만 윤회 회차별로 미세하게 시프트 */
+      if (_cycle >= 1 && rt.three.scene && rt.three.scene.fog && rt.three.scene.fog.color && rt.three.scene.fog.color.lerp) {
+        const _cycTints = [0x2a1430, 0x2e121a, 0x181936, 0x2a1c12];
+        const _tintHex = _cycTints[(_cycle - 1) % _cycTints.length];
+        rt.three.scene.fog.color.lerp(new (rt.three.scene.fog.color.constructor)(_tintHex), 0.16);
+      }
       rt.perfMark('switchMap', performance.now() - _t0, { stage: st, map: m.id });
       return { id: m.id, name: m.name, key: m.key, stageId: st };
     });
@@ -40,7 +49,8 @@ function setupChunkWorld(stageId, mapId) {
     rt.three.chunks = null;
   }
   try {
-    rt.three.chunks = rt.createChunkWorld({ stageId: stageId || 1, mapId: mapId || 'map1' });
+    const _normSt = ((Math.max(1, (stageId | 0) || 1) - 1) % 16) + 1;
+    rt.three.chunks = rt.createChunkWorld({ stageId: _normSt, mapId: mapId || 'map1' });
     rt.three.scene.add(rt.three.chunks.group);
     /* 장이 바뀔 때마다 새 지면 재질이 생기므로 여기서 지면 소나 셰이더를 붙인다(지면만). */
     if (rt.three.inkUniforms) {

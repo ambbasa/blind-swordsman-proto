@@ -89,7 +89,8 @@ export function tRootAt(x, z) {
 
 /* 물길: 10장 '뼈의 강'과 14장 '망각의 나루'가 서로 다른 각도·위치·곡선으로 흐른다 */
 export function getRiverCfg(stageId) {
-  if (stageId === 14) {
+  const _sid = ((Math.max(1, (stageId | 0) || 1) - 1) % 16) + 1;
+  if (_sid === 14) {
     return {
       angle: -Math.PI * 0.36,
       offset: -3.6,

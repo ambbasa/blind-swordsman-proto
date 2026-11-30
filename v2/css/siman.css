@@ -2578,10 +2578,10 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 #hpPips .hp-bar-trail,.hp-bar-trail{position:absolute;top:0;left:0;bottom:0;display:block;height:100%;border-radius:999px;background:rgba(255,240,212,0.82);transition:width .55s ease-out}
 #hpPips .hp-bar-fill,.hp-bar-fill{position:absolute;top:0;left:0;bottom:0;display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#c82a22,#ff644c);transition:width .14s ease}
 #hpPips .hp-bar-shield,.hp-bar-shield{position:absolute;top:0;left:0;bottom:0;display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(98,186,255,0.78),rgba(176,232,255,0.94));transition:width .14s ease;pointer-events:none}
-.lobby-play-row{display:flex;gap:8px;width:100%;align-items:stretch}
-.lobby-play-row .lobby-play-btn{flex:1 1 auto;min-width:0}
-.lobby-boss-btn{flex:0 0 auto;padding:0 14px;border-radius:12px;border:1px solid rgba(255,104,84,0.68);background:linear-gradient(180deg,rgba(98,20,24,0.92),rgba(48,10,14,0.95));color:#ffe2b0;font:700 13px "InkSerif",serif;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
-.lobby-boss-btn:active{transform:scale(.97)}
+.lobby-play-row{display:flex;gap:8px;width:100%;align-items:center}
+.lobby-play-row #btnStart.lobby-play-btn{flex:1 1 auto;width:auto !important;min-width:0;min-height:48px;height:48px;margin:0;padding:0 16px;font-size:19px;white-space:nowrap}
+.lobby-play-row #btnBossRush.lobby-boss-btn{flex:0 0 auto;width:auto !important;min-width:86px;min-height:48px;height:48px;margin:0;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid rgba(255,104,84,0.68);background:linear-gradient(180deg,rgba(98,20,24,0.92),rgba(48,10,14,0.95));color:#ffe2b0;font:700 13px "InkSerif",serif;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.lobby-play-row #btnBossRush.lobby-boss-btn:active{transform:scale(.97)}
 .mission-hud{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(98,242,200,0.14);border:1px solid rgba(98,242,200,0.36);color:#9bf7dc;letter-spacing:.02em}
 .mission-hud.done{background:rgba(242,200,98,0.2);border-color:rgba(242,200,98,0.58);color:#ffe49c}
 .style-hud{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(255,214,110,0.14);border:1px solid rgba(255,214,110,0.38);color:#ffe28a}
@@ -2900,7 +2900,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v230') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v231') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
