@@ -91,33 +91,36 @@ void main() {
   vec3 H = normalize(L + V);
 
   /* 모바일 GPU 호환: 역전 smoothstep 대신 1.0 - smoothstep(lo, hi, x) */
-  float depth = 1.0 - smoothstep(0.16, 0.95, centerDist);
-  vec3 col = mix(uShallowCol, uDeepCol, depth);
+  float depth = 1.0 - smoothstep(0.14, 0.94, centerDist);
+  vec3 col = mix(uShallowCol * 1.25, uDeepCol * 1.35, depth);
 
-  /* 실시간 흐르는 여울 빛줄기 + 잔물결 띠 */
-  float streak = smoothstep(0.52, 0.82, sin(vUv.y * 14.0 + n1 * 5.2) * 0.5 + 0.5) * smoothstep(0.42, 0.78, n2);
-  float rippleBand = smoothstep(0.48, 0.74, wave);
-  col = mix(col, uShallowCol * 1.58 + uMoonCol * 0.18, clamp(rippleBand * 0.44 + streak * 0.48, 0.0, 0.85));
+  /* 실시간 흐르는 중앙 여울 물줄기 + 교차 수면 파문(caustics) */
+  float lane1 = smoothstep(0.58, 0.94, sin(vUv.y * 18.0 + n1 * 6.0 - uTime * 0.6) * 0.5 + 0.5);
+  float lane2 = smoothstep(0.54, 0.92, sin(vUv.x * 4.5 - uTime * 3.4 * uFlowDir + n2 * 5.0) * 0.5 + 0.5);
+  float currentRibbon = lane1 * (0.45 + 0.55 * lane2) * (1.0 - smoothstep(0.58, 0.96, centerDist));
+  float caustics = smoothstep(0.52, 0.78, wave) * smoothstep(0.44, 0.74, n2);
+  vec3 highlightCol = mix(uShallowCol * 1.9, uMoonCol, 0.58);
+  col = mix(col, highlightCol, clamp(currentRibbon * 0.58 + caustics * 0.48, 0.0, 0.86));
 
-  /* 프레넬 달빛 반사 + 윤슬 하이라이트 */
-  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.1);
-  col += uMoonCol * fresnel * 0.42;
+  /* 반짝이는 달빛 윤슬(sparkles) + 프레넬 */
+  float sparkle = pow(max(0.0, sin(vUv.x * 11.0 - uTime * 4.2 * uFlowDir + n1 * 9.0) * cos(vUv.y * 16.0 + n2 * 8.0)), 6.0);
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 1.9);
+  float spec = pow(max(dot(N, H), 0.0), 22.0);
+  col += uMoonCol * (fresnel * 0.42 + spec * 0.85 + sparkle * 0.95);
 
-  float spec = pow(max(dot(N, H), 0.0), 26.0);
-  col += uMoonCol * spec * (0.72 + 0.55 * rippleBand);
-
-  /* 주인공 발밑 실시간 동심원 수면 파동 */
+  /* 주인공 발밑 실시간 3중 수면 동심원 파동 */
   float hDist = length(vWorldPos.xz - uHeroPos);
-  float hEnv = (1.0 - smoothstep(0.25, 3.4, hDist)) * smoothstep(0.05, 0.35, hDist);
-  float hWave = pow(max(0.0, cos(hDist * 10.5 - uTime * 7.8)), 2.0) * hEnv;
-  col += mix(uFoamCol, uMoonCol, 0.55) * hWave * 0.82;
+  float hEnv = (1.0 - smoothstep(0.35, 3.6, hDist)) * smoothstep(0.08, 0.42, hDist);
+  float hRing = pow(max(0.0, cos(hDist * 9.5 - uTime * 7.2)), 1.6) * hEnv;
+  float hGlow = (1.0 - smoothstep(0.15, 1.6, hDist)) * 0.28;
+  col = mix(col, uFoamCol * 1.25, clamp(hRing * 0.88 + hGlow, 0.0, 0.92));
 
   /* 강변 붓번짐 물거품 */
   float foamBand = smoothstep(0.58, 0.82, centerDist + shoreNoise * 0.80) * (1.0 - smoothstep(0.86, 1.0, centerDist + shoreNoise * 0.50));
-  float foamBreak = smoothstep(0.30, 0.68, n2);
+  float foamBreak = smoothstep(0.28, 0.66, n2);
   col = mix(col, uFoamCol, clamp(foamBand * foamBreak * 0.88, 0.0, 0.90));
 
-  float alpha = clamp(edgeAlpha * (0.82 + 0.14 * depth + hWave * 0.12), 0.0, 0.95);
+  float alpha = clamp(edgeAlpha * (0.86 + 0.12 * depth + hRing * 0.14), 0.0, 0.96);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

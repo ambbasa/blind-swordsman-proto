@@ -185,8 +185,9 @@ void main() {
   float rim = (1.0 - smoothstep(0.58, 1.14, distV)) * smoothstep(0.36, 0.72, distV) * drySkip;
   float tipGlow = smoothstep(0.64, 0.98, u) * core;
   float fade = (1.0 - smoothstep(0.48, 1.0, uProgress));
-  vec3 col = mix(uInkCol * 0.48, uEdgeCol * 1.55, clamp(rim * 1.35 + tipGlow * 0.78, 0.0, 1.0));
-  float alpha = clamp((core * 0.92 + rim * 0.88) * fade, 0.0, 0.96);
+  float centerStreak = (1.0 - smoothstep(0.0, 0.28, distV)) * smoothstep(0.18, 0.90, u) * drySkip;
+  vec3 col = mix(uInkCol * 0.55, uEdgeCol * 1.75, clamp(rim * 1.45 + tipGlow * 0.85 + centerStreak * 0.65, 0.0, 1.0));
+  float alpha = clamp((core * 0.94 + rim * 0.92 + centerStreak * 0.45) * fade, 0.0, 0.98);
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(col, alpha);
 }

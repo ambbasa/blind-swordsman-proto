@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v240';
+import { createLevelUpUi } from './levelUpUi.js?v=v241';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -95,8 +95,9 @@ function preciseParry(prec, rec) {
     rt.three.vfx3d.spawnSwirl(rt.S.hero.x, rt.S.hero.z, { r0: 1.3, r1: isJust ? 4.6 : 3.8, accentHex: isJust ? 0x7ef5d4 : 0xf0ca68, dur: 0.42 });
     rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, isJust ? 26 : 18, { color: isJust ? 0x98ffe2 : 0xffd26a, speed: isJust ? 8.4 : 7.0 });
     rt.three.vfx3d.triggerImpactFrame({ dur: isJust ? 0.085 : 0.065, safe: rt.a11yShake() });
-    if (isJust && rt.three.shaderFx3d) {
-      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.7, r1: 5.2, colorHex: 0x7ef5d4, coreHex: 0xfff8dc, dur: 0.38 });
+    if (rt.three.shaderFx3d) {
+      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.7, r1: isJust ? 5.4 : 3.8, colorHex: isJust ? 0x7ef5d4 : 0xffd26a, coreHex: 0xfff8dc, dur: 0.42 });
+      if (rt.three.shaderFx3d.spawnBarrierPulse) rt.three.shaderFx3d.spawnBarrierPulse(rt.S.hero.x, rt.S.hero.z, { r0: 0.95, r1: isJust ? 2.4 : 1.85, colorHex: isJust ? 0x52e8c8 : 0xf0c25a, rimHex: 0xffffff, dur: 0.42 });
     }
     if (isJust) triggerGroundCrackHeat(rt.S.hero.x, rt.S.hero.z, 4.4, 0x98ffe2);
   }
@@ -297,8 +298,9 @@ function castCleave(rec) {
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnSwirl(rt.S.hero.x, rt.S.hero.z, { r0: 1.6, r1: R * 1.08, accentHex: 0x4eead0, dur: 0.48 });
     if (rt.three.shaderFx3d) {
-      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R * 1.18, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.46 });
-      if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(rt.S.hero.x, rt.S.hero.z, { r: R * 0.88, glowHex: 0x4eead0, dur: 1.45 });
+      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R * 1.18, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.50 });
+      if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, glowHex: 0x4eead0, dur: 1.6 });
+      if (rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(rt.S.hero.x, rt.S.hero.z, { r: R * 0.95, dur: 0.72, colorHex: 0x38d8c0, safeHex: 0xffe488 });
     }
     rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 20, { color: 0xf5ce68, speed: 8.4 });
     for (let li = 0; li < 2; li++) {
@@ -996,7 +998,7 @@ function makeSlash(from, to, shape) {
   if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
     const _cb = (rt.S && rt.S.combo) || 0;
     const _elEdge = elemNow === 'fire' ? 0xff7042 : (elemNow === 'ice' ? 0x86ecff : (elemNow === 'poison' ? 0xc27aff : (_cb >= 60 ? 0xfff2bd : (_cb >= 40 ? 0xff844c : 0xffd26a))));
-    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 1.75 * wMul, edgeHex: _elEdge, dur: 0.48 });
+    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 1.85 * wMul, edgeHex: _elEdge, dur: 0.58 });
   }
   const tr = rt.trailOf(rt.save);
   const trId = (tr && tr.id) || 'ink';
