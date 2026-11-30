@@ -117,8 +117,6 @@ void main() {
 
   float alpha = clamp(edgeAlpha * (0.86 + 0.12 * depth + hRing * 0.14), 0.0, 0.96);
   gl_FragColor = vec4(col, alpha);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
 }
 `;
 
@@ -185,7 +183,7 @@ export function createInkRiver3D(scene, opts = {}) {
         const sideOff = (vNorm - 0.5) * 2.0 * hw;
         const vi = ix * (segZ + 1) + iz;
         pos[vi * 3] = cur[0] + nx * sideOff;
-        pos[vi * 3 + 1] = 0.062;
+        pos[vi * 3 + 1] = 0.11;
         pos[vi * 3 + 2] = cur[1] + nz * sideOff;
         uv[vi * 2] = accLen * 0.22;
         uv[vi * 2 + 1] = vNorm;
@@ -211,7 +209,7 @@ export function createInkRiver3D(scene, opts = {}) {
         const wz = lx * sinA + lz * cosA;
         const vi = ix * (segZ + 1) + iz;
         pos[vi * 3] = wx;
-        pos[vi * 3 + 1] = 0.062;
+        pos[vi * 3 + 1] = 0.11;
         pos[vi * 3 + 2] = wz;
         uv[vi * 2] = uNorm * 14.0;
         uv[vi * 2 + 1] = vNorm;
@@ -256,7 +254,7 @@ export function createInkRiver3D(scene, opts = {}) {
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'ink-river-3d';
-  mesh.renderOrder = 2;
+  mesh.renderOrder = 3;
   mesh.frustumCulled = false;
   if (scene && typeof scene.add === 'function') scene.add(mesh);
 
