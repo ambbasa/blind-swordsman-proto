@@ -39,9 +39,10 @@ export const ARENA_LAYOUTS = Object.freeze({
 export function arenaLayoutOf(stageOrId) {
   if (stageOrId && typeof stageOrId === 'object' && stageOrId.arenaLayout) return stageOrId.arenaLayout;
   const id = Math.max(1, (typeof stageOrId === 'object' ? (stageOrId && stageOrId.id) : stageOrId) | 0);
-  const pos = ((id - 1) % 4) + 1;
-  if (pos === 2) return ARENA_LAYOUTS.corridor;
-  if (pos === 3) return ARENA_LAYOUTS.altar;
+  /* v2.32 이름·테마 기반 지형 레이아웃: 회랑(2 성문 · 11 성채 · 13 회랑), 제단(9 혈석 제단 · 15 검은 누각), 나머지(강·숲·결전) 개방 광장 */
+  const baseId = ((id - 1) % 16) + 1;
+  if (baseId === 2 || baseId === 11 || baseId === 13) return ARENA_LAYOUTS.corridor;
+  if (baseId === 9 || baseId === 15) return ARENA_LAYOUTS.altar;
   return ARENA_LAYOUTS.open;
 }
 

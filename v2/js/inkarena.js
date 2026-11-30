@@ -19,8 +19,8 @@
 import * as THREE from 'three';
 import * as TEX from './inktex3d.js';
 import { SKIN_VERT } from './inkbody3d.js';
-import { INK3D } from './inkhero3d.js?v=v231';
-import { attachSlotModels } from './glbprops.js?v=v231';
+import { INK3D } from './inkhero3d.js?v=v232';
+import { attachSlotModels } from './glbprops.js?v=v232';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from './modules/stageScenery.js';
 import { actFromStageId, getActTheme3D, applyThemeToInkUniforms } from './modules/actTheme3d.js';
 import { mulberry } from './inkbake.js';
@@ -810,13 +810,14 @@ export function buildArena(opts) {
       const spec = LANDMARKS[key];
       const proxy = spec.proxy || key;
       const rawPt = groundPoint(side, depth);
-      /* v1.97 오픈 아레나: 기존 16스테이지 구도를 유지하되 외곽으로 1.48배 확장하고,
-         키 큰 지형지물(height > 1.5m)은 중앙 전투 바닥(R < 17.5m) 밖으로 밀어 시야를 개방한다. */
-      let x = rawPt.x * 1.48;
-      let z = rawPt.z * 1.48;
+      /* v1.97 오픈 아레나 + v2.32 강물 다리 정밀 정합:
+         강물(1.0x groundPoint)에 정밀 배치된 다리·잔교·수변 말뚝은 1.48배 확장·외곽 밀기를 생략해 강 중심선에 정확히 맞춘다. */
+      const _isRiverAnchor = (key === 'ribBridge' || key === 'woodenBridge' || key === 'ferryJetty' || (plan.ground === 'river' && key === 'dockPilings'));
+      let x = _isRiverAnchor ? rawPt.x : (rawPt.x * 1.48);
+      let z = _isRiverAnchor ? rawPt.z : (rawPt.z * 1.48);
       const _rad = Math.hypot(x, z);
       const _isInteractive = key === 'interactiveBelfry' || key === 'interactiveBloodstone';
-      if (!_isInteractive && (spec.height || 0) > 1.5 && _rad > 0.1 && _rad < 17.5) {
+      if (!_isRiverAnchor && !_isInteractive && (spec.height || 0) > 1.5 && _rad > 0.1 && _rad < 17.5) {
         const pushK = 17.5 / _rad;
         x *= pushK;
         z *= pushK;
