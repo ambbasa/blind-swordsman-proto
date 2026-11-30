@@ -2664,11 +2664,11 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 우상단: 엠버 앤 블레이드식 타이머 배지 + 콤보 */
+/* 우상단: 일시정지 버튼 + 타이머 배지 + 콤보 */
 #hud #timer {
   position: fixed;
-  top: calc(8px + env(safe-area-inset-top, 0px));
-  right: 12px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: 60px;
   font-size: 18px;
   font-weight: 800;
   color: #f4f8fa;
@@ -2680,12 +2680,29 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 #hud #comboLabel {
   position: fixed;
-  top: calc(40px + env(safe-area-inset-top, 0px));
+  top: calc(48px + env(safe-area-inset-top, 0px));
   right: 14px;
   font-size: 12px;
   text-align: right;
 }
-/* 좌하단: 엠버 앤 블레이드식 HP 진홍 바 + 레벨/XP + 참(일섬) 클러스터 */
+#hud #hudBtns {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  bottom: auto;
+  pointer-events: auto;
+  display: flex;
+  gap: 8px;
+}
+#hud #hudBtns button {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  background: rgba(8, 14, 18, 0.78);
+  border: 1px solid rgba(140, 210, 210, 0.38);
+}
+/* 좌하단: 엠버 앤 블레이드식 HP 진홍 바 + 레벨/XP + 일섬 */
 #hud #hpWrap {
   position: fixed;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
@@ -2715,23 +2732,9 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   font-weight: 700;
   color: #cfe8ec;
 }
-#hud #chargeWrap {
-  position: fixed;
-  bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-  left: 12px;
-  width: 96px;
-  height: 5px;
-}
-#hud #chargeText {
-  position: fixed;
-  bottom: calc(77px + env(safe-area-inset-bottom, 0px));
-  left: 12px;
-  font-size: 10.5px;
-  color: #f0d282;
-}
 #hud #dashLabel {
   position: fixed;
-  bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   left: 12px;
   font-size: 10.5px;
   color: #6ee8d8;
@@ -2739,11 +2742,11 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   padding: 1px 6px;
   border-radius: 2px;
 }
-/* 우하단: 엽전 + 스타일 등급 + 소리/일시정지 버튼 */
+/* 우하단: 엽전 + 스타일 등급 + 처녀귀신 도깨비불 참 발동 버튼 */
 #hud #coinLabel {
   position: fixed;
-  bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-  right: 12px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  right: 90px;
   font-size: 11.5px;
   background: rgba(8, 14, 18, 0.66);
   padding: 2px 7px;
@@ -2751,27 +2754,119 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 #hud #styleHud {
   position: fixed;
-  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  right: 12px;
+  bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  right: 90px;
   font-size: 11px;
   padding: 2px 7px;
 }
-#hud #hudBtns {
+#hud #btnCleave.cleave-flame-btn {
   position: fixed;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   right: 12px;
-  top: auto;
-  pointer-events: auto;
+  width: 72px;
+  height: 90px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 16;
 }
-#hud #hudBtns button {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  background: rgba(8, 14, 18, 0.78);
-  border: 1px solid rgba(140, 210, 210, 0.38);
+#hud #chargeWrap.cleave-flame-wrap {
+  position: relative;
+  width: 60px;
+  height: 74px;
+  flex: none;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+#hud .cleave-flame-svg {
+  width: 58px;
+  height: 72px;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(86, 216, 255, 0.25));
+  transition: filter 0.25s ease, transform 0.2s ease;
+  transform-origin: 50% 85%;
+}
+#hud .cleave-flame-svg .flame-core {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  transform-origin: 50% 85%;
+}
+#hud .flame-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #7ce4ff 60%, rgba(86,216,255,0) 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+#hud #chargeText {
+  position: static;
+  margin-top: -2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(188, 244, 255, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+#hud #btnCleave.full .cleave-flame-svg {
+  filter: drop-shadow(0 0 10px rgba(130, 240, 255, 0.95)) drop-shadow(0 0 22px rgba(86, 216, 255, 0.7));
+  animation: cleaveFlameBlaze 0.72s ease-in-out infinite alternate;
+}
+#hud #btnCleave.full .cleave-flame-svg .flame-outer {
+  stroke: rgba(234, 255, 255, 0.95);
+  stroke-width: 2;
+}
+#hud #btnCleave.full .cleave-flame-svg .flame-core {
+  opacity: 0.96;
+  animation: cleaveCorePulse 0.45s ease-in-out infinite alternate;
+}
+#hud #btnCleave.full .flame-spark.s1 {
+  left: 14px; bottom: 26px;
+  animation: cleaveSparkRise 1.05s ease-out infinite;
+}
+#hud #btnCleave.full .flame-spark.s2 {
+  left: 38px; bottom: 32px;
+  animation: cleaveSparkRise 0.88s ease-out 0.32s infinite;
+}
+#hud #btnCleave.full .flame-spark.s3 {
+  left: 26px; bottom: 42px;
+  animation: cleaveSparkRise 1.15s ease-out 0.6s infinite;
+}
+#hud #btnCleave.full #chargeText {
+  color: #eaffff;
+  text-shadow: 0 0 8px rgba(86, 216, 255, 0.95), 0 1px 3px rgba(0, 0, 0, 0.95);
+  animation: chargeReady 0.9s ease-in-out infinite;
+}
+#hud #btnCleave.full:active .cleave-flame-svg {
+  transform: scale(0.92);
+}
+@keyframes cleaveFlameBlaze {
+  0% { transform: scale(1, 1) skewX(-1.5deg); }
+  50% { transform: scale(1.06, 1.09) skewX(1.8deg); }
+  100% { transform: scale(1.03, 1.13) skewX(-1deg); }
+}
+@keyframes cleaveCorePulse {
+  0% { opacity: 0.82; transform: scale(0.96, 0.96); }
+  100% { opacity: 1; transform: scale(1.06, 1.1); }
+}
+@keyframes cleaveSparkRise {
+  0% { opacity: 0.95; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-4px, -34px) scale(0.3); }
 }
 
 /* === v1.76 막 서사 나레이션 & 16장 엔딩 수묵 카드 === */
@@ -2907,7 +3002,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v254') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v255') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;

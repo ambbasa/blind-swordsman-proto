@@ -374,19 +374,29 @@ function quitRun() {
   return had;
 }
 function renderCharge() {
-  const w = $('chargeWrap'), t = $('chargeText');
-  if (!w) return;
+  const w = $('chargeWrap'), t = $('chargeText'), btn = $('btnCleave');
+  if (!w && !btn) return;
   const max = rt.CFG.cleaveCharge || 100;
   const c = (rt.S && rt.S.charge) || 0;
+  const pct = Math.max(0, Math.min(100, (c / max) * 100));
   const full = c >= max;
-  w.classList.toggle('full', full);
-  $('chargeFill').style.width = Math.min(100, (c / max) * 100) + '%';
-  if (t) setHudText(t, full ? '참 준비 (@)' : '참 ' + Math.floor(c));
-  /* 게이지가 꽉 찬 순간, 매 판 최소 1회 O 유령 획과 안내를 함께 띄운다. */
+  if (w) w.classList.toggle('full', full);
+  if (btn) btn.classList.toggle('full', full);
+  const s1 = $('cleaveStopFill1'), s2 = $('cleaveStopFill2'), se1 = $('cleaveStopEmpty1');
+  if (s1 && s2 && se1) {
+    const pctStr = pct.toFixed(1) + '%';
+    const lowStr = Math.max(0, pct * 0.45).toFixed(1) + '%';
+    s1.setAttribute('offset', lowStr);
+    s2.setAttribute('offset', pctStr);
+    se1.setAttribute('offset', pctStr);
+  }
+  const cf = $('chargeFill');
+  if (cf) cf.style.width = pct + '%';
+  if (t) setHudText(t, full ? '참!' : '참 ' + Math.floor(c));
+  /* 게이지가 꽉 찬 순간, 매 판 최소 1회 불꽃 버튼 탭 안내를 띄운다. */
   if (full && rt.S && rt.S.playing && !rt.S.chargeReadyHint) {
     rt.S.chargeReadyHint = true;
-    rt.S.chargeGuide = Math.max(rt.S.chargeGuide || 0, 2.2);
-    showGuide('참 준비 — <b>골뱅이(@)</b>를 그려 참을 터뜨리세요', 3.6);
+    showGuide('참 준비 — 우측 하단 <b>불꽃</b>을 눌러 참을 터뜨리세요', 3.6);
     if (rt.audio && rt.audio.gong) rt.audio.gong();
     if (rt.markSeen('charge')) rt.telemetry.event('first_moment', { kind: 'charge', stage: rt.S.stageNo });
   }

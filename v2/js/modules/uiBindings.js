@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v254';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v255';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -42,6 +42,13 @@ function bindUi() {
   if ($('btnMute')) $('btnMute').addEventListener('click', function (e) { e.stopPropagation(); rt.setMuted(!rt.save.muted); });
   if ($('btnMute2')) $('btnMute2').addEventListener('click', function () { rt.setMuted(!rt.save.muted); });
   if ($('btnPause')) $('btnPause').addEventListener('click', function (e) { e.stopPropagation(); rt.pauseRun(); });
+  if ($('btnCleave')) $('btnCleave').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (!rt.S || !rt.S.playing || rt.S.paused) return;
+    const max = rt.CFG.cleaveCharge || 100;
+    if ((rt.S.charge || 0) < max) return;
+    rt.castCleave({ type: 'circle', cleave: true });
+  });
   if ($('btnResume')) $('btnResume').addEventListener('click', function () { rt.resumeRun(); });
   if ($('btnQuit')) $('btnQuit').addEventListener('click', function () { rt.quitRun(); });
   /* v0.29 §13: 기록 보내기(선택)와 내보내기. 아직 서버가 없어 '켬'은 동의 표시만 남긴다. */

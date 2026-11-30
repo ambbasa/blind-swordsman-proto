@@ -209,14 +209,6 @@ function drawTutorial(ctx, r, hs) {
   if (!rt.S) return;
   const T = rt.S.tutorial;
   const t = rt.S.elapsed || 0;
-  /* 참 게이지 100 첫 안내: 화면 가운데 O 유도 획 1회 */
-  if (rt.S.chargeGuide > 0) {
-    rt.S.chargeGuide -= rt.frameDt;
-    const k = rt.clamp(rt.S.chargeGuide / 2.2, 0, 1);
-    drawGhostPath(ctx, ghostShapePath('circle', r.width * 0.5, r.height * 0.42, Math.min(r.width, r.height) * 0.16), 'rgba(91,232,196,1)', 0.35 + 0.35 * k, 6);
-    ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(244,236,214,' + (0.7 * k).toFixed(2) + ')';
-    ctx.font = '700 15px "InkSerif", serif'; ctx.fillText('O — 참', r.width * 0.5, r.height * 0.42 + Math.min(r.width, r.height) * 0.16 + 26); ctx.restore();
-  }
   /* 새 무늬 첫 혼령: 0.8초 반투명 유도 획 */
   if (rt.S.newShape && rt.S.newShape.guide > 0) {
     rt.S.newShape.guide -= rt.frameDt;

@@ -1,4 +1,4 @@
-import { buildHeroSlashPlan, checkForbiddenHit, isSpiralCleaveGesture } from './freeSlash.js?v=v254';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v255';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -129,7 +129,7 @@ function setDrawingActive(on) {
 }
 function onDown(e) {
   if (rt.pointers.down) return;
-  if (e.target.closest && e.target.closest('.ov.show, .btn, #hudBtns button')) return;
+  if (e.target.closest && e.target.closest('.ov.show, .btn, #hudBtns button, #btnCleave')) return;
   /* §5.2 멈추지 않는 선택: 화면 아래 22%의 탭은 카드 고르기 — 패링과 겹치지 않게 비워 둔다. */
   if (rt.S && rt.S.quick) {
     const p = localPts(e);
@@ -150,34 +150,27 @@ function onMove(e) {
     const nowMs = rt.now();
     if (nowMs - (rt.pointers._prevT || 0) >= 16) {
       rt.pointers._prevT = nowMs;
-      const chargeNeed = rt.CFG.cleaveCharge || 100;
-      const spiralReady = (rt.S.charge || 0) >= chargeNeed && isSpiralCleaveGesture(rt.pointers.pts);
-      if (spiralReady) {
-        rt.S.freePreview = null;
-        rt.pointers._inkCol = [255, 214, 96];
-      } else {
-        const freePlan = buildHeroSlashPlan(rt.pointers.pts, rt.S.dashCount || 1, rt.S.hero, {
-          ringR: rt.ringR(),
-          clipFn: rt.clipBound
-        });
-        if (freePlan.valid && rt.S.cursedWards && rt.S.cursedWards.length) {
-          const pr = rt.pathR();
-          for (let si = 0; si < freePlan.segments.length; si++) {
-            const seg = freePlan.segments[si];
-            seg.forbidden = checkForbiddenHit(seg.from, seg.to, rt.S.cursedWards, pr);
-          }
+      const freePlan = buildHeroSlashPlan(rt.pointers.pts, rt.S.dashCount || 1, rt.S.hero, {
+        ringR: rt.ringR(),
+        clipFn: rt.clipBound
+      });
+      if (freePlan.valid && rt.S.cursedWards && rt.S.cursedWards.length) {
+        const pr = rt.pathR();
+        for (let si = 0; si < freePlan.segments.length; si++) {
+          const seg = freePlan.segments[si];
+          seg.forbidden = checkForbiddenHit(seg.from, seg.to, rt.S.cursedWards, pr);
         }
-        const prevSegs = rt.pointers._lastSegCount || 1;
-        const nextSegs = freePlan.valid ? freePlan.usedCount : 0;
-        if (nextSegs > prevSegs && nextSegs >= 2 && rt.haptic) rt.haptic(9);
-        rt.pointers._lastSegCount = nextSegs;
-        rt.S.freePreview = freePlan.valid ? freePlan : null;
-        const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
-        rt.pointers._inkCol = anyForbidden ? [255, 68, 58] : [126, 245, 212];
       }
+      const prevSegs = rt.pointers._lastSegCount || 1;
+      const nextSegs = freePlan.valid ? freePlan.usedCount : 0;
+      if (nextSegs > prevSegs && nextSegs >= 2 && rt.haptic) rt.haptic(9);
+      rt.pointers._lastSegCount = nextSegs;
+      rt.S.freePreview = freePlan.valid ? freePlan : null;
+      const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
+      rt.pointers._inkCol = anyForbidden ? [255, 68, 58] : [126, 245, 212];
       rt.S.aimTarget = null;
       rt.S.preview = null;
-      setDrawingActive(!!rt.S.freePreview || spiralReady);
+      setDrawingActive(!!rt.S.freePreview);
       paintInk(rt.pointers.pts, 1, rt.pointers._inkCol || [126, 245, 212]);
     }
   } else {
@@ -270,14 +263,6 @@ function finishStroke(pts, opts) {
   if (opts.tap || rawPts.length < 2 || pathLen < 24) {
     rec.type = 'tap';
     return rt.doParry(rec);
-  }
-
-  /* 2) 참(@) 필살기: 게이지 100% + 골뱅이(1.3바퀴 이상 소용돌이)일 때만 발동 — 삼각형/사각형/Z 오인식 0% */
-  const chargeNeed = rt.CFG.cleaveCharge || 100;
-  if ((rt.S.charge || 0) >= chargeNeed && isSpiralCleaveGesture(rawPts)) {
-    rec.type = 'circle';
-    rec.cleave = true;
-    return rt.castCleave(rec);
   }
 
   /* 3) 모든 드래그 = 주인공 기준 자유 꺾기 일섬 (1~5회) */
@@ -401,10 +386,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v254',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v254',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v254',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v254'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v255',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v255',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v255',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v255'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
