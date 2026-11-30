@@ -204,7 +204,204 @@ export class BossFx {
     const impactPool = [];
     for (let i = 0; i < 6; i++) impactPool.push({ mesh: makePlane(impactTex, 0.060), active: false, x: 0, z: 0, r: 3, t: 0, dur: 1.2, seed: 0 });
 
-    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool };
+    /* v263: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
+    const beamVert = [
+      'varying vec2 vUv;',
+      'void main() {',
+      '  vUv = uv;',
+      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+      '}'
+    ].join('\n');
+    const beamFrag = [
+      'precision mediump float;',
+      'uniform float uTime;',
+      'uniform float uProg;',
+      'uniform float uUrgent;',
+      'uniform float uOneWay;',
+      'varying vec2 vUv;',
+      'void main() {',
+      '  float edgeY = abs(vUv.y - 0.5) * 2.0;',
+      '  float body = 1.0 - smoothstep(0.18, 0.96, edgeY);',
+      '  float core = 1.0 - smoothstep(0.0, 0.22, edgeY);',
+      '  float rim = smoothstep(0.68, 0.84, edgeY) * (1.0 - smoothstep(0.84, 0.98, edgeY));',
+      '  float endFade = smoothstep(0.0, 0.06, vUv.x) * (1.0 - smoothstep(0.94, 1.0, vUv.x));',
+      '  float flow = 0.78 + 0.22 * sin(vUv.x * 26.0 - uTime * 11.0 + sin(vUv.y * 12.0) * 1.5);',
+      '  float progDist = uOneWay > 0.5 ? vUv.x : abs(vUv.x - 0.5) * 2.0;',
+      '  float chargeMask = 1.0 - smoothstep(max(0.0, uProg - 0.08), uProg + 0.02, progDist);',
+      '  float headLine = smoothstep(max(0.0, uProg - 0.05), uProg, progDist) * (1.0 - smoothstep(uProg, uProg + 0.05, progDist));',
+      '  vec3 crimson = vec3(0.92, 0.16, 0.12);',
+      '  vec3 ember = vec3(1.0, 0.48, 0.22);',
+      '  vec3 goldCore = vec3(1.0, 0.95, 0.76);',
+      '  vec3 col = mix(crimson, ember, body * 0.65 * flow);',
+      '  col = mix(col, goldCore, clamp(core * (0.45 + 0.55 * chargeMask) + headLine * 0.9 + rim * 0.55, 0.0, 1.0));',
+      '  float alpha = (body * (0.34 + 0.34 * chargeMask + 0.18 * uUrgent) + rim * 0.52 + core * 0.42 + headLine * 0.65) * endFade * flow;',
+      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));',
+      '}'
+    ].join('\n');
+    const beamPool = [];
+    for (let i = 0; i < 2; i++) {
+      const bMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uProg: { value: 0 },
+          uUrgent: { value: 0 },
+          uOneWay: { value: 0 }
+        },
+        vertexShader: beamVert,
+        fragmentShader: beamFrag,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide
+      });
+      const bmMesh = new THREE.Mesh(geo, bMat);
+      bmMesh.position.y = 0.059 + i * 0.001;
+      bmMesh.visible = false;
+      bmMesh.frustumCulled = false;
+      bmMesh.renderOrder = 3;
+      scene.add(bmMesh);
+      beamPool.push(bmMesh);
+    }
+
+    /* v263: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
+    const zoneFrag = [
+      'precision mediump float;',
+      'uniform float uTime;',
+      'uniform float uProg;',
+      'uniform float uMode;',
+      'uniform float uParam1;',
+      'uniform float uParam2;',
+      'varying vec2 vUv;',
+      'void main() {',
+      '  vec2 p = vUv * 2.0 - 1.0;',
+      '  float r = length(p);',
+      '  if (r > 1.0) discard;',
+      '  float ang = atan(p.y, p.x);',
+      '  float swirl = 0.8 + 0.2 * sin(ang * 6.0 - uTime * 3.5 + r * 10.0);',
+      '  vec3 dangerC = vec3(0.95, 0.18, 0.14);',
+      '  vec3 emberC = vec3(1.0, 0.56, 0.24);',
+      '  vec3 safeC = vec3(0.20, 0.94, 0.68);',
+      '  vec3 goldC = vec3(1.0, 0.94, 0.72);',
+      '  vec3 col = dangerC;',
+      '  float alpha = 0.0;',
+      '  if (uMode < 0.5) {',
+      '    /* mode 0: 원형 장판 (낙화 · 혈월 원) */',
+      '    float outerRing = smoothstep(0.88, 0.95, r) * (1.0 - smoothstep(0.95, 1.0, r));',
+      '    float waveRing = smoothstep(max(0.0, uProg - 0.07), uProg, r) * (1.0 - smoothstep(uProg, uProg + 0.05, r));',
+      '    float fillA = (1.0 - smoothstep(0.0, 0.96, r)) * (0.24 + 0.24 * uProg) * swirl;',
+      '    float innerFill = (1.0 - smoothstep(max(0.0, uProg - 0.06), uProg, r)) * 0.28;',
+      '    col = mix(dangerC, emberC, innerFill * 2.0);',
+      '    col = mix(col, goldC, clamp(waveRing + outerRing * 0.45, 0.0, 1.0));',
+      '    alpha = fillA + innerFill + outerRing * 0.85 + waveRing * 0.85;',
+      '  } else if (uMode < 1.5) {',
+      '    /* mode 1: 도넛 결계 (uParam1 = innerR / outerR, uParam2 = safeInside 1 or 0) */',
+      '    float inR = clamp(uParam1, 0.15, 0.85);',
+      '    bool safeIn = uParam2 > 0.5;',
+      '    bool isIn = r < inR;',
+      '    float ringEdge = smoothstep(inR - 0.035, inR, r) * (1.0 - smoothstep(inR, inR + 0.035, r));',
+      '    float outerEdge = smoothstep(0.92, 0.97, r) * (1.0 - smoothstep(0.97, 1.0, r));',
+      '    if (safeIn) {',
+      '      col = isIn ? safeC : mix(dangerC, emberC, 0.35 * swirl);',
+      '      alpha = isIn ? (0.26 * swirl) : ((0.24 + 0.22 * uProg) * swirl);',
+      '      float conv = inR + (1.0 - inR) * (1.0 - uProg);',
+      '      float convRing = smoothstep(conv - 0.03, conv, r) * (1.0 - smoothstep(conv, conv + 0.03, r));',
+      '      col = mix(col, goldC, clamp(convRing + ringEdge * 0.5, 0.0, 1.0));',
+      '      alpha += ringEdge * 0.85 + outerEdge * 0.7 + convRing * 0.75;',
+      '    } else {',
+      '      col = isIn ? mix(dangerC, emberC, 0.35 * swirl) : safeC;',
+      '      alpha = isIn ? ((0.28 + 0.22 * uProg) * swirl) : (0.22 * (1.0 - smoothstep(inR, 1.0, r)) * swirl);',
+      '      float expR = inR * uProg;',
+      '      float expRing = smoothstep(expR - 0.03, expR, r) * (1.0 - smoothstep(expR, expR + 0.03, r));',
+      '      col = mix(col, goldC, clamp(expRing + ringEdge * 0.4, 0.0, 1.0));',
+      '      alpha += ringEdge * 0.85 + expRing * 0.75;',
+      '    }',
+      '  } else if (uMode < 2.5) {',
+      '    /* mode 2: 6등분 부채꼴 피자 (uParam1 = oddDanger 1 or 0) */',
+      '    float a6 = mod(ang + 6.2831853, 6.2831853) / 1.0471975;',
+      '    float sliceIdx = floor(a6);',
+      '    float frac = fract(a6);',
+      '    float seam = (1.0 - smoothstep(0.0, 0.05, frac)) + smoothstep(0.95, 1.0, frac);',
+      '    bool isOdd = mod(sliceIdx, 2.0) > 0.5;',
+      '    bool isDanger = (uParam1 > 0.5) ? isOdd : !isOdd;',
+      '    float outerEdge = smoothstep(0.93, 0.98, r) * (1.0 - smoothstep(0.98, 1.0, r));',
+      '    col = isDanger ? mix(dangerC, emberC, 0.4 * uProg * swirl) : safeC;',
+      '    alpha = isDanger ? ((0.24 + 0.24 * uProg) * swirl) : (0.22 * swirl);',
+      '    col = mix(col, isDanger ? goldC : safeC, clamp(seam * 0.65 + outerEdge * 0.5, 0.0, 1.0));',
+      '    alpha += seam * 0.45 + outerEdge * 0.65;',
+      '  } else if (uMode < 3.5) {',
+      '    /* mode 3: 붉은 시선 부채꼴 (uParam1 = halfAngle) */',
+      '    float dAng = abs(atan(sin(ang), cos(ang)));',
+      '    float halfA = max(0.2, uParam1);',
+      '    float inCone = 1.0 - smoothstep(halfA - 0.06, halfA + 0.02, dAng);',
+      '    float coneRim = smoothstep(halfA - 0.07, halfA - 0.02, dAng) * (1.0 - smoothstep(halfA - 0.02, halfA + 0.03, dAng));',
+      '    float waveR = smoothstep(max(0.0, uProg - 0.08), uProg, r) * (1.0 - smoothstep(uProg, uProg + 0.05, r));',
+      '    col = mix(dangerC, goldC, clamp(waveR + coneRim * 0.4, 0.0, 1.0));',
+      '    alpha = (inCone * (0.28 + 0.24 * uProg) * swirl + coneRim * 0.75 + waveR * inCone * 0.7) * (1.0 - smoothstep(0.90, 1.0, r));',
+      '  }',
+      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));',
+      '}'
+    ].join('\n');
+    const zoneMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uProg: { value: 0 },
+        uMode: { value: 0 },
+        uParam1: { value: 0 },
+        uParam2: { value: 0 }
+      },
+      vertexShader: beamVert,
+      fragmentShader: zoneFrag,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      side: THREE.DoubleSide
+    });
+    const zoneMesh = new THREE.Mesh(geo, zoneMat);
+    zoneMesh.position.y = 0.055;
+    zoneMesh.visible = false;
+    zoneMesh.frustumCulled = false;
+    zoneMesh.renderOrder = 2;
+    scene.add(zoneMesh);
+
+    /* v263: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
+    const bandFrag = [
+      'precision mediump float;',
+      'uniform float uTime;',
+      'uniform float uProg;',
+      'uniform float uSafe;',
+      'varying vec2 vUv;',
+      'void main() {',
+      '  float ex = abs(vUv.x - 0.5) * 2.0;',
+      '  float ey = abs(vUv.y - 0.5) * 2.0;',
+      '  float edgeX = smoothstep(0.84, 0.96, ex);',
+      '  float edgeFadeY = 1.0 - smoothstep(0.82, 1.0, ey);',
+      '  float flow = 0.80 + 0.20 * sin(vUv.y * 18.0 - uTime * 7.0);',
+      '  vec3 col = uSafe > 0.5 ? vec3(0.20, 0.96, 0.68) : mix(vec3(0.92, 0.16, 0.14), vec3(1.0, 0.55, 0.22), uProg * 0.6);',
+      '  float alpha = ((uSafe > 0.5 ? 0.24 : (0.22 + 0.26 * uProg)) * flow + edgeX * 0.55) * edgeFadeY;',
+      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));',
+      '}'
+    ].join('\n');
+    const bandPool = [];
+    for (let i = 0; i < 3; i++) {
+      const bMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uProg: { value: 0 }, uSafe: { value: 0 } },
+        vertexShader: beamVert,
+        fragmentShader: bandFrag,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide
+      });
+      const bMesh = new THREE.Mesh(geo, bMat);
+      bMesh.position.y = 0.053;
+      bMesh.visible = false;
+      bMesh.frustumCulled = false;
+      bMesh.renderOrder = 2;
+      scene.add(bMesh);
+      bandPool.push(bMesh);
+    }
+
+    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool };
   }
 
   spawnImpact3D(x, z, r, dur) {
@@ -270,6 +467,166 @@ export class BossFx {
     } else {
       bm.visible = false;
       if (sw) sw.visible = false;
+    }
+
+    /* 1.8) v263: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
+    const bp = g.beamPool;
+    if (bp && bp.length >= 2) {
+      bp[0].visible = false;
+      bp[1].visible = false;
+      if (boss && boss.alive && !boss.hidden) {
+        const nowT = t || 0;
+        if (boss.state === 'crossSlash' && boss.crossSlash) {
+          const cs = boss.crossSlash;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, cs.dur), 0, 1);
+          for (let k = 0; k < 2; k++) {
+            const m = bp[k];
+            m.visible = true;
+            m.position.set(boss.x, 0.059 + k * 0.001, boss.z);
+            m.scale.set(cs.len || 13.5, 1, (cs.width || 1.75) * 0.68);
+            m.rotation.y = -(cs.baseAng + k * (Math.PI * 0.5));
+            m.material.uniforms.uTime.value = nowT;
+            m.material.uniforms.uProg.value = u;
+            m.material.uniforms.uUrgent.value = u >= 0.78 ? 1.0 : 0.0;
+            m.material.uniforms.uOneWay.value = 0.0;
+          }
+        } else if (boss.state === 'laserSweep' && boss.laserSweep) {
+          const ls = boss.laserSweep;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, ls.warn), 0, 1);
+          const len = ls.len || 13.5;
+          const ang = ls.curA || 0;
+          const m = bp[0];
+          m.visible = true;
+          m.position.set(boss.x + Math.cos(ang) * len * 0.5, 0.060, boss.z + Math.sin(ang) * len * 0.5);
+          m.scale.set(len * 0.5, 1, (ls.width || 1.4) * 0.72);
+          m.rotation.y = -ang;
+          m.material.uniforms.uTime.value = nowT;
+          m.material.uniforms.uProg.value = (boss.stateT < ls.warn) ? u : 1.0;
+          m.material.uniforms.uUrgent.value = (boss.stateT >= ls.warn) ? 1.0 : 0.0;
+          m.material.uniforms.uOneWay.value = 1.0;
+        } else if ((boss.state === 'telegraph' || boss.state === 'tele') && boss.aim) {
+          const dx = boss.aim.x - boss.x, dz = boss.aim.z - boss.z;
+          const L = Math.hypot(dx, dz) || 1;
+          const ang = Math.atan2(dz, dx);
+          const len = Math.max(7.5, Math.min(13.5, L + 3.2));
+          const u = clamp((boss.stateT || 0) / 1.0, 0, 1);
+          const m = bp[0];
+          m.visible = true;
+          m.position.set(boss.x + Math.cos(ang) * len * 0.5, 0.058, boss.z + Math.sin(ang) * len * 0.5);
+          m.scale.set(len * 0.5, 1, 1.15);
+          m.rotation.y = -ang;
+          m.material.uniforms.uTime.value = nowT;
+          m.material.uniforms.uProg.value = u;
+          m.material.uniforms.uUrgent.value = u >= 0.78 ? 1.0 : 0.0;
+          m.material.uniforms.uOneWay.value = 1.0;
+        } else if ((boss.state === 'mimicTele' || boss.state === 'mimicCharge') && boss.mimic && boss.mimic.dir) {
+          const md = boss.mimic;
+          const ang = Math.atan2(md.dir.z, md.dir.x);
+          const len = 11.0;
+          const u = boss.state === 'mimicCharge' ? 1.0 : clamp((md.t || 0) / Math.max(0.01, md.tele), 0, 1);
+          const m = bp[0];
+          m.visible = true;
+          m.position.set(boss.x + Math.cos(ang) * len * 0.5, 0.058, boss.z + Math.sin(ang) * len * 0.5);
+          m.scale.set(len * 0.5, 1, 1.15);
+          m.rotation.y = -ang;
+          m.material.uniforms.uTime.value = nowT;
+          m.material.uniforms.uProg.value = u;
+          m.material.uniforms.uUrgent.value = u >= 0.78 ? 1.0 : 0.0;
+          m.material.uniforms.uOneWay.value = 1.0;
+        }
+      }
+    }
+
+    const zm = g.zoneMesh;
+    if (zm) {
+      zm.visible = false;
+      if (boss && boss.alive && !boss.hidden) {
+        const nowT = t || 0;
+        if (boss.state === 'meteor' && boss.meteor) {
+          const mt = boss.meteor;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, mt.dur), 0, 1);
+          zm.visible = true;
+          zm.position.set(mt.x, 0.057, mt.z);
+          zm.scale.set(mt.r || 3.1, 1, mt.r || 3.1);
+          zm.rotation.y = 0;
+          zm.material.uniforms.uTime.value = nowT;
+          zm.material.uniforms.uProg.value = u;
+          zm.material.uniforms.uMode.value = 0.0;
+        } else if (boss.state === 'donut' && boss.donut) {
+          const dn = boss.donut;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, dn.dur), 0, 1);
+          const outR = dn.safeInside ? (dn.outerR || 9.0) : (dn.innerR + 2.2);
+          zm.visible = true;
+          zm.position.set(boss.x, 0.055, boss.z);
+          zm.scale.set(outR, 1, outR);
+          zm.rotation.y = 0;
+          zm.material.uniforms.uTime.value = nowT;
+          zm.material.uniforms.uProg.value = u;
+          zm.material.uniforms.uMode.value = 1.0;
+          zm.material.uniforms.uParam1.value = (dn.innerR || 3.5) / Math.max(0.5, outR);
+          zm.material.uniforms.uParam2.value = dn.safeInside ? 1.0 : 0.0;
+        } else if (boss.state === 'pizza' && boss.pizza) {
+          const pz = boss.pizza;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, pz.dur), 0, 1);
+          zm.visible = true;
+          zm.position.set(boss.x, 0.055, boss.z);
+          zm.scale.set(9.5, 1, 9.5);
+          zm.rotation.y = -(pz.baseA || 0);
+          zm.material.uniforms.uTime.value = nowT;
+          zm.material.uniforms.uProg.value = u;
+          zm.material.uniforms.uMode.value = 2.0;
+          zm.material.uniforms.uParam1.value = pz.oddDanger ? 1.0 : 0.0;
+        } else if (boss.state === 'gaze' && boss.gaze) {
+          const gz = boss.gaze;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, gz.dur), 0, 1);
+          zm.visible = true;
+          zm.position.set(boss.x, 0.055, boss.z);
+          zm.scale.set(8.5, 1, 8.5);
+          zm.rotation.y = -(gz.aimA || 0);
+          zm.material.uniforms.uTime.value = nowT;
+          zm.material.uniforms.uProg.value = u;
+          zm.material.uniforms.uMode.value = 3.0;
+          zm.material.uniforms.uParam1.value = 1.05;
+        } else if (boss.state === 'losBlast' && boss.losBlast) {
+          const lb = boss.losBlast;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, lb.dur), 0, 1);
+          zm.visible = true;
+          zm.position.set(boss.x, 0.054, boss.z);
+          zm.scale.set(12.5, 1, 12.5);
+          zm.rotation.y = 0;
+          zm.material.uniforms.uTime.value = nowT;
+          zm.material.uniforms.uProg.value = u;
+          zm.material.uniforms.uMode.value = 0.0;
+        } else if (boss.state === 'wardRing' && boss.wardRing) {
+          const wr = boss.wardRing;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, wr.dur), 0, 1);
+          zm.visible = true;
+          zm.position.set(boss.x, 0.054, boss.z);
+          zm.scale.set(4.2, 1, 4.2);
+          zm.rotation.y = 0;
+          zm.material.uniforms.uTime.value = nowT;
+          zm.material.uniforms.uProg.value = u;
+          zm.material.uniforms.uMode.value = 0.0;
+        }
+      }
+    }
+
+    const bdp = g.bandPool;
+    if (bdp && bdp.length >= 3) {
+      const showBands = !!(boss && boss.alive && boss.state === 'safetyDance' && boss.safetyDance);
+      for (let bi = 0; bi < 3; bi++) {
+        const bm3 = bdp[bi];
+        if (!showBands) { bm3.visible = false; continue; }
+        const sd = boss.safetyDance;
+        const xs = [sd.cx - sd.bandW, sd.cx, sd.cx + sd.bandW];
+        const u = clamp((boss.stateT || 0) / Math.max(0.01, sd.dur), 0, 1);
+        bm3.visible = true;
+        bm3.position.set(xs[bi], 0.053, sd.cz);
+        bm3.scale.set(sd.bandW * 0.48, 1, 11.5);
+        bm3.material.uniforms.uTime.value = t || 0;
+        bm3.material.uniforms.uProg.value = u;
+        bm3.material.uniforms.uSafe.value = (bi === sd.safeBand) ? 1.0 : 0.0;
+      }
     }
 
     /* 2) 다중 장판 마법진 풀 (v1.07 Zero-GC 인덱스 순회) */
@@ -479,7 +836,7 @@ export class BossFx {
   }
 
   /* =====================================================================
-   * v262 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
+   * v263 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
    * ===================================================================== */
   drawRaidWarning(ctx, r, info, t, onTrigger) {
     const nowT = t || 0;

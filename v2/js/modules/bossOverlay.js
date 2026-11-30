@@ -140,7 +140,6 @@ function drawBossPat(ctx, r, hs) {
   if (z && z.alive) {
     const tt2 = rt.S.elapsed || 0;
     if (z.state === 'donut' && z.donut) {
-      rt.bossFx.drawDonutTele(ctx, rt.projectXZ, z.x, z.z, z.donut.innerR, z.donut.outerR, z.donut.safeInside, z.stateT / Math.max(0.1, z.donut.dur), tt2);
       const dpSafe = z.donut.safeInside ? rt.projectXZ(z.x, z.z, 0.25) : rt.projectXZ(z.x, z.z + (z.donut.outerR || 6.5) + 1.2, 0.25);
       if (dpSafe.ok) drawWorldTag(ctx, dpSafe.x, dpSafe.y, z.donut.safeInside ? '안쪽 안전!' : '바깥 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
     } else if (z.state === 'soak' && z.soak) {
@@ -158,12 +157,10 @@ function drawBossPat(ctx, r, hs) {
       const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;
       rt.bossFx.drawRhythmTell(ctx, rt.projectXZ, hs, z.x, z.z, z.rhythm.idx, z.rhythm.beats.length, dur - z.rhythm.t, dur, tt2);
     } else if (z.state === 'gaze' && z.gaze) {
-      rt.bossFx.drawGazeTele(ctx, rt.projectXZ, z.x, z.z, z.gaze.aimA, z.stateT / Math.max(0.1, z.gaze.dur), tt2);
       const backA = z.gaze.aimA + Math.PI;
       const gpSafe = rt.projectXZ(z.x + Math.cos(backA) * 3.6, z.z + Math.sin(backA) * 3.6, 0.3);
       if (gpSafe.ok) drawWorldTag(ctx, gpSafe.x, gpSafe.y, '등 뒤 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
     } else if (z.state === 'pizza' && z.pizza) {
-      rt.bossFx.drawPizzaTele(ctx, rt.projectXZ, z.x, z.z, z.pizza.baseA, z.pizza.oddDanger, z.stateT / Math.max(0.1, z.pizza.dur), tt2);
       for (let ps = 0; ps < 6; ps++) {
         const isDanger = (ps % 2 === 1) === !!z.pizza.oddDanger;
         if (isDanger) continue;
@@ -226,7 +223,6 @@ function drawBossPat(ctx, r, hs) {
   if ((z.state === 'mimicTele' || z.state === 'mimicCharge') && z.mimic) {
     const m = z.mimic;
     const f = z.state === 'mimicCharge' ? 1 : rt.clamp(m.t / Math.max(0.01, m.tele), 0, 1);
-    rt.bossFx.drawChargeTele(ctx, rt.projectXZ, z.x, z.z, z.x + m.dir.x * 11, z.z + m.dir.z * 11, f, t);
   }
   /* §4.4 12장 무늬 뒤석기: 금빛 테두리 0.4초 */
   if (z.state === 'shuffle' && z.shuffle) {
@@ -244,7 +240,6 @@ function drawBossPat(ctx, r, hs) {
   if ((z.state === 'telegraph' || z.state === 'tele') && z.aim) {
     const f = rt.clamp(z.stateT / Math.max(0.1, (rt.S.stage && rt.S.stage.boss && rt.S.stage.boss.telegraph) || 1.0), 0, 1);
     const dx = z.aim.x - z.x, dz = z.aim.z - z.z, L = Math.hypot(dx, dz) || 1;
-    rt.bossFx.drawChargeTele(ctx, rt.projectXZ, z.x, z.z, z.x + (dx / L) * 10, z.z + (dz / L) * 10, f, t);
   }
   if (z.state === 'wardRing' && z.wardRing && onScr) {
     const f = rt.clamp(z.stateT / Math.max(0.1, z.wardRing.dur), 0, 1);
@@ -255,70 +250,24 @@ function drawBossPat(ctx, r, hs) {
     ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
   }
-  /* v2.34 고대비 십자 검기 난무(+/×): 진홍 외곽 + 0->100% 차오르는 폭발 코어 */
+  /* v263: 십자 검기 난무는 bossFx 3D GLSL 빔으로 렌더링 (2D 투박한 막대 제거) */
   if (z.state === 'crossSlash' && z.crossSlash) {
     const cs = z.crossSlash;
-    const f = rt.clamp(z.stateT / Math.max(0.01, cs.dur), 0, 1);
-    const lw = Math.max(20, cs.width * wpc * 1.55);
-    for (let k = 0; k < 2; k++) {
-      const ang = cs.baseAng + k * (Math.PI * 0.5);
-      const ca = Math.cos(ang), sa = Math.sin(ang);
-      const pA = rt.projectXZ(z.x - ca * cs.len, z.z - sa * cs.len, 0.12);
-      const pB = rt.projectXZ(z.x + ca * cs.len, z.z + sa * cs.len, 0.12);
-      if (!pA.ok || !pB.ok) continue;
-      ctx.strokeStyle = 'rgba(255,48,36,0.34)';
-      ctx.lineWidth = lw;
-      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,112,64,' + (0.35 + 0.45 * f).toFixed(2) + ')';
-      ctx.lineWidth = Math.max(4, lw * f);
-      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-      ctx.strokeStyle = '#fff0b8';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-    }
+    const midA = cs.baseAng + Math.PI * 0.25;
+    const pSafe = rt.projectXZ(z.x + Math.cos(midA) * 4.2, z.z + Math.sin(midA) * 4.2, 0.25);
+    if (pSafe.ok) drawWorldTag(ctx, pSafe.x, pSafe.y, '빈 칸 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
   }
-  /* v2.34 고대비 낙화 연쇄 장판: 선명한 주홍 테두리 + 0->100% 폭발 채움 원 */
+  /* v263: 낙화 연쇄 장판은 bossFx 3D GLSL 마법진으로 렌더링 */
   if (z.state === 'meteor' && z.meteor) {
-    const mt = z.meteor;
-    const f = rt.clamp(z.stateT / Math.max(0.01, mt.dur), 0, 1);
-    const mp = rt.projectXZ(mt.x, mt.z, 0.12);
-    if (mp.ok) {
-      const rx = mt.r * wpc, ry = rx * 0.58;
-      ctx.fillStyle = 'rgba(255,44,32,0.26)';
-      ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,124,62,' + (0.28 + 0.36 * f).toFixed(2) + ')';
-      ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ff4432';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#fff0b0';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.ellipse(mp.x, mp.y, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.stroke();
-      drawWorldTag(ctx, mp.x, mp.y, '이탈!', '#ffcbc2', 'rgba(54,14,12,0.88)', '#ff5e4d');
-    }
+    const mp = rt.projectXZ(z.meteor.x, z.meteor.z, 0.25);
+    if (mp.ok) drawWorldTag(ctx, mp.x, mp.y, '이탈!', '#ffcbc2', 'rgba(54,14,12,0.88)', '#ff5e4d');
   }
-  /* v2.34 WoW 기믹 1: 삼재 파동 (좌·중·우 3구역 — 위험 진홍 vs 안전 비취) */
+  /* v263: 삼재 파동은 bossFx 3D GLSL 3레인 셰이더로 렌더링 */
   if (z.state === 'safetyDance' && z.safetyDance) {
     const sd = z.safetyDance;
-    const f = rt.clamp(z.stateT / Math.max(0.01, sd.dur), 0, 1);
     const xs = [sd.cx - sd.bandW, sd.cx, sd.cx + sd.bandW];
-    for (let bi = 0; bi < 3; bi++) {
-      const isSafe = (bi === sd.safeBand);
-      const x0 = xs[bi] - sd.bandW * 0.48, x1 = xs[bi] + sd.bandW * 0.48;
-      const z0 = sd.cz - 11.5, z1 = sd.cz + 11.5;
-      const c1 = rt.projectXZ(x0, z0, 0.1), c2 = rt.projectXZ(x1, z0, 0.1), c3 = rt.projectXZ(x1, z1, 0.1), c4 = rt.projectXZ(x0, z1, 0.1);
-      if (!c1.ok || !c2.ok || !c3.ok || !c4.ok) continue;
-      ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y); ctx.lineTo(c4.x, c4.y); ctx.closePath();
-      ctx.fillStyle = isSafe ? 'rgba(52,242,168,0.20)' : ('rgba(255,48,38,' + (0.22 + 0.34 * f).toFixed(2) + ')');
-      ctx.fill();
-      ctx.strokeStyle = isSafe ? '#3cf2aa' : '#ff4638';
-      ctx.lineWidth = isSafe ? 3.0 : 2.2;
-      ctx.stroke();
-      if (isSafe) {
-        const sc = rt.projectXZ(xs[bi], sd.cz, 0.2);
-        if (sc.ok) drawWorldTag(ctx, sc.x, sc.y, '안전 · 여기로!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
-      }
-    }
+    const sc = rt.projectXZ(xs[sd.safeBand], sd.cz, 0.25);
+    if (sc.ok) drawWorldTag(ctx, sc.x, sc.y, '안전 · 여기로!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
   }
   /* v2.34 WoW 기믹 2: 원혼 흡수 (수렴 구슬 + 보스 연결 점선) */
   if (z.state === 'soulOrbs' && z.soulOrbs) {
@@ -360,32 +309,10 @@ function drawBossPat(ctx, r, hs) {
     ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  /* v2.34 WoW 기믹 4: 선풍 검기 (0.8초 예고 후 회전 굵은 붉은 광선) */
+  /* v263: 선풍 검기는 bossFx 3D GLSL 회전 광선으로 렌더링 */
   if (z.state === 'laserSweep' && z.laserSweep) {
-    const ls = z.laserSweep;
-    const isWarn = z.stateT < ls.warn;
-    const ca = Math.cos(ls.curA), sa = Math.sin(ls.curA);
-    const p0 = rt.projectXZ(z.x, z.z, 0.25);
-    const p1 = rt.projectXZ(z.x + ca * ls.len, z.z + sa * ls.len, 0.25);
-    if (p0.ok && p1.ok) {
-      const lw = Math.max(18, ls.width * wpc * 1.45);
-      drawWorldTag(ctx, bp.x, bp.y - 38, isWarn ? '측면 이동!' : '따라 돌기!', '#ffe89c', 'rgba(52,16,14,0.90)', '#ff6a52');
-      if (isWarn) {
-        const wf = rt.clamp(z.stateT / Math.max(0.01, ls.warn), 0, 1);
-        ctx.setLineDash([8, 6]);
-        ctx.strokeStyle = 'rgba(255,82,60,' + (0.55 + 0.40 * wf).toFixed(2) + ')';
-        ctx.lineWidth = lw * 0.7;
-        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-        ctx.setLineDash([]);
-      } else {
-        ctx.strokeStyle = 'rgba(255,44,36,0.78)';
-        ctx.lineWidth = lw;
-        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-        ctx.strokeStyle = '#fff2c2';
-        ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-      }
-    }
+    const isWarn = z.stateT < z.laserSweep.warn;
+    drawWorldTag(ctx, bp.x, bp.y - 38, isWarn ? '측면 이동!' : '따라 돌기!', '#ffe89c', 'rgba(52,16,14,0.90)', '#ff6a52');
   }
   /* v2.35 WoW 기믹 5: 혈월 멸살 (석비 2기 + 뒤쪽 비취 안전 엄폐 그림자) */
   if (z.state === 'losBlast' && z.losBlast) {
