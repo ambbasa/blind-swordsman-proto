@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v250';
+import { createLevelUpUi } from './levelUpUi.js?v=v251';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1871,9 +1871,6 @@ function dropInkStep(at) {
   rt.S.inkSteps.push(p);
   if (rt.S.inkSteps.length > 14) rt.S.inkSteps.shift();
   /* v2.35 먹물 가장자리 안료 응집 3D 웅덩이 번짐 */
-  if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) {
-    rt.three.shaderFx3d.spawnInkBloom(at.x, at.z, { r: r * 1.08, dur: cfg.dur || 2.5, inkHex: 0x16101e, rimHex: 0x884cb8 });
-  }
   const zs = rt.S.zombies || [];
   for (let i = 0; i < zs.length; i++) {
     const z = zs[i];

@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v250';
+import { createDashController } from './dashController.js?v=v251';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -605,11 +605,9 @@ function syncGroundEffects() {
   for(const hazard of rt.S.hazards || []) if(hazard.arrowVolley && hazard.done)
     layer.put('terrain',7,hazard.x,hazard.z,hazard.r*2,hazard.r*2);
   const bossTeleDim = (rt.S.boss && rt.S.boss.alive && ['telegraph','slamTele','sweepTele','volleyTele','kiai','donut','soak','rhythm','tether','gaze','pizza'].indexOf(rt.S.boss.state) >= 0) ? 0.35 : 1.0;
-  if (!(rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom)) {
-    for(const p of rt.S.inkSteps || []) {
-      const age=1-rt.clamp(p.t/(rt.CFG.inkStep.dur||2),0,1);
-      layer.put('phases',8+Math.min(3,Math.floor(age*4)),p.x,p.z,p.r*2,p.r*2);
-    }
+  for(const p of rt.S.inkSteps || []) {
+    const age=1-rt.clamp(p.t/(rt.CFG.inkStep.dur||2),0,1);
+    layer.put('phases',8+Math.min(3,Math.floor(age*4)),p.x,p.z,p.r*2,p.r*2);
   }
   /* v1.38 구형 주황 회오리/연보라 구름 스프라이트 제거 -> drawV31에서 절제된 방사형 수묵/불씨 장판으로 렌더 */
   layer.end();
