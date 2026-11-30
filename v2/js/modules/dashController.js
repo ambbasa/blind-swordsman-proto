@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v247';
+import { checkForbiddenHit } from './freeSlash.js?v=v248';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -437,8 +437,8 @@ function beginFreeDash(plan, opts) {
   const tStart = rt.now();
   rt.S.dashSeq = (rt.S.dashSeq || 0) + 1;
   const seqId = rt.S.dashSeq;
-  /* v2.08: 자유 꺾기 일섬은 모든 구간에서 점프(vee)·지그재그 흔들림(bolt) 없이 지상 직선 발도 일섬(vline) 사용 */
-  const shapeByTurns = 'vline';
+  /* v2.48: 3구간(2회 이상 꺾기·Z 지그재그)일 때는 지상 발도를 유지한 채 'bolt'(Z 뇌전 연쇄) 발동 */
+  const shapeByTurns = plan.segments.length >= 3 ? 'bolt' : 'vline';
   const queue = plan.segments.map(function (seg, i) {
     return {
       id: 'free_' + seqId + '_' + i,
@@ -720,8 +720,8 @@ function landingShock(at) {
       _sfx.spawnGroundCrack(at.x, at.z, { r: 2.5, glowHex: 0xff622e, dur: 1.35, kind: 'fire' });
       if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0xff6428, intensity: 4.8, duration: 0.30, distance: 13 });
     }
-    if (sh === 'vee' || sh === 'z' || sh === 'hline') {
-      const _shCol = sh === 'z' ? 0x72e6ff : (sh === 'vee' ? 0xffa84c : 0xe4b8ff);
+    if (sh === 'vee' || sh === 'z' || sh === 'bolt' || sh === 'hline') {
+      const _shCol = (sh === 'z' || sh === 'bolt') ? 0x72e6ff : (sh === 'vee' ? 0xffa84c : 0xe4b8ff);
       _sfx.spawnShockwave(at.x, at.z, { r0: 0.5, r1: R * 1.28, colorHex: _shCol, coreHex: 0xffffff, dur: 0.40 });
       if (_sfx.spawnGroundCrack) _sfx.spawnGroundCrack(at.x, at.z, { r: R * 1.15, glowHex: _shCol, dur: 1.3 });
     }

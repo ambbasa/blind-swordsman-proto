@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v247';
+import { createLevelUpUi } from './levelUpUi.js?v=v248';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -998,9 +998,10 @@ function makeSlash(from, to, shape) {
   if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
     const _cb = (rt.S && rt.S.combo) || 0;
     const _elEdge = elemNow === 'fire' ? 0xff7042 : (elemNow === 'ice' ? 0x86ecff : (elemNow === 'poison' ? 0xc27aff : (_cb >= 60 ? 0xfff2bd : (_cb >= 40 ? 0xff844c : 0xffd26a))));
-    const _slKind = shape === 'z' ? 'lightning' : 'slash';
+    const _isBolt = (shape === 'z' || shape === 'bolt');
+    const _slKind = _isBolt ? 'lightning' : 'slash';
     rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 1.85 * wMul, edgeHex: _elEdge, dur: 0.52, kind: _slKind });
-    if (rt.three.lights) rt.three.lights.burst((from.x + to.x) * 0.5, 1.5, (from.z + to.z) * 0.5, { color: shape === 'z' ? 0x72e6ff : _elEdge, intensity: shape === 'z' ? 4.8 : 3.2, duration: 0.22, distance: 12 });
+    if (rt.three.lights) rt.three.lights.burst((from.x + to.x) * 0.5, 1.5, (from.z + to.z) * 0.5, { color: _isBolt ? 0x72e6ff : _elEdge, intensity: _isBolt ? 4.8 : 3.2, duration: 0.22, distance: 12 });
   }
   const tr = rt.trailOf(rt.save);
   const trId = (tr && tr.id) || 'ink';
