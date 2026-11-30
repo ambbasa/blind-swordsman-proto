@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v248';
+import { createLevelUpUi } from './levelUpUi.js?v=v249';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -853,8 +853,12 @@ function spreadElement(z, elem, rec) {
   const R = rt.CFG.spreadR || 1.5;
   if (elem === 'poison') {
     rt.S.clouds = rt.S.clouds || [];
-    rt.S.clouds.push({ x: z.x, z: z.z, t: rt.CFG.poisonCloudDur || 3, tick: 0, r: (rt.S.evo && rt.S.evo.poisonSpread) ? Math.max(3.2, rt.elemCloudR()) : rt.elemCloudR() });
+    const _pCloudR = (rt.S.evo && rt.S.evo.poisonSpread) ? Math.max(3.2, rt.elemCloudR()) : rt.elemCloudR();
+    rt.S.clouds.push({ x: z.x, z: z.z, t: rt.CFG.poisonCloudDur || 3, tick: 0, r: _pCloudR });
     spawnArtFx('poison-burst', z.x, z.z, 2.6);
+    if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) {
+      rt.three.shaderFx3d.spawnInkBloom(z.x, z.z, { r: _pCloudR * 0.92, dur: Math.min(2.2, rt.CFG.poisonCloudDur || 2.0), inkHex: 0x160c22, rimHex: 0xb66eff });
+    }
     return;
   }
   rt.S.zombies.forEach(function (o) {
@@ -1602,7 +1606,10 @@ function fireLanding(at) {
     rt.inkFx.burst(at.x, at.z, rt.FX_COLORS.fire, { r1: 42, n: 8, dur: 0.36, big: false });
     if (rt.three) {
       if (rt.three.lights) rt.three.lights.burst(at.x, 1.3, at.z, { color: 0xff6a28, intensity: 4.5, duration: 0.24, distance: 12 });
-      if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.6, r1: R * 1.05, colorHex: 0xff6a28, coreHex: 0xffe4a0, dur: 0.30 });
+      if (rt.three.shaderFx3d) {
+        rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.6, r1: R * 1.05, colorHex: 0xff6a28, coreHex: 0xffe4a0, dur: 0.30 });
+        if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(at.x, at.z, { r: R * 0.95, glowHex: 0xff622e, dur: 1.35, kind: 'fire' });
+      }
       if (rt.three.vfx3d) {
         rt.three.vfx3d.spawnSwirl(at.x, at.z, { r0: 0.7, r1: R, accentHex: 0xff7038, dur: 0.30 });
         rt.three.vfx3d.spawnSparks(at.x, at.z, 12, { color: 0xff9842, speed: 7.2 });

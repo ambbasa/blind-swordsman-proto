@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v248';
+import { checkForbiddenHit } from './freeSlash.js?v=v249';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -707,24 +707,9 @@ function landingShock(at) {
   const push = (rt.CFG.landPush || 1.2) * (sh === 'hline' ? 1.2 : (sh === 'vee' ? 1.35 : 1.0));
   const stun = Math.max(rt.CFG.landStun || 0.3, (st && st.landStun) || 0);
   const landDmg = (st && st.landDmgMul > 0) ? (rt.dashDmg() * st.landDmgMul) : 0;
-  if (at && rt.three && rt.three.shaderFx3d) {
-    const _sfx = rt.three.shaderFx3d;
-    const _elNow = rt.curElem ? rt.curElem() : null;
-    if (_elNow === 'poison' && _sfx.spawnInkBloom) {
-      _sfx.spawnInkBloom(at.x, at.z, { r: 2.3, dur: 1.35, inkHex: 0x160c22, rimHex: 0xb66eff });
-      if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0xa662ff, intensity: 4.2, duration: 0.28, distance: 12 });
-    } else if (_elNow === 'ice' && _sfx.spawnFrostPlate) {
-      _sfx.spawnFrostPlate(at.x, at.z, { r: 2.4, dur: 1.45 });
-      if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0x7eeeff, intensity: 4.4, duration: 0.28, distance: 13 });
-    } else if (_elNow === 'fire' && _sfx.spawnGroundCrack) {
-      _sfx.spawnGroundCrack(at.x, at.z, { r: 2.5, glowHex: 0xff622e, dur: 1.35, kind: 'fire' });
-      if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0xff6428, intensity: 4.8, duration: 0.30, distance: 13 });
-    }
-    if (sh === 'vee' || sh === 'z' || sh === 'bolt' || sh === 'hline') {
-      const _shCol = (sh === 'z' || sh === 'bolt') ? 0x72e6ff : (sh === 'vee' ? 0xffa84c : 0xe4b8ff);
-      _sfx.spawnShockwave(at.x, at.z, { r0: 0.5, r1: R * 1.28, colorHex: _shCol, coreHex: 0xffffff, dur: 0.40 });
-      if (_sfx.spawnGroundCrack) _sfx.spawnGroundCrack(at.x, at.z, { r: R * 1.15, glowHex: _shCol, dur: 1.3 });
-    }
+  /* v2.49: 원소 바닥 오라는 실제 광역 판정(진화 frostLanding/fireLanding, 독구름 생성, 먹발자국) 시점에만 1:1 발동 */
+  if (at && rt.three && rt.three.shaderFx3d && (sh === 'z' || sh === 'bolt')) {
+    rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.5, r1: R * 1.18, colorHex: 0x72e6ff, coreHex: 0xffffff, dur: 0.38 });
   }
   if (landDmg > 0 && at) {
     rt.inkFx.ring(R, rt.FX_COLORS.violet || 0xc07eff, 0.42);
