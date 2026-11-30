@@ -24,30 +24,30 @@ export const SHAPE_HINT = {
 };
 /* v1 numbers reused where the new brief is silent. Documented as defaults. */
 export const CFG = {
-  hpBase: 10, dmg: 1, bossDmg: 2, bossCoin: 20, iframeMs: 800,
+  hpBase: 150, dmg: 10, bossDmg: 25, bossCoin: 20, iframeMs: 800,
   timeLimit: 75, bossAt: 50, bossShapes: 6,
   coinPerKill: 2,
   idlePerMin: 4, idleMaxHours: 8,
-  upgradeBase: 20, atkStep: 0.05, hpStep: 3, coinStep: 0.25, maxLv: 10,
+  upgradeBase: 20, atkStep: 0.05, hpStep: 20, coinStep: 0.25, maxLv: 10,
   xpBase: 9, xpStep: 5, xpPerKill: 1,
   /* Hit feedback: white flash, stagger and knockback (stone resists); death sinks and fades. */
   flinchDur: 0.14, hitKnockZ: 0.35, stoneKnockMul: 0.35, dieDur: 0.5,
   dashDur: 0.28, pathRadius: 1.35, dashDmg: 25, spiritHp: 1,
   /* Zombie kinds: hp grows over the run by (1 + hpGrowth * t / timeLimit). */
   zombieTypes: {
-    imp: { hp: 20, speed: 1.0, r: 0.55, dmg: 1, xp: 1, coin: 1 },
-    brute: { hp: 50, speed: 0.9, r: 0.7, dmg: 1, xp: 2, coin: 2 },
-    stone: { hp: 100, speed: 0.6, r: 0.9, dmg: 2, xp: 3, coin: 3 },
+    imp: { hp: 20, speed: 1.0, r: 0.55, dmg: 10, xp: 1, coin: 1 },
+    brute: { hp: 50, speed: 0.9, r: 0.7, dmg: 15, xp: 2, coin: 2 },
+    stone: { hp: 100, speed: 0.6, r: 0.9, dmg: 22, xp: 3, coin: 3 },
     /* v0.23 후반 장(5~12장) 변주: 빠른 돌진형·부적 투척형·자폭형 */
-    charger: { hp: 32, speed: 1.1, r: 0.56, dmg: 1, xp: 2, coin: 2, dashSpeed: 5.6, dashRange: 7.5, dashCd: 3.4, dashT: 0.3, windT: 0.35, tint: 0x8fd8ff },
-    thrower: { hp: 30, speed: 0.78, r: 0.55, dmg: 1, xp: 2, coin: 2, hold: 4.6, throwRange: 10, throwCd: 2.9, shotSpeed: 7.2, tint: 0xd8b6ff },
-    bomber: { hp: 24, speed: 1.34, r: 0.5, dmg: 1, xp: 2, coin: 2, fuseR: 2.0, fuse: 0.85, blastR: 2.7, blastDmg: 2, tint: 0xffc06a },
+    charger: { hp: 32, speed: 1.1, r: 0.56, dmg: 12, xp: 2, coin: 2, dashSpeed: 5.6, dashRange: 7.5, dashCd: 3.4, dashT: 0.3, windT: 0.35, tint: 0x8fd8ff },
+    thrower: { hp: 30, speed: 0.78, r: 0.55, dmg: 10, xp: 2, coin: 2, hold: 4.6, throwRange: 10, throwCd: 2.9, shotSpeed: 7.2, tint: 0xd8b6ff },
+    bomber: { hp: 24, speed: 1.34, r: 0.5, dmg: 10, xp: 2, coin: 2, fuseR: 2.0, fuse: 0.85, blastR: 2.7, blastDmg: 24, tint: 0xffc06a },
     /* 정예 원귀: 금테를 두른 느린 귀물. 처치하면 부적 상자(강화 3연속)를 떨어뜨린다. */
-    elite: { hp: 720, speed: 0.82, r: 1.05, dmg: 2, xp: 10, coin: 15 }
+    elite: { hp: 720, speed: 0.82, r: 1.05, dmg: 25, xp: 10, coin: 15 }
   },
   /* v0.23 투척 부적·보스 장판 */
-  shotSpeed: 7.2, shotR: 0.42, shotDmg: 1, shotLife: 3.2,
-  hazardR: 2.5, hazardDmg: 1, hazardDelay: 1.05, hazardLife: 2.6,
+  shotSpeed: 7.2, shotR: 0.42, shotDmg: 15, shotLife: 3.2,
+  hazardR: 2.5, hazardDmg: 20, hazardDelay: 1.05, hazardLife: 2.6,
   zombieMix: [[0, { imp: 1 }], [25, { imp: 0.75, brute: 0.25 }], [45, { imp: 0.55, brute: 0.3, stone: 0.15 }]],
   hpGrowth: 0.18,
   /* v0.31 §3.3 콤보: 1+0.04c(15 상한 → ×1.5). 끊기면 0이 아니라 절반, 연속 두 번 끊기면 0. */
@@ -83,13 +83,13 @@ export const CFG = {
      장별 패턴 목록은 STAGES[n].boss.patterns. 목록이 없는 장은 예전 돌진 순환을 쓴다. */
   bossPat: {
     walk: 2.6, poise: 3, groggyT: 3.0, dodgeSlow: 0.5, dodgeR: 1.4,
-    kiai: { t: 2.2, win: 0.4, grace: 0.08, dmg: 2, charge: 20 },
-    slam: { tele: 1.0, r: 3.0, dmg: 2, stun: 1.0 },
-    clones: { n: 3, t: 8, r: 0.72, dmg: 1, bell: 0.9 },
+    kiai: { t: 2.2, win: 0.4, grace: 0.08, dmg: 38, charge: 20 },
+    slam: { tele: 1.0, r: 3.0, dmg: 34, stun: 1.0 },
+    clones: { n: 3, t: 8, r: 0.72, dmg: 22, bell: 0.9 },
     veil: { t: 5, bell: 1.0, cone: 0.82, ambushTele: 0.7, dist: [6, 9] },
     volley: { n: 7, spread: 1.0, gold: 2, tele: 0.8, speed: 7.5 },
-    chant: { n: 3, t: 4.5, dmg: 2, stun: 1.6 },
-    shrink: { to: 6.5, t: 10, n: 3, dmg: 2 },
+    chant: { n: 3, t: 4.5, dmg: 40, stun: 1.6 },
+    shrink: { to: 6.5, t: 10, n: 3, dmg: 38 },
     seal: { t: 4, extra: 2 },
     /* 보스전 기물: 주인공은 일섬으로만 움직이므로, 보스 곁에 늘 피해 갈 고정 기물을 세워 둔다(1~12장 공통).
        기물은 움직이지 않고 번갈아 느린 부적을 쏜다. 일섬에 부서지면 비어 있는 방향에 다시 선다. */
@@ -117,7 +117,7 @@ export const CFG = {
     }
   },
   /* v0.22 묵항아리: 부수면 세 가지 픽업 중 하나 */
-  jarDropWeights: { herb: 0.4, magnet: 0.3, bang: 0.3 }, herbHeal: 2, bangR: 15,
+  jarDropWeights: { herb: 0.4, magnet: 0.3, bang: 0.3 }, herbHeal: 30, bangR: 15,
   landBounce: 0.28, landBounceT: 0.16, landRippleDur: 0.45,
   landIframe: 0.25, landShockR: 1.6, landPush: 1.2, landStun: 0.3, landPast: 1.0,
   hitstopKill: 0.06, hitstopKillMax: 0.12, hitHitstop: 0.08, hitKnock: 0.6,

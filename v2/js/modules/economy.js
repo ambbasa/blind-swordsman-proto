@@ -68,8 +68,8 @@ export function computeCombatPower(saveObj = {}) {
   const gap = Math.max(0, Number(saveObj.gapLv || 0));
   const poise = Math.max(0, Number(saveObj.poiseLv || 0));
   const forge = swordForgeLv(saveObj);
-  const maxHp = 14 + hp * 2;
-  const val = 100 * (1 + atk * 0.05) * (maxHp / 14) * (1 + gap * 0.015 + poise * 0.018) * (1 + forge * 0.06);
+  const maxHp = 150 + hp * 20;
+  const val = 100 * (1 + atk * 0.05) * (maxHp / 150) * (1 + gap * 0.015 + poise * 0.018) * (1 + forge * 0.06);
   return Math.round(val);
 }
 

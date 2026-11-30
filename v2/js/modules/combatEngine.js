@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v228';
+import { createLevelUpUi } from './levelUpUi.js?v=v229';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -683,11 +683,11 @@ function hurtZombie(z, amount, why, rec) {
     rt.S[meter] = (rt.S[meter] || 0) + dealt;
     if (rec && rec.hits) rec.hits.push({ id: z.id, dmg: dealt, hp: z.hp, why: why });
     /* v0.52: 보스 피격 타격감 전면 복구 — 소리·히트스톱·먹파편·피격 섬광·플로팅 데미지 */
-    rt.bossFx.spawnDamageNumber(z.x, z.z, dealt, isWeak);
+    rt.bossFx.spawnDamageNumber(z.x, z.z, dealt, isWeak, isCasting);
     if (why === 'slash' || why === 'bang') {
       rt.haptic(isCombo3 || isWeak ? 24 : 12);
       if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, (isWeak ? 0.05 : 0.035) + (isCombo3 ? 0.02 : 0)); }
-      if (rt.audio) rt.audio.hit(isWeak || isCombo3 || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0);
+      if (rt.audio) { if (isCasting && why === 'slash' && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0); }
       addShake((isWeak ? 0.34 : 0.18) + (isCombo3 ? 0.10 : 0));
     }
     const d = inkDir(rec, z);
@@ -1429,15 +1429,17 @@ function collectItem(it, rec) {
       setTimeout(function () { if (rt.audio) rt.audio.bell(0.4, 'vee'); }, 120);
       setTimeout(function () { if (rt.audio) rt.audio.bell(-0.4, 'hline'); }, 240);
     }
-    rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + 2);
+    const chHeal = Math.max(20, Math.round(rt.maxHp() * 0.15));
+    rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + chHeal);
     addCharge(15);
-    rt.showJudge('부적 상자! 체력 +2 · 참 +15');
+    rt.showJudge('부적 상자! 체력 +' + chHeal + ' · 참 +15');
     openLevelUp();
   } else if (it.kind === 'heal') {
-    rt.S.hp = Math.min(rt.maxHp(), rt.S.hp + 3);
+    rt.S.hp = Math.min(rt.maxHp(), rt.S.hp + Math.max(35, Math.round(rt.maxHp() * 0.25)));
   } else if (it.kind === 'herb') {
-    /* 회복 약초·주먹밥: 체력 +2 */
-    const restored = Math.min(rt.maxHp() - rt.S.hp, rt.CFG.herbHeal || 2);
+    /* v2.29 회복 약초·주먹밥: 최대 체력 20% (최소 30) */
+    const herbAmt = Math.max(rt.CFG.herbHeal || 30, Math.round(rt.maxHp() * 0.20));
+    const restored = Math.min(rt.maxHp() - rt.S.hp, herbAmt);
     rt.S.hp += restored;
     rt.showJudge(restored ? '체력 +' + restored : '체력 가득');
     if (rt.audio && rt.audio.pickup) rt.audio.pickup(1);
@@ -1833,7 +1835,7 @@ function upDesc(u) {
   if (u.id === 'width') return '경로 폭 ' + fmt1(rt.S.pathR) + ' → ' + fmt1(rt.S.pathR + 0.55) + 'm';
   if (u.id === 'dash') return '연쇄 ' + rt.S.dashCount + ' → ' + Math.min(5, (rt.S.dashCount || 1) + 1) + '회';
   if (u.id === 'charge') return '게이지 획득 +' + Math.round(25 * next) + '%';
-  if (u.id === 'heal') return (rt.S.healMaxN || 0) < 3 ? '체력 +5 · 최대 체력 +2 (' + (rt.S.healMaxN || 0) + '/3)' : '체력 +5 (최대 체력은 3번까지)';
+  if (u.id === 'heal') return (rt.S.healMaxN || 0) < 3 ? '체력 30% 회복 · 최대 체력 +30 (' + (rt.S.healMaxN || 0) + '/3)' : '체력 30% 회복 (최대 체력은 3번까지)';
   if (u.id === 'ward') {
     const lv = Math.min(3, upLv('ward') + 1);
     return '부적 ' + (lv >= 3 ? (rt.CFG.ward.n3 || 4) : (rt.CFG.ward.n || 2)) + '개 · 반경 ' + fmt1(lv >= 2 ? (rt.CFG.ward.r2 || 2.6) : (rt.CFG.ward.r || 2.2)) + 'm · 접촉 ' + fmt1(rt.CFG.ward.dmg || 0.8);
@@ -1939,9 +1941,9 @@ function applyUpgrade(id, auto) {
   else if (id === 'dash') rt.S.dashCount = Math.min(5, (rt.S.dashCount || 1) + 1);
   else if (id === 'ring') { rt.S.ringLv = Math.min(rt.CFG.ringLvMax || 3, (rt.S.ringLv || 0) + 1); rt.applyRingBoost(); }
   else if (id === 'heal') {
-    /* §5.1 최대 체력 +2는 3번까지, 그 뒤는 회복만 */
-    if ((rt.S.healMaxN || 0) < 3) { rt.S.runHp += 2; rt.S.healMaxN = (rt.S.healMaxN || 0) + 1; }
-    rt.S.hp = Math.min(rt.maxHp(), rt.S.hp + 5);
+    /* v2.29 최대 체력 +30 (최대 3회) + 최대 체력 30% 즉시 회복 */
+    if ((rt.S.healMaxN || 0) < 3) { rt.S.runHp += 30; rt.S.healMaxN = (rt.S.healMaxN || 0) + 1; }
+    rt.S.hp = Math.min(rt.maxHp(), rt.S.hp + Math.max(45, Math.round(rt.maxHp() * 0.30)));
   }
   else if (id === 'ice' || id === 'fire' || id === 'poison') {
     /* v0.23 원소 각인: 처음 고르면 원소 장착, 다시 고르면 Lv2·Lv3으로 수치가 실제로 오른다. */

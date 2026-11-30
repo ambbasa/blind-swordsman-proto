@@ -2574,8 +2574,9 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 
 /* v1.32 상단 HUD 다이어트(컴팩트 HP 바 · 임무 칩 · 기예 등급 · 포위 러시 비네트) */
-.hp-bar-wrap{display:inline-block;width:74px;height:8px;border-radius:999px;background:rgba(255,255,255,0.14);overflow:hidden;vertical-align:middle;border:1px solid rgba(255,110,92,0.4)}
-.hp-bar-fill{display:block;height:100%;background:linear-gradient(90deg,#e04838,#ff7d62);transition:width .16s ease}
+.hp-bar-wrap{position:relative;display:inline-block;width:82px;height:9px;border-radius:999px;background:rgba(255,255,255,0.14);overflow:hidden;vertical-align:middle;border:1px solid rgba(255,110,92,0.45)}
+.hp-bar-trail{position:absolute;inset:0 auto 0 0;display:block;height:100%;background:rgba(255,240,212,0.82);transition:width .55s ease-out}
+.hp-bar-fill{position:relative;display:block;height:100%;background:linear-gradient(90deg,#d8342a,#ff6d54);transition:width .14s ease}
 .mission-hud{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(98,242,200,0.14);border:1px solid rgba(98,242,200,0.36);color:#9bf7dc;letter-spacing:.02em}
 .mission-hud.done{background:rgba(242,200,98,0.2);border-color:rgba(242,200,98,0.58);color:#ffe49c}
 .style-hud{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(255,214,110,0.14);border:1px solid rgba(255,214,110,0.38);color:#ffe28a}
@@ -2894,7 +2895,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v228') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v229') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;

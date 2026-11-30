@@ -328,17 +328,18 @@ export class BossFx {
     if (this.chargeTrail.length > 28) this.chargeTrail.shift();
   }
 
-  spawnDamageNumber(x, z, amount, isWeak) {
-    const val = Math.max(0.1, Number(amount) || 0);
-    const txt = val >= 10 ? String(Math.round(val)) : (val.toFixed(1).replace(/\.0$/, ''));
+  spawnDamageNumber(x, z, amount, isWeak, isResist) {
+    const val = Math.max(1, Math.round(Number(amount) || 0));
+    const txt = String(val);
     this.dmgNums.push({
       x: x + (Math.random() - 0.5) * 0.7,
       z: z + (Math.random() - 0.5) * 0.5,
       y: 2.2 + Math.random() * 0.4,
-      text: '-' + txt + (isWeak ? ' 약점!' : ''),
+      text: '-' + txt + (isWeak ? ' 약점!' : (isResist ? ' 저항' : '')),
       weak: !!isWeak,
+      resist: !!isResist && !isWeak,
       t: 0,
-      dur: isWeak ? 0.92 : 0.72
+      dur: isWeak ? 0.96 : (isResist ? 0.58 : 0.72)
     });
     if (this.dmgNums.length > 10) this.dmgNums.shift();
   }
@@ -1312,14 +1313,14 @@ export class BossFx {
         const u = easeOut(k);
         const alpha = k < 0.15 ? k / 0.15 : (1 - Math.max(0, (k - 0.5) / 0.5));
         const p = project(d.x, d.z, d.y + 1.35 * u);
-        const sz = d.weak ? Math.round(20 + 6 * (1 - u)) : 16;
+        const sz = d.weak ? Math.round(22 + 6 * (1 - u)) : (d.resist ? 13 : 16);
         ctx.font = '700 ' + sz + 'px "InkSerif", serif';
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = 'rgba(14,10,8,' + (0.92 * alpha).toFixed(3) + ')';
+        ctx.lineWidth = d.resist ? 2.5 : 4;
+        ctx.strokeStyle = 'rgba(14,10,8,' + ((d.resist ? 0.7 : 0.92) * alpha).toFixed(3) + ')';
         ctx.strokeText(d.text, p.x, p.y);
         ctx.fillStyle = d.weak
           ? ('rgba(255,226,112,' + alpha.toFixed(3) + ')')
-          : ('rgba(248,236,214,' + alpha.toFixed(3) + ')');
+          : (d.resist ? ('rgba(168,176,192,' + (0.85 * alpha).toFixed(3) + ')') : ('rgba(248,236,214,' + alpha.toFixed(3) + ')'));
         ctx.fillText(d.text, p.x, p.y);
         if (k < 1) this.dmgNums[writeD++] = d;
       }

@@ -1221,6 +1221,18 @@ function spawnZombie(opts) {
     }
     const _eLabel = { shield: '철갑', ward: '혈석', fog: '흑무', rush: '돌진', split: '분열' }[e.eliteAttr] || '정예';
     if (rt.showJudge) rt.showJudge('정예 출현 · ' + _eLabel);
+    rt.S._eliteTipSeen = rt.S._eliteTipSeen || {};
+    if (!rt.S._eliteTipSeen[e.eliteAttr] && rt.toast) {
+      rt.S._eliteTipSeen[e.eliteAttr] = true;
+      const _eTips = {
+        shield: '철갑 정예: 전면 방패는 막힙니다 — 등 뒤로 꺾어 베면 2배 치명타!',
+        ward: '혈석 정예: 공전 혈석을 피해 2연쇄 이상 꺾기 일섬으로 1.5배 피해!',
+        fog: '흑무 정예: 시야가 좁아집니다 — 2연쇄·회전참(1.5배) 처치 시 참 +25!',
+        rush: '돌진 정예: 붉은 예고 때 제자리 탭 패링 시 2초 대경직 + 2배 피해!',
+        split: '분열 정예: 분열체 2기를 2.5초 내 동시 처치하면 참 +20!'
+      };
+      if (_eTips[e.eliteAttr]) rt.toast(_eTips[e.eliteAttr]);
+    }
   }
   /* v0.23 변주 원귀: 테두리 빛으로 종류를 구분한다(돌진=청, 투척=보라, 자폭=주황). */
   if (def.tint && e.obj && e.obj.userData && e.obj.userData.rim && e.obj.userData.rim.material && e.obj.userData.rim.material.color) {

@@ -38,7 +38,7 @@ export const RUN_UPGRADES = Object.freeze([
   { id: 'dash', name: '일섬 횟수', desc: '직각(ㄱ·ㄴ)처럼 뚜렷하게 꺾을 때마다 연쇄 일섬 횟수가 +1 늘어납니다 (최대 5연쇄).', maxLv: 4 },
   { id: 'ring', name: '심안 반경', desc: '심안 시야와 일섬 최대 사거리가 함께 넓어집니다. (Lv3 최대)', maxLv: 3 },
   { id: 'charge', name: '참 게이지', desc: '참 게이지가 더 빨리 차오릅니다.', maxLv: 5 },
-  { id: 'heal', name: '체력 회복', desc: '체력 +5, 이번 판 최대 체력 +2(최대 체력은 3번까지).', maxLv: 99 },
+  { id: 'heal', name: '체력 회복', desc: '체력 30% 회복, 이번 판 최대 체력 +30(최대 체력은 3번까지).', maxLv: 99 },
   { id: 'perfect', name: '정확한 획', desc: '획을 깔끔하게 그릴수록(인식 정확도 기준 이상) 일섬이 더 깊이 듭니다.', maxLv: 3 },
   { id: 'parry', name: '칼집 각성', desc: '칼집 패링이 충격파를 내고 참 게이지를 채웁니다.', maxLv: 3 },
   { id: 'ice', name: '얼음 각인', desc: '얼음 일섬 — 이동과 공격을 멈추고, 화염으로 깨뜨립니다.', maxLv: 3 },

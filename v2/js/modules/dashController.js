@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v228';
+import { checkForbiddenHit } from './freeSlash.js?v=v229';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -578,7 +578,7 @@ function resolveDash(d) {
     const fh = d.forbiddenHit;
     if (fh.ward) fh.ward.alive = false;
     rt.S.iframe = 0;
-    if (rt.heroHurtForce) rt.heroHurtForce(1, '저주 기물을 베었습니다.');
+    if (rt.heroHurtForce) rt.heroHurtForce(22, '저주 기물을 베었습니다.');
     showJudge('저주 기물 피격!');
     rt.toast('붉은 저주 기물(✕)은 피해 꺾어 베세요');
     if (rt.inkFx) rt.inkFx.burst(fh.hitX, fh.hitZ, rt.FX_COLORS.red || [235, 58, 48], { r1: 52, n: 12, dur: 0.45, big: true });

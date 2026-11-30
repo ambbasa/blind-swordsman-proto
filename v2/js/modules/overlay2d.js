@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v228';
+import { createDashController } from './dashController.js?v=v229';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -663,7 +663,7 @@ function drawV31(ctx, r, hs, t) {
     const P = rt.bossPat();
     const pMax = boss.poiseMax || (P && P.poise) || 6;
     const pCur = rt.clamp(boss.poise == null ? pMax : boss.poise, 0, pMax);
-    const pFrac = isOpen ? rt.clamp(1 - (boss.stateT || 0) / Math.max(0.1, boss.groggyDur || P.groggyT || 3.4), 0, 1) : (pCur / pMax);
+    const pFrac = boss.state === 'groggy' ? rt.clamp(1 - (boss.stateT || 0) / Math.max(0.1, boss.groggyDur || P.groggyT || 3.4), 0, 1) : (openLeft > 0 ? rt.clamp(openLeft / 3.0, 0, 1) : (pCur / pMax));
 
     ctx.save();
     /* v1.38 시안식 거친 먹선 붓터치 보스 체력바 (투박한 사각 박스 제거) */
@@ -862,6 +862,30 @@ function drawV31(ctx, r, hs, t) {
     if (!z.alive || z.isBoss) return;
     const zh = (z.obj && z.obj.userData && z.obj.userData.worldH) || 2.4;
     const p = rt.projectXZ(z.x, z.z, zh * 0.9);
+    /* v2.29 화면 밖 정예 방향 화살표(오프스크린 인디케이터, shadowBlur 금지) */
+    if (z.elite && rt.isOnScreen && !rt.isOnScreen(z, 18)) {
+      const m = 24;
+      const ax = rt.clamp(p.x, m, r.width - m), ay = rt.clamp(p.y, m + 56, r.height - m - 28);
+      const ang = Math.atan2(p.y - ay, p.x - ax);
+      const colMap = { shield: '#ffe07a', ward: '#ff5a50', fog: '#b59cff', rush: '#ff8c42', split: '#d09aff' };
+      const tagMap = { shield: '철갑', ward: '혈석', fog: '흑무', rush: '돌진', split: '분열' };
+      const col = colMap[z.eliteAttr] || '#ffe07a';
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+      ctx.fillStyle = col;
+      ctx.strokeStyle = 'rgba(10,8,6,0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, -7); ctx.lineTo(-4, 0); ctx.lineTo(-7, 7); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.font = '700 10px "InkSerif", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = col;
+      ctx.fillText(tagMap[z.eliteAttr] || '정예', ax, ay + 14);
+      ctx.restore();
+    }
     if (z.obj && !z.obj.visible) return;
     /* v1.38 잡몹 HP바: 정예/중장 또는 피격 적 최대 6기만 초슬림 1.8px 진홍 실선 표시 */
     const zMaxHp = Math.max(1, z.maxHp || z.hp || 1);

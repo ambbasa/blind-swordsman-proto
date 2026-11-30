@@ -40,8 +40,8 @@ const cfg = {
   dashDmg: 2.5, comboMulStep: 0.04, comboMulCap: 15, comboMulMax: 1.5
 };
 applyBalanceV049(cfg);
-assert.equal(cfg.hpBase, 14);
-assert.equal(cfg.hpStep, 2);
+assert.equal(cfg.hpBase, 150);
+assert.equal(cfg.hpStep, 20);
 assert.equal(cfg.atkStep, 0.06);
 assert.equal(cfg.iframeMs, 850);
 assert.equal(cfg.dashDur, 0.24);
@@ -99,8 +99,8 @@ assert.match(getShopTabNote('cosmetic'), /능력치 변화가 전혀 없는/);
 assert.match(getIdleNotice(cfg), /최대 6시간/);
 
 /* 3. 전투·체력 공식 검증 */
-assert.equal(computeMaxHp({ hpLv: 0, cfg }), 14);
-assert.equal(computeMaxHp({ hpLv: 10, cfg }), 34);
+assert.equal(computeMaxHp({ hpLv: 0, cfg }), 150);
+assert.equal(computeMaxHp({ hpLv: 10, cfg }), 350);
 assert.equal(computeAtkBonus(10, cfg), 0.6);
 assert.equal(computeAtkBonus(10), 0.5);
 assert.ok(Math.abs(computeGapBonus(10) - 0.3) < 1e-9);
@@ -651,7 +651,7 @@ import { createMainLoop } from '../../v2/js/modules/mainLoop.js';
 import { createShopLogic } from '../../v2/js/modules/shopLogic.js';
 
 {
-  assert.ok(CFG.hpBase === 14 && SHAPE_UNLOCK.length === 4 && TOTEM_SHAPES.length === 3 && SHAPE_MARK.star === '⛤');
+  assert.ok(CFG.hpBase === 150 && SHAPE_UNLOCK.length === 4 && TOTEM_SHAPES.length === 3 && SHAPE_MARK.star === '⛤');
   const mkVec = class { constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;} normalize(){return this;} };
   const dummyRt = new Proxy({ THREE: { Vector2: mkVec, Vector3: mkVec, Color: mkVec }, WF: {} }, {
     get: (t, k) => (k in t ? t[k] : () => ({}))

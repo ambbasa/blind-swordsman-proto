@@ -199,7 +199,14 @@ function fillHp() {
   const more = $('hpMore');
   if (n > 10) {
     const pct = Math.max(0, Math.min(100, (cur / Math.max(1, n)) * 100)).toFixed(1);
-    $('hpPips').innerHTML = '<span class="hp-bar-wrap"><i class="hp-bar-fill" style="width:' + pct + '%"></i></span>';
+    let fill = $('hpPips').querySelector('.hp-bar-fill');
+    let trail = $('hpPips').querySelector('.hp-bar-trail');
+    if (!fill || !trail) {
+      $('hpPips').innerHTML = '<span class="hp-bar-wrap"><i class="hp-bar-trail" style="width:' + pct + '%"></i><i class="hp-bar-fill" style="width:' + pct + '%"></i></span>';
+    } else {
+      fill.style.width = pct + '%';
+      trail.style.width = pct + '%';
+    }
     if (more) more.textContent = Math.max(0, Math.ceil(cur)) + '/' + n;
   } else {
     let h = '', i;

@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v228';
-import { createBossOverlay } from './bossOverlay.js?v=v228';
-import { createBossProjectiles } from './bossProjectiles.js?v=v228';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v229';
+import { createBossOverlay } from './bossOverlay.js?v=v229';
+import { createBossProjectiles } from './bossProjectiles.js?v=v229';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -100,7 +100,9 @@ function stepBoss(z, dt) {
     if ((rt.S.iframe || 0) <= 0 && !rt.S.dash && rt.dist(z, rt.S.hero) < z.r + 0.7) {
       if (mirrorSave('boss-charge')) return true;
       noteHit();
-      rt.S.hp -= rt.modeDmg(rt.CFG.bossDmg || 2) + relicDmgAdd();
+      const chDmg = calcHeroDamage(rt.CFG.bossDmg || 25);
+      rt.S.hp -= chDmg;
+      if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + chDmg, 'warn');
       rt.S.iframe = rt.CFG.iframeMs / 1000;
       rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
       const d = rt.dist(z, rt.S.hero) || 1;
@@ -215,15 +217,27 @@ function mirrorSave(why) {
   return true;
 }
 /* §9.4 거꾸로 된 탑: 받는 피해 +1 */
-function relicDmgAdd() { return rt.relicOn(rt.save, 'tower') ? 1 : 0; }
+function relicDmgAdd() { return rt.relicOn(rt.save, 'tower') ? 10 : 0; }
+/* v2.29 1~16장 적 공격력 스케일(1.00x → 2.20x) + 모드 배율 + 취약 중첩(+25%/+50%) 단일 피격 계산 */
+function enemyAtkScale() {
+  const stNo = (rt.S && rt.S.stageNo) || 1;
+  return stNo <= 16 ? (1 + (stNo - 1) * 0.08) : (2.2 + (stNo - 16) * 0.06);
+}
+function calcHeroDamage(n) {
+  const scaled = Math.max(1, Math.round((n || 10) * enemyAtkScale()));
+  const base = rt.modeDmg(scaled) + relicDmgAdd();
+  const vSt = (rt.S && (rt.S.vulnStacks || 0) > 0 && (rt.S.vulnT || 0) > 0) ? rt.S.vulnStacks : 0;
+  const vMul = 1 + 0.25 * vSt;
+  return Math.max(1, Math.round(base * vMul));
+}
 function heroHurt(n, why) {
   if (!rt.S || !rt.S.playing) return;
   if ((rt.S.iframe || 0) > 0 || rt.S.dash) return;
   if (mirrorSave(why)) return;
   noteHit();
-  /* v0.30 §7.2: 모드별 받는 피해(수련 ×0.5 최소 1 · 고수 ×1.5). */
-  const vulnAdd = (rt.S && (rt.S.vulnStacks || 0) > 0 && (rt.S.vulnT || 0) > 0) ? rt.S.vulnStacks : 0;
-  rt.S.hp -= rt.modeDmg(n) + relicDmgAdd() + vulnAdd;
+  const dmg = calcHeroDamage(n);
+  rt.S.hp -= dmg;
+  if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why || '귀물에게 닿았습니다.';
   rt.S.iframe = rt.CFG.iframeMs / 1000;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
@@ -282,10 +296,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v228',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v228',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v228',
-  4: 'assets/portraits/portrait_imugi.webp?v=v228'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v229',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v229',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v229',
+  4: 'assets/portraits/portrait_imugi.webp?v=v229'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -293,7 +307,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v228' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v229' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -648,7 +662,7 @@ function applyVulnStack(why) {
   rt.S.vulnT = 8.0;
   /* v2.28 보스 위치형 장판 피격 시 대시/착지 무적 우회 방지 (직전 피격 무적 hurtFlash만 존중) */
   if ((rt.S.hurtFlash || 0) <= 0.05) rt.S.iframe = 0;
-  heroHurtForce(1, why || '기믹에 피격되었습니다.');
+  heroHurtForce(32, why || '기믹에 피격되었습니다.');
   rt.showJudge('취약 중첩 ' + rt.S.vulnStacks + ' (8초)');
 }
 /* v1.03 기믹 특정 구역 전용 혼령 생성 및 정리 (자유 이동이 없는 게임에서 이동 수단 100% 보장) */
@@ -906,7 +920,7 @@ function startSlam(z, tele) {
 }
 /* v0.52 신규 스킬 — 언월 횡참(sweep): 120도 광역 부채꼴 베기 + 전진 검기 파동 (+ 2페이즈 양옆 부적 2발) */
 function startSweep(z) {
-  const SW = (bossPat().sweep) || { tele: 0.92, range: 6.0, arc: 2.1, dmg: 2, stun: 0.85 };
+  const SW = (bossPat().sweep) || { tele: 0.92, range: 6.0, arc: 2.1, dmg: 30, stun: 0.85 };
   z.state = 'sweepTele'; z.stateT = 0; z.pat = 'sweep'; z._warnTicked = false;
   z.reflectUsed = false;
   z.sweep = {
@@ -914,7 +928,7 @@ function startSweep(z) {
     tele: SW.tele * (z.teleMul || 1),
     range: SW.range || 6.0,
     arc: SW.arc || 2.1,
-    dmg: SW.dmg || 2,
+    dmg: SW.dmg || 30,
     stun: SW.stun || 0.85
   };
   bossCue(z, 'red', 'sweep');
@@ -971,7 +985,7 @@ function clashRoundFail(z, wrong) {
   if (!c) return;
   c.i++;
   rt.telemetry.event('boss_pattern', { p: 'clash', result: wrong ? 'wrong' : 'late', round: c.i });
-  heroHurtForce(1, '합에 밀렸습니다.');
+  heroHurtForce(24, '합에 밀렸습니다.');
   const d = rt.dist(z, rt.S.hero) || 1;
   rt.S.hero.x += (rt.S.hero.x - z.x) / d * 1.0;
   rt.S.hero.z += (rt.S.hero.z - z.z) / d * 1.0;
@@ -1049,7 +1063,7 @@ function stepBossPat(z, dt) {
     z.x = ca.x; z.z = ca.z;
     z._trailT = (z._trailT || 0) + dt;
     if (z._trailT >= 0.028) { z._trailT = 0; rt.bossFx.pushChargePoint(z.x, z.z); }
-    if (rt.S.iframe <= 0 && !rt.S.dash && rt.dist(z, rt.S.hero) < z.r + 0.8) heroHurt(1, '흉내에 베였습니다.');
+    if (rt.S.iframe <= 0 && !rt.S.dash && rt.dist(z, rt.S.hero) < z.r + 0.8) heroHurt(22, '흉내에 베였습니다.');
     if (m.t >= m.dur) { z.state = 'walk'; z.stateT = 0; z.mimic = null; }
     return true;
   }
@@ -1087,7 +1101,7 @@ function stepBossPat(z, dt) {
       /* §3.4 대응 2개: 기물 뒤에 숨었으면(기물·보스 선분 0.8m 안) 피해 1로 경감. */
       const cover = totemCover(z);
       if (cover) rt.showJudge('기물 뒤로!');
-      heroHurtForce(cover ? 1 : K.dmg, '귀물의 기합에 휩쓸렸습니다.', { note: cover });
+      heroHurtForce(cover ? 15 : K.dmg, '귀물의 기합에 휩쓸렸습니다.', { note: cover });
       z.state = 'walk'; z.stateT = 0; z.kiai = null;
     }
     return true;
@@ -1216,7 +1230,7 @@ function stepBossPat(z, dt) {
       /* §3.4 대응 2개: 무늬 3개 중 2개 이상을 끊었으면 피해 1. */
       const broken = z.chant ? z.chant.i : 0;
       if (broken >= 2) rt.showJudge('거의 끊었다');
-      heroHurtForce(broken >= 2 ? 1 : P.chant.dmg, '영창이 터졌습니다.', { note: broken >= 2 });
+      heroHurtForce(broken >= 2 ? 18 : P.chant.dmg, '영창이 터졌습니다.', { note: broken >= 2 });
       z.state = 'walk'; z.stateT = 0; z.chant = null;
     }
     return true;
@@ -1252,16 +1266,16 @@ function heroHurtForce(n, why, opts) {
   if ((rt.S.iframe || 0) > 0.05) { if (opts.note) rt.showJudge('막아냈다'); return false; }
   if (mirrorSave(why)) return false;
   let dmg = n;
-  /* §3.4 첫 실패 완화: 이 판에서 처음 맞는 '피할 수 없는' 공격은 피해 1. */
-  if (dmg >= 2 && !rt.S.firstForcedHit) {
+  /* §3.4 첫 실패 완화: 이 판에서 처음 맞는 강한 기믹 공격은 완화. */
+  if (dmg >= 30 && !rt.S.firstForcedHit) {
     rt.S.firstForcedHit = true;
-    dmg = rt.CFG.firstForcedDmg || 1;
+    dmg = rt.CFG.firstForcedDmg || 18;
     rt.showJudge('처음은 가볍게');
   }
-  /* v0.30 §7.2 모드 배율. */
-  dmg = rt.modeDmg(dmg) + relicDmgAdd();
+  dmg = calcHeroDamage(dmg);
   noteHit();
   rt.S.hp -= dmg;
+  if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why;
   rt.S.iframe = rt.CFG.iframeMs / 1000;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
@@ -1590,7 +1604,7 @@ function endShrink(crush) {
   rt.S.arena.shrink = null;
   rt.S.arena.r = rt.S.arena.r0 || rt.CFG.arenaR || 12;
   if (rt.three && rt.three.arena) rt.three.arena.group.scale.set(1, 1, 1);
-  if (crush) heroHurtForce(broken >= 2 ? 1 : bossPat().shrink.dmg, '좁아진 결계에 짓눌렸습니다.', { note: broken >= 2 });
+  if (crush) heroHurtForce(broken >= 2 ? 18 : bossPat().shrink.dmg, '좁아진 결계에 짓눌렸습니다.', { note: broken >= 2 });
   rt.assignSpiritTargets();
 }
 function stepShrink(dt) {
@@ -1666,6 +1680,14 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   }
   if (nextPhase === 3) z.phase3 = true;
   if (z.obj && rt.art && rt.art.setBossPhase) rt.art.setBossPhase(z.obj, nextPhase, pfx.auraHex);
+  /* v2.29 보스 2·3페이즈 전환 시 3D 전장 안개·조명 색감 시프트 */
+  if (rt.three) {
+    if (rt.three.lights) rt.three.lights.burst(z.x, 2.2, z.z, { color: pfx.auraHex || 0xff4234, intensity: 9.0, duration: 0.75, distance: 26 });
+    if (rt.three.scene && rt.three.scene.fog && rt.three.scene.fog.color && rt.three.scene.fog.color.lerp) {
+      const targetHex = nextPhase >= 3 ? 0x26090e : 0x220c12;
+      rt.three.scene.fog.color.lerp(new (rt.three.scene.fog.color.constructor)(targetHex), 0.38);
+    }
+  }
   playAudio('setBossPhase', nextPhase);
   z.phaseCutInvulnUntil = nowT + invulnDur;
   const pMax = z.poiseMax || 6;
@@ -1751,5 +1773,5 @@ function maybeEnd() {
   if (rt.S.challenge) { rt.challengeProgress(); return; }
   if (rt.S.boss && !rt.S.boss.alive) rt.endRun(true, '귀물을 베었습니다.');
 }
-  return { applySkin, bossCfg, bossHasNewGimmick, bossMinions, bossPat, bossPatList, bossPhaseCheck, bossPoise, bossVisualOf, breakPillar, breakTotem, chantStroke, clashStroke, clearOrbitSpirits, cloneHeld, codexBoss, codexEvo, codexMon, dashAtBoss, drawBossPat, endBossSide, endShrink, goldShotMaterial, hazardGeo, hazardPool, heroHurt, heroHurtForce, kiaiTap, kiaiWin, makePillarObj, makeReflectMesh, makeTotemObj, maybeEnd, mirrorSave, noteHit, notePatSeen, popClone, reflectGoldShots, reflectReady, refreshBossGlyphs, releaseShotMesh, relicDmgAdd, revealBoss, rhythmTap, sealStroke, shotGeo, shotMaterial, shotPool, showBossCard, spawnHazard, spawnShot, startBossPattern, startSeal, stepBoss, stepBossSummons, stepEnemySpecial, stepHazards, stepReflects, stepShots, stepShrink, summonDodgeTarget, syncBossOrbitSpirits, totemPool, trailMaterial, veilStroke };
+  return { applySkin, bossCfg, calcHeroDamage, bossHasNewGimmick, bossMinions, bossPat, bossPatList, bossPhaseCheck, bossPoise, bossVisualOf, breakPillar, breakTotem, chantStroke, clashStroke, clearOrbitSpirits, cloneHeld, codexBoss, codexEvo, codexMon, dashAtBoss, drawBossPat, endBossSide, endShrink, goldShotMaterial, hazardGeo, hazardPool, heroHurt, heroHurtForce, kiaiTap, kiaiWin, makePillarObj, makeReflectMesh, makeTotemObj, maybeEnd, mirrorSave, noteHit, notePatSeen, popClone, reflectGoldShots, reflectReady, refreshBossGlyphs, releaseShotMesh, relicDmgAdd, revealBoss, rhythmTap, sealStroke, shotGeo, shotMaterial, shotPool, showBossCard, spawnHazard, spawnShot, startBossPattern, startSeal, stepBoss, stepBossSummons, stepEnemySpecial, stepHazards, stepReflects, stepShots, stepShrink, summonDodgeTarget, syncBossOrbitSpirits, totemPool, trailMaterial, veilStroke };
 }

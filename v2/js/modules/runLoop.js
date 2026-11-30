@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v228';
+import { animateResultOverlay } from './uiMotion.js?v=v229';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -130,7 +130,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v228" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v229" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -139,7 +139,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v228" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v229" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -179,7 +179,13 @@ function endRun(win, msg) {
   } else if (!win && timeUp) {
     note = '시간이 모자랐습니다 — 보스의 빈틈에 집중하거나 모드를 바꿔 보세요.';
   } else if (!win) {
-    note = '보스의 체력을 깎아 쓰러뜨린 뒤 한붓별(★)로 봉인하면 클리어입니다.';
+    const _lpId = rt.S && (rt.S.lastBossGimmick || (rt.S.boss && rt.S.boss.pat));
+    const _lpMeta = (_lpId && rt.getPatternMeta) ? rt.getPatternMeta(_lpId) : null;
+    if (_lpMeta && (_lpMeta.counter || _lpMeta.hint)) {
+      note = '[' + _lpMeta.name + '] 파훼: ' + (_lpMeta.counter || _lpMeta.hint);
+    } else {
+      note = '보스의 체력을 깎아 쓰러뜨린 뒤 한붓별(★)로 봉인하면 클리어입니다.';
+    }
   }
   $('resultNext').textContent = note;
   /* §7.3 투명성: 이번 판에 어떤 도움이 들어갔는지 결과 화면에 작게 남긴다. */
@@ -579,7 +585,10 @@ function step(dt) {
       if ((rt.S.iframe || 0) <= 0 && !rt.S.dash && !frozen && (!clubAttack || clubConnects)) {
         if (rt.mirrorSave('contact')) return;
         rt.noteHit();
-        rt.S.hp -= rt.modeDmg(z.isBoss ? (rt.CFG.bossDmg || 2) : ((rt.CFG.zombieTypes[z.type] || {}).dmg || rt.CFG.dmg)) + rt.relicDmgAdd();
+        const rawC = z.isBoss ? (rt.CFG.bossDmg || 25) : ((rt.CFG.zombieTypes[z.type] || {}).dmg || rt.CFG.dmg || 10);
+        const cDmg = rt.calcHeroDamage ? rt.calcHeroDamage(rawC) : (rt.modeDmg(rawC) + rt.relicDmgAdd());
+        rt.S.hp -= cDmg;
+        if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + cDmg, 'warn');
         if (rt.S.hp <= 0) rt.S.deathWhy = z.isBoss ? 'boss-contact' : ('zombie:' + z.type);
         rt.S.iframe = rt.CFG.iframeMs / 1000;
         rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.08);

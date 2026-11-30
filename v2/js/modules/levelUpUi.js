@@ -1,6 +1,6 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES } from './upgrades.js';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v228';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v229';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -27,7 +27,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v228';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v229';
 }
 
 function highlightNumbers(str) {
@@ -60,7 +60,7 @@ export function createLevelUpUi(deps) {
       return '한 번의 드래그로 최대 ' + val + '회까지 꺾으며 연쇄 일섬합니다.';
     }
     if (u.id === 'charge') return '참 필살기 게이지 획득량이 +' + Math.round(25 * lv) + '% 증가합니다.';
-    if (u.id === 'heal') return '체력 +5 회복 · 최대 체력 +2 증가 (' + Math.min(3, (rt.S.healMaxN || 0) + (lv > upLv('heal') ? 1 : 0)) + '/3).';
+    if (u.id === 'heal') return '체력 30% 회복 · 최대 체력 +30 증가 (' + Math.min(3, (rt.S.healMaxN || 0) + (lv > upLv('heal') ? 1 : 0)) + '/3).';
     if (u.id === 'ward') return '호신부 ' + (lv >= 3 ? (rt.CFG.ward.n3 || 4) : (rt.CFG.ward.n || 2)) + '개가 반경 ' + fmt1(lv >= 2 ? (rt.CFG.ward.r2 || 2.6) : (rt.CFG.ward.r || 2.2)) + 'm를 돌며 접촉 ' + fmt1(rt.CFG.ward.dmg || 0.8) + ' 피해.';
     if (u.id === 'bolt') return fmt1(Math.max(2.5, (rt.CFG.boltCard.every || 4.5) - (rt.CFG.boltCard.lvStep || 0.4) * (lv - 1))) + '초마다 무리 한가운데 벼락을 내려 +' + fmt1(rt.CFG.boltCard.dmg || 2.2) + ' 피해.';
     if (u.id === 'echo') {
