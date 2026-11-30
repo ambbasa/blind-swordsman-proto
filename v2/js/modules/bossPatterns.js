@@ -197,47 +197,96 @@ export const ACT_SKILL_NAMES = Object.freeze({
 });
 export function getActSkillNames(act) { return ACT_SKILL_NAMES[act] || ACT_SKILL_NAMES[1]; }
 
-/* 보스 스킬명 + 대응 행동(회피/받아치기/파훼/소크) + 정밀 타이밍 배너 데이터 생성 */
+/* 보스 스킬명 + 대응 행동(회피/받아치기/파훼/진입/극딜) + WoW DBM식 경보·카운트다운 배너 데이터 생성 */
 export function buildBossBannerInfo(z, P, bt, act) {
   if (!z || !z.alive) return null;
   const sn = getActSkillNames(act || 1);
   const st = z.state;
+  const stT = z.stateT || 0;
+  if (st === 'groggy') {
+    const dur = Math.max(0.1, z.groggyDur || (P && P.groggyT) || 3.4);
+    const rem = Math.max(0, dur - stT);
+    return {
+      mode: 'burn', name: '자세 붕괴 (취약)', hint: '보스를 집중 일섬해 극딜하세요!',
+      wowAlert: '자세 붕괴 — 지금 극딜!', stateKey: 'groggy',
+      f: clamp01(1 - stT / dur), rem: rem, sweetStart: 0.0, sweetOpen: true
+    };
+  }
   if (st === 'telegraph') {
-    const dur = bt.teleT * (z.teleMul || 1);
-    return { mode: 'dodge', name: sn.charge, hint: '옆으로 일섬 회피', f: clamp01((z.stateT || 0) / Math.max(0.01, dur)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, (bt && bt.teleT ? bt.teleT : 1.0) * (z.teleMul || 1));
+    return {
+      mode: 'dodge', name: sn.charge, hint: '돌진 경로 옆으로 일섬 회피!',
+      wowAlert: '돌진 예고 — 옆으로 일섬!', stateKey: 'telegraph',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
+    };
   }
   if (st === 'slamTele' && z.slam) {
-    return { mode: 'dodge', name: sn.slam, hint: '원 밖으로 일섬', f: clamp01((z.stateT || 0) / Math.max(0.01, z.slam.tele)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, z.slam.tele);
+    return {
+      mode: 'dodge', name: sn.slam, hint: '붉은 원 바깥으로 일섬 탈출!',
+      wowAlert: '내려찍기 — 붉은 원 밖으로!', stateKey: 'slamTele',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
+    };
   }
   if (st === 'sweepTele' && z.sweep) {
-    return { mode: 'dodge', name: sn.sweep, hint: '등 뒤로 일섬', f: clamp01((z.stateT || 0) / Math.max(0.01, z.sweep.tele)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, z.sweep.tele);
+    return {
+      mode: 'dodge', name: sn.sweep, hint: '부채꼴 밖 · 보스 등 뒤로 일섬!',
+      wowAlert: '횡참 예고 — 보스 등 뒤로!', stateKey: 'sweepTele',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
+    };
   }
   if (st === 'volleyTele') {
-    const dur = z.volleyTele || P.volley.tele;
-    return { mode: 'dodge', name: '살부적 난사', hint: '금빛 부적은 탭 반사!', f: clamp01((z.stateT || 0) / Math.max(0.01, dur)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, z.volleyTele || (P && P.volley && P.volley.tele) || 1.2);
+    return {
+      mode: 'parry', name: '살부적 난사', hint: '탄막 사이로 회피 · 금빛 부적은 탭 반사!',
+      wowAlert: '살부적 난사 — 금빛은 탭 반사!', stateKey: 'volleyTele',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
+    };
   }
   if (st === 'mimicTele' && z.mimic) {
-    return { mode: 'dodge', name: '궤적 흉내', hint: '직각으로 일섬 회피', f: clamp01((z.mimic.t || 0) / Math.max(0.01, z.mimic.tele)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, z.mimic.tele);
+    return {
+      mode: 'dodge', name: '궤적 흉내', hint: '붉은 선과 직각으로 일섬 회피!',
+      wowAlert: '궤적 돌진 — 직각으로 회피!', stateKey: 'mimicTele',
+      f: clamp01((z.mimic.t || 0) / dur), rem: Math.max(0, dur - (z.mimic.t || 0)), sweetStart: 0.78
+    };
   }
   if (st === 'clones') {
-    return { mode: 'break', name: '환영 분신', hint: '빛나는 진짜 본체를 일섬!', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, P.clones.t)), sweetStart: 0.85 };
+    const dur = Math.max(0.01, (P && P.clones && P.clones.t) || 4.0);
+    return {
+      mode: 'break', name: '환영 분신', hint: '방울이 울리는 진짜 본체를 일섬!',
+      wowAlert: '분신 소환 — 빛나는 본체 일섬!', stateKey: 'clones',
+      f: clamp01(1 - stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.85
+    };
   }
   if (st === 'veil') {
-    return { mode: 'break', name: '어둠 은신', hint: '비취 물결 쪽으로 베기', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, P.veil.t)), sweetStart: 0.85 };
+    const dur = Math.max(0.01, (P && P.veil && P.veil.t) || 3.5);
+    return {
+      mode: 'break', name: '어둠 은신', hint: '비취 물결 방향을 향해 일섬!',
+      wowAlert: '어둠 은신 — 비취 물결 쪽 일섬!', stateKey: 'veil',
+      f: clamp01(1 - stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.85
+    };
   }
   if (st === 'shuffle' && z.shuffle) {
+    const dur = Math.max(0.01, z.shuffle.dur);
     return {
-      mode: 'break', name: '무늬 뒤섞기',
-      hint: z.shuffle.gold > 0 ? '★ 지금 베어 고정!' : '금빛 순간 포착!',
-      f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, z.shuffle.dur)),
+      mode: 'break', name: '위치 뒤섞기',
+      hint: z.shuffle.gold > 0 ? '★ 지금 일섬해 위치 고정!' : '금빛 테두리 순간에 일섬!',
+      wowAlert: '위치 뒤섞기 — 금빛 순간 일섬!', stateKey: 'shuffle',
+      f: clamp01(1 - stT / dur), rem: Math.max(0, dur - stT),
       sweetStart: 0.8, sweetOpen: z.shuffle.gold > 0
     };
   }
   if (st === 'donut' && z.donut) {
+    const dur = Math.max(0.01, z.donut.dur);
+    const inSafe = !!z.donut.safeInside;
     return {
       mode: 'dodge', name: '도넛 결계',
-      hint: z.donut.safeInside ? '보스 안쪽 안전지대로 일섬!' : '원 바깥 안전지대로 탈출!',
-      f: clamp01((z.stateT || 0) / Math.max(0.01, z.donut.dur)),
+      hint: inSafe ? '보스 안쪽 청록 안전지대로 일섬!' : '바깥쪽 청록 안전지대로 탈출!',
+      wowAlert: inSafe ? '도넛 결계 — 보스 안쪽으로!' : '도넛 결계 — 원 바깥으로 탈출!',
+      stateKey: 'donut_' + (inSafe ? 'in' : 'out'),
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT),
       sweetStart: 0.78
     };
   }
@@ -251,72 +300,164 @@ export function buildBossBannerInfo(z, P, bt, act) {
         remCount++;
       }
     }
-    const f = p0 ? clamp01((p0.t || 0) / Math.max(0.01, p0.dur)) : 1;
-    return { mode: 'soak', name: '결계 기둥', hint: '결계 기둥을 일섬으로 파괴! (' + remCount + '남음)', f: f, sweetStart: 0.72 };
+    const dur = p0 ? Math.max(0.01, p0.dur) : 1;
+    const pt = p0 ? (p0.t || 0) : dur;
+    return {
+      mode: 'soak', name: '결계 기둥', hint: '호박빛 기둥을 일섬으로 파괴! (' + remCount + '개 남음)',
+      wowAlert: '결계 기둥 — 일섬으로 파괴!', stateKey: 'soak',
+      f: clamp01(pt / dur), rem: Math.max(0, dur - pt), sweetStart: 0.72
+    };
   }
   if (st === 'gaze' && z.gaze) {
-    return { mode: 'dodge', name: '붉은 시선', hint: '보스 등 뒤로 꺾어 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.gaze.dur)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, z.gaze.dur);
+    return {
+      mode: 'dodge', name: '붉은 시선', hint: '보스 등 뒤 안전지대로 꺾어 일섬!',
+      wowAlert: '붉은 시선 — 보스 등 뒤로!', stateKey: 'gaze',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
+    };
   }
   if (st === 'pizza' && z.pizza) {
-    return { mode: 'dodge', name: '부채꼴 절단', hint: '청록 안전 칸으로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.pizza.dur)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, z.pizza.dur);
+    return {
+      mode: 'dodge', name: '부채꼴 절단', hint: '청록 안전 칸으로 즉시 일섬!',
+      wowAlert: '부채꼴 절단 — 청록 칸으로!', stateKey: 'pizza_' + (z.pizza.oddDanger ? '1' : '0'),
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
+    };
   }
   if (st === 'wardRing' && z.wardRing) {
-    return { mode: 'dodge', name: '저주 혈석 진', hint: '혈석 사이로 꺾어 파고들기!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.wardRing.dur)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, z.wardRing.dur);
+    return {
+      mode: 'dodge', name: '저주 혈석 진', hint: '공전 혈석 사이로 꺾어 파고들기!',
+      wowAlert: '저주 혈석 진 — 혈석 피해 이동!', stateKey: 'wardRing',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
+    };
   }
   if (st === 'crossSlash' && z.crossSlash) {
-    return { mode: 'dodge', name: '십자 검기 난무', hint: '교차 검기 빈 칸으로 꺾어 회피!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.crossSlash.dur)), sweetStart: 0.76 };
+    const dur = Math.max(0.01, z.crossSlash.dur);
+    return {
+      mode: 'dodge', name: '십자 검기 난무', hint: '붉은 십자 선 밖 빈 칸으로 일섬!',
+      wowAlert: '십자 검기 — 빈 칸으로 회피!', stateKey: 'crossSlash',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
+    };
   }
   if (st === 'meteor' && z.meteor) {
-    return { mode: 'dodge', name: '낙화 연쇄 장판 ' + ((z.meteor.idx || 0) + 1) + '/3', hint: '3연속 낙하 장판을 일섬으로 회피!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.meteor.dur)), sweetStart: 0.76 };
+    const dur = Math.max(0.01, z.meteor.dur);
+    const step = (z.meteor.idx || 0) + 1;
+    return {
+      mode: 'dodge', name: '낙화 연쇄 장판 ' + step + '/3', hint: '발밑 붉은 원 밖으로 일섬 이탈!',
+      wowAlert: '낙화 장판 ' + step + '/3 — 원 밖 이탈!', stateKey: 'meteor_' + step,
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
+    };
   }
   if (st === 'safetyDance' && z.safetyDance) {
-    return { mode: 'dodge', name: '삼재 파동 ' + ((z.safetyDance.step || 0) + 1) + '/3', hint: '초록 안전 띠로 일섬 이동!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.safetyDance.dur)), sweetStart: 0.75 };
+    const dur = Math.max(0.01, z.safetyDance.dur);
+    const step = (z.safetyDance.step || 0) + 1;
+    return {
+      mode: 'dodge', name: '삼재 파동 ' + step + '/3', hint: '초록 안전 띠 안으로 즉시 일섬!',
+      wowAlert: '삼재 파동 ' + step + '/3 — 초록 띠로!', stateKey: 'safetyDance_' + step,
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.75
+    };
   }
   if (st === 'soulOrbs' && z.soulOrbs) {
-    return { mode: 'parry', name: '원혼 흡수 (' + (z.soulOrbs.cut || 0) + '/' + (z.soulOrbs.total || 3) + ')', hint: '붉은 구슬을 일섬으로 차단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.soulOrbs.dur)), sweetStart: 0.78 };
+    const dur = Math.max(0.01, z.soulOrbs.dur);
+    return {
+      mode: 'parry', name: '원혼 흡수 (' + (z.soulOrbs.cut || 0) + '/' + (z.soulOrbs.total || 3) + ')', hint: '보스로 향하는 붉은 구슬 일섬 차단!',
+      wowAlert: '원혼 흡수 — 붉은 구슬 차단!', stateKey: 'soulOrbs',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
+    };
   }
   if (st === 'vortexPull' && z.vortexPull) {
-    return { mode: 'dodge', name: '흑월 흡인', hint: '바깥 비취 원 밖으로 탈출!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.vortexPull.dur)), sweetStart: 0.76 };
+    const dur = Math.max(0.01, z.vortexPull.dur);
+    return {
+      mode: 'dodge', name: '흑월 흡인', hint: '끌려가지 않게 바깥 비취 원 밖으로 일섬!',
+      wowAlert: '흑월 흡인 — 바깥으로 탈출!', stateKey: 'vortexPull',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
+    };
   }
   if (st === 'laserSweep' && z.laserSweep) {
     const ls = z.laserSweep;
-    const isWarn = (z.stateT || 0) < ls.warn;
-    return { mode: 'dodge', name: '선풍 검기', hint: isWarn ? '붉은 검기 예고 — 측면으로 이동!' : '회전 검기를 따라 보스 주위로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, ls.warn + ls.sweepDur)), sweetStart: 0.75 };
+    const isWarn = stT < ls.warn;
+    const tot = Math.max(0.01, ls.warn + ls.sweepDur);
+    return {
+      mode: 'dodge', name: '선풍 검기',
+      hint: isWarn ? '붉은 점선 예고 — 측면으로 피하세요!' : '회전 검기를 따라 보스 주위로 일섬!',
+      wowAlert: isWarn ? '선풍 검기 — 측면으로 회피!' : '회전 검기 — 따라 돌며 회피!',
+      stateKey: 'laserSweep_' + (isWarn ? 'w' : 's'),
+      f: clamp01(stT / tot), rem: Math.max(0, tot - stT), sweetStart: 0.75
+    };
   }
   if (st === 'losBlast' && z.losBlast) {
-    return { mode: 'dodge', name: '혈월 멸살', hint: '석비 뒤 초록 그림자로 엄폐!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.losBlast.dur)), sweetStart: 0.76 };
+    const dur = Math.max(0.01, z.losBlast.dur);
+    return {
+      mode: 'soak', name: '혈월 멸살', hint: '즉사급 광역 — 석비 뒤 초록 그림자로 엄폐!',
+      wowAlert: '혈월 멸살 — 석비 뒤로 숨기!', stateKey: 'losBlast',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
+    };
   }
   if (st === 'chainStake' && z.chainStake) {
-    return { mode: 'parry', name: '연쇄 낙뢰 (' + (z.chainStake.cut || 0) + '/2)', hint: '번개 말뚝 2개 일섬 절단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.chainStake.dur)), sweetStart: 0.76 };
+    const dur = Math.max(0.01, z.chainStake.dur);
+    return {
+      mode: 'break', name: '연쇄 낙뢰 (' + (z.chainStake.cut || 0) + '/2)', hint: '푸른 번개 말뚝 2개를 일섬으로 절단!',
+      wowAlert: '연쇄 낙뢰 — 번개 말뚝 절단!', stateKey: 'chainStake',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
+    };
   }
   if (st === 'rhythm' && z.rhythm) {
-    const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;
+    const dur = Math.max(0.01, z.rhythm.beats[z.rhythm.idx] || 0.6);
     const rem = dur - z.rhythm.t;
     return {
       mode: 'parry',
       name: '삼연격 ' + (z.rhythm.idx + 1) + '/3',
-      hint: '박자에 맞춰 탭! (' + (z.rhythm.ok || 0) + '/3)',
-      f: clamp01(z.rhythm.t / Math.max(0.01, dur)),
+      hint: '옥빛 링이 겹치는 순간 화면 탭 패링! (' + (z.rhythm.ok || 0) + '/3)',
+      wowAlert: '삼연격 — 박자에 맞춰 탭!',
+      stateKey: 'rhythm',
+      f: clamp01(z.rhythm.t / dur),
+      rem: Math.max(0, rem),
       sweetStart: 0.62,
       sweetOpen: rem <= 0.24 && rem >= -0.06
     };
   }
   if (st === 'tether' && z.tether) {
-    return { mode: 'dodge', name: '혈사슬 결속', hint: '외곽으로 일섬해 사슬 절단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.tether.dur)), sweetStart: 0.75 };
+    const dur = Math.max(0.01, z.tether.dur);
+    return {
+      mode: 'dodge', name: '혈사슬 결속', hint: '보스 반대 외곽으로 멀리 일섬해 사슬 끊기!',
+      wowAlert: '혈사슬 결속 — 외곽으로 끊기!', stateKey: 'tether',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.75
+    };
   }
   if (st === 'kiai' && z.kiai) {
-    return { mode: 'parry', name: '기합 파동', hint: z.kiai.open ? '지금 탭으로 받아치기!' : '금빛 순간에 탭!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.kiai.t)), sweetStart: 0.75, sweetOpen: !!z.kiai.open };
+    const dur = Math.max(0.01, z.kiai.t);
+    return {
+      mode: 'parry', name: '기합 파동',
+      hint: z.kiai.open ? '★ 지금 화면을 탭해 받아치기!' : '금빛 순간에 화면 탭 패링!',
+      wowAlert: '기합 파동 — 금빛 순간 탭!', stateKey: 'kiai',
+      f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.75, sweetOpen: !!z.kiai.open
+    };
   }
   if (st === 'chant' && z.chant) {
-    const dur = z.chantT || (P && P.chant && P.chant.t) || 4.5;
-    return { mode: 'break', name: '영창 저지', hint: '영창 혼령 순서대로 일섬!', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, dur)), sweetStart: 0.85 };
+    const dur = Math.max(0.01, z.chantT || (P && P.chant && P.chant.t) || 4.5);
+    return {
+      mode: 'break', name: '영창 저지', hint: '보스 주위 영창 혼령을 순서대로 일섬!',
+      wowAlert: '영창 시작 — 혼령 일섬 저지!', stateKey: 'chant',
+      f: clamp01(1 - stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.85
+    };
   }
   if (st === 'clash' && z.clash) {
-    return { mode: 'break', name: '합 겨루기 ' + ((z.clash.i || 0) + 1) + '/' + (z.clash.need || 3), hint: '보스를 즉시 일섬해 파훼!', f: clamp01((z.clash.t || 0) / Math.max(0.01, z.clash.win || 1.2)), sweetStart: 0.7 };
+    const dur = Math.max(0.01, z.clash.win || 1.2);
+    return {
+      mode: 'break', name: '합 겨루기 ' + ((z.clash.i || 0) + 1) + '/' + (z.clash.need || 3),
+      hint: '보스를 향해 즉시 일섬해 합 받아치기!',
+      wowAlert: '합 겨루기 — 즉시 일섬!', stateKey: 'clash',
+      f: clamp01((z.clash.t || 0) / dur), rem: Math.max(0, dur - (z.clash.t || 0)), sweetStart: 0.7
+    };
   }
   if (st === 'seal') {
-    const dur = (P && P.seal && P.seal.t) || 3.5;
-    return { mode: 'break', name: '봉인 마무리', hint: '일섬으로 베어 봉인 마무리!', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, dur)), sweetStart: 0.8 };
+    const dur = Math.max(0.01, (P && P.seal && P.seal.t) || 3.5);
+    return {
+      mode: 'seal', name: '봉인 마무리', hint: '무릎 꿇은 보스를 일섬해 봉인하세요!',
+      wowAlert: '봉인 찬스 — 보스 마무리 일섬!', stateKey: 'seal',
+      f: clamp01(1 - stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.8
+    };
   }
   return null;
 }

@@ -62,11 +62,12 @@ function drawGroundSprite(ctx, project, img, cx, cz, R, rot, alpha, composite) {
 }
 
 const BANNER_STYLE = {
-  dodge:  { tag: '회피',     accent: '#f05a42', bg: 'rgba(54,16,14,0.88)',  border: 'rgba(244,96,70,0.92)',  hint: '일섬으로 이탈!' },
+  dodge:  { tag: '회피',     accent: '#f05a42', bg: 'rgba(54,16,14,0.88)',  border: 'rgba(244,96,70,0.92)',   hint: '일섬으로 이탈!' },
   parry:  { tag: '받아치기', accent: '#f6d268', bg: 'rgba(46,34,12,0.90)',  border: 'rgba(248,212,102,0.95)', hint: '금빛 구간에서 탭!' },
-  break:  { tag: '파훼',     accent: '#5ce8c4', bg: 'rgba(12,38,34,0.88)',  border: 'rgba(92,232,196,0.92)',  hint: '뜬 무늬 파훼!' },
-  seal:   { tag: '봉인',     accent: '#ffd872', bg: 'rgba(44,30,10,0.92)',  border: 'rgba(255,222,120,0.98)', hint: '별(★) 그려 마무리!' },
-  soak:   { tag: '진입',     accent: '#f2b84b', bg: 'rgba(46,32,10,0.90)',  border: 'rgba(242,184,75,0.95)',  hint: '기둥 혼령으로 일섬!' }
+  break:  { tag: '파훼',     accent: '#c9a6ff', bg: 'rgba(28,18,46,0.90)',  border: 'rgba(201,166,255,0.94)', hint: '대상 즉시 일섬!' },
+  seal:   { tag: '봉인',     accent: '#ffd872', bg: 'rgba(44,30,10,0.92)',  border: 'rgba(255,222,120,0.98)', hint: '보스 일섬으로 마무리!' },
+  soak:   { tag: '엄폐·진입', accent: '#f2b84b', bg: 'rgba(46,32,10,0.90)', border: 'rgba(242,184,75,0.95)',  hint: '안전 구역·기둥으로 일섬!' },
+  burn:   { tag: '극딜',     accent: '#5be8c4', bg: 'rgba(10,44,38,0.92)',  border: 'rgba(91,232,196,0.96)',  hint: '보스 집중 일섬!' }
 };
 
 /* v0.53: 직선 피자 조각 대신 손붓으로 쓸어낸 동양 수묵 초승달 횡참 3D 바닥 텍스처 생성 */
@@ -435,10 +436,15 @@ export class BossFx {
     ctx.fillText(nameStr, x + bw + 10, y + 16, w - bw - 82);
 
     ctx.textAlign = 'right';
-    ctx.font = '700 11.5px "InkSerif", sans-serif';
-    ctx.fillStyle = isNow ? '#fff08a' : 'rgba(235,215,175,0.82)';
-    const statusTxt = isNow ? (info.mode === 'parry' ? '지금 탭!' : (info.mode === 'dodge' ? '지금 회피!' : '지금 파훼!')) : '예고 중';
-    ctx.fillText(statusTxt, x + w - 10, y + 16, 70);
+    ctx.font = '700 12px "InkSerif", sans-serif';
+    const hasRem = typeof info.rem === 'number' && isFinite(info.rem);
+    const urgent = isNow || (hasRem && info.rem <= 0.65);
+    ctx.fillStyle = urgent ? '#fff08a' : 'rgba(235,215,175,0.90)';
+    const statusCore = info.mode === 'burn'
+      ? '극딜'
+      : (isNow ? (info.mode === 'parry' ? '지금 탭!' : (info.mode === 'dodge' ? '지금 회피!' : '지금 파훼!')) : '시전');
+    const statusTxt = hasRem ? (statusCore + ' ' + info.rem.toFixed(1) + '초') : statusCore;
+    ctx.fillText(statusTxt, x + w - 10, y + 16, 108);
 
     ctx.textAlign = 'center';
     ctx.font = '700 13px "InkSerif", "Gowun Batang", sans-serif';
@@ -469,6 +475,89 @@ export class BossFx {
     const cx = bx + barW * f;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(cx - 1.5, by - 2, 3, barH + 4);
+    ctx.restore();
+  }
+
+  /* =====================================================================
+   * v260 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
+   * ===================================================================== */
+  drawRaidWarning(ctx, r, info, t, onTrigger) {
+    const nowT = t || 0;
+    if (!this._raidWarn) {
+      this._raidWarn = { active: false, key: '', mode: 'dodge', name: '', alert: '', t0: 0, dur: 1.55, lastSeen: -9 };
+    }
+    const rw = this._raidWarn;
+    if (info && info.wowAlert) {
+      rw.lastSeen = nowT;
+      const key = info.stateKey || (info.name + '|' + info.wowAlert);
+      if (rw.key !== key) {
+        rw.key = key;
+        rw.mode = info.mode || 'dodge';
+        rw.name = info.name || '';
+        rw.alert = info.wowAlert;
+        rw.t0 = nowT;
+        rw.dur = info.mode === 'burn' ? 1.35 : 1.55;
+        rw.active = true;
+        if (typeof onTrigger === 'function') onTrigger(rw.mode);
+      }
+    } else if (nowT - rw.lastSeen > 0.35) {
+      rw.key = '';
+    }
+    if (!rw.active) return;
+    const age = nowT - rw.t0;
+    if (age < 0 || age >= rw.dur) { rw.active = false; return; }
+
+    const S = BANNER_STYLE[rw.mode] || BANNER_STYLE.dodge;
+    const fadeIn = clamp(age / 0.14, 0, 1);
+    const fadeOut = age > rw.dur - 0.32 ? clamp((rw.dur - age) / 0.32, 0, 1) : 1;
+    const alpha = fadeIn * fadeOut;
+    const scale = 0.88 + 0.12 * fadeIn;
+    const pulse = 0.5 + 0.5 * Math.sin(nowT * 22);
+
+    const w = Math.min(352, r.width - 28);
+    const h = 48;
+    const cx = r.width * 0.5;
+    const cy = Math.round(r.height * 0.255);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    /* DBM식 가로 그라데이션 리본 배경 */
+    const bgG = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
+    bgG.addColorStop(0.0, 'rgba(12,10,12,0)');
+    bgG.addColorStop(0.14, S.bg);
+    bgG.addColorStop(0.86, S.bg);
+    bgG.addColorStop(1.0, 'rgba(12,10,12,0)');
+    ctx.fillStyle = bgG;
+    ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+
+    /* 상하 발광 경계선 */
+    ctx.fillStyle = S.border;
+    ctx.fillRect(-w * 0.42, -h * 0.5, w * 0.84, 2);
+    ctx.fillRect(-w * 0.42, h * 0.5 - 2, w * 0.84, 2);
+
+    /* 좌우 경보 세로 마커 */
+    ctx.fillStyle = S.accent;
+    ctx.fillRect(-w * 0.42, -h * 0.5 + 4, 4, h - 8);
+    ctx.fillRect(w * 0.42 - 4, -h * 0.5 + 4, 4, h - 8);
+
+    /* 1행: [역할] · 스킬명 */
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 11px "InkSerif", sans-serif';
+    ctx.fillStyle = S.accent;
+    ctx.fillText('경보 [' + S.tag + '] · ' + rw.name, 0, -11, w * 0.78);
+
+    /* 2행: 큼직한 1줄 즉시 행동 명령 */
+    ctx.font = '800 17px "InkSerif", "Gowun Batang", sans-serif';
+    ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+    ctx.lineWidth = 4;
+    const msg = '▶ ' + rw.alert;
+    ctx.strokeText(msg, 0, 10, w * 0.82);
+    ctx.fillStyle = pulse > 0.5 ? '#fff8d6' : '#ffe28a';
+    ctx.fillText(msg, 0, 10, w * 0.82);
     ctx.restore();
   }
 
