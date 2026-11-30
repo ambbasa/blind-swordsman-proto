@@ -8,9 +8,9 @@ import {
   stepDrill,
   handleDrillInput,
   drawDrillCanvas
-} from './trainingDrills.js?v=v258';
+} from './trainingDrills.js?v=v259';
 
-export const TRAIN_SHAPES = Object.freeze(['hline', 'vline', 'vee', 'bolt', 'circle', 'square', 'tri', 'spiral', 'star', 'tap']);
+export const TRAIN_SHAPES = Object.freeze(['hline', 'vline', 'vee', 'bolt', 'circle', 'square', 'tri', 'arc', 'star', 'tap']);
 
 export const SHAPE_LABEL = Object.freeze({
   hline: '—', vline: 'ㅣ', vee: 'V', bolt: 'Z', circle: 'O',
@@ -18,10 +18,10 @@ export const SHAPE_LABEL = Object.freeze({
 });
 
 export const SHAPE_TIP = Object.freeze({
-  hline: '[횡참 · 폭 ×1.4] 가로로 곧게 화면 폭의 절반쯤 그어 넓게 베세요.',
-  vline: '[직선 관통 · 사거리 +28% · 감쇠 0] 위에서 아래로 일직선으로 꿰뚫으세요.',
-  vee: '[도약 찍기 · 착지 광역 피해] 내려갔다 뾰족하게 올려 충격파를 터뜨리세요.',
-  bolt: '[뇌전 연쇄 · 주변 2체 전격] 세 마디 지그재그로 연쇄 번개를 일으키세요.',
+  hline: '[일섬 · 가로 베기] 원하는 방향으로 곧게 그어 대상을 베어 가릅니다.',
+  vline: '[일섬 · 세로 베기] 위아래로 곧게 그어 먼 적까지 일직선으로 꿰뚫습니다.',
+  vee: '[꺾기 일섬] 한 번 꺾어 그리면 방향을 틀어 2연속으로 베고 지나갑니다.',
+  bolt: '[Z 뇌전 연쇄] 2회 이상 꺾어 3구간 이상 그리면 뇌전 연쇄가 발동합니다.',
   circle: '한 바퀴 크게, 시계 방향이든 반대로든 상관없습니다.',
   square: '네 모서리를 각지게. 모서리를 둥글리면 원으로 읽힙니다.',
   tri: '세 변을 한 번에. 마지막 변을 짧게 끝내세요.',

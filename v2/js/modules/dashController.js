@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v258';
+import { checkForbiddenHit } from './freeSlash.js?v=v259';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -403,7 +403,7 @@ function beginDash(shape, opts) {
     const hint = nearby && rt.SHAPE_MARK[rt.spiritShape(nearby)];
     if (rt.audio && rt.audio.whiff) rt.audio.whiff();
     showJudge(hint ? ('대상 없음 · ' + hint + ' 그리기') : '대상 없음');
-    rt.toast(hint ? ('가까운 혼령을 향해 ' + hint) : '혼령이 보이면 종의 무늬를 그리세요');
+    rt.toast(hint ? ('가까운 혼령을 향해 ' + hint) : '적을 향해 원하는 방향으로 그어 일섬하세요');
     return { type: shape, targets: [], hits: [], items: [] };
   }
   rt.S.dashQuality = (opts.quality != null) ? opts.quality : 0;

@@ -1390,9 +1390,9 @@ function refreshTitleHelp() {
   const st = rt.stageOf(sel);
   setChapterArt(st);
   const pool = (st.shapes || ['hline']).slice();
-  if (el) el.innerHTML = pool.map(titleChip).join('');
+  if (el) el.innerHTML = '';
   const sub = $('titleSub');
-  if (sub) sub.textContent = st.sub + ' — 원하는 방향으로 꺾어 그려 일섬하고, 골뱅이(@)로 참을 해방하세요';
+  if (sub) sub.textContent = st.sub + ' — 원하는 방향으로 꺾어 일섬하고, 우측 하단 불꽃을 눌러 참을 해방하세요';
   const btn = $('btnStart');
   if (btn) btn.textContent = sel + '장 출전';
   const chTitle = $('lobbyChapterTitle');
@@ -1527,9 +1527,8 @@ function fillStageIntro(st) {
     se.hidden = !sgTxt;
   }
   if (gBox) gBox.hidden = !(hasT || sgTxt);
-  $('stageChips').innerHTML = (st.shapes || []).map(function (sh) {
-    return titleChip(sh);
-  }).join('');
+  const scEl = $('stageChips');
+  if (scEl) { scEl.innerHTML = ''; scEl.hidden = true; }
   $('stageTip').textContent = st.tip || '';
   const b = $('btnStageGo');
   if (b) b.textContent = '일섬 (시작)';

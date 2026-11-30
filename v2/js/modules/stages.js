@@ -296,7 +296,7 @@ export const STAGES = [
   {
     id: 3, act: 1, name: '대나무 골', sub: '서낭당 너머로 우는 소리', map: 'map3', tag: '포위 돌파', role: '포위 돌파',
     goal: 'ㄷ·Z로 꺾이는 다단 일섬으로 포위 링을 가르며 2분 45초 보스전까지 버티세요.',
-    tip: '게이지가 차면 골뱅이(@)를 그려 주변 귀물을 한꺼번에 베는 참을 해방하세요.',
+    tip: '게이지가 차면 우측 하단 불꽃을 눌러 주변 귀물을 한꺼번에 베는 참을 해방하세요.',
     time: 210, eliteAt: 60, elites: [60, 130], bossAt: 165, bossShapes: 4, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee'], spiritCap: 2,
     terrain: { kind: 'none', visual: 'bamboo', name: '', line: '' },
@@ -373,7 +373,7 @@ export const STAGES = [
   {
     id: 8, act: 2, name: '무명 산문', sub: '이름 없는 절의 마지막 문', map: 'map8', tag: '제2막 결전', role: '막 보스 결전',
     goal: '5분 풀코스 제2막 결전입니다. 정예 3연전을 넘어 산문의 주인을 베어내세요.',
-    tip: '보스가 부르는 잔몹은 골뱅이(@) 참으로 한꺼번에 쓸어 담으세요.',
+    tip: '보스가 부르는 잔몹은 우측 하단 불꽃 참으로 한꺼번에 쓸어 담으세요.',
     time: 300, eliteAt: 65, elites: [65, 150, 220], bossAt: 250, bossShapes: 9, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 3,
     terrain: { kind: 'none', visual: 'bell', name: '', line: '' },
@@ -467,7 +467,7 @@ export const STAGES = [
   {
     id: 14, act: 4, name: '망각의 나루', sub: '검은 물결이 흐르는 강', map: 'map10', tag: '기믹 시험', role: '기믹 시험',
     goal: '4분 30초 어둠의 나루입니다. 짙은 먹안개 속에서 원귀와 보스를 베어내세요.',
-    tip: '어둠 구간이 끝나면 심안이 확 열립니다 — 그때 골뱅이(@) 참으로 반격하세요.',
+    tip: '어둠 구간이 끝나면 심안이 확 열립니다 — 그때 우측 하단 불꽃 참으로 반격하세요.',
     time: 270, eliteAt: 65, elites: [65, 155], bossAt: 220, bossShapes: 10, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 4,
     terrain: { kind: 'none', visual: 'water', name: '', line: '' },
@@ -497,7 +497,7 @@ export const STAGES = [
   {
     id: 16, act: 4, name: '심안의 끝', sub: '모든 검기가 모이는 마지막 달빛', map: 'map12', tag: '최종 결전', role: '막 보스 결전',
     goal: '5분 풀코스 최종 결전입니다. 이무기 용왕을 베고 17장 무한 윤회를 열어젖히세요.',
-    tip: '보스 패턴이 바뀔 때 예고선을 보고 꺾기 일섬과 골뱅이(@) 참으로 단번에 밀어붙이세요.',
+    tip: '보스 패턴이 바뀔 때 예고선을 보고 꺾기 일섬과 불꽃 참으로 단번에 밀어붙이세요.',
     time: 300, eliteAt: 65, elites: [65, 150, 220], bossAt: 250, bossShapes: 12, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 4,
     terrain: { kind: 'none', visual: 'moon', name: '', line: '' },

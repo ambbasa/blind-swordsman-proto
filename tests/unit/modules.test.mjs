@@ -210,7 +210,7 @@ assert.equal(getPatternMeta('sweep').name, '전방 횡파');
   const m = getPatternMeta(id);
   assert.ok(m && m.name && m.guides.length >= 2, 'missing gimmick catalog: ' + id);
 });
-assert.equal(getPatternMeta('shuffle').name, '무늬 뒤섞기(12장)');
+assert.equal(getPatternMeta('shuffle').name, '위치 뒤섞기(12장)');
 assert.match(getPatternMeta('charge').guides[0], /비켜서세요/);
 assert.match(getPatternMeta('volley').desc, /부적을/);
 assert.match(getPatternMeta('clash').guides[1], /받아내면/);

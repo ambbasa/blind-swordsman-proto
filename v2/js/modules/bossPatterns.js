@@ -309,14 +309,14 @@ export function buildBossBannerInfo(z, P, bt, act) {
   }
   if (st === 'chant' && z.chant) {
     const dur = z.chantT || (P && P.chant && P.chant.t) || 4.5;
-    return { mode: 'break', name: '영창 저지', hint: '뜬 무늬 순서대로 베기!', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, dur)), sweetStart: 0.85 };
+    return { mode: 'break', name: '영창 저지', hint: '영창 혼령 순서대로 일섬!', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, dur)), sweetStart: 0.85 };
   }
   if (st === 'clash' && z.clash) {
-    return { mode: 'break', name: '합 겨루기 ' + ((z.clash.i || 0) + 1) + '/' + (z.clash.need || 3), hint: '뜬 무늬를 즉시 그어 파훼!', f: clamp01((z.clash.t || 0) / Math.max(0.01, z.clash.win || 1.2)), sweetStart: 0.7 };
+    return { mode: 'break', name: '합 겨루기 ' + ((z.clash.i || 0) + 1) + '/' + (z.clash.need || 3), hint: '보스를 즉시 일섬해 파훼!', f: clamp01((z.clash.t || 0) / Math.max(0.01, z.clash.win || 1.2)), sweetStart: 0.7 };
   }
   if (st === 'seal') {
     const dur = (P && P.seal && P.seal.t) || 3.5;
-    return { mode: 'break', name: '봉인 마무리', hint: '별(⛤) 무늬를 그려 봉인!', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, dur)), sweetStart: 0.8 };
+    return { mode: 'break', name: '봉인 마무리', hint: '일섬으로 베어 봉인 마무리!', f: clamp01(1 - (z.stateT || 0) / Math.max(0.01, dur)), sweetStart: 0.8 };
   }
   return null;
 }
