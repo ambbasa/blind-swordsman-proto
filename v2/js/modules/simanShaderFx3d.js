@@ -449,7 +449,7 @@ export class SimanShaderFx3D {
         }
       });
       const mesh = new THREE.Mesh(this._brushGeo, mat);
-      mesh.visible = false; mesh.renderOrder = 12;
+      mesh.visible = false; mesh.renderOrder = 12; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._brushes.push({ active: false, age: 0, dur: 0.34, mesh, mat });
     }
@@ -471,7 +471,7 @@ export class SimanShaderFx3D {
         }
       });
       const mesh = new THREE.Mesh(this._bloomGeo, mat);
-      mesh.visible = false; mesh.renderOrder = 4;
+      mesh.visible = false; mesh.renderOrder = 4; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._blooms.push({ active: false, age: 0, dur: 2.2, mesh, mat });
     }
@@ -493,7 +493,7 @@ export class SimanShaderFx3D {
         }
       });
       const mesh = new THREE.Mesh(this._vortexGeo, mat);
-      mesh.visible = false; mesh.renderOrder = 6;
+      mesh.visible = false; mesh.renderOrder = 6; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._vortexes.push({ active: false, age: 0, dur: 1.85, mesh, mat });
     }
@@ -508,7 +508,7 @@ export class SimanShaderFx3D {
         uniforms: { uProgress: { value: 0 }, uSeed: { value: 0 }, uCrackCol: { value: new THREE.Color(0x1a0c0e) }, uGlowCol: { value: new THREE.Color(0xff5a38) } }
       });
       const mesh = new THREE.Mesh(this._crackGeo, mat);
-      mesh.visible = false; mesh.renderOrder = 6;
+      mesh.visible = false; mesh.renderOrder = 6; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._cracks.push({ active: false, age: 0, dur: 1.4, mesh, mat });
     }
@@ -524,7 +524,7 @@ export class SimanShaderFx3D {
         uniforms: { uProgress: { value: 0 }, uCol: { value: new THREE.Color(0x7ee2f4) } }
       });
       const mesh = new THREE.Mesh(this._rippleGeo, mat);
-      mesh.visible = false; mesh.renderOrder = 7;
+      mesh.visible = false; mesh.renderOrder = 7; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._ripples.push({ active: false, age: 0, dur: 0.65, mesh, mat });
     }
@@ -540,7 +540,7 @@ export class SimanShaderFx3D {
         uniforms: { uProgress: { value: 0 }, uSeed: { value: 0 }, uIceCol: { value: new THREE.Color(0x72c8ec) }, uRimCol: { value: new THREE.Color(0xeaf8ff) } }
       });
       const mesh = new THREE.Mesh(this._frostGeo, mat);
-      mesh.visible = false; mesh.renderOrder = 6;
+      mesh.visible = false; mesh.renderOrder = 6; mesh.frustumCulled = false;
       this.group.add(mesh);
       this._frosts.push({ active: false, age: 0, dur: 1.8, mesh, mat });
     }

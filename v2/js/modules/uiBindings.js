@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v237';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v238';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -123,6 +123,17 @@ function bindUi() {
     if (!b || !b.alive) return;
     b.openUntil = Math.max(b.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
     if (rt.showJudge) rt.showJudge('테스트: 3초 빈틈 노출!');
+  });
+  if ($('btnDevFx')) $('btnDevFx').addEventListener('click', function () {
+    const fx = rt.three && rt.three.shaderFx3d;
+    const h = rt.S && rt.S.hero;
+    if (!fx || !h) return;
+    if (fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(h.x - 4.2, h.z - 2.0, h.x + 4.2, h.z + 2.0, { width: 2.5, edgeHex: 0xffd26a, dur: 1.1 });
+    if (fx.spawnGroundCrack) fx.spawnGroundCrack(h.x, h.z, { r: 4.2, glowHex: 0xff5a38, dur: 1.8 });
+    if (fx.spawnWaterRipple) fx.spawnWaterRipple(h.x, h.z, { r: 3.4, dur: 1.0, colorHex: 0x7ee2f4 });
+    if (fx.spawnInkBloom) fx.spawnInkBloom(h.x + 2.2, h.z - 1.5, { r: 2.6, dur: 2.0, inkHex: 0x16101e, rimHex: 0x9b5de5 });
+    if (fx.spawnFrostPlate) fx.spawnFrostPlate(h.x - 2.2, h.z + 1.5, { r: 2.6, dur: 2.0 });
+    if (rt.showJudge) rt.showJudge('GLSL 셰이더 5종 동시 발동!');
   });
   if ($('btnResultRetry')) $('btnResultRetry').addEventListener('click', function () {
     const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;
