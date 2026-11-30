@@ -1,8 +1,9 @@
 /**
  * v2/js/modules/inkWater3d.js
- * 심안(SIMAN) v2.40 — 10장 '뼈의 강' · 14장 '망각의 나루' 커스텀 GLSL 프로시저럴 강물 셰이더
- * - routeWorld 스플라인 지원으로 다리·나루터(stageScenery)와 1:1 정합
- * - 다중 옥타브 FBM 유속 파문 · 여울 빛줄기 · 프레넬 달빛 반사 · 강변 포말 · 주인공 발밑 실시간 수면 파동
+ * 심안(SIMAN) v2.42 — 10장 '뼈의 강' · 14장 '망각의 나루' Voronoi Caustics 실시간 3D 강물 셰이더
+ * - 2겹 교차 Voronoi 수면 물결빛 그물망(caustics) + 유속 방향 여울 스트림 + 반짝이는 달빛 윤슬
+ * - routeWorld 2차 베지어 스플라인으로 다리·나루터(stageScenery)와 1:1 정합
+ * - 주인공 발밑 실시간 3중 수면 파동(uHeroPos)
  * - 모든 smoothstep(lo, hi, x)에서 lo < hi 준수 (모바일 GPU 호환)
  */
 import * as THREE from 'three';
@@ -17,8 +18,8 @@ void main() {
   vUv = uv;
   vec3 pos = position;
   float edgeMask = sin(clamp(uv.y, 0.0, 1.0) * 3.14159265);
-  float swell = sin(uv.x * 2.8 - uTime * 2.4 + uv.y * 2.6) * 0.032
-              + cos(uv.x * 6.4 - uTime * 3.8 - uv.y * 4.2) * 0.016;
+  float swell = sin(uv.x * 2.6 - uTime * 2.5 + uv.y * 3.0) * 0.036
+              + cos(uv.x * 6.2 - uTime * 3.9 - uv.y * 4.5) * 0.018;
   pos.y += swell * edgeMask;
   vec4 wp = modelMatrix * vec4(pos, 1.0);
   vWorldPos = wp.xyz;
@@ -41,84 +42,78 @@ varying vec2 vUv;
 varying vec3 vWorldPos;
 varying vec3 vViewDir;
 
-float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
+vec2 hash22(vec2 p) {
+  p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+  return fract(sin(p) * 43758.5453);
 }
 
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = hash21(i);
-  float b = hash21(i + vec2(1.0, 0.0));
-  float c = hash21(i + vec2(0.0, 1.0));
-  float d = hash21(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 3; i++) {
-    v += a * noise(p);
-    p = p * 2.03 + vec2(17.1, 31.7);
-    a *= 0.5;
+/* Voronoi 셀 거리장: 수면 굴절 빛 그물망(Caustics) */
+float voronoiCaustic(vec2 x, float t) {
+  vec2 n = floor(x);
+  vec2 f = fract(x);
+  float md1 = 8.0;
+  float md2 = 8.0;
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 o = hash22(n + g);
+      o = 0.5 + 0.42 * sin(t + 6.2831 * o);
+      vec2 r = g + o - f;
+      float d = dot(r, r);
+      if (d < md1) {
+        md2 = md1;
+        md1 = d;
+      } else if (d < md2) {
+        md2 = d;
+      }
+    }
   }
-  return v;
+  float edge = sqrt(md2) - sqrt(md1);
+  return 1.0 - smoothstep(0.02, 0.24, edge);
 }
 
 void main() {
   float centerDist = abs(vUv.y - 0.5) * 2.0;
 
-  /* 강 길이 방향(vUv.x)으로 흐르는 2겹 교차 유속 좌표 */
-  vec2 flow1 = vec2(vUv.x * 2.2 - uTime * 0.92 * uFlowDir, vUv.y * 4.2 + uTime * 0.12);
-  vec2 flow2 = vec2(vUv.x * 4.8 - uTime * 1.55 * uFlowDir, vUv.y * 7.2 - uTime * 0.18);
+  /* 2겹 교차 흐르는 Voronoi 수면 빛 그물망 (진짜 물결 굴절 패턴) */
+  vec2 uvA = vec2(vUv.x * 1.45 - uTime * 0.85 * uFlowDir, vUv.y * 3.4 + sin(vUv.x * 1.2 - uTime) * 0.12);
+  vec2 uvB = vec2(vUv.x * 2.35 - uTime * 1.35 * uFlowDir + 1.7, vUv.y * 5.2 - cos(vUv.x * 0.9 + uTime * 0.8) * 0.14);
 
-  float n1 = fbm(flow1);
-  float n2 = fbm(flow2 + n1 * 0.65);
-  float wave = mix(n1, n2, 0.55);
+  float c1 = voronoiCaustic(uvA, uTime * 1.6);
+  float c2 = voronoiCaustic(uvB, uTime * 2.2);
+  float caustics = clamp(c1 * 0.65 + c2 * 0.55 + c1 * c2 * 0.8, 0.0, 1.0);
 
-  float shoreNoise = (n1 - 0.5) * 0.24;
-  float edgeAlpha = 1.0 - smoothstep(0.56 + shoreNoise, 1.0, centerDist);
+  /* 강변 굴곡 마스크 */
+  float shoreWave = sin(vUv.x * 5.0 - uTime * 1.8 * uFlowDir) * 0.06 + (c1 - 0.5) * 0.14;
+  float edgeAlpha = 1.0 - smoothstep(0.62 + shoreWave, 1.0, centerDist);
   if (edgeAlpha < 0.02) discard;
 
-  float eps = 0.07;
-  float nx = fbm(flow1 + vec2(eps, 0.0)) - fbm(flow1 - vec2(eps, 0.0));
-  float nz = fbm(flow2 + vec2(0.0, eps)) - fbm(flow2 - vec2(0.0, eps));
-  vec3 N = normalize(vec3(-nx * 1.9, 1.0, -nz * 1.9));
+  /* 수심 그라데이션 (역전 smoothstep 금지) */
+  float depth = 1.0 - smoothstep(0.10, 0.92, centerDist);
+  vec3 col = mix(uShallowCol * 1.35, uDeepCol * 1.28, depth);
+
+  /* 수면 Caustics 빛 그물망 + 여울 스트림 */
+  float streamMask = 1.0 - smoothstep(0.55, 0.98, centerDist);
+  vec3 causticCol = mix(uShallowCol * 2.1, uMoonCol * 1.35, 0.62);
+  col = mix(col, causticCol, clamp(caustics * 0.68 * streamMask, 0.0, 0.88));
+
+  /* 수면 법선 근사 + 반짝이는 달빛 윤슬 */
+  float glint = pow(clamp(c1 * c2 * 1.45, 0.0, 1.0), 2.2);
   vec3 V = normalize(vViewDir);
-  vec3 L = normalize(uLightDir);
-  vec3 H = normalize(L + V);
-
-  /* 모바일 GPU 호환: 역전 smoothstep 대신 1.0 - smoothstep(lo, hi, x) */
-  float depth = 1.0 - smoothstep(0.14, 0.94, centerDist);
-  vec3 col = mix(uShallowCol * 1.25, uDeepCol * 1.35, depth);
-
-  /* 실시간 흐르는 중앙 여울 물줄기 + 교차 수면 파문(caustics) */
-  float lane1 = smoothstep(0.58, 0.94, sin(vUv.y * 18.0 + n1 * 6.0 - uTime * 0.6) * 0.5 + 0.5);
-  float lane2 = smoothstep(0.54, 0.92, sin(vUv.x * 4.5 - uTime * 3.4 * uFlowDir + n2 * 5.0) * 0.5 + 0.5);
-  float currentRibbon = lane1 * (0.45 + 0.55 * lane2) * (1.0 - smoothstep(0.58, 0.96, centerDist));
-  float caustics = smoothstep(0.52, 0.78, wave) * smoothstep(0.44, 0.74, n2);
-  vec3 highlightCol = mix(uShallowCol * 1.9, uMoonCol, 0.58);
-  col = mix(col, highlightCol, clamp(currentRibbon * 0.58 + caustics * 0.48, 0.0, 0.86));
-
-  /* 반짝이는 달빛 윤슬(sparkles) + 프레넬 */
-  float sparkle = pow(max(0.0, sin(vUv.x * 11.0 - uTime * 4.2 * uFlowDir + n1 * 9.0) * cos(vUv.y * 16.0 + n2 * 8.0)), 6.0);
-  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 1.9);
-  float spec = pow(max(dot(N, H), 0.0), 22.0);
-  col += uMoonCol * (fresnel * 0.42 + spec * 0.85 + sparkle * 0.95);
+  float fresnel = pow(1.0 - clamp(V.y, 0.0, 1.0), 1.8);
+  col += uMoonCol * (glint * 1.15 + fresnel * 0.35);
 
   /* 주인공 발밑 실시간 3중 수면 동심원 파동 */
   float hDist = length(vWorldPos.xz - uHeroPos);
-  float hEnv = (1.0 - smoothstep(0.35, 3.6, hDist)) * smoothstep(0.08, 0.42, hDist);
-  float hRing = pow(max(0.0, cos(hDist * 9.5 - uTime * 7.2)), 1.6) * hEnv;
-  float hGlow = (1.0 - smoothstep(0.15, 1.6, hDist)) * 0.28;
-  col = mix(col, uFoamCol * 1.25, clamp(hRing * 0.88 + hGlow, 0.0, 0.92));
+  float hEnv = (1.0 - smoothstep(0.32, 3.8, hDist)) * smoothstep(0.06, 0.38, hDist);
+  float hRing = pow(max(0.0, cos(hDist * 9.0 - uTime * 7.5)), 1.6) * hEnv;
+  float hCenter = (1.0 - smoothstep(0.10, 1.45, hDist)) * 0.32;
+  col = mix(col, uFoamCol * 1.35, clamp(hRing * 0.92 + hCenter, 0.0, 0.95));
 
-  /* 강변 붓번짐 물거품 */
-  float foamBand = smoothstep(0.58, 0.82, centerDist + shoreNoise * 0.80) * (1.0 - smoothstep(0.86, 1.0, centerDist + shoreNoise * 0.50));
-  float foamBreak = smoothstep(0.28, 0.66, n2);
-  col = mix(col, uFoamCol, clamp(foamBand * foamBreak * 0.88, 0.0, 0.90));
+  /* 강변 포말 와류 */
+  float foamBand = smoothstep(0.60, 0.84, centerDist + shoreWave) * (1.0 - smoothstep(0.88, 1.0, centerDist + shoreWave * 0.5));
+  float foamTex = smoothstep(0.22, 0.72, c2 + 0.35);
+  col = mix(col, uFoamCol * 1.15, clamp(foamBand * foamTex * 0.92, 0.0, 0.94));
 
   float alpha = clamp(edgeAlpha * (0.86 + 0.12 * depth + hRing * 0.14), 0.0, 0.96);
   gl_FragColor = vec4(col, alpha);
@@ -138,7 +133,6 @@ function sampleRouteSpine(routeWorld, samples) {
   pts.unshift(beyond(pts[0], pts[1]));
   pts.push(beyond(pts[pts.length - 1], pts[pts.length - 2]));
 
-  /* inkchunks.js의 traceRoute() quadraticCurveTo 경로와 동일한 2차 베지어 구간 샘플링 */
   const segs = [];
   let prev = pts[0];
   for (let i = 1; i < pts.length - 1; i++) {
@@ -191,9 +185,9 @@ export function createInkRiver3D(scene, opts = {}) {
         const sideOff = (vNorm - 0.5) * 2.0 * hw;
         const vi = ix * (segZ + 1) + iz;
         pos[vi * 3] = cur[0] + nx * sideOff;
-        pos[vi * 3 + 1] = 0.058;
+        pos[vi * 3 + 1] = 0.062;
         pos[vi * 3 + 2] = cur[1] + nz * sideOff;
-        uv[vi * 2] = accLen * 0.14;
+        uv[vi * 2] = accLen * 0.22;
         uv[vi * 2 + 1] = vNorm;
       }
     }
@@ -217,9 +211,9 @@ export function createInkRiver3D(scene, opts = {}) {
         const wz = lx * sinA + lz * cosA;
         const vi = ix * (segZ + 1) + iz;
         pos[vi * 3] = wx;
-        pos[vi * 3 + 1] = 0.058;
+        pos[vi * 3 + 1] = 0.062;
         pos[vi * 3 + 2] = wz;
-        uv[vi * 2] = uNorm * 10.0;
+        uv[vi * 2] = uNorm * 14.0;
         uv[vi * 2 + 1] = vNorm;
       }
     }

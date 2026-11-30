@@ -1,8 +1,8 @@
 /* v2/js/lobbyPreview3d.js — v0.85 로비·치장 화면 실시간 3D 주인공 미리보기 (M2M_Idle + 터치 회전 + 도포/검 강화 반영) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v241';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v241';
-import { tickWeaponFx3D } from './weapons3d.js?v=v241';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v242';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v242';
+import { tickWeaponFx3D } from './weapons3d.js?v=v242';
 
 let renderer = null;
 let scene = null;
