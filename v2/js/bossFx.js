@@ -427,19 +427,22 @@ export class BossFx {
     ctx.textBaseline = 'middle';
     ctx.fillText(S.tag, x + 6 + bw * 0.5, y + 16);
 
-    /* 중앙 스킬명 + 오른쪽 즉시 행동 문구 */
+    /* 중앙 스킬명 + 오른쪽 즉시 행동 문구 (v2.37 겹침 방지 maxWidth 계산) */
     ctx.textAlign = 'left';
-    ctx.font = '700 13px "InkSerif", serif';
+    ctx.font = '700 12.5px "InkSerif", serif';
     ctx.fillStyle = '#f6ebd4';
-    ctx.fillText(info.name || '', x + bw + 14, y + 16);
+    const nameStr = info.name || '';
+    const nameW = Math.min(104, ctx.measureText(nameStr).width);
+    ctx.fillText(nameStr, x + bw + 10, y + 16, 104);
 
     ctx.textAlign = 'right';
-    ctx.font = isNow ? '700 12.5px "InkSerif", "Gowun Batang", serif' : '600 11px "InkSerif", "Gowun Batang", serif';
-    ctx.fillStyle = isNow ? '#fff2b0' : 'rgba(244,232,206,0.88)';
+    ctx.font = isNow ? '700 12px "InkSerif", "Gowun Batang", serif' : '600 10.5px "InkSerif", "Gowun Batang", serif';
+    ctx.fillStyle = isNow ? '#fff2b0' : 'rgba(244,232,206,0.90)';
     const rightTxt = isNow
       ? (info.mode === 'parry' ? '지금 막기!' : (info.mode === 'dodge' ? '지금 회피!' : (info.hint || S.hint)))
       : (info.hint || S.hint);
-    ctx.fillText(rightTxt, x + w - 9, y + 16);
+    const maxRightW = Math.max(72, w - bw - 26 - nameW);
+    ctx.fillText(rightTxt, x + w - 9, y + 16, maxRightW);
 
     /* 하단 정밀 타이밍 게이지 바 */
     const bx = x + 6, by = y + 31, barW = w - 12, barH = 6;

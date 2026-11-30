@@ -134,11 +134,11 @@ function createArenaWorld(opts) {
     traceRoute();
     if (plan.ground === 'river') {
       // Rich East-Asian ink-wash river channel so bridges & jetties visibly span flowing water
-      const bankCol = stageId === 14 ? '#354b54' : '#434a4c';
-      const waterCol = stageId === 14 ? '#152c38' : '#1b2b33';
-      const deepCol = stageId === 14 ? '#0c1c26' : '#101d24';
-      const rippleCol = stageId === 14 ? '#7eb8c4' : '#8cb5b2';
-      const width = 4.6;
+      const bankCol = stageId === 14 ? '#3c6272' : '#4a646e';
+      const waterCol = stageId === 14 ? '#1a495e' : '#1e4656';
+      const deepCol = stageId === 14 ? '#0e2c3d' : '#122f3c';
+      const rippleCol = stageId === 14 ? '#a6e4f2' : '#b2e2ea';
+      const width = 5.8;
       for (const [col, extra, opacity] of [
         [bankCol, 2.8, 0.32],
         [bankCol, 1.4, 0.42],

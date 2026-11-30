@@ -62,7 +62,7 @@ void main() {
   if (dissolve < cut) discard;
 
   float edge = 1.0 - smoothstep(cut, cut + uEdgeWidth, dissolve);
-  float softMask = smoothstep(1.0, 0.28, radial);
+  float softMask = (1.0 - smoothstep(0.28, 1.0, radial));
   vec3 col = mix(uBodyCol, uEdgeCol * 1.55, edge);
   float alpha = softMask * (1.0 - smoothstep(0.75, 1.0, uProgress)) * (0.68 + 0.32 * edge);
   if (alpha < 0.02) discard;
@@ -174,15 +174,15 @@ void main() {
   float distV = abs(v) / widthEnv;
   if (distV > 1.2) discard;
   /* 갈필(乾筆) 붓털 다중 결 + 한지 치아(paper tooth) 스킵 (모든 smoothstep lo < hi 준수) */
-  float bristles = 0.55 + 0.45 * sin(v * 24.0 + dbNoise(vec2(u * 6.0 + uSeed, v * 4.0)) * 4.0);
-  float tooth = dbNoise(vec2(u * 20.0 + uSeed, v * 12.0));
-  float loT = clamp(0.14 + 0.38 * (1.0 - u) + 0.28 * uProgress, 0.05, 0.80);
-  float drySkip = smoothstep(loT, loT + 0.28, bristles * 0.65 + tooth * 0.55);
-  float core = (1.0 - smoothstep(0.22, 1.0, distV)) * drySkip;
-  float rim = (1.0 - smoothstep(0.65, 1.15, distV)) * smoothstep(0.18, 0.55, distV) * drySkip;
-  float fade = (1.0 - smoothstep(0.45, 1.0, uProgress));
-  vec3 col = mix(uInkCol, uEdgeCol * 1.55, clamp(rim * 1.6 + u * 0.55, 0.0, 1.0));
-  float alpha = clamp((core * 0.92 + rim * 0.80) * fade, 0.0, 0.96);
+  float bristles = 0.58 + 0.42 * sin(v * 22.0 + dbNoise(vec2(u * 5.0 + uSeed, v * 3.5)) * 3.8);
+  float tooth = dbNoise(vec2(u * 18.0 + uSeed, v * 10.0));
+  float loT = clamp(0.08 + 0.30 * (1.0 - u) + 0.28 * uProgress, 0.04, 0.72);
+  float drySkip = smoothstep(loT, loT + 0.24, bristles * 0.72 + tooth * 0.48);
+  float core = (1.0 - smoothstep(0.18, 0.95, distV)) * drySkip;
+  float rim = (1.0 - smoothstep(0.55, 1.18, distV)) * smoothstep(0.24, 0.62, distV) * drySkip;
+  float fade = (1.0 - smoothstep(0.50, 1.0, uProgress));
+  vec3 col = mix(uInkCol * 0.6, uEdgeCol * 1.85, clamp(rim * 1.9 + u * 0.42, 0.0, 1.0));
+  float alpha = clamp((core * 0.96 + rim * 0.92) * fade, 0.0, 0.98);
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -449,7 +449,7 @@ export class SimanShaderFx3D {
         }
       });
       const mesh = new THREE.Mesh(this._brushGeo, mat);
-      mesh.visible = false; mesh.renderOrder = 8;
+      mesh.visible = false; mesh.renderOrder = 12;
       this.group.add(mesh);
       this._brushes.push({ active: false, age: 0, dur: 0.34, mesh, mat });
     }
@@ -640,7 +640,7 @@ export class SimanShaderFx3D {
     const len = Math.max(0.8, Math.hypot(dx, dz));
     const ang = Math.atan2(dz, dx);
     slot.active = true; slot.age = 0; slot.dur = opts.dur || 0.34;
-    slot.mesh.position.set((x0 + x1) * 0.5, opts.y != null ? opts.y : 0.36, (z0 + z1) * 0.5);
+    slot.mesh.position.set((x0 + x1) * 0.5, opts.y != null ? opts.y : 0.44, (z0 + z1) * 0.5);
     slot.mesh.rotation.set(0, -ang, 0);
     slot.mesh.scale.set(len * 1.06, 1, opts.width || 1.65);
     slot.mesh.visible = true;

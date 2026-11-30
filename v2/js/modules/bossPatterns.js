@@ -273,10 +273,10 @@ export function buildBossBannerInfo(z, P, bt, act) {
     return { mode: 'dodge', name: '삼재 파동 ' + ((z.safetyDance.step || 0) + 1) + '/3', hint: '초록 안전 띠로 일섬 이동!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.safetyDance.dur)), sweetStart: 0.75 };
   }
   if (st === 'soulOrbs' && z.soulOrbs) {
-    return { mode: 'parry', name: '원혼 흡수 (' + (z.soulOrbs.cut || 0) + '/' + (z.soulOrbs.total || 3) + ')', hint: '보스로 모이는 붉은 구슬을 꺾기 일섬으로 차단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.soulOrbs.dur)), sweetStart: 0.78 };
+    return { mode: 'parry', name: '원혼 흡수 (' + (z.soulOrbs.cut || 0) + '/' + (z.soulOrbs.total || 3) + ')', hint: '붉은 구슬을 일섬으로 차단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.soulOrbs.dur)), sweetStart: 0.78 };
   }
   if (st === 'vortexPull' && z.vortexPull) {
-    return { mode: 'dodge', name: '흑월 흡인', hint: '빨려들기 전에 바깥 비취 원 밖으로 일섬 탈출!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.vortexPull.dur)), sweetStart: 0.76 };
+    return { mode: 'dodge', name: '흑월 흡인', hint: '바깥 비취 원 밖으로 탈출!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.vortexPull.dur)), sweetStart: 0.76 };
   }
   if (st === 'laserSweep' && z.laserSweep) {
     const ls = z.laserSweep;
@@ -284,10 +284,10 @@ export function buildBossBannerInfo(z, P, bt, act) {
     return { mode: 'dodge', name: '선풍 검기', hint: isWarn ? '붉은 검기 예고 — 측면으로 이동!' : '회전 검기를 따라 보스 주위로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, ls.warn + ls.sweepDur)), sweetStart: 0.75 };
   }
   if (st === 'losBlast' && z.losBlast) {
-    return { mode: 'dodge', name: '혈월 멸살', hint: '석비 뒤 초록 엄폐 그림자로 일섬!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.losBlast.dur)), sweetStart: 0.76 };
+    return { mode: 'dodge', name: '혈월 멸살', hint: '석비 뒤 초록 그림자로 엄폐!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.losBlast.dur)), sweetStart: 0.76 };
   }
   if (st === 'chainStake' && z.chainStake) {
-    return { mode: 'parry', name: '연쇄 낙뢰 (' + (z.chainStake.cut || 0) + '/2)', hint: '번개 말뚝 2개를 꺾기 일섬으로 절단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.chainStake.dur)), sweetStart: 0.76 };
+    return { mode: 'parry', name: '연쇄 낙뢰 (' + (z.chainStake.cut || 0) + '/2)', hint: '번개 말뚝 2개 일섬 절단!', f: clamp01((z.stateT || 0) / Math.max(0.01, z.chainStake.dur)), sweetStart: 0.76 };
   }
   if (st === 'rhythm' && z.rhythm) {
     const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;

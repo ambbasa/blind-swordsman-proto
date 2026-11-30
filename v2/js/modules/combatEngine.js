@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v236';
+import { createLevelUpUi } from './levelUpUi.js?v=v237';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -993,7 +993,7 @@ function makeSlash(from, to, shape) {
   if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
     const _cb = (rt.S && rt.S.combo) || 0;
     const _elEdge = elemNow === 'fire' ? 0xff7042 : (elemNow === 'ice' ? 0x86ecff : (elemNow === 'poison' ? 0xc27aff : (_cb >= 60 ? 0xfff2bd : (_cb >= 40 ? 0xff844c : 0xffd26a))));
-    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 1.55 * wMul, edgeHex: _elEdge, dur: 0.34 });
+    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 2.35 * wMul, edgeHex: _elEdge, dur: 0.56 });
   }
   const tr = rt.trailOf(rt.save);
   const trId = (tr && tr.id) || 'ink';
@@ -1337,6 +1337,7 @@ function killZombie(z, rec) {
     const tr = rt.trailOf(rt.save);
     const edgeHex = z.isBoss ? 0xffd65a : (tr && tr.id !== 'ink' ? tr.coreHex : (z.burning ? 0xff6e38 : (z.frozen ? 0x86ecff : (z.poison ? 0xc27aff : 0xff9a44))));
     rt.three.shaderFx3d.spawnDissolve(z.x, z.z, { scale: z.isBoss ? 2.1 : 1.05, edgeHex: edgeHex, dur: z.isBoss ? 0.85 : 0.50 });
+    if ((z.elite || z.isBoss) && rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(z.x, z.z, { r: z.isBoss ? 3.8 : 2.1, dur: 1.5, inkHex: 0x120c18, rimHex: edgeHex });
   }
   if (rt.S) {
     rt.S.kills = (rt.S.kills || 0) + 1;

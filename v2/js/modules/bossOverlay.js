@@ -277,8 +277,8 @@ function drawBossPat(ctx, r, hs) {
       ctx.beginPath(); ctx.arc(op.x, op.y, orad + 3, 0, Math.PI * 2); ctx.stroke();
     }
   }
-  /* v2.34 WoW 기믹 3: 흑월 흡인 (중심 위험 원 + 바깥 비취 안전 경계 + 0->100% 채움) */
-  if (z.state === 'vortexPull' && z.vortexPull) {
+  /* v2.34 + v2.37 WoW 기믹 3: 흑월 흡인 (3D 소용돌이 셰이더 미지원 시에만 2D 폴백 원 표시 — 이중 링 어긋남 제거) */
+  if (z.state === 'vortexPull' && z.vortexPull && !(rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex)) {
     const vp = z.vortexPull;
     const f = rt.clamp(z.stateT / Math.max(0.01, vp.dur), 0, 1);
     const rx = vp.r * wpc, ry = rx * 0.58;

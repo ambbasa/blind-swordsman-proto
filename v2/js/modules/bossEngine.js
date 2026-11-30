@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v236';
-import { createBossOverlay } from './bossOverlay.js?v=v236';
-import { createBossProjectiles } from './bossProjectiles.js?v=v236';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v237';
+import { createBossOverlay } from './bossOverlay.js?v=v237';
+import { createBossProjectiles } from './bossProjectiles.js?v=v237';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -299,10 +299,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v236',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v236',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v236',
-  4: 'assets/portraits/portrait_imugi.webp?v=v236'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v237',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v237',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v237',
+  4: 'assets/portraits/portrait_imugi.webp?v=v237'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -310,7 +310,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v236' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v237' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1184,7 +1184,7 @@ function stepBossPat(z, dt) {
       rt.bossFx.triggerKiaiBurst(z.x, z.z, false);
       if (rt.three) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.8, z.z, { color: 0xff4234, intensity: 7.5, duration: 0.36, distance: 18 });
-        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 7.8, colorHex: 0xff4234, coreHex: 0xffe4b8, dur: 0.44 });
+        if (rt.three.shaderFx3d) { rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 7.8, colorHex: 0xff4234, coreHex: 0xffe4b8, dur: 0.44 }); if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: 4.8, glowHex: 0xff4234, dur: 1.6 }); }
         if (rt.three.vfx3d) {
           rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.2, r1: 6.4, accentHex: 0xe83a2e, dur: 0.44 });
           rt.three.vfx3d.spawnSparks(z.x, z.z, 22, { color: 0xff7838, speed: 8.6 });
