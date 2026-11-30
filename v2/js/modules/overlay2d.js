@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v253';
+import { createDashController } from './dashController.js?v=v254';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -971,12 +971,14 @@ function drawV31(ctx, r, hs, t) {
         if (gp.ok) {
           const gr = Math.max(22, Math.min(64, Math.hypot(ge.x - gp.x, ge.y - gp.y)));
           const ep = 0.5 + 0.5 * Math.sin(t * 6.0 + (z.id || 0));
-          ctx.strokeStyle = 'rgba(255,224,122,' + (0.58 + 0.34 * ep).toFixed(2) + ')';
-          ctx.lineWidth = 2.6;
+          ctx.fillStyle = 'rgba(232,58,46,' + (0.10 + 0.08 * ep).toFixed(2) + ')';
+          ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr, gr * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,224,122,' + (0.72 + 0.26 * ep).toFixed(2) + ')';
+          ctx.lineWidth = 3.2;
           ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr, gr * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = 'rgba(232,58,46,' + (0.52 + 0.32 * (1 - ep)).toFixed(2) + ')';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr * 0.78, gr * 0.44, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,82,64,' + (0.64 + 0.28 * (1 - ep)).toFixed(2) + ')';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr * 0.76, gr * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
         }
       }
       if (z.eliteAttr === 'shield' && !z.shieldBroken && rt.projectXZ) {
@@ -1012,21 +1014,38 @@ function drawV31(ctx, r, hs, t) {
           ctx.lineWidth = 14;
           ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
           ctx.strokeStyle = '#ff5a48';
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
           ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
+          const mx = (r0.x + r1.x) * 0.5, my = (r0.y + r1.y) * 0.5 - 12;
+          ctx.fillStyle = 'rgba(130,18,16,0.92)';
+          ctx.strokeStyle = '#ffe07a';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(mx - 32, my - 9, 64, 18, 6); ctx.fill(); ctx.stroke();
+          ctx.font = '700 10.5px "InkSerif", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#fff2b0';
+          ctx.fillText('탭 패링!', mx, my + 0.5);
         }
       }
-      const cx = p.x, cy = p.y - 27;
-      const tagMap = { shield: '철갑', ward: '혈석', fog: '흑무', rush: '돌진', split: '분열' };
-      const tag = tagMap[z.eliteAttr] || '정예';
-      ctx.fillStyle = 'rgba(14,12,10,0.82)';
-      ctx.strokeStyle = z.eliteAttr === 'shield' && z.shieldBroken ? 'rgba(160,160,160,0.55)' : '#ffe07a';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.roundRect(cx - 18, cy - 9, 36, 18, 9); ctx.fill(); ctx.stroke();
-      ctx.font = '700 10px "InkSerif", sans-serif';
+      const cx = p.x, cy = p.y - 31;
+      const tagMap = {
+        shield: (z.shieldBroken ? '파훼! 무방비' : '철갑 · 등 뒤로 꺾기!'),
+        ward: '혈석 · 주변 혈석 먼저!',
+        fog: '흑무 · 가까이 붙어 베기!',
+        rush: (z.rushState === 'tele' ? '돌진 · 지금 탭 패링!' : '돌진 · 경로 피하고 패링'),
+        split: '분열 · 4초 내 동시 처치!'
+      };
+      const tag = tagMap[z.eliteAttr] || '정예 · 강적';
+      ctx.font = '700 10.5px "InkSerif", sans-serif';
+      const tw = Math.max(54, Math.min(134, ctx.measureText(tag).width + 16));
+      const isBroken = !!(z.eliteAttr === 'shield' && z.shieldBroken);
+      ctx.fillStyle = isBroken ? 'rgba(16,44,36,0.92)' : 'rgba(18,12,10,0.92)';
+      ctx.strokeStyle = isBroken ? '#6ef2c4' : '#ffe07a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(cx - tw * 0.5, cy - 10, tw, 20, 7); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffe89c';
-      ctx.fillText(tag, cx, cy + 0.5);
+      ctx.fillStyle = isBroken ? '#b8fff0' : '#ffea9f';
+      ctx.fillText(tag, cx, cy + 0.5, tw - 10);
       ctx.restore();
     }
   });

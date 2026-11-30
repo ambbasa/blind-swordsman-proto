@@ -395,10 +395,10 @@ export class BossFx {
     const isNow = !!info.sweetOpen || (info.mode === 'dodge' && f >= sweet);
     const pulse = 0.5 + 0.5 * Math.sin((t || 0) * 26);
 
-    const w = Math.min(312, r.width - 28);
-    const h = 42;
+    const w = Math.min(372, r.width - 20);
+    const h = 54;
     const x = (r.width - w) * 0.5;
-    const y = 128;
+    const y = 124;
 
     ctx.save();
     /* 배경 패널 (한지 먹프레임 + 반응 순간 밝은 금/주홍 맥동) */
@@ -427,25 +427,27 @@ export class BossFx {
     ctx.textBaseline = 'middle';
     ctx.fillText(S.tag, x + 6 + bw * 0.5, y + 16);
 
-    /* 중앙 스킬명 + 오른쪽 즉시 행동 문구 (v2.37 겹침 방지 maxWidth 계산) */
+    /* 1행: 스킬명 + 반응 상태 / 2행: 크고 선명한 즉시 행동 지시문 (플레이어가 베는 중에도 한눈에 식별) */
     ctx.textAlign = 'left';
-    ctx.font = '700 12.5px "InkSerif", serif';
-    ctx.fillStyle = '#f6ebd4';
+    ctx.font = '700 13px "InkSerif", serif';
+    ctx.fillStyle = '#fff5dc';
     const nameStr = info.name || '';
-    const nameW = Math.min(104, ctx.measureText(nameStr).width);
-    ctx.fillText(nameStr, x + bw + 10, y + 16, 104);
+    ctx.fillText(nameStr, x + bw + 10, y + 16, w - bw - 82);
 
     ctx.textAlign = 'right';
-    ctx.font = isNow ? '700 12px "InkSerif", "Gowun Batang", serif' : '600 10.5px "InkSerif", "Gowun Batang", serif';
-    ctx.fillStyle = isNow ? '#fff2b0' : 'rgba(244,232,206,0.90)';
-    const rightTxt = isNow
-      ? (info.mode === 'parry' ? '지금 막기!' : (info.mode === 'dodge' ? '지금 회피!' : (info.hint || S.hint)))
-      : (info.hint || S.hint);
-    const maxRightW = Math.max(72, w - bw - 26 - nameW);
-    ctx.fillText(rightTxt, x + w - 9, y + 16, maxRightW);
+    ctx.font = '700 11.5px "InkSerif", sans-serif';
+    ctx.fillStyle = isNow ? '#fff08a' : 'rgba(235,215,175,0.82)';
+    const statusTxt = isNow ? (info.mode === 'parry' ? '지금 탭!' : (info.mode === 'dodge' ? '지금 회피!' : '지금 파훼!')) : '예고 중';
+    ctx.fillText(statusTxt, x + w - 10, y + 16, 70);
+
+    ctx.textAlign = 'center';
+    ctx.font = '700 13px "InkSerif", "Gowun Batang", sans-serif';
+    ctx.fillStyle = isNow ? '#fff4a8' : '#ffd88a';
+    const actHint = '▶ ' + (info.hint || S.hint);
+    ctx.fillText(actHint, x + w * 0.5, y + 34, w - 16);
 
     /* 하단 정밀 타이밍 게이지 바 */
-    const bx = x + 6, by = y + 31, barW = w - 12, barH = 6;
+    const bx = x + 6, by = y + 43, barW = w - 12, barH = 6;
     ctx.fillStyle = 'rgba(10,8,8,0.72)';
     ctx.fillRect(bx, by, barW, barH);
 

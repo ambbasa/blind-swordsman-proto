@@ -236,7 +236,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'donut' && z.donut) {
     return {
       mode: 'dodge', name: '도넛 결계',
-      hint: z.donut.safeInside ? '안쪽 청록 혼령으로 일섬!' : '바깥 청록 혼령으로 일섬!',
+      hint: z.donut.safeInside ? '보스 안쪽 안전지대로 일섬!' : '원 바깥 안전지대로 탈출!',
       f: clamp01((z.stateT || 0) / Math.max(0.01, z.donut.dur)),
       sweetStart: 0.78
     };
