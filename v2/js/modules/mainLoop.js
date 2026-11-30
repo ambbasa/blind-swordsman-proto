@@ -417,7 +417,7 @@ function loop(ts) {
         bz.poise = Math.min(pMax, (bz.poise || 0) + 1.15 * dt);
       }
     }
-    rt.bossFx.syncGround3D(rt.S && rt.S.boss, rt.S && rt.S.hazards, (rt.S && rt.S.elapsed) || 0, dt, ((rt.CFG.bossPat || {}).slam || {}).r || 3.2);
+    rt.bossFx.syncGround3D(rt.S && rt.S.boss, rt.S && rt.S.hazards, (rt.S && rt.S.elapsed) || 0, dt, ((rt.CFG.bossPat || {}).slam || {}).r || 3.2, rt.S && rt.S.cursedWards);
     if (rt.three.river && typeof rt.three.river.update === 'function') rt.three.river.update(dt, rt.S && rt.S.hero);
     if (rt.three.terrain3d && typeof rt.three.terrain3d.update === 'function') rt.three.terrain3d.update(dt);
      rt.fitShadowFrustum();

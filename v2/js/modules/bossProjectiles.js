@@ -1,33 +1,53 @@
-/* v2/js/modules/bossProjectiles.js — v1.55 보스·원거리 몬스터 투사체(부적 탄) 및 다중 장판 오브젝트 풀 모듈 */
+/* v2/js/modules/bossProjectiles.js — v1.55 보스·원거리 몬스터 투사체(3D 종족별 투사체) 및 다중 장판 오브젝트 풀 모듈 */
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;
 
 /* Species-specific elemental projectile palettes (strictly zero CJK hanja) */
 const SHOT_STYLES = {
-  fire:       { core: 0xfff2c2, outer: 0xff6a24, ring: 0xff9e44, spark: 0xff8234, scale: 1.05, msg: '귀불의 도깨비불에 맞았습니다.' },
-  soul:       { core: 0xeaffff, outer: 0x56d8ff, ring: 0x9cf0ff, spark: 0x76e4ff, scale: 1.00, msg: '처녀귀신의 원혼탄에 맞았습니다.' },
-  talisman:   { core: 0xffe0f0, outer: 0xd94878, ring: 0xc278ff, spark: 0xe86ca4, scale: 1.02, msg: '무당령의 주술 부적에 맞았습니다.' },
-  sunfeather: { core: 0xfff8d4, outer: 0xffa824, ring: 0xff5a2c, spark: 0xffc848, scale: 1.12, msg: '삼족오의 태양 깃털에 맞았습니다.' },
-  foxorb:     { core: 0xe8fff8, outer: 0xa46eff, ring: 0x68f0d0, spark: 0xb88cff, scale: 1.10, msg: '구미호의 여우구슬에 맞았습니다.' },
-  jadebreath: { core: 0xe0fff4, outer: 0x2ce0a0, ring: 0x70ffd4, spark: 0x4ef5bc, scale: 1.18, msg: '이무기의 독룡탄에 맞았습니다.' },
-  gold:       { core: 0xfffbe0, outer: 0xffd25a, ring: 0xffe88c, spark: 0xffda68, scale: 1.14, msg: '금빛 부적에 맞았습니다.' }
+  fire:       { core: 0xfff2c2, outer: 0xff5a1f, ring: 0xffa038, spark: 0xff8234, scale: 1.08, msg: '귀불의 도깨비불에 맞았습니다.' },
+  soul:       { core: 0xeaffff, outer: 0x4ad4ff, ring: 0x9cf4ff, spark: 0x76e4ff, scale: 1.12, msg: '처녀귀신의 원혼불에 맞았습니다.' },
+  talisman:   { core: 0xffe6f4, outer: 0xd9386c, ring: 0xc870ff, spark: 0xe86ca4, scale: 1.05, msg: '무당령의 주술 부적에 맞았습니다.' },
+  sunfeather: { core: 0xfff8d4, outer: 0xff9e1c, ring: 0xff5224, spark: 0xffc848, scale: 1.15, msg: '삼족오의 태양 깃털에 맞았습니다.' },
+  foxorb:     { core: 0xe8fff8, outer: 0xa46eff, ring: 0x60f4cc, spark: 0xb88cff, scale: 1.14, msg: '구미호의 여우구슬에 맞았습니다.' },
+  jadebreath: { core: 0xe0fff4, outer: 0x22d896, ring: 0x70ffd4, spark: 0x4ef5bc, scale: 1.18, msg: '이무기의 독룡탄에 맞았습니다.' },
+  gold:       { core: 0xfffbe0, outer: 0xffcf40, ring: 0xffe88c, spark: 0xffda68, scale: 1.16, msg: '금빛 부적에 맞았습니다.' },
+  wave:       { core: 0xfff0cc, outer: 0xf23828, ring: 0xffaa44, spark: 0xff6b3c, scale: 1.25, msg: '언월 검기 파동에 맞았습니다.' }
 };
 
 export function createBossProjectiles(deps) {
   const { rt, heroHurt, stepReflectedShot } = deps;
 
-  let _coreGeo = null, _outerGeo = null, _ringGeo = null, _hazGeo = null, _trailMat = null;
+  let _coreGeo = null, _orbGeo = null, _flameConeGeo = null, _ringGeo = null, _ring2Geo = null;
+  let _talismanGeo = null, _featherGeo = null, _waveGeo = null, _hazGeo = null, _trailMat = null;
   const _styleMats = {};
   const shotPool = [];
   const hazardPool = [];
 
   function ensureShotGeos() {
-    if (!_coreGeo) _coreGeo = new rt.THREE.SphereGeometry(0.14, 8, 6);
-    if (!_outerGeo) _outerGeo = new rt.THREE.OctahedronGeometry(0.28, 1);
-    if (!_ringGeo) _ringGeo = new rt.THREE.TorusGeometry(0.32, 0.045, 6, 16);
+    const T = rt.THREE;
+    if (!_coreGeo) _coreGeo = new T.SphereGeometry(0.16, 10, 8);
+    if (!_orbGeo) _orbGeo = new T.IcosahedronGeometry(0.25, 1);
+    if (!_flameConeGeo) {
+      /* 3D 화염/도깨비불 꼬리 원뿔 (비행 반대 방향 -Z로 뻗는 유선형 불꽃) */
+      _flameConeGeo = new T.ConeGeometry(0.26, 0.72, 8);
+      _flameConeGeo.rotateX(-Math.PI * 0.5);
+    }
+    if (!_ringGeo) _ringGeo = new T.TorusGeometry(0.34, 0.042, 6, 20);
+    if (!_ring2Geo) _ring2Geo = new T.TorusGeometry(0.42, 0.028, 6, 20);
+    if (!_talismanGeo) _talismanGeo = new T.BoxGeometry(0.34, 0.56, 0.045);
+    if (!_featherGeo) {
+      _featherGeo = new T.OctahedronGeometry(0.28, 0);
+      _featherGeo.scale(0.52, 0.22, 2.2);
+    }
+    if (!_waveGeo) {
+      /* 3D 초승달 참격 검기 호 */
+      _waveGeo = new T.RingGeometry(0.55, 1.05, 22, 1, -Math.PI * 0.42, Math.PI * 0.84);
+      _waveGeo.rotateX(-Math.PI * 0.5);
+      _waveGeo.rotateY(-Math.PI * 0.5);
+    }
   }
-  function shotGeo() { ensureShotGeos(); return _outerGeo; }
+  function shotGeo() { ensureShotGeos(); return _orbGeo; }
   function shotMaterial() { return getStyleMats('talisman').outer; }
   function goldShotMaterial() { return getStyleMats('gold').outer; }
   function getStyleMats(styleKey) {
@@ -36,8 +56,8 @@ export function createBossProjectiles(deps) {
       const cfg = SHOT_STYLES[k];
       _styleMats[k] = {
         core: new rt.THREE.MeshBasicMaterial({ color: cfg.core, transparent: true, opacity: 1.0, blending: rt.THREE.AdditiveBlending, depthWrite: false }),
-        outer: new rt.THREE.MeshBasicMaterial({ color: cfg.outer, transparent: true, opacity: 0.72, blending: rt.THREE.AdditiveBlending, depthWrite: false }),
-        ring: new rt.THREE.MeshBasicMaterial({ color: cfg.ring, transparent: true, opacity: 0.85, blending: rt.THREE.AdditiveBlending, depthWrite: false })
+        outer: new rt.THREE.MeshBasicMaterial({ color: cfg.outer, transparent: true, opacity: 0.82, blending: rt.THREE.AdditiveBlending, depthWrite: false, side: rt.THREE.DoubleSide }),
+        ring: new rt.THREE.MeshBasicMaterial({ color: cfg.ring, transparent: true, opacity: 0.88, blending: rt.THREE.AdditiveBlending, depthWrite: false })
       };
     }
     return _styleMats[k];
@@ -58,13 +78,69 @@ export function createBossProjectiles(deps) {
     const k = SHOT_STYLES[styleKey] ? styleKey : 'talisman';
     const cfg = SHOT_STYLES[k];
     const mats = getStyleMats(k);
-    grp.userData.core.material = mats.core;
-    grp.userData.outer.material = mats.outer;
-    grp.userData.ring.material = mats.ring;
-    /* Elongate solar feather into a sharp dart; keep orbs crystalline & luminous */
-    if (k === 'sunfeather') grp.userData.outer.scale.set(0.65, 0.55, 1.95);
-    else if (k === 'talisman') grp.userData.outer.scale.set(0.95, 1.35, 0.45);
-    else grp.userData.outer.scale.set(1.0, 1.0, 1.0);
+    const u = grp.userData;
+    u.style = k;
+    u.core.material = mats.core;
+    u.orb.material = mats.outer;
+    u.flame.material = mats.outer;
+    u.ring.material = mats.ring;
+    u.ring2.material = mats.ring;
+    u.talisman.material = mats.outer;
+    u.feather.material = mats.outer;
+    u.wave.material = mats.outer;
+
+    /* Reset sub-mesh visibility, then enable species-specific 3D silhouette */
+    u.core.visible = (k !== 'wave');
+    u.orb.visible = false;
+    u.flame.visible = false;
+    u.ring.visible = false;
+    u.ring2.visible = false;
+    u.talisman.visible = false;
+    u.feather.visible = false;
+    u.wave.visible = false;
+
+    if (k === 'fire') {
+      /* 귀불 / 도깨비 화염구: 구체 코어 + 유선형 불꽃 꼬리 + 화염 고리 */
+      u.orb.visible = true;
+      u.orb.scale.set(1.0, 1.0, 1.0);
+      u.flame.visible = true;
+      u.flame.scale.set(1.08, 1.08, 1.25);
+      u.ring.visible = true;
+    } else if (k === 'soul') {
+      /* 처녀귀신 원혼불: 3D 입체 도깨비불 실루엣 + 푸른 영혼 고리 */
+      u.flame.visible = true;
+      u.flame.scale.set(1.15, 1.35, 1.15);
+      u.flame.rotation.set(-Math.PI * 0.42, 0, 0);
+      u.orb.visible = true;
+      u.orb.scale.set(0.85, 1.15, 0.85);
+      u.ring.visible = true;
+    } else if (k === 'talisman' || k === 'gold') {
+      /* 무당령 살부적 / 금빛 패링 부적: 회전하는 3D 입체 부적판 + 영기 고리 */
+      u.talisman.visible = true;
+      u.ring.visible = true;
+      if (k === 'gold') u.ring2.visible = true;
+    } else if (k === 'sunfeather') {
+      /* 삼족오 태양 깃털: 예리한 3D 태양 칼날 깃털 + 불꽃 고리 */
+      u.feather.visible = true;
+      u.ring.visible = true;
+    } else if (k === 'foxorb') {
+      /* 구미호 여우구슬: 다면 수정 구슬 + 교차 회전하는 이중 여우불 고리 */
+      u.orb.visible = true;
+      u.orb.scale.set(1.08, 1.08, 1.08);
+      u.ring.visible = true;
+      u.ring2.visible = true;
+    } else if (k === 'jadebreath') {
+      /* 이무기 독룡탄: 거친 비취 독결정 + 회전 고리 + 화염 꼬리 */
+      u.orb.visible = true;
+      u.orb.scale.set(1.18, 1.18, 1.18);
+      u.flame.visible = true;
+      u.flame.scale.set(0.95, 0.95, 1.3);
+      u.ring.visible = true;
+    } else if (k === 'wave') {
+      /* 보스 언월 횡참 초승달 3D 검기 파동 */
+      u.wave.visible = true;
+      u.ring.visible = false;
+    }
     grp.scale.setScalar(cfg.scale);
   }
 
@@ -75,11 +151,22 @@ export function createBossProjectiles(deps) {
       grp = new rt.THREE.Group();
       const mats = getStyleMats('talisman');
       const core = new rt.THREE.Mesh(_coreGeo, mats.core);
-      const outer = new rt.THREE.Mesh(_outerGeo, mats.outer);
+      const orb = new rt.THREE.Mesh(_orbGeo, mats.outer);
+      const flame = new rt.THREE.Mesh(_flameConeGeo, mats.outer);
+      flame.position.set(0, 0, -0.22);
       const ring = new rt.THREE.Mesh(_ringGeo, mats.ring);
       ring.rotation.x = Math.PI * 0.5;
-      grp.add(core, outer, ring);
-      grp.userData = { pooled: true, core: core, outer: outer, ring: ring };
+      const ring2 = new rt.THREE.Mesh(_ring2Geo, mats.ring);
+      ring2.rotation.set(Math.PI * 0.35, Math.PI * 0.25, 0);
+      const talisman = new rt.THREE.Mesh(_talismanGeo, mats.outer);
+      talisman.rotation.x = Math.PI * 0.32;
+      const feather = new rt.THREE.Mesh(_featherGeo, mats.outer);
+      const wave = new rt.THREE.Mesh(_waveGeo, mats.outer);
+      grp.add(core, orb, flame, ring, ring2, talisman, feather, wave);
+      grp.userData = {
+        pooled: true, style: 'talisman',
+        core, orb, flame, ring, ring2, talisman, feather, wave
+      };
     }
     applyShotStyle(grp, styleKey);
     grp.visible = true;
@@ -147,11 +234,19 @@ export function createBossProjectiles(deps) {
       if (sh.mesh) {
         sh.mesh.position.set(sh.x, py, sh.z);
         sh.mesh.rotation.y = Math.atan2(sh.vx, sh.vz);
-        if (sh.mesh.userData && sh.mesh.userData.ring) {
-          sh.mesh.userData.ring.rotation.z += dt * 9.5;
-          sh.mesh.userData.outer.rotation.x += dt * 5.2;
+        const u = sh.mesh.userData;
+        if (u && u.ring) {
+          u.ring.rotation.z += dt * 9.5;
+          if (u.ring2 && u.ring2.visible) u.ring2.rotation.y -= dt * 8.2;
+          if (u.orb && u.orb.visible) { u.orb.rotation.x += dt * 5.2; u.orb.rotation.y += dt * 4.4; }
+          if (u.talisman && u.talisman.visible) u.talisman.rotation.z += dt * 11.0;
+          if (u.feather && u.feather.visible) u.feather.rotation.z += dt * 12.0;
+          if (u.flame && u.flame.visible) {
+            const fl = 1.0 + Math.sin(sh.t * 24) * 0.14;
+            u.flame.scale.set(fl, fl, u.style === 'soul' ? 1.15 : 1.25);
+          }
           const pulse = 1.0 + Math.sin(sh.t * 18) * 0.12;
-          sh.mesh.userData.core.scale.setScalar(pulse);
+          if (u.core && u.core.visible) u.core.scale.setScalar(pulse);
         }
       }
       /* Lightweight elemental flight trail sparks */

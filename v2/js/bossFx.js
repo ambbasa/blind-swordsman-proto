@@ -204,7 +204,7 @@ export class BossFx {
     const impactPool = [];
     for (let i = 0; i < 6; i++) impactPool.push({ mesh: makePlane(impactTex, 0.060), active: false, x: 0, z: 0, r: 3, t: 0, dur: 1.2, seed: 0 });
 
-    /* v264: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
+    /* v265: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
     const beamVert = [
       'varying vec2 vUv;',
       'void main() {',
@@ -263,7 +263,7 @@ export class BossFx {
       beamPool.push(bmMesh);
     }
 
-    /* v264: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
+    /* v265: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
     const zoneFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -363,7 +363,7 @@ export class BossFx {
     zoneMesh.renderOrder = 2;
     scene.add(zoneMesh);
 
-    /* v264: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
+    /* v265: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
     const bandFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -401,7 +401,73 @@ export class BossFx {
       bandPool.push(bMesh);
     }
 
-    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool };
+    /* v265: 3D 저주 혈석 기물 풀 (수묵 핏빛 소용돌이/균열 바닥 오라 + 부유하는 3D 혈석 수정·위성·고리) */
+    const wardVortexTex = loadTex('assets/fx-sumie/boss_blood_vortex.webp');
+    const wardCrackTex = loadTex('assets/fx-sumie/boss_crimson_crack.webp');
+    const wardCrystalGeo = new THREE.OctahedronGeometry(0.28, 0);
+    wardCrystalGeo.scale(0.85, 1.85, 0.85);
+    const wardInnerGeo = new THREE.OctahedronGeometry(0.18, 0);
+    wardInnerGeo.scale(0.85, 1.8, 0.85);
+    const wardHaloGeo = new THREE.TorusGeometry(0.48, 0.036, 8, 24);
+    const wardShardGeo = new THREE.OctahedronGeometry(0.085, 0);
+    const wardCrystalMat = new THREE.MeshStandardMaterial({
+      color: 0x38080c, emissive: 0xd92420, emissiveIntensity: 1.45,
+      roughness: 0.24, metalness: 0.55, flatShading: true
+    });
+    const wardInnerMat = new THREE.MeshBasicMaterial({
+      color: 0xffa488, transparent: true, opacity: 0.72,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const wardHaloMat = new THREE.MeshBasicMaterial({
+      color: 0xff4c38, transparent: true, opacity: 0.88,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const wardShardMat = new THREE.MeshBasicMaterial({
+      color: 0xff7054, transparent: true, opacity: 0.92,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const cursedWardPool = [];
+    for (let wi = 0; wi < 10; wi++) {
+      const wg = new THREE.Group();
+      const crackMat = new THREE.MeshBasicMaterial({
+        map: wardCrackTex, transparent: true, opacity: 0.75,
+        depthWrite: false, depthTest: true, side: THREE.DoubleSide
+      });
+      const crackMesh = new THREE.Mesh(geo, crackMat);
+      crackMesh.position.y = 0.052;
+      crackMesh.renderOrder = 2;
+      const vortexMat = new THREE.MeshBasicMaterial({
+        map: wardVortexTex, transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
+      });
+      const vortexMesh = new THREE.Mesh(geo, vortexMat);
+      vortexMesh.position.y = 0.056;
+      vortexMesh.renderOrder = 3;
+      const crystalGrp = new THREE.Group();
+      crystalGrp.position.y = 0.78;
+      const crystalMesh = new THREE.Mesh(wardCrystalGeo, wardCrystalMat);
+      const innerMesh = new THREE.Mesh(wardInnerGeo, wardInnerMat);
+      const haloMesh = new THREE.Mesh(wardHaloGeo, wardHaloMat);
+      haloMesh.rotation.x = Math.PI * 0.42;
+      const shards = [];
+      for (let si = 0; si < 3; si++) {
+        const sm = new THREE.Mesh(wardShardGeo, wardShardMat);
+        crystalGrp.add(sm);
+        shards.push(sm);
+      }
+      crystalGrp.add(crystalMesh, innerMesh, haloMesh);
+      wg.add(crackMesh, vortexMesh, crystalGrp);
+      wg.visible = false;
+      wg.frustumCulled = false;
+      scene.add(wg);
+      cursedWardPool.push({
+        group: wg, crackMesh: crackMesh, crackMat: crackMat,
+        vortexMesh: vortexMesh, vortexMat: vortexMat,
+        crystalGrp: crystalGrp, haloMesh: haloMesh, shards: shards
+      });
+    }
+
+    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool, cursedWardPool };
   }
 
   spawnImpact3D(x, z, r, dur) {
@@ -418,7 +484,7 @@ export class BossFx {
     slot.mesh.rotation.y = slot.seed;
   }
 
-  syncGround3D(boss, hazards, t, dt, slamR) {
+  syncGround3D(boss, hazards, t, dt, slamR, wards) {
     const g = this.ground3d;
     if (!g) return;
     /* 1) 보스 메인 마법진 (내려찍기·영창·기모으기·부적 난사) — 바닥에 깔려 주인공/보스를 절대 가리지 않음 */
@@ -469,7 +535,7 @@ export class BossFx {
       if (sw) sw.visible = false;
     }
 
-    /* 1.8) v264: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
+    /* 1.8) v265: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
     const bp = g.beamPool;
     if (bp && bp.length >= 2) {
       bp[0].visible = false;
@@ -626,6 +692,54 @@ export class BossFx {
         bm3.material.uniforms.uTime.value = t || 0;
         bm3.material.uniforms.uProg.value = u;
         bm3.material.uniforms.uSafe.value = (bi === sd.safeBand) ? 1.0 : 0.0;
+      }
+    }
+
+    /* 1.9) v265: 3D 저주 혈석 기물 풀 동기화 */
+    const wp = g.cursedWardPool;
+    if (wp && wp.length) {
+      for (let wi = 0; wi < wp.length; wi++) wp[wi].group.visible = false;
+      if (wards && wards.length) {
+        const nowT = t || 0;
+        let slotIdx = 0;
+        for (let wi = 0; wi < wards.length && slotIdx < wp.length; wi++) {
+          const w = wards[wi];
+          if (!w || !w.alive) continue;
+          const slot = wp[slotIdx++];
+          const r = w.r || 1.05;
+          slot.group.visible = true;
+          slot.group.position.set(w.x, 0, w.z);
+          if (!w.armed) {
+            const f = clamp((w.age || 0) / Math.max(0.1, w.armDur || 1.2), 0, 1);
+            const sr = r * (0.45 + 0.55 * f);
+            slot.crackMesh.scale.set(sr, 1, sr);
+            slot.crackMat.opacity = 0.25 + 0.45 * f;
+            slot.vortexMesh.scale.set(sr * 0.9, 1, sr * 0.9);
+            slot.vortexMesh.rotation.y = nowT * 0.9;
+            slot.vortexMat.opacity = 0.22 + 0.42 * f;
+            slot.crystalGrp.visible = true;
+            slot.crystalGrp.position.y = 0.18 + 0.58 * f;
+            slot.crystalGrp.scale.setScalar(0.35 + 0.65 * f);
+            slot.crystalGrp.rotation.y = nowT * 1.4 + wi;
+          } else {
+            const pulse = 1.0 + 0.08 * Math.sin(nowT * 6.0 + wi);
+            slot.crackMesh.scale.set(r * 1.15, 1, r * 1.15);
+            slot.crackMat.opacity = 0.78;
+            slot.vortexMesh.scale.set(r * 1.12 * pulse, 1, r * 1.12 * pulse);
+            slot.vortexMesh.rotation.y = nowT * 1.6 + wi;
+            slot.vortexMat.opacity = 0.78 + 0.16 * Math.sin(nowT * 7.0 + wi);
+            slot.crystalGrp.visible = true;
+            slot.crystalGrp.position.y = 0.80 + 0.12 * Math.sin(nowT * 4.2 + wi);
+            slot.crystalGrp.scale.setScalar(1.0);
+            slot.crystalGrp.rotation.y = nowT * 1.8 + wi;
+            slot.haloMesh.rotation.z = nowT * 2.4;
+            for (let si = 0; si < slot.shards.length; si++) {
+              const sa = nowT * 3.1 + (si * Math.PI * 2) / 3 + wi;
+              slot.shards[si].position.set(Math.cos(sa) * 0.52, Math.sin(nowT * 4.5 + si) * 0.12, Math.sin(sa) * 0.52);
+              slot.shards[si].rotation.y = -sa;
+            }
+          }
+        }
       }
     }
 
@@ -836,7 +950,7 @@ export class BossFx {
   }
 
   /* =====================================================================
-   * v264 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
+   * v265 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
    * ===================================================================== */
   drawRaidWarning(ctx, r, info, t, onTrigger) {
     const nowT = t || 0;
@@ -1600,61 +1714,21 @@ export class BossFx {
     ctx.restore();
   }
 
-  /* 비행 부적·검기 파동 투사체: 커스텀 스프라이트 + 꼬리 리본 + 금빛 패링 안내 */
+  /* v265: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
   drawShots(ctx, project, shots, t, heroPos) {
     if (!shots || !shots.length) return;
     ctx.save();
     for (let i = 0; i < shots.length; i++) {
       const sh = shots[i];
-      if (!sh) continue;
-      const speed = Math.hypot(sh.vx || 0, sh.vz || 0) || 1;
-      const ux = (sh.vx || 0) / speed, uz = (sh.vz || 0) / speed;
-      const head = project(sh.x, sh.z, 0.82);
-      const tail = project(sh.x - ux * (sh.isWave ? 2.0 : 1.45), sh.z - uz * (sh.isWave ? 2.0 : 1.45), 0.76);
-      const ang = Math.atan2(head.y - tail.y, head.x - tail.x);
-      const isGold = !!sh.gold;
-      const isReflect = !!sh.reflect;
-
-      /* 꼬리 리본 */
-      const grad = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
-      if (isReflect) {
-        grad.addColorStop(0, 'rgba(116,244,206,0.95)');
-        grad.addColorStop(1, 'rgba(116,244,206,0)');
-      } else if (isGold) {
-        grad.addColorStop(0, 'rgba(255,228,118,0.96)');
-        grad.addColorStop(1, 'rgba(232,172,54,0)');
-      } else {
-        grad.addColorStop(0, 'rgba(244,88,58,0.90)');
-        grad.addColorStop(0.55, 'rgba(34,14,14,0.48)');
-        grad.addColorStop(1, 'rgba(18,12,12,0)');
-      }
-      ctx.beginPath(); ctx.moveTo(head.x, head.y); ctx.lineTo(tail.x, tail.y);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = sh.isWave ? 12 : (isGold || isReflect ? 7.0 : 4.8);
-      ctx.lineCap = 'round';
+      if (!sh || !sh.gold || sh.reflect) continue;
+      const head = project(sh.x, sh.z, 0.92);
+      const pulse = 1 + 0.18 * Math.sin(t * 22 + i);
+      ctx.beginPath(); ctx.arc(head.x, head.y, 16 * pulse, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,232,128,0.94)';
+      ctx.lineWidth = 2.4;
       ctx.stroke();
-
-      /* 커스텀 수묵 에셋 투사체 렌더링 (언월 검기 파동 or 살부적) */
-      const img = sh.isWave ? this.sprites.wave : this.sprites.talisman;
-      if (spriteReady(img)) {
-        const sz = sh.isWave ? 74 : (isGold ? 36 : 28);
-        ctx.save();
-        ctx.translate(head.x, head.y);
-        ctx.rotate(sh.isWave ? ang : (ang + Math.PI * 0.5));
-        ctx.drawImage(img, -sz * 0.5, -sz * 0.5, sz, sz);
-        ctx.restore();
-      }
-
-      /* 금빛 패링 가능 부적: 맥동 금테 + 주인공 근접 시 '탭!' 즉시 표시 */
-      if (isGold && !isReflect) {
-        const pulse = 1 + 0.18 * Math.sin(t * 22 + i);
-        ctx.beginPath(); ctx.arc(head.x, head.y, 15 * pulse, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,232,128,0.96)';
-        ctx.lineWidth = 2.6;
-        ctx.stroke();
-        if (heroPos && Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z) < 5.5) {
-          drawOutlinedLabel(ctx, '탭!', head.x, head.y - 22, '#ffe580', '700 12px "InkSerif", serif', 3, 'rgba(16,12,8,0.9)', 'middle');
-        }
+      if (heroPos && Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z) < 5.8) {
+        drawOutlinedLabel(ctx, '탭!', head.x, head.y - 24, '#ffe580', '700 12px "InkSerif", serif', 3, 'rgba(16,12,8,0.9)', 'middle');
       }
     }
     ctx.restore();

@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v264';
+import { createDashController } from './dashController.js?v=v265';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -403,7 +403,7 @@ function drawOverlays(ctx, r, hs) {
     ctx.restore();
   }
   /* 4) 보스 돌진 예고선: v0.50 수묵·주홍 테이퍼 레인 + 전진 화살 펄스 */
-  /* v264: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
+  /* v265: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
   rt.bossFx.drawHazards(ctx, rt.projectXZ, rt.S.hazards, t);
   rt.bossFx.drawShots(ctx, rt.projectXZ, rt.S.shots, t, rt.S.hero);
   rt.drawBossPat(ctx, r, hs);
@@ -1429,7 +1429,7 @@ function drawArenaLayoutBounds(ctx, t) {
   ctx.restore();
 }
 
-/* v2.0 전장 금지 기물(저주 혈석) 2D 경고 렌더링 */
+/* v265: 전장 금지 기물(저주 혈석) 3D 모델은 bossFx.syncGround3D에서 렌더 — 2D는 연결선과 간결한 이름표만 표시 */
 function drawCursedWards(ctx, t) {
   const wards = rt.S && rt.S.cursedWards;
   if (!wards || !wards.length || !rt.projectXZ) return;
@@ -1437,10 +1437,8 @@ function drawCursedWards(ctx, t) {
   for (let i = 0; i < wards.length; i++) {
     const w = wards[i];
     if (!w || !w.alive) continue;
-    const c = rt.projectXZ(w.x, w.z, 0.08);
-    const edge = rt.projectXZ(w.x + (w.r || 1.05), w.z, 0.08);
+    const c = rt.projectXZ(w.x, w.z, 0.85);
     if (!c.ok) continue;
-    const rad = Math.max(20, Math.min(58, Math.hypot(edge.x - c.x, edge.y - c.y)));
     const pulse = 0.5 + 0.5 * Math.sin(t * 7.5 + i);
     /* v2.27 혈석 정예 <-> 공전 저주 혈석 맥동 진홍 연결선 */
     if (w.ownerId && rt.S && rt.S.zombies) {
@@ -1450,83 +1448,32 @@ function drawCursedWards(ctx, t) {
         if (oz && oz.alive && oz.id === w.ownerId) { own = oz; break; }
       }
       if (own) {
-        const oc = rt.projectXZ(own.x, own.z, 0.35);
+        const oc = rt.projectXZ(own.x, own.z, 0.45);
         if (oc.ok) {
           ctx.strokeStyle = 'rgba(255,72,58,' + (0.42 + 0.38 * pulse).toFixed(2) + ')';
-          ctx.lineWidth = 3.6;
+          ctx.lineWidth = 3.2;
           ctx.beginPath(); ctx.moveTo(oc.x, oc.y); ctx.lineTo(c.x, c.y); ctx.stroke();
           ctx.strokeStyle = 'rgba(255,220,175,' + (0.55 + 0.35 * pulse).toFixed(2) + ')';
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.moveTo(oc.x, oc.y); ctx.lineTo(c.x, c.y); ctx.stroke();
         }
       }
     }
-    if (!w.armed) {
-      const f = rt.clamp((w.age || 0) / Math.max(0.1, w.armDur || 1.2), 0, 1);
-      ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = 'rgba(255,90,72,' + (0.45 + 0.35 * f).toFixed(2) + ')';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.strokeStyle = 'rgba(255,190,120,0.85)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad * (1 - 0.3 * f), rad * 0.62 * (1 - 0.3 * f), 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke();
-    } else {
-      /* v264: 투박한 X 대신 가시 돋친 진홍 저주 혈석 결계 + 직관 라벨 */
-      const ry = rad * 0.62;
-      const g = ctx.createRadialGradient(c.x, c.y, rad * 0.12, c.x, c.y, rad);
-      g.addColorStop(0, 'rgba(255, 76, 62, ' + (0.42 + 0.18 * pulse).toFixed(2) + ')');
-      g.addColorStop(0.65, 'rgba(148, 18, 24, ' + (0.34 + 0.14 * pulse).toFixed(2) + ')');
-      g.addColorStop(1, 'rgba(80, 8, 14, 0.08)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, ry, 0, 0, Math.PI * 2); ctx.fill();
-
-      /* 8각 가시 회전 결계 테두리 */
-      ctx.strokeStyle = 'rgba(255, 78, 64, ' + (0.82 + 0.18 * pulse).toFixed(2) + ')';
-      ctx.lineWidth = 2.2;
+    if (w.armed && i < 2) {
+      const lbl = w.bossWard ? '저주 혈석 · 회피!' : '혈석 · 피하기!';
+      ctx.font = '700 10.5px "InkSerif", "Gowun Batang", sans-serif';
+      const tw = Math.min(108, ctx.measureText(lbl).width + 12);
+      const ly = c.y - 26;
+      ctx.fillStyle = 'rgba(26, 10, 12, 0.86)';
+      ctx.strokeStyle = 'rgba(255, 96, 80, 0.85)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      for (let si = 0; si < 16; si++) {
-        const a = t * 1.1 + (si * Math.PI) / 8;
-        const sr = (si % 2 === 0) ? 1.06 : 0.84;
-        const px = c.x + Math.cos(a) * rad * sr;
-        const py = c.y + Math.sin(a) * ry * sr;
-        if (si === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.stroke();
-
-      /* 중앙 떠 있는 진홍 혈석 수정 */
-      const cr = Math.max(7, rad * 0.28);
-      const cyCrystal = c.y - 4 - 2.5 * Math.sin(t * 4.5 + i);
-      ctx.fillStyle = '#ff5a4a';
-      ctx.strokeStyle = '#ffe2c4';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(c.x, cyCrystal - cr * 1.25);
-      ctx.lineTo(c.x + cr * 0.78, cyCrystal);
-      ctx.lineTo(c.x, cyCrystal + cr * 0.95);
-      ctx.lineTo(c.x - cr * 0.78, cyCrystal);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      /* 명확한 알약 라벨: 첫 1~2개에만 간결히 표시해 시야 가림 방지 */
-      if (i < 2) {
-        const lbl = w.bossWard ? '저주 혈석 · 회피!' : '혈석 · 피하기!';
-        ctx.font = '700 10.5px "InkSerif", "Gowun Batang", sans-serif';
-        const tw = Math.min(108, ctx.measureText(lbl).width + 12);
-        const ly = c.y - ry - 13;
-        ctx.fillStyle = 'rgba(26, 10, 12, 0.88)';
-        ctx.strokeStyle = 'rgba(255, 96, 80, 0.85)';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(c.x - tw * 0.5, ly - 9, tw, 18, 9);
-        else ctx.rect(c.x - tw * 0.5, ly - 9, tw, 18);
-        ctx.fill(); ctx.stroke();
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#ffd4cc';
-        ctx.fillText(lbl, c.x, ly + 0.5, tw - 8);
-      }
+      if (ctx.roundRect) ctx.roundRect(c.x - tw * 0.5, ly - 9, tw, 18, 9);
+      else ctx.rect(c.x - tw * 0.5, ly - 9, tw, 18);
+      ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffd4cc';
+      ctx.fillText(lbl, c.x, ly + 0.5, tw - 8);
     }
   }
   ctx.restore();
