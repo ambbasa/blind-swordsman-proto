@@ -364,7 +364,7 @@ export function createBossGimmickStep(rt, deps) {
       }
       if (hit) {
         sd.failed = true;
-        applyVulnStack('삼재 파동에 휩쓸렸습니다.');
+        applyVulnStack('삼재 파동에 휩쓸렸습니다.', 44);
       } else {
         rt.addCharge(8);
         rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.35);
@@ -404,7 +404,7 @@ export function createBossGimmickStep(rt, deps) {
         so.absorbed += 1;
         const heal = Math.round((z.maxHp || 1000) * 0.05);
         z.hp = Math.min(z.maxHp, z.hp + heal);
-        applyVulnStack('보스가 원혼을 흡수해 폭발했습니다!');
+        applyVulnStack('보스가 원혼을 흡수해 폭발했습니다!', 48);
         if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 6.5, colorHex: 0xff3a48, coreHex: 0xffb8a0, dur: 0.35 });
         continue;
       }
@@ -450,7 +450,7 @@ export function createBossGimmickStep(rt, deps) {
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: vp.r * 0.95, glowHex: 0xff3b5c, dur: 1.65 });
       }
       if (d <= vp.r) {
-        applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.');
+        applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.', 50);
       } else {
         notePatSeen('vortexPull', 'dodge');
         bossPoise(z, 1.5);
@@ -525,7 +525,7 @@ export function createBossGimmickStep(rt, deps) {
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: 5.8, glowHex: 0xff4638, dur: 1.8 });
       }
       if (!safe) {
-        applyVulnStack('혈월 멸살에 직격되었습니다! (석비 뒤 엄폐 필요)');
+        applyVulnStack('혈월 멸살에 직격되었습니다! (석비 뒤 엄폐 필요)', 62);
       } else {
         notePatSeen('losBlast', 'dodge');
         bossPoise(z, 1.8);

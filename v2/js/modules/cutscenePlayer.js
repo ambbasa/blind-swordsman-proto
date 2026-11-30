@@ -6,12 +6,12 @@
 import { getStoryCutscene } from './storyData.js';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v251',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v251',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v251',
-  4: 'assets/portraits/portrait_imugi.webp?v=v251'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v252',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v252',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v252',
+  4: 'assets/portraits/portrait_imugi.webp?v=v252'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v251';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v252';
 
 export function createCutscenePlayer(rt) {
   const $ = rt.$;
@@ -184,9 +184,16 @@ export function createCutscenePlayer(rt) {
     }
 
     const bgEl = $('csBg');
-    if (bgEl && scene.bgArt) {
+    const artImg = $('csArtImg');
+    const artCard = $('csArtCard');
+    if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      bgEl.style.backgroundImage = 'url("' + new URL('../assets/ink-edition/stage-' + artId + '.webp', import.meta.url).href + '")';
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v252', import.meta.url).href;
+      if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
+      if (artImg) { artImg.src = artUrl; }
+      if (artCard) artCard.hidden = false;
+    } else if (artCard) {
+      artCard.hidden = true;
     }
     const kickEl = $('csKicker');
     const titleEl = $('csTitle');
@@ -215,19 +222,30 @@ export function createCutscenePlayer(rt) {
   function bindCutsceneUi() {
     const ov = $('ov-cutscene');
     const skipBtn = $('btnCsSkip');
+    let lastTapAt = 0;
+    function safeAdvance(e) {
+      if (!active) return;
+      if (e && e.target && (e.target.id === 'btnCsSkip' || (e.target.closest && e.target.closest('#btnCsSkip')))) return;
+      const now = Date.now();
+      if (now - lastTapAt < 180) return;
+      lastTapAt = now;
+      advanceCutscene();
+    }
     if (skipBtn && !skipBtn._boundCs) {
       skipBtn._boundCs = true;
+      skipBtn.addEventListener('pointerup', function (e) {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        skipCutscene();
+      });
       skipBtn.addEventListener('click', function (e) {
-        if (e && e.stopPropagation) e.stopPropagation();
+        if (e) { e.stopPropagation(); e.preventDefault(); }
         skipCutscene();
       });
     }
     if (ov && !ov._boundCs) {
       ov._boundCs = true;
-      ov.addEventListener('click', function (e) {
-        if (e && e.target && e.target.id === 'btnCsSkip') return;
-        advanceCutscene();
-      });
+      ov.addEventListener('pointerup', safeAdvance);
+      ov.addEventListener('click', safeAdvance);
     }
     document.addEventListener('keydown', function (e) {
       if (!active) return;

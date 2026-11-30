@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v251';
-import { createBossOverlay } from './bossOverlay.js?v=v251';
-import { createBossProjectiles } from './bossProjectiles.js?v=v251';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v252';
+import { createBossOverlay } from './bossOverlay.js?v=v252';
+import { createBossProjectiles } from './bossProjectiles.js?v=v252';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -28,6 +28,13 @@ function stepBoss(z, dt) {
   const walkT = bt.walkT, teleT = bt.teleT, chargeSp = bt.chargeSp, chargeT = bt.chargeT, stunT = bt.stunT;
   z.state = z.state || 'walk';
   z.stateT = (z.stateT || 0) + dt;
+  z.combatT = (z.combatT || 0) + dt;
+  const _wantEnr = z.combatT >= 60 ? Math.min(3, 1 + Math.floor((z.combatT - 60) / 20)) : 0;
+  if (_wantEnr > (z.enrageStacks || 0)) {
+    z.enrageStacks = _wantEnr;
+    rt.showJudge('보스 광폭화 ' + _wantEnr + '중첩! (+' + (_wantEnr * 15) + '% 피해)');
+    if (rt.audio && rt.audio.gong) rt.audio.gong();
+  }
   // The run clock pauses during the seal; its timeout must use the boss clock.
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);
   /* v2.01: 보스 HP가 0 이하이면 한붓별(★) 제스처 봉인 없이 즉시 처치 */
@@ -229,8 +236,9 @@ function calcHeroDamage(n) {
   const scaled = Math.max(1, Math.round((n || 10) * enemyAtkScale()));
   const base = rt.modeDmg(scaled) + relicDmgAdd();
   const vSt = (rt.S && (rt.S.vulnStacks || 0) > 0 && (rt.S.vulnT || 0) > 0) ? rt.S.vulnStacks : 0;
-  const vMul = 1 + 0.25 * vSt;
-  return Math.max(1, Math.round(base * vMul));
+  const vMul = vSt >= 3 ? 2.30 : (vSt === 2 ? 1.75 : (vSt === 1 ? 1.35 : 1.0));
+  const enr = (rt.S && rt.S.boss && rt.S.boss.enrageStacks) ? (1 + 0.15 * rt.S.boss.enrageStacks) : 1.0;
+  return Math.max(1, Math.round(base * vMul * enr));
 }
 function heroHurt(n, why) {
   if (!rt.S || !rt.S.playing) return;
@@ -299,10 +307,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v251',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v251',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v251',
-  4: 'assets/portraits/portrait_imugi.webp?v=v251'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v252',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v252',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v252',
+  4: 'assets/portraits/portrait_imugi.webp?v=v252'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -310,7 +318,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v251' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v252' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -675,15 +683,15 @@ function startBossPattern(z, id) {
   else startCharge(z);
 }
 /* v1.02 신규 레이드·액션 기믹 4종 (donut · soak · rhythm · tether) + 취약 중첩 */
-function applyVulnStack(why) {
+function applyVulnStack(why, customDmg) {
   if (!rt.S) return;
   if (rt.S.boss && rt.S.boss.pat) rt.S.lastBossGimmick = rt.S.boss.pat;
-  rt.S.vulnStacks = Math.min(2, (rt.S.vulnStacks || 0) + 1);
-  rt.S.vulnT = 8.0;
+  rt.S.vulnStacks = Math.min(3, (rt.S.vulnStacks || 0) + 1);
+  rt.S.vulnT = 10.0;
   /* v2.28 보스 위치형 장판 피격 시 대시/착지 무적 우회 방지 (직전 피격 무적 hurtFlash만 존중) */
   if ((rt.S.hurtFlash || 0) <= 0.05) rt.S.iframe = 0;
-  heroHurtForce(32, why || '기믹에 피격되었습니다.');
-  rt.showJudge('취약 중첩 ' + rt.S.vulnStacks + ' (8초)');
+  heroHurtForce(customDmg != null ? customDmg : 36, why || '기믹에 피격되었습니다.');
+  rt.showJudge(rt.S.vulnStacks >= 3 ? '치명 취약 3중첩! (+130%)' : ('취약 중첩 ' + rt.S.vulnStacks + ' (10초)'));
 }
 /* v1.03 기믹 특정 구역 전용 혼령 생성 및 정리 (자유 이동이 없는 게임에서 이동 수단 100% 보장) */
 function clearZoneSpirits(tag) {
