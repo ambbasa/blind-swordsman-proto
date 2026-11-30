@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v232';
+import { createLevelUpUi } from './levelUpUi.js?v=v233';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1666,15 +1666,17 @@ function absorbWardDamage(dmg) {
     if (rt.inkFx && rt.S.hero) rt.inkFx.burst(rt.S.hero.x, rt.S.hero.z, [120, 210, 255], { r1: 44, n: 12, dur: 0.36 });
     if (rt.three && rt.three.shaderFx3d && rt.S.hero) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: (w && w.breakR) || 2.8, colorHex: 0x78c8ff, coreHex: 0xffffff, dur: 0.34 });
     if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
-    if (w && w.breakR > 0 && rt.S.hero && rt.S.zombies) {
+    const effBreakR = (w && w.manryun) ? Math.max(4.2, w.breakR || 0) : ((w && w.breakR) || 0);
+    if (effBreakR > 0 && rt.S.hero && rt.S.zombies) {
       for (let zi = 0; zi < rt.S.zombies.length; zi++) {
         const z = rt.S.zombies[zi];
         if (!z || !z.alive || z.isBoss) continue;
         const d = rt.dist(z, rt.S.hero);
-        if (d <= w.breakR) {
+        if (d <= effBreakR) {
           const ux = d > 0.01 ? (z.x - rt.S.hero.x) / d : 1, uz = d > 0.01 ? (z.z - rt.S.hero.z) / d : 0;
           z.x += ux * 1.8; z.z += uz * 1.8;
-          if (w.breakStun > 0) z.stun = Math.max(z.stun || 0, w.breakStun);
+          if (w && w.breakStun > 0) z.stun = Math.max(z.stun || 0, w.breakStun);
+          if (w && w.manryun) { z.slowT = Math.max(z.slowT || 0, 2.2); tintZombie(z); }
           if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
         }
       }
@@ -1737,7 +1739,8 @@ function stepBolts(dt) {
       if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(b.x, b.z, { r0: 0.5, r1: b.r * 1.25, colorHex: isNoebing ? 0x8ce8ff : 0xffd26a, coreHex: 0xfffce8, dur: 0.36 });
       triggerGroundCrackHeat(b.x, b.z, b.r * 1.4, isNoebing ? 0x8ce8ff : 0xffd26a);
     }
-    const dmg = rt.CFG.boltCard.dmg || 2.2;
+    const _bLv = Math.max(1, upLv('bolt') || 1);
+    const dmg = (rt.CFG.boltCard.dmg || 28) + (rt.CFG.boltCard.dmgStep || 10) * (_bLv - 1);
     const targets = rt.S.zombies.filter(z => z.alive && !z.isClone && !z.isPillar && !z.isTotem && rt.dist(z,b) <= b.r + z.r);
     const perTarget = Math.min(dmg,autoBudget()/Math.max(1,targets.length));
     if (perTarget < .001) return;
@@ -1893,7 +1896,8 @@ function upDesc(u) {
   }
   if (u.id === 'bolt') {
     const lv = Math.min(rt.CFG.boltCard.lvMax || 5, upLv('bolt') + 1);
-    return '주기 ' + fmt1(Math.max(2.5, (rt.CFG.boltCard.every || 4.5) - (rt.CFG.boltCard.lvStep || 0.4) * (lv - 1))) + '초 · 피해 ' + fmt1(rt.CFG.boltCard.dmg || 2.2);
+    const bDmg = (rt.CFG.boltCard.dmg || 28) + (rt.CFG.boltCard.dmgStep || 10) * (lv - 1);
+    return '주기 ' + fmt1(Math.max(2.5, (rt.CFG.boltCard.every || 4.5) - (rt.CFG.boltCard.lvStep || 0.4) * (lv - 1))) + '초 · 피해 ' + Math.round(bDmg);
   }
   if (u.id === 'echo') { const m = (rt.CFG.echoCard.mul || [0.4, 0.55, 0.7])[Math.min(2, upLv('echo'))]; return '일섬 ' + rt.CFG.echoCard.delay + '초 뒤 같은 길에 ' + Math.round(m * 100) + '% 피해'; }
   if (u.id === 'reson') { const d = (rt.CFG.resonCard.dmg || [0.5, 0.8, 1.1])[Math.min(2, upLv('reson'))]; return '방울 피해 ' + fmt1(d); }

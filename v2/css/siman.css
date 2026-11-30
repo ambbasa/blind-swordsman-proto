@@ -2582,6 +2582,13 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .lobby-play-row #btnStart.lobby-play-btn{flex:1 1 auto;width:auto !important;min-width:0;min-height:48px;height:48px;margin:0;padding:0 16px;font-size:19px;white-space:nowrap}
 .lobby-play-row #btnBossRush.lobby-boss-btn{flex:0 0 auto;width:auto !important;min-width:86px;min-height:48px;height:48px;margin:0;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid rgba(255,104,84,0.68);background:linear-gradient(180deg,rgba(98,20,24,0.92),rgba(48,10,14,0.95));color:#ffe2b0;font:700 13px "InkSerif",serif;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
 .lobby-play-row #btnBossRush.lobby-boss-btn:active{transform:scale(.97)}
+.boss-dev-bar{position:fixed;top:64px;right:12px;z-index:26;display:flex;gap:6px;pointer-events:auto}
+.boss-dev-bar[hidden]{display:none !important}
+.bdb-btn{padding:5px 9px;border-radius:8px;border:1px solid rgba(255,216,120,0.55);background:rgba(16,12,10,0.86);color:#ffe4a0;font:700 11px "InkSerif",sans-serif;cursor:pointer;white-space:nowrap}
+.bdb-btn:active{transform:scale(.95)}
+#hpWrap{flex-wrap:nowrap !important}
+#hpMore{white-space:nowrap !important;flex-shrink:0;font-variant-numeric:tabular-nums}
+@media (max-width:420px){#hpPips .hp-bar-wrap,.hp-bar-wrap{width:88px}}
 .mission-hud{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(98,242,200,0.14);border:1px solid rgba(98,242,200,0.36);color:#9bf7dc;letter-spacing:.02em}
 .mission-hud.done{background:rgba(242,200,98,0.2);border-color:rgba(242,200,98,0.58);color:#ffe49c}
 .style-hud{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(255,214,110,0.14);border:1px solid rgba(255,214,110,0.38);color:#ffe28a}
@@ -2900,7 +2907,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v232') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v233') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;

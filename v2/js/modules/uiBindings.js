@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v232';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v233';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -106,6 +106,23 @@ function bindUi() {
   if ($('btnBossRush')) $('btnBossRush').addEventListener('click', function () {
     const n = rt.clamp((rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1)) | 0, 1, rt.MAX_STAGE || 16);
     rt.startRun({ stage: n, bossOnly: true });
+  });
+  if ($('btnDevPhase2')) $('btnDevPhase2').addEventListener('click', function () {
+    const b = rt.S && rt.S.boss;
+    if (!b || !b.alive) return;
+    b.hp = Math.min(b.hp, Math.max(1, Math.round(b.maxHp * 0.58)));
+    if (rt.bossPhaseCheck) rt.bossPhaseCheck(b);
+    if (rt.renderHud) rt.renderHud();
+  });
+  if ($('btnDevWard')) $('btnDevWard').addEventListener('click', function () {
+    if (!rt.S || !rt.S.playing) return;
+    if (rt.applyUpgrade) rt.applyUpgrade('ward');
+  });
+  if ($('btnDevOpen')) $('btnDevOpen').addEventListener('click', function () {
+    const b = rt.S && rt.S.boss;
+    if (!b || !b.alive) return;
+    b.openUntil = Math.max(b.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
+    if (rt.showJudge) rt.showJudge('테스트: 3초 빈틈 노출!');
   });
   if ($('btnResultRetry')) $('btnResultRetry').addEventListener('click', function () {
     const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;

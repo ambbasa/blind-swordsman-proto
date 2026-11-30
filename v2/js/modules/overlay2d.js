@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v232';
+import { createDashController } from './dashController.js?v=v233';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -139,7 +139,14 @@ const INK_OF = {
   hline: rt.palHex('jade'), vline: rt.palHex('rust'), vee: rt.palHex('violet'), bolt: rt.palHex('goldHot'), circle: rt.palHex('goldHot'),
   tap: rt.palHex('paper'), tri: rt.palHex('violetPale'), arc: rt.palHex('violetPale'), spiral: rt.palHex('violetPale')
 };
-function inkColorFor(type) { return INK_OF[type] || rt.palHex('jadeInk'); }
+function inkColorFor(type) {
+  if (INK_OF[type]) return INK_OF[type];
+  const cb = (rt.S && rt.S.combo) || 0;
+  if (cb >= 60) return '#fff2bd';
+  if (cb >= 40) return '#ff844c';
+  if (cb >= 20) return '#ffd872';
+  return rt.palHex('jadeInk');
+}
 // Use the same stroke paths as the marks engraved on the spirit bells.
 function brushMark(ctx,shape,x,y,size) {
   ctx.save();

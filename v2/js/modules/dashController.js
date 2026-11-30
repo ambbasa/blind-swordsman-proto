@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v232';
+import { checkForbiddenHit } from './freeSlash.js?v=v233';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -668,8 +668,34 @@ function landDash(d) {
     rt.telemetry.event('dash_latency', { ...entry, tInput: rec.tInput, targetIds: rec.targets.slice(), hitIds: rec.hits.map(hit => hit.id) });
   }
 }
+/* v2.33 16장 테마별 착지 바닥 이펙트 테이블 (강물 물보라 · 설산 눈보라 · 대숲/고목 잎 · 혈월/화재 불티) */
+const TERRAIN_LAND_FX = {
+  1:  { color: 0xff8a4c, ring: [235, 138, 76],  n: 6, r: 1.15 },
+  3:  { color: 0x9ad49b, ring: [148, 206, 152], n: 6, r: 1.15 },
+  4:  { color: 0xff6b44, ring: [240, 96, 68],   n: 7, r: 1.25 },
+  6:  { color: 0xeaf6ff, ring: [224, 242, 255], n: 8, r: 1.30 },
+  7:  { color: 0x9ad49b, ring: [148, 206, 152], n: 6, r: 1.15 },
+  9:  { color: 0xff5a4a, ring: [236, 84, 72],   n: 7, r: 1.25 },
+  10: { color: 0x8ae2f2, ring: [130, 215, 232], n: 10, r: 1.45, water: true },
+  11: { color: 0xff6b44, ring: [236, 92, 68],   n: 7, r: 1.25 },
+  13: { color: 0xff5a4a, ring: [232, 78, 68],   n: 7, r: 1.25 },
+  14: { color: 0x7fd8ec, ring: [120, 205, 228], n: 10, r: 1.45, water: true }
+};
 function landingShock(at) {
   if (!rt.S) return;
+  if (at) {
+    const _baseSt = ((Math.max(1, (rt.S.stageNo || 1) | 0) - 1) % 16) + 1;
+    const _tfx = TERRAIN_LAND_FX[_baseSt];
+    if (_tfx) {
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(at.x, at.z, _tfx.n, { color: _tfx.color, speed: _tfx.water ? 5.6 : 4.2 });
+      if (_tfx.water && rt.inkFx) rt.inkFx.ring(_tfx.r, _tfx.ring, 0.34);
+    }
+    const _cb = rt.S.combo || 0;
+    if (_cb >= 20 && rt.three && rt.three.vfx3d) {
+      const _cCol = _cb >= 60 ? 0xfff4c8 : (_cb >= 40 ? 0xff7e4a : 0xffd86b);
+      rt.three.vfx3d.spawnSparks(at.x, at.z, _cb >= 40 ? 10 : 6, { color: _cCol, speed: 5.8 });
+    }
+  }
   const sh = (rt.S.lastDash && rt.S.lastDash.type) || null;
   const st = (rt.SHAPE_STYLE && sh && rt.SHAPE_STYLE[sh]) || null;
   const R = (rt.CFG.landShockR || 1.6) * ((st && st.landR) || 1.0);

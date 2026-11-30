@@ -177,7 +177,7 @@ export const CFG = {
   quick: { slow: 0.3, slowDur: 1.5, pickSec: 4.0, zone: 0.22 },
   /* v0.31 §5.3 새 카드 */
   ward: { shield: [45, 75, 110], dur: [5.5, 6.5, 7.5], cd: [12, 10, 8], breakR: [0, 3.0, 3.5], breakStun: [0, 0.3, 0.8], breakCharge: [0, 0, 10], manryunBonus: 35, manryunCdMul: 0.82 },
-  boltCard: { every: 4.5, r: 2.2, dmg: 22, tele: 0.6, range: 6, lvStep: 0.4, lvMax: 5, freeze: 1.5 },
+  boltCard: { every: 4.5, r: 2.2, dmg: 28, dmgStep: 10, tele: 0.6, range: 6, lvStep: 0.4, lvMax: 5, freeze: 1.5 },
   echoCard: { delay: 0.4, mul: [0.4, 0.55, 0.7] },
   resonCard: { dmg: [6, 9, 12] },
   inkStep: { dur: 2.5, r: 2.2, vuln: [0.35, 0.50, 0.65], dps: [6, 9, 12], burst: [9, 13, 18] },

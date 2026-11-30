@@ -233,6 +233,8 @@ function renderHud() {
     appEl.classList.toggle('boss-active', !!(rt.S && rt.S.playing && rt.S.boss && rt.S.boss.alive));
     appEl.classList.toggle('rush-active', !!(rt.S && rt.S.playing && (rt.S.rushT || 0) > 0));
   }
+  const bdb = $('bossDevBar');
+  if (bdb) bdb.hidden = !(rt.developerMode && rt.S && rt.S.playing && rt.S.bossOnly && rt.S.boss && rt.S.boss.alive);
   if (!rt.S) {
     setHudText($('stageLabel'), '심안');
     $('judgeFlash').hidden = true;
