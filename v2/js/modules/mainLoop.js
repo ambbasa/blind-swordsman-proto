@@ -423,6 +423,11 @@ function loop(ts) {
      rt.fitShadowFrustum();
     if (rt.three.bloom && rt.three.bloom.render) rt.three.bloom.render(dt);
     else rt.three.renderer.render(rt.three.scene, rt.three.camera);
+    if (rt.three.cleaveFlameHud && rt.S && rt.S.playing && !$('app').classList.contains('overlay-open')) {
+      const _cMax = rt.CFG.cleaveCharge || 100;
+      const _c = rt.S.charge || 0;
+      rt.three.cleaveFlameHud.render(rt.three.renderer, dt, _c / _cMax, _c >= _cMax, $('btnCleave'));
+    }
     rt.updateMarks();
     drawSightFog();
   }

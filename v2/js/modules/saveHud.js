@@ -382,16 +382,7 @@ function renderCharge() {
   const full = c >= max;
   if (w) w.classList.toggle('full', full);
   if (btn) btn.classList.toggle('full', full);
-  const s1 = $('cleaveStopFill1'), s2 = $('cleaveStopFill2'), se1 = $('cleaveStopEmpty1');
-  if (s1 && s2 && se1) {
-    const pctStr = pct.toFixed(1) + '%';
-    const lowStr = Math.max(0, pct * 0.45).toFixed(1) + '%';
-    s1.setAttribute('offset', lowStr);
-    s2.setAttribute('offset', pctStr);
-    se1.setAttribute('offset', pctStr);
-  }
-  const cf = $('chargeFill');
-  if (cf) cf.style.width = pct + '%';
+
   if (t) setHudText(t, full ? '참!' : '참 ' + Math.floor(c));
   /* 게이지가 꽉 찬 순간, 매 판 최소 1회 불꽃 버튼 탭 안내를 띄운다. */
   if (full && rt.S && rt.S.playing && !rt.S.chargeReadyHint) {

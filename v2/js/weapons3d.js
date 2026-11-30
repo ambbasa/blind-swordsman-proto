@@ -5,16 +5,16 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v255', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v255', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v255', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v255', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v255', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v255', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v255', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v255', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v255', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v255', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v256', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v256', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v256', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v256', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v256', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v256', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v256', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v256', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v256', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v256', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -408,4 +408,263 @@ export function tickWeaponFx3D(weaponFx, dt) {
       a.target.rotation.z = Math.sin(a.phase * 1.5) * 0.10;
     }
   }
+}
+
+/* ============================================================================
+   3. 우측 하단 '참' 게이지 HUD용 3D 처녀귀신 도깨비불 (cheonyeo_flame.glb)
+   ============================================================================ */
+export function createCleaveFlameHud3D() {
+  const hudScene = new THREE.Scene();
+  const hudCam = new THREE.PerspectiveCamera(32, 1, 0.1, 20);
+  hudCam.position.set(0, 0.06, 3.0);
+  hudCam.lookAt(0, 0, 0);
+
+  const hemi = new THREE.HemisphereLight(0xdff8ff, 0x1a384a, 1.35);
+  const dir = new THREE.DirectionalLight(0xffffff, 1.35);
+  dir.position.set(-1.4, 2.2, 2.4);
+  const rim = new THREE.PointLight(0x56d8ff, 2.2, 6);
+  rim.position.set(0.9, -0.4, -1.2);
+  hudScene.add(hemi, dir, rim);
+
+  const flamePivot = new THREE.Group();
+  hudScene.add(flamePivot);
+
+  const uniforms = {
+    uChargePct: { value: 0.0 },
+    uTime: { value: 0.0 },
+    uYMin: { value: -0.5 },
+    uYMax: { value: 0.5 },
+    uFull: { value: 0.0 }
+  };
+
+  /* 100% 가득 찼을 때 이글거리며 피어오르는 3D 불티 6개 (Zero-GC) */
+  const sparkGeo = new THREE.SphereGeometry(0.038, 6, 6);
+  const sparks = [];
+  for (let i = 0; i < 6; i++) {
+    const smat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xeaffff : 0x7ce4ff, transparent: true, opacity: 0.85 });
+    const sp = new THREE.Mesh(sparkGeo, smat);
+    sp.visible = false;
+    hudScene.add(sp);
+    sparks.push({ mesh: sp, mat: smat, phase: i * 1.047, radius: 0.42 + (i % 3) * 0.1, speed: 1.5 + (i % 2) * 0.45 });
+  }
+
+  let ready = false;
+  let loading = false;
+  let phase = 0;
+  let rectCache = null;
+  let rectAge = 99;
+  const _fullSize = new THREE.Vector2();
+
+  function buildMeshFromGlb(gltf) {
+    if (!gltf || !gltf.scene || ready) return;
+    const root = gltf.scene.clone(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const maxDim = Math.max(0.001, size.x, size.y, size.z);
+    const normScale = 1.38 / maxDim;
+
+    root.position.set(-center.x * normScale, -center.y * normScale, -center.z * normScale);
+    root.scale.setScalar(normScale);
+
+    /* 로컬 Y 범위 계산 (아래에서 위로 게이지 채움용) */
+    let yMin = Infinity, yMax = -Infinity;
+    const vTmp = new THREE.Vector3();
+    root.traverse(function (o) {
+      if (!o.isMesh) return;
+      const pos = o.geometry && o.geometry.attributes && o.geometry.attributes.position;
+      if (pos) {
+        for (let i = 0; i < pos.count; i++) {
+          vTmp.fromBufferAttribute(pos, i);
+          if (vTmp.y < yMin) yMin = vTmp.y;
+          if (vTmp.y > yMax) yMax = vTmp.y;
+        }
+      }
+      o.frustumCulled = false;
+      o.castShadow = false;
+      o.userData.sharedGeom = true;
+      const srcMat = Array.isArray(o.material) ? o.material[0] : o.material;
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: (srcMat && srcMat.map) ? srcMat.map : null,
+        roughness: 0.36,
+        metalness: 0.0,
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: (srcMat && srcMat.map) ? srcMat.map : null,
+        emissiveIntensity: 0.92,
+        transparent: true,
+        depthWrite: true
+      });
+      if (mat.map) {
+        mat.map.anisotropy = 4;
+        mat.map.minFilter = THREE.LinearMipmapLinearFilter;
+        mat.map.magFilter = THREE.LinearFilter;
+      }
+      mat.customProgramCacheKey = function () { return 'cleave-hud-flame-v256'; };
+      mat.onBeforeCompile = function (shader) {
+        shader.uniforms.uChargePct = uniforms.uChargePct;
+        shader.uniforms.uTime = uniforms.uTime;
+        shader.uniforms.uYMin = uniforms.uYMin;
+        shader.uniforms.uYMax = uniforms.uYMax;
+        shader.uniforms.uFull = uniforms.uFull;
+        shader.vertexShader = 'varying float vLocalY;
+' + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>
+vLocalY = position.y;'
+        );
+        shader.fragmentShader =
+          'uniform float uChargePct;
+uniform float uTime;
+uniform float uYMin;
+uniform float uYMax;
+uniform float uFull;
+varying float vLocalY;
+' +
+          shader.fragmentShader.replace(
+            '#include <dithering_fragment>',
+            'vec3 vn = normalize(vNormal);
+' +
+            'vec3 vv = normalize(vViewPosition);
+' +
+            'float ndl = dot(vn, normalize(vec3(-0.55, 0.65, 0.52)));
+' +
+            'float ndlFw = max(0.09, fwidth(ndl) * 1.45);
+' +
+            'float toonBand = smoothstep(-ndlFw, ndlFw, ndl);
+' +
+            'vec3 texC = gl_FragColor.rgb;
+' +
+            'float coreGlow = clamp(0.78 + 0.32 * smoothstep(0.65, 0.95, texC.b), 0.0, 1.0);
+' +
+            'vec3 shaded = texC * mix(vec3(0.76, 0.80, 0.88), vec3(1.04, 1.02, 0.99), toonBand);
+' +
+            'float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);
+' +
+            'float fresFw = max(0.07, fwidth(fres) * 1.80);
+' +
+            'float hardRim = smoothstep(0.64 - fresFw, 0.64 + fresFw, fres);
+' +
+            'shaded = mix(shaded, vec3(0.94, 0.97, 1.0), hardRim * 0.36);
+' +
+            'vec3 fullRgb = mix(shaded, texC * 1.48, coreGlow);
+' +
+            'float blaze = 1.0 + uFull * (0.28 + 0.22 * sin(uTime * 11.0 + vLocalY * 6.0));
+' +
+            'fullRgb = min(fullRgb * blaze, vec3(1.38));
+' +
+            'float hNorm = clamp((vLocalY - uYMin) / max(0.0001, uYMax - uYMin), 0.0, 1.0);
+' +
+            'float wave = sin(vLocalY * 14.0 + uTime * 5.2) * 0.025;
+' +
+            'float fillMask = 1.0 - smoothstep(uChargePct - 0.055, uChargePct + 0.055, hNorm + wave);
+' +
+            'vec3 ghostRgb = mix(vec3(0.32, 0.82, 1.0), vec3(0.88, 0.98, 1.0), hardRim);
+' +
+            'float ghostAlpha = 0.14 + hardRim * 0.42 + fres * 0.24;
+' +
+            'gl_FragColor.rgb = mix(ghostRgb, fullRgb, fillMask);
+' +
+            'gl_FragColor.a = mix(ghostAlpha, 0.98, fillMask);
+' +
+            '#include <dithering_fragment>'
+          );
+      };
+      o.material = mat;
+    });
+
+    if (isFinite(yMin) && isFinite(yMax) && yMax > yMin) {
+      uniforms.uYMin.value = yMin;
+      uniforms.uYMax.value = yMax;
+    }
+    flamePivot.add(root);
+    ready = true;
+  }
+
+  function ensureLoaded() {
+    if (ready || loading) return;
+    if (weaponSources.cheonyeo_flame) {
+      buildMeshFromGlb(weaponSources.cheonyeo_flame);
+      return;
+    }
+    loading = true;
+    preloadWeaponGlb('cheonyeo_flame').then(function (g) {
+      loading = false;
+      if (g) buildMeshFromGlb(g);
+    });
+  }
+
+  function render(renderer, dt, chargePct, isFull, btnEl) {
+    if (!renderer || !btnEl) return;
+    ensureLoaded();
+    if (!ready) return;
+
+    rectAge += dt;
+    if (!rectCache || rectAge >= 0.45) {
+      rectCache = btnEl.getBoundingClientRect();
+      rectAge = 0;
+    }
+    if (!rectCache || rectCache.width < 10 || rectCache.height < 10) return;
+
+    phase += dt * (isFull ? 4.4 : 2.2);
+    uniforms.uTime.value = phase;
+    uniforms.uChargePct.value = Math.max(0, Math.min(1, chargePct || 0));
+    uniforms.uFull.value = isFull ? 1.0 : 0.0;
+
+    flamePivot.rotation.y += dt * (isFull ? 2.1 : 0.65);
+    flamePivot.position.y = Math.sin(phase * 1.2) * (isFull ? 0.055 : 0.025) + 0.04;
+    if (isFull) {
+      const sx = 1.04 + 0.10 * Math.sin(phase * 2.2);
+      const sy = 1.06 + 0.14 * Math.cos(phase * 1.9);
+      flamePivot.scale.set(sx, sy, sx);
+      rim.intensity = 2.8 + 0.9 * Math.sin(phase * 3.0);
+    } else {
+      const s = 0.94 + 0.03 * Math.sin(phase);
+      flamePivot.scale.set(s, s, s);
+      rim.intensity = 1.5;
+    }
+
+    for (let i = 0; i < sparks.length; i++) {
+      const sp = sparks[i];
+      sp.mesh.visible = !!isFull;
+      if (!isFull) continue;
+      const t = (phase * sp.speed + sp.phase) % 2.4;
+      const life = t / 2.4;
+      const ang = sp.phase + life * 4.5;
+      sp.mesh.position.set(
+        Math.cos(ang) * sp.radius * (1 - life * 0.45),
+        -0.55 + life * 1.45,
+        Math.sin(ang) * sp.radius * (1 - life * 0.45)
+      );
+      const sc = Math.sin(life * Math.PI) * 1.15;
+      sp.mesh.scale.setScalar(Math.max(0.01, sc));
+      sp.mat.opacity = Math.sin(life * Math.PI) * 0.92;
+    }
+
+    renderer.getSize(_fullSize);
+    const vpW = Math.max(1, rectCache.width);
+    const vpH = Math.max(1, rectCache.height - 14);
+    const vpX = rectCache.left;
+    const vpY = _fullSize.y - rectCache.bottom + 14;
+    hudCam.aspect = vpW / vpH;
+    hudCam.updateProjectionMatrix();
+
+    renderer.setRenderTarget(null);
+    const prevAutoClear = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setViewport(vpX, vpY, vpW, vpH);
+    renderer.setScissor(vpX, vpY, vpW, vpH);
+    renderer.setScissorTest(true);
+    renderer.clearDepth();
+    renderer.render(hudScene, hudCam);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, _fullSize.x, _fullSize.y);
+    renderer.autoClear = prevAutoClear;
+  }
+
+  function invalidateRect() { rectAge = 99; }
+
+  return { render, ensureLoaded, invalidateRect };
 }
