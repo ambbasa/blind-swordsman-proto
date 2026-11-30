@@ -1,5 +1,5 @@
 /* v2/sw.js — 심안: 묵검 v0.86 모바일 3D GLB & 에셋 오프라인 캐시 서비스 워커 */
-const CACHE_NAME = 'siman-v256';
+const CACHE_NAME = 'siman-v257';
 
 self.addEventListener('install', function (event) {
   self.skipWaiting();
@@ -31,7 +31,7 @@ self.addEventListener('fetch', function (event) {
       caches.open(CACHE_NAME).then(function (cache) {
         return cache.match(req).then(function (hit) {
           if (hit) return hit;
-          return fetch(req).then(function (res) {
+          return fetch(req, { cache: "no-cache" }).then(function (res) {
             if (res && res.ok) cache.put(req, res.clone());
             return res;
           });
