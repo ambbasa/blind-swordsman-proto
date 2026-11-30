@@ -413,8 +413,8 @@ export function buildBossBannerInfo(z, P, bt, act) {
       stateKey: 'rhythm',
       f: clamp01(z.rhythm.t / dur),
       rem: Math.max(0, rem),
-      sweetStart: 0.62,
-      sweetOpen: rem <= 0.24 && rem >= -0.06
+      sweetStart: 0.64,
+      sweetOpen: rem <= 0.34 && rem >= -0.10
     };
   }
   if (st === 'tether' && z.tether) {

@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v263';
-import { createBossOverlay } from './bossOverlay.js?v=v263';
-import { createBossProjectiles } from './bossProjectiles.js?v=v263';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v264';
+import { createBossOverlay } from './bossOverlay.js?v=v264';
+import { createBossProjectiles } from './bossProjectiles.js?v=v264';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -307,10 +307,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v263',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v263',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v263',
-  4: 'assets/portraits/portrait_imugi.webp?v=v263'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v264',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v264',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v264',
+  4: 'assets/portraits/portrait_imugi.webp?v=v264'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -318,7 +318,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v263' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v264' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -627,7 +627,7 @@ function startBossPattern(z, id) {
   if (first && rt.S) {
     rt.addSlow(rt.CFG.firstPatSlow || 0.5, rt.CFG.firstPatSlowDur || 0.6);
     rt.S.firstPatIcon = { id: id, c: rt.PAT_CUE[id] || 'red', t: 1.6 };
-    /* v263: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
+    /* v264: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
     rt.telemetry.event('first_moment', { kind: 'pattern', id: id, stage: rt.S.stageNo });
   }
   rt.telemetry.event('boss_pattern', { p: id, stage: rt.S && rt.S.stageNo, start: true, first: first });
@@ -945,7 +945,7 @@ function startMeteor(z) {
 function startRhythm(z) {
   z.state = 'rhythm'; z.stateT = 0; z.pat = 'rhythm';
   const ph = z.phase || 1;
-  const base = ph >= 3 ? [0.50, 0.40, 0.62] : (ph >= 2 ? [0.56, 0.44, 0.68] : [0.62, 0.52, 0.72]);
+  const base = ph >= 3 ? [1.15, 0.98, 1.08] : (ph >= 2 ? [1.25, 1.05, 1.15] : [1.35, 1.15, 1.25]);
   const tm = rt.clamp(z.teleMul || 1, 0.85, 1.35);
   z.rhythm = { idx: 0, beats: [+(base[0] * tm).toFixed(2), +(base[1] * tm).toFixed(2), +(base[2] * tm).toFixed(2)], t: 0, ok: 0, handled: false };
   bossCue(z, 'jade', 'rhythm');
@@ -958,7 +958,7 @@ function rhythmTap() {
   const dur = rh.beats[rh.idx] || 0.6;
   const rem = dur - rh.t;
   if (rh.handled) return null;
-  if (rem <= 0.24 && rem >= -0.06) {
+  if (rem <= 0.34 && rem >= -0.10) {
     rh.handled = true;
     rh.ok++;
     if (rt.art && rt.art.heroBlock && rt.three && rt.three.hero) rt.art.heroBlock(rt.three.hero);

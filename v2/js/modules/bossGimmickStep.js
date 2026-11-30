@@ -87,7 +87,7 @@ export function createBossGimmickStep(rt, deps) {
     const rh = z.rhythm;
     rh.t += dt;
     const dur = rh.beats[rh.idx] || 0.6;
-    if (rh.t >= dur + 0.06) {
+    if (rh.t >= dur + 0.10) {
       if (!rh.handled) {
         z._strikeFxT = 0.24; z._strikeAnim = 'strike';
         applyVulnStack('삼연격 박자를 놓쳤습니다.');

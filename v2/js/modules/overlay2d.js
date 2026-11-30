@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v263';
+import { createDashController } from './dashController.js?v=v264';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -403,7 +403,7 @@ function drawOverlays(ctx, r, hs) {
     ctx.restore();
   }
   /* 4) 보스 돌진 예고선: v0.50 수묵·주홍 테이퍼 레인 + 전진 화살 펄스 */
-  /* v263: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
+  /* v264: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
   rt.bossFx.drawHazards(ctx, rt.projectXZ, rt.S.hazards, t);
   rt.bossFx.drawShots(ctx, rt.projectXZ, rt.S.shots, t, rt.S.hero);
   rt.drawBossPat(ctx, r, hs);
@@ -1472,28 +1472,61 @@ function drawCursedWards(ctx, t) {
       ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.ellipse(c.x, c.y, rad * (1 - 0.3 * f), rad * 0.62 * (1 - 0.3 * f), 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke();
     } else {
-      ctx.fillStyle = 'rgba(135,16,24,' + (0.34 + 0.16 * pulse).toFixed(2) + ')';
-      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,68,58,' + (0.78 + 0.22 * pulse).toFixed(2) + ')';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, rad * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
-      /* v2.28 보스 저주 혈석 진(bossWard) 외곽 금빛 점선 링으로 정예 공전 혈석과 구분 */
-      if (w.bossWard) {
-        ctx.setLineDash([6, 4]);
-        ctx.strokeStyle = 'rgba(255,224,122,' + (0.68 + 0.32 * pulse).toFixed(2) + ')';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.ellipse(c.x, c.y, rad * 1.24, rad * 0.62 * 1.24, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      // 중앙 금지 낙관 (X)
-      const xr = rad * 0.34;
-      ctx.strokeStyle = '#ffd6cc';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
+      /* v264: 투박한 X 대신 가시 돋친 진홍 저주 혈석 결계 + 직관 라벨 */
+      const ry = rad * 0.62;
+      const g = ctx.createRadialGradient(c.x, c.y, rad * 0.12, c.x, c.y, rad);
+      g.addColorStop(0, 'rgba(255, 76, 62, ' + (0.42 + 0.18 * pulse).toFixed(2) + ')');
+      g.addColorStop(0.65, 'rgba(148, 18, 24, ' + (0.34 + 0.14 * pulse).toFixed(2) + ')');
+      g.addColorStop(1, 'rgba(80, 8, 14, 0.08)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, rad, ry, 0, 0, Math.PI * 2); ctx.fill();
+
+      /* 8각 가시 회전 결계 테두리 */
+      ctx.strokeStyle = 'rgba(255, 78, 64, ' + (0.82 + 0.18 * pulse).toFixed(2) + ')';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(c.x - xr, c.y - xr * 0.72); ctx.lineTo(c.x + xr, c.y + xr * 0.72);
-      ctx.moveTo(c.x + xr, c.y - xr * 0.72); ctx.lineTo(c.x - xr, c.y + xr * 0.72);
+      for (let si = 0; si < 16; si++) {
+        const a = t * 1.1 + (si * Math.PI) / 8;
+        const sr = (si % 2 === 0) ? 1.06 : 0.84;
+        const px = c.x + Math.cos(a) * rad * sr;
+        const py = c.y + Math.sin(a) * ry * sr;
+        if (si === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
       ctx.stroke();
+
+      /* 중앙 떠 있는 진홍 혈석 수정 */
+      const cr = Math.max(7, rad * 0.28);
+      const cyCrystal = c.y - 4 - 2.5 * Math.sin(t * 4.5 + i);
+      ctx.fillStyle = '#ff5a4a';
+      ctx.strokeStyle = '#ffe2c4';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(c.x, cyCrystal - cr * 1.25);
+      ctx.lineTo(c.x + cr * 0.78, cyCrystal);
+      ctx.lineTo(c.x, cyCrystal + cr * 0.95);
+      ctx.lineTo(c.x - cr * 0.78, cyCrystal);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      /* 명확한 알약 라벨: 첫 1~2개에만 간결히 표시해 시야 가림 방지 */
+      if (i < 2) {
+        const lbl = w.bossWard ? '저주 혈석 · 회피!' : '혈석 · 피하기!';
+        ctx.font = '700 10.5px "InkSerif", "Gowun Batang", sans-serif';
+        const tw = Math.min(108, ctx.measureText(lbl).width + 12);
+        const ly = c.y - ry - 13;
+        ctx.fillStyle = 'rgba(26, 10, 12, 0.88)';
+        ctx.strokeStyle = 'rgba(255, 96, 80, 0.85)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(c.x - tw * 0.5, ly - 9, tw, 18, 9);
+        else ctx.rect(c.x - tw * 0.5, ly - 9, tw, 18);
+        ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffd4cc';
+        ctx.fillText(lbl, c.x, ly + 0.5, tw - 8);
+      }
     }
   }
   ctx.restore();

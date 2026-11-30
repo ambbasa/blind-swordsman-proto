@@ -204,7 +204,7 @@ export class BossFx {
     const impactPool = [];
     for (let i = 0; i < 6; i++) impactPool.push({ mesh: makePlane(impactTex, 0.060), active: false, x: 0, z: 0, r: 3, t: 0, dur: 1.2, seed: 0 });
 
-    /* v263: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
+    /* v264: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
     const beamVert = [
       'varying vec2 vUv;',
       'void main() {',
@@ -263,7 +263,7 @@ export class BossFx {
       beamPool.push(bmMesh);
     }
 
-    /* v263: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
+    /* v264: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
     const zoneFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -363,7 +363,7 @@ export class BossFx {
     zoneMesh.renderOrder = 2;
     scene.add(zoneMesh);
 
-    /* v263: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
+    /* v264: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
     const bandFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -469,7 +469,7 @@ export class BossFx {
       if (sw) sw.visible = false;
     }
 
-    /* 1.8) v263: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
+    /* 1.8) v264: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
     const bp = g.beamPool;
     if (bp && bp.length >= 2) {
       bp[0].visible = false;
@@ -836,7 +836,7 @@ export class BossFx {
   }
 
   /* =====================================================================
-   * v263 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
+   * v264 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
    * ===================================================================== */
   drawRaidWarning(ctx, r, info, t, onTrigger) {
     const nowT = t || 0;
