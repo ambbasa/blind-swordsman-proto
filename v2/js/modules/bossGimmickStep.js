@@ -2,10 +2,11 @@
 
 export function createBossGimmickStep(rt, deps) {
   const {
-    heroHurt, notePatSeen, applyVulnStack, clearZoneSpirits,
+    heroHurt, heroHurtForce, notePatSeen, applyVulnStack, clearZoneSpirits,
     spawnDonutZoneSpirit, spawnPizzaSafeSpirit, bossJustDodge,
     bossPoise, spawnBossShot, spawnBossWave
   } = deps;
+  const hurtForce = heroHurtForce || heroHurt;
   function playAudio(method) {
     if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
   }
@@ -257,7 +258,7 @@ export function createBossGimmickStep(rt, deps) {
             const kb = rt.clipBound({ x: rt.S.hero.x + dx / k * 2.0, z: rt.S.hero.z + dz / k * 2.0 });
             rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
             if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
-            heroHurtForce(sw.dmg, rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).sweepHit, { vuln: true });
+            hurtForce(sw.dmg, rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).sweepHit, { vuln: true });
           }
         }
       }
