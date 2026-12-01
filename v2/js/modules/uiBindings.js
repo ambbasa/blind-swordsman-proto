@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v273';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v274';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -131,32 +131,50 @@ function bindUi() {
     b.openUntil = Math.max(b.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
     if (rt.showJudge) rt.showJudge('테스트: 3초 빈틈 노출!');
   });
+  let _devFxMode = 0;
   if ($('btnDevFx')) $('btnDevFx').addEventListener('click', function () {
     const fx = rt.three && rt.three.shaderFx3d;
-    const h = rt.S && rt.S.hero;
-    if (!fx || !h) return;
-    if (fx.spawnDryBrushSlash) {
-      fx.spawnDryBrushSlash(h.x - 4.8, h.z - 3.0, h.x + 4.8, h.z - 2.2, { width: 2.2, dur: 1.4, kind: 'slash' });
-      fx.spawnDryBrushSlash(h.x - 4.6, h.z - 0.6, h.x + 4.6, h.z - 0.2, { width: 2.0, dur: 1.4, kind: 'lightning' });
-      fx.spawnDryBrushSlash(h.x - 4.8, h.z + 5.2, h.x + 4.8, h.z + 4.4, { width: 2.4, dur: 1.5, kind: 'boss' });
-    }
-    if (fx.spawnGroundCrack) {
-      fx.spawnGroundCrack(h.x - 4.2, h.z + 2.2, { r: 2.6, dur: 2.0, kind: 'fire' });
-      fx.spawnGroundCrack(h.x, h.z + 2.6, { r: 2.8, dur: 2.0 });
-    }
-    if (fx.spawnFrostPlate) fx.spawnFrostPlate(h.x + 4.2, h.z + 2.2, { r: 2.6, dur: 2.0 });
-    if (fx.spawnVortex) fx.spawnVortex(h.x + 3.8, h.z - 2.6, { r: 2.6, dur: 2.0, colorHex: 0xd83254 });
-    if (fx.spawnInkBloom) fx.spawnInkBloom(h.x - 3.8, h.z - 2.6, { r: 2.4, dur: 2.0 });
     const vl = rt.three && rt.three.vfxLab;
-    if (vl) {
-      vl.spawnFlamePillar(h.x - 4.2, h.z + 2.2, { r: 2.6, dur: 1.6 });
-      vl.spawnInkSlashBurst(h.x, h.z, { r: 4.2, dur: 1.6 });
-      vl.spawnInkSlashBurst(h.x, h.z - 3.4, { r: 3.2, parry: true, dur: 1.5 });
-      vl.spawnBlackHole(h.x + 3.8, h.z - 2.6, { r: 3.0, dur: 1.8 });
-      vl.spawnFrostNova(h.x + 4.2, h.z + 2.2, { r: 2.8, dur: 1.6 });
-      vl.spawnToxicPlume(h.x - 3.8, h.z - 2.6, { r: 2.6, dur: 1.7 });
+    const h = rt.S && rt.S.hero;
+    if (!h) return;
+    const mode = _devFxMode % 2;
+    _devFxMode++;
+    if (mode === 0) {
+      /* A안: VFX.LAB 3D 셰이더 단독 (기존 수묵 스프라이트 없음) */
+      if (vl) {
+        vl.spawnFlamePillar(h.x - 4.2, h.z + 2.2, { r: 2.6, dur: 1.5, spikeDur: 0.9 });
+        vl.spawnInkSlashBurst(h.x, h.z, { r: 4.0, dur: 1.5, spikeDur: 0.9 });
+        vl.spawnInkSlashBurst(h.x, h.z - 3.4, { r: 3.2, parry: true, dur: 1.4, domeDur: 1.3 });
+        vl.spawnBlackHole(h.x + 3.8, h.z - 2.6, { r: 3.0, dur: 1.6 });
+        vl.spawnFrostNova(h.x + 4.2, h.z + 2.2, { r: 2.8, dur: 1.5, spikeDur: 0.9 });
+        vl.spawnToxicPlume(h.x - 3.8, h.z - 2.6, { r: 2.6, dur: 1.6 });
+      }
+      if (rt.showJudge) rt.showJudge('A안: VFX.LAB 3D 단독!');
+    } else {
+      /* B안: 수묵 바닥 스프라이트 + VFX.LAB 3D 입체(기둥·돔·스파이크) 역할 분담 */
+      if (fx) {
+        if (fx.spawnDryBrushSlash) {
+          fx.spawnDryBrushSlash(h.x - 4.8, h.z - 3.0, h.x + 4.8, h.z - 2.2, { width: 2.2, dur: 1.4, kind: 'slash' });
+          fx.spawnDryBrushSlash(h.x - 4.8, h.z + 5.2, h.x + 4.8, h.z + 4.4, { width: 2.4, dur: 1.5, kind: 'boss' });
+        }
+        if (fx.spawnGroundCrack) {
+          fx.spawnGroundCrack(h.x - 4.2, h.z + 2.2, { r: 2.6, dur: 1.8, kind: 'fire' });
+          fx.spawnGroundCrack(h.x, h.z + 2.6, { r: 2.8, dur: 1.8 });
+        }
+        if (fx.spawnFrostPlate) fx.spawnFrostPlate(h.x + 4.2, h.z + 2.2, { r: 2.6, dur: 1.8 });
+        if (fx.spawnVortex) fx.spawnVortex(h.x + 3.8, h.z - 2.6, { r: 2.6, dur: 1.8, colorHex: 0xd83254 });
+        if (fx.spawnInkBloom) fx.spawnInkBloom(h.x - 3.8, h.z - 2.6, { r: 2.4, dur: 1.8 });
+      }
+      if (vl) {
+        vl.spawnFlamePillar(h.x - 4.2, h.z + 2.2, { r: 2.6, dur: 1.5, spikeDur: 0.9, noDisc: true });
+        vl.spawnInkSlashBurst(h.x, h.z, { r: 4.0, dur: 1.5, spikeDur: 0.9, noDisc: true });
+        vl.spawnInkSlashBurst(h.x, h.z - 3.4, { r: 3.2, parry: true, dur: 1.4, domeDur: 1.3, noDisc: true });
+        vl.spawnBlackHole(h.x + 3.8, h.z - 2.6, { r: 3.0, dur: 1.6, noDisc: true });
+        vl.spawnFrostNova(h.x + 4.2, h.z + 2.2, { r: 2.8, dur: 1.5, spikeDur: 0.9, noDisc: true });
+        vl.spawnToxicPlume(h.x - 3.8, h.z - 2.6, { r: 2.6, dur: 1.6, noDisc: true });
+      }
+      if (rt.showJudge) rt.showJudge('B안: 수묵 바닥 + 3D 입체!');
     }
-    if (rt.showJudge) rt.showJudge('수묵 + VFX.LAB 3D 이펙트 발동!');
   });
   if ($('btnResultRetry')) $('btnResultRetry').addEventListener('click', function () {
     const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;

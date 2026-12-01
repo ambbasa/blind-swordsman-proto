@@ -288,14 +288,14 @@ export class VfxLabFx3D {
       colA: o.colA || 0xc82210, colB: o.colB || 0xff7e24, colCore: 0xfff2c0,
       tileX: 5, tileY: 2.2, scrollX: 0.4, scrollY: 2.4, distort: 0.45, additive: 0.92, intensity: 1.55
     });
-    this.spawnLayer(x, z, {
+    if (!o.noDisc) this.spawnLayer(x, z, {
       shape: 'disc', noise: 1, dur: (o.dur || 0.58) * 0.85,
       r0: r * 0.35, r1: r * 1.15, h0: 1, h1: 1, spin: -1.6,
       colA: o.colA || 0xa81c14, colB: o.colB || 0xff6828, colCore: 0xffe49c,
       tileX: 6, tileY: 1.6, scrollX: 0.2, scrollY: -1.8, distort: 0.32, additive: 0.85
     });
     this.spawnLayer(x, z, {
-      shape: 'spikes', noise: 3, dur: 0.36,
+      shape: 'spikes', noise: 3, dur: o.spikeDur || 0.42,
       r0: r * 0.35, r1: r * 1.05, h0: 0.6, h1: 1.8, spin: 0.8,
       colA: 0xff5a22, colB: 0xffc858, colCore: 0xffffff,
       tileX: 3, tileY: 1.5, scrollY: 2.0, fill: 0.55, additive: 0.95
@@ -308,7 +308,7 @@ export class VfxLabFx3D {
     const r = o.r || 4.8;
     const isParry = !!o.parry;
     /* 먹물 번짐(어두운 알파) + 비취-금박 갈필 광채(가산) 하이브리드 */
-    this.spawnLayer(x, z, {
+    if (!o.noDisc) this.spawnLayer(x, z, {
       shape: 'disc', noise: 3, dur: o.dur || (isParry ? 0.38 : 0.62),
       r0: r * 0.22, r1: r * 1.05, h0: 1, h1: 1, spin: isParry ? 3.2 : 2.1,
       colA: 0x0e181c, colB: o.colB || 0x42e8c8, colCore: o.colCore || 0xffe894,
@@ -317,14 +317,14 @@ export class VfxLabFx3D {
     });
     if (isParry) {
       this.spawnLayer(x, z, {
-        shape: 'dome', noise: 4, dur: 0.34,
+        shape: 'dome', noise: 4, dur: o.domeDur || 0.42,
         r0: 0.85, r1: r * 0.72, h0: 0.9, h1: 1.75, spin: -2.6,
         colA: 0x26b8a4, colB: 0x8ef5dc, colCore: 0xfff8d4,
         tileX: 5, tileY: 2.4, scrollX: 0.6, scrollY: 1.8, distort: 0.22, additive: 0.90
       });
     } else {
       this.spawnLayer(x, z, {
-        shape: 'spikes', noise: 3, dur: 0.44,
+        shape: 'spikes', noise: 3, dur: o.spikeDur || 0.50,
         r0: r * 0.25, r1: r * 0.95, h0: 0.8, h1: 1.9, spin: 1.4,
         colA: 0x162428, colB: 0x52f2d2, colCore: 0xfff6d2,
         tileX: 4, tileY: 1.5, scrollY: 2.2, fill: 0.48, additive: 0.72
@@ -336,7 +336,7 @@ export class VfxLabFx3D {
   spawnBlackHole(x, z, opts) {
     const o = opts || {};
     const r = o.r || 6.0;
-    this.spawnLayer(x, z, {
+    if (!o.noDisc) this.spawnLayer(x, z, {
       shape: 'disc', noise: 4, dur: o.dur || 1.2,
       r0: r * 0.85, r1: r * 1.05, h0: 1, h1: 1, spin: -2.4,
       colA: 0x180614, colB: 0xd82848, colCore: 0xffd088,
@@ -355,14 +355,14 @@ export class VfxLabFx3D {
   spawnFrostNova(x, z, opts) {
     const o = opts || {};
     const r = o.r || 3.0;
-    this.spawnLayer(x, z, {
+    if (!o.noDisc) this.spawnLayer(x, z, {
       shape: 'disc', noise: 2, dur: o.dur || 0.55,
       r0: r * 0.25, r1: r * 1.12, h0: 1, h1: 1, spin: 1.2,
       colA: 0x1a5888, colB: 0x7ce4ff, colCore: 0xf4fcff,
       tileX: 6, tileY: 2.2, scrollY: -1.4, distort: 0.22, additive: 0.88, intensity: 1.45
     });
     this.spawnLayer(x, z, {
-      shape: 'spikes', noise: 2, dur: 0.42,
+      shape: 'spikes', noise: 2, dur: o.spikeDur || 0.48,
       r0: r * 0.25, r1: r * 0.92, h0: 0.5, h1: 1.4, spin: -0.9,
       colA: 0x48b8f0, colB: 0xd8f8ff, colCore: 0xffffff,
       tileX: 4, tileY: 1.5, scrollY: 1.6, fill: 0.50, additive: 0.92
@@ -373,7 +373,7 @@ export class VfxLabFx3D {
   spawnToxicPlume(x, z, opts) {
     const o = opts || {};
     const r = o.r || 2.5;
-    this.spawnLayer(x, z, {
+    if (!o.noDisc) this.spawnLayer(x, z, {
       shape: 'disc', noise: 2, dur: o.dur || 0.72,
       r0: r * 0.35, r1: r * 1.10, h0: 1, h1: 1, spin: 1.1,
       colA: 0x1c0c2e, colB: 0x9e52f0, colCore: 0x78f5a8,
@@ -391,7 +391,7 @@ export class VfxLabFx3D {
   spawnBossBurst(x, z, opts) {
     const o = opts || {};
     const r = o.r || 7.5;
-    this.spawnLayer(x, z, {
+    if (!o.noDisc) this.spawnLayer(x, z, {
       shape: 'disc', noise: 1, dur: o.dur || 0.52,
       r0: r * 0.18, r1: r * 1.05, h0: 1, h1: 1, spin: 1.6,
       colA: o.colA || 0x9e1418, colB: o.colB || 0xff4c36, colCore: 0xffe89e,
