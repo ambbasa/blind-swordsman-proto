@@ -1,0 +1,1153 @@
+import assert from 'node:assert/strict';
+import { BALANCE_V049, applyBalanceV049 } from '../../v2/js/modules/balance.js';
+import {
+  getShopTabNote,
+  statUpgradeCost,
+  statTotalSpent,
+  resetAllStats,
+  computeCombatPower,
+  stageRecommendedPower,
+  forgeCostOf,
+  computeIdleCoins,
+  purchaseStatUpgrade,
+  getIdleNotice
+} from '../../v2/js/modules/economy.js';
+import {
+  computeAtkBonus,
+  computeGapBonus,
+  computePoiseBonus,
+  computeComboMul,
+  computeDashDmg,
+  computeMaxHp
+} from '../../v2/js/modules/combat.js';
+import {
+  SAVE_VERSION, STAT_DEFS, SWORDS, RELICS, COSMETIC_CLOAKS, COSMETIC_TRAILS,
+  DAILY_QUESTS, ATTENDANCE_REWARDS, STAR_CHESTS, CODEX_MILESTONES,
+  newSaveMeta, migrateMetaV4, relicSlots, swordFx, swordForgeLv, cloakOf, trailOf
+} from '../../v2/js/meta.js';
+import { getSwordSvg, getRelicSvg, getCosmeticSvg } from '../../v2/js/modules/itemArt.js';
+import { LANDMARKS, STAGE_SCENERY, groundPoint } from '../../v2/js/modules/stageScenery.js';
+import { STAGES, MAX_STAGE, ARENA_LAYOUTS, STAGE_MODIFIERS, ACT_NAMES, HANJI_TONE, actOf, arenaLayoutOf, chapterActOf, chapterCycleOf, actNameOf, formatStageTime, stageOf } from '../../v2/js/modules/stages.js';
+import { MODES, MODE_ORDER, CHALLENGES, RUN_UPGRADES, EVO_RECIPES, modeOf, challengeOf } from '../../v2/js/modules/upgrades.js';
+import { PAT_CODE, getPatternMeta } from '../../v2/js/modules/bossCatalog.js';
+import { createInputQueue, createDashLatencyTracker } from '../../v2/js/modules/inputQueue.js';
+
+/* 1. v0.49 밸런스 병합 검증 */
+const cfg = {
+  hpBase: 10, hpStep: 3, atkStep: 0.05, iframeMs: 800,
+  coinPerKill: 2, bossCoin: 20, coinStep: 0.25,
+  idlePerMin: 4, idleMaxHours: 8, upgradeBase: 20, maxLv: 10,
+  dashDmg: 2.5, comboMulStep: 0.04, comboMulCap: 15, comboMulMax: 1.5
+};
+applyBalanceV049(cfg);
+assert.equal(cfg.hpBase, 150);
+assert.equal(cfg.hpStep, 20);
+assert.equal(cfg.atkStep, 0.06);
+assert.equal(cfg.iframeMs, 850);
+assert.equal(cfg.dashDur, 0.24);
+assert.equal(cfg.bossSpeed, 1.85);
+assert.equal(cfg.coinPerKill, 4);
+assert.equal(cfg.bossCoin, 80);
+assert.equal(cfg.coinStep, 0.18);
+assert.equal(cfg.idlePerMin, 1);
+assert.equal(cfg.idleMaxHours, 6);
+assert.equal(BALANCE_V049.idleCoinMultCap, 2.0);
+
+/* 2. 경제·방치 보상 검증 (실제 save.atkLv/hpLv/coinLv 스키마 호환) */
+const EIGHT_HOURS_MS = 8 * 3600 * 1000;
+assert.equal(computeIdleCoins(EIGHT_HOURS_MS, { coinLv: 0 }, cfg), 360);
+assert.equal(computeIdleCoins(EIGHT_HOURS_MS, { coinLv: 10 }, cfg), 720);
+assert.equal(computeIdleCoins(-1000, { coinLv: 5 }, cfg), 0);
+
+const save = { coins: 100, atkLv: 0, hpLv: 0, coinLv: 0, lastSeen: Date.now() };
+assert.equal(statUpgradeCost(0, cfg), 20);
+assert.equal(statUpgradeCost(0), 25);
+assert.equal(statUpgradeCost(0, cfg), 20);
+assert.equal(statUpgradeCost(4), Math.round(25 * 5 * Math.pow(1.11, 4)));
+assert.equal(statUpgradeCost(4, cfg), Math.round(20 * 5 * Math.pow(1.11, 4)));
+const buy1 = purchaseStatUpgrade(save, 'hp', cfg);
+assert.equal(buy1.ok, true);
+assert.equal(save.hpLv, 1);
+assert.equal(save.coins, 80);
+const buy2 = purchaseStatUpgrade(save, 'atk', cfg);
+assert.equal(buy2.ok, true);
+assert.equal(save.atkLv, 1);
+assert.equal(save.coins, 60);
+const buy3 = purchaseStatUpgrade(save, 'gap', cfg);
+assert.equal(buy3.ok, true);
+assert.equal(save.gapLv, 1);
+const buy4 = purchaseStatUpgrade(save, 'poise', cfg);
+assert.equal(buy4.ok, true);
+assert.equal(save.poiseLv, 1);
+// v0.75 regression: atk/hp must upgrade past Lv 10 even when cfg.maxLv=10
+const lv10Save = { coins: 10000, atkLv: 10, hpLv: 10, coinLv: 10 };
+assert.equal(purchaseStatUpgrade(lv10Save, 'atk', cfg).ok, true);
+assert.equal(lv10Save.atkLv, 11);
+assert.equal(purchaseStatUpgrade(lv10Save, 'hp', cfg).ok, true);
+assert.equal(lv10Save.hpLv, 11);
+assert.equal(purchaseStatUpgrade(lv10Save, 'coin', cfg).ok, true);
+assert.equal(lv10Save.coinLv, 11);
+assert.equal(statTotalSpent(save, cfg), 80);
+const rst = resetAllStats(save, cfg);
+assert.equal(rst.ok, true);
+assert.equal(rst.refund, 80);
+assert.equal(save.coins, 100);
+assert.equal(save.atkLv, 0);
+
+assert.match(getShopTabNote('stat'), /5대 기량/);
+assert.match(getShopTabNote('cosmetic'), /능력치 변화가 전혀 없는/);
+assert.match(getIdleNotice(cfg), /최대 6시간/);
+
+/* 3. 전투·체력 공식 검증 */
+assert.equal(computeMaxHp({ hpLv: 0, cfg }), 150);
+assert.equal(computeMaxHp({ hpLv: 10, cfg }), 350);
+assert.equal(computeAtkBonus(10, cfg), 0.6);
+assert.equal(computeAtkBonus(10), 0.5);
+assert.ok(Math.abs(computeGapBonus(10) - 0.3) < 1e-9);
+assert.ok(Math.abs(computePoiseBonus(10) - 0.4) < 1e-9);
+assert.equal(computeComboMul(0, cfg), 1);
+assert.equal(computeComboMul(10, cfg), 1.4);
+assert.equal(computeComboMul(25, cfg), 1.5);
+const dmg = computeDashDmg({ baseDashDmg: 2.5, combo: 10, atkLv: 5, bloodRelicActive: true, cfg });
+assert.ok(Math.abs(dmg - 5.6875) < 1e-9);
+const dmgNeedle = computeDashDmg({ baseDashDmg: 2.5, combo: 0, atkLv: 0, needleRelicActive: true, monoSealStacks: 2, cfg });
+assert.ok(Math.abs(dmgNeedle - 2.5 * 1.15 * 1.2) < 1e-9);
+
+/* 3b. v0.70 메타·무구8·유물10·치장8·자동환불·SVG 아트 검증 */
+assert.equal(SAVE_VERSION, 4);
+assert.equal(STAT_DEFS.length, 5);
+assert.equal(SWORDS.length, 8);
+assert.equal(RELICS.length, 10);
+assert.equal(COSMETIC_CLOAKS.length, 4);
+assert.equal(COSMETIC_TRAILS.length, 4);
+assert.equal(DAILY_QUESTS.length, 3);
+assert.equal(ATTENDANCE_REWARDS.length, 7);
+assert.equal(STAR_CHESTS.length, 3);
+assert.equal(CODEX_MILESTONES.length, 4);
+assert.ok(forgeCostOf(0).ink > 0 && forgeCostOf(0).coins > 0);
+assert.equal(forgeCostOf(3), null);
+const oldV3 = {
+  version: 3, coins: 100, stage: 8, stars: { 8: 2 },
+  skins: { owned: { base: 1, crimson: 1 }, equipped: 'crimson' },
+  brush: { owned: { ink: 1, gold: 1 }, equipped: 'gold' },
+  relics: { owned: { jar: 1, beads: 1, mirror: 1 }, equipped: ['beads', 'mirror'] },
+  swords: { owned: { base: 1, crescent: 1, star: 1 }, equipped: 'crescent' }
+};
+const mig = migrateMetaV4(oldV3);
+assert.ok(mig > 0, 'legacy skins/brush/relics must refund coins');
+assert.equal(oldV3.swords.equipped, 'thunder', 'legacy crescent migrates to thunder');
+assert.equal(oldV3.swords.owned.breaker, 1, 'legacy star migrates to breaker');
+assert.equal(relicSlots(oldV3), 2, 'stage 8 clear unlocks 2 relic slots');
+assert.ok(computeCombatPower(oldV3) > 0 && stageRecommendedPower(8) > stageRecommendedPower(1));
+assert.ok(getSwordSvg('thunder').includes('sword_thunder.webp'));
+assert.ok(getRelicSvg('sheath').includes('relic_sheath.webp'));
+assert.ok(getCosmeticSvg('cloak', 'gilded_eclipse').includes('cloak_gilded_eclipse.webp'));
+assert.ok(getCosmeticSvg('trail', 'gold_leaf').includes('trail_gold_leaf.webp'));
+
+/* 4. 3막 12장 스테이지 무결성 검증 */
+assert.equal(STAGES.length, 16);
+assert.deepEqual(Object.keys(ACT_NAMES), ['1', '2', '3', '4']);
+assert.deepEqual(Object.keys(HANJI_TONE), ['1', '2', '3', '4']);
+assert.equal(actOf(1), 1);
+assert.equal(actOf(5), 2);
+assert.equal(actOf(12), 3);
+assert.equal(stageOf(0).id, 1);
+assert.equal(stageOf(16).id, 16);
+assert.equal(stageOf(16).time, 300, 'Act 4 finale is 5-min full course');
+assert.equal(stageOf(8).time, 300, 'Act 2 finale is 5-min full course');
+assert.equal(stageOf(1).time, 150, 'Stage 1 onboarding is 2m30s');
+assert.ok(stageOf(8).elites && stageOf(8).elites.length === 3, '5-min stage has 3 mid-elites');
+assert.equal(stageOf(99).id, 99, 'stageOf generates infinite chapters past 16');
+assert.equal(stageOf(9999).id, MAX_STAGE, 'stageOf clamps at MAX_STAGE');
+assert.equal(stageOf(17).isInfinite, true);
+assert.equal(stageOf(17).act, 1, 'Stage 17 wraps theme act to 1');
+assert.equal(chapterActOf(17), 5, 'Stage 17 is cumulative Act 5');
+assert.equal(chapterCycleOf(17), 1, 'Stage 17 is Cycle 1');
+assert.equal(stageOf(17).modifiers.length, 1, 'Cycle 1 gets 1 stage modifier');
+assert.equal(stageOf(33).modifiers.length, 2, 'Cycle 2+ gets 2 stage modifiers');
+assert.ok(stageOf(33).hpScale > stageOf(17).hpScale && stageOf(17).hpScale > 1);
+assert.ok(stageOf(33).rewardScale > stageOf(17).rewardScale);
+assert.ok(stageRecommendedPower(32) > stageRecommendedPower(16));
+assert.equal(stageOf(25), stageOf(25), 'infinite stage lookup is deterministically cached');
+assert.equal(formatStageTime(300), '5:00');
+assert.ok(actNameOf(5).includes('1윤회'));
+assert.equal(Object.keys(ARENA_LAYOUTS).length, 3, '3 arena layouts defined');
+assert.equal(stageOf(1).arenaLayout.kind, 'open');
+assert.equal(stageOf(2).arenaLayout.kind, 'corridor');
+assert.equal(stageOf(9).arenaLayout.kind, 'altar');
+assert.equal(stageOf(10).arenaLayout.kind, 'open');
+assert.equal(stageOf(13).arenaLayout.kind, 'corridor');
+assert.equal(stageOf(14).arenaLayout.kind, 'open');
+assert.equal(stageOf(18).arenaLayout.kind, 'corridor', 'infinite stage 18 gets corridor');
+assert.equal(stageOf(25).arenaLayout.kind, 'altar', 'infinite stage 25 gets altar');
+assert.equal(arenaLayoutOf(25).grazePts, 260, 'altar boosts graze bonus');
+STAGES.forEach((st, i) => {
+  assert.equal(st.id, i + 1);
+  assert.equal(st.act, actOf(st.id));
+  assert.ok(Array.isArray(st.shapes) && st.shapes.length >= 1);
+  assert.ok(st.boss && Array.isArray(st.boss.patterns) && st.boss.patterns.length >= 1);
+  assert.ok(st.bossName && st.bossName.length > 0);
+});
+
+/* 5. 모드·도전·강화 17종·진화 10종 무결성 검증 */
+assert.deepEqual(MODE_ORDER, ['train', 'jeongseok', 'gosu']);
+assert.equal(modeOf('unknown').id, 'jeongseok');
+assert.equal(MODES.gosu.gold, true);
+assert.equal(CHALLENGES.length, 3);
+assert.equal(challengeOf('bossrush').unlock, 12);
+assert.equal(RUN_UPGRADES.length, 17);
+assert.equal(EVO_RECIPES.length, 10);
+const upIds = new Set(RUN_UPGRADES.map((u) => u.id));
+EVO_RECIPES.forEach((r) => {
+  r.a.forEach((id) => assert.ok(upIds.has(id), 'unknown evo ingredient a: ' + id));
+  assert.ok(upIds.has(r.b), 'unknown evo ingredient b: ' + r.b);
+});
+
+/* 6. 보스 패턴 도감 19종(기본 13 + 신규 6대 기믹) 및 오탈자 교정 검증 */
+assert.equal(PAT_CODE.length, 19);
+assert.equal(getPatternMeta('sweep').name, '전방 횡파');
+['donut', 'soak', 'rhythm', 'tether', 'gaze', 'pizza'].forEach((id) => {
+  const m = getPatternMeta(id);
+  assert.ok(m && m.name && m.guides.length >= 2, 'missing gimmick catalog: ' + id);
+});
+assert.equal(getPatternMeta('shuffle').name, '위치 뒤섞기(12장)');
+assert.match(getPatternMeta('charge').guides[0], /비켜서세요/);
+assert.match(getPatternMeta('volley').desc, /부적을/);
+assert.match(getPatternMeta('clash').guides[1], /받아내면/);
+
+/* 7. 연속 일섬 2칸 FIFO 선입력 버퍼 검증 */
+const q = createInputQueue({ maxSize: 2, dedupMs: 45, graceMs: 350 });
+assert.equal(q.push({ type: 'hline', ttl: 450 }, 1000).size, 1);
+// 45ms 이내 동일 획은 중복 입력 방지
+assert.equal(q.push({ type: 'hline', ttl: 450 }, 1020).deduped, true);
+assert.equal(q.size(), 1);
+// 두 번째 획은 첫 번째를 덮어쓰지 않고 2번째 슬롯에 FIFO 저장
+const p2 = q.push({ type: 'vline', ttl: 450 }, 1100);
+assert.equal(p2.size, 2);
+assert.equal(p2.overwritten, false);
+// 3번째 획은 1번째 예약은 보존하고 2번째 슬롯만 최신 의도로 교체
+const p3 = q.push({ type: 'vee', ttl: 450 }, 1200);
+assert.equal(p3.size, 2);
+assert.equal(p3.overwritten, true);
+assert.equal(q.shiftValid(1300).type, 'hline');
+assert.equal(q.shiftValid(1400).type, 'vee');
+assert.equal(q.shiftValid(1450), null);
+assert.equal(q.stats().consumed, 2);
+assert.equal(q.stats().overwritten, 1);
+
+// v0.49.2: every 4-stroke word, across the dedup and expiry boundaries.
+for (let word = 0; word < 16; word++) {
+  for (const gap of [0, 44, 45, 800, 801, 1400, 1401]) {
+    for (const busy of [false, true]) {
+      const queue = createInputQueue();
+      let expected = [];
+      for (let i = 0; i < 4; i++) {
+        const t0 = i * gap;
+        const type = word & (1 << i) ? 'vee' : 'bolt';
+        expected = expected.filter(e => t0 - e.t0 <= 1400);
+        const tail = expected.at(-1);
+        if (!tail || type !== tail.type || t0 - tail.t0 >= 45) {
+          expected = [...expected.slice(0, 1), { type, t0 }];
+        }
+        queue.push({ type }, t0);
+      }
+      const now = 4 * gap;
+      expected = expected.filter(e => now - e.t0 <= (busy ? 1400 : 800));
+      assert.equal(queue.prune(now, busy), expected.length);
+      const survivors = expected.filter(e => now - e.t0 <= 800);
+      for (const { type, t0 } of survivors) {
+        assert.deepEqual(queue.shiftValid(now), { type, t0, ttl: 450 });
+      }
+      assert.equal(queue.shiftValid(now), null);
+    }
+  }
+}
+
+for (let id = 17; id <= MAX_STAGE; id++) {
+  const stage = stageOf(id);
+  assert.equal(stage.id, id);
+  assert.equal(stage.cycle, Math.floor((id - 1) / 16));
+  assert.equal(new Set(stage.modifiers).size, stage.cycle === 1 ? 1 : 2);
+  assert.ok(stage.elites.every((t, i, times) =>
+    t > 0 && t < stage.bossAt && (!i || times[i - 1] <= t)));
+  assert.ok(stage.bossAt < stage.time);
+}
+
+/* 8. 일섬 지연(단타·연타·다수 처치) 계측기 검증 */
+const lat = createDashLatencyTracker(10);
+lat.record({ shape: 'hline', chained: false, hits: 1, tInput: 100, tStart: 104, tLand: 384, hitstopMs: 35, frameDtMs: 16.6 });
+lat.record({ shape: 'vline', chained: true, hits: 3, tInput: 260, tStart: 384, tLand: 630, hitstopMs: 45, frameDtMs: 16.7, tailCanceled: true });
+const rep = lat.summary();
+assert.equal(rep.count, 2);
+assert.equal(rep.single.count, 1);
+assert.equal(rep.single.avgInputToStartMs, 4);
+assert.equal(rep.chained.count, 1);
+assert.equal(rep.chained.avgInputToStartMs, 124);
+assert.equal(rep.multiKill.count, 1);
+assert.equal(rep.last.tailCanceled, true);
+
+console.log('ALL SIMAN v0.49.2 MODULE TESTS PASSED (8/8 suites)');
+
+
+/* --- v0.49 추가 모듈 검증: state.js, hudController.js, uiRouter.js --- */
+import { createRunState, resetRunStateOnQuit } from '../../v2/js/modules/state.js';
+import { createHudController } from '../../v2/js/modules/hudController.js';
+import { createUiRouter } from '../../v2/js/modules/uiRouter.js';
+
+{
+  const S = createRunState({
+    opts: { stage: 2 },
+    stageNo: 2,
+    st: { time: 75, spiritCap: 2, eliteAt: 40 },
+    runMode: 'jeongseok',
+    mapId: 'arena',
+    cfg: { hpBase: 14, hpStep: 2, dashCount: 1, dashDmg: 2.5, pathRadius: 1.35 },
+    save: { hpLv: 3, coins: 250 },
+    shapeUnlock: ['hline', 'vline'],
+  });
+  assert.equal(S.hp, 20);
+  assert.equal(S.stageNo, 2);
+  assert.equal(S.lastAxis, 'vline');
+  assert.equal(S.phaseTele, 1);
+  resetRunStateOnQuit(S);
+  assert.equal(S.playing, false);
+  assert.equal(S.paused, null);
+
+  // Mock DOM for hudController & uiRouter
+  const makeEl = (id) => {
+    const attrs = {};
+    const classes = new Set();
+    const listeners = {};
+    return {
+      id,
+      hidden: false,
+      textContent: '',
+      parentNode: null,
+      nextSibling: null,
+      classList: {
+        toggle: (c, v) => (v ? classes.add(c) : classes.delete(c)),
+        remove: (c) => classes.delete(c),
+        has: (c) => classes.has(c),
+      },
+      setAttribute: (k, v) => { attrs[k] = v; },
+      getAttribute: (k) => attrs[k],
+      addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
+      click: () => (listeners.click || []).forEach((fn) => fn({ stopPropagation() {} })),
+    };
+  };
+  const nodes = {};
+  ['app', 'hud', 'comboLabel', 'bossCard', 'guide', 'toast', 'judgeFlash', 'goalLabel', 'btnMute', 'btnStart', 'btnTrain', 'titleTag'].forEach((id) => {
+    nodes[id] = makeEl(id);
+  });
+  nodes.titleTag.parentNode = { insertBefore: (el) => { nodes[el.id] = el; } };
+  const mockDoc = {
+    getElementById: (id) => nodes[id] || null,
+    createElement: () => makeEl(''),
+  };
+
+  const hud = createHudController(mockDoc);
+  assert.equal(hud.syncActTheme(4), 4);
+  assert.equal(nodes.app.getAttribute('data-act'), '4');
+  hud.clearOnTitleReturn();
+  assert.equal(nodes.comboLabel.textContent, '콤보 0');
+  assert.equal(nodes.bossCard.hidden, true);
+  assert.equal(nodes.hud.getAttribute('aria-hidden'), 'true');
+
+  let audioEnabled = 0, trainOpened = 0, runStarted = 0;
+  const router = createUiRouter({
+    doc: mockDoc,
+    hudCtrl: hud,
+    isMuted: () => true,
+    onEnableAudio: () => { audioEnabled++; },
+  });
+  const pill = router.mountAudioPill();
+  assert.ok(pill && pill.id === 'simanAudioPill');
+  router.bindStartAndTrain({
+    onStart: () => { runStarted++; },
+    onTrain: () => { trainOpened++; },
+  });
+  nodes.btnTrain.click();
+  assert.equal(trainOpened, 1);
+  assert.equal(runStarted, 0);
+  assert.equal(audioEnabled, 1);
+  assert.equal(nodes.btnMute.getAttribute('data-sound'), 'on');
+  console.log('EXTRA v0.49 MODULES (state, hudController, uiRouter) PASSED');
+}
+
+
+/* --- v0.50 1~4막 3D 테마 팔레트 동기화 검증: actTheme3d.js --- */
+import { ACT_THEMES_3D, actFromStageId, getActTheme3D, applyThemeToInkUniforms, syncSceneActTheme3D } from '../../v2/js/modules/actTheme3d.js';
+
+{
+  assert.equal(Object.keys(ACT_THEMES_3D).length, 4);
+  assert.equal(actFromStageId(1), 1);
+  assert.equal(actFromStageId(4), 2);
+  assert.equal(actFromStageId(9), 3);
+  assert.equal(actFromStageId(12), 4);
+  const t3 = getActTheme3D(3);
+  assert.equal(t3.uiAccent, '#f0957d');
+  assert.equal(t3.slashCore, '#ff523b');
+
+  const mkCol = () => ({ hex: 0, mul: 1, setHex(h) { this.hex = h; return this; }, multiplyScalar(s) { this.mul = s; return this; } });
+  const u = {
+    uKeyCol: { value: mkCol() }, uFillCol: { value: mkCol() }, uAmbCol: { value: mkCol() },
+    uRimCol: { value: mkCol() }, uRim: { value: 0 }, uMistCol: { value: mkCol() }, uMistAmt: { value: 0 }, uSpecAmt: { value: 0 }
+  };
+  applyThemeToInkUniforms(u, 4);
+  assert.equal(u.uRimCol.value.hex, 0xc9a6ff);
+  assert.equal(u.uMistAmt.value, 0.46);
+
+  let arenaAct = 0, fxAct = 0;
+  syncSceneActTheme3D({
+    actNo: 2,
+    scene: { fog: { color: mkCol(), density: 0 }, background: mkCol() },
+    lights: { moon: { color: mkCol() }, fill: { color: mkCol() }, amb: { color: mkCol() }, hemi: { color: mkCol() } },
+    arena: { applyActTheme: (a) => { arenaAct = a; } },
+    paperFx: { setActTheme: (a) => { fxAct = a; } },
+  });
+  assert.equal(arenaAct, 2);
+  assert.equal(fxAct, 2);
+  console.log('v0.50 ACT_THEME_3D SYNC TESTS PASSED');
+}
+
+/* --- v1.08 보스 패턴/페이즈 연출·수련장 6대 기믹 드릴·한자/이모지 0건·캐시 버전 일관성 검증 --- */
+import fs from 'node:fs';
+import path from 'node:path';
+import { PAT_COST, PAT_CUE, ACT_PHASE_FX, getActPhaseFx, bossPatternMean, buildBossBannerInfo } from '../../v2/js/modules/bossPatterns.js';
+import { GIMMICK_DRILLS, getDrillDef, createDrillState, handleDrillInput } from '../../v2/js/modules/trainingDrills.js';
+
+{
+  assert.equal(Object.keys(PAT_COST).length, 28);
+  assert.equal(Object.keys(PAT_CUE).length, 27);
+  assert.equal(Object.keys(ACT_PHASE_FX).length, 4);
+  for (let act = 1; act <= 4; act++) {
+    const p2 = getActPhaseFx(act, 2);
+    const p3 = getActPhaseFx(act, 3);
+    assert.ok(p2.title && p2.msg && p2.hex > 0 && p2.auraHex > 0);
+    assert.ok(p3.title && p3.msg && p3.hex > 0 && p3.auraHex > 0);
+  }
+  assert.ok(bossPatternMean(STAGES[0], 1) > 0);
+  const bDonut = buildBossBannerInfo({ alive: true, state: 'donut', stateT: 1.0, donut: { dur: 2.0, safeInside: true } }, {}, { teleT: 1 }, 2);
+  assert.equal(bDonut.name, '도넛 결계');
+  const bSweep2 = buildBossBannerInfo({ alive: true, state: 'sweepTele', stateT: 0.5, sweep: { tele: 1.0 } }, {}, { teleT: 1 }, 2);
+  assert.equal(bSweep2.name, '한빙 장풍');
+  assert.equal(bDonut.f, 0.5);
+
+  assert.equal(GIMMICK_DRILLS.length, 7);
+  ['parry', 'donut', 'soak', 'rhythm', 'tether', 'gaze', 'pizza'].forEach((id) => {
+    const st = createDrillState(id);
+    assert.equal(getDrillDef(id).id, id);
+    if (id === 'parry') {
+      st.t = st.dur - 0.6;
+      assert.equal(handleDrillInput(st, 0.5, 0.5), 'fail');
+      assert.match(st.msg, /기다리세요/);
+      assert.ok(st.lastTapRadius > 30);
+      st.t = st.dur + 0.1;
+      assert.equal(handleDrillInput(st, 0.5, 0.5), 'fail');
+      assert.match(st.msg, /일찍/);
+      assert.equal(st.lastTapRadius, 30);
+      st.t = st.dur - 0.05;
+      assert.equal(handleDrillInput(st, 0.5, 0.5), 'just');
+      assert.equal(st.streak, 1);
+    } else if (id === 'rhythm') {
+      st.t = st.dur - 0.05;
+      assert.equal(handleDrillInput(st, 0.5, 0.5), 'just');
+      assert.equal(st.beatOk, 1);
+    } else {
+      const okT = st.targets.find((t) => t.ok);
+      assert.ok(okT, 'drill target missing for ' + id);
+      const r = handleDrillInput(st, okT.x, okT.y);
+      assert.ok(r === 'just' || r === 'step');
+    }
+  });
+
+  /* 캐시 버전 일치 검사: sw.js(siman-vXXX) === index.html(?v=vXXX) === glbboss.js(?v=vXXX) */
+  const swSrc = fs.readFileSync(path.resolve('v2/sw.js'), 'utf8');
+  const idxSrc = fs.readFileSync(path.resolve('v2/index.html'), 'utf8');
+  const bossSrc = fs.readFileSync(path.resolve('v2/js/glbboss.js'), 'utf8');
+  const swVer = (swSrc.match(/siman-(v\d+)/) || [])[1];
+  assert.ok(swVer, 'v2/sw.js must define siman-vXXX');
+  assert.ok(idxSrc.includes('game.js?' + 'v=' + swVer), 'v2/index.html game.js version mismatch: expected ' + swVer);
+  assert.ok(bossSrc.includes('boss.glb?v=' + swVer), 'v2/js/glbboss.js boss.glb version mismatch: expected ' + swVer);
+
+  /* 런타임 한자(U+4E00..U+9FFF) 0건 검사 (주석 제거 후 v2/js/*.js 및 v2/js/modules/*.js 전수) */
+  const walkJs = (dir) => {
+    const out = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...walkJs(full));
+      else if (ent.name.endsWith('.js')) out.push(full);
+    }
+    return out;
+  };
+  const hanjaHits = [];
+  const emojiHits = [];
+  const importMap = new Map();
+  const emojiRe = /[\u{1F300}-\u{1FAFF}\u26A1]/u;
+  for (const fp of walkJs(path.resolve('v2/js'))) {
+    const raw = fs.readFileSync(fp, 'utf8');
+    const code = raw
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
+    const m = code.match(/[\u4E00-\u9FFF]/);
+    if (m) hanjaHits.push(path.relative(process.cwd(), fp) + ':' + m[0]);
+    const em = code.match(emojiRe);
+    if (em) emojiHits.push(path.relative(process.cwd(), fp) + ':' + em[0]);
+    for (const im of raw.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
+      const spec = im[1];
+      const base = spec.split('?')[0].split('/').pop();
+      const tail = spec.split('/').pop();
+      if (!importMap.has(base)) importMap.set(base, new Set());
+      importMap.get(base).add(tail);
+    }
+  }
+  const dupImports = [];
+  for (const [base, set] of importMap.entries()) {
+    if (set.size > 1) dupImports.push(base + '=' + Array.from(set).join('|'));
+  }
+  assert.deepEqual(hanjaHits, [], 'Runtime Hanja found in v2/js: ' + hanjaHits.join(', '));
+  assert.deepEqual(emojiHits, [], 'Runtime OS color emoji found in v2/js: ' + emojiHits.join(', '));
+  assert.deepEqual(dupImports, [], 'Duplicate ES module ?v= instances found: ' + dupImports.join(', '));
+  console.log('v1.09 BOSS_PATTERNS, TRAINING_DRILLS, CACHE_SYNC, ZERO-HANJA/EMOJI & SINGLE-INSTANCE TESTS PASSED (' + swVer + ')');
+}
+
+/* --- v1.21 모듈 분리 검증: stageTerrain.js, retention.js, codexView.js --- */
+import { TERRAIN_CFG, tHash, getRiverCfg, tWaterCenter, tWaterAt, resolveZoneAt, resolveSegZone } from '../../v2/js/modules/stageTerrain.js';
+import {
+  ensureDailyFresh, bumpDailyProgress, actStarTotalOf, hasClaimableRetentionOf,
+  claimAttendanceReward, claimDailyQuestReward, claimStarChestReward, claimCodexMilestoneReward
+} from '../../v2/js/modules/retention.js';
+import { CODEX_SPECIES, CODEX_ANIM_KO } from '../../v2/js/modules/codexView.js';
+
+{
+  // stageTerrain.js: deterministic hash, river geometry, zoneAt/segZone
+  assert.equal(TERRAIN_CFG.water.lenMul, 0.7);
+  assert.equal(tHash(3, -5, 11), tHash(3, -5, 11));
+  assert.ok(tHash(3, -5, 11) >= 0 && tHash(3, -5, 11) < 1);
+  assert.equal(getRiverCfg(10).flowDir, 1);
+  assert.equal(getRiverCfg(14).flowDir, -1);
+  const c10 = tWaterCenter(0, 10);
+  assert.ok(tWaterAt(0, c10, 10) !== null, 'point on river centerline must be inside water');
+  assert.equal(resolveZoneAt(0, 0, { id: 1, terrain: { kind: 'none' } }, null), null);
+  const wz = resolveSegZone({ x: 0, z: c10 - 6 }, { x: 0, z: c10 + 6 }, { id: 10, terrain: { kind: 'water' } }, null);
+  assert.ok(wz && wz.kind === 'water', 'segment crossing stage 10 river must hit water');
+
+  // retention.js: attendance, daily quests, star chests, codex milestones
+  const rs = { coins: 0, ink: 0, stars: { 1: 3, 2: 3, 3: 3, 4: 3 } };
+  ensureDailyFresh(rs, '2026-11-24');
+  assert.equal(actStarTotalOf(rs, 1), 12);
+  assert.equal(hasClaimableRetentionOf(rs, '2026-11-24'), true);
+  const att1 = claimAttendanceReward(rs, '2026-11-24');
+  assert.ok(att1 && att1.day === 1);
+  assert.equal(claimAttendanceReward(rs, '2026-11-24'), null, 'cannot claim attendance twice same day');
+  bumpDailyProgress(rs, '2026-11-24', DAILY_QUESTS[0].id, DAILY_QUESTS[0].goal);
+  const dq = claimDailyQuestReward(rs, '2026-11-24', DAILY_QUESTS[0].id);
+  assert.ok(dq && dq.id === DAILY_QUESTS[0].id);
+  assert.equal(claimDailyQuestReward(rs, '2026-11-24', DAILY_QUESTS[0].id), null);
+  const sc = claimStarChestReward(rs, '2026-11-24', 1, STAR_CHESTS[0].stars);
+  assert.ok(sc && sc.stars === STAR_CHESTS[0].stars);
+  const cm = claimCodexMilestoneReward(rs, '2026-11-24', CODEX_MILESTONES[0].pct, 100);
+  assert.ok(cm && cm.pct === CODEX_MILESTONES[0].pct);
+
+  // codexView.js metadata integrity (v1.76: hero + 15 Eastern monsters = 16)
+  assert.equal(CODEX_SPECIES.length, 16);
+  assert.equal(CODEX_ANIM_KO.stagger, '자세 붕괴');
+  console.log('v1.21 MODULES (stageTerrain, retention, codexView) PASSED');
+}
+
+/* --- v1.22 보스 회전 혼령·기믹 혼령 비중복 배정 및 추가 배너 검증 --- */
+import { pickBossOrbitShapes, pickZoneSpiritShape } from '../../v2/js/modules/bossPatterns.js';
+
+{
+  for (const bossSh of ['hline', 'vline', 'vee', 'bolt']) {
+    // 1장(풀이 2개뿐인 경우)에서도 보스와 겹치지 않고 3개끼리도 모두 달라야 한다
+    const orb1 = pickBossOrbitShapes(bossSh, ['hline', 'vline'], ['hline', 'vline', 'vee', 'bolt'], ['tri', 'square', 'spiral']);
+    assert.equal(orb1.length, 3);
+    assert.equal(new Set(orb1).size, 3, 'orbit shapes must be pairwise distinct');
+    assert.ok(!orb1.includes(bossSh), 'orbit shapes must not overlap boss shape: ' + bossSh);
+
+    // 기믹 전용 혼령도 보스 + 회전 혼령 3개와 겹치지 않아야 한다
+    const used = [bossSh, ...orb1];
+    const zSh = pickZoneSpiritShape('hline', used, ['hline', 'vline'], ['hline', 'vline', 'vee', 'bolt'], ['tri', 'square', 'spiral']);
+    assert.ok(!used.includes(zSh), 'zone spirit shape must not overlap boss or orbit shapes');
+  }
+  assert.equal(buildBossBannerInfo({ alive: true, state: 'kiai', stateT: 1.0, kiai: { t: 2.0, open: true } }, {}, { teleT: 1 }, 1).mode, 'parry');
+  assert.equal(buildBossBannerInfo({ alive: true, state: 'chant', stateT: 1.0, chant: { i: 0 }, chantT: 4.0 }, {}, { teleT: 1 }, 1).name, '영창 저지');
+  assert.equal(buildBossBannerInfo({ alive: true, state: 'clash', stateT: 0.4, clash: { i: 1, need: 3, t: 0.4, win: 1.2 } }, {}, { teleT: 1 }, 2).name, '합 겨루기 2/3');
+  assert.equal(buildBossBannerInfo({ alive: true, state: 'seal', stateT: 1.0 }, { seal: { t: 3.5 } }, { teleT: 1 }, 1).name, '봉인 마무리');
+  console.log('v1.22 ORBIT_SPIRITS_NO_OVERLAP & BOSS_BANNER TESTS PASSED');
+}
+
+/* --- v1.23 상점·치장 뷰 모듈 검증: shopView.js --- */
+import { STAT_ICONS } from '../../v2/js/modules/shopView.js';
+
+{
+  assert.equal(Object.keys(STAT_ICONS).length, 5);
+  console.log('v1.23 SHOP_VIEW MODULE PASSED');
+}
+
+/* --- v1.24 수련장 컨트롤러·별점 계산 모듈 검증: trainView.js, starRating.js --- */
+import { TRAIN_SHAPES, SHAPE_LABEL, trainStatsOfSave } from '../../v2/js/modules/trainView.js';
+import { computeStar3Info, computeStarsFor } from '../../v2/js/modules/starRating.js';
+import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf } from '../../v2/js/modules/runMissions.js';
+
+{
+  assert.equal(TRAIN_SHAPES.length, 10);
+  assert.equal(SHAPE_LABEL.star, '⛤');
+  const st = trainStatsOfSave({ train: { stats: { hline: [1, 0, 1, 1] } } }, 'hline');
+  assert.equal(st.n, 4);
+  assert.equal(st.hit, 3);
+  assert.equal(st.rate, 0.75);
+
+  const s3 = computeStar3Info({ starCombo: 10 }, { comboMax: 8 }, { star3ComboMul: 0.8 });
+  assert.equal(s3.done, true);
+  assert.equal(computeStarsFor(true, { hp: 10, hits: 1, comboMax: 8, stage: { starCombo: 10 } }, { star3ComboMul: 0.8, star2Hits: 3 }, 14, 3), 3);
+  assert.equal(computeStarsFor(true, { hp: 10, hits: 1, comboMax: 8, challenge: 'endless', stage: { starCombo: 10 } }, {}, 14, 3), 0);
+  console.log('v1.24 MODULES (trainView, starRating) PASSED');
+}
+
+/* --- v1.25 부목표·도전모드·강화픽커 모듈 검증: stageGoal.js, challengeMode.js, runUpgrades.js --- */
+import { createStageGoalController } from '../../v2/js/modules/stageGoal.js';
+import { createChallengeController } from '../../v2/js/modules/challengeMode.js';
+import { isElemKey, cardNameOfKey, rollUpgradePicks, evoMatInfoFor, pickRecommendedId } from '../../v2/js/modules/runUpgrades.js';
+
+{
+  // stageGoal.js
+  let gState = { hero: { x: 0, z: 0 }, elapsed: 0, timeLeft: 60, stage: { time: 60, subgoal: { id: 'timed', add: 0.5 } } };
+  const gc = createStageGoalController({
+    getState: () => gState,
+    elById: () => null,
+    shapeUnlock: ['hline', 'vline'],
+    totemShapes: ['tri', 'square', 'spiral'],
+    shapeMark: { hline: '—' },
+    dist: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
+    spawnZombie: () => null,
+    showJudge: () => {},
+    toast: () => {},
+    getAudio: () => null,
+    telemetry: { event: () => {} }
+  });
+  gc.initGoal({ time: 60, subgoal: { id: 'shapeLock', label: '한 무늬', at: 5, t: 10 }, shapes: ['hline', 'vline'] }, {});
+  assert.equal(gState.goal.shape, 'vline');
+  gState.goal.t = 6;
+  assert.equal(gc.goalWindowOn(), true);
+  assert.equal(gc.goalOnStroke('hline'), true);
+  assert.equal(gState.goal.fail, true);
+
+  // challengeMode.js
+  let cState = { stage: { shapes: ['hline', 'vline', 'vee'] }, pool: [] };
+  const cc = createChallengeController({
+    getState: () => cState,
+    getSave: () => ({ stage: 1, records: {} }),
+    persist: () => {},
+    cfg: { bossSpawnR: 7 },
+    shapeUnlock: ['hline', 'vline', 'vee'],
+    elById: () => null,
+    challengeUnlocked: () => true,
+    challengeRecord: () => 0,
+    curMode: () => ({ bossShapes: 0 }),
+    spawnBoss: () => null,
+    closeArena: () => {},
+    gainXp: () => {},
+    xpNeed: () => 10,
+    openLevelUp: () => {},
+    endRun: () => {},
+    startRun: () => {},
+    showBossCard: () => {},
+    toast: () => {},
+    telemetry: { event: () => {} }
+  });
+  cc.initChallenge('trial', 1);
+  assert.equal(cState.challenge, 'trial');
+  assert.equal(cState.pool.length, 2);
+
+  // runUpgrades.js
+  assert.equal(isElemKey('ice'), true);
+  assert.equal(isElemKey('dmg'), false);
+  assert.equal(cardNameOfKey('dmg'), '일섬 위력');
+  const picks = rollUpgradePicks(3, () => 0, () => 0, false);
+  assert.equal(picks.length, 3);
+  const rec = pickRecommendedId(picks, { evo: {} }, () => 0, () => 0);
+  assert.ok(rec !== null);
+  const mats = evoMatInfoFor('fire', { evo: {} }, () => 0, (k) => (k === 'ice' ? 1 : 0));
+  assert.ok(mats.includes('증기 폭발'));
+  console.log('v1.25 MODULES (stageGoal, challengeMode, runUpgrades) PASSED');
+}
+
+/* --- v1.26 대규모 모듈화 스모크 검증: gameConfig + 10개 팩토리 모듈 --- */
+import { CFG, SHAPE_MARK, TOTEM_SHAPES, SHAPE_UNLOCK, SHAPE_STYLE } from '../../v2/js/modules/gameConfig.js';
+import { createQaBridge } from '../../v2/js/modules/qaBridge.js';
+import { createOverlay2d } from '../../v2/js/modules/overlay2d.js';
+import { createBossEngine } from '../../v2/js/modules/bossEngine.js';
+import { createCombatEngine } from '../../v2/js/modules/combatEngine.js';
+import { createStageFlow } from '../../v2/js/modules/stageFlow.js';
+import { createStrokeInput } from '../../v2/js/modules/strokeInput.js';
+import { createWorld3d } from '../../v2/js/modules/world3d.js';
+import { createRunLoop } from '../../v2/js/modules/runLoop.js';
+import { createTutorialSys } from '../../v2/js/modules/tutorialSys.js';
+import { createUiBindings } from '../../v2/js/modules/uiBindings.js';
+import { createSaveHud } from '../../v2/js/modules/saveHud.js';
+import { createMainLoop } from '../../v2/js/modules/mainLoop.js';
+import { createShopLogic } from '../../v2/js/modules/shopLogic.js';
+
+{
+  assert.ok(CFG.hpBase === 150 && SHAPE_UNLOCK.length === 4 && TOTEM_SHAPES.length === 3 && SHAPE_MARK.star === '⛤');
+  const mkVec = class { constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;} normalize(){return this;} };
+  const dummyRt = new Proxy({ THREE: { Vector2: mkVec, Vector3: mkVec, Color: mkVec }, WF: {} }, {
+    get: (t, k) => (k in t ? t[k] : () => ({}))
+  });
+  [
+    createQaBridge, createOverlay2d, createBossEngine, createCombatEngine,
+    createStageFlow, createStrokeInput, createWorld3d, createRunLoop,
+    createTutorialSys, createUiBindings, createSaveHud, createMainLoop, createShopLogic
+  ].forEach((fn) => {
+    const api = fn(dummyRt);
+    assert.ok(api && typeof api === 'object' && Object.keys(api).length >= 2);
+  });
+  console.log('v1.26 FULL MODULARIZATION (gameConfig + 13 factory modules) PASSED');
+
+// v1.30 SHAPE_STYLE & 3-tier game feel assertions
+{
+  for (const sh of ['hline', 'vline', 'vee', 'bolt']) {
+    const st = SHAPE_STYLE[sh];
+    assert.ok(st && typeof st.name === 'string' && st.dur > 0 && st.chainDur > 0 && st.chainDur < st.dur, 'SHAPE_STYLE valid for ' + sh);
+    assert.ok(!/[\u4E00-\u9FFF]/.test(st.name), 'no hanja in SHAPE_STYLE.' + sh);
+  }
+  assert.ok(SHAPE_STYLE.hline.widthMul > 1.25, 'hline wide sweep');
+  assert.ok(SHAPE_STYLE.vline.reachMul > 1.2 && SHAPE_STYLE.vline.falloff === 1.0, 'vline long pierce no falloff');
+  assert.ok(SHAPE_STYLE.vee.landR > 1.4 && SHAPE_STYLE.vee.landDmgMul > 0, 'vee slam AoE');
+  assert.ok(SHAPE_STYLE.bolt.chainN >= 2, 'bolt lightning chain');
+  console.log('v1.30 SHAPE_STYLE & TIERED GAME FEEL PASSED');
+}
+
+// v1.32 RUN_MISSIONS, STYLE_SCORE & 3-STAR INTEGRATION TESTS
+{
+  const ms = rollRunMissions(STAGES[15], 42);
+  assert.equal(ms.length, 3);
+  for (const m of ms) assert.ok(!/[\u4E00-\u9FFF]/.test(m.label), 'no hanja in mission label');
+  assert.equal(computeStyleKillPoints({ multiN: 1, why: 'slash' }), 100);
+  assert.equal(computeStyleKillPoints({ multiN: 3, why: 'cleave' }), 1100);
+  assert.equal(styleGradeOf(0).label, '병');
+  assert.equal(styleGradeOf(10500).label, '극');
+  const mockS = { hp: 12, hits: 1, maxMultiHit: 4, comboMax: 30, parryOkN: 3, cleaveKills: 5, shapeKills: { vee: 5, bolt: 5, vline: 5 }, missions: ms };
+  assert.equal(evalRunMissions(ms, mockS, 14).doneCount, 3);
+  assert.equal(computeStarsFor(true, mockS, {}, 14, 3), 3);
+  console.log('v1.32 RUN_MISSIONS, STYLE_SCORE & 3-STAR TESTS PASSED');
+}
+}
+
+// Stages sharing a combat map still need their own scenery. A replacement must
+// not change the playable centre or point to a nonexistent shipped model.
+assert.equal(Object.keys(STAGE_SCENERY).length, STAGES.length);
+for (const stage of STAGES) {
+  const plan = STAGE_SCENERY[stage.id];
+  assert.equal(plan.name, stage.name);
+  assert.ok(plan.route.length >= 3 && plan.slots.length >= 1);
+  for (const [slotKey] of plan.slots) {
+    assert.ok(LANDMARKS[slotKey] && LANDMARKS[slotKey].model, stage.name + ': non-GLB slot ' + slotKey);
+  }
+  const [signature] = plan.slots[0];
+  assert.ok(LANDMARKS[signature].height > 0);
+  for (const [, side, depth] of plan.slots) {
+    const { x, z } = groundPoint(side, depth);
+    assert.ok(Number.isFinite(x) && Number.isFinite(z));
+    assert.ok(Math.hypot(x, z) >= 7, stage.name + ': central gesture space');
+  }
+}
+assert.equal(new Set(Object.values(STAGE_SCENERY).map(plan => plan.slots[0][0])).size, STAGES.length);
+for (const spec of Object.values(LANDMARKS)) {
+  if (spec.model) assert.ok(fs.existsSync(new URL('../../v2/assets/models/props/' + spec.model, import.meta.url)));
+}
+console.log('16 STAGE SCENERY PLANS & SHIPPED MODELS PASSED');
+
+
+// Refreshing the lobby must retain the chosen unlocked stage, not jump to the unlock limit.
+{
+  const app = { style: { setProperty() {} }, dataset: {} };
+  const rt = {
+    $: id => id === 'app' ? app : id === 'titleShapes' ? {} : null,
+    STAGES: Array(16), save: { stage: 2, stars: { 1: 1 } },
+    clamp: (n, lo, hi) => n < lo ? lo : n > hi ? hi : n,
+    stageOf: id => ({ id, shapes: [] }), renderModes() {}, renderChallenges() {}
+  };
+  const flow = createStageFlow(rt);
+  assert.equal(flow.refreshTitleHelp().run, 2);
+  rt.titleSel = 3;
+  assert.equal(flow.refreshTitleHelp().run, 3);
+  rt.titleSel = 7;
+  assert.equal(flow.refreshTitleHelp().run, 4);
+  rt.developerMode = true;
+  rt.titleSel = 9;
+  assert.equal(flow.refreshTitleHelp().run, 9);
+}
+
+/* --- v1.62 리팩터링 분리 모듈 검증: dashController, bossGimmickStep, bossOverlay --- */
+import { createDashController } from '../../v2/js/modules/dashController.js';
+import { createBossGimmickStep } from '../../v2/js/modules/bossGimmickStep.js';
+import { createBossOverlay } from '../../v2/js/modules/bossOverlay.js';
+
+{
+  const dc = createDashController(
+    {
+      $: () => null,
+      S: { arena: { on: false, x: 0, z: 0 }, hero: { x: 0, z: 0 }, combo: 0 },
+      CFG: { arenaEdge: 0.6 },
+      three: { chunks: { bounds: { x: 0, z: 0, r: 16.5 } } },
+      arenaR: () => 16.5
+    },
+    { showJudge() {}, stampSkill() {} }
+  );
+  assert.equal(typeof dc.beginDash, 'function');
+  assert.equal(typeof dc.resolvePropCollision, 'function');
+  const clamped = dc.clipWorld({ x: 30, z: 0 }, 0.5);
+  assert.ok(clamped.x <= 16.01 && Math.abs(clamped.z) < 1e-6, 'clipWorld clamps to arena radius');
+
+  const gs = createBossGimmickStep(
+    { S: { elapsed: 0 } },
+    {
+      heroHurt() {}, notePatSeen() {}, applyVulnStack() {}, clearZoneSpirits() {},
+      spawnDonutZoneSpirit() {}, spawnPizzaSafeSpirit() {}, bossJustDodge() {},
+      bossPoise() {}, spawnBossShot() {}, spawnBossWave() {}
+    }
+  );
+  assert.equal(gs.stepBossGimmick({ state: 'walk' }, 0.016, {}), null);
+  assert.equal(gs.stepBossGimmick({ state: 'donut' }, 0.016, {}), null);
+
+  const bo = createBossOverlay(
+    { S: { boss: null, sealFx: 0 } },
+    { bossPat: () => ({}), kiaiWin: () => false, bossMinions: () => [], reflectReady: () => false, bossPatList: () => null, bossBannerInfo: () => null }
+  );
+  assert.equal(typeof bo.drawBossPat, 'function');
+  console.log('v1.62 REFACTORED MODULES (dashController, bossGimmickStep, bossOverlay) PASSED');
+}
+
+/* --- v1.76 15종 막별 몬스터 생태계 · 4막 서사/보스 대사 · 19패턴 즉각 힌트 · 3·4막 경제 · 0.88s 예고 하한선 검증 --- */
+import { ACT_NARRATIVE, BOSS_QUOTES, ACT_MONSTER_ROSTER, actMonsterPreloadKeys } from '../../v2/js/modules/stages.js';
+import { getPatternHint } from '../../v2/js/modules/bossCatalog.js';
+import { actCoinMul } from '../../v2/js/modules/economy.js';
+
+{
+  // 1) All 15 Eastern monsters are placed across Acts 1~4
+  const deployedSet = new Set();
+  for (let a = 1; a <= 4; a++) {
+    assert.ok(Array.isArray(ACT_NARRATIVE[a]) && ACT_NARRATIVE[a].length === 3, `Act ${a} has 3-line narrative`);
+    assert.ok(BOSS_QUOTES[a] && BOSS_QUOTES[a].enter && BOSS_QUOTES[a].seal, `Act ${a} has boss enter/seal quotes`);
+    actMonsterPreloadKeys(a).forEach((k) => deployedSet.add(k));
+  }
+  assert.equal(deployedSet.size, 15, 'All 15 Eastern monsters are assigned across Acts 1-4');
+
+  // 2) Every pattern in PAT_CODE has a short first-encounter hint
+  PAT_CODE.forEach((p) => {
+    const h = getPatternHint(p.id);
+    assert.ok(h && h.length >= 6, `Pattern ${p.id} has short action hint`);
+  });
+
+  // 3) Mobile fair telegraph floor >= 0.88s across all 16 stages + Act 4 subgoals
+  STAGES.forEach((st) => {
+    assert.ok(st.boss && st.boss.telegraph >= 0.88, `Stage ${st.id} telegraph >= 0.88s (got ${st.boss && st.boss.telegraph})`);
+  });
+  assert.ok(!stageOf(14).subgoal, 'v2.25: Stage 14 subgoal removed');
+  assert.ok(!stageOf(15).subgoal, 'v2.25: Stage 15 subgoal removed');
+
+  // 4) Act 3 & Act 4 coin multipliers
+  assert.equal(actCoinMul(1), 1.0);
+  assert.equal(actCoinMul(3), 1.35);
+  assert.equal(actCoinMul(4), 1.75);
+  console.log('v1.76 ECOSYSTEM, NARRATIVE, HINTS, ECONOMY & FAIRNESS PASSED');
+}
+
+/* --- v1.80 피드백 보고서 기반 회귀 테스트 (별 상자, 1장 임무, 참(O) 우선 인식) --- */
+
+{
+  // 1) STAR_CHESTS uses numeric `stars` and claimStarChestReward + badge work end-to-end
+  assert.ok(STAR_CHESTS.every((c) => Number.isFinite(c.stars) && c.stars > 0), 'STAR_CHESTS defines numeric stars');
+  const mockSave = { coins: 0, ink: 0, stars: { 1: 2, 2: 2 }, starChests: {}, daily: { date: '2026-11-28', prog: {}, claimed: {} }, att: { days: 0, last: '2026-11-28' } };
+  assert.equal(hasClaimableRetentionOf(mockSave, '2026-11-28'), true, 'star chest badge lights up at 4 stars');
+  const claimed = claimStarChestReward(mockSave, '2026-11-28', 1, 4);
+  assert.ok(claimed && claimed.coins === 300 && claimed.ink === 6, 'claimStarChestReward awards 300 coins & 6 ink');
+  assert.equal(mockSave.coins, 300);
+  assert.equal(mockSave.starChests['1:4'], 1);
+
+  // 2) Stage 1 slot3 missions never assign impossible cleaveKill and evalRunMissions supports `kills`
+  for (let seed = 0; seed < 40; seed++) {
+    const m1 = rollRunMissions(STAGES[0], seed);
+    assert.ok(m1.every((x) => x.id !== 'cleaveKill'), `Stage 1 seed=${seed} must not assign cleaveKill`);
+  }
+  const evKills = evalRunMissions([{ id: 'kills', label: '귀물 15기 처치', target: 15 }], { kills: 15 }, 10);
+  assert.equal(evKills.doneCount, 1, 'evalRunMissions evaluates kills mission');
+  console.log('v1.80 FEEDBACK FIXES (STAR_CHESTS, STAGE1_MISSIONS, KILLS_EVAL) PASSED');
+}
+
+/* --- v1.91 4막 16장 완결 시나리오 & 24종 컷씬 무결성 검증 --- */
+import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modules/storyData.js';
+{
+  assert.equal(STORY_ORDER.length, 24, 'All 24 story cutscenes registered in STORY_ORDER');
+  for (let i = 1; i <= 16; i++) {
+    assert.ok(getStoryCutscene('stage_intro_' + i), `stage_intro_${i} exists`);
+  }
+  for (const b of [4, 8, 12, 16]) {
+    assert.ok(getStoryCutscene('boss_enter_' + b), `boss_enter_${b} exists`);
+  }
+  for (const cid of ['act_clear_1', 'act_clear_2', 'act_clear_3', 'ending_true']) {
+    assert.ok(getStoryCutscene(cid), `${cid} exists`);
+  }
+  for (const cid of STORY_ORDER) {
+    const sc = getStoryCutscene(cid);
+    assert.ok(sc && sc.beats && sc.beats.length >= 2, `${cid} has >= 2 beats`);
+    assert.ok(!/[\u4E00-\u9FFF]/.test(sc.title + sc.kicker), `${cid} title/kicker has zero hanja`);
+    for (const bt of sc.beats) {
+      assert.ok(bt.text && bt.text.length >= 10, `${cid} beat has text`);
+      assert.ok(!/[\u4E00-\u9FFF]/.test(bt.speaker + bt.text), `${cid} beat has zero hanja`);
+    }
+  }
+  console.log('v1.91 FULL SCENARIO & 24 CUTSCENES TESTS PASSED');
+}
+
+
+/* v1.98: Refactor Safety Gate — static self-recursion scan across all v2/js/ + runtime boss seal / VFX / cam tests */
+{
+  const walkJs = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+    d.isDirectory() ? walkJs(dir + '/' + d.name) : (d.name.endsWith('.js') ? [dir + '/' + d.name] : [])
+  );
+  const allJs = walkJs(path.resolve('v2/js'));
+  for (const f of allJs) {
+    const src = fs.readFileSync(f, 'utf8');
+    const re = /function\s+(\w+)\s*\([^)]*\)\s*\{([^{}]{1,140})\}/g;
+    let m;
+    while ((m = re.exec(src))) {
+      const [, name, body] = m;
+      const bare = new RegExp(`(?<!\\.)\\b${name}\\s*\\(`);
+      assert.equal(
+        bare.test(body) && !/\breturn\b/.test(body),
+        false,
+        `Self-recursive helper wrapper found in ${f}: function ${name}`
+      );
+    }
+  }
+
+  let sealStarted = 0;
+  const mockScene = { add() {}, remove() {} };
+  const rt = {
+    $: () => null,
+    THREE: { DoubleSide: 2, AdditiveBlending: 2, NormalBlending: 1 },
+    S: {
+      playing: true, elapsed: 10, hp: 30, maxHp: 30, shake: 0, goldEdge: 0, combo: 2, charge: 0, xp: 0, level: 1,
+      hero: { x: 0, z: 0 }, focus: { x: 0, z: 0 }, cam: { x: 0, z: 0 },
+      zombies: [], spirits: [], shots: [], hazards: [], reflects: [],
+      stage: { id: 1, boss: { patterns: ['charge'], seal: true } }, stageNo: 1,
+      evo: { fireTrail: true }, upgrades: { dash: 2 }, pool: ['hline', 'vline', 'vee'],
+    },
+    CFG: {
+      arenaR: 16, cleaveCharge: 100, explodeDmg: 3, burnDur: 3, flinchDur: 0.14,
+      bossPat: { walk: 2.6, poise: 6, groggyT: 3.4, seal: { t: 4 }, kiai: { t: 2.2, win: 0.4, grace: 0.08, dmg: 2, charge: 20 } },
+      camOff: { x: 18, y: 36, z: 18 }, camLookY: 1.2, iframeMs: 800, zombieTypes: { imp: { xp: 1, score: 10 } },
+    },
+    FX_COLORS: { fire: [255, 110, 40], gold: [242, 204, 121], jade: [100, 232, 198] },
+    SHAPE_UNLOCK: {}, TOTEM_SHAPES: ['vline', 'vee'],
+    save: { coins: 0 },
+    audio: { bell() {}, drum() {}, hit() {}, parry() {}, gong() {}, bossBreak() {}, setBossMode() {} },
+    art: { heroBlock() {}, playFx() { return { mesh: { id: 'fx' }, life: 0.3, max: 0.3 }; }, kickChar() {}, heroComboStep: () => 1 },
+    three: {
+      scene: mockScene, fx: [], hero: {}, heroSpr: { visible: true },
+      camera: { aspect: 0.56, position: { set() {} }, lookAt() {} },
+      ink: { hit() {}, splat() {}, kill() {} }, paper: { hit() {}, dissolve() {} },
+    },
+    fxinkStat: { hits: 0 },
+    bossFx: { spawnDamageNumber() {}, triggerGroggyBreak() {}, triggerKiaiBurst() {}, triggerSmokeBurst() {}, pushChargePoint() {} },
+    inkFx: { burst() {}, ring() {}, evo() {}, fly() {} },
+    telemetry: { event() {} },
+    bossCfg: () => ({ patterns: ['charge'], seal: true }),
+    bossTiming: () => ({ walkT: 2.6, teleT: 1.2, chargeSp: 16, chargeT: 0.4, stunT: 1.0 }),
+    swordFx: () => ({ gapCharge: 0, gapDmgMul: 0, parryPoiseAdd: 0, groggyAdd: 0 }),
+    livingMarks: () => [],
+    pickBossOrbitShapes: () => ['vline', 'vee'], spawnSpirit: () => ({ alive: true, x: 0, z: 0 }),
+    endBossSide() {}, endShrink() {}, clearOrbitSpirits() {}, clearArena() {}, destroySpirit() {},
+    renderVulnBadge() {}, codexBoss() {}, codexMon() {}, goalOnKill() {}, trailOf: () => ({ id: 'ink' }),
+    spawnDrop() {}, gainXp() {}, maybeEnd() {}, bumpCombo() {}, recordKill() {}, onKill() {}, spawnFloater() {},
+    endRun() {}, dropCoins() {}, bumpQuest() {}, onBossKill() {}, stopBossBgm() {},
+    addXp() {}, awardStyleKill() {}, removeEntityVisual() {}, checkRunMissions() {}, updateMissionHud() {},
+    hideArena() {}, bossMinions: () => [], elemIceDur: () => 2, elemPoisonMax: () => 5,
+    onEnemyDeath() {}, assignSpiritTargets() {}, coinMult: () => 1, modeCoin: () => 1, terrainCoinMul: () => 1, xpMult: () => 1, maybeLevel() {}, persist() {}, xpNeed: () => 999, refreshSpirits() {}, spawnCoin() {}, spawnItem() {}, dropItem() {},
+    relicOn: () => false, gapBonus: () => 0, poiseBonus: () => 0,
+    a11yShake: () => false, reducedMotion: () => false,
+    haptic() {}, showJudge() {}, toast() {}, bumpDaily() {}, renderHud() {}, addHitstop() {}, addSlow() {}, addCharge() {},
+    dist: (a, b) => Math.hypot((a.x || 0) - (b.x || 0), (a.z || 0) - (b.z || 0)),
+    clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
+    placeGroup() {}, worldBounds: () => ({ x: 0, z: 0, r: 24.5 }),
+    arenaActive: () => true, arenaR: () => 16, clampPointToArena: (x, z) => ({ x, z }),
+    now: () => 1000, modeDmg: (d) => d, groundYAt: () => 0,
+  };
+
+  const { createBossEngine } = await import('../../v2/js/modules/bossEngine.js');
+  const { createCombatEngine } = await import('../../v2/js/modules/combatEngine.js');
+  const { createRunLoop } = await import('../../v2/js/modules/runLoop.js');
+  const bossEng = createBossEngine(rt);
+  rt.bossPoise = bossEng.bossPoise;
+  rt.bossPat = bossEng.bossPat;
+  rt.bossPhaseCheck = bossEng.bossPhaseCheck;
+  rt.refreshBossGlyphs = bossEng.refreshBossGlyphs;
+  rt.startSeal = (z) => { sealStarted++; bossEng.startSeal(z); };
+  const combatEng = createCombatEngine(rt);
+  const runLoop = createRunLoop(rt);
+
+  const boss = {
+    id: 1, isBoss: true, alive: true, hp: 5, maxHp: 20, hpTrail: 5,
+    x: 2, z: 2, r: 1.1, phase: 2, state: 'groggy', stateT: 0.5,
+    openUntil: 13.4, poise: 0, poiseMax: 6, seq: ['hline', 'vline'], seqI: 0, shape: 'hline',
+  };
+  rt.S.boss = boss;
+  rt.S.zombies.push(boss);
+  let bossKilled = 0;
+  rt.killZombie = (z) => { z.alive = false; bossKilled++; };
+  combatEng.hurtZombie(boss, 10, 'slash', { shape: 'hline', hits: [] });
+  assert.equal(boss.hp, 0);
+  assert.equal(boss.alive, false, 'v2.01: boss must die immediately at 0 HP without legacy star seal');
+  assert.ok(rt.S.shake > 0);
+
+  const boss2 = { ...boss, id: 2, alive: true, hp: 0, state: 'groggy', openUntil: 99 };
+  bossEng.stepBoss(boss2, 0.016);
+  assert.equal(boss2.alive, false, 'v2.01: stepBoss safety net must kill boss at 0 HP');
+  assert.equal(bossKilled, 1);
+
+  for (let i = 0; i < 30; i++) combatEng.fireLanding({ x: 0, z: 0 });
+  assert.ok(rt.three.fx.length <= 24);
+
+  runLoop.updateCam(0.016);
+
+  // v1.99: Verify zero-GC in-place compaction in InkFx.draw & BossFx.draw
+  const { InkFx } = await import('../../v2/js/inkfx.js');
+  const { BossFx } = await import('../../v2/js/bossFx.js');
+  const fakeCtx = {
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, stroke() {}, fill() {},
+    strokeText() {}, fillText() {}, setLineDash() {}, fillRect() {}, strokeRect() {}, closePath() {},
+    createRadialGradient: () => ({ addColorStop() {} }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+  };
+  const ifx = new InkFx();
+  ifx.ring(4, [255, 110, 40], 0.2);
+  ifx.ring(6, [255, 110, 40], 0.8);
+  const proj = () => ({ x: 100, y: 100, ok: true });
+  ifx.draw(fakeCtx, proj, { x: 0, z: 0 }, { w: 400, h: 700 }, 0.3);
+  assert.equal(ifx.list.length, 1, 'InkFx in-place compaction must keep only surviving entries');
+  ifx.draw(fakeCtx, proj, { x: 0, z: 0 }, { w: 400, h: 700 }, 0.6);
+  assert.equal(ifx.list.length, 0, 'InkFx in-place compaction must clear expired entries');
+
+  // v1.99: survivor identity and ordering for every six-entry lifetime mask.
+  for (let mask = 0; mask < 64; mask++) {
+    const fx = new InkFx();
+    const survivors = [];
+    for (let i = 0; i < 6; i++) {
+      const survives = Boolean(mask & (1 << i));
+      fx.ring(i + 1, [255, 110, 40], survives ? 0.8 : 0.2);
+      if (survives) survivors.push(fx.list.at(-1));
+    }
+    const list = fx.list;
+    fx.draw(fakeCtx, proj, { x: 0, z: 0 }, { w: 400, h: 700 }, 0.3);
+    assert.equal(fx.list, list);
+    assert.equal(list.length, survivors.length);
+    survivors.forEach((entry, i) => assert.equal(list[i], entry));
+  }
+
+  const bfx = new BossFx(null, mockScene);
+  bfx.spawnDamageNumber(0, 0, 5, false);
+  bfx.spawnDamageNumber(1, 1, 9, true);
+  bfx.draw(fakeCtx, proj, 0.8);
+  assert.equal(bfx.dmgNums.length, 1, 'BossFx dmgNums in-place compaction must keep surviving weak popup');
+  bfx.draw(fakeCtx, proj, 0.2);
+  assert.equal(bfx.dmgNums.length, 0, 'BossFx dmgNums in-place compaction must clear expired popups');
+
+  console.log('v1.98+v1.99 REFACTOR SAFETY GATE (STATIC RECURSION + RUNTIME BOSS SEAL, VFX CAP & ZERO-GC COMPACTION) PASSED');
+
+  // v2.0: Free-Path Polyline Slash (1~5 segments, overflow cap, cursed ward collision & damage multiplier)
+  const { buildHeroSlashPlan, checkForbiddenHit, segmentDamageMultiplier } = await import('../../v2/js/modules/freeSlash.js');
+  const gShape = [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 120 }];
+  const plan2 = buildHeroSlashPlan(gShape, 2, { x: 0, z: 0 });
+  assert.equal(plan2.valid, true);
+  assert.equal(plan2.usedCount, 2);
+  assert.equal(plan2.overflowCount, 0);
+  assert.equal(plan2.segments[1].dmgMul, segmentDamageMultiplier(1));
+  const plan1 = buildHeroSlashPlan(gShape, 1, { x: 0, z: 0 });
+  assert.equal(plan1.usedCount, 1);
+  assert.equal(plan1.overflowCount, 1);
+  const w5Shape = [{ x: 0, y: 0 }, { x: 80, y: 90 }, { x: 160, y: 0 }, { x: 240, y: 90 }, { x: 320, y: 0 }, { x: 400, y: 90 }];
+  const plan5 = buildHeroSlashPlan(w5Shape, 5, { x: 0, z: 0 });
+  assert.equal(plan5.usedCount, 5);
+  assert.equal(plan5.segments[4].dmgMul, 1.85);
+  const wardsTest = [{ alive: true, armed: true, x: 5, z: 0, r: 1.0 }];
+  assert.ok(checkForbiddenHit({ x: 0, z: 0 }, { x: 10, z: 0 }, wardsTest, 1.0));
+  assert.equal(checkForbiddenHit({ x: 0, z: 4 }, { x: 10, z: 4 }, wardsTest, 1.0), null);
+  // v2.02: Natural slightly-curved thumb swipe (10px bow over 200px) must stay 1 straight segment
+  const thumbArcPts = [
+    { x: 0, y: 0 }, { x: 50, y: 6 }, { x: 100, y: 10 }, { x: 150, y: 6 }, { x: 200, y: 0 }
+  ];
+  const thumbPlan = buildHeroSlashPlan(thumbArcPts, 3, { x: 0, z: 0 });
+  assert.equal(thumbPlan.usedCount, 1, 'v2.02: gentle thumb arc must NOT split into 2 dashes');
+
+  // v2.16: Turn threshold >= 68 deg + rounded one-thumb U-turn collapse into 1 clean apex vertex
+  const rad55 = (55 * Math.PI) / 180;
+  const shallowPts = [
+    { x: 0, y: 0 },
+    { x: 110, y: 0 },
+    { x: 110 + Math.cos(rad55) * 110, y: Math.sin(rad55) * 110 }
+  ];
+  const shallowPlan = buildHeroSlashPlan(shallowPts, 2, { x: 0, z: 0 });
+  assert.equal(shallowPlan.usedCount, 1, 'v2.16: 55-deg bend (<68 deg) must stay 1 segment');
+
+  const rad75 = (75 * Math.PI) / 180;
+  const sharpPts = [
+    { x: 0, y: 0 },
+    { x: 110, y: 0 },
+    { x: 110 + Math.cos(rad75) * 110, y: Math.sin(rad75) * 110 }
+  ];
+  const sharpPlan = buildHeroSlashPlan(sharpPts, 2, { x: 0, z: 0 });
+  assert.equal(sharpPlan.usedCount, 2, 'v2.16: 75-deg hasty right-angle bend (>=68 deg) must split to 2 segments');
+  assert.equal(sharpPlan.screenVertices.length, 3, 'v2.16: screenVertices must expose exact 2D corner coords');
+
+  // Rounded one-thumb U-turn must collapse its curved bottom into 1 clean apex (2 segments, not 3)
+  const uTurnPts = [
+    { x: 0, y: 0 }, { x: 0, y: 120 }, { x: 35, y: 146 }, { x: 75, y: 120 }, { x: 75, y: 0 }
+  ];
+  const uPlan = buildHeroSlashPlan(uTurnPts, 3, { x: 0, z: 0 });
+  assert.equal(uPlan.usedCount, 2, 'v2.16: rounded U-turn must collapse to 1 apex corner (2 segments)');
+
+  // v2.01: Legacy gesture/spirit cards (perfect, reson) never appear in level-up picks
+  const { rollUpgradePicks } = await import('../../v2/js/modules/runUpgrades.js');
+  for (let trial = 0; trial < 20; trial++) {
+    const picks = rollUpgradePicks(3, () => 0, () => 0, true);
+    for (const pk of picks) {
+      assert.notEqual(pk.id, 'perfect', 'perfect card must be excluded');
+      assert.notEqual(pk.id, 'reson', 'reson card must be excluded');
+    }
+  }
+
+  // v2.01: bossPatList must strip legacy gesture-only patterns (chant, clash, shuffle, veil)
+  rt.S.stage.boss.patterns = ['charge', 'chant', 'clash', 'veil', 'shuffle', 'slam'];
+  const cleanPats = bossEng.bossPatList({ phase: 1 });
+  assert.deepEqual(cleanPats, ['charge', 'slam']);
+
+  // v2.03: Mind's Eye radius (ringR) equals exact max single-segment slash distance
+  const longSwipe = [{ x: 0, y: 0 }, { x: 600, y: 0 }];
+  const rPlan = buildHeroSlashPlan(longSwipe, 1, { x: 0, z: 0 }, { ringR: 13.5 });
+  assert.ok(Math.abs(rPlan.segments[0].len - 13.5) < 0.05, 'v2.03: max slash distance must equal ringR');
+
+  // v2.05: Spiral (@) cleave gesture must reject triangle (360 deg) and accept 1.5-turn spiral (540 deg)
+  const { isSpiralCleaveGesture } = await import('../../v2/js/modules/freeSlash.js');
+  const triPts = [];
+  const triV = [{ x: 0, y: 0 }, { x: 140, y: 0 }, { x: 70, y: 120 }, { x: 0, y: 0 }];
+  for (let s = 0; s < 3; s++) {
+    for (let k = 0; k < 8; k++) {
+      const u = k / 8;
+      triPts.push({ x: triV[s].x + (triV[s + 1].x - triV[s].x) * u, y: triV[s].y + (triV[s + 1].y - triV[s].y) * u });
+    }
+  }
+  assert.equal(isSpiralCleaveGesture(triPts), false, 'v2.05: triangle must NOT trigger spiral cleave');
+  const spiralPts = [];
+  for (let i = 0; i <= 36; i++) {
+    const a = (i / 36) * Math.PI * 3.2; // 1.6 turns = 576 deg
+    const rad = 25 + i * 2.5;
+    spiralPts.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+  }
+  assert.equal(isSpiralCleaveGesture(spiralPts), true, 'v2.05: 1.6-turn spiral (@) must trigger cleave');
+
+  console.log('v2.05 SPIRAL CLEAVE (@) & ANTI-STUTTER PERSIST/HUD TESTS PASSED');
+}

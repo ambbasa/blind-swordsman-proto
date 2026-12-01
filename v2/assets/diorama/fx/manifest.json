@@ -1,0 +1,72 @@
+{
+ "slash": {
+  "f": "slash.png",
+  "n": 6,
+  "cw": 256,
+  "ch": 160
+ },
+ "spark": {
+  "f": "spark.png",
+  "n": 6,
+  "cw": 128,
+  "ch": 128
+ },
+ "fire": {
+  "f": "../../ink-edition/fire.webp",
+  "n": 6,
+  "cw": 256,
+  "ch": 256
+ },
+ "ice": {
+  "f": "../../ink-edition/ice.webp",
+  "n": 6,
+  "cw": 256,
+  "ch": 256
+ },
+ "bolt": {
+  "f": "../../ink-edition/bolt.webp",
+  "n": 6,
+  "cw": 256,
+  "ch": 256
+ },
+ "poison": {
+  "f": "../../ink-edition/poison.webp",
+  "n": 6,
+  "cw": 256,
+  "ch": 256
+ },
+ "talisman": {
+  "f": "talisman.png",
+  "n": 6,
+  "cw": 96,
+  "ch": 128
+ },
+ "ring": {
+  "f": "ring.png",
+  "n": 6,
+  "cw": 256,
+  "ch": 256
+ },
+ "dissolve": {
+  "f": "dissolve.png",
+  "n": 8,
+  "cw": 96,
+  "ch": 96
+ },
+ "splat": {
+  "f": "splat.png",
+  "n": 6,
+  "cw": 96,
+  "ch": 96
+ },
+ "brush_ink": {
+  "f": "brush_ink.png",
+  "w": 256,
+  "h": 64
+ },
+ "brush_gold": {
+  "f": "brush_gold.png",
+  "w": 256,
+  "h": 64
+ }
+}
