@@ -153,10 +153,15 @@ assert.equal(actOf(5), 2);
 assert.equal(actOf(12), 3);
 assert.equal(stageOf(0).id, 1);
 assert.equal(stageOf(16).id, 16);
-assert.equal(stageOf(16).time, 300, 'Act 4 finale is 5-min full course');
-assert.equal(stageOf(8).time, 300, 'Act 2 finale is 5-min full course');
+for (const id of [8, 12, 16]) {
+  const stage = stageOf(id);
+  assert.equal(stage.bossAt, 210);
+  assert.equal(stage.time - stage.bossAt, 50);
+  assert.ok(stage.elites.every(time => time < stage.bossAt));
+  assert.ok(stage.boss.openingWalk < 1);
+}
 assert.equal(stageOf(1).time, 150, 'Stage 1 onboarding is 2m30s');
-assert.ok(stageOf(8).elites && stageOf(8).elites.length === 3, '5-min stage has 3 mid-elites');
+assert.ok(stageOf(8).elites && stageOf(8).elites.length === 3, 'Act finale retains 3 mid-elites');
 assert.equal(stageOf(99).id, 99, 'stageOf generates infinite chapters past 16');
 assert.equal(stageOf(9999).id, MAX_STAGE, 'stageOf clamps at MAX_STAGE');
 assert.equal(stageOf(17).isInfinite, true);
@@ -234,6 +239,44 @@ assert.equal(q.shiftValid(1400).type, 'vee');
 assert.equal(q.shiftValid(1450), null);
 assert.equal(q.stats().consumed, 2);
 assert.equal(q.stats().overwritten, 1);
+
+// v0.49.2: every 4-stroke word, across the dedup and expiry boundaries.
+for (let word = 0; word < 16; word++) {
+  for (const gap of [0, 44, 45, 800, 801, 1400, 1401]) {
+    for (const busy of [false, true]) {
+      const queue = createInputQueue();
+      let expected = [];
+      for (let i = 0; i < 4; i++) {
+        const t0 = i * gap;
+        const type = word & (1 << i) ? 'vee' : 'bolt';
+        expected = expected.filter(e => t0 - e.t0 <= 1400);
+        const tail = expected.at(-1);
+        if (!tail || type !== tail.type || t0 - tail.t0 >= 45) {
+          expected = [...expected.slice(0, 1), { type, t0 }];
+        }
+        queue.push({ type }, t0);
+      }
+      const now = 4 * gap;
+      expected = expected.filter(e => now - e.t0 <= (busy ? 1400 : 800));
+      assert.equal(queue.prune(now, busy), expected.length);
+      const survivors = expected.filter(e => now - e.t0 <= 800);
+      for (const { type, t0 } of survivors) {
+        assert.deepEqual(queue.shiftValid(now), { type, t0, ttl: 450 });
+      }
+      assert.equal(queue.shiftValid(now), null);
+    }
+  }
+}
+
+for (let id = 17; id <= MAX_STAGE; id++) {
+  const stage = stageOf(id);
+  assert.equal(stage.id, id);
+  assert.equal(stage.cycle, Math.floor((id - 1) / 16));
+  assert.equal(new Set(stage.modifiers).size, stage.cycle === 1 ? 1 : 2);
+  assert.ok(stage.elites.every((t, i, times) =>
+    t > 0 && t < stage.bossAt && (!i || times[i - 1] <= t)));
+  assert.ok(stage.bossAt < stage.time);
+}
 
 /* 8. 일섬 지연(단타·연타·다수 처치) 계측기 검증 */
 const lat = createDashLatencyTracker(10);
@@ -993,6 +1036,22 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.equal(ifx.list.length, 1, 'InkFx in-place compaction must keep only surviving entries');
   ifx.draw(fakeCtx, proj, { x: 0, z: 0 }, { w: 400, h: 700 }, 0.6);
   assert.equal(ifx.list.length, 0, 'InkFx in-place compaction must clear expired entries');
+
+  // v1.99: survivor identity and ordering for every six-entry lifetime mask.
+  for (let mask = 0; mask < 64; mask++) {
+    const fx = new InkFx();
+    const survivors = [];
+    for (let i = 0; i < 6; i++) {
+      const survives = Boolean(mask & (1 << i));
+      fx.ring(i + 1, [255, 110, 40], survives ? 0.8 : 0.2);
+      if (survives) survivors.push(fx.list.at(-1));
+    }
+    const list = fx.list;
+    fx.draw(fakeCtx, proj, { x: 0, z: 0 }, { w: 400, h: 700 }, 0.3);
+    assert.equal(fx.list, list);
+    assert.equal(list.length, survivors.length);
+    survivors.forEach((entry, i) => assert.equal(list[i], entry));
+  }
 
   const bfx = new BossFx(null, mockScene);
   bfx.spawnDamageNumber(0, 0, 5, false);

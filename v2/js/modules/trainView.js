@@ -138,9 +138,7 @@ export function createTrainController(deps) {
       }
       const stEl = elById('trainStats');
       if (stEl) {
-        const def = getDrillDef(train.drill.kind);
-        const feedback = train.drill.msg || def.name;
-        const text = feedback + ' · 최고 기록 ' + train.drill.best + '회';
+        const text = '최고 기록 ' + train.drill.best + '회';
         if (stEl.textContent !== text) stEl.textContent = text;
       }
       return;

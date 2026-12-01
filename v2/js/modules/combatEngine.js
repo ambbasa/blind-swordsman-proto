@@ -299,9 +299,8 @@ function castCleave(rec) {
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnSwirl(rt.S.hero.x, rt.S.hero.z, { r0: 1.6, r1: R * 1.08, accentHex: 0x4eead0, dur: 0.48 });
     if (rt.three.shaderFx3d) {
-      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R * 1.18, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.50 });
+      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.50 });
       if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, glowHex: 0x4eead0, dur: 1.6 });
-      if (rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(rt.S.hero.x, rt.S.hero.z, { r: R * 0.95, dur: 0.72, colorHex: 0x38d8c0, safeHex: 0xffe488 });
       if (rt.three.vfxLab) rt.three.vfxLab.spawnInkSlashBurst(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, noDisc: true });
     }
     rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 20, { color: 0xf5ce68, speed: 8.4 });
@@ -390,9 +389,12 @@ function fireWave(w) {
 /* 중간 엘리트: 보스 전에 금테 원귀 한 마리와 그 패거리가 몰려온다. */
 function spawnEliteEvent() {
   if (!rt.S) return 0;
+  const teachAim = rt.S.stageNo === 2 && !rt.S.sandbox && !rt.S.challenge &&
+    (rt.save.stage || 1) <= 2 && !rt.save.stars?.[2] && !rt.save.moments?.stage2Aim && !rt.S.aimLesson;
   const R = Math.max(8, rt.ringR() * 1.9);
+  const eliteR = teachAim ? rt.ringR() * 0.72 : R;
   const ang = Math.random() * Math.PI * 2;
-  const e = rt.spawnZombie({ x: rt.S.hero.x + Math.cos(ang) * R, z: rt.S.hero.z + Math.sin(ang) * R, type: 'elite' });
+  const e = rt.spawnZombie({ x: rt.S.hero.x + Math.cos(ang) * eliteR, z: rt.S.hero.z + Math.sin(ang) * eliteR, type: 'elite' });
   if (e) { e.elite = true; rt.S.waveIds.push(e.id); }
   const n = 4;
   for (let i = 0; i < n; i++) {
@@ -402,7 +404,10 @@ function spawnEliteEvent() {
   }
   addShake(0.5);
   rt.toast('정예 원귀가 부적 상자를 지고 옵니다');
-  rt.showJudge('정예 원귀');
+  if (e && teachAim && rt.markSeen('stage2Aim')) {
+    rt.S.aimLesson = { target: e, until: rt.S.elapsed + 6 };
+    rt.showGuide('검객에서 금테 정예를 지나도록 한 획을 그으세요', 6);
+  } else rt.showJudge('정예 원귀');
   if (rt.audio && !rt.qa.noDelay) rt.audio.drum();
   return 1;
 }
@@ -686,6 +691,8 @@ function autoShare() {
 }
 function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
+  const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
+  if (bladeHit && z.inkVulnT > 0 && z.inkVuln > 0) amount *= 1 + z.inkVuln;
   if (z.isBoss) {
     if (!z.hp || z.hidden) return;
     const nowT = rt.S.elapsed || 0;
@@ -729,7 +736,7 @@ function hurtZombie(z, amount, why, rec) {
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);
       rt.bossPoise(z, pDmg);
     }
-    const meter = why === 'bolt' || why === 'ward' ? 'autoDmg' : 'manualDmg';
+    const meter = isAuto ? 'autoDmg' : 'manualDmg';
     rt.S[meter] = (rt.S[meter] || 0) + dealt;
     if (rec && rec.hits) rec.hits.push({ id: z.id, dmg: dealt, hp: z.hp, why: why });
     /* v0.52: 보스 피격 타격감 전면 복구 — 소리·히트스톱·먹파편·피격 섬광·플로팅 데미지 */
@@ -779,10 +786,6 @@ function hurtZombie(z, amount, why, rec) {
       const segs = (rec && (rec.freeSegTotal || (rec.segs && rec.segs.length))) || 1;
       if (segs >= 2 || (rec && rec.type === 'circle')) amount *= 1.5;
     }
-    /* v2.23 먹 발자국 취약 낙인: 웅덩이 위 적은 일섬 피해 +35~65% 증폭 */
-    if ((z.inkVulnT || 0) > 0 && (z.inkVuln || 0) > 0) {
-      amount *= (1 + z.inkVuln);
-    }
   } else if (z.elite) {
     /* v2.27 정예 기믹 미파훼 시 자동/광역 피해 저항 (철갑 0.40x, 돌진 비경직 0.55x) */
     if (z.eliteAttr === 'shield' && !z.shieldBroken) amount *= 0.40;
@@ -806,7 +809,7 @@ function hurtZombie(z, amount, why, rec) {
     if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, rt.CFG.hitstopHit || 0.035); }
     if (rt.audio) rt.audio.hit(!!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0);
   }
-  if (z.hp <= 0) killZombie(z, rec);
+  if (z.hp <= 0) killZombie(z, rec, why);
   else {
     const d = inkDir(rec, z);
     if (rt.three && rt.three.ink) { rt.three.ink.hit(z.x, z.z, d.x, d.z); rt.fxinkStat.hits++; }
@@ -852,7 +855,7 @@ function applyElement(z, elem, rec) {
     if (rec) rec.statuses = (rec.statuses || []).concat([{ id: z.id, ice: true }]);
     tintZombie(z);
   } else if (elem === 'poison') {
-    z.poison = Math.min(z.isBoss ? 3 : rt.elemPoisonMax(), (z.poison || 0) + 1);
+    z.poison = Math.min(z.isBoss ? rt.elemPoisonMax() - 2 : rt.elemPoisonMax(), (z.poison || 0) + 1);
     z.poisonT = rt.CFG.poisonDur;
     if (rec) rec.statuses = (rec.statuses || []).concat([{ id: z.id, poison: z.poison }]);
     tintZombie(z);
@@ -949,7 +952,7 @@ function tickStatuses(dt) {
         if (!a || !b) continue;
         if (a.kind === 'fire' || b.kind === 'fire') continue;
         if (rt.dist(a, b) > 1.2) continue;
-        a.r = Math.max(a.r || 2, b.r || 2) + 0.4;
+        a.r = Math.min(rt.CFG.poisonMergeMaxR, Math.max(a.r || 2, b.r || 2) + 0.4);
         a.t = Math.max(a.t, b.t);
         rt.S.clouds.splice(j, 1);
         j--;
@@ -1297,7 +1300,7 @@ function stepDying(dt) {
   }
   list.length = w;
 }
-function killZombie(z, rec) {
+function killZombie(z, rec, cause) {
   if (!z || !z.alive) return;
   z.alive = false;
   if (z.isBoss && rt.S) {
@@ -1411,7 +1414,7 @@ function killZombie(z, rec) {
   if (Math.random() < 0.2) rt.spawnItem({ type: dropType(), x: z.x + (Math.random() - 0.5) * 0.7, z: z.z + (Math.random() - 0.5) * 0.7 });
   if (z.elite) rt.spawnItem({ type: 'charm', x: z.x, z: z.z });
   /* 참 게이지 */
-  if (!z.isBoss) addCharge(rt.CFG.cleaveGainKill || 7);
+  if (!z.isBoss) addCharge(cause === 'cleave' ? rt.CFG.cleaveRefundPerKill : rt.CFG.cleaveGainKill);
   /* 사방 한기(寒氣): 얼어붙은 적이 죽으면 사방으로 얼음 검기 */
   if (rt.S.evo && rt.S.evo.frostNova && (z.frozen > 0 || z.slowT > 0) && !z.novaDone) {
     frostNovaAt(z, rec);
@@ -1781,7 +1784,7 @@ function densestPoint(range) {
     if (!z.alive || z.hidden || z.isClone || z.isPillar || z.isTotem) return;
     if (rt.dist(z, rt.S.hero) > range && !(z.isBoss && rt.arenaActive())) return;
     let n = 0;
-    rt.S.zombies.forEach(function (o) { if (o.alive && !o.isBoss && !o.isClone && !o.isPillar && !o.isTotem && rt.dist(o, z) <= rt.CFG.boltCard.r + o.r) n++; });
+    rt.S.zombies.forEach(function (o) { if (o.alive && !o.hidden && !o.isBoss && !o.isClone && !o.isPillar && !o.isTotem && rt.dist(o, z) <= rt.CFG.boltCard.r + o.r) n++; });
     if (n > bestN) { bestN = n; best = { x: z.x, z: z.z }; }
   });
   return best;
@@ -1815,12 +1818,12 @@ function stepBolts(dt) {
         rt.three.vfx3d.spawnLightning({ x: b.x + (Math.random() - 0.5) * 1.2, y: 11.5, z: b.z + (Math.random() - 0.5) * 1.2 }, { x: b.x, y: 0.15, z: b.z }, { color: isNoebing ? 0x7ce4ff : 0x9ec4ff, core: 0xfffce8, hold: 0.14, fade: 0.20, sparks: 14 });
         rt.three.vfx3d.spawnSparks(b.x, b.z, 18, { color: isNoebing ? 0xa8f0ff : 0xffdc78, speed: 7.6 });
       }
-      if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(b.x, b.z, { r0: 0.5, r1: b.r * 1.25, colorHex: isNoebing ? 0x8ce8ff : 0xffd26a, coreHex: 0xfffce8, dur: 0.36 });
+      if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(b.x, b.z, { r0: 0.5, r1: b.r, colorHex: isNoebing ? 0x8ce8ff : 0xffd26a, coreHex: 0xfffce8, dur: 0.36 });
       triggerGroundCrackHeat(b.x, b.z, b.r * 1.4, isNoebing ? 0x8ce8ff : 0xffd26a);
     }
     const _bLv = Math.max(1, upLv('bolt') || 1);
     const dmg = (rt.CFG.boltCard.dmg || 28) + (rt.CFG.boltCard.dmgStep || 10) * (_bLv - 1);
-    const targets = rt.S.zombies.filter(z => z.alive && !z.isClone && !z.isPillar && !z.isTotem && rt.dist(z,b) <= b.r + z.r);
+    const targets = rt.S.zombies.filter(z => z.alive && !z.hidden && !z.isClone && !z.isPillar && !z.isTotem && rt.dist(z,b) <= b.r + z.r);
     const perTarget = Math.min(dmg,autoBudget()/Math.max(1,targets.length));
     if (perTarget < .001) return;
     targets.forEach(function (z) {

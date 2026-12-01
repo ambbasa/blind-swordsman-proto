@@ -12,25 +12,19 @@ export function createInputQueue({ maxSize = 2, dedupMs = 45, graceMs = 350, har
   const items = [];
   const counters = { enqueued: 0, consumed: 0, expired: 0, overwritten: 0, deduped: 0 };
 
-  function isExpired(entry, nowMs) {
+  function isExpired(entry, nowMs, isBusy = false) {
     const age = nowMs - entry.t0;
     const limit = (entry.ttl || 450) + graceMs;
-    return age > limit || age > hardCapMs;
+    return (!isBusy && age > limit) || age > hardCapMs;
   }
 
   function prune(nowMs, isBusy = false) {
-    let i = 0;
-    while (i < items.length) {
-      const age = nowMs - items[i].t0;
-      const limit = (items[i].ttl || 450) + graceMs;
-      const stale = (!isBusy && age > limit) || age > hardCapMs;
-      if (stale) {
-        items.splice(i, 1);
-        counters.expired++;
-      } else {
-        i++;
-      }
+    let kept = 0;
+    for (const item of items) {
+      if (!isExpired(item, nowMs, isBusy)) items[kept++] = item;
     }
+    counters.expired += items.length - kept;
+    items.length = kept;
     return items.length;
   }
 

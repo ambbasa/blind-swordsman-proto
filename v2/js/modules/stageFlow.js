@@ -791,7 +791,7 @@ function spawnBoss(opts) {
     poise: 6, poiseLastHit: 0, poiseBreakSeq: 0, phaseCutInvulnUntil: 0
   };
   e.poise = e.poiseMax;
-  const _bTbl = [756,936,1152,1440,1728,2016,2340,2736,3168,3636,4176,4824,5490,6210,7020,7920];
+  const _bTbl = [756,936,1152,1440,1728,2016,2340,2736,3120,3540,4020,4560,5100,5700,6360,7080];
   const _stId = (rt.S.stage && rt.S.stage.id) || 1;
   e.maxHp = opts.hp ?? (_stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09))));
   e.hp=e.maxHp; rt.S.autoDmg=0; rt.S.manualDmg=0;
@@ -1402,6 +1402,13 @@ function refreshTitleHelp() {
     const stars = (rt.save.stars || {})[st.id] || 0;
     const recPw = rt.stageRecommendedPower(st.id);
     chSub.textContent = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) + ' · 제' + chAct + '막 · ' + timeFmt + ' · 권장 ' + recPw + ' ▾';
+  }
+  const bossPractice = $('btnBossRush');
+  if (bossPractice) {
+    const cleared = rt.developerMode || (rt.save.stars || {})[sel] > 0 || sel < (rt.save.stage || 1);
+    bossPractice.disabled = !cleared;
+    bossPractice.textContent = cleared ? '보스 직행' : '클리어 후 직행';
+    bossPractice.title = cleared ? '선택한 장의 보스전으로 진입' : '이 장을 일반 출전으로 먼저 클리어하세요';
   }
   if ($('btnStagePrev')) $('btnStagePrev').disabled = sel <= 1;
   if ($('btnStageNext')) $('btnStageNext').disabled = sel >= maxU;

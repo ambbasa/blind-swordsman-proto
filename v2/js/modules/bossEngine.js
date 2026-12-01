@@ -59,7 +59,7 @@ function stepBoss(z, dt) {
       }
     } else z.gapRangAt = null;
     if (pats) {
-      if (z.stateT > (bossPat().walk || walkT)) nextBossPattern(z);
+      if (z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) nextBossPattern(z);
       return false;
     }
     if (z.stateT > walkT) {
@@ -347,10 +347,9 @@ function showBossCard(st, customLine) {
   const act = rt.actOf(st.id || 1);
   const bq = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
   const isActFinale = (st.id % 4) === 0;
-  if (nm) nm.textContent = (isActFinale && bq && bq.title) ? bq.title : (st.bossName || '귀물');
+  if (nm) nm.textContent = st.bossName || (bq && bq.title) || '귀물';
   if (ln) ln.textContent = customLine || ((isActFinale && bq && bq.enter) ? bq.enter : (st.bossLine || ''));
   el.hidden = false; el.classList.add('show');
-  showBattleQuote('boss', act, (nm && nm.textContent) || '', (ln && ln.textContent) || '', 2800);
   if (bossCardT) clearTimeout(bossCardT);
   const ms = rt.qa.noDelay ? 200 : ((isActFinale || customLine) ? 1850 : 1200);
   bossCardT = setTimeout(function () { el.classList.remove('show'); el.hidden = true; bossCardT = null; }, ms);
@@ -381,7 +380,7 @@ function codexEvo(key) {
   rt.persist();
   rt.telemetry.event('codex', { kind: 'evo', id: key });
   const n = rt.codexCounts(rt.save);
-  if (n.evo >= rt.EVO_SLOTS) rt.toast('도감 · 진화 10칸을 채웠습니다 — 엽전 +5%');
+  if (n.evo >= rt.EVO_SLOTS) rt.toast('도감 · 진화 ' + rt.EVO_SLOTS + '칸을 채웠습니다 — 엽전 +5%');
 }
 function codexBoss(st) {
   if (!st) return;
@@ -621,6 +620,7 @@ function nextBossPattern(z) {
   startBossPattern(z, id);
 }
 function startBossPattern(z, id) {
+  if (rt.isBasePat && rt.isBasePat(id) && !rt.save.codex?.pat?.[id]) notePatSeen(id, 'encounter');
   z.pat = id; z.stateT = 0;
   z.firstWalk = false;
   z.reflectUsed = false;
@@ -1219,7 +1219,7 @@ function stepBossPat(z, dt) {
       if (rt.three) {
         const sr = L.r || 3.4;
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff6230, intensity: 7.8, duration: 0.38, distance: 18 });
-        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: sr * 1.25, colorHex: 0xff542e, coreHex: 0xfff0c4, dur: 0.42 });
+        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: sr, colorHex: 0xff542e, coreHex: 0xfff0c4, dur: 0.42 });
         if (rt.three.vfx3d) {
           rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 0.9, r1: sr * 1.15, accentHex: 0xff5a32, dur: 0.42 });
           rt.three.vfx3d.spawnSparks(z.x, z.z, 24, { color: 0xff923e, speed: 8.8 });
@@ -1230,7 +1230,6 @@ function stepBossPat(z, dt) {
       rt.makeBossSlash({ x: z.x - L.r * 0.85, z: z.z - L.r * 0.45 }, { x: z.x + L.r * 0.85, z: z.z + L.r * 0.45 }, { width: 2.6, height: 1.05 });
       rt.makeBossSlash({ x: z.x - L.r * 0.45, z: z.z + L.r * 0.85 }, { x: z.x + L.r * 0.45, z: z.z - L.r * 0.85 }, { width: 2.4, height: 0.9 });
       if (rt.three && rt.three.ink) rt.three.ink.kill(z.x, z.z, 0, 1, { scale: 1.85 });
-      if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 1.25, z.z, { color: 0xf25236, intensity: 7.0, duration: 0.48 });
       if (rt.art && rt.art.playFx && rt.three) { const fx = rt.art.playFx(rt.three.scene, 'ink-splat', z.x, z.z, L.r); if (fx) rt.three.fx.push(fx); }
       addShake(0.72);
       if (rt.audio) { if (rt.audio.bossSlam) rt.audio.bossSlam(); else rt.audio.explode(); }
@@ -1494,6 +1493,7 @@ function startClones(z) {
     z.clones.push(c);
   }
   rt.placeGroup(z.obj, z.x, z.z);
+  codexMon('clone');
   z.state = 'clones'; z.stateT = 0; z.bellT = 0.5;
   ensureCloneSpirits(z);
   bossCue(z, 'jade', 'clones');
@@ -1765,7 +1765,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (nextPhase === 2) {
     z.phase2 = true;
     const _bq2 = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
-    if (_bq2 && _bq2.phase2) showBattleQuote('boss', act, _bq2.title || (rt.S.stage && rt.S.stage.bossName) || '보스', _bq2.phase2, 3000);
+    if (_bq2 && _bq2.phase2) showBattleQuote('boss', act, (rt.S.stage && rt.S.stage.bossName) || _bq2.title || '보스', _bq2.phase2, 3000);
     if (rt.S && rt.S.stage && rt.S.stage.boss && rt.S.stage.boss.cycleFinale && !z._vanguardSpawned && rt.spawnZombie) {
       z._vanguardSpawned = true;
       const vx = z.x + 3.2, vz = z.z + 2.2;

@@ -942,9 +942,9 @@
   },
   "slash-line": {
    "files": {
-    "ice": "fx/slash-line-ice.png",
-    "fire": "fx/slash-line-fire.png",
-    "poison": "fx/slash-line-poison.png"
+    "ice": "fx-ink/slash/slash-core-ice.png",
+    "fire": "fx-ink/slash/slash-core-fire.png",
+    "poison": "fx-ink/slash/slash-core-poison.png"
    },
    "size": [
     1024,

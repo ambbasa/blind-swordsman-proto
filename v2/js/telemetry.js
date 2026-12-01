@@ -3,7 +3,7 @@
 
    이벤트: stage_start · stage_end · death · stroke · card_pick · boss_pattern · parry · fps
    저장: localStorage 한 칸(최근 2,000개). 개인정보는 담지 않는다(장·시각·수치만).
-   보내기: 설정에서 켠 경우에만. 지금은 서버가 없어 '켬' 상태는 기록만 하고, 파일 내보내기는
+   설정에서 켠 경우에만 기록한다. 자동 전송은 없으며, 파일 내보내기는
           사용자가 직접 누를 때만 일어난다. */
 export function createTelemetry(opts) {
   opts = opts || {};
@@ -39,6 +39,7 @@ export function createTelemetry(opts) {
     }
   }
   function event(name, data) {
+    if (!optIn) return;
     events.push({ t: Date.now(), n: name, d: data || null });
     if (events.length > MAX) events.splice(0, events.length - MAX);
     /* v2.21: 전투 중 동기 localStorage.setItem(2000건 JSON 직렬화) 끊김 차단 — 유휴 시 지연 저장 */

@@ -425,6 +425,7 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
   const disposables = [], shaderMats = [], swayNodes = [], particles = [], spinNodes = [], bellPivots = [];
   const activeWaves = [];
   const dynamicPatchMap = new Map();
+  const visiblePatches = new Set();
 
   /* v0.64: inkarena 기물 위치와 충돌하지 않도록 사전 등록 + 캐릭터 충돌용 colliders 배열 관리 */
   const placedPts = [];
@@ -823,16 +824,17 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
     },
     syncPatches(list, stateMap, nowElapsed) {
       if (!Array.isArray(list) || (k !== 'blood' && k !== 'bell')) return;
-      const seen = new Set();
+      for (const node of visiblePatches) node.visible = false;
+      visiblePatches.clear();
       for (let i = 0; i < list.length; i++) {
         const p = list[i];
-        seen.add(p.key);
         let node = dynamicPatchMap.get(p.key);
         if (!node) {
           node = k === 'blood' ? createBloodstone3D(p.x, p.z, p.r || 2.6) : createBelfry3D(p.x, p.z, Math.atan2(-p.x, -p.z));
           dynamicPatchMap.set(p.key, node);
         }
         node.visible = true;
+        visiblePatches.add(node);
         if (k === 'blood' && node.userData) {
           const isOff = (stateMap && stateMap[p.key] > nowElapsed);
           const wantActive = !isOff;
@@ -845,7 +847,6 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
           }
         }
       }
-      dynamicPatchMap.forEach((node, key) => { if (!seen.has(key)) node.visible = false; });
     },
     update(dt) {
       const d = Math.min(0.05, Number(dt || 0.016));
@@ -925,6 +926,7 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
       for (let i = 0; i < v67Updaters.length; i++) if (v67Updaters[i].dispose) v67Updaters[i].dispose();
       v67Updaters.length = 0;
       dynamicPatchMap.clear();
+      visiblePatches.clear();
       for (let i = 0; i < disposables.length; i++) if (disposables[i] && disposables[i].dispose) disposables[i].dispose();
     },
   };

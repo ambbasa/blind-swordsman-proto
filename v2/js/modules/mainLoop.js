@@ -106,11 +106,9 @@ function applyFxinkAtmo(mapId) {
   const q = (rt.three && rt.three.bloom && rt.three.bloom.quality) || rt.fxQ;
   const B = rt.FXINK_BASE;
   const rays = q === 'high';
-  const fogLayers = (q === 'low' || q === 'off') ? 1 : 2;
   const fs = (window.innerWidth < 600) ? '512px 256px' : '1024px 512px';
   root.innerHTML = (rays ? '<div class="rays" style="background-image:url(' + B + 'atmo/moonrays-' + id + '.png)"></div>' : '') +
-    '<div class="lay edge a" style="background-image:url(' + B + 'atmo/fog-ink-' + id + '.png);background-size:' + fs + '"></div>' +
-    (fogLayers > 1 ? '<div class="lay edge b" style="background-image:url(' + B + 'atmo/fog-mist-' + id + '.png);background-size:' + fs + '"></div>' : '');
+    '<div class="lay edge a" style="background-image:url(' + B + 'atmo/fog-mist-' + id + '.png);background-size:' + fs + '"></div>';
   root.dataset.map = id;
   root.dataset.q = q;
 }

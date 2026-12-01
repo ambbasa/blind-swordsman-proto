@@ -3562,7 +3562,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 .battle-quote {
   position: absolute;
-  top: 76px;
+  bottom: max(114px, 16%);
   left: 50%;
   width: min(390px, 90vw);
   display: flex;
@@ -3628,3 +3628,14 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   object-position: 50% 18%;
   border: 1.5px solid rgba(232, 196, 118, 0.72);
 }
+
+/* Keep modal actions reachable even when the collection outgrows the viewport. */
+#ov-codex .codex-card { display:flex; flex-direction:column; max-height:90%; overflow:hidden; }
+#codexBody { min-height:0; overflow-y:auto; flex:1 1 auto; }
+#btnCodexClose { flex:none; }
+#ov-title:has(#titleA11y:not([hidden])) .lobby-hero-stage { visibility:hidden; }
+#app.overlay-open :is(#battleQuote,#bossCard,#bossDevBar) { display:none; }
+
+/* Keep the boss introduction readable without covering the entire arena. */
+#bossCard { box-sizing: border-box; width: min(90%, 30rem); }
+#bossCard h3 { font-size: clamp(24px, 7vw, 38px); text-wrap: balance; }

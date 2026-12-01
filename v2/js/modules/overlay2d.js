@@ -406,6 +406,20 @@ function drawOverlays(ctx, r, hs) {
   /* v276: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
   rt.bossFx.drawHazards(ctx, rt.projectXZ, rt.S.hazards, t);
   rt.bossFx.drawShots(ctx, rt.projectXZ, rt.S.shots, t, rt.S.hero);
+  const lesson = rt.S.aimLesson;
+  if (lesson && rt.S.playing && !rt.S.paused && lesson.target.alive && t < lesson.until && !rt.S.dash) {
+    const tip = rt.projectXZ(lesson.target.x, lesson.target.z, 0.3);
+    const dx = tip.x - hs.x, dy = tip.y - hs.y;
+    const len = Math.hypot(dx, dy) || 1;
+    ctx.save();
+    ctx.translate(hs.x, hs.y);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.strokeStyle = '#fff1a8'; ctx.lineWidth = 3;
+    ctx.shadowColor = '#281b10'; ctx.shadowBlur = 3;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len + 12, 0);
+    ctx.lineTo(len + 4, -5); ctx.moveTo(len + 12, 0); ctx.lineTo(len + 4, 5);
+    ctx.stroke(); ctx.restore();
+  }
   rt.drawBossPat(ctx, r, hs);
   /* 5) v276: 정예 원귀 바닥 원형 오라 제거 */
   /* 6) v1.58 참 — 영웅 월드 좌표 3D 투영 이중 검기 타원 + 대각선 참격선 + 절제된 캘리그래피 인장 */
@@ -960,7 +974,8 @@ function drawV31(ctx, r, hs, t) {
         }
       } else if (z.eliteAttr === 'rush' && z.rushState === 'tele' && z.rushDir && rt.projectXZ) {
         const r0 = rt.projectXZ(z.x, z.z, 0.14);
-        const r1 = rt.projectXZ(z.x + z.rushDir.x * 7.2, z.z + z.rushDir.z * 7.2, 0.14);
+        const reach = rt.CFG.eliteRush.speed * rt.CFG.eliteRush.duration;
+        const r1 = rt.projectXZ(z.x + z.rushDir.x * reach, z.z + z.rushDir.z * reach, 0.14);
         if (r0.ok && r1.ok) {
           ctx.strokeStyle = 'rgba(255,68,54,0.34)';
           ctx.lineWidth = 14;

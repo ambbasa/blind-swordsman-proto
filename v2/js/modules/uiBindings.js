@@ -51,14 +51,14 @@ function bindUi() {
   });
   if ($('btnResume')) $('btnResume').addEventListener('click', function () { rt.resumeRun(); });
   if ($('btnQuit')) $('btnQuit').addEventListener('click', function () { rt.quitRun(); });
-  /* v0.29 §13: 기록 보내기(선택)와 내보내기. 아직 서버가 없어 '켬'은 동의 표시만 남긴다. */
+  /* 전투 기록은 선택 시 기기에만 저장한다. */
   function syncRecBtn() {
     const b = $('btnRec');
-    if (b) b.textContent = '기록 보내기: ' + (rt.telemetry.isOptIn() ? '켬' : '끔');
+    if (b) b.textContent = '기기 내 전투 기록: ' + (rt.telemetry.isOptIn() ? '켬' : '끔');
   }
   if ($('btnRec')) $('btnRec').addEventListener('click', function () {
     rt.telemetry.setOptIn(!rt.telemetry.isOptIn()); syncRecBtn();
-    rt.toast(rt.telemetry.isOptIn() ? '기록 보내기에 동의했습니다 (아직 서버 없음 — 기기에만 쌓임)' : '기록 보내기를 껐습니다');
+    rt.toast(rt.telemetry.isOptIn() ? '전투 기록을 이 기기에 저장합니다' : '기기 내 전투 기록을 껐습니다');
   });
   if ($('btnRecOut')) $('btnRecOut').addEventListener('click', function () {
     rt.telemetry.save();

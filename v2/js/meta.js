@@ -1,3 +1,4 @@
+import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)
@@ -52,7 +53,7 @@ export const RELICS = [
 export const COSMETIC_CLOAKS = [
   {
     id: 'ink', name: '묵객의 도포', price: 0, rarity: '기본',
-    desc: '깊은 먹빛 무명 도포와 은빛 허리띠. 눈 먼 검객의 본래 모습.',
+    desc: '깊은 먹빛 무명 도포와 은빛 허리띠. 눈먼 검객의 본래 모습.',
     palette: { keyMul: [0.86, 0.83, 0.76], fillMul: [0.62, 0.68, 0.78], rimHex: 0xffe4ad, rimGain: 1.0, spec: 0.18, badge: ['#1c1a18', '#b9a684'] }
   },
   {
@@ -102,7 +103,7 @@ export const ATTENDANCE_REWARDS = [
   { day: 4, label: '먹묵 12',           coins: 0,   ink: 12 },
   { day: 5, label: '엽전 900 · 먹묵 8', coins: 900, ink: 8  },
   { day: 6, label: '먹묵 18',           coins: 0,   ink: 18 },
-  { day: 7, label: '전설 검기 「금박 묵선」', coins: 500, ink: 15, trail: 'gold_leaf' }
+  { day: 7, label: '금박 묵선 · 엽전 500 · 먹묵 15', coins: 500, ink: 15, trail: 'gold_leaf' }
 ];
 
 /* 막별 별(★) 누적 보상 상자 (각 막 4개 스테이지 = 최대 12★) */
@@ -124,20 +125,21 @@ export const MON_CODE = [
   { id: 'imp', name: '원귀', desc: '가장 흔한 잡귀' },
   { id: 'brute', name: '장정 원귀', desc: '갑옷을 두른 원귀 — 첫 일섬은 갑옷만 깨고 무늬가 바뀐다' },
   { id: 'stone', name: '돌덩이 원귀', desc: '다른 무늬 두 번이면 갈라진다' },
-  { id: 'elite', name: '정예 원귀', desc: '머리 위 봉인 순서 3개를 차례로 벤다' },
+  { id: 'elite', name: '정예 원귀', desc: '철갑·혈석·흑무·돌진·분열 중 하나의 특성을 지닌다' },
   { id: 'charger', name: '돌진 원귀', desc: '낮게 웅크린 뒤 곧장 달려든다' },
   { id: 'thrower', name: '투척 원귀', desc: '거리를 두고 부적을 던진다' },
   { id: 'bomber', name: '자폭 원귀', desc: '붙으면 부풀어 터진다' },
   { id: 'clone', name: '분신', desc: '방울이 우는 쪽이 진짜다' }
 ];
 
-export const PAT_SLOTS = 10;
-export const EVO_SLOTS = 10;
+const REQUIRED_PATTERNS = ['charge', 'sweep', 'kiai', 'slam', 'volley', 'clones'];
+export const PAT_SLOTS = REQUIRED_PATTERNS.length;
+export const EVO_SLOTS = REQUIRED_EVOLUTIONS.length;
 export const CODEX_GROUPS = [
   { key: 'mon', label: '귀물', slots: 8 },
   { key: 'boss', label: '보스', slots: 16 },
-  { key: 'evo', label: '진화', slots: 10 },
-  { key: 'pat', label: '패턴', slots: 10 }
+  { key: 'evo', label: '진화', slots: EVO_SLOTS },
+  { key: 'pat', label: '패턴', slots: PAT_SLOTS }
 ];
 
 /* 호환용 더미 (구 호출부 방어) */
@@ -209,19 +211,20 @@ export function brushOf() { return BRUSHES[0]; }
 
 export function codexCounts(save) {
   const c = (save && save.codex) || {};
-  const mon = c.mon ? Object.keys(c.mon).filter((k) => c.mon[k]).length : 0;
-  const boss = c.boss ? Object.keys(c.boss).filter((k) => c.boss[k]).length : 0;
-  const evo = c.evo ? Object.keys(c.evo).filter((k) => c.evo[k]).length : 0;
+  const mon = c.mon ? MON_CODE.filter(m => c.mon[m.id]).length : 0;
+  let boss = 0;
+  for (let chapter = 1; chapter <= 16; chapter++) if (c.boss?.[chapter]) boss++;
+  const evo = c.evo ? REQUIRED_EVOLUTIONS.filter(r => c.evo[r.key]).length : 0;
   const pat = c.pat ? Object.keys(c.pat).filter((k) => c.pat[k] && isBasePat(k)).length : 0;
   return { mon, boss, evo, pat };
 }
 export function isBasePat(id) {
-  return ['charge', 'sweep', 'kiai', 'slam', 'volley', 'chant', 'clones', 'veil', 'shrink', 'seal'].indexOf(id) >= 0;
+  return REQUIRED_PATTERNS.includes(id);
 }
 export function codexTotalPct(save) {
   const n = codexCounts(save);
-  const total = 8 + 16 + 10 + 10;
-  const got = Math.min(8, n.mon) + Math.min(16, n.boss) + Math.min(10, n.evo) + Math.min(10, n.pat);
+  const total = 8 + 16 + EVO_SLOTS + PAT_SLOTS;
+  const got = Math.min(8, n.mon) + Math.min(16, n.boss) + n.evo + n.pat;
   return Math.round((got / total) * 100);
 }
 export function codexBonus(save) {
@@ -229,8 +232,8 @@ export function codexBonus(save) {
   let done = 0;
   if (n.mon >= 8) done++;
   if (n.boss >= 12) done++;
-  if (n.evo >= 10) done++;
-  if (n.pat >= 9) done++;
+  if (n.evo >= EVO_SLOTS) done++;
+  if (n.pat >= PAT_SLOTS) done++;
   return Math.min(0.20, done * 0.05);
 }
 

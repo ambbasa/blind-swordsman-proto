@@ -1,6 +1,6 @@
 /* v2/js/modules/runUpgrades.js — 심안: 묵검 v1.25 판 안 강화 카드 추첨·진화 레시피 판정 순수 모듈 */
 
-import { RUN_UPGRADES, EVO_RECIPES } from './upgrades.js';
+import { RUN_UPGRADES, REQUIRED_EVOLUTIONS } from './upgrades.js';
 
 export function isElemKey(k) {
   return k === 'ice' || k === 'fire' || k === 'poison';
@@ -21,8 +21,7 @@ export function rollUpgradePicks(n, upLvFn, elemLvFn, hasSecondSlot) {
     if (cur.indexOf(u.id) >= 0) return true;
     return cur.length < (hasSecondSlot ? 2 : 1);
   };
-  const valid = pool.filter(canElem);
-  const src = valid.length >= n ? valid : pool;
+  const src = pool.filter(canElem);
   while (picks.length < n && src.length) {
     picks.push(src.splice(Math.floor(Math.random() * src.length), 1)[0]);
   }
@@ -43,7 +42,7 @@ export function evoPartsOf(r, upLvFn, elemLvFn) {
 }
 
 export function evoMatInfoFor(id, S, upLvFn, elemLvFn) {
-  return EVO_RECIPES.filter((r) => {
+  return REQUIRED_EVOLUTIONS.filter((r) => {
     if (S && S.evo && S.evo[r.key]) return false;
     const parts = evoPartsOf(r, upLvFn, elemLvFn);
     const mine = parts.find((p) => p.k === id);
@@ -53,7 +52,7 @@ export function evoMatInfoFor(id, S, upLvFn, elemLvFn) {
 }
 
 export function evoHintsFor(S, upLvFn, elemLvFn) {
-  return EVO_RECIPES.filter((r) => {
+  return REQUIRED_EVOLUTIONS.filter((r) => {
     if (S && S.evo && S.evo[r.key]) return false;
     const parts = evoPartsOf(r, upLvFn, elemLvFn);
     const have = parts.filter((p) => p.ok).length;
