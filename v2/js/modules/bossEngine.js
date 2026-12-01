@@ -1,7 +1,7 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v279';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v279';
-import { createBossOverlay } from './bossOverlay.js?v=v279';
-import { createBossProjectiles } from './bossProjectiles.js?v=v279';
+import { createTrial, advanceTrial } from './actTrials.js?v=v280';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v280';
+import { createBossOverlay } from './bossOverlay.js?v=v280';
+import { createBossProjectiles } from './bossProjectiles.js?v=v280';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -85,6 +85,35 @@ function stepBoss(z, dt) {
   if (z.state === 'walk') {
     /* A parry or landing stun holds the boss in place and pauses its walk clock; telegraph and charge are not interrupted. */
     if ((z.stun || 0) > 0) z.stateT -= dt;
+    /* v280: 보스 근접 비비기(페이스탱크) 견제 파동 — 1.85m 이내 1.5초 지속 시 0.7초 경고 후 밀쳐내기 */
+    if (rt.S.hero && !(z.stun > 0)) {
+      const hd = rt.dist(z, rt.S.hero);
+      if (z._hugWarnT > 0) {
+        z._hugWarnT -= dt;
+        if (z._hugWarnT <= 0) {
+          z._hugT = 0;
+          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.5, r1: 2.7, colorHex: 0xff5238, dur: 0.32 });
+          if (rt.audio) rt.audio.drum();
+          if (hd <= 3.0) {
+            const ang = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
+            const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(ang) * 3.8, z: rt.S.hero.z + Math.sin(ang) * 3.8 });
+            rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
+            if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+            heroHurtForce(18, '보스 근접 파동에 밀려났습니다.', { vuln: false });
+          }
+        }
+      } else if (hd <= 2.45) {
+        z._hugT = (z._hugT || 0) + dt;
+        if (z._hugT >= 1.5) {
+          z._hugWarnT = 0.70;
+          rt.showJudge('근접 파동 · 이탈!');
+          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 2.9, r1: 0.6, colorHex: 0xff7852, dur: 0.68 });
+          if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
+        }
+      } else if (hd > 3.0) {
+        z._hugT = Math.max(0, (z._hugT || 0) - dt * 1.5);
+      }
+    }
     /* §4.2 빈틈 고리: 다 차면 하얗게 빛나며 짧은 방울 소리가 난다 — '지금이다'를 소리와 빛으로 같이 알린다. */
     if (z.gapFlashT > 0) z.gapFlashT = Math.max(0, z.gapFlashT - dt);
     if (!z.firstWalk) {
@@ -138,25 +167,16 @@ function stepBoss(z, dt) {
       rt.bossFx.pushChargePoint(z.x, z.z);
       if (rt.three && rt.three.ink && rt.three.ink.hit && z.chargeDir) rt.three.ink.hit(z.x, z.z, z.chargeDir.x, z.chargeDir.z);
     }
-    /* 패턴 보스: 돌진을 일섬으로 스치듯 피하면 간발 — 기세가 꺾인다. */
-    if (pats && rt.S.dash && !z.dodged && rt.dist(z, rt.S.hero) < z.r + (bossPat().dodgeR || 1.4)) { z.dodged = true; bossJustDodge(z); }
-    if ((rt.S.iframe || 0) <= 0 && !rt.S.dash && rt.dist(z, rt.S.hero) < z.r + 0.7) {
+    /* v280: 돌진 간발 회피는 돌진 선 밖으로 이탈하는 일섬일 때만 인정 (내부 정면 연타 꼼수 차단) */
+    const escapeDash = !!(rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
+    if (pats && escapeDash && !z.dodged && rt.dist(z, rt.S.hero) < z.r + (bossPat().dodgeR || 1.4)) { z.dodged = true; bossJustDodge(z); }
+    if ((rt.S.hitIframe || 0) <= 0 && !escapeDash && rt.dist(z, rt.S.hero) < z.r + 0.7) {
       if (mirrorSave('boss-charge')) return true;
-      noteHit();
-      const chDmg = rt.absorbWardDamage ? rt.absorbWardDamage(calcHeroDamage(rt.CFG.bossDmg || 25)) : calcHeroDamage(rt.CFG.bossDmg || 25);
-      if (chDmg > 0) {
-        rt.S.hp -= chDmg;
-        if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + chDmg, 'warn');
-      }
-      rt.S.iframe = rt.CFG.iframeMs / 1000;
-      rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
       const d = rt.dist(z, rt.S.hero) || 1;
-      rt.S.hero.x += (rt.S.hero.x - z.x) / d * 2.2;
-      rt.S.hero.z += (rt.S.hero.z - z.z) / d * 2.2;
+      const kb = rt.clipBound({ x: rt.S.hero.x + (rt.S.hero.x - z.x) / d * 2.4, z: rt.S.hero.z + (rt.S.hero.z - z.z) / d * 2.4 });
+      rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
       if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
-      if (rt.audio) rt.audio.drum();
-      rt.renderHud();
-      if (rt.S.hp <= 0) rt.endRun(false, '귀물의 돌진에 닿았습니다.');
+      heroHurtForce(rt.CFG.bossDmg || 25, '귀물의 돌진에 닿았습니다.', { vuln: true });
     }
     if (z.stateT > chargeT) {
       /* v0.52 다단 패턴: 2페이즈 또는 4장 이상에서는 돌진 끝자락에 언월 검기 파동을 한 번 더 날린다 */
@@ -294,6 +314,7 @@ function heroHurt(n, why) {
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why || '귀물에게 닿았습니다.';
   rt.S.iframe = rt.CFG.iframeMs / 1000;
+  rt.S.hitIframe = rt.CFG.iframeMs / 1000;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.08);
   if (rt.three && rt.three.heroSpr && rt.art.kickChar) rt.art.kickChar(rt.three.heroSpr, 1);
@@ -350,10 +371,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v279',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v279',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v279',
-  4: 'assets/portraits/portrait_imugi.webp?v=v279'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v280',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v280',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v280',
+  4: 'assets/portraits/portrait_imugi.webp?v=v280'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -361,7 +382,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v279' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v280' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -726,9 +747,7 @@ function applyVulnStack(why, customDmg) {
   if (rt.S.boss && rt.S.boss.pat) rt.S.lastBossGimmick = rt.S.boss.pat;
   rt.S.vulnStacks = Math.min(3, (rt.S.vulnStacks || 0) + 1);
   rt.S.vulnT = 10.0;
-  /* v2.28 보스 위치형 장판 피격 시 대시/착지 무적 우회 방지 (직전 피격 무적 hurtFlash만 존중) */
-  if ((rt.S.hurtFlash || 0) <= 0.05) rt.S.iframe = 0;
-  heroHurtForce(customDmg != null ? customDmg : 36, why || '기믹에 피격되었습니다.');
+  heroHurtForce(customDmg != null ? customDmg : 36, why || '기믹에 피격되었습니다.', { fromVuln: true });
   rt.showJudge(rt.S.vulnStacks >= 3 ? '치명 취약 3중첩! (+130%)' : ('취약 중첩 ' + rt.S.vulnStacks + ' (10초)'));
 }
 /* v1.03 기믹 특정 구역 전용 혼령 생성 및 정리 (자유 이동이 없는 게임에서 이동 수단 100% 보장) */
@@ -1189,7 +1208,8 @@ function stepBossPat(z, dt) {
     z.x = ca.x; z.z = ca.z;
     z._trailT = (z._trailT || 0) + dt;
     if (z._trailT >= 0.028) { z._trailT = 0; rt.bossFx.pushChargePoint(z.x, z.z); }
-    if (rt.S.iframe <= 0 && !rt.S.dash && rt.dist(z, rt.S.hero) < z.r + 0.8) heroHurt(22, '흉내에 베였습니다.');
+    const escMimic = !!(rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
+    if ((rt.S.hitIframe || 0) <= 0 && !escMimic && rt.dist(z, rt.S.hero) < z.r + 0.8) heroHurtForce(22, '흉내에 베였습니다.', { vuln: true });
     if (m.t >= m.dur) { z.state = 'walk'; z.stateT = 0; z.mimic = null; }
     return true;
   }
@@ -1283,11 +1303,14 @@ function stepBossPat(z, dt) {
       }
       const d = rt.dist(z, rt.S.hero);
       if (d <= L.r) {
-        if (rt.S.dash) bossJustDodge(z);
+        const escapingSlam = !!(rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > L.r);
+        if (escapingSlam) bossJustDodge(z);
         else {
-          heroHurt(L.dmg, '내려찍기에 맞았습니다.');
           const k = d > 0.01 ? d : 1;
-          const kb = rt.clipBound({ x: rt.S.hero.x + (rt.S.hero.x - z.x) / k * 2.0, z: rt.S.hero.z + (rt.S.hero.z - z.z) / k * 2.0 }); rt.S.hero.x = kb.x; rt.S.hero.z = kb.z; if (rt.three && rt.three.hero) rt.placeGroup(rt.three.hero, rt.S.hero.x, rt.S.hero.z);
+          const kb = rt.clipBound({ x: rt.S.hero.x + (rt.S.hero.x - z.x) / k * 2.2, z: rt.S.hero.z + (rt.S.hero.z - z.z) / k * 2.2 });
+          rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
+          if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+          heroHurtForce(L.dmg, '내려찍기에 맞았습니다.', { vuln: true });
         }
       }
       if (z.state === 'slamTele') { z.state = 'stun'; z.stateT = 0; z.stunT = L.stun; }
@@ -1387,23 +1410,33 @@ function stepBossPat(z, dt) {
 function heroHurtForce(n, why, opts) {
   if (!rt.S || !rt.S.playing) return false;
   opts = opts || {};
-  /* §3.4 연쇄 금지: 방금다 맞은 뒤 무적(0.8초) 중에는 다음 공격이 예고만 하고 발동하지 않는다. */
-  if ((rt.S.iframe || 0) > 0.05) { if (opts.note) rt.showJudge('막아냈다'); return false; }
+  /* v280: 피격 무적(hitIframe)만 체크 — 일섬 연타(dash iframe)로는 보스 기믹·시련을 절대 씹을 수 없음 */
+  if ((rt.S.hitIframe || 0) > 0.05) { if (opts.note) rt.showJudge('막아냈다'); return false; }
   if (mirrorSave(why)) return false;
+  const isBossGimmick = !!(rt.S.boss && rt.S.boss.alive && opts.vuln !== false);
+  if (isBossGimmick && !opts.fromVuln) {
+    rt.S.vulnStacks = Math.min(3, (rt.S.vulnStacks || 0) + 1);
+    rt.S.vulnT = 10.0;
+    if (rt.renderVulnBadge) rt.renderVulnBadge();
+  }
   let dmg = n;
-  /* §3.4 첫 실패 완화: 이 판에서 처음 맞는 강한 기믹 공격은 완화. */
+  /* §3.4 첫 실패 완화: 1~3장 입문은 가볍게(18), 4장 막 보스 이상은 긴장감 유지(24). */
   if (dmg >= 30 && !rt.S.firstForcedHit) {
     rt.S.firstForcedHit = true;
-    dmg = rt.CFG.firstForcedDmg || 18;
+    dmg = ((rt.S.stageNo || 1) <= 3) ? (rt.CFG.firstForcedDmg || 18) : 24;
     rt.showJudge('처음은 가볍게');
   }
-  dmg = rt.absorbWardDamage ? rt.absorbWardDamage(calcHeroDamage(dmg)) : calcHeroDamage(dmg);
-  if (dmg <= 0) { rt.S.iframe = 0.28; rt.renderHud(); return true; }
+  const rawCalc = calcHeroDamage(dmg);
+  dmg = rt.absorbWardDamage ? rt.absorbWardDamage(rawCalc) : rawCalc;
+  /* v280: 호신 결계(ward)가 있더라도 보스 기믹 실패 시 최소 25% 관통 피해 적용 */
+  if (isBossGimmick && dmg <= 0 && rawCalc > 0) dmg = Math.max(1, Math.round(rawCalc * 0.25));
+  if (dmg <= 0) { rt.S.iframe = 0.28; rt.S.hitIframe = 0.28; rt.renderHud(); return true; }
   noteHit();
   rt.S.hp -= dmg;
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why;
   rt.S.iframe = rt.CFG.iframeMs / 1000;
+  rt.S.hitIframe = rt.CFG.iframeMs / 1000;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
   addShake(0.8);
   if (rt.three && rt.three.heroSpr && rt.art.kickChar) rt.art.kickChar(rt.three.heroSpr, 1);

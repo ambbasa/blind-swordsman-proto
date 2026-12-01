@@ -243,11 +243,21 @@ export function createBossGimmickStep(rt, deps) {
         while (da > Math.PI) da -= Math.PI * 2;
         while (da < -Math.PI) da += Math.PI * 2;
         if (Math.abs(da) <= half) {
-          if (rt.S.dash) bossJustDodge(z);
+          let escapingSweep = false;
+          if (rt.S.dash && rt.S.dash.to) {
+            const tx = rt.S.dash.to.x - z.x, tz = rt.S.dash.to.z - z.z, td = Math.hypot(tx, tz);
+            let tda = Math.atan2(tz, tx) - a;
+            while (tda > Math.PI) tda -= Math.PI * 2;
+            while (tda < -Math.PI) tda += Math.PI * 2;
+            escapingSweep = td > R + 0.35 || Math.abs(tda) > half;
+          }
+          if (escapingSweep) bossJustDodge(z);
           else {
-            heroHurt(sw.dmg, rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).sweepHit);
             const k = d > 0.01 ? d : 1;
-            const kb = rt.clipBound({ x: rt.S.hero.x + dx / k * 1.8, z: rt.S.hero.z + dz / k * 1.8 }); rt.S.hero.x = kb.x; rt.S.hero.z = kb.z; if (rt.three && rt.three.hero) rt.placeGroup(rt.three.hero, rt.S.hero.x, rt.S.hero.z);
+            const kb = rt.clipBound({ x: rt.S.hero.x + dx / k * 2.0, z: rt.S.hero.z + dz / k * 2.0 });
+            rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
+            if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+            heroHurtForce(sw.dmg, rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).sweepHit, { vuln: true });
           }
         }
       }

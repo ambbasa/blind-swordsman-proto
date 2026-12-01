@@ -1214,4 +1214,11 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const bossFxSrc = fs.readFileSync(new URL('../../v2/js/bossFx.js', import.meta.url), 'utf8');
   assert.ok(bossFxSrc.includes('soakPillarPool') && bossFxSrc.includes('tetherBeam') && bossFxSrc.includes('rhythmGroup') && bossFxSrc.includes('openRing'), 'v279: soak/tether/rhythm/openUntil must render in 3D');
   console.log('v279 3D PATTERNS, LAZY VFXLAB & LRU VRAM TESTS PASSED');
+
+  const bossEngSrc = fs.readFileSync(new URL('../../v2/js/modules/bossEngine.js', import.meta.url), 'utf8');
+  assert.ok(bossEngSrc.includes('(rt.S.hitIframe || 0) > 0.05'), 'v280: heroHurtForce must only respect hitIframe, never dash spam iframe');
+  assert.ok(bossEngSrc.includes('_hugWarnT') && bossEngSrc.includes('escapingSlam'), 'v280: boss anti-hug pulse and true escape slam check must be wired');
+  const combatSrc = fs.readFileSync(new URL('../../v2/js/modules/combatEngine.js', import.meta.url), 'utf8');
+  assert.ok(combatSrc.includes('isCasting ? 0.12 : 0.32') && combatSrc.includes('2.35 * weakBoost'), 'v280: boss casting armor (0.12x) vs weak burst (2.35x) must be wired');
+  console.log('v280 ANTI-FACETANK & GIMMICK-FIRST BOSS BALANCE TESTS PASSED');
 }

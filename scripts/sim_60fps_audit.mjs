@@ -209,3 +209,127 @@ for (const stNo of testStages) {
     String(res.normal.avgL).padStart(5)
   );
 }
+
+/* ---------- [2] v280 BOSS ANTI-FACETANK VS GIMMICK-PLAY AUDIT ---------- */
+const REAL_BOSS_HP = [756,936,1152,1440,1728,2016,2340,2736,3120,3540,4020,4560,5100,5700,6360,7080];
+function simBossDuelV280(stNo, mode, seed) {
+  const st = stageOf(stNo);
+  const rand = rng(seed);
+  const dt = 1 / 60;
+  const metaLv = Math.min(20, Math.round((stNo - 1) * 0.72));
+  const maxHp = BALANCE_V049.hpBase + metaLv * BALANCE_V049.hpStep + 60; // +2 heal picks during wave
+  let hp = maxHp;
+  let wardHp = 75, wardCd = 0;
+  const atkMul = 1 + metaLv * BALANCE_V049.atkStep;
+  const runDmgAdd = Math.min(35, stNo * 2.4);
+  let bHp = REAL_BOSS_HP[stNo - 1];
+  const atkSc = enemyAtkScale(stNo, st);
+  let hitIframe = 0, vulnStacks = 0, vulnT = 0, firstForced = false;
+  let bState = 'walk', bStateT = 0, openUntil = 0, elapsed = 0, dashCd = 0;
+  let hugT = 0, hugWarnT = 0;
+
+  for (let tick = 0; tick < 60 * 180; tick++) {
+    elapsed += dt;
+    if (hitIframe > 0) hitIframe = Math.max(0, hitIframe - dt);
+    if (vulnT > 0) { vulnT -= dt; if (vulnT <= 0) vulnStacks = 0; }
+    if (wardHp <= 0) { wardCd -= dt; if (wardCd <= 0) { wardHp = 75; wardCd = 16; } }
+    if (dashCd > 0) dashCd -= dt;
+
+    // Boss state machine: walk(2.4s) -> cast gimmick(1.5s) -> resolve -> stun/open
+    bStateT += dt;
+    if (openUntil > elapsed) {
+      bState = 'open';
+    } else if (bState === 'open') {
+      bState = 'walk'; bStateT = 0;
+    } else if (bState === 'walk') {
+      // Anti-hug pulse check if bot stays glued to boss
+      if (mode === 'facetank') {
+        if (hugWarnT > 0) {
+          hugWarnT -= dt;
+          if (hugWarnT <= 0) {
+            hugT = 0;
+            if (hitIframe <= 0.05) {
+              const raw = Math.round(18 * atkSc);
+              const abs = Math.min(wardHp, raw); wardHp -= abs;
+              hp -= (raw - abs);
+              hitIframe = BALANCE_V049.iframeMs / 1000;
+            }
+          }
+        } else {
+          hugT += dt;
+          if (hugT >= 1.5) hugWarnT = 0.70;
+        }
+      }
+      if (bStateT >= 2.2) { bState = 'cast'; bStateT = 0; }
+    } else if (bState === 'cast') {
+      const castDur = Math.max(0.88, ((st.boss && st.boss.telegraph) || 1.0) + 0.35);
+      if (bStateT >= castDur) {
+        const dodged = mode === 'gimmick' ? (rand() < 0.88) : false;
+        if (dodged) {
+          openUntil = elapsed + 3.0;
+          bState = 'open'; bStateT = 0;
+        } else {
+          if (hitIframe <= 0.05) {
+            vulnStacks = Math.min(3, vulnStacks + 1);
+            vulnT = 10.0;
+            let rawN = 32;
+            if (!firstForced) { firstForced = true; rawN = stNo <= 3 ? 18 : 24; }
+            const vMul = vulnStacks >= 3 ? 2.30 : (vulnStacks === 2 ? 1.75 : (vulnStacks === 1 ? 1.35 : 1.0));
+            const rawCalc = Math.max(1, Math.round(rawN * atkSc * vMul));
+            let dmg = rawCalc;
+            if (wardHp > 0) { const abs = Math.min(wardHp, dmg); wardHp -= abs; dmg -= abs; }
+            if (dmg <= 0) dmg = Math.max(1, Math.round(rawCalc * 0.25));
+            hp -= dmg;
+            hitIframe = BALANCE_V049.iframeMs / 1000;
+          }
+          bState = 'walk'; bStateT = 0;
+        }
+      }
+    }
+
+    if (hp <= 0) return { win: false, bHpPct: +(bHp / REAL_BOSS_HP[stNo - 1] * 100).toFixed(0), t: +elapsed.toFixed(1) };
+
+    // Player attacks
+    if (dashCd <= 0) {
+      const isWeak = openUntil > elapsed;
+      const isCasting = bState === 'cast';
+      // Gimmick bot dodges during cast (no attack while repositioning), bursts during walk/open
+      if (mode === 'gimmick' && isCasting) {
+        dashCd = 0.45;
+      } else {
+        const segs = 3;
+        const base = (CFG.dashDmg + runDmgAdd) * atkMul * 1.25;
+        let segSum = 0;
+        for (let s = 0; s < segs; s++) segSum += base * CHAIN_DMG_MUL[s];
+        const mul = isWeak ? 2.35 * 1.15 : (isCasting ? 0.12 : 0.32);
+        bHp -= segSum * mul;
+        dashCd = mode === 'facetank' ? 0.52 : 0.58;
+        if (bHp <= 0) return { win: true, hpPct: +(hp / maxHp * 100).toFixed(0), t: +elapsed.toFixed(1) };
+      }
+    }
+  }
+  return { win: false, bHpPct: +(bHp / REAL_BOSS_HP[stNo - 1] * 100).toFixed(0), t: 180 };
+}
+
+console.log('\n=== [2] v280 BOSS ANTI-FACETANK VS GIMMICK-PLAY DUEL AUDIT (ACT FINALES) ===');
+console.log('Stg | Boss             | BossHP | FacetankSpamWin | GimmickPlayWin | FacetankRemBossHP | GimmickClearT');
+for (const stNo of [4, 8, 12, 16]) {
+  const st = stageOf(stNo);
+  let fWins = 0, gWins = 0, fRem = 0, gT = 0;
+  const N = 24;
+  for (let i = 0; i < N; i++) {
+    const rf = simBossDuelV280(stNo, 'facetank', stNo * 131 + i * 17);
+    const rg = simBossDuelV280(stNo, 'gimmick', stNo * 131 + i * 17);
+    if (rf.win) fWins++; else fRem += rf.bHpPct;
+    if (rg.win) { gWins++; gT += rg.t; }
+  }
+  console.log(
+    String(stNo).padStart(3), '|',
+    (st.bossName || st.name).slice(0, 14).padEnd(14), '|',
+    String(REAL_BOSS_HP[stNo - 1]).padStart(6), '|',
+    (Math.round(fWins / N * 100) + '%').padStart(15), '|',
+    (Math.round(gWins / N * 100) + '%').padStart(14), '|',
+    ((fWins < N ? Math.round(fRem / (N - fWins)) : 0) + '%').padStart(17), '|',
+    ((gWins > 0 ? (gT / gWins).toFixed(1) : '-') + 's').padStart(13)
+  );
+}

@@ -1,6 +1,6 @@
-import { cutTrialNode } from './actTrials.js?v=v279';
+import { cutTrialNode } from './actTrials.js?v=v280';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v279';
+import { createLevelUpUi } from './levelUpUi.js?v=v280';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -737,10 +737,14 @@ function hurtZombie(z, amount, why, rec) {
     const isWeak = (z.openUntil > nowT) || z.state === 'groggy';
     const isAuto = (why === 'bolt' || why === 'ward' || why === 'poison' || why === 'burn' || why === 'cloud' || why === 'ring' || why === 'inkstep');
     const weakBoost = isWeak ? ((1 + rt.gapBonus()) * (1 + (swordF.gapDmgMul || 0))) : 1;
-    /* v2.27 보스 시전 중 피해 0.30배 저항, 기믹 파훼 빈틈(3.0초)/그로기 시 2.00배 극딜 */
+    /* v280: 보스 금강 호체(시전 중 0.12배 · 평상 0.32배 · 강인도 0.25배) vs 기믹 파훼 빈틈·그로기 극딜(2.35배) 대비 극대화 */
     const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy');
-    const baseMul = isCasting ? 0.30 : 0.50;
-    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.50 : 0.18) : (isWeak ? 2.00 * weakBoost : baseMul));
+    const baseMul = isCasting ? 0.12 : 0.32;
+    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.50 : 0.14) : (isWeak ? 2.35 * weakBoost : baseMul));
+    if (isCasting && why === 'slash' && !(rt.S.armorJudgeT > 0)) {
+      rt.S.armorJudgeT = 1.1;
+      rt.showJudge('금강 호체 · 기믹 파훼!');
+    }
     let dealt = Math.min(z.hp, amount * mult);
     /* v0.70 귀문검(gapCharge): 보스 빈틈·그로기 타격 시 참 게이지 즉시 충전 */
     if (isWeak && !isAuto && swordF.gapCharge > 0 && rt.S) {
@@ -760,6 +764,7 @@ function hurtZombie(z, amount, why, rec) {
     if (!isAuto && !isWeak) {
       const sh = rec && (rec.shape || rec.type);
       let pDmg = why === 'bang' ? 3.5 : ((sh && sh !== 'hline' && sh !== 'vline') ? 1.8 : 0.7);
+      if (isCasting) pDmg *= 0.25;
       if (isCombo3) pDmg *= 1.25;
       pDmg *= (1 + rt.poiseBonus());
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);

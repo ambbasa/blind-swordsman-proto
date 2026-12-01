@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v279';
+import { checkForbiddenHit } from './freeSlash.js?v=v280';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -556,7 +556,17 @@ function startSeg() {
   const baseDashDur = chained ? ((stStyle && stStyle.chainDur) || 0.105) : ((stStyle && stStyle.dur) || 0.145);
   const segDmgMul = (tadj.dmgMul || 1) * (tgt.freeDmgMul || 1);
   rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: segDmgMul, shape: shapeNow, freeSlash: !!tgt.freeSlash, forbiddenHit: forbiddenHit, shieldHit: shieldHit };
-  rt.S.iframe = Math.max(rt.S.iframe || 0, baseDashDur + 0.12);
+  /* v280: 보스전 일섬 연타 영구 무적 차단 — 0.55초 내 연속 3회 이상 연타 시 대시 무적 소진 (잡몹전 무제한 유지) */
+  let dashIfr = baseDashDur + 0.05;
+  if (rt.S.boss && rt.S.boss.alive && (!tgt.freeSlash || (tgt.freeSegIdx || 0) === 0)) {
+    const nowEl = rt.S.elapsed || 0;
+    const gap = nowEl - (rt.S._lastDashLandT || -9);
+    rt.S._bossDashSpamN = gap <= 0.55 ? ((rt.S._bossDashSpamN || 0) + 1) : 1;
+    if (rt.S._bossDashSpamN >= 3) dashIfr = 0;
+  } else if (rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 3) {
+    dashIfr = 0;
+  }
+  if (dashIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, dashIfr);
   rt.S.shake = Math.max(rt.S.shake || 0, tgt.freeSlash ? (0.15 + (tgt.freeSegIdx || 0) * 0.04) : 0.16);
   rt.S.lastDash.segs.push({ from: from, to: raw, r: rt.pathR() });
   rt.S.lastDash.dmgMul = segDmgMul;
@@ -626,7 +636,9 @@ function resolveDash(d) {
   }
 }
 function landDash(d) {
-  rt.S.iframe = Math.max(rt.S.iframe || 0, rt.CFG.landIframe || 0.25);
+  rt.S._lastDashLandT = (rt.S && rt.S.elapsed) || 0;
+  const landIfr = (rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 3) ? 0 : (rt.CFG.landIframe != null ? Math.min(0.09, rt.CFG.landIframe) : 0.09);
+  if (landIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, landIfr);
   landingShock(d.to);
   const dx = d.to.x - d.from.x, dz = d.to.z - d.from.z, L = Math.hypot(dx, dz) || 1;
   const ux = dx / L, uz = dz / L;
