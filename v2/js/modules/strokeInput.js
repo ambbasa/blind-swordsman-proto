@@ -187,6 +187,11 @@ function onUp(e) {
   rt.pointers._chip = null;
   setDrawingActive(false);
   if (rt.S) { rt.S.preview = null; rt.S.aimTarget = null; rt.S.freePreview = null; }
+  if (e.type === 'pointercancel') {
+    rt.pointers.pts = [];
+    clearInk();
+    return;
+  }
   finishStroke(pts);
 }
 /* 모호한(45°) 직선은 조준으로 확정한다: 획 방향 콘 안 혼령의 hline/vline 분포를 따름. */
