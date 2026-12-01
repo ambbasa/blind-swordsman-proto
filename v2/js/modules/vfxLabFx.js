@@ -319,8 +319,8 @@ export class VfxLabFx3D {
       this.spawnLayer(x, z, {
         shape: 'dome', noise: 4, dur: o.domeDur || 0.42,
         r0: 0.85, r1: r * 0.72, h0: 0.9, h1: 1.75, spin: -2.6,
-        colA: 0x26b8a4, colB: 0x8ef5dc, colCore: 0xfff8d4,
-        tileX: 5, tileY: 2.4, scrollX: 0.6, scrollY: 1.8, distort: 0.22, additive: 0.90
+        colA: 0x165a52, colB: 0x5cdcc4, colCore: 0xfff2c8,
+        tileX: 5, tileY: 2.4, scrollX: 0.6, scrollY: 1.8, distort: 0.26, additive: 0.72, alpha: 0.76, intensity: 1.25
       });
     } else {
       this.spawnLayer(x, z, {
@@ -346,8 +346,8 @@ export class VfxLabFx3D {
     this.spawnLayer(x, z, {
       shape: 'dome', noise: 0, dur: o.dur || 1.2,
       r0: 1.2, r1: 2.1, h0: 1.1, h1: 1.8, spin: 1.5,
-      colA: 0x0a040c, colB: 0x8a1834, colCore: 0xff7888,
-      tileX: 4, tileY: 2.0, scrollY: 1.2, distort: 0.35, additive: 0.30
+      colA: 0x0a040c, colB: 0x7c1428, colCore: 0xff9878,
+      tileX: 4, tileY: 2.0, scrollY: 1.2, distort: 0.38, additive: 0.35, alpha: 0.82, intensity: 1.25
     });
   }
 
