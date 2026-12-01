@@ -1,3 +1,4 @@
+import { createTrial, advanceTrial } from './actTrials.js';
 import { createBossGimmickStep } from './bossGimmickStep.js?v=v276';
 import { createBossOverlay } from './bossOverlay.js?v=v276';
 import { createBossProjectiles } from './bossProjectiles.js?v=v276';
@@ -39,6 +40,29 @@ function stepBoss(z, dt) {
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);
   /* v2.01: 보스 HP가 0 이하이면 한붓별(★) 제스처 봉인 없이 즉시 처치 */
   if (z.hp <= 0.001) { z.hp = 0; if (rt.killZombie) rt.killZombie(z, rt.S.lastDash); return true; }
+  if (z.trial) {
+    const t = z.trial;
+    let result = t.result;
+    if (result == null && z.stateT >= t.duration) {
+      if (t.kind === 'hunt') {
+        const dx = Math.cos(t.angle) * rt.arenaR(), dz = Math.sin(t.angle) * rt.arenaR();
+        rt.makeBossSlash({ x: t.origin.x - dx, z: t.origin.z - dz },
+          { x: t.origin.x + dx, z: t.origin.z + dz }, { width: t.width * 2, height: 0.45 });
+      }
+      result = advanceTrial(t, rt.S.hero);
+      if (result == null) { z.stateT = 0; playAudio('bell', 0, 'bolt'); }
+    }
+    if (result != null) {
+      z.trial = null; z.state = 'walk'; z.stateT = 0;
+      if (result) {
+        z.openUntil = rt.S.elapsed + 3;
+        rt.addCharge(15);
+        rt.showJudge(t.name + ' 완파 · 3초 빈틈!');
+      } else heroHurtForce(32, t.name + ' 파훼 실패');
+      rt.telemetry.event('boss_trial', { stage: rt.S.stageNo, phase: z.phase, clean: result });
+    }
+    return true;
+  }
   if (z.inkRite) return stepInkRite(z);
   if (z.openUntil > rt.S.elapsed) return true;
   const pats = bossPatList(z);
@@ -1398,7 +1422,7 @@ function bossJustDodge(z) {
 }
 /** Deterministic poise pool decrement with idempotent single-event stagger transition. */
 function bossPoise(z, n) {
-  if (!z || !z.alive || z.inkRite || z.state === 'groggy' || z.state === 'seal' || z.state === 'sealing') return;
+  if (!z || !z.alive || z.inkRite || z.trial || z.state === 'groggy' || z.state === 'seal' || z.state === 'sealing') return;
   const pMax = z.poiseMax || (bossPat() && bossPat().poise) || 6;
   const before = z.poise == null ? pMax : z.poise;
   z.poise = Math.max(0, before - Math.max(0, Number(n || 0)));
@@ -1828,6 +1852,14 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   rt.showJudge(cutTitle);
   rt.toast(cutMsg);
   if (rt.S.stageNo === 16) startInkRite(z);
+  else {
+    const trial = createTrial(rt.S.stageNo, nextPhase, z, rt.S.hero, rt.S.arena, rt.clampPointToArena);
+    if (trial) {
+      endBossSide(z);
+      z.trial = trial; z.state = 'actTrial'; z.pat = trial.kind;
+      z.openUntil = 0; z.stun = 0; z.leapY = 0; z.stateT = 0;
+    }
+  }
   rt.telemetry.event('boss_phase', { stage: rt.S.stageNo, act: act, phase: nextPhase, seqI: z.seqI, hpRatio: +(z.hp / Math.max(1, z.maxHp)).toFixed(2) });
 }
 // The first blast leaves the only shelter. Phase three adds a second bait,
