@@ -1,28 +1,114 @@
 /**
  * v2/js/modules/cutscenePlayer.js
- * 심안: 묵검 — 수묵 시네마틱 컷씬 플레이어 (레터박스 · 타자기 · 탭 진행 · 건너뛰기 · 도감 다시보기)
+ * 심안: 묵검 v284 — 상용급 2.5D 수묵 모션 코믹 컷씬 플레이어 (Tier 1) + 심리스 인게임 타이틀 배너 (Tier 2)
+ * - Ken Burns 컷별 카메라 디렉션 + 공명 쉐이크/섬광
+ * - 무드별 2.5D 전경 파티클 캔버스 (Zero-GC, Zero shadowBlur)
+ * - 자동 진행(AUTO) 토글 + 하단 진행 바 + 건너뛰기
+ * - 일반 스테이지 비차단 심리스 타이틀 배너
  */
 
 import { getStoryCutscene } from './storyData.js';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v283',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v283',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v283',
-  4: 'assets/portraits/portrait_imugi.webp?v=v283'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v284',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v284',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v284',
+  4: 'assets/portraits/portrait_imugi.webp?v=v284'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v283';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v284';
+
+const CAM_DIRS = ['cam-zoom-in', 'cam-pan-right', 'cam-zoom-out', 'cam-pan-left'];
+
+const MOOD_FX = {
+  ash:   { col: '#f2b866', col2: '#d85828', vy: -26, vx: 10, rMin: 1.5, rMax: 3.4, shape: 'ember' },
+  frost: { col: '#dff6ff', col2: '#88d4ff', vy: 28,  vx: -12, rMin: 1.8, rMax: 4.0, shape: 'snow' },
+  blood: { col: '#ff5244', col2: '#8a1418', vy: -20, vx: 8,  rMin: 2.0, rMax: 4.2, shape: 'ember' },
+  abyss: { col: '#7ef5d4', col2: '#9a68ff', vy: -18, vx: -8, rMin: 1.6, rMax: 3.6, shape: 'ember' },
+  dawn:  { col: '#ffe89c', col2: '#fff7dc', vy: -14, vx: 6,  rMin: 1.6, rMax: 3.4, shape: 'snow' }
+};
 
 export function createCutscenePlayer(rt) {
   const $ = rt.$;
   let active = null;
   let typeTimer = 0;
+  let autoTimer = 0;
+  let autoMode = false;
+  let seamlessTimer = 0;
 
-  function clearTypeTimer() {
-    if (typeTimer) {
-      clearInterval(typeTimer);
-      typeTimer = 0;
+  /* Zero-GC 2.5D 전경 수묵 파티클 풀 (32개 고정) */
+  let fxRaf = 0;
+  let fxLastTs = 0;
+  const fxPool = [];
+  for (let i = 0; i < 32; i++) {
+    fxPool.push({ x: 0, y: 0, vx: 0, vy: 0, r: 2, a: 0.6, ph: i * 0.7, alt: (i & 1) === 1 });
+  }
+
+  function clearTimers() {
+    if (typeTimer) { clearInterval(typeTimer); typeTimer = 0; }
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = 0; }
+  }
+
+  function stopFxLoop() {
+    if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = 0; }
+    const cv = $('csFxCanvas');
+    if (cv) {
+      const ctx = cv.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
     }
+  }
+
+  function startFxLoop(mood) {
+    stopFxLoop();
+    if ((rt.reducedMotion && rt.reducedMotion()) || (rt.qa && rt.qa.noDelay)) return;
+    const cv = $('csFxCanvas');
+    if (!cv) return;
+    const w = Math.max(300, cv.clientWidth || window.innerWidth || 390);
+    const h = Math.max(480, cv.clientHeight || window.innerHeight || 844);
+    cv.width = w;
+    cv.height = h;
+    const cfg = MOOD_FX[mood] || MOOD_FX.ash;
+    for (let i = 0; i < fxPool.length; i++) {
+      const p = fxPool[i];
+      p.x = Math.random() * w;
+      p.y = Math.random() * h;
+      p.r = cfg.rMin + Math.random() * (cfg.rMax - cfg.rMin);
+      p.vx = cfg.vx * (0.5 + Math.random() * 0.9);
+      p.vy = cfg.vy * (0.55 + Math.random() * 0.9);
+      p.a = 0.25 + Math.random() * 0.55;
+      p.ph = Math.random() * Math.PI * 2;
+    }
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    fxLastTs = performance.now();
+    function tick(ts) {
+      if (!active) { fxRaf = 0; return; }
+      const dt = Math.min(0.05, Math.max(0.004, (ts - fxLastTs) * 0.001));
+      fxLastTs = ts;
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < fxPool.length; i++) {
+        const p = fxPool[i];
+        p.ph += dt * 1.8;
+        p.x += (p.vx + Math.sin(p.ph) * 10) * dt;
+        p.y += p.vy * dt;
+        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+        else if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+        if (p.x < -10) p.x = w + 10;
+        else if (p.x > w + 10) p.x = -10;
+        const flick = 0.65 + 0.35 * Math.sin(p.ph * 2.1);
+        ctx.globalAlpha = p.a * flick;
+        ctx.fillStyle = p.alt ? cfg.col2 : cfg.col;
+        ctx.beginPath();
+        if (cfg.shape === 'ember') {
+          ctx.ellipse(p.x, p.y, p.r * 0.75, p.r * 1.45, Math.sin(p.ph) * 0.4, 0, Math.PI * 2);
+        } else {
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      fxRaf = requestAnimationFrame(tick);
+    }
+    fxRaf = requestAnimationFrame(tick);
   }
 
   function playSfx(kind) {
@@ -33,13 +119,33 @@ export function createCutscenePlayer(rt) {
     } catch (_) {}
   }
 
+  function syncAutoBtn() {
+    const b = $('btnCsAuto');
+    if (!b) return;
+    b.classList.toggle('on', autoMode);
+    b.setAttribute('aria-pressed', autoMode ? 'true' : 'false');
+    b.textContent = autoMode ? '자동 ON' : '자동';
+  }
+
+  function scheduleAutoAdvance() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = 0; }
+    if (!active || !autoMode || active.typing) return;
+    const len = (active.fullText || '').length;
+    const waitMs = Math.max(1800, Math.min(3600, 1100 + len * 42));
+    autoTimer = setTimeout(function () {
+      autoTimer = 0;
+      if (active && autoMode && !active.typing) advanceCutscene();
+    }, waitMs);
+  }
+
   function closeCutscene(skipped) {
-    clearTypeTimer();
+    clearTimers();
+    stopFxLoop();
     const cur = active;
     active = null;
     const ov = $('ov-cutscene');
     if (ov) {
-      ov.classList.remove('show', 'mood-ash', 'mood-frost', 'mood-blood', 'mood-abyss', 'mood-dawn');
+      ov.classList.remove('show', 'mood-ash', 'mood-frost', 'mood-blood', 'mood-abyss', 'mood-dawn', 'cs-shake', 'cs-flash');
       ov.hidden = true;
     }
     if (cur && cur.pauseGame && rt.S && rt.S.paused === 'cutscene') {
@@ -59,18 +165,36 @@ export function createCutscenePlayer(rt) {
     }
   }
 
+  function triggerBeatMotion(ov, artCard, idx, sfx) {
+    if (artCard) {
+      for (let i = 0; i < CAM_DIRS.length; i++) artCard.classList.remove(CAM_DIRS[i]);
+      void artCard.offsetWidth;
+      artCard.classList.add(CAM_DIRS[idx % CAM_DIRS.length]);
+    }
+    if (ov && sfx === 'gong' && !(rt.reducedMotion && rt.reducedMotion())) {
+      ov.classList.remove('cs-shake', 'cs-flash');
+      void ov.offsetWidth;
+      ov.classList.add('cs-shake', 'cs-flash');
+    }
+  }
+
   function renderBeat() {
     if (!active) return;
-    clearTypeTimer();
+    clearTimers();
     const { scene, idx } = active;
     const beat = scene.beats[idx];
     if (!beat) { closeCutscene(false); return; }
 
+    const ov = $('ov-cutscene');
     const spEl = $('csSpeaker');
     const txtEl = $('csText');
     const progEl = $('csProg');
+    const progFill = $('csProgressFill');
     const nextEl = $('csNextHint');
     const boxEl = $('csDialogBox');
+    const artCard = $('csArtCard');
+
+    triggerBeatMotion(ov, artCard, idx, beat.sfx);
 
     if (boxEl) {
       boxEl.classList.remove('role-hero', 'role-boss', 'role-narration');
@@ -84,6 +208,7 @@ export function createCutscenePlayer(rt) {
         pImg.alt = beat.speaker || '';
         pwEl.hidden = false;
         pwEl.classList.remove('side-left', 'side-right', 'show');
+        void pwEl.offsetWidth;
         pwEl.classList.add(beat.role === 'hero' ? 'side-left' : 'side-right', 'show');
       } else {
         pwEl.classList.remove('show', 'side-left', 'side-right');
@@ -97,8 +222,11 @@ export function createCutscenePlayer(rt) {
     if (progEl) {
       progEl.textContent = (idx + 1) + ' / ' + scene.beats.length;
     }
+    if (progFill) {
+      progFill.style.width = Math.round(((idx + 1) / Math.max(1, scene.beats.length)) * 100) + '%';
+    }
     if (nextEl) {
-      nextEl.textContent = (idx + 1 >= scene.beats.length) ? '탭하여 계속' : '탭하여 다음';
+      nextEl.textContent = (idx + 1 >= scene.beats.length) ? '탭하여 계속' : (autoMode ? '자동 진행 중 · 탭하여 즉시 다음' : '탭하여 다음');
     }
 
     playSfx(beat.sfx);
@@ -107,36 +235,40 @@ export function createCutscenePlayer(rt) {
     const instant = !!(rt.qa && rt.qa.noDelay) || !!(rt.reducedMotion && rt.reducedMotion());
     if (!txtEl) return;
 
+    active.fullText = fullText;
     if (instant) {
       txtEl.textContent = fullText;
       active.typing = false;
+      scheduleAutoAdvance();
       return;
     }
 
     active.typing = true;
-    active.fullText = fullText;
     txtEl.textContent = '';
     let pos = 0;
     typeTimer = setInterval(function () {
-      if (!active) { clearTypeTimer(); return; }
+      if (!active) { clearTimers(); return; }
       pos += 2;
       if (pos >= fullText.length) {
         txtEl.textContent = fullText;
         active.typing = false;
-        clearTypeTimer();
+        clearInterval(typeTimer);
+        typeTimer = 0;
+        scheduleAutoAdvance();
       } else {
         txtEl.textContent = fullText.slice(0, pos);
       }
-    }, 24);
+    }, 22);
   }
 
   function advanceCutscene() {
     if (!active) return false;
     if (active.typing) {
-      clearTypeTimer();
+      clearTimers();
       const txtEl = $('csText');
       if (txtEl) txtEl.textContent = active.fullText || '';
       active.typing = false;
+      scheduleAutoAdvance();
       return true;
     }
     active.idx += 1;
@@ -158,6 +290,46 @@ export function createCutscenePlayer(rt) {
     return !!(rt.save && rt.save.seenStory && rt.save.seenStory[id]);
   }
 
+  /* Tier 2: 일반 스테이지 비차단 심리스 인게임 타이틀 배너 (전투 템포 무중단) */
+  function showSeamlessBanner(scene, opts) {
+    const el = $('stageSeamless');
+    if (!el) return false;
+    if (seamlessTimer) { clearTimeout(seamlessTimer); seamlessTimer = 0; }
+    const kEl = $('ssKicker'), tEl = $('ssTitle'), lEl = $('ssLine');
+    if (kEl) kEl.textContent = scene.kicker || '';
+    if (tEl) tEl.textContent = scene.title || '';
+    let line = '';
+    if (scene.beats && scene.beats.length) {
+      for (let i = 0; i < scene.beats.length; i++) {
+        if (scene.beats[i].role === 'hero' && scene.beats[i].text) { line = scene.beats[i].text; break; }
+      }
+      if (!line) line = scene.beats[0].text || '';
+    }
+    if (lEl) { lEl.textContent = line; lEl.hidden = !line; }
+    el.classList.remove('show', 'out');
+    el.hidden = false;
+    void el.offsetWidth;
+    el.classList.add('show');
+
+    if (scene.id && rt.save && !opts.skipMark) {
+      rt.save.seenStory = rt.save.seenStory || {};
+      rt.save.seenStory[scene.id] = 1;
+      if (rt.persist) rt.persist();
+    }
+    if (rt.telemetry) rt.telemetry.event('cutscene_seamless', { id: scene.id });
+
+    const dur = (rt.qa && rt.qa.noDelay) ? 200 : 2850;
+    seamlessTimer = setTimeout(function () {
+      el.classList.add('out');
+      seamlessTimer = setTimeout(function () {
+        el.classList.remove('show', 'out');
+        el.hidden = true;
+        seamlessTimer = 0;
+      }, 420);
+    }, dur);
+    return true;
+  }
+
   function playStoryCutscene(id, opts) {
     opts = opts || {};
     const scene = getStoryCutscene(id);
@@ -171,6 +343,14 @@ export function createCutscenePlayer(rt) {
       if (onDone) onDone(false);
       return false;
     }
+
+    /* Tier 2 라우팅: 일반 스테이지 진입 시 3D 전장 위 심리스 타이틀 배너로 즉시 전투 연결 */
+    if (!force && opts.seamless) {
+      if (onDone) onDone(false);
+      showSeamlessBanner(scene, opts);
+      return true;
+    }
+
     const ov = $('ov-cutscene');
     if (!ov) {
       if (onDone) onDone(false);
@@ -188,7 +368,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v283', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v284', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;
@@ -200,10 +380,11 @@ export function createCutscenePlayer(rt) {
     if (kickEl) kickEl.textContent = scene.kicker || '';
     if (titleEl) titleEl.textContent = scene.title || '';
 
-    ov.classList.remove('mood-ash', 'mood-frost', 'mood-blood', 'mood-abyss', 'mood-dawn');
+    ov.classList.remove('mood-ash', 'mood-frost', 'mood-blood', 'mood-abyss', 'mood-dawn', 'cs-shake', 'cs-flash');
     ov.classList.add('mood-' + (scene.mood || 'ash'));
     ov.hidden = false;
     ov.classList.add('show');
+    syncAutoBtn();
 
     active = {
       id: scene.id,
@@ -215,6 +396,7 @@ export function createCutscenePlayer(rt) {
       skipMark: !!opts.skipMark,
       onDone: onDone
     };
+    startFxLoop(scene.mood || 'ash');
     renderBeat();
     return true;
   }
@@ -222,14 +404,32 @@ export function createCutscenePlayer(rt) {
   function bindCutsceneUi() {
     const ov = $('ov-cutscene');
     const skipBtn = $('btnCsSkip');
+    const autoBtn = $('btnCsAuto');
     let lastTapAt = 0;
     function safeAdvance(e) {
       if (!active) return;
-      if (e && e.target && (e.target.id === 'btnCsSkip' || (e.target.closest && e.target.closest('#btnCsSkip')))) return;
+      if (e && e.target && (
+        e.target.id === 'btnCsSkip' || (e.target.closest && e.target.closest('#btnCsSkip')) ||
+        e.target.id === 'btnCsAuto' || (e.target.closest && e.target.closest('#btnCsAuto'))
+      )) return;
       const now = Date.now();
       if (now - lastTapAt < 180) return;
       lastTapAt = now;
       advanceCutscene();
+    }
+    if (autoBtn && !autoBtn._boundCs) {
+      autoBtn._boundCs = true;
+      autoBtn.addEventListener('click', function (e) {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        autoMode = !autoMode;
+        syncAutoBtn();
+        const nextEl = $('csNextHint');
+        if (nextEl && active) {
+          nextEl.textContent = (active.idx + 1 >= active.scene.beats.length) ? '탭하여 계속' : (autoMode ? '자동 진행 중 · 탭하여 즉시 다음' : '탭하여 다음');
+        }
+        if (autoMode && active && !active.typing) scheduleAutoAdvance();
+        else if (!autoMode && autoTimer) { clearTimeout(autoTimer); autoTimer = 0; }
+      });
     }
     if (skipBtn && !skipBtn._boundCs) {
       skipBtn._boundCs = true;
@@ -258,8 +458,8 @@ export function createCutscenePlayer(rt) {
     playStoryCutscene,
     advanceCutscene,
     skipCutscene,
-    hasSeenCutscene,
     bindCutsceneUi,
+    hasSeenCutscene,
     isCutsceneActive: function () { return !!active; }
   };
 }

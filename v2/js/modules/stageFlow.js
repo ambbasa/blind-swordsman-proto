@@ -1615,7 +1615,9 @@ function goStageNow(force) {
   rt.pendingStage = null;
   const runOpts = opts || { stage: n };
   if (!runOpts.sandbox && !runOpts.replay && rt.playStoryCutscene) {
+    const isSeamless = (n > 1) && ((n % 4) !== 0);
     const shown = rt.playStoryCutscene('stage_intro_' + n, {
+      seamless: isSeamless,
       onDone: function () { startRun(runOpts); }
     });
     if (shown) return n;

@@ -27,6 +27,7 @@ function drawWorldTag(ctx, x, y, text, fg, bg, border) {
 
 /* 보스 패턴 그림: 예고 색 고리·문구, 기모으기 게이지, 내려찍기 원, 탄막 부채, 영창, 은신 방울, 기세, 봉인. */
 function drawBossPat(ctx, r, hs) {
+  if (rt.isBossIntroActive && rt.isBossIntroActive()) return;
   const z = rt.S.boss;
   if (z && z.alive) {
     rt.bossFx.setColorblind(rt.a11yCb());

@@ -3751,3 +3751,96 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   100% { transform: translateY(-50%) scaleX(1); opacity: 1; }
 }
 #app.boss-cinema-on #bossBar, #app.boss-cinema-on #hud, #app.boss-cinema-on #bossDevBar { opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+
+/* ==================== v284 Tier 1: 2.5D 수묵 모션 코믹 + AUTO + 진행 바 ==================== */
+.cs-fx-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 2;
+}
+.cs-flash-layer {
+  position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 244, 214, .55), rgba(255, 198, 120, 0) 68%);
+  opacity: 0;
+}
+.cs-ov.cs-flash .cs-flash-layer { animation: csImpactFlash .48s ease-out both; }
+.cs-ov.cs-shake { animation: csFrameShake .34s ease-out both; }
+@keyframes csImpactFlash { 0% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes csFrameShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 3px, 0); }
+  45% { transform: translate3d(4px, -2px, 0); }
+  70% { transform: translate3d(-2px, 2px, 0); }
+}
+
+.cs-top-actions { display: flex; align-items: center; gap: 8px; }
+.cs-auto-btn {
+  min-height: 36px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(14, 14, 18, .72); border: 1px solid rgba(240, 213, 164, .34);
+  color: rgba(244, 234, 214, .88); font: 600 12px/1 "InkSerif", serif; letter-spacing: .08em;
+  cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+.cs-auto-btn.on {
+  background: rgba(217, 174, 84, .24); border-color: #f4d27e; color: #fff4d2;
+}
+.cs-art-card { overflow: hidden; }
+.cs-art-card .cs-art-img { will-change: transform; transform-origin: center center; }
+.cs-art-card.cam-zoom-in .cs-art-img  { animation: csCamZoomIn 5.6s ease-out forwards; }
+.cs-art-card.cam-zoom-out .cs-art-img { animation: csCamZoomOut 5.6s ease-out forwards; }
+.cs-art-card.cam-pan-right .cs-art-img { animation: csCamPanRight 5.6s ease-out forwards; }
+.cs-art-card.cam-pan-left .cs-art-img  { animation: csCamPanLeft 5.6s ease-out forwards; }
+@keyframes csCamZoomIn   { 0% { transform: scale(1.00) translate3d(0, 0, 0); } 100% { transform: scale(1.11) translate3d(0, -1.5%, 0); } }
+@keyframes csCamZoomOut  { 0% { transform: scale(1.12) translate3d(0, -1%, 0); } 100% { transform: scale(1.01) translate3d(0, 0.5%, 0); } }
+@keyframes csCamPanRight { 0% { transform: scale(1.09) translate3d(-2.5%, 0, 0); } 100% { transform: scale(1.09) translate3d(2.5%, -1%, 0); } }
+@keyframes csCamPanLeft  { 0% { transform: scale(1.09) translate3d(2.5%, -1%, 0); } 100% { transform: scale(1.09) translate3d(-2.5%, 0, 0); } }
+
+.cs-progress-track {
+  width: 100%; height: 2px; margin: 10px 0 4px;
+  background: rgba(240, 213, 164, .18); border-radius: 2px; overflow: hidden;
+}
+.cs-progress-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #c98b3a, #f8e2a6);
+  transition: width .32s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ==================== v284 Tier 2: 일반 스테이지 심리스 인게임 타이틀 배너 ==================== */
+.stage-seamless {
+  position: absolute; inset: 0; z-index: 22;
+  pointer-events: none; overflow: hidden;
+  opacity: 0; transition: opacity .34s ease-out;
+}
+.stage-seamless[hidden] { display: none; }
+.stage-seamless.show { opacity: 1; }
+.stage-seamless.out { opacity: 0; transition: opacity .40s ease-in; }
+.ss-bar {
+  position: absolute; left: 0; right: 0; height: 5.5%;
+  background: rgba(8, 8, 12, .78);
+  transition: transform .36s cubic-bezier(.22, 1, .36, 1);
+}
+.ss-top { top: 0; transform: translateY(-100%); border-bottom: 1px solid rgba(240, 213, 164, .16); }
+.ss-bot { bottom: 0; transform: translateY(100%); border-top: 1px solid rgba(240, 213, 164, .16); }
+.stage-seamless.show .ss-top,
+.stage-seamless.show .ss-bot { transform: translateY(0); }
+.stage-seamless.out .ss-top { transform: translateY(-100%); }
+.stage-seamless.out .ss-bot { transform: translateY(100%); }
+.ss-card {
+  position: absolute; left: 50%; top: 24%; transform: translate(-50%, 0);
+  width: min(88%, 360px); padding: 14px 18px; text-align: center;
+  background: linear-gradient(90deg, transparent, rgba(10, 9, 14, .80) 18%, rgba(10, 9, 14, .80) 82%, transparent);
+}
+.ss-kicker {
+  margin: 0 0 3px; font: 600 11px/1.2 "InkSerif", serif; letter-spacing: .34em; color: #f4d48c;
+  text-shadow: 0 1px 4px #000;
+}
+.ss-title {
+  margin: 0; font: 400 32px/1.12 "InkBrush", serif; letter-spacing: .06em; color: #fbf3e2;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .95);
+}
+.ss-rule {
+  width: 120px; height: 1.5px; margin: 7px auto 8px;
+  background: linear-gradient(90deg, transparent, #e8c474, transparent);
+}
+.ss-line {
+  margin: 0; font: 400 12.5px/1.45 "InkSerif", serif; color: rgba(242, 232, 212, .9);
+  text-shadow: 0 1px 4px #000;
+}
