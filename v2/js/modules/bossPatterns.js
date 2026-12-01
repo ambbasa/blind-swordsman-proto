@@ -203,6 +203,14 @@ export function buildBossBannerInfo(z, P, bt, act) {
   const sn = getActSkillNames(act || 1);
   const st = z.state;
   const stT = z.stateT || 0;
+  if (st === 'inkRite' && z.inkRite) {
+    const rite = z.inkRite;
+    const recall = rite.beat > rite.blasts;
+    const action = recall ? '첫 묵흔 안으로 복귀!' : (rite.beat === 1 ? '첫 자리 기억 · 원 밖으로!' : '두 번째 폭발 · 원 밖으로!');
+    return { mode: recall ? 'soak' : 'dodge', name: '묵흔 결계 · 역류 ' + rite.beat + '/' + (rite.blasts + 1),
+      hint: action, wowAlert: action, stateKey: 'inkRite_' + z.phase + '_' + rite.beat,
+      f: clamp01(stT / rite.duration), rem: Math.max(0, rite.duration - stT) };
+  }
   if (st === 'groggy') {
     const dur = Math.max(0.1, z.groggyDur || (P && P.groggyT) || 3.4);
     const rem = Math.max(0, dur - stT);

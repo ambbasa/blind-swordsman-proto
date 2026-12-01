@@ -520,7 +520,7 @@ function step(dt) {
         if (clubAttack) z.clubAim = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
       }
     }
-    const bossHandled = z.isBoss ? (frozen || rt.stepBoss(z, dt)) : (rt.qa.noMove ? false : rt.stepEnemySpecial(z, dt, d, frozen, zsp));
+    const bossHandled = z.isBoss ? ((frozen && !z.inkRite) || rt.stepBoss(z, dt)) : (rt.qa.noMove ? false : rt.stepEnemySpecial(z, dt, d, frozen, zsp));
     if (!rt.qa.noMove && !frozen && !bossHandled && !(z.eliteAttr === 'rush' && (z.rushState === 'tele' || z.rushState === 'charge')) && !(z.flinchT > 0 && !z.isBoss)) {
       const kd = rt.CFG.zombieTypes[z.type] || rt.CFG.zombieTypes.imp;
       /* The boss speeds up the farther it is outside the ring, so a dashing hero cannot outrun it. */

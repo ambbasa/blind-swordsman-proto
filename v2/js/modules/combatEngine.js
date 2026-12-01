@@ -694,7 +694,7 @@ function hurtZombie(z, amount, why, rec) {
   const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
   if (bladeHit && z.inkVulnT > 0 && z.inkVuln > 0) amount *= 1 + z.inkVuln;
   if (z.isBoss) {
-    if (!z.hp || z.hidden) return;
+    if (!z.hp || z.hidden || z.inkRite) return;
     const nowT = rt.S.elapsed || 0;
     if ((z.phaseCutInvulnUntil || 0) > nowT) {
       if (why === 'slash' || why === 'bang') {
