@@ -1,0 +1,294 @@
+/* v2/js/modules/bossCinematic.js
+ * 심안: 묵검 — Tier 3 실시간 3D 카메라 보스 등장 시네마틱 + 수묵 스플래시 타이틀 + VFX.LAB 시그니처 연출
+ * Zero CJK Hanja, Zero-GC, 언제든 탭/ESC/스페이스로 즉시 스킵 가능
+ */
+
+import { getStoryCutscene } from './storyData.js';
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function clamp01(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
+
+export function createBossCinematic(rt) {
+  const $ = rt.$;
+  let state = null;
+  let bound = false;
+
+  function pickBossQuote(st, act) {
+    const baseStage = ((Math.max(1, ((st && st.id) | 0) || 1) - 1) % 16) + 1;
+    if (baseStage % 4 === 0) {
+      const sc = getStoryCutscene('boss_enter_' + baseStage);
+      if (sc && sc.beats && sc.beats.length) {
+        for (let i = 0; i < sc.beats.length; i++) {
+          if (sc.beats[i].role === 'boss' && sc.beats[i].text) return sc.beats[i].text;
+        }
+        return sc.beats[0].text || '';
+      }
+    }
+    const bq = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
+    if (bq && bq.enter) return bq.enter;
+    return (st && st.bossLine) || '';
+  }
+
+  function triggerActVfx(boss, act) {
+    const vl = rt.three && rt.three.vfxLab;
+    const fx = rt.three && rt.three.shaderFx3d;
+    const bx = boss.x, bz = boss.z;
+    if (vl) {
+      if (act === 1) {
+        vl.spawnFlamePillar(bx, bz, { scale: 1.15, speed: 1.0 });
+        vl.spawnBossBurst(bx, bz, { scale: 1.05, speed: 1.1 });
+      } else if (act === 2) {
+        vl.spawnSpiralWard(bx, bz, { scale: 1.2, speed: 1.05 });
+        vl.spawnBlackHole(bx, bz, { scale: 0.95, speed: 1.15 });
+      } else if (act === 3) {
+        vl.spawnThunderStrike(bx, bz, { scale: 1.1, speed: 0.95 });
+        vl.spawnBlackHole(bx, bz, { scale: 1.0, speed: 1.1 });
+      } else {
+        vl.spawnFrostNova(bx, bz, { scale: 1.2, speed: 1.0 });
+        vl.spawnThunderStrike(bx, bz, { scale: 1.05, speed: 0.95 });
+      }
+    }
+    if (fx && fx.spawnShockwave) {
+      const col = act === 1 ? 0xff6230 : (act === 2 ? 0x4ae6c4 : (act === 3 ? 0xe03254 : 0x62d4ff));
+      fx.spawnShockwave(bx, bz, { r0: 0.6, r1: 6.5, colorHex: col, dur: 0.65 });
+    }
+    if (rt.three && rt.three.lights) {
+      const lcol = act === 1 ? 0xff5a28 : (act === 2 ? 0x42e8c8 : (act === 3 ? 0xd82848 : 0x5cc8ff));
+      rt.three.lights.burst(bx, 2.2, bz, { color: lcol, intensity: 8.0, duration: 0.85 });
+    }
+  }
+
+  function hideOverlay() {
+    const el = $('bossCinema');
+    if (!el) return;
+    el.classList.remove('show', 'phase-splash', 'phase-out', 'act-1', 'act-2', 'act-3', 'act-4');
+    el.hidden = true;
+  }
+
+  function finishBossIntro(skipped) {
+    if (!state) return;
+    const cur = state;
+    state = null;
+    hideOverlay();
+    if (rt.S && rt.S.paused === 'bossIntro') {
+      rt.S.paused = null;
+    }
+    if (cur.storyId && rt.save) {
+      rt.save.seenStory = rt.save.seenStory || {};
+      rt.save.seenStory[cur.storyId] = 1;
+      if (rt.persist) rt.persist();
+    }
+    if (rt.telemetry) {
+      rt.telemetry.event('boss_intro_3d', { stage: cur.stageId, act: cur.act, skipped: !!skipped });
+    }
+  }
+
+  function bindEvents() {
+    if (bound) return;
+    bound = true;
+    const el = $('bossCinema');
+    if (el) {
+      const onSkip = function (e) {
+        if (!state || state.t < 0.25) return;
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        finishBossIntro(true);
+      };
+      el.addEventListener('pointerup', onSkip);
+      el.addEventListener('click', onSkip);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (!state || state.t < 0.25) return;
+      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        finishBossIntro(true);
+      }
+    });
+  }
+
+  function startBossIntro(boss, st, opts) {
+    opts = opts || {};
+    if (!boss || !rt.S || !rt.three || !rt.three.camera) return false;
+    if (opts.sandbox || (rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) {
+      return false;
+    }
+    const el = $('bossCinema');
+    if (!el) return false;
+    bindEvents();
+
+    const stageId = (st && st.id) || (rt.S && rt.S.stageNo) || 1;
+    const baseStage = ((Math.max(1, (stageId | 0)) - 1) % 16) + 1;
+    const act = rt.actOf ? rt.actOf(stageId) : 1;
+    const isFinale = (baseStage % 4) === 0;
+    const storyId = isFinale ? ('boss_enter_' + baseStage) : null;
+    const dur = isFinale ? 3.1 : 2.35;
+
+    const cam = rt.three.camera;
+    const startPos = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
+    const startLook = {
+      x: (rt.S.focus && rt.S.focus.x) || rt.S.hero.x || 0,
+      y: (rt.CFG && rt.CFG.camLookY) || 0.8,
+      z: (rt.S.focus && rt.S.focus.z) || rt.S.hero.z || 0
+    };
+
+    /* 보스가 영웅을 바라보는 방향 기준으로 극적인 로우앵글 사선 카메라 계산 */
+    const toHeroX = (rt.S.hero.x || 0) - boss.x;
+    const toHeroZ = (rt.S.hero.z || 0) - boss.z;
+    const baseAng = Math.hypot(toHeroX, toHeroZ) > 0.2 ? Math.atan2(toHeroZ, toHeroX) : Math.PI * 0.5;
+
+    const bq = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
+    const bossName = (st && st.bossName) || (bq && bq.title) || '귀물';
+    const kicker = isFinale ? (stageId > 16 ? '윤회 결전' : ('제' + act + '막 결전')) : '귀물 강림';
+    const stamp = isFinale ? '결전' : '귀물';
+    const quote = pickBossQuote(st, act);
+
+    const kEl = $('bcKicker'), nEl = $('bcName'), qEl = $('bcQuote'), sEl = $('bcStamp');
+    if (kEl) kEl.textContent = kicker;
+    if (nEl) nEl.textContent = bossName;
+    if (qEl) { qEl.textContent = quote; qEl.hidden = !quote; }
+    if (sEl) sEl.textContent = stamp;
+
+    el.classList.remove('phase-splash', 'phase-out', 'act-1', 'act-2', 'act-3', 'act-4');
+    el.classList.add('act-' + act, 'show');
+    el.hidden = false;
+
+    /* 기존 2D bossCard는 숨겨 중복 표시 방지 */
+    const oldCard = $('bossCard');
+    if (oldCard) { oldCard.classList.remove('show'); oldCard.hidden = true; }
+
+    rt.S.paused = 'bossIntro';
+    if (rt.setDrawingActive) rt.setDrawingActive(false);
+
+    state = {
+      boss, act, stageId, storyId, isFinale,
+      t: 0, dur,
+      roared: false,
+      outPhase: false,
+      startPos, startLook, baseAng
+    };
+    return true;
+  }
+
+  function stepBossIntro(dt) {
+    if (!state) return false;
+    if (!state.boss || !state.boss.alive || !rt.S || !rt.S.playing) {
+      finishBossIntro(true);
+      return false;
+    }
+    const rawDt = Math.min(0.05, Math.max(0.001, dt || 0.016));
+    state.t += rawDt;
+
+    const b = state.boss;
+    const el = $('bossCinema');
+    const roarAt = state.isFinale ? 0.72 : 0.55;
+    const outAt = state.dur - 0.58;
+
+    /* 3D 보스 모델 애니메이션이 정지 중에도 생생하게 살아 움직이도록 갱신 */
+    if (b.obj && rt.art && rt.art.tickChar) {
+      const dx = (rt.S.hero.x || 0) - b.x;
+      const dz = (rt.S.hero.z || 0) - b.z;
+      const animState = state.roared ? 'boss:tele' : 'boss:idle';
+      const animDt = (state.t > roarAt + 0.15 && state.t < roarAt + 0.85) ? rawDt * 0.35 : rawDt;
+      rt.art.tickChar(b.obj, 'boss', animState, animDt, dx, dz);
+    }
+
+    if (!state.roared && state.t >= roarAt) {
+      state.roared = true;
+      if (rt.art && rt.art.bossIntroRoar && b.obj) rt.art.bossIntroRoar(b.obj);
+      if (rt.audio && rt.audio.gong && !(rt.save && rt.save.muted)) {
+        try { rt.audio.gong(); } catch (_) {}
+      }
+      if (!rt.a11yShake() && !rt.reducedMotion()) {
+        rt.S.shake = Math.max(rt.S.shake || 0, 0.58);
+      }
+      rt.haptic && rt.haptic([28, 22, 52]);
+      triggerActVfx(b, state.act);
+      if (el) el.classList.add('phase-splash');
+    }
+
+    if (!state.outPhase && state.t >= outAt) {
+      state.outPhase = true;
+      if (el) el.classList.add('phase-out');
+    }
+
+    if (state.t >= state.dur) {
+      finishBossIntro(false);
+      return false;
+    }
+    return true;
+  }
+
+  function applyBossIntroCam(dt) {
+    if (!state || !state.boss || !rt.three || !rt.three.camera) return false;
+    const cam = rt.three.camera;
+    const b = state.boss;
+    const gy = rt.groundYAt ? rt.groundYAt(b.x, b.z) : 0;
+    const roarAt = state.isFinale ? 0.72 : 0.55;
+    const outAt = state.dur - 0.58;
+
+    const _asp = cam.aspect || 1;
+    const _zoomK = _asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0;
+
+    /* 클로즈업 목표 좌표: 보스 전방 사선 로우앵글 + 서서히 선회 */
+    const orbitProg = clamp01((state.t - 0.1) / Math.max(0.1, outAt - 0.1));
+    const ang = state.baseAng - 0.34 + orbitProg * 0.52;
+    const dist = (state.isFinale ? 8.2 : 9.0) * (_asp < 0.75 ? 1.12 : 1.0);
+    const closeX = b.x + Math.cos(ang) * dist;
+    const closeY = gy + 4.9;
+    const closeZ = b.z + Math.sin(ang) * dist;
+    const closeLookY = gy + 1.55;
+
+    let px, py, pz, lx, ly, lz;
+    if (state.t < roarAt) {
+      const u = easeInOutCubic(clamp01(state.t / roarAt));
+      px = state.startPos.x + (closeX - state.startPos.x) * u;
+      py = state.startPos.y + (closeY - state.startPos.y) * u;
+      pz = state.startPos.z + (closeZ - state.startPos.z) * u;
+      lx = state.startLook.x + (b.x - state.startLook.x) * u;
+      ly = state.startLook.y + (closeLookY - state.startLook.y) * u;
+      lz = state.startLook.z + (b.z - state.startLook.z) * u;
+    } else if (state.t < outAt) {
+      px = closeX; py = closeY; pz = closeZ;
+      lx = b.x; ly = closeLookY; lz = b.z;
+    } else {
+      const u = easeOutCubic(clamp01((state.t - outAt) / Math.max(0.01, state.dur - outAt)));
+      const endFocusX = (rt.S.focus && rt.S.focus.x) || rt.S.hero.x || 0;
+      const endFocusZ = (rt.S.focus && rt.S.focus.z) || rt.S.hero.z || 0;
+      const endX = endFocusX + rt.CFG.camOff.x * _zoomK;
+      const endY = rt.CFG.camOff.y * _zoomK;
+      const endZ = endFocusZ + rt.CFG.camOff.z * _zoomK;
+      const endLookY = rt.CFG.camLookY || 0.8;
+      px = closeX + (endX - closeX) * u;
+      py = closeY + (endY - closeY) * u;
+      pz = closeZ + (endZ - closeZ) * u;
+      lx = b.x + (endFocusX - b.x) * u;
+      ly = closeLookY + (endLookY - closeLookY) * u;
+      lz = b.z + (endFocusZ - b.z) * u;
+    }
+
+    /* 보스 포효 순간 시네마틱 쉐이크 반영 */
+    let sx = 0, sy = 0, sz = 0;
+    if (rt.S.shake > 0) {
+      rt.S.shake = Math.max(0, rt.S.shake - (dt || 0.016) * 1.45);
+      rt.S._shakePhase = (rt.S._shakePhase || 0) + (dt || 0.016) * 32.0;
+      const tr = Math.min(1.0, rt.S.shake);
+      const a = tr * tr * 0.72 * (rt.a11yShake() ? 0.25 : 1);
+      const ph = rt.S._shakePhase;
+      sx = Math.sin(ph * 1.7) * a;
+      sy = Math.sin(ph * 2.3 + 0.8) * a * 0.55;
+      sz = Math.sin(ph * 1.1 + 1.9) * a;
+    }
+
+    cam.position.set(px + sx, py + sy, pz + sz);
+    cam.lookAt(lx, ly, lz);
+    return true;
+  }
+
+  return {
+    startBossIntro,
+    stepBossIntro,
+    applyBossIntroCam,
+    skipBossIntro: function () { finishBossIntro(true); },
+    isBossIntroActive: function () { return !!state; }
+  };
+}

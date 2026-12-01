@@ -1,6 +1,6 @@
 /* v2/js/modules/vfxLabFx.js — VFX.LAB 100% 원본 멀티레이어 풀링 매니저 (Zero-GC) */
-import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v280';
-import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v280';
+import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v281';
+import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v281';
 
 const POOL_COUNTS = {
   flamePillar: 2,
@@ -25,7 +25,7 @@ export class VfxLabFx3D {
     this.pools = {};
     this.allInstances = [];
 
-    /* v279: 영웅 핵심 3종(참·일섬·패링)만 즉시 생성하고 보스/원소 6종은 prewarm·최초 재생 시 지연 생성(초기 부팅 셰이더 비용 65% 절감) */
+    /* v280: 영웅 핵심 3종(참·일섬·패링)만 즉시 생성하고 보스/원소 6종은 prewarm·최초 재생 시 지연 생성(초기 부팅 셰이더 비용 65% 절감) */
     const keys = Object.keys(POOL_COUNTS);
     for (let k = 0; k < keys.length; k++) {
       const name = keys[k];

@@ -826,10 +826,13 @@ function spawnBoss(opts) {
   }
   rt.bossFx.triggerSmokeBurst(e.x, e.z, false);
   if (rt.three && rt.three.lights) rt.three.lights.burst(e.x, 1.8, e.z, { color: 0xe64532, intensity: 6.0, duration: 0.65 });
-  /* §4.5 보스 등장 순간 1.2초 이름 카드 + 막 결전(4·8·12·16장) 대치 컷씬 */
-  rt.showBossCard(rt.S.stage);
-  if (!opts.sandbox && rt.S.stage && (rt.S.stage.id % 4 === 0) && rt.playStoryCutscene) {
-    rt.playStoryCutscene('boss_enter_' + rt.S.stage.id, { pauseGame: true });
+  /* v280 Tier 3: 실시간 3D 카메라 보스 등장 시네마틱 + 수묵 스플래시 타이틀 (폴백 시 기존 보스 카드) */
+  const _started3dIntro = rt.startBossIntro ? rt.startBossIntro(e, rt.S.stage, opts) : false;
+  if (!_started3dIntro) {
+    rt.showBossCard(rt.S.stage);
+    if (!opts.sandbox && rt.S.stage && (rt.S.stage.id % 4 === 0) && rt.playStoryCutscene) {
+      rt.playStoryCutscene('boss_enter_' + rt.S.stage.id, { pauseGame: true });
+    }
   }
   /* v0.22 보스 결계: 잡몹을 걷어내고, 영웅을 중심으로 원형 아레나를 세운다. */
   clearFieldForBoss();

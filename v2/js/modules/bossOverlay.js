@@ -103,7 +103,7 @@ function drawBossPat(ctx, r, hs) {
     rt.S.firstPatIcon.t -= rt.frameDt;
     if (rt.S.firstPatIcon.t <= 0) rt.S.firstPatIcon = null;
   }
-  /* v279: 보스 3초 빈틈(openUntil) 링은 bossFx 3D 금빛 토러스(openRing)로 렌더링 */
+  /* v280: 보스 3초 빈틈(openUntil) 링은 bossFx 3D 금빛 토러스(openRing)로 렌더링 */
   /* 기모으기 게이지: v0.53 주인공 바로 아래 시선 고정대 대형 타이밍 게이지 + 소용돌이 */
   if (z.state === 'kiai' && z.kiai) {
     const K = P.kiai, T = z.kiai.t, f = rt.clamp(z.stateT / T, 0, 1), g0 = (T - kiaiWin(K)) / T;
@@ -130,7 +130,7 @@ function drawBossPat(ctx, r, hs) {
       const dpSafe = z.donut.safeInside ? rt.projectXZ(z.x, z.z, 0.25) : rt.projectXZ(z.x, z.z + (z.donut.outerR || 6.5) + 1.2, 0.25);
       if (dpSafe.ok) drawWorldTag(ctx, dpSafe.x, dpSafe.y, z.donut.safeInside ? '안쪽 안전!' : '바깥 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
     } else if (z.state === 'soak' && z.soak) {
-      /* v279: 결계 기둥은 bossFx 3D GLSL 빛기둥으로 렌더링 — 2D는 이름표만 표시 */
+      /* v280: 결계 기둥은 bossFx 3D GLSL 빛기둥으로 렌더링 — 2D는 이름표만 표시 */
       for (let pi = 0; pi < (z.soak.pillars || []).length; pi++) {
         const pk = z.soak.pillars[pi];
         if (!pk || pk.done) continue;
@@ -138,10 +138,10 @@ function drawBossPat(ctx, r, hs) {
         if (pp.ok) drawWorldTag(ctx, pp.x, pp.y, '일섬 파괴!', '#ffe89c', 'rgba(46,30,10,0.90)', '#f2b84b');
       }
     } else if (z.state === 'tether' && z.tether && rt.S.hero) {
-      /* v279: 혈사슬은 bossFx 3D 사슬 광선·경계 링으로 렌더링 — 2D는 이름표만 표시 */
+      /* v280: 혈사슬은 bossFx 3D 사슬 광선·경계 링으로 렌더링 — 2D는 이름표만 표시 */
       drawWorldTag(ctx, hs.x, hs.y - 44, '외곽으로 끊기!', '#ffe89c', 'rgba(46,20,14,0.90)', '#ff785a');
     } else if (z.state === 'rhythm' && z.rhythm && rt.S.hero) {
-      /* v279: 삼연격 수축 링은 bossFx 3D 토러스 링으로 렌더링 — 2D는 박자 태그만 표시 */
+      /* v280: 삼연격 수축 링은 bossFx 3D 토러스 링으로 렌더링 — 2D는 박자 태그만 표시 */
       const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;
       const rem = Math.max(0, dur - (z.rhythm.t || 0));
       const sweet = rem <= 0.22;
@@ -199,7 +199,7 @@ function drawBossPat(ctx, r, hs) {
         ? { kind: 'clash', seq: [z.clash.shape], i: 0, frac: 1 - rt.clamp(z.clash.t / Math.max(0.01, z.clash.win), 0, 1), title: '합 겨루기 ' + Math.min(z.clash.i + 1, z.clash.need) + '/' + z.clash.need + ' — 즉시 베어라!' }
         : null;
   /* v2.01: 제스처 강제 도크(봉인/영창/합겨루기) 비활성화 */
-  /* v279: 결계 조임 부적 기둥 빛기둥은 bossFx 3D GLSL로 렌더링 — 2D는 이름표만 표시 */
+  /* v280: 결계 조임 부적 기둥 빛기둥은 bossFx 3D GLSL로 렌더링 — 2D는 이름표만 표시 */
   const sk = rt.S.arena && rt.S.arena.shrink;
   if (sk) {
     sk.pillars.forEach(function (p) {

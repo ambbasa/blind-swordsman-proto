@@ -3648,3 +3648,105 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .codex-milestones .codex-ms-btn { min-height: 44px; padding: 6px 4px; }
 #btnTrainParry, #btnTrainTut, #btnTrainClose { min-height: 44px; }
 #btnPause { min-width: 44px; min-height: 44px; }
+
+/* ==================== v280 Tier 3: 실시간 3D 보스 등장 시네마틱 ==================== */
+.boss-cinema {
+  position: absolute; inset: 0; z-index: 26;
+  pointer-events: auto; overflow: hidden;
+  --bc-accent: #e84a2a; --bc-glow: rgba(232, 74, 42, .52);
+  opacity: 0; transition: opacity .26s ease-out;
+}
+.boss-cinema[hidden] { display: none; }
+.boss-cinema.show { opacity: 1; }
+.boss-cinema.phase-out { opacity: 0; transition: opacity .48s ease-in; pointer-events: none; }
+.boss-cinema.act-1 { --bc-accent: #e84a2a; --bc-glow: rgba(232, 74, 42, .55); }
+.boss-cinema.act-2 { --bc-accent: #42d8b8; --bc-glow: rgba(66, 216, 184, .52); }
+.boss-cinema.act-3 { --bc-accent: #d82c58; --bc-glow: rgba(216, 44, 88, .55); }
+.boss-cinema.act-4 { --bc-accent: #60c8ff; --bc-glow: rgba(96, 200, 255, .55); }
+
+.bcin-vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(6, 6, 10, .66) 100%);
+}
+.bcin-bar {
+  position: absolute; left: 0; right: 0; background: linear-gradient(180deg, #07070b, #0c0c12);
+  pointer-events: none; transition: transform .42s cubic-bezier(.22, 1, .36, 1);
+}
+.bcin-top { top: 0; height: 10.5%; transform: translateY(-100%); border-bottom: 1px solid rgba(240, 213, 164, .18); }
+.bcin-bot {
+  bottom: 0; min-height: 12.5%; padding: 14px 20px 18px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  transform: translateY(100%); border-top: 1px solid rgba(240, 213, 164, .18);
+}
+.boss-cinema.show .bcin-top,
+.boss-cinema.show .bcin-bot { transform: translateY(0); }
+.boss-cinema.phase-out .bcin-top { transform: translateY(-100%); }
+.boss-cinema.phase-out .bcin-bot { transform: translateY(100%); }
+
+.bcin-splash {
+  position: absolute; left: 0; right: 0; top: 56%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 18px 20px; pointer-events: none;
+  opacity: 0;
+}
+.boss-cinema.phase-splash .bcin-splash {
+  opacity: 1;
+  animation: bcinSplashIn .52s cubic-bezier(.16, 1, .3, 1) both;
+}
+.bcin-ribbon {
+  position: absolute; left: -6%; right: -6%; top: 50%; height: 84px;
+  transform: translateY(-50%) scaleX(0); transform-origin: left center;
+  background: linear-gradient(90deg, transparent 0%, rgba(10, 9, 14, .82) 18%, rgba(16, 12, 18, .92) 50%, rgba(10, 9, 14, .82) 82%, transparent 100%);
+  border-top: 1px solid rgba(246, 227, 191, .28);
+  border-bottom: 1px solid rgba(246, 227, 191, .28);
+  box-shadow: 0 0 38px var(--bc-glow);
+}
+.boss-cinema.phase-splash .bcin-ribbon {
+  animation: bcinRibbonSlash .42s cubic-bezier(.16, 1, .3, 1) both;
+}
+.bcin-head {
+  position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+}
+.bcin-stamp {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px 6px; border-radius: 3px;
+  background: #a82018; border: 1px solid #f6d58b; color: #fff4df;
+  font: 700 11px/1.1 "InkSerif", serif; letter-spacing: .12em;
+  box-shadow: 0 0 12px rgba(168, 32, 24, .75);
+}
+.bcin-kicker {
+  font: 600 12px/1.2 "InkSerif", serif; letter-spacing: .34em; color: #f4d692;
+  text-shadow: 0 1px 6px #000;
+}
+.bcin-name {
+  position: relative; z-index: 2; margin: 0;
+  font: 400 44px/1.08 "InkBrush", serif; letter-spacing: .08em; color: #fbf3e2;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .98), 0 0 32px var(--bc-glow);
+}
+.bcin-rule {
+  position: relative; z-index: 2; width: 170px; height: 2px; margin-top: 8px;
+  background: linear-gradient(90deg, transparent, var(--bc-accent), #f8e5ba, var(--bc-accent), transparent);
+  transform: scaleX(0);
+}
+.boss-cinema.phase-splash .bcin-rule {
+  animation: stageRule .48s .14s cubic-bezier(.22, 1, .36, 1) both;
+}
+.bcin-quote {
+  margin: 0; max-width: 92%; text-align: center;
+  font: 400 13.5px/1.45 "InkSerif", serif; letter-spacing: .03em; color: #f2e8d4;
+  text-shadow: 0 1px 4px #000;
+  opacity: 0; transition: opacity .35s .15s ease-out;
+}
+.boss-cinema.phase-splash .bcin-quote { opacity: 1; }
+.bcin-skip {
+  font: 400 10.5px/1 "InkSerif", serif; letter-spacing: .16em;
+  color: rgba(239, 228, 204, .52);
+}
+@keyframes bcinSplashIn {
+  0% { opacity: 0; transform: translateY(-42%) scale(1.14); filter: blur(6px); }
+  100% { opacity: 1; transform: translateY(-50%) scale(1); filter: blur(0); }
+}
+@keyframes bcinRibbonSlash {
+  0% { transform: translateY(-50%) scaleX(0); opacity: 0; }
+  100% { transform: translateY(-50%) scaleX(1); opacity: 1; }
+}
