@@ -1,6 +1,6 @@
-import { cutTrialNode } from './actTrials.js';
+import { cutTrialNode } from './actTrials.js?v=v278';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v277';
+import { createLevelUpUi } from './levelUpUi.js?v=v278';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -482,18 +482,28 @@ function applyPath(from, to, rec, skip) {
     if (cutThis > 0 && rt.showJudge) rt.showJudge('낙뢰 말뚝 절단 (' + _bso.chainStake.cut + '/2)');
   }
   const shNow = (rec && (rec.shape || rec.type)) || (rt.S && rt.S.lastStroke) || null;
-  if (shNow && rt.S) {
+  const sealKey = (rec && rec.freeSlash)
+    ? ((rec.freeSegCount || 1) >= 3 ? 'free3' : ((rec.freeSegCount || 1) === 2 ? 'free2' : 'free1'))
+    : shNow;
+  if (sealKey && rt.S) {
     if (rt.relicOn(rt.save, 'mono_seal')) {
-      rt.S.monoSealStacks = (rt.S.prevSealShape === shNow) ? Math.min(3, (rt.S.monoSealStacks || 0) + 1) : 1;
+      const isSameMono = (rec && rec.freeSlash)
+        ? (sealKey === 'free1' && rt.S.prevSealShape === 'free1')
+        : (rt.S.prevSealShape === sealKey);
+      rt.S.monoSealStacks = (rec && rec.freeSlash && sealKey !== 'free1')
+        ? 0
+        : (isSameMono ? Math.min(3, (rt.S.monoSealStacks || 0) + 1) : 1);
     } else {
       rt.S.monoSealStacks = 0;
     }
     if (rt.relicOn(rt.save, 'multi_seal')) {
-      rt.S.multiSealStreak = (rt.S.prevSealShape && rt.S.prevSealShape !== shNow) ? Math.min(3, (rt.S.multiSealStreak || 1) + 1) : 1;
+      const isBentFree = !!(rec && rec.freeSlash && (rec.freeSegCount || 1) >= 2);
+      const isDiff = !!(rt.S.prevSealShape && rt.S.prevSealShape !== sealKey);
+      rt.S.multiSealStreak = (isBentFree || isDiff) ? Math.min(3, (rt.S.multiSealStreak || 0) + 1) : 1;
     } else {
       rt.S.multiSealStreak = 0;
     }
-    rt.S.prevSealShape = shNow;
+    rt.S.prevSealShape = sealKey;
   }
   const swordF = rt.swordFx(rt.save);
   const nowEl = (rt.S && rt.S.elapsed) || 0;
@@ -1245,7 +1255,10 @@ function cutSpirit(s) {
 function destroySpirit(s) {
   if (!s || s.kind !== 'spirit') return;
   s.alive = false;
-  if (s.obj && rt.three) rt.three.scene.remove(s.obj);
+  if (s.obj && rt.three) {
+    if (rt.art && rt.art.disposeChar) rt.art.disposeChar(s.obj);
+    rt.three.scene.remove(s.obj);
+  }
   if (rt.S && rt.S.spirits) { let w = 0; for (let i = 0; i < rt.S.spirits.length; i++) { if (rt.S.spirits[i] && rt.S.spirits[i].alive) rt.S.spirits[w++] = rt.S.spirits[i]; } rt.S.spirits.length = w; }
 }
 function addHitstop(sec) {
@@ -1450,8 +1463,11 @@ function dropType() {
   return Math.random() < 0.65 ? 'coin' : 'xp';
 }
 function grantKill(mul) {
-  /* v0.30 §7.2: 모드 배율 · v0.32 §6.1: 지형 배율 · v1.76: 막별 엽전 배율(3막 ×1.35, 4막 ×1.75) */
-  const actMul = rt.actCoinMul ? rt.actCoinMul(rt.actOf((rt.S && rt.S.stageNo) || 1)) : 1;
+  /* v0.30 §7.2: 모드 배율 · v0.32 §6.1: 지형 배율 · v1.76: 막별 엽전 배율(3막 ×1.35, 4막 ×1.75) · v278: 윤회 rewardScale 연동 */
+  const st = rt.S && rt.S.stage;
+  const actMul = (st && st.isInfinite)
+    ? Math.max(1.75, st.rewardScale || 1.75)
+    : (rt.actCoinMul ? rt.actCoinMul(rt.actOf((rt.S && rt.S.stageNo) || 1)) : 1);
   const c = Math.round(rt.CFG.coinPerKill * (mul || 1) * actMul * rt.coinMult() * rt.modeCoin() * rt.terrainCoinMul());
   rt.save.coins += c; rt.persist();
 }
@@ -1487,7 +1503,10 @@ function pickupFx(it) {
 function collectItem(it, rec) {
   pickupFx(it);
   it.alive = false;
-  if (it.obj) rt.three.scene.remove(it.obj);
+  if (it.obj) {
+    if (rt.art && rt.art.disposeChar) rt.art.disposeChar(it.obj);
+    rt.three.scene.remove(it.obj);
+  }
   { let iw = 0; for (let ii = 0; ii < rt.S.items.length; ii++) { if (rt.S.items[ii] && rt.S.items[ii].alive) rt.S.items[iw++] = rt.S.items[ii]; } rt.S.items.length = iw; }
   if (rec) rec.items.push({ id: it.id, type: it.kind });
   if (it.kind === 'dashplus') {

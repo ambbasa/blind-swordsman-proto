@@ -365,6 +365,7 @@ function applyQuality(level) {
     if (w.ink) w.ink.setQuality(bq === 'high' ? 'high' : 'low');
     wireFadeSource();
   }
+  if (w.vfxLab && w.vfxLab.setQuality) w.vfxLab.setQuality(bq);
   const dprSteps = [w.dprCap, w.dprCap, Math.max(1, w.dprCap - 0.25), Math.max(1, w.dprCap - 0.5), 1];
   const d = Math.round(dprSteps[Math.min(level, QL_LEVELS - 1)] * 10) / 10;
   if (Math.abs((w.dprNow || 0) - d) > 0.01) { w.dprNow = d; w.renderer.setPixelRatio(d); rt.onResize(); }

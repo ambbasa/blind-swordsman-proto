@@ -11,9 +11,9 @@ import { buildFigure, tickFigure, kick as rigKick, slashPose as rigSlash, setOpa
   setAuraColor as rigAuraColor, setOrder as rigOrder, setCamera as rigSetCamera, ready as rigReady,
   debugPose as rigDebugPose, actsOf as rigActsOf } from './inkchars3d.js';
 /* v0.45: 주인공만 3D 관절 뼈대 + 수묵 툰 셰이더 캐릭터(inkhero3d.js)로 교체한다. */
-import * as HERO3D from './inkhero3d.js?v=v277';
+import * as HERO3D from './inkhero3d.js?v=v278';
 /* v0.46: 원귀·거한·돌덩이·보스도 주인공과 같은 3D 관절 뼈대(단일 SkinnedMesh)로 세운다. */
-import * as MON3D from './inkmonsters3d.js?v=v277';
+import * as MON3D from './inkmonsters3d.js?v=v278';
 let QA_HERO2D = false;
 try { QA_HERO2D = new URLSearchParams(location.search).has('hero2d'); } catch (e) {}
 let QA_MON2D = false;
@@ -114,6 +114,7 @@ export async function buildArt(THREE) {
   function cloneTex(src) {
     if (!src) return null;
     const t = src.clone();
+    t.userData = Object.assign(t.userData || {}, { _ownedClone: true });
     t.needsUpdate = true;
     return t;
   }
@@ -1027,7 +1028,25 @@ export async function buildArt(THREE) {
       if (group && group.userData && group.userData.m3d) MON3D.setBossPhase(group, phase, auraHex);
     },
     disposeChar: function (group) {
-      if (group && group.userData && group.userData.m3d) MON3D.disposeMonster(group);
+      if (!group) return;
+      if (group.userData && group.userData.m3d) { MON3D.disposeMonster(group); return; }
+      const isHero3d = !!(group.userData && group.userData.hero3d);
+      if (isHero3d && hero3dSrc === group) hero3dSrc = null;
+      try {
+        group.traverse(function (o) {
+          if (o.isSkinnedMesh && o.skeleton && o.skeleton.dispose) o.skeleton.dispose();
+          if (o.geometry && !isHero3d && !(o.userData && o.userData.sharedGeom)) o.geometry.dispose();
+          if (o.material) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            for (let i = 0; i < mats.length; i++) {
+              const m = mats[i];
+              if (!m) continue;
+              if (m.map && m.map.userData && m.map.userData._ownedClone && m.map.dispose) m.map.dispose();
+              if (m.dispose && !(m.userData && m.userData.sharedMat)) m.dispose();
+            }
+          }
+        });
+      } catch (e) {}
     },
     tickMonsterDeath: function (group, dt) {
       if (group && group.userData && group.userData.m3d) MON3D.tickDeath(group, dt);

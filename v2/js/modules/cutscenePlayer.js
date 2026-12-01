@@ -6,12 +6,12 @@
 import { getStoryCutscene } from './storyData.js';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v277',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v277',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v277',
-  4: 'assets/portraits/portrait_imugi.webp?v=v277'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v278',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v278',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v278',
+  4: 'assets/portraits/portrait_imugi.webp?v=v278'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v277';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v278';
 
 export function createCutscenePlayer(rt) {
   const $ = rt.$;
@@ -188,7 +188,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v277', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v278', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;

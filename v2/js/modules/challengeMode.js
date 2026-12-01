@@ -105,7 +105,7 @@ export function createChallengeController(deps) {
           save.records = save.records || {};
           save.records.bossrush = Math.max(save.records.bossrush || 0, STAGES.length);
           persist();
-          endRun(true, '열두 보스를 모두 베었습니다');
+          endRun(true, '열여섯 보스를 모두 베었습니다');
           return;
         }
         closeArena(true);

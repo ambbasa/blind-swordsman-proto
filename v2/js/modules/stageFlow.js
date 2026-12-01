@@ -143,7 +143,10 @@ function startReadyRun(opts) {
   if (rt.three && rt.three.atmo) rt.three.atmo.setCenter(0, 6, 0);
   rt.applyStageAtmo(st);
   if (rt.three && rt.three.scene) {
-    if (rt.three.heroSpr) { rt.three.scene.remove(rt.three.heroSpr); }
+    if (rt.three.heroSpr) {
+      if (rt.art && rt.art.disposeChar) rt.art.disposeChar(rt.three.heroSpr);
+      rt.three.scene.remove(rt.three.heroSpr);
+    }
     rt.three.heroSpr = rt.addEntityVisual('hero');
     rt.placeGroup(rt.three.heroSpr, 0, 0);
     rt.syncHeroCosmetic3D();
@@ -204,7 +207,7 @@ function clearEntities() {
       rt.three.scene.remove(e.obj);
     }
   }
-  rm(rt.S.spirits || [], false); rm(rt.S.zombies || [], true); rm(rt.S.items || [], false);
+  rm(rt.S.spirits || [], true); rm(rt.S.zombies || [], true); rm(rt.S.items || [], true);
   const dying = rt.three.dying || [];
   for (let i = 0; i < dying.length; i++) {
     const d = dying[i];
@@ -216,6 +219,7 @@ function clearEntities() {
   rt.three.dying = [];
   rt.inkFx.clear();
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.clear();
+  if (rt.three && rt.three.vfxLab && rt.three.vfxLab.clear) rt.three.vfxLab.clear();
   rt.bossFx.clear();
   (rt.three.fx || []).forEach(disposeFxItem);
   rt.three.fx = [];
@@ -950,7 +954,15 @@ let _arenaCache = null;
 /** The barrier's ring, inner ring and wall, as one group (also used to pre-compile its shaders). */
 function makeArenaGroup(r) {
   if (_arenaCache && _arenaCache.r === r) return _arenaCache.a;
-  if (_arenaCache) { _arenaCache.a.group.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); }
+  if (_arenaCache) {
+    _arenaCache.a.group.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (let i = 0; i < ms.length; i++) if (ms[i] && ms[i].dispose) ms[i].dispose();
+      }
+    });
+  }
   const group = new rt.THREE.Group();
   group.name = 'boss-arena';
   /* v0.54.1: 보스 결계(붉은 장막 벽 wall + 바닥 홍기 띠 ring)는 그대로 살리고,

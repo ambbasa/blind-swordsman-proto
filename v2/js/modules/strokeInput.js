@@ -1,4 +1,4 @@
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v277';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v278';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -13,6 +13,9 @@ function resizeInk() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 function hexRgba(hex, a) {
+  if (Array.isArray(hex) && hex.length >= 3) {
+    return 'rgba(' + (hex[0] | 0) + ',' + (hex[1] | 0) + ',' + (hex[2] | 0) + ',' + a + ')';
+  }
   const h = String(hex || '#ffffff').replace('#', '');
   const r = parseInt(h.slice(0, 2), 16) || 0, g = parseInt(h.slice(2, 4), 16) || 0, b = parseInt(h.slice(4, 6), 16) || 0;
   return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
@@ -167,11 +170,11 @@ function onMove(e) {
       rt.pointers._lastSegCount = nextSegs;
       rt.S.freePreview = freePlan.valid ? freePlan : null;
       const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
-      rt.pointers._inkCol = anyForbidden ? [255, 68, 58] : [126, 245, 212];
+      rt.pointers._inkCol = anyForbidden ? '#ff443a' : '#7ef5d4';
       rt.S.aimTarget = null;
       rt.S.preview = null;
       setDrawingActive(!!rt.S.freePreview);
-      paintInk(rt.pointers.pts, 1, rt.pointers._inkCol || [126, 245, 212]);
+      paintInk(rt.pointers.pts, 1, rt.pointers._inkCol || '#7ef5d4');
     }
   } else {
     const chipped = rt.pointers._chip && rt.pointers._chip.color;
@@ -391,10 +394,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v277',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v277',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v277',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v277'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v278',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v278',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v278',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v278'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

@@ -1186,3 +1186,24 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.equal(createTrial(28, 3, {}, h, { x: 0, z: 0 }, c)?.kind, 'seal');
   assert.equal(createTrial(32, 2, {}, h, { x: 0, z: 0 }, c), null);
 }
+
+// v278 regression: campaign feint fairness window (1.15s) vs Samsara hardcore (0.95s) & banner mode flip
+{
+  const h = { x: 1, z: 0 };
+  const fCamp = createTrial(8, 2, { x: 0, z: 0 }, h);
+  assert.equal(fCamp.isSamsara, false);
+  const b0 = buildBossBannerInfo({ alive: true, state: 'actTrial', stateT: 0.4, trial: fCamp }, {}, {}, 2);
+  assert.equal(b0.mode, 'dodge', 'v278: feint beat 0 must not use gold parry mode');
+  assert.equal(b0.sweetOpen, false);
+  assert.equal(advanceTrial(fCamp, h), null);
+  assert.equal(fCamp.duration, 1.15, 'v278: campaign feint parry window is 1.15s');
+  const b1 = buildBossBannerInfo({ alive: true, state: 'actTrial', stateT: 0.1, trial: fCamp }, {}, {}, 2);
+  assert.equal(b1.mode, 'parry', 'v278: feint beat 1 flips to parry mode');
+  assert.equal(b1.sweetOpen, true);
+
+  const fSam = createTrial(24, 2, { x: 0, z: 0 }, h);
+  assert.equal(fSam.isSamsara, true);
+  assert.equal(advanceTrial(fSam, h), null);
+  assert.equal(fSam.duration, 0.95, 'v278: Samsara feint parry window stays 0.95s');
+  console.log('v278 QA, BALANCE, 3D TRIALS & MOBILE FAIRNESS TESTS PASSED');
+}

@@ -1,7 +1,7 @@
-import { createTrial, advanceTrial } from './actTrials.js';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v277';
-import { createBossOverlay } from './bossOverlay.js?v=v277';
-import { createBossProjectiles } from './bossProjectiles.js?v=v277';
+import { createTrial, advanceTrial } from './actTrials.js?v=v278';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v278';
+import { createBossOverlay } from './bossOverlay.js?v=v278';
+import { createBossProjectiles } from './bossProjectiles.js?v=v278';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -50,7 +50,14 @@ function stepBoss(z, dt) {
           { x: t.origin.x + dx, z: t.origin.z + dz }, { width: t.width * 2, height: 0.45 });
       }
       result = advanceTrial(t, rt.S.hero);
-      if (result == null) { z.stateT = 0; playAudio('bell', 0, 'bolt'); }
+      if (result == null) {
+        z.stateT = 0;
+        playAudio('bell', 0, 'bolt');
+        if (t.kind === 'feint' && t.beat === 1) {
+          if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnSpiralWard(z.x, z.z, { r: 4.4, speed: 2.3 });
+          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 4.6, colorHex: 0xffe082, dur: 0.32 });
+        }
+      }
     }
     if (result != null) {
       z.trial = null; z.state = 'walk'; z.stateT = 0;
@@ -258,8 +265,11 @@ function mirrorSave(why) {
 function relicDmgAdd() { return rt.relicOn(rt.save, 'tower') ? 10 : 0; }
 /* v2.29 1~16장 적 공격력 스케일(1.00x → 2.20x) + 모드 배율 + 취약 중첩(+25%/+50%) 단일 피격 계산 */
 function enemyAtkScale() {
+  const st = rt.S && rt.S.stage;
   const stNo = (rt.S && rt.S.stageNo) || 1;
-  return stNo <= 16 ? (1 + (stNo - 1) * 0.08) : (2.2 + (stNo - 16) * 0.06);
+  if (stNo <= 16) return 1 + (stNo - 1) * 0.08;
+  const dScale = (st && st.dmgScale) ? Math.min(1.6, st.dmgScale) : (1 + Math.floor((stNo - 16) / 6) * 0.12);
+  return +(2.2 * dScale).toFixed(3);
 }
 function calcHeroDamage(n) {
   const scaled = Math.max(1, Math.round((n || 10) * enemyAtkScale()));
@@ -336,10 +346,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v277',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v277',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v277',
-  4: 'assets/portraits/portrait_imugi.webp?v=v277'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v278',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v278',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v278',
+  4: 'assets/portraits/portrait_imugi.webp?v=v278'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -347,7 +357,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v277' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v278' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1891,6 +1901,10 @@ function stepInkRite(z) {
   if (!rt.S.playing) return true;
   if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(rite.target.x, rite.target.z,
     { r0: 0.3, r1: rite.radius, colorHex: returning ? 0x50dbbc : 0xf36649, dur: 0.36 });
+  if (rt.three && rt.three.vfxLab) {
+    if (returning) rt.three.vfxLab.spawnSpiralWard(rite.target.x, rite.target.z, { r: rite.radius * 1.15, speed: 1.8 });
+    else rt.three.vfxLab.spawnBossBurst(rite.target.x, rite.target.z, { r: rite.radius * 1.25, speed: 1.45, noDisc: true });
+  }
   if (returning) {
     z.inkRite = null;
     z.state = 'walk';
@@ -1915,8 +1929,7 @@ function bossPhaseCheck(z) {
   const hasP3 = !!(B.phase3 || (rt.S.stageNo || 1) >= 12);
   if (!z.phase2 && ratio <= 0.605) {
     triggerPhaseCut(z, 2, 1.15);
-  }
-  if (hasP3 && !z.phase3 && ratio <= 0.305) {
+  } else if (hasP3 && !z.phase3 && ratio <= 0.305) {
     rt.S.phaseTele = rt.CFG.phase3Tele || 0.9;
     if (rt.S.arena && B.phase3) {
       rt.S.arena.r0 = rt.S.arena.r0 || rt.S.arena.r;

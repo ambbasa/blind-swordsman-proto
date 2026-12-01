@@ -1,6 +1,6 @@
 /* v2/js/modules/vfxLabFx.js — VFX.LAB 100% 원본 멀티레이어 풀링 매니저 (Zero-GC) */
-import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v277';
-import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v277';
+import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v278';
+import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v278';
 
 const POOL_COUNTS = {
   flamePillar: 2,
@@ -19,6 +19,7 @@ export class VfxLabFx3D {
     this.THREE = THREE;
     this.scene = scene;
     this.eng = new VfxLabSharedContext(THREE, opts);
+    this.quality = (opts && opts.quality) || 'high';
     this.pools = {};
     this.allInstances = [];
 
@@ -38,11 +39,26 @@ export class VfxLabFx3D {
     }
   }
 
+  setQuality(q) {
+    this.quality = q || 'high';
+    if (this.quality === 'off') this.clear();
+  }
+
+  clear() {
+    for (let i = 0; i < this.allInstances.length; i++) {
+      const inst = this.allInstances[i];
+      inst.active = false;
+      inst.group.visible = false;
+    }
+  }
+
   _play(name, x, z, opts) {
+    if (this.quality === 'off') return null;
     const list = this.pools[name];
     if (!list || !list.length) return null;
+    const cap = this.quality === 'low' ? 1 : list.length;
     let slot = list[0];
-    for (let i = 0; i < list.length; i++) {
+    for (let i = 0; i < cap; i++) {
       if (!list[i].active) { slot = list[i]; break; }
       if (list[i].t > slot.t) slot = list[i];
     }
@@ -156,7 +172,7 @@ export class VfxLabFx3D {
   }
 
   update(dt, camera) {
-    if (!dt) return;
+    if (!dt || this.quality === 'off') return;
     for (let i = 0; i < this.allInstances.length; i++) {
       this.allInstances[i].step(dt, camera);
     }

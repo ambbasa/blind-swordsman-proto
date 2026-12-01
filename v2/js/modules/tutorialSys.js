@@ -289,12 +289,12 @@ function renderModes() {
     const lock = id === 'gosu' && !gosu;
     const on = id === cur && !lock;
     return '<button type="button" class="mode-btn' + (on ? ' on' : '') + (lock ? ' lock' : '') + '" data-mode="' + id + '"' + (lock ? ' disabled aria-disabled="true"' : '') + '>'
-      + '<b>' + m.name + '</b><span>' + (lock ? '12장 클리어' : m.tag) + '</span></button>';
+      + '<b>' + m.name + '</b><span>' + (lock ? '16장 클리어' : m.tag) + '</span></button>';
   }).join('');
   box.querySelectorAll('[data-mode]').forEach(function (b) {
     b.addEventListener('click', function () {
       const id = b.getAttribute('data-mode');
-      if (id === 'gosu' && !rt.gosuUnlocked()) { rt.toast('고수 모드는 12장을 깨면 열립니다'); return; }
+      if (id === 'gosu' && !rt.gosuUnlocked()) { rt.toast('고수 모드는 16장을 깨면 열립니다'); return; }
       setMode(id);
       if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
     });

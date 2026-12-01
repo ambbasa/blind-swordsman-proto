@@ -291,49 +291,42 @@ function drawBossPat(ctx, r, hs) {
     ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
   }
+  /* v278: 1~3막 시련(hunt/feint/seal) & 4막 묵흔 역류(inkRite) 바닥·입체 연출은 bossFx 3D GLSL/메시로 렌더 — 2D는 고대비 이름표만 표시 */
   const trial = z.trial;
   if (trial?.kind === 'hunt') {
-    const dx = Math.cos(trial.angle), dz = Math.sin(trial.angle), reach = rt.arenaR() * 2;
-    ctx.beginPath();
-    for (const [i, j] of [[-1,-1], [1,-1], [1,1], [-1,1]]) {
-      const pt = rt.projectXZ(trial.origin.x + dx*i*reach - dz*j*trial.width,
-        trial.origin.z + dz*i*reach + dx*j*trial.width, 0.08);
-      if (i === -1 && j === -1) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
-    }
-    ctx.closePath(); ctx.fillStyle = 'rgba(211,50,40,.28)'; ctx.strokeStyle = '#ff926a';
-    ctx.lineWidth = 2; ctx.fill(); ctx.stroke();
+    const pt = rt.projectXZ(trial.origin.x, trial.origin.z, 0.25);
+    if (pt.ok) drawWorldTag(ctx, pt.x, pt.y, trial.beat ? '교차 사선 이탈!' : '사선 밖으로 일섬!', '#ffcbc2', 'rgba(54,14,12,0.92)', '#ff5e4d');
   } else if (trial?.kind === 'feint') {
-    drawWorldTag(ctx, bp.x, bp.y - 32, trial.beat ? '실검 · 탭!' : '허초 · 대기',
-      trial.beat ? '#ffe089' : '#e5e1db');
+    if (bp.ok) drawWorldTag(ctx, bp.x, bp.y - 38, trial.beat ? '실검 · 지금 탭!' : '허초 · 탭 금지!',
+      trial.beat ? '#ffe68c' : '#ffcbc2',
+      trial.beat ? 'rgba(14,48,38,0.94)' : 'rgba(52,14,18,0.90)',
+      trial.beat ? '#50f5c4' : '#ff6858');
   } else if (trial?.kind === 'seal') {
     trial.nodes.forEach((node, i) => {
       if (i < trial.beat) return;
-      const pt = rt.projectXZ(node.x, node.z, 0.1);
-      ctx.beginPath(); ctx.ellipse(pt.x, pt.y, 1.45*wpc, 0.84*wpc, 0, 0, Math.PI*2);
-      ctx.strokeStyle = i === trial.beat ? '#68f0c5' : '#a7a1bd';
-      ctx.lineWidth = i === trial.beat ? 3 : 1; ctx.stroke();
-      drawWorldTag(ctx, pt.x, pt.y - 13, (i + 1) + (i === trial.beat ? ' · 베기' : ' · 대기'));
+      const pt = rt.projectXZ(node.x, node.z, 1.15);
+      if (!pt.ok) return;
+      const isCur = i === trial.beat;
+      drawWorldTag(ctx, pt.x, pt.y - 22, (i + 1) + (isCur ? ' · 일섬 절단!' : ' · 대기'),
+        isCur ? '#a8ffdf' : '#d6cff2',
+        isCur ? 'rgba(10,44,34,0.92)' : 'rgba(28,22,46,0.86)',
+        isCur ? '#3cf2aa' : '#9c8be6');
     });
   }
   if (z.inkRite) {
     const rite = z.inkRite, recall = rite.beat > rite.blasts;
     const pos = rite.target;
-    ctx.beginPath();
-    for (let i = 0; i <= 32; i++) {
-      const angle = i * Math.PI / 16;
-      const p = rt.projectXZ(pos.x + rite.radius * Math.cos(angle), pos.z + rite.radius * Math.sin(angle), 0.08);
-      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    const mark = rt.projectXZ(pos.x, pos.z, 0.25);
+    if (mark.ok) {
+      drawWorldTag(ctx, mark.x, mark.y,
+        recall ? '① 안전지대 복귀!' : (rite.beat === 1 ? '① 기억 후 이탈!' : '② 폭발 이탈!'),
+        recall ? '#a8ffdf' : '#ffcbc2',
+        recall ? 'rgba(10,44,34,0.94)' : 'rgba(54,14,12,0.92)',
+        recall ? '#3cf2aa' : '#ff5e4d');
     }
-    ctx.closePath();
-    ctx.fillStyle = recall ? 'rgba(40,210,175,.22)' : 'rgba(242,80,52,.22)';
-    ctx.strokeStyle = recall ? '#70f4cd' : '#ff8968';
-    ctx.lineWidth = 3;
-    ctx.fill(); ctx.stroke();
-    const mark = rt.projectXZ(pos.x, pos.z, 0.18);
-    drawWorldTag(ctx, mark.x, mark.y, recall ? '① 들어오기' : (rite.beat === 1 ? '① 벗어나기' : '② 벗어나기'));
-    if (!recall && rite.beat === 2 && rt.dist(pos, rite.first) > rite.radius) {
-      const first = rt.projectXZ(rite.first.x, rite.first.z, 0.18);
-      drawWorldTag(ctx, first.x, first.y, '① 돌아올 곳');
+    if (!recall && rite.beat === 2) {
+      const first = rt.projectXZ(rite.first.x, rite.first.z, 0.25);
+      if (first.ok) drawWorldTag(ctx, first.x, first.y - 18, '① 돌아올 안전지대', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
     }
   }
   /* v277: 선풍 검기는 bossFx 3D GLSL 회전 광선으로 렌더링 */

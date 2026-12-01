@@ -340,10 +340,13 @@ function createArenaWorld(opts) {
   if (!_isMob) group.add(rimLight);
 
   /* ---------- 뒤편 병풍 — 고정 무대이므로 카메라 초점을 그대로 따라간다(하늘함처럼). */
+  let disposed = false;
   let screenMesh = null;
   const SCREEN = { N: 12, R: 31, H: 15, arc: Math.PI * 170 / 180, mid: Math.PI * 1.25, pleat: 0.9, x: null, z: null, tex: null };
   function buildScreenRing(srcTex) {
-    const tex = new THREE.TextureLoader().load(new URL('../assets/ink-edition/stage-' + (stageId > 12 ? stageId - 4 : stageId) + '.webp', import.meta.url).href);
+    if (disposed || !srcTex || !srcTex.image) return;
+    if (SCREEN.tex && SCREEN.tex.dispose) { try { SCREEN.tex.dispose(); } catch (e) {} }
+    const tex = srcTex.clone();
     tex.image = srcTex.image;
     tex.needsUpdate = true;
     tex.wrapS = THREE.MirroredRepeatWrapping;
@@ -456,6 +459,7 @@ function createArenaWorld(opts) {
   })();
 
   world.dispose = function () {
+    disposed = true;
     if (arena) { try { arena.group.removeFromParent(); } catch (e) {} }
     if (arena && arena.body) { try { arena.body.geometry.dispose(); } catch (e) {} }
     if (arena && arena.hull) { try { arena.hull.geometry.dispose(); } catch (e) {} }

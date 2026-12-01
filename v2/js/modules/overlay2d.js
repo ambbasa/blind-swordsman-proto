@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v277';
+import { createDashController } from './dashController.js?v=v278';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -414,8 +414,11 @@ function drawOverlays(ctx, r, hs) {
     ctx.save();
     ctx.translate(hs.x, hs.y);
     ctx.rotate(Math.atan2(dy, dx));
+    ctx.strokeStyle = 'rgba(40,27,16,0.85)'; ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len + 12, 0);
+    ctx.lineTo(len + 4, -5); ctx.moveTo(len + 12, 0); ctx.lineTo(len + 4, 5);
+    ctx.stroke();
     ctx.strokeStyle = '#fff1a8'; ctx.lineWidth = 3;
-    ctx.shadowColor = '#281b10'; ctx.shadowBlur = 3;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len + 12, 0);
     ctx.lineTo(len + 4, -5); ctx.moveTo(len + 12, 0); ctx.lineTo(len + 4, 5);
     ctx.stroke(); ctx.restore();

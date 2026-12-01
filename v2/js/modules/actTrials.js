@@ -1,12 +1,13 @@
 // Act finales test movement, restraint, and routing respectively.
 export function createTrial(stage, phase, boss, hero, arena, clampPoint) {
   const baseStage = ((Math.max(1, (stage | 0) || 1) - 1) % 16) + 1;
+  const isSamsara = ((stage | 0) || 1) > 16;
   if (baseStage === 4) {
     const angle = Math.atan2(hero.z - boss.z, hero.x - boss.x);
-    return { kind: 'hunt', name: '혈월 십자 사냥', beat: 0, duration: 2.1,
+    return { kind: 'hunt', name: '혈월 십자 사냥', beat: 0, duration: 2.1, isSamsara,
       origin: { x: hero.x, z: hero.z }, angle, width: 1.55, missed: false };
   }
-  if (baseStage === 8) return { kind: 'feint', name: '무명의 허초', beat: 0, duration: 1.6, missed: false };
+  if (baseStage === 8) return { kind: 'feint', name: '무명의 허초', beat: 0, duration: 1.6, isSamsara, missed: false };
   if (baseStage !== 12) return null;
   const count = phase === 3 ? 3 : 2;
   const angle = Math.atan2(hero.z - arena.z, hero.x - arena.x);
@@ -36,7 +37,7 @@ export function advanceTrial(t, hero) {
     t.angle += Math.PI / 2;
   }
   t.beat++;
-  t.duration = t.kind === 'hunt' ? 1.7 : 0.95;
+  t.duration = t.kind === 'hunt' ? 1.7 : (t.isSamsara ? 0.95 : 1.15);
   return null;
 }
 

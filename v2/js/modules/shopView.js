@@ -73,8 +73,9 @@ export function renderShopOverview(opts) {
     btn.classList.toggle('locked', !open);
     btn.classList.toggle('maxed', max);
     btn.classList.add('stat-card-v76');
+    const unlockN = def.unlockStage != null ? def.unlockStage : (def.unlock != null ? def.unlock : 1);
     const pill = max ? '<span class="stat-pill maxed">최대</span>'
-      : (!open ? '<span class="stat-pill lock">' + def.unlockStage + '장 해금</span>'
+      : (!open ? '<span class="stat-pill lock">' + unlockN + '장 해금</span>'
         : '<span class="stat-pill' + (can ? ' can' : '') + '">' + c.toLocaleString() + '엽전</span>');
     btn.innerHTML =
       '<div class="stat-ico">' + (STAT_ICONS[def.id] || '') + '</div>' +
@@ -91,7 +92,7 @@ export function renderShopOverview(opts) {
   label(elById('buyHp'), byId('hp'), '최대 체력 ' + (cfg.hpBase + (save.hpLv || 0) * cfg.hpStep));
   label(elById('buyGap'), byId('gap'), '보스 빈틈·그로기 피해 +' + Math.round(gapBonus() * 100) + '%');
   label(elById('buyPoise'), byId('poise'), '보스 자세 깎기 효율 +' + Math.round(poiseBonus() * 100) + '%');
-  label(elById('buyCoin'), byId('coin'), '전투 엽전 획득 ×' + (1 + (save.coinLv || 0) * cfg.coinStep).toFixed(2));
+  label(elById('buyCoin'), byId('coin'), '전투 엽전 획득 ×' + Math.min(2.5, 1 + (save.coinLv || 0) * 0.08).toFixed(2));
 
   const rBtn = elById('btnStatReset');
   if (rBtn) {

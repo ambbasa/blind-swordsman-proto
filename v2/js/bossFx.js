@@ -577,7 +577,82 @@ export class BossFx {
     chainStakeBeam.frustumCulled = false;
     scene.add(chainStakeBeam);
 
-    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool, cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam };
+    /* v278: 3막 나락의 봉인맥(seal) 3D 부유 봉인 수정 + 회전 토러스 + 순서 연결 영맥 광선 풀 */
+    const sealActiveMat = new THREE.MeshStandardMaterial({
+      color: 0x0b3a2e, emissive: 0x4ef5c8, emissiveIntensity: 1.75,
+      roughness: 0.20, metalness: 0.42, flatShading: true
+    });
+    const sealWaitMat = new THREE.MeshStandardMaterial({
+      color: 0x1e1836, emissive: 0x8e7cf0, emissiveIntensity: 0.85,
+      roughness: 0.35, metalness: 0.35, flatShading: true
+    });
+    const sealHaloMat = new THREE.MeshBasicMaterial({
+      color: 0x7efce0, transparent: true, opacity: 0.92,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const sealLinkMat = new THREE.MeshBasicMaterial({
+      color: 0x62f2c8, transparent: true, opacity: 0.72,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const sealNodePool = [];
+    for (let ni = 0; ni < 3; ni++) {
+      const ng = new THREE.Group();
+      const decMat = new THREE.MeshBasicMaterial({
+        map: jadeVortexTex, transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
+      });
+      const dec = new THREE.Mesh(geo, decMat);
+      dec.position.y = 0.058;
+      dec.renderOrder = 3;
+      const cry = new THREE.Mesh(stakeCrystalGeo, sealActiveMat);
+      cry.position.y = 0.95;
+      const halo = new THREE.Mesh(soulOrbRingGeo, sealHaloMat);
+      halo.position.y = 0.95;
+      halo.rotation.x = Math.PI * 0.46;
+      ng.add(dec, cry, halo);
+      ng.visible = false;
+      ng.frustumCulled = false;
+      scene.add(ng);
+      sealNodePool.push({ group: ng, dec: dec, decMat: decMat, cry: cry, halo: halo });
+    }
+    const sealLinkPool = [];
+    for (let li = 0; li < 2; li++) {
+      const lb = new THREE.Mesh(soulBeamGeo, sealLinkMat);
+      lb.visible = false;
+      lb.frustumCulled = false;
+      scene.add(lb);
+      sealLinkPool.push(lb);
+    }
+
+    /* v278: 4막 묵흔 결계·역류(inkRite) 복귀 안전지대 3D 비취 수호진 비컨 */
+    const riteRingGeo = new THREE.TorusGeometry(1.0, 0.042, 8, 48);
+    riteRingGeo.rotateX(Math.PI * 0.5);
+    const riteRingMat = new THREE.MeshBasicMaterial({
+      color: 0x68f5cc, transparent: true, opacity: 0.88,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const riteAnchor = new THREE.Group();
+    const riteDecMat = new THREE.MeshBasicMaterial({
+      map: jadeVortexTex, transparent: true, opacity: 0.65,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
+    });
+    const riteDec = new THREE.Mesh(geo, riteDecMat);
+    riteDec.position.y = 0.056;
+    riteDec.renderOrder = 3;
+    const riteRing = new THREE.Mesh(riteRingGeo, riteRingMat);
+    riteRing.position.y = 0.14;
+    riteRing.renderOrder = 4;
+    riteAnchor.add(riteDec, riteRing);
+    riteAnchor.visible = false;
+    riteAnchor.frustumCulled = false;
+    scene.add(riteAnchor);
+
+    this.ground3d = {
+      bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool,
+      cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam,
+      sealNodePool, sealLinkPool, sealActiveMat, sealWaitMat,
+      riteAnchor, riteDec, riteRing
+    };
   }
 
   spawnImpact3D(x, z, r, dur) {
@@ -624,6 +699,12 @@ export class BossFx {
       } else if (boss.state === 'clones') {
         show = true; bx = boss.x; bz = boss.z;
         R = 2.6 + 0.35 * Math.sin((t || 0) * 5.0); rot = (t || 0) * 0.9; op = 0.65;
+      } else if (boss.trial && (boss.trial.kind === 'hunt' || boss.trial.kind === 'feint')) {
+        const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.trial.duration || 1.5), 0, 1);
+        show = true; bx = boss.x; bz = boss.z;
+        R = boss.trial.kind === 'feint' ? (boss.trial.beat ? 2.4 + 0.4 * Math.sin((t || 0) * 14) : 3.4 - 1.0 * u) : 2.8;
+        rot = (t || 0) * (boss.trial.beat ? 2.6 : -1.2);
+        op = 0.55 + 0.38 * u;
       }
       bm.visible = show;
       if (show) {
@@ -702,6 +783,19 @@ export class BossFx {
           m.material.uniforms.uProg.value = u;
           m.material.uniforms.uUrgent.value = u >= 0.78 ? 1.0 : 0.0;
           m.material.uniforms.uOneWay.value = 1.0;
+        } else if (boss.trial && boss.trial.kind === 'hunt') {
+          /* v278: 1막 혈월 십자 사냥(hunt) — 3D GLSL 빔 셰이더(uProg 진행도 + 긴급 경보) */
+          const tr = boss.trial;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, tr.duration || 1.7), 0, 1);
+          const m = bp[0];
+          m.visible = true;
+          m.position.set(tr.origin.x, 0.059, tr.origin.z);
+          m.scale.set(26.0, 1, (tr.width || 1.55) * 1.0);
+          m.rotation.y = -(tr.angle || 0);
+          m.material.uniforms.uTime.value = nowT;
+          m.material.uniforms.uProg.value = u;
+          m.material.uniforms.uUrgent.value = u >= 0.78 ? 1.0 : 0.0;
+          m.material.uniforms.uOneWay.value = 0.0;
         } else if ((boss.state === 'mimicTele' || boss.state === 'mimicCharge') && boss.mimic && boss.mimic.dir) {
           const md = boss.mimic;
           const ang = Math.atan2(md.dir.z, md.dir.x);
@@ -790,6 +884,46 @@ export class BossFx {
           zm.material.uniforms.uTime.value = nowT;
           zm.material.uniforms.uProg.value = u;
           zm.material.uniforms.uMode.value = 0.0;
+        } else if (boss.trial && boss.trial.kind === 'feint') {
+          /* v278: 2막 무명의 허초(feint) — 1박자 붉은 충전(대기) -> 2박자 비취-금빛 패링 수축 링 */
+          const tr = boss.trial;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, tr.duration || 1.2), 0, 1);
+          zm.visible = true;
+          zm.position.set(boss.x, 0.056, boss.z);
+          zm.rotation.y = 0;
+          zm.material.uniforms.uTime.value = nowT;
+          zm.material.uniforms.uProg.value = u;
+          if (tr.beat) {
+            zm.scale.set(4.8, 1, 4.8);
+            zm.material.uniforms.uMode.value = 1.0;
+            zm.material.uniforms.uParam1.value = 0.94;
+            zm.material.uniforms.uParam2.value = 1.0;
+          } else {
+            zm.scale.set(4.1, 1, 4.1);
+            zm.material.uniforms.uMode.value = 0.0;
+          }
+        } else if (boss.inkRite) {
+          /* v278: 4막 묵흔 결계·역류(inkRite) — 폭발 박자(붉은 3D GLSL 원) / 복귀 박자(비취 안전지대 도넛) */
+          const rite = boss.inkRite;
+          const recall = rite.beat > rite.blasts;
+          const u = clamp((boss.stateT || 0) / Math.max(0.01, rite.duration || 2.4), 0, 1);
+          const pos = rite.target;
+          zm.visible = true;
+          zm.position.set(pos.x, 0.056, pos.z);
+          zm.rotation.y = 0;
+          zm.material.uniforms.uTime.value = nowT;
+          zm.material.uniforms.uProg.value = u;
+          if (recall) {
+            const outR = 16.5;
+            zm.scale.set(outR, 1, outR);
+            zm.material.uniforms.uMode.value = 1.0;
+            zm.material.uniforms.uParam1.value = (rite.radius || 2.8) / outR;
+            zm.material.uniforms.uParam2.value = 1.0;
+          } else {
+            const r = rite.radius || 2.8;
+            zm.scale.set(r, 1, r);
+            zm.material.uniforms.uMode.value = 0.0;
+          }
         }
       }
     }
@@ -894,6 +1028,70 @@ export class BossFx {
       }
     }
 
+    /* 1.89) v278: 3막 나락의 봉인맥(seal) 3D 수정 + 순서 영맥 광선 및 4막 묵흔 역류(inkRite) 안전지대 비컨 동기화 */
+    const snp = g.sealNodePool;
+    const slp = g.sealLinkPool;
+    if (snp && snp.length) {
+      for (let ni = 0; ni < snp.length; ni++) snp[ni].group.visible = false;
+      if (slp) for (let li = 0; li < slp.length; li++) slp[li].visible = false;
+      if (boss && boss.alive && boss.trial && boss.trial.kind === 'seal' && boss.trial.nodes) {
+        const tr = boss.trial;
+        const nodes = tr.nodes;
+        const nowT = t || 0;
+        for (let ni = 0; ni < nodes.length && ni < snp.length; ni++) {
+          if (ni < tr.beat) continue;
+          const nd = nodes[ni];
+          const slot = snp[ni];
+          const isCur = ni === tr.beat;
+          const pulse = isCur ? (1.0 + 0.16 * Math.sin(nowT * 7.5)) : 1.0;
+          slot.group.visible = true;
+          slot.group.position.set(nd.x, 0, nd.z);
+          slot.cry.material = isCur ? g.sealActiveMat : g.sealWaitMat;
+          slot.cry.scale.setScalar(isCur ? 1.18 * pulse : 0.85);
+          slot.cry.position.y = (isCur ? 1.02 : 0.84) + 0.12 * Math.sin(nowT * 5.0 + ni);
+          slot.cry.rotation.y = nowT * (isCur ? 3.2 : 1.4) + ni;
+          slot.dec.scale.set((isCur ? 1.55 : 1.05) * pulse, 1, (isCur ? 1.55 : 1.05) * pulse);
+          slot.dec.rotation.y = nowT * (isCur ? 2.4 : 0.9) + ni;
+          slot.decMat.opacity = isCur ? 0.92 : 0.42;
+          slot.halo.visible = isCur;
+          if (isCur) {
+            slot.halo.scale.setScalar(1.25 * pulse);
+            slot.halo.rotation.z = nowT * 3.8;
+          }
+        }
+        if (slp) {
+          let linkIdx = 0;
+          for (let ni = tr.beat; ni < nodes.length - 1 && linkIdx < slp.length; ni++) {
+            const a = nodes[ni], b = nodes[ni + 1];
+            const dx = b.x - a.x, dz = b.z - a.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 0.2) {
+              const lb = slp[linkIdx++];
+              lb.visible = true;
+              lb.position.set((a.x + b.x) * 0.5, 0.88, (a.z + b.z) * 0.5);
+              lb.scale.set(0.85, 0.85, dist);
+              lb.rotation.y = Math.atan2(dx, dz);
+            }
+          }
+        }
+      }
+    }
+    if (g.riteAnchor) {
+      const showAnchor = !!(boss && boss.alive && boss.inkRite && boss.inkRite.beat === 2 && boss.inkRite.beat <= boss.inkRite.blasts);
+      g.riteAnchor.visible = showAnchor;
+      if (showAnchor) {
+        const rite = boss.inkRite;
+        const nowT = t || 0;
+        const r = rite.radius || 2.8;
+        const pulse = 1.0 + 0.05 * Math.sin(nowT * 5.5);
+        g.riteAnchor.position.set(rite.first.x, 0, rite.first.z);
+        g.riteDec.scale.set(r * pulse, 1, r * pulse);
+        g.riteDec.rotation.y = nowT * 1.1;
+        g.riteRing.scale.set(r * pulse, 1, r * pulse);
+        g.riteRing.position.y = 0.14 + 0.05 * Math.sin(nowT * 4.0);
+      }
+    }
+
     const wp = g.cursedWardPool;
     if (wp && wp.length) {
       for (let wi = 0; wi < wp.length; wi++) wp[wi].group.visible = false;
@@ -988,6 +1186,12 @@ export class BossFx {
     if (this.ground3d) {
       this.ground3d.bossMandala.visible = false;
       if (this.ground3d.sweepMesh) this.ground3d.sweepMesh.visible = false;
+      if (this.ground3d.zoneMesh) this.ground3d.zoneMesh.visible = false;
+      if (this.ground3d.beamPool) this.ground3d.beamPool.forEach(function (m) { m.visible = false; });
+      if (this.ground3d.bandPool) this.ground3d.bandPool.forEach(function (m) { m.visible = false; });
+      if (this.ground3d.sealNodePool) this.ground3d.sealNodePool.forEach(function (s) { s.group.visible = false; });
+      if (this.ground3d.sealLinkPool) this.ground3d.sealLinkPool.forEach(function (m) { m.visible = false; });
+      if (this.ground3d.riteAnchor) this.ground3d.riteAnchor.visible = false;
       this.ground3d.hazardPool.forEach(function (m) { m.visible = false; });
       this.ground3d.impactPool.forEach(function (s) { s.active = false; s.mesh.visible = false; });
     }

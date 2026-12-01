@@ -35,7 +35,7 @@ export const PAT_SHORT_HINT = Object.freeze({
   clones: '분신 — 방울 우는 진짜를 베라!',
   veil: '은신 — 방울 소리 쪽으로 일섬!',
   shrink: '결계 조임 — 부적 기둥 파괴!',
-  seal: '봉인 — 한붓별(★)로 닫아라!',
+  seal: '봉인 — 무릎 꿇은 보스를 일섬으로 마무리!',
   clash: '합 겨루기 — 뜬 무늬 즉시 긋기!',
   mimic: '흉내 — 내 궤적과 직각 회피!',
   shuffle: '뒤섞기 — 금빛 테두리 때 고정!',

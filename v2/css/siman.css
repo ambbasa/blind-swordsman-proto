@@ -3639,3 +3639,12 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* Keep the boss introduction readable without covering the entire arena. */
 #bossCard { box-sizing: border-box; width: min(90%, 30rem); }
 #bossCard h3 { font-size: clamp(24px, 7vw, 38px); text-wrap: balance; }
+
+/* ========== v278 모바일 390x844 최소 터치 영역(44x44px) 보장 ========== */
+#btnStagePrev, #btnStageNext { min-width: 44px; min-height: 44px; }
+#btnToggleChal { min-height: 44px; padding: 8px 14px; }
+#ov-shop .shop-tabs button, #ov-cosmetic .shop-tabs button, .shop-tabs button { min-height: 44px; }
+.codex-tabs button { min-height: 44px; }
+.codex-milestones .codex-ms-btn { min-height: 44px; padding: 6px 4px; }
+#btnTrainParry, #btnTrainTut, #btnTrainClose { min-height: 44px; }
+#btnPause { min-width: 44px; min-height: 44px; }

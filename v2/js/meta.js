@@ -10,7 +10,7 @@ export const SAVE_VERSION = 4;
 /* 정예 5축 상점 능력치 정의 */
 export const STAT_DEFS = [
   { id: 'atk',   key: 'atkLv',   name: '공력', maxLv: 20, step: 0.06, unlock: 0, unit: '%', desc: '일섬 기본 피해 +6%/레벨 (최대 +120%)' },
-  { id: 'hp',    key: 'hpLv',    name: '체력', maxLv: 20, step: 2,    unlock: 0, unit: '',  desc: '최대 체력 +2/레벨 (14 → 54)' },
+  { id: 'hp',    key: 'hpLv',    name: '체력', maxLv: 20, step: 20,   unlock: 0, unit: '',  desc: '최대 체력 +20/레벨 (150 → 550)' },
   { id: 'gap',   key: 'gapLv',   name: '빈틈', maxLv: 10, step: 0.03, unlock: 4, unit: '%', desc: '보스 자세 붕괴·약점 일섬 피해 +3%/레벨 (최대 +30%)' },
   { id: 'poise', key: 'poiseLv', name: '파세', maxLv: 10, step: 0.04, unlock: 5, unit: '%', desc: '보스 강인도(자세) 타격량 +4%/레벨 (최대 +40%)' },
   { id: 'coin',  key: 'coinLv',  name: '재물운', maxLv: 15, step: 0.08, unlock: 3, unit: '%', desc: '전투 엽전 획득 +8%/레벨 (전투 상한 ×2.5)' }
@@ -31,7 +31,7 @@ export const SWORDS = [
   { id: 'maeng',   name: '맹종검', price: 1200, unlock: 6,  rarity: '희귀', desc: '방울이 울린 0.8초 안에 일섬하면 피해 +25%, 참 +3. 벼림 시 배율 강화.', fx: { bellDashMul: 0.25, bellCharge: 3 } },
   { id: 'cheong',  name: '청풍검', price: 1600, unlock: 8,  rarity: '영웅', desc: '일섬 무적 +0.15초, 착지 후 다음 획 선입력 여유 +0.2초. 벼림 시 무적 연장.', fx: { dashInvuln: 0.15, chainGrace: 0.20 } },
   { id: 'gwi',     name: '귀문검', price: 2000, unlock: 10, rarity: '영웅', desc: '보스 빈틈·그로기 일섬 시 참 +5, 해당 일섬 피해 +20%. 벼림 시 극대화.', fx: { gapCharge: 5, gapDmgMul: 0.20 } },
-  { id: 'thunder', name: '뇌전검', price: 2200, unlock: 11, rarity: '전설', desc: '번개 획 일섬 시 보스 강인도 피해 +35% 및 주변 2체 연쇄 전격.', fx: { boltPoiseMul: 0.35, boltChain: 2 } },
+  { id: 'thunder', name: '뇌전검', price: 2200, unlock: 11, rarity: '전설', desc: '3단 이상 꺾기 일섬 시 보스 강인도 피해 +35% 및 주변 2체 연쇄 전격.', fx: { boltPoiseMul: 0.35, boltChain: 2 } },
   { id: 'breaker', name: '파세검', price: 2600, unlock: 14, rarity: '전설', desc: '간발 회피·금강부 반사 시 보스 강인도 추가 −1.5, 자세 붕괴 시간 +0.8초.', fx: { parryPoiseAdd: 1.5, groggyAdd: 0.8 } }
 ];
 
@@ -45,8 +45,8 @@ export const RELICS = [
   { id: 'blood',      name: '혈월 부적',   price: 750,  unlock: 7,  rarity: '영웅', desc: '체력이 절반 아래일 때 일섬 피해 +25%.' },
   { id: 'tower',      name: '거꾸로 된 탑', price: 850,  unlock: 8,  rarity: '영웅', desc: '보스 무늬 수 −1, 대신 받는 피해 +10 (고위험 속공 빌드).' },
   { id: 'eye',        name: '세 번째 눈',  price: 900,  unlock: 10, rarity: '영웅', desc: '모든 보스 예고 방울 간격 −20%, 빈틈 노출 시간 +0.25초.' },
-  { id: 'mono_seal',  name: '획고 인장',   price: 1000, unlock: 11, rarity: '전설', mutex: 'multi_seal', desc: '직전과 같은 획으로 연속 일섬 시 피해 +10% 중첩 (최대 +30%). 만획 인장과 동시 장착 불가.' },
-  { id: 'multi_seal', name: '만획 인장',   price: 1100, unlock: 14, rarity: '전설', mutex: 'mono_seal',  desc: '서로 다른 획 3연속 성공 시 일섬 폭 +15% · 콤보 유지 +0.4초. 획고 인장과 동시 장착 불가.' }
+  { id: 'mono_seal',  name: '획고 인장',   price: 1000, unlock: 11, rarity: '전설', mutex: 'multi_seal', desc: '직선(1단) 일섬 연속 명중 시 피해 +10% 중첩 (최대 +30%). 만획 인장과 동시 장착 불가.' },
+  { id: 'multi_seal', name: '만획 인장',   price: 1100, unlock: 14, rarity: '전설', mutex: 'mono_seal',  desc: '꺾기(2단+) 또는 단수 전환 일섬 3연속 시 일섬 폭 +15% · 콤보 유지 +0.4초. 획고 인장과 동시 장착 불가.' }
 ];
 
 /* 별도 「치장」 코스메틱 — 주인공 3D 도포 4종 (능력치 변화 0, 순수 비주얼 프리미엄) */
