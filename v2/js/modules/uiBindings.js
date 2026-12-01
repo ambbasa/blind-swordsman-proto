@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v272';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v273';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -147,7 +147,16 @@ function bindUi() {
     if (fx.spawnFrostPlate) fx.spawnFrostPlate(h.x + 4.2, h.z + 2.2, { r: 2.6, dur: 2.0 });
     if (fx.spawnVortex) fx.spawnVortex(h.x + 3.8, h.z - 2.6, { r: 2.6, dur: 2.0, colorHex: 0xd83254 });
     if (fx.spawnInkBloom) fx.spawnInkBloom(h.x - 3.8, h.z - 2.6, { r: 2.4, dur: 2.0 });
-    if (rt.showJudge) rt.showJudge('수묵 VFX 10종 세트 발동!');
+    const vl = rt.three && rt.three.vfxLab;
+    if (vl) {
+      vl.spawnFlamePillar(h.x - 4.2, h.z + 2.2, { r: 2.6, dur: 1.6 });
+      vl.spawnInkSlashBurst(h.x, h.z, { r: 4.2, dur: 1.6 });
+      vl.spawnInkSlashBurst(h.x, h.z - 3.4, { r: 3.2, parry: true, dur: 1.5 });
+      vl.spawnBlackHole(h.x + 3.8, h.z - 2.6, { r: 3.0, dur: 1.8 });
+      vl.spawnFrostNova(h.x + 4.2, h.z + 2.2, { r: 2.8, dur: 1.6 });
+      vl.spawnToxicPlume(h.x - 3.8, h.z - 2.6, { r: 2.6, dur: 1.7 });
+    }
+    if (rt.showJudge) rt.showJudge('수묵 + VFX.LAB 3D 이펙트 발동!');
   });
   if ($('btnResultRetry')) $('btnResultRetry').addEventListener('click', function () {
     const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;
