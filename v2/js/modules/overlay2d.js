@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v271';
+import { createDashController } from './dashController.js?v=v272';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -403,31 +403,18 @@ function drawOverlays(ctx, r, hs) {
     ctx.restore();
   }
   /* 4) 보스 돌진 예고선: v0.50 수묵·주홍 테이퍼 레인 + 전진 화살 펄스 */
-  /* v271: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
+  /* v272: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
   rt.bossFx.drawHazards(ctx, rt.projectXZ, rt.S.hazards, t);
   rt.bossFx.drawShots(ctx, rt.projectXZ, rt.S.shots, t, rt.S.hero);
   rt.drawBossPat(ctx, r, hs);
-  /* 5) v271: 정예 원귀 바닥 금빛 기운 오라 (단순 점선 원 대신 자연스러운 방사형 광채) */
-  rt.S.zombies.forEach(function (z) {
-    if (!z.alive || !z.elite) return;
-    const p = rt.projectXZ(z.x, z.z, 0.05);
-    const rr = Math.max(18, (z.r || 0.85) * rt.worldPerCss() * (1.55 + 0.12 * Math.sin(t * 5)));
-    ctx.save();
-    const g = ctx.createRadialGradient(p.x, p.y, rr * 0.15, p.x, p.y, rr);
-    g.addColorStop(0, 'rgba(245,204,96,0.28)');
-    g.addColorStop(0.65, 'rgba(232,168,64,0.12)');
-    g.addColorStop(1, 'rgba(232,168,64,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, rr, rr * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  });
+  /* 5) v272: 정예 원귀 바닥 원형 오라 제거 */
   /* 6) v1.58 참 — 영웅 월드 좌표 3D 투영 이중 검기 타원 + 대각선 참격선 + 절제된 캘리그래피 인장 */
   if (rt.S.cleaveFx > 0) {
     const k = rt.clamp(rt.S.cleaveFx / 0.6, 0, 1);
     const prog = 1 - k;
     const ep = rt.S.hero ? rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.08) : { x: r.width * 0.5, y: r.height * 0.48 };
     ctx.save();
-    /* v271: 단순 2D 타원·직선 제거 — 자연스러운 비취-금빛 수묵 기운 번짐 + 캘리그래피 인장 */
+    /* v272: 단순 2D 타원·직선 제거 — 자연스러운 비취-금빛 수묵 기운 번짐 + 캘리그래피 인장 */
     const glowR = 46 + prog * Math.min(r.width, r.height) * 0.42;
     const cg = ctx.createRadialGradient(ep.x, ep.y, glowR * 0.1, ep.x, ep.y, glowR);
     cg.addColorStop(0, 'rgba(180,255,238,' + (0.42 * k).toFixed(3) + ')');
@@ -470,7 +457,7 @@ function drawOverlays(ctx, r, hs) {
   if (rt.S.parryFlash > 0) {
     const k = rt.clamp(rt.S.parryFlash / 0.12, 0, 1);
     const prog = 1 - k;
-    /* v271: 단순 2D 타원·별 도형 제거 — 자연스러운 청옥-금빛 검기 파동 광채 */
+    /* v272: 단순 2D 타원·별 도형 제거 — 자연스러운 청옥-금빛 검기 파동 광채 */
     const pr = 34 + prog * 52;
     ctx.save();
     const pg = ctx.createRadialGradient(hs.x, hs.y - 2, pr * 0.08, hs.x, hs.y - 2, pr);
@@ -945,23 +932,7 @@ function drawV31(ctx, r, hs, t) {
     /* v2.18: 정예 전용 특수 능력 시각화 (철갑 120° 방패 호 · 흑무 안개 고리 · 붉은 돌진 예고 · 특성 이름표, shadowBlur 금지) */
     if (z.elite && !z.isBoss) {
       ctx.save();
-      /* v2.27 정예 바닥 금빛·진홍 이중 오라 링 (잡몹 군중 속 즉시 식별, shadowBlur 금지) */
-      if (rt.projectXZ) {
-        const gp = rt.projectXZ(z.x, z.z, 0.06);
-        const ge = rt.projectXZ(z.x + (z.r || 1.05) * 1.45, z.z, 0.06);
-        if (gp.ok) {
-          const gr = Math.max(22, Math.min(64, Math.hypot(ge.x - gp.x, ge.y - gp.y)));
-          const ep = 0.5 + 0.5 * Math.sin(t * 6.0 + (z.id || 0));
-          ctx.fillStyle = 'rgba(232,58,46,' + (0.10 + 0.08 * ep).toFixed(2) + ')';
-          ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr, gr * 0.56, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,224,122,' + (0.72 + 0.26 * ep).toFixed(2) + ')';
-          ctx.lineWidth = 3.2;
-          ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr, gr * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = 'rgba(255,82,64,' + (0.64 + 0.28 * (1 - ep)).toFixed(2) + ')';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.ellipse(gp.x, gp.y, gr * 0.76, gr * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
-        }
-      }
+      /* v272: 정예 바닥 이중 원형 링 제거 */
       if (z.eliteAttr === 'shield' && !z.shieldBroken && rt.projectXZ) {
         const fa = z.faceAng || 0;
         const sr = (z.r || 0.72) + 0.85;
@@ -1415,7 +1386,7 @@ function drawArenaLayoutBounds(ctx, t) {
   ctx.restore();
 }
 
-/* v271: 전장 금지 기물(저주 혈석) 3D 모델은 bossFx.syncGround3D에서 렌더 — 2D는 연결선과 간결한 이름표만 표시 */
+/* v272: 전장 금지 기물(저주 혈석) 3D 모델은 bossFx.syncGround3D에서 렌더 — 2D는 연결선과 간결한 이름표만 표시 */
 function drawCursedWards(ctx, t) {
   const wards = rt.S && rt.S.cursedWards;
   if (!wards || !wards.length || !rt.projectXZ) return;
