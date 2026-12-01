@@ -288,6 +288,7 @@ function loop(ts) {
     }
   }
   /* §5.2 수용 기준 측정: 멈춰 있는 시간의 합(레벨업 정지). */
+  if (rt.S && rt.S.playing && rt.S.paused === 'bossIntro' && rt.stepBossIntro) rt.stepBossIntro(real);
   if (rt.S && rt.S.playing && rt.S.paused) rt.S.stopT = (rt.S.stopT || 0) + real;
   if (rt.S && rt.S.hitstop > 0) {
     rt.S.hitstop -= raw;
@@ -308,7 +309,7 @@ function loop(ts) {
     if (rt.three.map && rt.three.map.follow && !(rt.three.chunks && rt.three.chunks.bounds)) rt.three.map.follow(rt.S ? rt.S.cam.x : 0, rt.S ? rt.S.cam.z : 0);
     rt.stepArena(raw);
     if (rt.three.map && rt.three.map.update) rt.three.map.update(raw, ts * 0.001);
-     if (rt.three.atmo && !(rt.S && rt.S.paused)) {
+     if (rt.three.atmo && !(rt.S && rt.S.paused && rt.S.paused !== 'bossIntro')) {
       if (rt.S && rt.S.hero) {
         rt.three.atmo.setCenter(rt.S.cam.x, 6, rt.S.cam.z);
         rt.three.atmo.update(raw);
@@ -373,13 +374,14 @@ function loop(ts) {
     if (rt.three.traces) rt.three.traces.update(dt);
     if (rt.three.lights) rt.three.lights.update(dt);
     if (rt.three.vfx3d) rt.three.vfx3d.update(dt);
+    const _vfxDt = (rt.S && rt.S.paused === 'bossIntro') ? real : dt;
     if (rt.three.shaderFx3d) {
       if (rt.S && rt.S.hero) rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, !!(rt.S.playing && (((rt.S.wardHp || 0) > 0) || (rt.relicOn(rt.save, 'mirror') && !rt.S.mirrorUsed))), false);
       else rt.three.shaderFx3d.syncHeroShield(0, 0, false, false);
-      rt.three.shaderFx3d.update(dt, rt.three.camera);
+      rt.three.shaderFx3d.update(_vfxDt, rt.three.camera);
     }
     if (rt.three.vfxLab) {
-      rt.three.vfxLab.update(dt, rt.three.camera);
+      rt.three.vfxLab.update(_vfxDt, rt.three.camera);
     }
     /* v0.40 4단계: 초점 거리 = 주인공 가슴. 디오라마의 접사 초점 밴드가 주인공에 고정된다. */
     try {

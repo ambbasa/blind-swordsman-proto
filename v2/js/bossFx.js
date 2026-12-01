@@ -647,7 +647,7 @@ export class BossFx {
     riteAnchor.frustumCulled = false;
     scene.add(riteAnchor);
 
-    /* v279: 결계 기둥(soak) & 결계 조임(shrink) 3D GLSL 빛기둥 + 토러스 풀 (3슬롯) */
+    /* v280: 결계 기둥(soak) & 결계 조임(shrink) 3D GLSL 빛기둥 + 토러스 풀 (3슬롯) */
     const soakColGeo = new THREE.CylinderGeometry(0.42, 0.78, 5.8, 16, 1, true);
     const soakColFrag = [
       'precision mediump float;',
@@ -699,7 +699,7 @@ export class BossFx {
       soakPillarPool.push({ group: sg, colMesh: colMesh, dec: dec, halo: halo });
     }
 
-    /* v279: 혈사슬 결속(tether) 3D 붉은 사슬 광선 + 절단 경계 3D 링 */
+    /* v280: 혈사슬 결속(tether) 3D 붉은 사슬 광선 + 절단 경계 3D 링 */
     const tetherBeamMat = new THREE.MeshBasicMaterial({
       color: 0xff4638, transparent: true, opacity: 0.88,
       blending: THREE.AdditiveBlending, depthWrite: false
@@ -720,7 +720,7 @@ export class BossFx {
     tetherRing.renderOrder = 4;
     scene.add(tetherRing);
 
-    /* v279: 삼연격(rhythm) 3D 수축 패링 토러스 링 + 목표 내측 링 */
+    /* v280: 삼연격(rhythm) 3D 수축 패링 토러스 링 + 목표 내측 링 */
     const rhythmGroup = new THREE.Group();
     const rhythmOuterMat = new THREE.MeshBasicMaterial({
       color: 0x52f5cc, transparent: true, opacity: 0.92,
@@ -749,7 +749,7 @@ export class BossFx {
     rhythmGroup.frustumCulled = false;
     scene.add(rhythmGroup);
 
-    /* v279: 보스 3초 빈틈(openUntil) 3D 금빛 파훼 링 */
+    /* v280: 보스 3초 빈틈(openUntil) 3D 금빛 파훼 링 */
     const openRingMat = new THREE.MeshBasicMaterial({
       color: 0xffe078, transparent: true, opacity: 0.86,
       blending: THREE.AdditiveBlending, depthWrite: false
@@ -1210,7 +1210,7 @@ export class BossFx {
       }
     }
 
-    /* 1.90) v279: 결계 기둥(soak) · 결계 조임(shrink) 3D GLSL 빛기둥 동기화 */
+    /* 1.90) v280: 결계 기둥(soak) · 결계 조임(shrink) 3D GLSL 빛기둥 동기화 */
     const spp = g.soakPillarPool;
     if (spp && spp.length) {
       for (let si = 0; si < spp.length; si++) spp[si].group.visible = false;
@@ -1251,7 +1251,7 @@ export class BossFx {
       }
     }
 
-    /* 1.91) v279: 혈사슬 결속(tether) 3D 사슬 광선 + 절단 경계 링 */
+    /* 1.91) v280: 혈사슬 결속(tether) 3D 사슬 광선 + 절단 경계 링 */
     if (g.tetherBeam && g.tetherRing) {
       const showTether = !!(boss && boss.alive && boss.state === 'tether' && boss.tether && hero);
       g.tetherBeam.visible = showTether;
@@ -1274,7 +1274,7 @@ export class BossFx {
       }
     }
 
-    /* 1.92) v279: 삼연격(rhythm) 3D 수축 패링 링 */
+    /* 1.92) v280: 삼연격(rhythm) 3D 수축 패링 링 */
     if (g.rhythmGroup) {
       const showRhy = !!(boss && boss.alive && boss.state === 'rhythm' && boss.rhythm && hero);
       g.rhythmGroup.visible = showRhy;
@@ -1297,7 +1297,7 @@ export class BossFx {
       }
     }
 
-    /* 1.93) v279: 보스 3초 빈틈(openUntil) 3D 금빛 파훼 링 */
+    /* 1.93) v280: 보스 3초 빈틈(openUntil) 3D 금빛 파훼 링 */
     if (g.openRing) {
       const nowT = t || 0;
       const showOpen = !!(boss && boss.alive && !boss.hidden && boss.state !== 'groggy' && boss.state !== 'clones' && (boss.openUntil || 0) > nowT);

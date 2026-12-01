@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v279';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v279';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v279';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v279';
+import { makeRig, tickPose } from './glbpose.js?v=v280';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v280';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v280';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v280';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -20,18 +20,18 @@ const EASTERN_KEYS = [
   'gumiho_boss', 'jeoseung_boss', 'samjoko', 'imugi_king_boss', 'jangsanbeom'
 ];
 const MODEL_URLS = {
-  boss:      new URL('../assets/models/boss.glb?v=v279', import.meta.url).href,
-  boss_act2: new URL('../assets/models/boss_act2.glb?v=v279', import.meta.url).href,
-  boss_act3: new URL('../assets/models/boss_act3.glb?v=v279', import.meta.url).href,
-  boss_act4: new URL('../assets/models/boss_act4.glb?v=v279', import.meta.url).href,
-  minion:    new URL('../assets/models/minion.glb?v=v279', import.meta.url).href,
-  heavy:     new URL('../assets/models/heavy.glb?v=v279', import.meta.url).href,
-  stone:     new URL('../assets/models/stone.glb?v=v279', import.meta.url).href
+  boss:      new URL('../assets/models/boss.glb?v=v280', import.meta.url).href,
+  boss_act2: new URL('../assets/models/boss_act2.glb?v=v280', import.meta.url).href,
+  boss_act3: new URL('../assets/models/boss_act3.glb?v=v280', import.meta.url).href,
+  boss_act4: new URL('../assets/models/boss_act4.glb?v=v280', import.meta.url).href,
+  minion:    new URL('../assets/models/minion.glb?v=v280', import.meta.url).href,
+  heavy:     new URL('../assets/models/heavy.glb?v=v280', import.meta.url).href,
+  stone:     new URL('../assets/models/stone.glb?v=v280', import.meta.url).href
 };
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v279', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v280', import.meta.url).href;
 }
 function isBossSp(sp) {
   return sp === 'boss' || sp === 'boss_act2' || sp === 'boss_act3' || sp === 'boss_act4' || (typeof sp === 'string' && sp.endsWith('_boss'));
@@ -548,7 +548,7 @@ export function disposeMonsterGlb(G) {
   }
 }
 
-/* v279: 모바일 장시간 다막 플레이 VRAM 보호 — 현재 막 외 미사용 몬스터 GLB 소스 LRU 해제 */
+/* v280: 모바일 장시간 다막 플레이 VRAM 보호 — 현재 막 외 미사용 몬스터 GLB 소스 LRU 해제 */
 export function evictUnusedMonsterGlbs(keepList, maxKeep) {
   const keep = new Set(Array.isArray(keepList) ? keepList : []);
   const cap = Math.max(4, (maxKeep | 0) || 8);
