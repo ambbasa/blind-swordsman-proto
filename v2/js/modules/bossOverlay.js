@@ -283,6 +283,12 @@ function drawBossPat(ctx, r, hs) {
   }
   /* v278: 1~3막 시련(hunt/feint/seal) & 4막 묵흔 역류(inkRite) 바닥·입체 연출은 bossFx 3D GLSL/메시로 렌더 — 2D는 고대비 이름표만 표시 */
   const trial = z.trial;
+  const rite = z.signature || (trial?.props && trial);
+  if (rite) for (const p of rite.props) {
+    if (p.used || !p.label) continue;
+    const pt = rt.projectXZ(p.x, p.z, p.height);
+    if (pt.ok) drawWorldTag(ctx, pt.x, pt.y, p.label, '#ffe8ae', 'rgba(39,24,14,0.88)', '#d4a45b');
+  }
   if (trial?.kind === 'hunt') {
     const pt = rt.projectXZ(trial.origin.x, trial.origin.z, 0.25);
     if (pt.ok) drawWorldTag(ctx, pt.x, pt.y, trial.beat ? '교차 사선 이탈!' : '사선 밖으로 일섬!', '#ffcbc2', 'rgba(54,14,12,0.92)', '#ff5e4d');

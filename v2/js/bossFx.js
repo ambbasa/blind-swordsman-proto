@@ -761,6 +761,24 @@ export class BossFx {
     openRing.renderOrder = 4;
     scene.add(openRing);
 
+    // Models share the scenery loader's geometry and textures. Only detach clones.
+    // The cut edge is 0.15 world units past the centre, exactly as in the hit test.
+    const shoulderWard = makePlane(mandalaTex, 0.057);
+    shoulderWard.material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        vec2 blade = vMapUv * 2.0 - 1.0;
+        if (length(blade) > 1.0 || blade.x < -0.03) discard;
+        diffuseColor.rgb = mix(vec3(0.72, 0.10, 0.06), vec3(1.0, 0.78, 0.42), diffuseColor.a);
+        diffuseColor.a = max(0.18 * opacity, diffuseColor.a);
+      `);
+    };
+    this.shoulderWard = shoulderWard;
+    this.signatureProps = new THREE.Group();
+    scene.add(this.signatureProps);
+    this.propAssets = import('./glbprops.js?v=v287').then(async ({loadPropModel}) =>
+      new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
+        [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
       bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool,
       cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam,
@@ -790,12 +808,56 @@ export class BossFx {
   syncGround3D(boss, hazards, t, dt, slamR, wards, hero, shrinkPillars) {
     const g = this.ground3d;
     if (!g) return;
+    const rite = boss?.alive && (boss.signature || (boss.trial?.props && boss.trial)) || null;
+    const ward = this.shoulderWard;
+    ward.visible = rite?.kind === 'shoulder';
+    if (ward.visible) {
+      ward.position.set(boss.x,0.057,boss.z);
+      ward.scale.set(5,1,5);
+      ward.rotation.y = -(rite.angle + rite.side * Math.PI / 2);
+      ward.material.opacity = 0.5 + 0.45 * clamp(rite.time / rite.duration,0,1);
+    }
+    if (rite !== this.visibleSignature) {
+      this.visibleSignature = rite;
+      this.signatureProps.clear();
+      if (rite?.props.length) this.propAssets.then(assets => {
+        if (this.visibleSignature !== rite) return;
+        for (const p of rite.props) {
+          const asset = assets.get(p.model);
+          if (!asset) continue;
+          const model = asset.scene.clone();
+          const scale = p.height / asset.height;
+          model.scale.multiplyScalar(scale);
+          model.position.set(p.x - asset.center.x * scale, -asset.base * scale, p.z - asset.center.z * scale);
+          model.userData.anchor = model.position.clone();
+          model.userData.riteProp = p;
+          model.visible = !p.used;
+          this.signatureProps.add(model);
+        }
+      });
+    }
+    for (const model of this.signatureProps.children) {
+      const p = model.userData.riteProp, anchor = model.userData.anchor;
+      model.visible = !p.used;
+      if (rite?.kind === 'shoulder') model.position.y = anchor.y + 0.6 + clamp(rite.time / rite.duration, 0, 1);
+      if (rite?.kind === 'sheath' && hero) {
+        const u = rite.beat === 0 ? 0 : rite.beat === 1 ? clamp(rite.time / rite.duration, 0, 1) : 1;
+        model.position.set(anchor.x + (hero.x - p.x)*u, anchor.y + 1.4, anchor.z + (hero.z - p.z)*u);
+      }
+    }
     /* 1) 보스 메인 마법진 (내려찍기·영창·기모으기·부적 난사) — 바닥에 깔려 주인공/보스를 절대 가리지 않음 */
     const bm = g.bossMandala;
     const sw = g.sweepMesh;
     if (boss && boss.alive && !boss.hidden) {
       let show = false, bx = boss.x, bz = boss.z, R = 2.6, rot = (t || 0) * 0.65, op = 0.72;
-      if (boss.state === 'slamTele' && boss.slam) {
+      if (rite?.target && (rite.tracking || (rite.kind === 'lamps' && rite.beat < 2))) {
+        show = true; bx = rite.target.x; bz = rite.target.z;
+        R = rite.kind === 'pearls' ? 1.65 : 2.4;
+        op = 0.7 + 0.2 * Math.sin(t * 10); rot = t * 0.8;
+      } else if (rite?.kind === 'sheath') {
+        show = true; R = rite.beat === 1 ? 3 : 1.8; rot = t * (rite.beat === 2 ? -1 : 2);
+        op = 0.7 + 0.2 * Math.sin(t * 8);
+      } else if (boss.state === 'slamTele' && boss.slam) {
         const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.slam.tele), 0, 1);
         show = true; bx = boss.slam.x; bz = boss.slam.z;
         R = (slamR || 3.2) * 1.04; rot = (t || 0) * 0.85; op = 0.48 + 0.44 * u;
@@ -833,7 +895,13 @@ export class BossFx {
       }
       /* 1.5) v0.53 언월 횡참 수묵 초승달 3D 바닥 데칼 (주인공/보스 아래) */
       if (sw) {
-        if (boss.state === 'sweepTele' && boss.sweep) {
+        if (rite?.kind === 'shoulder') {
+          sw.visible = true;
+          sw.position.set(boss.x, 0.06, boss.z);
+          sw.scale.set(5, 1, 5);
+          sw.rotation.y = -(rite.angle + rite.side * Math.PI / 2);
+          sw.material.opacity = 0.55 + 0.4 * clamp(rite.time / rite.duration, 0, 1);
+        } else if (boss.state === 'sweepTele' && boss.sweep) {
           const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.sweep.tele), 0, 1);
           const sr = (boss.sweep.range || 6.0) * 1.08;
           sw.visible = true;
@@ -886,6 +954,16 @@ export class BossFx {
           m.material.uniforms.uProg.value = (boss.stateT < ls.warn) ? u : 1.0;
           m.material.uniforms.uUrgent.value = (boss.stateT >= ls.warn) ? 1.0 : 0.0;
           m.material.uniforms.uOneWay.value = 1.0;
+        } else if (rite?.kind === 'bell' && rite.end) {
+          const m = bp[0], from = rite.origin, to = rite.end;
+          m.visible = true;
+          m.position.set((from.x + to.x)/2, 0.058, (from.z + to.z)/2);
+          m.scale.set(Math.hypot(to.x-from.x,to.z-from.z)/2, 1, 1);
+          m.rotation.y = -Math.atan2(to.z-from.z,to.x-from.x);
+          m.material.uniforms.uTime.value = nowT;
+          m.material.uniforms.uProg.value = clamp(rite.time / rite.duration, 0, 1);
+          m.material.uniforms.uUrgent.value = rite.beat ? 1 : 0;
+          m.material.uniforms.uOneWay.value = 1;
         } else if ((boss.state === 'telegraph' || boss.state === 'tele') && boss.aim) {
           const dx = boss.aim.x - boss.x, dz = boss.aim.z - boss.z;
           const L = Math.hypot(dx, dz) || 1;

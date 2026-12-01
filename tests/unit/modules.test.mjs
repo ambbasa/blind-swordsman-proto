@@ -1047,7 +1047,8 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
     rt.S.dashDmg = 999;
     combatEng.hurtZombie(b, 999, 'slash', { hits: [] });
     assert.equal(b.hp, 10, 'active trial stays shielded even for a strong build');
-    if (b.trial) b.trial.result = true;
+    if (b.trial?.props) b.trial.outcome = 'clear';
+    else if (b.trial) b.trial.result = true;
     else {
       b.inkRite.beat = b.inkRite.blasts + 1;
       b.stateT = b.inkRite.duration;
@@ -1323,3 +1324,4 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.ok(loopSrc.includes('const dashSafe = !!(rt.S.dash && !(z.isBoss && (rt.S._bossDashSpamN || 0) >= 3))'), 'v284: boss body contact must punish >=3 continuous dash spam');
   console.log('v284 ANTI-CANCEL, ANTI-STUNLOCK & ANTI-SPAM BOSS INTEGRITY TESTS PASSED');
 }
+await import('./signature-rites.test.mjs');

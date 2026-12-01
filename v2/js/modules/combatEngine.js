@@ -1,6 +1,7 @@
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v286';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v287';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v287';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v286';
+import { createLevelUpUi } from './levelUpUi.js?v=v287';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -182,6 +183,7 @@ function doParry(rec) {
   r.hits = r.hits || [];
   /* v1.02 세키로식 3연속 리듬 패링 탭 판정 (쿨다운 무관 최우선) */
   const trial = rt.S.boss?.trial;
+  if (signatureInput(trial, 'tap')) { r.parry = { sheath: !trial.outcome }; return r; }
   if (trial?.kind === 'feint') {
     if (trial.result == null) trial.result = trial.beat === 1;
     r.parry = { feint: trial.result };
@@ -441,6 +443,17 @@ function magnetPull(at) {
 }
 
 function applyPath(from, to, rec, skip) {
+  const boss = rt.S.boss;
+  if (boss?.alive) {
+    const rite = boss.signature || boss.trial;
+    const before = rite?.marks;
+    signatureCut(rite, boss, from, to, rt.segDist, rec?.tInput);
+    if (rite?.marks > before) {
+      rt.haptic(18);
+      rt.audio?.bell(rite.marks, 'circle');
+      rt.three?.vfx3d?.spawnSparks(to.x,to.z,14,{color:0x80e9e0,speed:2.3});
+    }
+  }
   if (cutTrialNode(rt.S.boss?.trial, from, to, rt.segDist)) {
     rt.haptic(18);
     if (rt.audio) rt.audio.breakCue();

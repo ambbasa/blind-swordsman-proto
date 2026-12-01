@@ -1,7 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v286';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v286';
-import { createBossOverlay } from './bossOverlay.js?v=v286';
-import { createBossProjectiles } from './bossProjectiles.js?v=v286';
+import { createTrial, advanceTrial } from './actTrials.js?v=v287';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v287';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v287';
+import { createBossOverlay } from './bossOverlay.js?v=v287';
+import { createBossProjectiles } from './bossProjectiles.js?v=v287';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -43,6 +44,52 @@ function stepBoss(z, dt) {
   if (z.finaleRetryAt != null && !z.finaleCleared && rt.S.elapsed >= z.finaleRetryAt) {
     z.finaleRetryAt = null;
     startFinaleTrial(z);
+  }
+  const signature = z.trial?.props ? z.trial : z.signature;
+  if (signature) {
+    const beat = signature.beat;
+    const pulse = signature.pulse;
+    const outcome = tickSignature(signature, z, rt.S.hero, dt, rt.clampPointToArena);
+    if (beat !== signature.beat) {
+      if (signature.kind === 'sheath' && signature.beat === 3) signature.releaseAt = rt.now();
+      if (signature.beat === 1) playAudio('gong'); else playAudio('bell', 0, 'bolt');
+      rt.three?.vfxLab?.spawnSpiralWard(z.x, z.z, { r: 2.6, speed: 1.8 });
+    }
+    if (signature.kind === 'lamps' && beat === 1 && (signature.beat === 2 || outcome)) {
+      rt.three?.vfxLab?.spawnFlamePillar(signature.target.x, signature.target.z, { r: 2.4, dur: 0.55 });
+    }
+    if (signature.kind === 'sheath' && beat === 0 && signature.beat === 1) {
+      rt.three?.vfxLab?.spawnFlamePillar(rt.S.hero.x, rt.S.hero.z, { r: 1.4, dur: 0.5 });
+    }
+    if (signature.kind === 'pearls' && signature.tracking && (signature.pulse < pulse || outcome === 'hit')) {
+      const p = signature.lastPulse || signature.target;
+      rt.three?.shaderFx3d?.spawnShockwave(p.x,p.z,{r0:0.2,r1:1.65,colorHex:0x85d8db,dur:0.42});
+    }
+    if (!outcome) return true;
+    if (signature.kind === 'shoulder') {
+      z._strikeFxT = 0.34; z._strikeAnim = 'sweep';
+      rt.three?.vfxLab?.spawnInkSlashBurst(z.x, z.z, {r: 5, noDisc: true});
+    }
+    if (signature.kind === 'bell' && outcome === 'clear') {
+      rt.three?.vfx3d?.spawnSparks(z.x, z.z, 28, {color: 0xffbd54, speed: 4});
+      z._strikeAnim = 'groggy'; z._strikeFxT = 3;
+    }
+    const required = signature === z.trial;
+    z.trial = null; z.signature = null; z.state = 'walk'; z.stateT = 0;
+    if (outcome === 'clear') {
+      if (required) z.finaleCleared = true;
+      const opening = signature.kind === 'pearls' ? 1 + signature.marks : 3;
+      z.openUntil = rt.S.elapsed + opening;
+      rt.addCharge(15); playAudio('gong');
+      rt.three?.vfx3d?.spawnSwirl(z.x, z.z, { r0: 1.2, r1: 5, accentHex: 0xffcc62, dur: 0.55 });
+      rt.showJudge(signature.name + ' 완파 · ' + opening + '초 빈틈!');
+    } else {
+      if (outcome === 'hit') heroHurtForce(32, signature.name + ' 피격');
+      else rt.showJudge(signature.kind === 'pearls' ? '반납 기회 종료' : '회피 · 빈틈 없음');
+      if (required && z.hp <= z.maxHp * 0.10 + 0.001) z.finaleRetryAt = rt.S.elapsed + 2.5;
+    }
+    rt.telemetry.event('boss_signature', {stage: rt.S.stageNo, kind: signature.kind, outcome});
+    return true;
   }
   if (z.trial) {
     const t = z.trial;
@@ -381,10 +428,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v286',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v286',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v286',
-  4: 'assets/portraits/portrait_imugi.webp?v=v286'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v287',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v287',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v287',
+  4: 'assets/portraits/portrait_imugi.webp?v=v287'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -392,7 +439,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v286' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v287' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -684,6 +731,15 @@ function bossCue(z, color, id) {
   if (tip && !rt.S.bossTips[id]) { rt.S.bossTips[id] = true; rt.hideGuide(); }
 }
 function nextBossPattern(z) {
+  const stage = (rt.S.stageNo - 1) % 16 + 1;
+  const signature = stage === 2 || stage === 3 ? 'shoulder' : stage === 16 ? 'pearls' : null;
+  const turn = z.signatureTurn || 0;
+  z.signatureTurn = turn + 1;
+  if (signature && turn % 3 === 0) {
+    z.signature = makeSignature(z, signature);
+    z.state = 'signature'; z.stateT = 0; z.firstWalk = false; z.pat = signature;
+    return;
+  }
   const list = bossPatList(z);
   const id = list[(z.patI || 0) % list.length];
   z.patI = (z.patI || 0) + 1;
@@ -1515,6 +1571,7 @@ function bossGroggy(z) {
 }
 /** Ends whatever side pieces a pattern left out: clones, the fog veil, a chant, a kiai. */
 function endBossSide(z) {
+  z.signature = null;
   endClones(z);
   if (z.hidden) revealBoss(z);
   z.chant = null; z.kiai = null;
@@ -1845,6 +1902,7 @@ function chantStroke(type) {
   return true;
 }
 function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
+  z.signature = null;
   const nowT = rt.S.elapsed || 0;
   const act = rt.actOf(rt.S.stageNo || 1);
   const pfx = rt.getActPhaseFx(act, nextPhase);
@@ -1918,11 +1976,27 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (!z.finaleCleared) startFinaleTrial(z);
   rt.telemetry.event('boss_phase', { stage: rt.S.stageNo, act: act, phase: nextPhase, seqI: z.seqI, hpRatio: +(z.hp / Math.max(1, z.maxHp)).toFixed(2) });
 }
+function makeSignature(z, kind) {
+  const rite = newSignature(kind, z, rt.S.hero, rt.S.arena, rt.clampPointToArena, rt.S.stageNo > 16);
+  for (const prop of rite.props) {
+    if (!prop.label || !rt.resolvePropCollision) continue;
+    const free = rt.resolvePropCollision(prop.x,prop.z,0.9);
+    Object.assign(prop,rt.clampPointToArena(free.x,free.z,1.2));
+  }
+  rt.showJudge(signatureHint(rite));
+  playAudio('drum');
+  return rite;
+}
 function startFinaleTrial(z) {
   const baseStage = ((Math.max(1, (rt.S.stageNo | 0) || 1) - 1) % 16) + 1;
   if (baseStage === 16) startInkRite(z);
   else {
-    const trial = createTrial(rt.S.stageNo, z.phase, z, rt.S.hero, rt.S.arena, rt.clampPointToArena);
+    const kind = { 4: 'bell', 8: 'sheath', 12: 'lamps' }[baseStage];
+    // Rotate the previous trials back in on later cycles; never stack two tests.
+    const legacy = baseStage === 8 ? Math.floor((rt.S.stageNo - 1) / 16) % 2 === 1 :
+      Math.floor((rt.S.stageNo - 1) / 16) % 3 === 2;
+    const trial = kind && !legacy ? makeSignature(z, kind) :
+      createTrial(rt.S.stageNo, z.phase, z, rt.S.hero, rt.S.arena, rt.clampPointToArena);
     if (trial) {
       endBossSide(z);
       z.trial = trial; z.state = 'actTrial'; z.pat = trial.kind;
