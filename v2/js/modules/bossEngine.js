@@ -1,7 +1,7 @@
 import { createTrial, advanceTrial } from './actTrials.js';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v276';
-import { createBossOverlay } from './bossOverlay.js?v=v276';
-import { createBossProjectiles } from './bossProjectiles.js?v=v276';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v277';
+import { createBossOverlay } from './bossOverlay.js?v=v277';
+import { createBossProjectiles } from './bossProjectiles.js?v=v277';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -336,10 +336,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v276',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v276',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v276',
-  4: 'assets/portraits/portrait_imugi.webp?v=v276'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v277',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v277',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v277',
+  4: 'assets/portraits/portrait_imugi.webp?v=v277'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -347,7 +347,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v276' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v277' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -656,7 +656,7 @@ function startBossPattern(z, id) {
   if (first && rt.S) {
     rt.addSlow(rt.CFG.firstPatSlow || 0.5, rt.CFG.firstPatSlowDur || 0.6);
     rt.S.firstPatIcon = { id: id, c: rt.PAT_CUE[id] || 'red', t: 1.6 };
-    /* v276: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
+    /* v277: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
     rt.telemetry.event('first_moment', { kind: 'pattern', id: id, stage: rt.S.stageNo });
   }
   rt.telemetry.event('boss_pattern', { p: id, stage: rt.S && rt.S.stageNo, start: true, first: first });
@@ -1605,7 +1605,7 @@ function spawnBossShot(z, a, gold) {
   if (gold) sh.gold = true;
   return sh;
 }
-/* v276: 언월도 초승달 3D 검기 파동 투사체 */
+/* v277: 언월도 초승달 3D 검기 파동 투사체 */
 function spawnBossWave(z, a) {
   const sh = spawnShot({ x: z.x + Math.cos(a) * 1.1, z: z.z + Math.sin(a) * 1.1 }, { style: 'wave', r: 0.85, dmg: 2, life: 2.1 });
   if (!sh) return null;
@@ -1851,7 +1851,8 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.075;
   rt.showJudge(cutTitle);
   rt.toast(cutMsg);
-  if (rt.S.stageNo === 16) startInkRite(z);
+  const baseStage = ((Math.max(1, (rt.S.stageNo | 0) || 1) - 1) % 16) + 1;
+  if (baseStage === 16) startInkRite(z);
   else {
     const trial = createTrial(rt.S.stageNo, nextPhase, z, rt.S.hero, rt.S.arena, rt.clampPointToArena);
     if (trial) {

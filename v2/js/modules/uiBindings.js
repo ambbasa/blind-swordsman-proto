@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v276';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v277';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -135,7 +135,7 @@ function bindUi() {
     const vl = rt.three && rt.three.vfxLab;
     const h = rt.S && rt.S.hero;
     if (!h || !vl) return;
-    /* v276: VFX.LAB 100% 원본 멀티레이어 프리셋 (파티클·3D 리본·셰이더 메시 전체) */
+    /* v277: VFX.LAB 100% 원본 멀티레이어 프리셋 (파티클·3D 리본·셰이더 메시 전체) */
     vl.spawnFlamePillar(h.x - 4.2, h.z + 2.8, { scale: 0.95, speed: 1.0 });
     vl.spawnCrescentSlash(h.x, h.z + 0.2, { scale: 1.35, rotY: 0.35, speed: 0.85 });
     vl.spawnBlackHole(h.x + 4.2, h.z - 2.4, { scale: 0.95, speed: 1.0 });

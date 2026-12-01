@@ -1176,3 +1176,13 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   for (const node of seal.nodes) cut(node);
   assert.equal(seal.result, true);
 }
+
+// Samsara cycles (stage > 16) must also trigger 1-3 act finale trials.
+{
+  const h = { x: 1, z: 0 };
+  const c = (x, z) => ({ x, z });
+  assert.equal(createTrial(20, 2, { x: 0, z: 0 }, h)?.kind, 'hunt');
+  assert.equal(createTrial(24, 2, { x: 0, z: 0 }, h)?.kind, 'feint');
+  assert.equal(createTrial(28, 3, {}, h, { x: 0, z: 0 }, c)?.kind, 'seal');
+  assert.equal(createTrial(32, 2, {}, h, { x: 0, z: 0 }, c), null);
+}

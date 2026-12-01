@@ -323,7 +323,7 @@ export function createBossGimmickStep(rt, deps) {
       }
       if (rt.inkFx) rt.inkFx.burst(mt.x, mt.z, rt.FX_COLORS.red || [240, 74, 52], { r1: 48, n: 10, dur: 0.35 });
       /* v2.35 WoW 바닥 빼기(혈월 잔화): 2페이즈 이상 낙화 폭발 자리에 5.5초 잔류 장판 생성 */
-      /* v276: 낙화 폭발 후 중복 무효 장판 생성 제거 */
+      /* v277: 낙화 폭발 후 중복 무효 장판 생성 제거 */
       if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(mt.x, mt.z, { r: mt.r * 0.95, dur: 2.2, inkHex: 0x2a0c10, rimHex: 0xff5a38 });
       playAudio('bossSlam');
       if (d <= mt.r - 0.30) {
