@@ -291,6 +291,27 @@ function drawBossPat(ctx, r, hs) {
     ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
   }
+  if (z.inkRite) {
+    const rite = z.inkRite, recall = rite.beat > rite.blasts;
+    const pos = rite.target;
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const angle = i * Math.PI / 16;
+      const p = rt.projectXZ(pos.x + rite.radius * Math.cos(angle), pos.z + rite.radius * Math.sin(angle), 0.08);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = recall ? 'rgba(40,210,175,.22)' : 'rgba(242,80,52,.22)';
+    ctx.strokeStyle = recall ? '#70f4cd' : '#ff8968';
+    ctx.lineWidth = 3;
+    ctx.fill(); ctx.stroke();
+    const mark = rt.projectXZ(pos.x, pos.z, 0.18);
+    drawWorldTag(ctx, mark.x, mark.y, recall ? '① 들어오기' : (rite.beat === 1 ? '① 벗어나기' : '② 벗어나기'));
+    if (!recall && rite.beat === 2 && rt.dist(pos, rite.first) > rite.radius) {
+      const first = rt.projectXZ(rite.first.x, rite.first.z, 0.18);
+      drawWorldTag(ctx, first.x, first.y, '① 돌아올 곳');
+    }
+  }
   /* v276: 선풍 검기는 bossFx 3D GLSL 회전 광선으로 렌더링 */
   if (z.state === 'laserSweep' && z.laserSweep) {
     const isWarn = z.stateT < z.laserSweep.warn;

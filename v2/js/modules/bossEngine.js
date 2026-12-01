@@ -39,6 +39,7 @@ function stepBoss(z, dt) {
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);
   /* v2.01: 보스 HP가 0 이하이면 한붓별(★) 제스처 봉인 없이 즉시 처치 */
   if (z.hp <= 0.001) { z.hp = 0; if (rt.killZombie) rt.killZombie(z, rt.S.lastDash); return true; }
+  if (z.inkRite) return stepInkRite(z);
   if (z.openUntil > rt.S.elapsed) return true;
   const pats = bossPatList(z);
   if (pats) {
@@ -1397,7 +1398,7 @@ function bossJustDodge(z) {
 }
 /** Deterministic poise pool decrement with idempotent single-event stagger transition. */
 function bossPoise(z, n) {
-  if (!z || !z.alive || z.state === 'groggy' || z.state === 'seal' || z.state === 'sealing') return;
+  if (!z || !z.alive || z.inkRite || z.state === 'groggy' || z.state === 'seal' || z.state === 'sealing') return;
   const pMax = z.poiseMax || (bossPat() && bossPat().poise) || 6;
   const before = z.poise == null ? pMax : z.poise;
   z.poise = Math.max(0, before - Math.max(0, Number(n || 0)));
@@ -1826,7 +1827,54 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.075;
   rt.showJudge(cutTitle);
   rt.toast(cutMsg);
+  if (rt.S.stageNo === 16) startInkRite(z);
   rt.telemetry.event('boss_phase', { stage: rt.S.stageNo, act: act, phase: nextPhase, seqI: z.seqI, hpRatio: +(z.hp / Math.max(1, z.maxHp)).toFixed(2) });
+}
+// The first blast leaves the only shelter. Phase three adds a second bait,
+// but never moves that original shelter.
+function startInkRite(z) {
+  endBossSide(z);
+  z.openUntil = 0;
+  z.stun = 0;
+  z.leapY = 0;
+  z.state = 'inkRite';
+  z.pat = 'inkRite';
+  z.stateT = 0;
+  const first = rt.clampPointToArena(rt.S.hero.x, rt.S.hero.z, 1);
+  z.inkRite = { first, target: first, beat: 1, blasts: z.phase === 3 ? 2 : 1,
+    duration: 2.6, radius: 2.8, misses: 0 };
+  playAudio('gong');
+}
+function stepInkRite(z) {
+  const rite = z.inkRite;
+  if (z.stateT < rite.duration) return true;
+  const returning = rite.beat > rite.blasts;
+  const inside = rt.dist(rt.S.hero, rite.target) <= rite.radius;
+  const failed = returning ? !inside : inside;
+  if (failed) {
+    rite.misses++;
+    heroHurtForce(returning ? 38 : 26, returning ? '첫 묵흔으로 돌아가지 못했습니다.' : '묵흔 폭발에 맞았습니다.');
+  }
+  if (!rt.S.playing) return true;
+  if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(rite.target.x, rite.target.z,
+    { r0: 0.3, r1: rite.radius, colorHex: returning ? 0x50dbbc : 0xf36649, dur: 0.36 });
+  if (returning) {
+    z.inkRite = null;
+    z.state = 'walk';
+    z.stateT = 0;
+    const clean = rite.misses === 0;
+    if (clean) { z.openUntil = rt.S.elapsed + 3; rt.addCharge(18); }
+    rt.showJudge(clean ? '묵흔 역류 완파 · 3초 빈틈!' : '역류 종료');
+    rt.telemetry.event('ink_rite', { phase: z.phase, misses: rite.misses });
+    return true;
+  }
+  rite.beat++;
+  const recall = rite.beat > rite.blasts;
+  rite.target = recall ? rite.first : rt.clampPointToArena(rt.S.hero.x, rt.S.hero.z, 1);
+  rite.duration = recall ? 3.2 : 2.2;
+  z.stateT = 0;
+  playAudio(recall ? 'gong' : 'drum');
+  return true;
 }
 function bossPhaseCheck(z) {
   const B = bossCfg();
