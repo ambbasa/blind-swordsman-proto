@@ -1,6 +1,6 @@
-import { cutTrialNode } from './actTrials.js?v=v278';
+import { cutTrialNode } from './actTrials.js?v=v279';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v278';
+import { createLevelUpUi } from './levelUpUi.js?v=v279';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -487,19 +487,23 @@ function applyPath(from, to, rec, skip) {
     : shNow;
   if (sealKey && rt.S) {
     if (rt.relicOn(rt.save, 'mono_seal')) {
+      const prevMono = rt.S.monoSealStacks || 0;
       const isSameMono = (rec && rec.freeSlash)
         ? (sealKey === 'free1' && rt.S.prevSealShape === 'free1')
         : (rt.S.prevSealShape === sealKey);
       rt.S.monoSealStacks = (rec && rec.freeSlash && sealKey !== 'free1')
         ? 0
-        : (isSameMono ? Math.min(3, (rt.S.monoSealStacks || 0) + 1) : 1);
+        : (isSameMono ? Math.min(3, prevMono + 1) : 1);
+      if (prevMono < 3 && rt.S.monoSealStacks >= 3 && rt.showJudge) rt.showJudge('획고 인장 극대화 · 피해 +30%');
     } else {
       rt.S.monoSealStacks = 0;
     }
     if (rt.relicOn(rt.save, 'multi_seal')) {
+      const prevMulti = rt.S.multiSealStreak || 0;
       const isBentFree = !!(rec && rec.freeSlash && (rec.freeSegCount || 1) >= 2);
       const isDiff = !!(rt.S.prevSealShape && rt.S.prevSealShape !== sealKey);
-      rt.S.multiSealStreak = (isBentFree || isDiff) ? Math.min(3, (rt.S.multiSealStreak || 0) + 1) : 1;
+      rt.S.multiSealStreak = (isBentFree || isDiff) ? Math.min(3, prevMulti + 1) : 1;
+      if (prevMulti < 3 && rt.S.multiSealStreak >= 3 && rt.showJudge) rt.showJudge('만획 인장 각성 · 일섬 폭 +15%');
     } else {
       rt.S.multiSealStreak = 0;
     }
@@ -566,6 +570,10 @@ function applyPath(from, to, rec, skip) {
         hurtZombie(near, dmg * 0.55, 'bolt', rec);
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 0.9, z: z.z }, { x: near.x, y: 0.5, z: near.z }, { color: 0x7ab4ff, core: 0xf4f9ff, hold: 0.12, fade: 0.16, sparks: 6 });
       });
+      if (swordChain > 0 && rt.three && rt.three.vfxLab && (!rt.S._lastThunderFxT || (nowEl - rt.S._lastThunderFxT) >= 0.35)) {
+        rt.S._lastThunderFxT = nowEl;
+        rt.three.vfxLab.spawnThunderStrike(z.x, z.z, { scale: 0.85, noDisc: true, speed: 1.35 });
+      }
     }
     if (wasAlive && !z.alive) killN++;
     zPts.push({ x: z.x, z: z.z, killed: wasAlive && !z.alive });

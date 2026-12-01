@@ -103,20 +103,7 @@ function drawBossPat(ctx, r, hs) {
     rt.S.firstPatIcon.t -= rt.frameDt;
     if (rt.S.firstPatIcon.t <= 0) rt.S.firstPatIcon = null;
   }
-  /* v2.28 보스 기믹 파훼 3.0초 빈틈(openUntil) 금빛 카운트다운 링 + 배지 (shadowBlur 금지) */
-  if (onScr && (z.openUntil || 0) > t && z.state !== 'groggy') {
-    const rem = Math.max(0, z.openUntil - t);
-    const frac = rt.clamp(rem / 3.0, 0, 1);
-    const pulse = 0.5 + 0.5 * Math.sin(t * 10.0);
-    const rx = Math.max(36, (z.r || 1.6) * wpc * 1.45);
-    const ry = rx * 0.56;
-    ctx.strokeStyle = 'rgba(255,214,102,0.24)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,224,116,' + (0.76 + 0.24 * pulse).toFixed(2) + ')';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac); ctx.stroke();
-  }
+  /* v279: 보스 3초 빈틈(openUntil) 링은 bossFx 3D 금빛 토러스(openRing)로 렌더링 */
   /* 기모으기 게이지: v0.53 주인공 바로 아래 시선 고정대 대형 타이밍 게이지 + 소용돌이 */
   if (z.state === 'kiai' && z.kiai) {
     const K = P.kiai, T = z.kiai.t, f = rt.clamp(z.stateT / T, 0, 1), g0 = (T - kiaiWin(K)) / T;
@@ -143,7 +130,7 @@ function drawBossPat(ctx, r, hs) {
       const dpSafe = z.donut.safeInside ? rt.projectXZ(z.x, z.z, 0.25) : rt.projectXZ(z.x, z.z + (z.donut.outerR || 6.5) + 1.2, 0.25);
       if (dpSafe.ok) drawWorldTag(ctx, dpSafe.x, dpSafe.y, z.donut.safeInside ? '안쪽 안전!' : '바깥 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
     } else if (z.state === 'soak' && z.soak) {
-      rt.bossFx.drawSoakPillars(ctx, rt.projectXZ, z.soak.pillars, tt2);
+      /* v279: 결계 기둥은 bossFx 3D GLSL 빛기둥으로 렌더링 — 2D는 이름표만 표시 */
       for (let pi = 0; pi < (z.soak.pillars || []).length; pi++) {
         const pk = z.soak.pillars[pi];
         if (!pk || pk.done) continue;
@@ -151,11 +138,18 @@ function drawBossPat(ctx, r, hs) {
         if (pp.ok) drawWorldTag(ctx, pp.x, pp.y, '일섬 파괴!', '#ffe89c', 'rgba(46,30,10,0.90)', '#f2b84b');
       }
     } else if (z.state === 'tether' && z.tether && rt.S.hero) {
-      rt.bossFx.drawTetherChain(ctx, rt.projectXZ, z.x, z.z, rt.S.hero.x, rt.S.hero.z, rt.dist(z, rt.S.hero), z.tether.breakDist, tt2);
+      /* v279: 혈사슬은 bossFx 3D 사슬 광선·경계 링으로 렌더링 — 2D는 이름표만 표시 */
       drawWorldTag(ctx, hs.x, hs.y - 44, '외곽으로 끊기!', '#ffe89c', 'rgba(46,20,14,0.90)', '#ff785a');
     } else if (z.state === 'rhythm' && z.rhythm && rt.S.hero) {
+      /* v279: 삼연격 수축 링은 bossFx 3D 토러스 링으로 렌더링 — 2D는 박자 태그만 표시 */
       const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;
-      rt.bossFx.drawRhythmTell(ctx, rt.projectXZ, hs, z.x, z.z, z.rhythm.idx, z.rhythm.beats.length, dur - z.rhythm.t, dur, tt2);
+      const rem = Math.max(0, dur - (z.rhythm.t || 0));
+      const sweet = rem <= 0.22;
+      drawWorldTag(ctx, hs.x, hs.y - 46,
+        '삼연격 ' + (z.rhythm.idx + 1) + '/' + z.rhythm.beats.length + (sweet ? ' · 지금 탭!' : ' · 대기'),
+        sweet ? '#ffe89c' : '#a8ffdf',
+        sweet ? 'rgba(54,36,8,0.94)' : 'rgba(10,44,34,0.90)',
+        sweet ? '#ffe078' : '#3cf2aa');
     } else if (z.state === 'gaze' && z.gaze) {
       const backA = z.gaze.aimA + Math.PI;
       const gpSafe = rt.projectXZ(z.x + Math.cos(backA) * 3.6, z.z + Math.sin(backA) * 3.6, 0.3);
@@ -205,18 +199,13 @@ function drawBossPat(ctx, r, hs) {
         ? { kind: 'clash', seq: [z.clash.shape], i: 0, frac: 1 - rt.clamp(z.clash.t / Math.max(0.01, z.clash.win), 0, 1), title: '합 겨루기 ' + Math.min(z.clash.i + 1, z.clash.need) + '/' + z.clash.need + ' — 즉시 베어라!' }
         : null;
   /* v2.01: 제스처 강제 도크(봉인/영창/합겨루기) 비활성화 */
-  /* 결계 수축: 부적 기둥마다 발밑 금빛 고리와 빛기둥 */
+  /* v279: 결계 조임 부적 기둥 빛기둥은 bossFx 3D GLSL로 렌더링 — 2D는 이름표만 표시 */
   const sk = rt.S.arena && rt.S.arena.shrink;
   if (sk) {
     sk.pillars.forEach(function (p) {
       if (!p.alive) return;
-      const f = rt.projectXZ(p.x, p.z, 0.05), top = rt.projectXZ(p.x, p.z, 4.2);
-      /* v277: 기둥 2D 점선 원 제거 */
-      const g = ctx.createLinearGradient(f.x, f.y, top.x, top.y);
-      g.addColorStop(0, 'rgba(255,210,90,0.55)'); g.addColorStop(1, 'rgba(255,210,90,0)');
-      ctx.strokeStyle = g; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(top.x, top.y); ctx.stroke();
-      drawWorldTag(ctx, f.x, f.y - 34, '기둥 파괴!', '#ffe89c', 'rgba(46,30,10,0.90)', '#f2b84b');
+      const f = rt.projectXZ(p.x, p.z, 1.4);
+      if (f.ok) drawWorldTag(ctx, f.x, f.y, '기둥 파괴!', '#ffe89c', 'rgba(46,30,10,0.90)', '#f2b84b');
     });
   }
   /* 기세 붕괴: 보스 무릎 꿇기 모션 + 발밑 HP 바 금빛 '빈틈 ×1.3'으로 표시 */

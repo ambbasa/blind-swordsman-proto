@@ -66,7 +66,9 @@ function startReadyRun(opts) {
   const _curAct = rt.actOf(stageNo);
   rt.hudCtrl.syncActTheme(_curAct);
   if (rt.actMonsterPreloadKeys) {
-    rt.actMonsterPreloadKeys(_curAct).forEach(function (mk) { rt.preloadMonsterGlb(mk); });
+    const _actKeys = rt.actMonsterPreloadKeys(_curAct);
+    _actKeys.forEach(function (mk) { rt.preloadMonsterGlb(mk); });
+    if (rt.evictUnusedMonsterGlbs) rt.evictUnusedMonsterGlbs(_actKeys, rt.IS_MOBILE ? 7 : 15);
   } else {
     rt.preloadMonsterGlb(_curAct >= 2 && _curAct <= 4 ? ('boss_act' + _curAct) : 'boss');
   }
@@ -1064,6 +1066,14 @@ function prewarmRecipes() {
     m.rotation.x = -Math.PI / 2;
     return m;
   });
+  if (rt.three && rt.three.vfxLab && rt.three.vfxLab.lazyPresetNames) {
+    rt.three.vfxLab.lazyPresetNames().forEach(function (pName) {
+      add('vfxLab:' + pName, function () {
+        const list = rt.three.vfxLab.ensurePreset(pName);
+        return list && list[0] && list[0].group;
+      });
+    });
+  }
   /* 일섬 검기: 바닥 먹 궤적 · 솟는 리본 아크 · 화염 잔불 */
   ['jade', 'fire', 'ice', 'poison', 'lightning'].forEach(function (el) {
     add('slash:' + el, function () {

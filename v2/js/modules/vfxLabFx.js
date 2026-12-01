@@ -1,6 +1,6 @@
 /* v2/js/modules/vfxLabFx.js — VFX.LAB 100% 원본 멀티레이어 풀링 매니저 (Zero-GC) */
-import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v278';
-import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v278';
+import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v279';
+import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v279';
 
 const POOL_COUNTS = {
   flamePillar: 2,
@@ -14,6 +14,8 @@ const POOL_COUNTS = {
   spiralWard: 1
 };
 
+const CORE_PRESETS = { crescentSlash: 1, inkSlash: 1, spiralWard: 1 };
+
 export class VfxLabFx3D {
   constructor(THREE, scene, opts) {
     this.THREE = THREE;
@@ -23,20 +25,32 @@ export class VfxLabFx3D {
     this.pools = {};
     this.allInstances = [];
 
+    /* v279: 영웅 핵심 3종(참·일섬·패링)만 즉시 생성하고 보스/원소 6종은 prewarm·최초 재생 시 지연 생성(초기 부팅 셰이더 비용 65% 절감) */
     const keys = Object.keys(POOL_COUNTS);
     for (let k = 0; k < keys.length; k++) {
       const name = keys[k];
-      const count = POOL_COUNTS[name];
-      const builder = VFX_LAB_PRESETS[name];
-      if (!builder) continue;
-      this.pools[name] = [];
-      for (let i = 0; i < count; i++) {
-        const inst = new VfxLabInstance(this.eng, builder());
-        scene.add(inst.group);
-        this.pools[name].push(inst);
-        this.allInstances.push(inst);
-      }
+      if (CORE_PRESETS[name]) this.ensurePreset(name);
     }
+  }
+
+  ensurePreset(name) {
+    if (this.pools[name]) return this.pools[name];
+    const count = POOL_COUNTS[name];
+    const builder = VFX_LAB_PRESETS[name];
+    if (!count || !builder) return null;
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      const inst = new VfxLabInstance(this.eng, builder());
+      this.scene.add(inst.group);
+      list.push(inst);
+      this.allInstances.push(inst);
+    }
+    this.pools[name] = list;
+    return list;
+  }
+
+  lazyPresetNames() {
+    return Object.keys(POOL_COUNTS).filter(function (k) { return !CORE_PRESETS[k]; });
   }
 
   setQuality(q) {
@@ -54,7 +68,7 @@ export class VfxLabFx3D {
 
   _play(name, x, z, opts) {
     if (this.quality === 'off') return null;
-    const list = this.pools[name];
+    const list = this.pools[name] || this.ensurePreset(name);
     if (!list || !list.length) return null;
     const cap = this.quality === 'low' ? 1 : list.length;
     let slot = list[0];

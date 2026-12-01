@@ -1,7 +1,7 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v278';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v278';
-import { createBossOverlay } from './bossOverlay.js?v=v278';
-import { createBossProjectiles } from './bossProjectiles.js?v=v278';
+import { createTrial, advanceTrial } from './actTrials.js?v=v279';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v279';
+import { createBossOverlay } from './bossOverlay.js?v=v279';
+import { createBossProjectiles } from './bossProjectiles.js?v=v279';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -64,6 +64,10 @@ function stepBoss(z, dt) {
       if (result) {
         z.openUntil = rt.S.elapsed + 3;
         rt.addCharge(15);
+        playAudio('gong');
+        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnSpiralWard(z.x, z.z, { r: 4.5, speed: 1.9 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.0, r1: 4.8, accentHex: 0xffe078, dur: 0.48 });
+        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 5.2, colorHex: 0xffe078, dur: 0.42 });
         rt.showJudge(t.name + ' 완파 · 3초 빈틈!');
       } else heroHurtForce(32, t.name + ' 파훼 실패');
       rt.telemetry.event('boss_trial', { stage: rt.S.stageNo, phase: z.phase, clean: result });
@@ -346,10 +350,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v278',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v278',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v278',
-  4: 'assets/portraits/portrait_imugi.webp?v=v278'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v279',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v279',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v279',
+  4: 'assets/portraits/portrait_imugi.webp?v=v279'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -357,7 +361,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v278' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v279' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1910,7 +1914,11 @@ function stepInkRite(z) {
     z.state = 'walk';
     z.stateT = 0;
     const clean = rite.misses === 0;
-    if (clean) { z.openUntil = rt.S.elapsed + 3; rt.addCharge(18); }
+    if (clean) {
+      z.openUntil = rt.S.elapsed + 3;
+      rt.addCharge(18);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.2, r1: 5.2, accentHex: 0x62f2c8, dur: 0.52 });
+    }
     rt.showJudge(clean ? '묵흔 역류 완파 · 3초 빈틈!' : '역류 종료');
     rt.telemetry.event('ink_rite', { phase: z.phase, misses: rite.misses });
     return true;

@@ -269,7 +269,13 @@ function renderHud() {
   const permBit = permElem ? ('·' + rt.elemNameOf(permElem) + elemLvBit) : '';
   const tempBit = temp ? ((permElem ? ' +' : '·') + rt.elemNameOf(temp.el) + Math.ceil(temp.t) + 's') : '';
   const bellBit = rt.S.bellT > 0 ? (' 종' + (rt.SHAPE_MARK[rt.S.bellShape] || '') + Math.ceil(rt.S.bellT) + 's') : '';
-  setHudText($('dashLabel'), '일섬 ' + rt.S.dashCount + permBit + tempBit + bellBit);
+  let sealBit = '';
+  if (rt.relicOn && rt.relicOn(rt.save, 'mono_seal') && (rt.S.monoSealStacks || 0) > 0) {
+    sealBit = ' ·획고' + rt.S.monoSealStacks + '/3';
+  } else if (rt.relicOn && rt.relicOn(rt.save, 'multi_seal') && (rt.S.multiSealStreak || 0) > 0) {
+    sealBit = ' ·만획' + rt.S.multiSealStreak + '/3';
+  }
+  setHudText($('dashLabel'), '일섬 ' + rt.S.dashCount + permBit + tempBit + bellBit + sealBit);
   setHudText($('coinLabel'), '엽전 ' + rt.save.coins);
   setHudText($('lvlLabel'), 'Lv ' + rt.S.level);
   if ($('comboLabel')) {

@@ -647,11 +647,129 @@ export class BossFx {
     riteAnchor.frustumCulled = false;
     scene.add(riteAnchor);
 
+    /* v279: 결계 기둥(soak) & 결계 조임(shrink) 3D GLSL 빛기둥 + 토러스 풀 (3슬롯) */
+    const soakColGeo = new THREE.CylinderGeometry(0.42, 0.78, 5.8, 16, 1, true);
+    const soakColFrag = [
+      'precision mediump float;',
+      'uniform float uTime;',
+      'uniform float uProg;',
+      'varying vec2 vUv;',
+      'void main() {',
+      '  float vFade = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));',
+      '  float streak = 0.65 + 0.35 * sin(vUv.x * 37.699 + uTime * 4.5 + vUv.y * 6.0);',
+      '  float rise = 0.72 + 0.28 * sin(vUv.y * 16.0 - uTime * 8.5);',
+      '  vec3 baseC = mix(vec3(0.95, 0.66, 0.18), vec3(1.0, 0.90, 0.56), uProg * 0.5 + 0.25 * rise);',
+      '  float alpha = vFade * streak * rise * (0.48 + 0.32 * uProg);',
+      '  gl_FragColor = vec4(baseC, clamp(alpha, 0.0, 0.88));',
+      '}'
+    ].join('\n');
+    const soakColMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uProg: { value: 0.5 } },
+      vertexShader: beamVert,
+      fragmentShader: soakColFrag,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const soakHaloMat = new THREE.MeshBasicMaterial({
+      color: 0xffdc78, transparent: true, opacity: 0.88,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const soakPillarPool = [];
+    for (let si = 0; si < 3; si++) {
+      const sg = new THREE.Group();
+      const colMesh = new THREE.Mesh(soakColGeo, soakColMat);
+      colMesh.position.y = 2.9;
+      colMesh.renderOrder = 4;
+      const decMat = new THREE.MeshBasicMaterial({
+        map: jadeVortexTex, color: 0xffd268, transparent: true, opacity: 0.82,
+        blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
+      });
+      const dec = new THREE.Mesh(geo, decMat);
+      dec.position.y = 0.057;
+      dec.renderOrder = 3;
+      const halo = new THREE.Mesh(riteRingGeo, soakHaloMat);
+      halo.position.y = 0.18;
+      halo.renderOrder = 4;
+      sg.add(colMesh, dec, halo);
+      sg.visible = false;
+      sg.frustumCulled = false;
+      scene.add(sg);
+      soakPillarPool.push({ group: sg, colMesh: colMesh, dec: dec, halo: halo });
+    }
+
+    /* v279: 혈사슬 결속(tether) 3D 붉은 사슬 광선 + 절단 경계 3D 링 */
+    const tetherBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xff4638, transparent: true, opacity: 0.88,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const tetherBeam = new THREE.Mesh(soulBeamGeo, tetherBeamMat);
+    tetherBeam.visible = false;
+    tetherBeam.frustumCulled = false;
+    tetherBeam.renderOrder = 5;
+    scene.add(tetherBeam);
+    const tetherRingMat = new THREE.MeshBasicMaterial({
+      color: 0xff6248, transparent: true, opacity: 0.65,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const tetherRing = new THREE.Mesh(riteRingGeo, tetherRingMat);
+    tetherRing.position.y = 0.11;
+    tetherRing.visible = false;
+    tetherRing.frustumCulled = false;
+    tetherRing.renderOrder = 4;
+    scene.add(tetherRing);
+
+    /* v279: 삼연격(rhythm) 3D 수축 패링 토러스 링 + 목표 내측 링 */
+    const rhythmGroup = new THREE.Group();
+    const rhythmOuterMat = new THREE.MeshBasicMaterial({
+      color: 0x52f5cc, transparent: true, opacity: 0.92,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const rhythmInnerMat = new THREE.MeshBasicMaterial({
+      color: 0xffe488, transparent: true, opacity: 0.78,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const rhythmOuter = new THREE.Mesh(riteRingGeo, rhythmOuterMat);
+    rhythmOuter.position.y = 0.16;
+    rhythmOuter.renderOrder = 5;
+    const rhythmInner = new THREE.Mesh(riteRingGeo, rhythmInnerMat);
+    rhythmInner.position.y = 0.13;
+    rhythmInner.scale.set(1.05, 1, 1.05);
+    rhythmInner.renderOrder = 4;
+    const rhythmDecMat = new THREE.MeshBasicMaterial({
+      map: jadeVortexTex, transparent: true, opacity: 0.45,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
+    });
+    const rhythmDec = new THREE.Mesh(geo, rhythmDecMat);
+    rhythmDec.position.y = 0.056;
+    rhythmDec.renderOrder = 3;
+    rhythmGroup.add(rhythmOuter, rhythmInner, rhythmDec);
+    rhythmGroup.visible = false;
+    rhythmGroup.frustumCulled = false;
+    scene.add(rhythmGroup);
+
+    /* v279: 보스 3초 빈틈(openUntil) 3D 금빛 파훼 링 */
+    const openRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffe078, transparent: true, opacity: 0.86,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const openRing = new THREE.Mesh(riteRingGeo, openRingMat);
+    openRing.position.y = 0.14;
+    openRing.visible = false;
+    openRing.frustumCulled = false;
+    openRing.renderOrder = 4;
+    scene.add(openRing);
+
     this.ground3d = {
       bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool,
       cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam,
       sealNodePool, sealLinkPool, sealActiveMat, sealWaitMat,
-      riteAnchor, riteDec, riteRing
+      riteAnchor, riteDec, riteRing,
+      soakPillarPool, soakColMat,
+      tetherBeam, tetherBeamMat, tetherRing, tetherRingMat,
+      rhythmGroup, rhythmOuter, rhythmOuterMat, rhythmInner, rhythmDec,
+      openRing, openRingMat
     };
   }
 
@@ -669,7 +787,7 @@ export class BossFx {
     slot.mesh.rotation.y = slot.seed;
   }
 
-  syncGround3D(boss, hazards, t, dt, slamR, wards) {
+  syncGround3D(boss, hazards, t, dt, slamR, wards, hero, shrinkPillars) {
     const g = this.ground3d;
     if (!g) return;
     /* 1) 보스 메인 마법진 (내려찍기·영창·기모으기·부적 난사) — 바닥에 깔려 주인공/보스를 절대 가리지 않음 */
@@ -1092,6 +1210,108 @@ export class BossFx {
       }
     }
 
+    /* 1.90) v279: 결계 기둥(soak) · 결계 조임(shrink) 3D GLSL 빛기둥 동기화 */
+    const spp = g.soakPillarPool;
+    if (spp && spp.length) {
+      for (let si = 0; si < spp.length; si++) spp[si].group.visible = false;
+      const nowT = t || 0;
+      if (g.soakColMat) g.soakColMat.uniforms.uTime.value = nowT;
+      let slotIdx = 0;
+      if (boss && boss.alive && boss.state === 'soak' && boss.soak && boss.soak.pillars) {
+        const ps = boss.soak.pillars;
+        for (let pi = 0; pi < ps.length && slotIdx < spp.length; pi++) {
+          const pk = ps[pi];
+          if (!pk || pk.done) continue;
+          const u = clamp((pk.t || 0) / Math.max(0.01, pk.dur || 2.8), 0, 1);
+          const r = pk.r || 1.75;
+          const slot = spp[slotIdx++];
+          slot.group.visible = true;
+          slot.group.position.set(pk.x, 0, pk.z);
+          slot.dec.scale.set(r * (1.05 + 0.1 * Math.sin(nowT * 6 + pi)), 1, r * (1.05 + 0.1 * Math.sin(nowT * 6 + pi)));
+          slot.dec.rotation.y = nowT * 1.6 + pi;
+          slot.halo.scale.set(r, 1, r);
+          slot.halo.position.y = 0.18 + 0.35 * u;
+          slot.colMesh.scale.set(1.0 + 0.35 * u, 1.0, 1.0 + 0.35 * u);
+          if (g.soakColMat) g.soakColMat.uniforms.uProg.value = u;
+        }
+      } else if (shrinkPillars && shrinkPillars.length) {
+        for (let pi = 0; pi < shrinkPillars.length && slotIdx < spp.length; pi++) {
+          const pk = shrinkPillars[pi];
+          if (!pk || !pk.alive) continue;
+          const slot = spp[slotIdx++];
+          slot.group.visible = true;
+          slot.group.position.set(pk.x, 0, pk.z);
+          slot.dec.scale.set(1.35, 1, 1.35);
+          slot.dec.rotation.y = nowT * 1.4 + pi;
+          slot.halo.scale.set(1.25, 1, 1.25);
+          slot.halo.position.y = 0.22 + 0.1 * Math.sin(nowT * 5 + pi);
+          slot.colMesh.scale.set(0.95, 1.0, 0.95);
+          if (g.soakColMat) g.soakColMat.uniforms.uProg.value = 0.65;
+        }
+      }
+    }
+
+    /* 1.91) v279: 혈사슬 결속(tether) 3D 사슬 광선 + 절단 경계 링 */
+    if (g.tetherBeam && g.tetherRing) {
+      const showTether = !!(boss && boss.alive && boss.state === 'tether' && boss.tether && hero);
+      g.tetherBeam.visible = showTether;
+      g.tetherRing.visible = showTether;
+      if (showTether) {
+        const dx = hero.x - boss.x, dz = hero.z - boss.z;
+        const dist = Math.hypot(dx, dz);
+        const breakD = boss.tether.breakDist || 7.5;
+        const ratio = clamp(dist / Math.max(0.5, breakD), 0, 1.2);
+        const nowT = t || 0;
+        const thick = 1.15 + 0.55 * ratio + 0.18 * Math.sin(nowT * 14);
+        g.tetherBeam.position.set((boss.x + hero.x) * 0.5, 0.92, (boss.z + hero.z) * 0.5);
+        g.tetherBeam.scale.set(thick, thick, Math.max(0.2, dist));
+        g.tetherBeam.rotation.y = Math.atan2(dx, dz);
+        g.tetherBeamMat.color.setHex(ratio >= 0.82 ? 0xffe078 : 0xff4638);
+        g.tetherRing.position.set(boss.x, 0.11, boss.z);
+        g.tetherRing.scale.set(breakD, 1, breakD);
+        g.tetherRingMat.color.setHex(ratio >= 0.82 ? 0x56f5c8 : 0xff6248);
+        g.tetherRingMat.opacity = 0.55 + 0.30 * Math.sin(nowT * 7.0);
+      }
+    }
+
+    /* 1.92) v279: 삼연격(rhythm) 3D 수축 패링 링 */
+    if (g.rhythmGroup) {
+      const showRhy = !!(boss && boss.alive && boss.state === 'rhythm' && boss.rhythm && hero);
+      g.rhythmGroup.visible = showRhy;
+      if (showRhy) {
+        const rh = boss.rhythm;
+        const dur = (rh.beats && rh.beats[rh.idx]) || 0.6;
+        const rem = Math.max(0, dur - (rh.t || 0));
+        const frac = clamp(rem / Math.max(0.05, dur), 0, 1);
+        const sweet = rem <= 0.22;
+        const nowT = t || 0;
+        const curR = 1.05 + frac * 2.45;
+        g.rhythmGroup.position.set(hero.x, 0, hero.z);
+        g.rhythmOuter.scale.set(curR, 1, curR);
+        g.rhythmOuter.position.y = sweet ? 0.20 : 0.15;
+        g.rhythmOuterMat.color.setHex(sweet ? 0xfff08a : 0x52f5cc);
+        g.rhythmOuterMat.opacity = sweet ? 0.98 : 0.82;
+        g.rhythmInner.scale.set(sweet ? 1.12 : 1.05, 1, sweet ? 1.12 : 1.05);
+        g.rhythmDec.scale.set(1.25, 1, 1.25);
+        g.rhythmDec.rotation.y = nowT * 2.2;
+      }
+    }
+
+    /* 1.93) v279: 보스 3초 빈틈(openUntil) 3D 금빛 파훼 링 */
+    if (g.openRing) {
+      const nowT = t || 0;
+      const showOpen = !!(boss && boss.alive && !boss.hidden && boss.state !== 'groggy' && boss.state !== 'clones' && (boss.openUntil || 0) > nowT);
+      g.openRing.visible = showOpen;
+      if (showOpen) {
+        const rem = Math.max(0, boss.openUntil - nowT);
+        const frac = clamp(rem / 3.0, 0, 1);
+        const r = Math.max(1.85, (boss.r || 1.6) * 1.45) * (0.94 + 0.08 * Math.sin(nowT * 10));
+        g.openRing.position.set(boss.x, 0.14, boss.z);
+        g.openRing.scale.set(r, 1, r);
+        g.openRingMat.opacity = 0.35 + 0.55 * frac;
+      }
+    }
+
     const wp = g.cursedWardPool;
     if (wp && wp.length) {
       for (let wi = 0; wi < wp.length; wi++) wp[wi].group.visible = false;
@@ -1192,6 +1412,11 @@ export class BossFx {
       if (this.ground3d.sealNodePool) this.ground3d.sealNodePool.forEach(function (s) { s.group.visible = false; });
       if (this.ground3d.sealLinkPool) this.ground3d.sealLinkPool.forEach(function (m) { m.visible = false; });
       if (this.ground3d.riteAnchor) this.ground3d.riteAnchor.visible = false;
+      if (this.ground3d.soakPillarPool) this.ground3d.soakPillarPool.forEach(function (s) { s.group.visible = false; });
+      if (this.ground3d.tetherBeam) this.ground3d.tetherBeam.visible = false;
+      if (this.ground3d.tetherRing) this.ground3d.tetherRing.visible = false;
+      if (this.ground3d.rhythmGroup) this.ground3d.rhythmGroup.visible = false;
+      if (this.ground3d.openRing) this.ground3d.openRing.visible = false;
       this.ground3d.hazardPool.forEach(function (m) { m.visible = false; });
       this.ground3d.impactPool.forEach(function (s) { s.active = false; s.mesh.visible = false; });
     }

@@ -1206,4 +1206,12 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.equal(advanceTrial(fSam, h), null);
   assert.equal(fSam.duration, 0.95, 'v278: Samsara feint parry window stays 0.95s');
   console.log('v278 QA, BALANCE, 3D TRIALS & MOBILE FAIRNESS TESTS PASSED');
+
+  const vfxSrc = fs.readFileSync(new URL('../../v2/js/modules/vfxLabFx.js', import.meta.url), 'utf8');
+  assert.ok(vfxSrc.includes('CORE_PRESETS') && vfxSrc.includes('ensurePreset') && vfxSrc.includes('lazyPresetNames'), 'v279: VfxLabFx3D must lazy-warm secondary presets');
+  const glbSrc = fs.readFileSync(new URL('../../v2/js/glbboss.js', import.meta.url), 'utf8');
+  assert.ok(glbSrc.includes('export function evictUnusedMonsterGlbs'), 'v279: glbboss must export LRU VRAM eviction');
+  const bossFxSrc = fs.readFileSync(new URL('../../v2/js/bossFx.js', import.meta.url), 'utf8');
+  assert.ok(bossFxSrc.includes('soakPillarPool') && bossFxSrc.includes('tetherBeam') && bossFxSrc.includes('rhythmGroup') && bossFxSrc.includes('openRing'), 'v279: soak/tether/rhythm/openUntil must render in 3D');
+  console.log('v279 3D PATTERNS, LAZY VFXLAB & LRU VRAM TESTS PASSED');
 }
