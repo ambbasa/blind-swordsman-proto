@@ -276,19 +276,62 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(1.0, 0.24); if (!V) return;
-    if (!sample('wood', V, t0, perfect ? 1.14 : 0.96, 0.58)) tone(t0, 92, 0.16, 0.32, 'sine', V, 44);
-    tone(t0, 168, 0.11, 0.14, 'triangle', V, 74);
-    noise(t0, 0.085, 'lowpass', 950, 0.65, 0.20, V);
-    /* 연타 콤보가 쌓이면 맑은 동양 편경(옥종) 5음계가 단계별로 울림 */
-    const step = Math.max(0, Math.min(PENTA.length - 1, (combo || 0) % PENTA.length));
-    if (perfect || (combo && combo >= 2)) {
-      const f = PENTA[step] * 2;
+    const comboCap = Math.min(12, Math.max(0, (combo | 0) || 0));
+    const pitchMul = 1 + comboCap * 0.025;
+    if (!sample('wood', V, t0, (perfect ? 1.14 : 0.96) * pitchMul, 0.58)) tone(t0, 92 * pitchMul, 0.16, 0.32, 'sine', V, 44);
+    tone(t0, 168 * pitchMul, 0.11, 0.14, 'triangle', V, 74 * pitchMul);
+    noise(t0, 0.085, 'lowpass', 950 * pitchMul, 0.65, 0.20, V);
+    /* 연타 콤보가 쌓이면 맑은 동양 편경(옥종) 5음계가 단계별로 상승 공명 */
+    const step = Math.max(0, Math.min(PENTA.length - 1, comboCap % PENTA.length));
+    if (perfect || comboCap >= 2) {
+      const f = PENTA[step] * 2 * (1 + Math.floor(comboCap / 5) * 0.08);
       tone(t0 + 0.004, f, 0.14, perfect ? 0.065 : 0.04, 'sine', V, f * 0.995);
       tone(t0 + 0.006, f * 2.74, 0.08, perfect ? 0.028 : 0.016, 'sine', V);
     }
     if (perfect) {
       noise(t0, 0.05, 'bandpass', 3400, 2.0, 0.08, V);
     }
+  }
+
+  /* [F1] 배후 일격: 날카로운 금속 고음 치명타 + 맑은 공명 */
+  function backstab() {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(0.95, 0.26); if (!V) return;
+    tone(t0, 1680, 0.11, 0.13, 'triangle', V, 2520);
+    tone(t0 + 0.01, 2940, 0.16, 0.085, 'sine', V, 2240);
+    tone(t0 + 0.02, 4120, 0.12, 0.045, 'sine', V, 3600);
+    noise(t0, 0.045, 'highpass', 3600, 1.4, 0.12, V);
+  }
+
+  /* [F2] 벽면 격돌: 묵직한 저음 바위 충격음 + 파편 균열 노이즈 */
+  function wallSlam() {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(1.0, 0.34); if (!V) return;
+    tone(t0, 82, 0.26, 0.38, 'sine', V, 30);
+    tone(t0, 148, 0.18, 0.20, 'triangle', V, 46);
+    noise(t0, 0.16, 'lowpass', 620, 0.7, 0.28, V);
+    noise(t0 + 0.025, 0.10, 'bandpass', 1450, 1.1, 0.12, V);
+  }
+
+  /* [F4] 보스 격파 Hades 시그니처 피니시: 서브베이스 드롭 -> 짧은 정적 -> 대종 공명 */
+  function bossFinish() {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(1.0, 1.35); if (!V) return;
+    tone(t0, 96, 0.16, 0.44, 'sine', V, 26);
+    noise(t0, 0.09, 'lowpass', 480, 0.8, 0.22, V);
+    /* 0.12s 짧은 정적 뒤 대종 공명 */
+    const tg = t0 + 0.13;
+    tone(tg, 110, 1.15, 0.32, 'sine', V, 106);
+    tone(tg, 220, 0.95, 0.18, 'triangle', V, 214);
+    tone(tg + 0.01, 332, 0.78, 0.11, 'sine', V, 326);
+    tone(tg + 0.02, 587, 0.62, 0.065, 'sine', V, 578);
+    noise(tg, 0.14, 'bandpass', 920, 1.6, 0.10, V);
   }
 
   function deflect() {
@@ -754,6 +797,9 @@ export function createAudio() {
     bossCharge: bossCharge,
     bossVolley: bossVolley,
     bossBreak: bossBreak,
+    backstab: backstab,
+    wallSlam: wallSlam,
+    bossFinish: bossFinish,
     setBossMode: setBossMode,
     setAct: setAct,
     setBossPhase: setBossPhase,
@@ -774,7 +820,7 @@ export function createAudio() {
         synth: true,
         bpm: bossMode ? 118 : 100,
         bossMode: bossMode,
-        kinds: ['slash', 'hit', 'explode', 'bell', 'bellCut', 'whiff', 'pickup', 'drum', 'gong', 'justParry', 'bossSpawn', 'bossSlam', 'bossCharge', 'bossVolley', 'bossBreak', 'paperFold', 'paperTear', 'paperCrush', 'bgm-gayageum-daegeum-ajaeng-janggu'],
+        kinds: ['slash', 'hit', 'explode', 'bell', 'bellCut', 'whiff', 'pickup', 'drum', 'gong', 'justParry', 'bossSpawn', 'bossSlam', 'bossCharge', 'bossVolley', 'bossBreak', 'backstab', 'wallSlam', 'bossFinish', 'paperFold', 'paperTear', 'paperCrush', 'bgm-gayageum-daegeum-ajaeng-janggu'],
         muted: muted,
         bgmOn: bgmOn,
         source: 'original-webaudio',

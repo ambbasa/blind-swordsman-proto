@@ -289,6 +289,10 @@ function loop(ts) {
   }
   /* §5.2 수용 기준 측정: 멈춰 있는 시간의 합(레벨업 정지). */
   if (rt.S && rt.S.playing && rt.S.paused === 'bossIntro' && rt.stepBossIntro) rt.stepBossIntro(real);
+  if (rt.S && rt.S.playing && !rt.S.paused && (rt.S.bossFinishT || 0) > 0) {
+    rt.S.bossFinishT = Math.max(0, rt.S.bossFinishT - real);
+    if (rt.S.bossFinishT <= 0 && rt.maybeEnd) rt.maybeEnd();
+  }
   if (rt.S && rt.S.playing && rt.S.paused) rt.S.stopT = (rt.S.stopT || 0) + real;
   if (rt.S && rt.S.hitstop > 0) {
     rt.S.hitstop -= raw;

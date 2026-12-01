@@ -31,7 +31,7 @@ export const CFG = {
   upgradeBase: 20, atkStep: 0.05, hpStep: 20, coinStep: 0.25, maxLv: 10,
   xpBase: 9, xpStep: 5, xpPerKill: 1,
   /* Hit feedback: white flash, stagger and knockback (stone resists); death sinks and fades. */
-  flinchDur: 0.14, hitKnockZ: 0.35, stoneKnockMul: 0.35, dieDur: 0.5,
+  flinchDur: 0.14, hitKnockZ: 0.75, hitKnockChainZ: 1.10, stoneKnockMul: 0.45, wallSlamCd: 0.60, wallSlamStun: 0.50, wallSlamDmgRatio: 0.25, bossFinishDur: 0.85, dieDur: 0.5,
   dashDur: 0.28, pathRadius: 1.35, dashDmg: 26, spiritHp: 1,
   /* Zombie kinds: hp grows over the run by (1 + hpGrowth * t / timeLimit). */
   zombieTypes: {

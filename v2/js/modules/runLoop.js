@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v282';
+import { animateResultOverlay } from './uiMotion.js?v=v283';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -130,7 +130,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v282" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v283" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -139,7 +139,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v282" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v283" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -571,13 +571,40 @@ function step(dt) {
         else if (z.state === 'slamTele' && z.slam) { vx = z.slam.x - z.x; vz = z.slam.z - z.z; }
         else if (z.state === 'sweepTele' && z.sweep) { vx = Math.cos(z.sweep.aimA); vz = Math.sin(z.sweep.aimA); }
       }
+      /* v283 [F1]: 전 적·보스 시선각(z.faceAng) 부드러운 추적 (보스 시전·돌진·횡참·시선 중 고정) */
+      const bossLocked = z.isBoss && (z.state === 'charge' || z.state === 'mimicCharge' || z.state === 'telegraph' || z.state === 'slamTele' || z.state === 'sweepTele' || z.state === 'gaze');
+      if (Math.hypot(vx, vz) > 1e-4) {
+        const wantA = Math.atan2(vz, vx);
+        if (z.faceAng == null) z.faceAng = wantA;
+        else if (bossLocked) z.faceAng = wantA;
+        else if (!(z.eliteAttr === 'shield' && !z.shieldBroken)) {
+          let df = wantA - z.faceAng;
+          while (df > Math.PI) df -= Math.PI * 2;
+          while (df < -Math.PI) df += Math.PI * 2;
+          const turn = Math.min(1, dt * (z.isBoss ? 7.5 : 9.0));
+          z.faceAng += df * turn;
+        }
+      }
       rt.art.tickChar(z.obj, kind, st, Math.min(0.05, dt), vx, vz);
     }
-    /* Hit flash over the status tint (tintZombie resets the colour next frame). */
-    if (z.flinchT > 0 && z.obj && z.obj.userData && z.obj.userData.sprite) {
-      const fk = 1 + 1.6 * (z.flinchT / (rt.CFG.flinchDur || 0.14));
-      if (z.obj.userData.rig || z.obj.userData.m3d) rt.art.tintChar(z.obj, fk, fk, fk * 0.95);
-      else z.obj.userData.sprite.material.color.setRGB(fk, fk, fk * 0.95);
+    /* Hit flash & [F5] 3D 피격 탄성 (flinchT 동안 y x0.88, xz x1.10 스쿼시 후 원본 스케일 복귀) */
+    if (z.obj) {
+      const ud = z.obj.userData || (z.obj.userData = {});
+      if (!ud._baseScale) ud._baseScale = { x: z.obj.scale.x || 1, y: z.obj.scale.y || 1, z: z.obj.scale.z || 1 };
+      const bs = ud._baseScale;
+      if (z.flinchT > 0) {
+        const fDur = rt.CFG.flinchDur || 0.14;
+        const fu = Math.max(0, Math.min(1, z.flinchT / fDur));
+        const sq = Math.sin(fu * Math.PI);
+        z.obj.scale.set(bs.x * (1 + 0.10 * sq), bs.y * (1 - 0.12 * sq), bs.z * (1 + 0.10 * sq));
+        if (ud.sprite) {
+          const fk = 1 + 1.6 * fu;
+          if (ud.rig || ud.m3d) rt.art.tintChar(z.obj, fk, fk, fk * 0.95);
+          else ud.sprite.material.color.setRGB(fk, fk, fk * 0.95);
+        }
+      } else if (Math.abs(z.obj.scale.y - bs.y) > 1e-4) {
+        z.obj.scale.set(bs.x, bs.y, bs.z);
+      }
     }
     if (rt.art.setTelegraph && !z.isBoss) rt.art.setTelegraph(z.obj, !frozen && (z.atkTele > 0 || z.windT > 0 || z.dashPhase > 0));
     const inContact = d < z.r + 0.55;

@@ -64,6 +64,7 @@ export function createBossCinematic(rt) {
     if (!el) return;
     el.classList.remove('show', 'phase-splash', 'phase-out', 'act-1', 'act-2', 'act-3', 'act-4');
     el.hidden = true;
+    if ($('app')) $('app').classList.remove('boss-cinema-on');
   }
 
   function finishBossIntro(skipped) {
@@ -150,6 +151,7 @@ export function createBossCinematic(rt) {
 
     el.classList.remove('phase-splash', 'phase-out', 'act-1', 'act-2', 'act-3', 'act-4');
     el.classList.add('act-' + act, 'show');
+    if ($('app')) $('app').classList.add('boss-cinema-on');
     el.hidden = false;
 
     /* 기존 2D bossCard는 숨겨 중복 표시 방지 */

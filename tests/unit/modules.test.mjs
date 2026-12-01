@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { advanceTrial, createTrial, cutTrialNode } from '../../v2/js/modules/actTrials.js';
+import { isBackstabHit, countActiveStatuses, calcTacticalBonus, evalWallSlam } from '../../v2/js/modules/combatTactics.js';
 import { BALANCE_V049, applyBalanceV049 } from '../../v2/js/modules/balance.js';
 import {
   getShopTabNote,
@@ -1221,4 +1222,35 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const combatSrc = fs.readFileSync(new URL('../../v2/js/modules/combatEngine.js', import.meta.url), 'utf8');
   assert.ok(combatSrc.includes('isCasting ? 0.12 : 0.32') && combatSrc.includes('2.35 * weakBoost'), 'v280: boss casting armor (0.12x) vs weak burst (2.35x) must be wired');
   console.log('v280 ANTI-FACETANK & GIMMICK-FIRST BOSS BALANCE TESTS PASSED');
+}
+
+// v283 Phase 1: Tactical combat (Backstab, Wall Slam, Dual Status additive cap, groggy/stun exclusion)
+{
+  const enemy = { x: 4, z: 0, faceAng: 0, isBoss: false };
+  // Attacking from behind (+X direction matches faceAng=0) -> backstab
+  assert.equal(isBackstabHit({ x: 0, z: 0 }, enemy, 0), true, 'v283: behind 120deg cone must trigger backstab');
+  // Attacking from front (-X direction opposite to faceAng=0) -> not backstab
+  assert.equal(isBackstabHit({ x: 8, z: 0 }, enemy, 0), false, 'v283: frontal hit must not trigger backstab');
+  // Pure 4 statuses only; groggy and stun must NOT count
+  assert.equal(countActiveStatuses({ groggy: 2, stun: 1.5, state: 'groggy' }), 0, 'v283: groggy/stun excluded from dual status');
+  assert.equal(countActiveStatuses({ frozen: 1.2, burn: 0.8 }), 2, 'v283: frozen + burn = 2 statuses');
+  assert.equal(countActiveStatuses({ chilled: true, inkVulnT: 2.0 }), 2, 'v283: chilled + inkVuln = 2 statuses');
+  // Additive cap: boss normal +30% +25% = x1.55; boss weak +15% +25% = x1.40; mob +25% +25% = x1.50
+  const mobB = calcTacticalBonus({ x: 4, z: 0, faceAng: 0, isBoss: false, frozen: 1, poison: 1 }, { from: { x: 0, z: 0 } }, { isWeak: false });
+  assert.equal(mobB.mul, 1.5, 'v283: mob backstab+dual additive = 1.50');
+  const bossN = calcTacticalBonus({ x: 4, z: 0, faceAng: 0, isBoss: true, chilled: true, burn: 1 }, { from: { x: 0, z: 0 } }, { isWeak: false });
+  assert.equal(bossN.mul, 1.55, 'v283: boss normal backstab+dual additive = 1.55');
+  const bossW = calcTacticalBonus({ x: 4, z: 0, faceAng: 0, isBoss: true, chilled: true, inkVulnT: 2 }, { from: { x: 0, z: 0 } }, { isWeak: true });
+  assert.equal(bossW.mul, 1.4, 'v283: boss weak backstab+dual additive = 1.40');
+  // Wall Slam boundary & prop collision checks
+  const wArena = evalWallSlam(16.0, 0, 0.55, { arena: { x: 0, z: 0, r: 16.0 } });
+  assert.equal(wArena.slammed, true, 'v283: arena wall slam triggers');
+  const wOpen = evalWallSlam(3.0, 0, 0.55, { arena: { x: 0, z: 0, r: 16.0 } });
+  assert.equal(wOpen.slammed, false, 'v283: open interior does not wall slam');
+  const wProp = evalWallSlam(2.0, 2.0, 0.55, { resolvePropCollision: (x, z) => ({ x: x + 0.18, z }) });
+  assert.equal(wProp.slammed, true, 'v283: prop shift >= 0.10m triggers wall slam');
+  // Static check: bossEngine maybeEnd must respect bossFinishT gate
+  const bossEngSrc = fs.readFileSync('v2/js/modules/bossEngine.js', 'utf8');
+  assert.ok(bossEngSrc.includes('bossFinishT'), 'v283: bossEngine maybeEnd must gate endRun on bossFinishT');
+  console.log('v283 PHASE 1 TACTICAL COMBAT & BOSS FINISH GATE TESTS PASSED');
 }

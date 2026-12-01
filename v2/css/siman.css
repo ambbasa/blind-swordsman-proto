@@ -3750,3 +3750,4 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   0% { transform: translateY(-50%) scaleX(0); opacity: 0; }
   100% { transform: translateY(-50%) scaleX(1); opacity: 1; }
 }
+#app.boss-cinema-on #bossBar, #app.boss-cinema-on #hud, #app.boss-cinema-on #bossDevBar { opacity: 0; pointer-events: none; transition: opacity .22s ease; }

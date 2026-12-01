@@ -1427,18 +1427,21 @@ export class BossFx {
     if (this.chargeTrail.length > 28) this.chargeTrail.shift();
   }
 
-  spawnDamageNumber(x, z, amount, isWeak, isResist) {
+  spawnDamageNumber(x, z, amount, isWeak, isResist, tag) {
     const val = Math.max(1, Math.round(Number(amount) || 0));
     const txt = String(val);
+    const suffix = tag ? (' ' + tag) : (isWeak ? ' 약점!' : (isResist ? ' 저항' : ''));
+    const tone = tag && tag.indexOf('이중') >= 0 && tag.indexOf('배후') < 0 ? 'dual' : (tag ? 'backstab' : null);
     this.dmgNums.push({
       x: x + (Math.random() - 0.5) * 0.7,
       z: z + (Math.random() - 0.5) * 0.5,
       y: 2.2 + Math.random() * 0.4,
-      text: '-' + txt + (isWeak ? ' 약점!' : (isResist ? ' 저항' : '')),
+      text: '-' + txt + suffix,
       weak: !!isWeak,
-      resist: !!isResist && !isWeak,
+      resist: !!isResist && !isWeak && !tag,
+      tone: tone,
       t: 0,
-      dur: isWeak ? 0.96 : (isResist ? 0.58 : 0.72)
+      dur: (isWeak || tag) ? 0.96 : (isResist ? 0.58 : 0.72)
     });
     if (this.dmgNums.length > 10) this.dmgNums.shift();
   }
@@ -2476,14 +2479,18 @@ export class BossFx {
         const u = easeOut(k);
         const alpha = k < 0.15 ? k / 0.15 : (1 - Math.max(0, (k - 0.5) / 0.5));
         const p = project(d.x, d.z, d.y + 1.35 * u);
-        const sz = d.weak ? Math.round(22 + 6 * (1 - u)) : (d.resist ? 13 : 16);
+        const sz = d.weak ? Math.round(22 + 6 * (1 - u)) : (d.tone ? Math.round(19 + 4 * (1 - u)) : (d.resist ? 13 : 16));
         ctx.font = '700 ' + sz + 'px "InkSerif", serif';
         ctx.lineWidth = d.resist ? 2.5 : 4;
         ctx.strokeStyle = 'rgba(14,10,8,' + ((d.resist ? 0.7 : 0.92) * alpha).toFixed(3) + ')';
         ctx.strokeText(d.text, p.x, p.y);
-        ctx.fillStyle = d.weak
-          ? ('rgba(255,226,112,' + alpha.toFixed(3) + ')')
-          : (d.resist ? ('rgba(168,176,192,' + (0.85 * alpha).toFixed(3) + ')') : ('rgba(248,236,214,' + alpha.toFixed(3) + ')'));
+        ctx.fillStyle = d.tone === 'dual'
+          ? ('rgba(220,160,255,' + alpha.toFixed(3) + ')')
+          : (d.tone === 'backstab'
+            ? ('rgba(255,226,122,' + alpha.toFixed(3) + ')')
+            : (d.weak
+              ? ('rgba(255,226,112,' + alpha.toFixed(3) + ')')
+              : (d.resist ? ('rgba(168,176,192,' + (0.85 * alpha).toFixed(3) + ')') : ('rgba(248,236,214,' + alpha.toFixed(3) + ')'))));
         ctx.fillText(d.text, p.x, p.y);
         if (k < 1) this.dmgNums[writeD++] = d;
       }

@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v282';
+import { createDashController } from './dashController.js?v=v283';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -488,6 +488,7 @@ function drawOverlays(ctx, r, hs) {
   rt.inkFx.draw(ctx, rt.projectXZ, rt.S.hero, r, rt.frameDt);
   rt.bossFx.draw(ctx, rt.projectXZ, rt.frameDt);
   drawFloaters(ctx, rt.frameDt);
+  drawBossFinishBanner(ctx);
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.drawImpactFrame(ctx, r.width, r.height, rt.frameDt);
   /* §8.1·§8.2: 유도 획·참(O) 안내·기물 연습·첫 칼 튕김 화살표·제자리 탭 링 */
   rt.drawTutorial(ctx, r, hs);
@@ -1308,7 +1309,9 @@ function spawnFloater(x, z, text, kind) {
   const f = _floaters[_floaterNext];
   _floaterNext = (_floaterNext + 1) % _floaters.length;
   f.alive = true; f.x = x; f.z = z; f.text = String(text); f.kind = kind || 'dmg';
-  f.t = 0; f.dur = kind === 'score' ? 0.85 : (kind === 'weak' ? 0.78 : 0.58);
+  const k = kind || 'dmg';
+  f.t = 0;
+  f.dur = k === 'score' ? 0.85 : (k === 'weak' || k === 'backstab' || k === 'wallslam' || k === 'dual' ? 0.80 : 0.58);
   f.ox = ((_floaterNext % 5) - 2) * 7;
 }
 function drawFloaters(ctx, dt) {
@@ -1325,19 +1328,96 @@ function drawFloaters(ctx, dt) {
     f.t += stepDt;
     if (f.t >= f.dur) { f.alive = false; continue; }
     const u = f.t / f.dur;
-    const p = rt.projectXZ(f.x, f.z, f.kind === 'score' ? 1.55 : 1.15);
-    const rise = (1 - Math.pow(1 - u, 2)) * (f.kind === 'score' ? 38 : 26);
+    const isTactic = f.kind === 'backstab' || f.kind === 'wallslam' || f.kind === 'dual';
+    const p = rt.projectXZ(f.x, f.z, f.kind === 'score' ? 1.55 : (isTactic ? 1.38 : 1.15));
+    const rise = (1 - Math.pow(1 - u, 2)) * (f.kind === 'score' ? 38 : (isTactic ? 34 : 26));
     const alpha = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
-    const sc = u < 0.14 ? (0.75 + (u / 0.14) * 0.45) : (1.2 - Math.min(0.2, (u - 0.14) * 0.4));
-    const px = f.kind === 'weak' ? 20 : (f.kind === 'score' ? 16 : (f.kind === 'crit' ? 17 : 13));
+    const sc = u < 0.14 ? (0.75 + (u / 0.14) * 0.48) : (1.23 - Math.min(0.23, (u - 0.14) * 0.42));
+    const px = f.kind === 'weak' ? 20
+      : (f.kind === 'backstab' || f.kind === 'wallslam' ? 18
+        : (f.kind === 'dual' || f.kind === 'crit' ? 17
+          : (f.kind === 'score' ? 16 : 13)));
     ctx.globalAlpha = alpha;
     ctx.font = '800 ' + Math.round(px * sc) + 'px system-ui, -apple-system, sans-serif';
-    ctx.lineWidth = 3.2;
-    ctx.strokeStyle = 'rgba(10, 9, 12, 0.88)';
-    ctx.fillStyle = f.kind === 'weak' ? '#ff644c' : (f.kind === 'score' ? '#7ef5d4' : (f.kind === 'crit' ? '#ffd978' : '#f4efe6'));
+    ctx.lineWidth = isTactic || f.kind === 'weak' ? 3.8 : 3.2;
+    ctx.strokeStyle = 'rgba(10, 9, 12, 0.90)';
+    ctx.fillStyle = f.kind === 'weak' ? '#ff644c'
+      : (f.kind === 'backstab' ? '#ffe27a'
+        : (f.kind === 'wallslam' ? '#ff9e42'
+          : (f.kind === 'dual' ? '#dca0ff'
+            : (f.kind === 'score' ? '#7ef5d4'
+              : (f.kind === 'crit' ? '#ffd978'
+                : (f.kind === 'warn' ? '#ff5c4a' : '#f4efe6'))))));
     ctx.strokeText(f.text, p.x + f.ox, p.y - rise);
     ctx.fillText(f.text, p.x + f.ox, p.y - rise);
   }
+  ctx.restore();
+}
+
+/* v283 [F4]: 보스 격파 Hades 시그니처 피니시 컷 2D 수묵 붓획 띠 + 순한글 금박 참 인장 (Zero shadowBlur) */
+function drawBossFinishBanner(ctx) {
+  if (!rt.S || !((rt.S.bossFinishT || 0) > 0)) return;
+  const maxT = Math.max(0.1, rt.S.bossFinishMax || 0.85);
+  const prog = 1 - Math.max(0, Math.min(1, rt.S.bossFinishT / maxT));
+  const w = ctx.canvas.width / (window.devicePixelRatio || 1);
+  const h = ctx.canvas.height / (window.devicePixelRatio || 1);
+  const cy = h * 0.42;
+  const inK = Math.min(1, prog / 0.18);
+  const outK = prog > 0.78 ? Math.max(0, 1 - (prog - 0.78) / 0.22) : 1;
+  const alpha = inK * outK;
+  if (alpha <= 0.01) return;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  /* 상하 수묵 붓획 띠 */
+  const bandH = 88 * (0.7 + 0.3 * inK);
+  const g = ctx.createLinearGradient(0, cy, w, cy);
+  g.addColorStop(0, 'rgba(10, 9, 14, 0)');
+  g.addColorStop(0.16, 'rgba(12, 10, 16, 0.88)');
+  g.addColorStop(0.5, 'rgba(20, 14, 18, 0.94)');
+  g.addColorStop(0.84, 'rgba(12, 10, 16, 0.88)');
+  g.addColorStop(1, 'rgba(10, 9, 14, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, cy - bandH * 0.5, w, bandH);
+
+  /* 금박 위아래 테두리 선 */
+  const lineW = w * 0.76 * inK;
+  ctx.strokeStyle = 'rgba(246, 213, 139, 0.72)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo((w - lineW) * 0.5, cy - bandH * 0.5 + 3);
+  ctx.lineTo((w + lineW) * 0.5, cy - bandH * 0.5 + 3);
+  ctx.moveTo((w - lineW) * 0.5, cy + bandH * 0.5 - 3);
+  ctx.lineTo((w + lineW) * 0.5, cy + bandH * 0.5 - 3);
+  ctx.stroke();
+
+  /* 중앙 주홍·금박 순한글 "참" 인장 */
+  const sealR = 24;
+  const sx = w * 0.5 - 98;
+  ctx.fillStyle = '#a82018';
+  ctx.strokeStyle = '#f6d58b';
+  ctx.lineWidth = 2.2;
+  ctx.fillRect(sx - sealR, cy - sealR, sealR * 2, sealR * 2);
+  ctx.strokeRect(sx - sealR, cy - sealR, sealR * 2, sealR * 2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 28px "InkBrush", serif';
+  ctx.fillStyle = '#fff3dc';
+  ctx.fillText('참', sx, cy + 1);
+
+  /* 격파 메인 배너 + 보스명 */
+  const title = rt.S.bossFinishIsFinale ? '막 결전 격파' : '요괴 격파';
+  ctx.textAlign = 'left';
+  ctx.font = '400 32px "InkBrush", serif';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(10, 8, 12, 0.94)';
+  ctx.strokeText(title, sx + 38, cy - 6);
+  ctx.fillStyle = '#fbf0d8';
+  ctx.fillText(title, sx + 38, cy - 6);
+
+  ctx.font = '600 13px "InkSerif", serif';
+  ctx.fillStyle = '#f2c86b';
+  ctx.fillText(rt.S.bossFinishName || '귀물', sx + 40, cy + 20);
   ctx.restore();
 }
 
