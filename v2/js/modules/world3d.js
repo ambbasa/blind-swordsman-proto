@@ -210,6 +210,7 @@ async function makeWorld() {
     try { world.vfx3d = new rt.SimanVfx3D(scene, { quality: rt.fxQ === 'high' ? 'high' : 'low' }); } catch (e) { world.vfx3d = null; }
     /* v0.73: godot-shaders 3종(3D Dissolve · 3D Shockwave · Force Field) 제로-GC 풀링 엔진 */
     try { world.shaderFx3d = new rt.SimanShaderFx3D(scene, { quality: rt.fxQ === 'high' ? 'high' : 'low' }); } catch (e) { world.shaderFx3d = null; }
+    try { world.vfxLab = rt.VfxLabFx3D ? new rt.VfxLabFx3D(THREE, scene, { quality: rt.fxQ === 'high' ? 'high' : 'low' }) : null; } catch (e) { world.vfxLab = null; }
     /* 바닥 먹 데칼은 밝아진 2.5D 바닥에서 검은 사각형으로 읽혀 끈다. 튐·터짐은 유지. */
     if (world.ink.decals) world.ink.decals.mesh.visible = false;
   } catch (e) { world.ink = null; }

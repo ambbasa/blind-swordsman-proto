@@ -204,7 +204,7 @@ export class BossFx {
     const impactPool = [];
     for (let i = 0; i < 6; i++) impactPool.push({ mesh: makePlane(impactTex, 0.060), active: false, x: 0, z: 0, r: 3, t: 0, dur: 1.2, seed: 0 });
 
-    /* v269: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
+    /* v270: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
     const beamVert = [
       'varying vec2 vUv;',
       'void main() {',
@@ -225,7 +225,9 @@ export class BossFx {
       '  float core = 1.0 - smoothstep(0.0, 0.22, edgeY);',
       '  float rim = smoothstep(0.68, 0.84, edgeY) * (1.0 - smoothstep(0.84, 0.98, edgeY));',
       '  float endFade = smoothstep(0.0, 0.06, vUv.x) * (1.0 - smoothstep(0.94, 1.0, vUv.x));',
-      '  float flow = 0.78 + 0.22 * sin(vUv.x * 26.0 - uTime * 11.0 + sin(vUv.y * 12.0) * 1.5);',
+      '  float streak = sin(vUv.x * 22.0 - uTime * 12.0 + sin(vUv.y * 14.0 + uTime * 4.0) * 1.8) * 0.5 + 0.5;',
+      '  float ridge = 1.0 - abs(2.0 * streak - 1.0);',
+      '  float flow = 0.66 + 0.34 * (ridge * ridge);',
       '  float progDist = uOneWay > 0.5 ? vUv.x : abs(vUv.x - 0.5) * 2.0;',
       '  float chargeMask = 1.0 - smoothstep(max(0.0, uProg - 0.08), uProg + 0.02, progDist);',
       '  float headLine = smoothstep(max(0.0, uProg - 0.05), uProg, progDist) * (1.0 - smoothstep(uProg, uProg + 0.05, progDist));',
@@ -263,7 +265,7 @@ export class BossFx {
       beamPool.push(bmMesh);
     }
 
-    /* v269: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
+    /* v270: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
     const zoneFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -277,7 +279,10 @@ export class BossFx {
       '  float r = length(p);',
       '  if (r > 1.0) discard;',
       '  float ang = atan(-p.y, p.x);',
-      '  float swirl = 0.8 + 0.2 * sin(ang * 6.0 - uTime * 3.5 + r * 10.0);',
+      '  vec2 np = vec2(ang * 1.9 + r * 3.0 - uTime * 0.9, r * 4.5 - uTime * 1.4);',
+      '  float f1 = sin(np.x * 2.1 + cos(np.y * 1.7)) * 0.5 + 0.5;',
+      '  float f2 = sin(np.x * 4.3 - np.y * 3.1 + uTime * 2.2) * 0.5 + 0.5;',
+      '  float swirl = 0.62 + 0.38 * (f1 * 0.65 + f2 * 0.35);',
       '  vec3 dangerC = vec3(0.95, 0.18, 0.14);',
       '  vec3 emberC = vec3(1.0, 0.56, 0.24);',
       '  vec3 safeC = vec3(0.20, 0.94, 0.68);',
@@ -363,7 +368,7 @@ export class BossFx {
     zoneMesh.renderOrder = 2;
     scene.add(zoneMesh);
 
-    /* v269: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
+    /* v270: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
     const bandFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -401,7 +406,7 @@ export class BossFx {
       bandPool.push(bMesh);
     }
 
-    /* v269: 3D 저주 혈석 기물 풀 (수묵 핏빛 소용돌이/균열 바닥 오라 + 부유하는 3D 혈석 수정·위성·고리) */
+    /* v270: 3D 저주 혈석 기물 풀 (수묵 핏빛 소용돌이/균열 바닥 오라 + 부유하는 3D 혈석 수정·위성·고리) */
     const wardVortexTex = loadTex('assets/fx-sumie/boss_blood_vortex.webp');
     const wardCrackTex = loadTex('assets/fx-sumie/boss_crimson_crack.webp');
     const wardCrystalGeo = new THREE.OctahedronGeometry(0.28, 0);
@@ -467,7 +472,7 @@ export class BossFx {
       });
     }
 
-    /* v269: 구미호 원혼 흡수(soulOrbs) 3D 입체 원혼 구슬 + 3D 여우불 고리 + 보스 연결 광선 풀 */
+    /* v270: 구미호 원혼 흡수(soulOrbs) 3D 입체 원혼 구슬 + 3D 여우불 고리 + 보스 연결 광선 풀 */
     const soulOrbGeo = new THREE.IcosahedronGeometry(0.36, 1);
     const soulOrbRingGeo = new THREE.TorusGeometry(0.56, 0.046, 8, 24);
     const soulBeamGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 8);
@@ -520,7 +525,7 @@ export class BossFx {
       soulOrbPool.push({ group: sg, decMesh: decMesh, orbGrp: orbGrp, r1: r1, r2: r2, beam: beam });
     }
 
-    /* v269: 3D 혈월 멸살 엄폐 석비 + 3D 연쇄 낙뢰 번개 말뚝 풀 */
+    /* v270: 3D 혈월 멸살 엄폐 석비 + 3D 연쇄 낙뢰 번개 말뚝 풀 */
     const jadeVortexTex = loadTex('assets/fx-sumie/jade_vortex.webp');
     const losPillarGeo = new THREE.BoxGeometry(0.95, 2.35, 0.65);
     const losCapGeo = new THREE.BoxGeometry(1.12, 0.22, 0.80);
@@ -647,7 +652,7 @@ export class BossFx {
       if (sw) sw.visible = false;
     }
 
-    /* 1.8) v269: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
+    /* 1.8) v270: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
     const bp = g.beamPool;
     if (bp && bp.length >= 2) {
       bp[0].visible = false;
@@ -807,7 +812,7 @@ export class BossFx {
       }
     }
 
-    /* 1.85) v269: 구미호 원혼 흡수(soulOrbs) 3D 구슬 + 보스 연결 광선 동기화 */
+    /* 1.85) v270: 구미호 원혼 흡수(soulOrbs) 3D 구슬 + 보스 연결 광선 동기화 */
     const sop = g.soulOrbPool;
     if (sop && sop.length) {
       for (let si = 0; si < sop.length; si++) {
@@ -844,8 +849,8 @@ export class BossFx {
       }
     }
 
-    /* 1.9) v269: 3D 저주 혈석 기물 풀 동기화 */
-    /* 1.88) v269: 3D 혈월 멸살 석비 + 3D 연쇄 낙뢰 번개 말뚝 동기화 */
+    /* 1.9) v270: 3D 저주 혈석 기물 풀 동기화 */
+    /* 1.88) v270: 3D 혈월 멸살 석비 + 3D 연쇄 낙뢰 번개 말뚝 동기화 */
     const lpp = g.losPillarPool;
     if (lpp && lpp.length) {
       for (let li = 0; li < lpp.length; li++) lpp[li].group.visible = false;
@@ -1143,7 +1148,7 @@ export class BossFx {
   }
 
   /* =====================================================================
-   * v269 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
+   * v270 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
    * ===================================================================== */
   drawRaidWarning(ctx, r, info, t, onTrigger) {
     const nowT = t || 0;
@@ -1907,7 +1912,7 @@ export class BossFx {
     ctx.restore();
   }
 
-  /* v269: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
+  /* v270: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
   drawShots(ctx, project, shots, t, heroPos) {
     if (!shots || !shots.length) return;
     ctx.save();
@@ -1915,7 +1920,7 @@ export class BossFx {
       const sh = shots[i];
       if (!sh || !sh.gold || sh.reflect) continue;
       const head = project(sh.x, sh.z, 0.92);
-      /* v269: 투사체 주변 원형 테두리 제거 */
+      /* v270: 투사체 주변 원형 테두리 제거 */
       if (heroPos && Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z) < 5.8) {
         drawOutlinedLabel(ctx, '탭!', head.x, head.y - 24, '#ffe580', '700 12px "InkSerif", serif', 3, 'rgba(16,12,8,0.9)', 'middle');
       }

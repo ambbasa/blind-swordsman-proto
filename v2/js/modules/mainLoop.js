@@ -380,6 +380,9 @@ function loop(ts) {
       else rt.three.shaderFx3d.syncHeroShield(0, 0, false, false);
       rt.three.shaderFx3d.update(dt, rt.three.camera);
     }
+    if (rt.three.vfxLab) {
+      rt.three.vfxLab.update(dt);
+    }
     /* v0.40 4단계: 초점 거리 = 주인공 가슴. 디오라마의 접사 초점 밴드가 주인공에 고정된다. */
     try {
       const dp = rt.dofPassOf();

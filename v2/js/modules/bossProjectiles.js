@@ -372,6 +372,7 @@ export function createBossProjectiles(deps) {
         if (rt.three) {
           if (rt.three.lights) rt.three.lights.burst(h.x, 1.4, h.z, { color: 0xff5a36, intensity: 6.0, duration: 0.30, distance: 14 });
           if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(h.x, h.z, { r0: 0.5, r1: (h.r || 2.5) * 1.15, colorHex: 0xff5a36, coreHex: 0xffe8b0, dur: 0.36 });
+          if (rt.three.vfxLab) rt.three.vfxLab.spawnFlamePillar(h.x, h.z, { r: h.r || 2.5, dur: 0.48 });
           if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(h.x, h.z, 16, { color: 0xff8a3c, speed: 7.2 });
           rt.triggerGroundCrackHeat(h.x, h.z, (h.r || 2.5) * 1.2, 0xff5a36);
         }
