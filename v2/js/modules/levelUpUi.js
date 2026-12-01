@@ -42,7 +42,7 @@ export function createLevelUpUi(deps) {
     if (u.id === 'ring') return '심안 시야와 일섬 최대 사거리가 Lv' + Math.min(rt.CFG.ringLvMax || 3, lv) + ' 단계로 넓어집니다.';
     if (u.id === 'ice') return '적 이동·공격을 ' + fmt1(elemScale(rt.CFG.iceDur || 2.5, rt.CFG.iceDurStep || 0.5, lv)) + '초 빙결하고 파열 시 +' + fmt1(elemScale(rt.CFG.shatterDmg || 4, rt.CFG.shatterStep || 1, lv)) + ' 피해를 입힙니다.';
     if (u.id === 'fire') return '일섬 명중 즉시 화염 폭발로 +' + rt.fireImpact(lv) + ' 추가 피해를 입힙니다.';
-    if (u.id === 'poison') return '독 최대 ' + Math.round(elemScale(rt.CFG.poisonMax || 5, rt.CFG.poisonMaxStep || 1, lv)) + '중첩 · 사망 시 반경 ' + fmt1(elemScale(rt.CFG.poisonCloudR || 2, rt.CFG.cloudRStep || 0.6, lv)) + 'm 독구름을 퍼뜨립니다.';
+    if (u.id === 'poison') return '독 최대 ' + Math.round(elemScale(rt.CFG.poisonMax || 5, rt.CFG.poisonMaxStep || 1, lv)) + '중첩(보스 ' + (elemScale(rt.CFG.poisonMax, rt.CFG.poisonMaxStep, lv) - 2) + ') · 사망 시 반경 ' + fmt1(elemScale(rt.CFG.poisonCloudR || 2, rt.CFG.cloudRStep || 0.6, lv)) + 'm 독구름을 퍼뜨립니다.';
     if (u.id === 'perfect') return '획 정확도 ' + Math.round(((rt.CFG.perfectThresh || 0.8) - (rt.CFG.perfectThreshStep || 0.05) * (lv - 1)) * 100) + '% 이상이면 피해 ×' + fmt1((rt.CFG.perfectDmgMul || 1.5) + (rt.CFG.perfectStep || 0.15) * (lv - 1)) + ' 배.';
     if (u.id === 'parry') return '패링 반경 ' + fmt1((rt.CFG.parryR || 2.4) + (rt.CFG.parryAwakenR || 0.45) * lv) + 'm · 충격파 +' + fmt1((rt.CFG.parryDmg || 0.5) + (rt.CFG.parryAwakenDmg || 0.4) * lv) + ' · 참 +' + Math.round((rt.CFG.parryAwakenCharge || 14) * lv) + '.';
     if (u.id === 'dmg') {
@@ -60,9 +60,10 @@ export function createLevelUpUi(deps) {
       return '한 번의 드래그로 최대 ' + val + '회까지 꺾으며 연쇄 일섬합니다.';
     }
     if (u.id === 'charge') return '참 필살기 게이지 획득량이 +' + Math.round(25 * lv) + '% 증가합니다.';
+    if (u.id === 'heal' && rt.S.healMaxN >= 3) return '체력 30% 회복 · 최대 체력 추가 없음.';
     if (u.id === 'heal') return '체력 30% 회복 · 최대 체력 +30 증가 (' + Math.min(3, (rt.S.healMaxN || 0) + (lv > upLv('heal') ? 1 : 0)) + '/3).';
     if (u.id === 'ward') { const W = rt.CFG.ward || {}; const idx = Math.min(2, Math.max(0, lv - 1)); return '호신 결계 ' + ((W.shield && W.shield[idx]) || 45) + ' 보호막 (' + ((W.dur && W.dur[idx]) || 5.5) + '초 유지 · 쿨 ' + ((W.cd && W.cd[idx]) || 12) + '초).'; }
-    if (u.id === 'bolt') return fmt1(Math.max(2.5, (rt.CFG.boltCard.every || 4.5) - (rt.CFG.boltCard.lvStep || 0.4) * (lv - 1))) + '초마다 무리 한가운데 벼락을 내려 +' + fmt1(rt.CFG.boltCard.dmg || 2.2) + ' 피해.';
+    if (u.id === 'bolt') return fmt1(Math.max(2.5, (rt.CFG.boltCard.every || 4.5) - (rt.CFG.boltCard.lvStep || 0.4) * (lv - 1))) + '초마다 무리 한가운데 벼락을 내려 +' + fmt1(elemScale(rt.CFG.boltCard.dmg, rt.CFG.boltCard.dmgStep, lv)) + ' 기본 피해.';
     if (u.id === 'echo') {
       const m = (rt.CFG.echoCard.mul || [0.4, 0.55, 0.7])[Math.min(2, Math.max(0, lv - 1))];
       return '일섬 ' + rt.CFG.echoCard.delay + '초 뒤 같은 경로에 ' + Math.round(m * 100) + '% 잔영 피해.';

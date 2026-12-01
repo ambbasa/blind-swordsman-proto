@@ -791,7 +791,7 @@ function spawnBoss(opts) {
     poise: 6, poiseLastHit: 0, poiseBreakSeq: 0, phaseCutInvulnUntil: 0
   };
   e.poise = e.poiseMax;
-  const _bTbl = [756,936,1152,1440,1728,2016,2340,2736,3168,3636,4176,4824,5490,6210,7020,7920];
+  const _bTbl = [756,936,1152,1440,1728,2016,2340,2736,3120,3540,4020,4560,5100,5700,6360,7080];
   const _stId = (rt.S.stage && rt.S.stage.id) || 1;
   e.maxHp = opts.hp ?? (_stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09))));
   e.hp=e.maxHp; rt.S.autoDmg=0; rt.S.manualDmg=0;
