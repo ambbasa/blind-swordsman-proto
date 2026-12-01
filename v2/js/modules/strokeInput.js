@@ -1,4 +1,4 @@
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v285';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v286';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -280,13 +280,15 @@ function finishStroke(pts, opts) {
       clipFn: rt.clipBound
     });
     if (plan.valid) {
+      // A clean turn counts as two straight segments; jitter adds distance without reach.
+      const quality = rt.clamp(rt.G.pathLen(plan.screenVertices) / Math.max(1, pathLen), 0, 1);
       rt.S.strokeLenRatio = rt.clamp((pathLen - 50) / 220, 0, 1);
       const stumblingF = !!(rt.S.terrain && rt.S.terrain.stumbleT > 0);
       if (rt.S.dash || (rt.S.dashQueue && rt.S.dashQueue.length) || stumblingF) {
         const qresF = rt.enqueueInputBuf({
           freePlan: plan, type: 'hline', t0: tInput,
           ttl: (stumblingF ? 550 : Math.max(450, rt.CFG.inputBufMs || 200)),
-          quality: 1.0
+          quality
         });
         rt.inkFade = 0.20;
         rt.haptic(10);
@@ -295,7 +297,7 @@ function finishStroke(pts, opts) {
         rec.queueSize = qresF.size;
         return rec;
       }
-      const fdash = rt.beginFreeDash(plan, { quality: 1.0, tInput: tInput });
+      const fdash = rt.beginFreeDash(plan, { quality, tInput: tInput });
       rec.targets = fdash && fdash.targets;
       rec.dash = fdash;
       if (fdash && rt.S.tutorial) rt.tutorialFirstSuccess();
@@ -394,10 +396,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v285',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v285',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v285',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v285'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v286',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v286',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v286',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v286'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

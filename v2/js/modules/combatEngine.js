@@ -1,6 +1,6 @@
-import { cutTrialNode } from './actTrials.js?v=v285';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v286';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v285';
+import { createLevelUpUi } from './levelUpUi.js?v=v286';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -44,17 +44,14 @@ function incomingParryThreat(maxWin) {
     }
   });
   (rt.S.shots || []).forEach(function (sh) {
-    if (sh.reflect) return;
-    const sp = Math.hypot(sh.vx || 0, sh.vz || 0) || 1;
-    const d = Math.max(0, Math.hypot(hx - sh.x, hz - sh.z) - (rt.CFG.shotR || 0.42) - 0.55);
-    const t = d / sp;
+    if (sh.reflect || sh.isWave || (sh.bossShot && !sh.gold)) return;
+    const t = timeToContact(hx - sh.x, hz - sh.z, sh.vx, sh.vz, (sh.r || rt.CFG.shotR || 0.42) + 0.55);
     if (t <= W && t < bestT) { best = { kind: 'shot', sh: sh, t: t }; bestT = t; }
   });
   const b = rt.S.boss;
   if (b && b.alive && b.state === 'charge' && !b.hidden) {
     const sp = bossTiming().chargeSp || 20;
-    const d = Math.max(0, Math.hypot(hx - b.x, hz - b.z) - (b.r || 1.1) - 0.7);
-    const t = d / sp;
+    const t = timeToContact(hx - b.x, hz - b.z, (b.chargeDir?.x || 0) * sp, (b.chargeDir?.z || 0) * sp, (b.r || 1.1) + 0.7);
     if (t <= W && t < bestT) { best = { kind: 'boss', z: b, t: t }; bestT = t; }
   }
   return best;
@@ -63,6 +60,16 @@ function preciseTarget() {
   if (!rt.S || !rt.S.hero) return null;
   const W = (rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.12 : 0);
   return incomingParryThreat(W);
+}
+// Earliest intersection with the hero's collision circle, not just distance / speed.
+function timeToContact(dx, dz, vx, vz, radius) {
+  const outside = dx * dx + dz * dz - radius * radius;
+  if (outside <= 0) return 0;
+  const closing = dx * vx + dz * vz;
+  const speedSq = vx * vx + vz * vz;
+  const discriminant = closing * closing - speedSq * outside;
+  if (!(closing > 0) || discriminant < 0) return Infinity;
+  return outside / (closing + Math.sqrt(discriminant));
 }
 function preciseParry(prec, rec) {
   if (!rt.S || !prec) return rec;
@@ -135,7 +142,7 @@ function preciseParry(prec, rec) {
     rt.bossPoise(b, (isJust ? 2 : 1) + sheathAdd);
   }
   /* §5.3 칼집 반격: 정확한 패링 성공 시 가장 가까운 혼령으로 자동 일섬 1회. */
-  if (upLv('counter') > 0) sheathCounter();
+  if (isJust && upLv('counter') > 0) sheathCounter();
   /* §5.4 귀검(歸劍): 정확한 패링 시 보스에게 추가 절단 피해 + 강인도 타격 + 금빛 검기 */
   if (rt.S.evo && rt.S.evo.gwigeom && prec.kind === 'boss' && rt.S.boss && rt.S.boss.alive) {
     const gDmg = rt.dashDmg() * 0.85;
@@ -752,6 +759,9 @@ function hurtZombie(z, amount, why, rec) {
       rec._bossHitN = (rec._bossHitN || 0) + 1;
       if (rec._bossHitN === 2) multiHitMul = isWeak ? 0.85 : 0.50;
       else if (rec._bossHitN >= 3) multiHitMul = isWeak ? 0.70 : 0.25;
+      // A new short stroke must not reset sustained spam to full first-hit damage.
+      if (!isWeak && why === 'slash' && (rt.S._bossDashSpamN || 0) >= 3 &&
+          rt.dist(z, rt.S.hero) <= 2.75) multiHitMul = Math.min(multiHitMul, 0.50);
     }
     let dealt = Math.min(z.hp, amount * mult * tactic.mul * multiHitMul);
     /* v0.70 귀문검(gapCharge): 보스 빈틈·그로기 타격 시 참 게이지 즉시 충전 */
@@ -766,6 +776,19 @@ function hurtZombie(z, amount, why, rec) {
     } else if (hasP3 && (z.phase || 1) < 3 && z.hp > p3Cut && (z.hp - dealt) <= p3Cut) {
       dealt = Math.max(0.1, z.hp - p3Cut);
     }
+    if (rt.S.stageNo % 4 === 0 && !z.finaleCleared && z.hp - dealt <= z.maxHp * 0.10) {
+      if (overwhelmsFinale(rt.S.stageNo, rt.S.dashDmg || rt.CFG.dashDmg, rt.atkBonus(), rt.CFG)) {
+        z.finaleCleared = true;
+        rt.showJudge('검압으로 결계 파괴!');
+      } else {
+        dealt = Math.min(dealt, Math.max(0, z.hp - z.maxHp * 0.10));
+        if (z.finaleRetryAt == null) {
+          z.finaleRetryAt = nowT + 2.5;
+          rt.showJudge('결계 · 잠시 후 다시 파훼하세요');
+        }
+        if (!dealt) return;
+      }
+    }
     z.hpTrail = Math.max(z.hpTrail || z.hp, z.hp);
     z.hp -= dealt;
     const isCombo3 = (why === 'slash') && rt.art && rt.art.heroComboStep && rt.three && rt.three.hero && rt.art.heroComboStep(rt.three.hero) === 3;
@@ -776,14 +799,14 @@ function hurtZombie(z, amount, why, rec) {
       if (isCombo3) pDmg *= 1.2;
       pDmg *= (1 + rt.poiseBonus());
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);
-      if (why !== 'bang' && rec) {
+      if (why !== 'bang' && why !== 'cleave' && why !== 'parry' && why !== 'counter') {
         const cap = 1.15;
-        const left = Math.max(0, cap - (rec._bossPoiseGiven || 0));
+        const left = Math.max(0, cap - (rec?._bossPoiseGiven || 0));
         pDmg = Math.min(pDmg, left);
         /* v284: 생 일섬만으로는 강인도 마지막 1.0을 깨고 무료 그로기를 열 수 없다(패링·간발회피·기믹 파훼·참으로만 최종 격파) */
         const curP = z.poise == null ? (z.poiseMax || 6) : z.poise;
         pDmg = Math.min(pDmg, Math.max(0, curP - 1.0));
-        rec._bossPoiseGiven = (rec._bossPoiseGiven || 0) + pDmg;
+        if (rec) rec._bossPoiseGiven = (rec._bossPoiseGiven || 0) + pDmg;
       }
       if (pDmg > 0) rt.bossPoise(z, pDmg);
     }
@@ -941,8 +964,12 @@ function groundTrace(elem, x, z, r) {
   const size = (r != null ? r * 2.1 : 2.7) * (0.85 + Math.random() * 0.4);
   rt.three.traces.decal(kind, x, z, { size: size, dur: kind === 'scorch' ? 4.6 : kind === 'ice' ? 5.2 : kind === 'bolt' ? 3.4 : 3.0, alpha: 0.85 });
 }
+function blocksBossStatus(z) {
+  return z.isBoss && (!z.hp || z.hidden || z.trial || z.inkRite || z.phaseCutInvulnUntil > rt.S.elapsed);
+}
 function applyElement(z, elem, rec) {
-  if (!z.alive || !elem || (z.isBoss && !z.hp)) return;
+  if (!z.alive || !elem) return;
+  if (blocksBossStatus(z)) return;
   if(z.isBoss && elem==='ice'){ z.chilled=true; hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec); return; }
   /* v0.41: 원소 스킬 시트 — 붙은 자리에서 그 원소가 종이 컷으로 터진다. */
   if (rt.three && rt.three.paper) rt.three.paper.elem(elem, z.x, z.z, { size: 1.6, ringR: 1.8 });
@@ -1962,7 +1989,7 @@ function stepBolts(dt) {
     const perTarget = Math.min(dmg,autoBudget()/Math.max(1,targets.length));
     if (perTarget < .001) return;
     targets.forEach(function (z) {
-      if (!z.alive) return;
+      if (!z.alive || blocksBossStatus(z)) return;
       hurtZombie(z, perTarget, 'bolt', rt.S.lastDash);
       rt.S.boltHits = (rt.S.boltHits || 0) + 1;
       if (z.alive && rt.S.evo && rt.S.evo.noebing) { if(z.isBoss) z.chilled=true; else z.frozen = Math.max(z.frozen || 0, rt.CFG.boltCard.freeze || 1.5); tintZombie(z); }
@@ -1983,6 +2010,7 @@ function queueEcho(rec) {
   if (!seg || !seg.from || !seg.to) return null;
   rt.S.echoes = rt.S.echoes || [];
   const e = { from: { x: seg.from.x, z: seg.from.z }, to: { x: seg.to.x, z: seg.to.z }, t: rt.CFG.echoCard.delay || 0.5, mul: (rt.CFG.echoCard.mul || [0.4, 0.55, 0.7])[Math.min(2, lv - 1)] };
+  e.stroke = rec;
   rt.S.echoes.push(e);
   return e;
 }
@@ -2000,11 +2028,11 @@ function stepEchoes(dt) {
     rt.S.zombies.slice().forEach(function (z) {
       if (!z.alive || z.isClone || z.isPillar || z.isTotem) return;
       if (rt.segDist(z.x, z.z, e.from.x, e.from.z, e.to.x, e.to.z) > r + z.r) return;
-      hurtZombie(z, dmg, 'echo', rt.S.lastDash);
+      hurtZombie(z, dmg, 'echo', e.stroke);
     });
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnInkTrail(e.from, e.to, 3);
     rt.inkFx.burst(e.to.x, e.to.z, rt.FX_COLORS.jade, { r1: 26, n: 4, dur: 0.3 });
-    if (rt.S.lastDash && rt.S.lastDash.segs) rt.S.lastDash.echo = e.mul;
+    if (e.stroke) e.stroke.echo = e.mul;
   }
   list.length = w;
 }
@@ -2027,7 +2055,7 @@ function dropInkStep(at) {
   for (let i = 0; i < zs.length; i++) {
     const z = zs[i];
     if (!z || !z.alive || z.isClone || z.isPillar || z.isTotem) continue;
-    if (rt.dist(z, p) > r + (z.r || 0.6)) continue;
+    if (blocksBossStatus(z) || rt.dist(z, p) > r + (z.r || 0.6)) continue;
     z.inkVuln = Math.max(z.inkVuln || 0, vuln);
     z.inkVulnT = Math.max(z.inkVulnT || 0, 0.6);
     hurtZombie(z, burst, 'inkstep', rt.S.lastDash);
@@ -2056,7 +2084,7 @@ function stepInkSteps(dt) {
     for (let zi = 0; zi < zs.length; zi++) {
       const z = zs[zi];
       if (!z || !z.alive || z.isClone || z.isPillar || z.isTotem) continue;
-      if (rt.dist(z, p) > p.r + (z.r || 0.6)) continue;
+      if (blocksBossStatus(z) || rt.dist(z, p) > p.r + (z.r || 0.6)) continue;
       z.inkVuln = Math.max(z.inkVuln || 0, p.vuln || 0.35);
       z.inkVulnT = Math.max(z.inkVulnT || 0, 0.35);
       if (doTick && p.dps > 0) hurtZombie(z, p.dps * 0.5, 'inkstep', null);

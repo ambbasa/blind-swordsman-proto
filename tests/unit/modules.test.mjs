@@ -995,6 +995,17 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   rt.refreshBossGlyphs = bossEng.refreshBossGlyphs;
   rt.startSeal = (z) => { sealStarted++; bossEng.startSeal(z); };
   const combatEng = createCombatEngine(rt);
+  const shot = { x: 2, z: 0, vx: -10, vz: 0, r: 0.5, gold: true, bossShot: true };
+  rt.S.shots.push(shot);
+  assert.equal(combatEng.incomingParryThreat(0.2)?.sh, shot);
+  for (const velocity of [[10, 0], [0, -10], [0, 0]]) {
+    [shot.vx, shot.vz] = velocity;
+    assert.equal(combatEng.incomingParryThreat(0.2), null, 'receding, parallel, or stationary shot is not incoming');
+  }
+  shot.vx = -10;
+  shot.gold = false;
+  assert.equal(combatEng.incomingParryThreat(0.2), null, 'red boss shot is dodge-only');
+  rt.S.shots.pop();
   const runLoop = createRunLoop(rt);
 
   const boss = {
@@ -1015,6 +1026,47 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   bossEng.stepBoss(boss2, 0.016);
   assert.equal(boss2.alive, false, 'v2.01: stepBoss safety net must kill boss at 0 HP');
   assert.equal(bossKilled, 1);
+
+  // Exercise the real HP and trial state machines, not just the damage formula.
+  rt.CFG.dashDmg = 26;
+  rt.CFG.atkStep = 0.06;
+  rt.atkBonus = () => 0;
+  rt.S.arena = { x: 0, z: 0, r: 12 };
+  for (const stage of [4, 8, 12, 16, 20, 24, 28, 32]) {
+    rt.S.stageNo = stage;
+    const b = { ...boss, alive: true, phase: 3, phase2: true, phase3: true, hp: 21, maxHp: 100 };
+    rt.S.boss = b;
+    rt.S.dashDmg = 26;
+    for (const why of ['slash', 'echo', 'counter', 'cleave', 'bang', 'burn', 'ward', 'bolt', 'ice-impact']) {
+      combatEng.hurtZombie(b, 999, why, { hits: [] });
+      assert.equal(b.hp, 10, stage + ': locked against ' + why);
+    }
+    rt.S.elapsed = b.finaleRetryAt;
+    bossEng.stepBoss(b, 1 / 60);
+    assert.ok(b.trial || b.inkRite, 'retry started on boss clock');
+    rt.S.dashDmg = 999;
+    combatEng.hurtZombie(b, 999, 'slash', { hits: [] });
+    assert.equal(b.hp, 10, 'active trial stays shielded even for a strong build');
+    if (b.trial) b.trial.result = true;
+    else {
+      b.inkRite.beat = b.inkRite.blasts + 1;
+      b.stateT = b.inkRite.duration;
+      rt.S.hero = { ...b.inkRite.first };
+    }
+    bossEng.stepBoss(b, 1 / 60);
+    assert.equal(b.finaleCleared, true);
+    const overpower = { ...b, finaleCleared: false };
+    rt.S.dashDmg = 26;
+    combatEng.hurtZombie(b, 26, 'slash', { hits: [] });
+    assert.equal(b.alive, false, 'solving the mechanic unlocks normal damage');
+    // A high attack build can also shatter the barrier outside the trial.
+    rt.S.boss = overpower;
+    rt.S.dashDmg = 999;
+    combatEng.hurtZombie(overpower, 999, 'slash', { hits: [] });
+    assert.equal(overpower.alive, false);
+    assert.equal(overpower.finaleCleared, true);
+  }
+  rt.S.stageNo = 1;
 
   for (let i = 0; i < 30; i++) combatEng.fireLanding({ x: 0, z: 0 });
   assert.ok(rt.three.fx.length <= 24);

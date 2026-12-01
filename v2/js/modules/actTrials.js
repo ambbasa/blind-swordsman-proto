@@ -1,4 +1,11 @@
 // Act finales test movement, restraint, and routing respectively.
+// Use a neutral single strike, not combo, crits, hit count, or defensive power.
+export function overwhelmsFinale(stage, baseDamage, attackBonus, cfg) {
+  const referenceLevel = Math.min(20, Math.round((stage - 1) * 0.72));
+  const reference = cfg.dashDmg * (1 + referenceLevel * cfg.atkStep);
+  return baseDamage * (1 + attackBonus) >= 2 * reference;
+}
+
 export function createTrial(stage, phase, boss, hero, arena, clampPoint) {
   const baseStage = ((Math.max(1, (stage | 0) || 1) - 1) % 16) + 1;
   const isSamsara = ((stage | 0) || 1) > 16;

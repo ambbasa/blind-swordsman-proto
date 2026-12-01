@@ -256,11 +256,10 @@ export function checkForbiddenHit(from, to, wards, pathR) {
     if (disc < 0) continue;
     disc = Math.sqrt(disc);
     const t1 = (-b - disc) / (2 * a);
-    const t2 = (-b + disc) / (2 * a);
     // 선분 [0, 1] 구간 안에서의 첫 진입점
     let tHit = -1;
-    if (t1 >= 0 && t1 <= 1) tHit = t1;
-    else if (t2 >= 0 && t2 <= 1 && t1 < 0) tHit = 0;
+    if (c <= 0) tHit = 0;
+    else if (t1 >= 0 && t1 <= 1) tHit = t1;
     if (tHit < 0) continue;
     if (!best || tHit < best.t) {
       best = {

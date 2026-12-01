@@ -1,7 +1,7 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v285';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v285';
-import { createBossOverlay } from './bossOverlay.js?v=v285';
-import { createBossProjectiles } from './bossProjectiles.js?v=v285';
+import { createTrial, advanceTrial } from './actTrials.js?v=v286';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v286';
+import { createBossOverlay } from './bossOverlay.js?v=v286';
+import { createBossProjectiles } from './bossProjectiles.js?v=v286';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -40,6 +40,10 @@ function stepBoss(z, dt) {
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);
   /* v2.01: 보스 HP가 0 이하이면 한붓별(★) 제스처 봉인 없이 즉시 처치 */
   if (z.hp <= 0.001) { z.hp = 0; if (rt.killZombie) rt.killZombie(z, rt.S.lastDash); return true; }
+  if (z.finaleRetryAt != null && !z.finaleCleared && rt.S.elapsed >= z.finaleRetryAt) {
+    z.finaleRetryAt = null;
+    startFinaleTrial(z);
+  }
   if (z.trial) {
     const t = z.trial;
     let result = t.result;
@@ -62,6 +66,7 @@ function stepBoss(z, dt) {
     if (result != null) {
       z.trial = null; z.state = 'walk'; z.stateT = 0;
       if (result) {
+        z.finaleCleared = true;
         z.openUntil = rt.S.elapsed + 3;
         rt.addCharge(15);
         playAudio('gong');
@@ -69,7 +74,10 @@ function stepBoss(z, dt) {
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.0, r1: 4.8, accentHex: 0xffe078, dur: 0.48 });
         if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 5.2, colorHex: 0xffe078, dur: 0.42 });
         rt.showJudge(t.name + ' 완파 · 3초 빈틈!');
-      } else heroHurtForce(32, t.name + ' 파훼 실패');
+      } else {
+        heroHurtForce(32, t.name + ' 파훼 실패');
+        if (z.hp <= z.maxHp * 0.10 + 0.001) z.finaleRetryAt = rt.S.elapsed + 2.5;
+      }
       rt.telemetry.event('boss_trial', { stage: rt.S.stageNo, phase: z.phase, clean: result });
     }
     return true;
@@ -373,10 +381,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v285',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v285',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v285',
-  4: 'assets/portraits/portrait_imugi.webp?v=v285'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v286',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v286',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v286',
+  4: 'assets/portraits/portrait_imugi.webp?v=v286'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -384,7 +392,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v285' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v286' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -977,16 +985,16 @@ function startWardRing(z) {
   rt.S.cursedWards = rt.S.cursedWards || [];
   const cnt = (rt.S.stageNo || 1) >= 12 ? 4 : 3;
   const rRing = 4.2;
+  z.wardRing = { dur, count: cnt };
   const baseA = Math.atan2(((rt.S.hero && rt.S.hero.z) || 0) - z.z, ((rt.S.hero && rt.S.hero.x) || 0) - z.x) + Math.PI / cnt;
   for (let i = 0; i < cnt; i++) {
     const a = baseA + (i * Math.PI * 2) / cnt;
     const p = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * rRing, z: z.z + Math.sin(a) * rRing }) : { x: z.x + Math.cos(a) * rRing, z: z.z + Math.sin(a) * rRing };
     rt.S.cursedWards.push({
-      id: ++rt.S._id, bossWard: true, x: p.x, z: p.z, r: 1.05,
+      id: ++rt.S._id, bossWard: true, ring: z.wardRing, x: p.x, z: p.z, r: 1.05,
       age: 0, armDur: 0.65, alive: true, armed: false, warm: 0.65, life: 7.2, grazed: false
     });
   }
-  z.wardRing = { dur: dur, count: cnt };
   bossCue(z, 'red', 'wardRing');
 }
 /* v2.19 신규 보스 시그니처 2: 십자 검기 난무 (+ → × 2연속 교차 검기) */
@@ -1210,7 +1218,7 @@ function stepBossPat(z, dt) {
     z.x = ca.x; z.z = ca.z;
     z._trailT = (z._trailT || 0) + dt;
     if (z._trailT >= 0.028) { z._trailT = 0; rt.bossFx.pushChargePoint(z.x, z.z); }
-    const escMimic = !!(rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
+    const escMimic = !!((rt.S._bossDashSpamN || 0) < 3 && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
     if ((rt.S.hitIframe || 0) <= 0 && !escMimic && rt.dist(z, rt.S.hero) < z.r + 0.8) heroHurtForce(22, '흉내에 베였습니다.', { vuln: true });
     if (m.t >= m.dur) { z.state = 'walk'; z.stateT = 0; z.mimic = null; }
     return true;
@@ -1431,7 +1439,7 @@ function heroHurtForce(n, why, opts) {
   const rawCalc = calcHeroDamage(dmg);
   dmg = rt.absorbWardDamage ? rt.absorbWardDamage(rawCalc) : rawCalc;
   /* v280: 호신 결계(ward)가 있더라도 보스 기믹 실패 시 최소 25% 관통 피해 적용 */
-  if (isBossGimmick && dmg <= 0 && rawCalc > 0) dmg = Math.max(1, Math.round(rawCalc * 0.25));
+  if (isBossGimmick && rawCalc > 0) dmg = Math.max(dmg, 1, Math.round(rawCalc * 0.25));
   if (dmg <= 0) { rt.S.iframe = 0.28; rt.S.hitIframe = 0.28; rt.renderHud(); return true; }
   noteHit();
   rt.S.hp -= dmg;
@@ -1651,6 +1659,7 @@ function spawnBossShot(z, a, gold) {
   const sh = spawnShot({ x: z.x, z: z.z }, { gold: !!gold, style: actStyle });
   if (!sh) return null;
   const sp = bossPat().volley.speed;
+  sh.bossShot = true;
   sh.vx = Math.cos(a) * sp; sh.vz = Math.sin(a) * sp;
   if (gold) sh.gold = true;
   return sh;
@@ -1699,8 +1708,8 @@ function stepReflectedShot(sh, dt) {
   sh.x += dx / L * sp * dt; sh.z += dz / L * sp * dt;
   if (sh.mesh) sh.mesh.position.set(sh.x, 0.75, sh.z);
   if (L < b.r + 0.5) {
-    rt.showJudge('되받아침! 빈틈');
-    if (b.state !== 'seal') {
+    if (!b.trial && !b.inkRite && b.state !== 'seal' && b.state !== 'sealing' && !(b.phaseCutInvulnUntil > rt.S.elapsed)) {
+      rt.showJudge('되받아침! 빈틈');
       endBossSide(b);
       b.openUntil = Math.max(b.openUntil || 0, (rt.S.elapsed || 0) + 2.2 + (b.chilled ? 0.4 : 0));
       b.chilled = false; b.state = 'stun'; b.stateT = 0; b.leapY = 0;
@@ -1906,17 +1915,20 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.075;
   rt.showJudge(cutTitle);
   rt.toast(cutMsg);
+  if (!z.finaleCleared) startFinaleTrial(z);
+  rt.telemetry.event('boss_phase', { stage: rt.S.stageNo, act: act, phase: nextPhase, seqI: z.seqI, hpRatio: +(z.hp / Math.max(1, z.maxHp)).toFixed(2) });
+}
+function startFinaleTrial(z) {
   const baseStage = ((Math.max(1, (rt.S.stageNo | 0) || 1) - 1) % 16) + 1;
   if (baseStage === 16) startInkRite(z);
   else {
-    const trial = createTrial(rt.S.stageNo, nextPhase, z, rt.S.hero, rt.S.arena, rt.clampPointToArena);
+    const trial = createTrial(rt.S.stageNo, z.phase, z, rt.S.hero, rt.S.arena, rt.clampPointToArena);
     if (trial) {
       endBossSide(z);
       z.trial = trial; z.state = 'actTrial'; z.pat = trial.kind;
       z.openUntil = 0; z.stun = 0; z.leapY = 0; z.stateT = 0;
     }
   }
-  rt.telemetry.event('boss_phase', { stage: rt.S.stageNo, act: act, phase: nextPhase, seqI: z.seqI, hpRatio: +(z.hp / Math.max(1, z.maxHp)).toFixed(2) });
 }
 // The first blast leaves the only shelter. Phase three adds a second bait,
 // but never moves that original shelter.
@@ -1955,6 +1967,9 @@ function stepInkRite(z) {
     z.state = 'walk';
     z.stateT = 0;
     const clean = rite.misses === 0;
+    // Standing still also ends inside the shelter: require an actual escape.
+    if (z.phase === 3 && inside && rite.misses < rite.blasts) z.finaleCleared = true;
+    if (!z.finaleCleared && z.hp <= z.maxHp * 0.10 + 0.001) z.finaleRetryAt = rt.S.elapsed + 2.5;
     if (clean) {
       z.openUntil = rt.S.elapsed + 3;
       rt.addCharge(18);

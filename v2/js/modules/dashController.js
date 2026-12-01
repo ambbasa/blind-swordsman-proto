@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v285';
+import { checkForbiddenHit } from './freeSlash.js?v=v286';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -429,7 +429,7 @@ function beginFreeDash(plan, opts) {
   if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash || !plan || !plan.valid || !plan.segments.length) return null;
   if (rt.terrainDashingBlocked()) {
     showJudge('뿌리에 묶였다');
-    enqueueInputBuf({ freePlan: plan, type: 'hline', t0: opts.tInput || rt.now(), ttl: 550, quality: opts.quality || 1 });
+    enqueueInputBuf({ freePlan: plan, type: 'hline', t0: opts.tInput || rt.now(), ttl: 550, quality: opts.quality ?? 1 });
     return { type: 'free', targets: [], hits: [], items: [], bound: true };
   }
   rt.S.dashQuality = (opts.quality != null) ? opts.quality : 1.0;
@@ -585,6 +585,7 @@ function resolveDash(d) {
   if (d.forbiddenHit) {
     const fh = d.forbiddenHit;
     if (fh.ward) fh.ward.alive = false;
+    if (fh.ward?.ring) fh.ward.ring.failed = true;
     rt.S.iframe = 0;
     if (rt.heroHurtForce) rt.heroHurtForce(22, '저주 기물을 베었습니다.');
     showJudge('저주 기물 피격!');
