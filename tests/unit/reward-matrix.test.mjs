@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { DAILY_QUESTS, STAR_CHESTS, CODEX_MILESTONES, ATTENDANCE_REWARDS } from '../../v2/js/meta.js';
 import { claimDailyQuestReward, claimCodexMilestoneReward, claimStarChestReward, claimAttendanceReward } from '../../v2/js/modules/retention.js';
 
+import { RUN_UPGRADES } from '../../v2/js/modules/upgrades.js';
+import { rollUpgradePicks } from '../../v2/js/modules/runUpgrades.js';
+
 const day = '2026-12-01';
 const progress = Object.fromEntries(DAILY_QUESTS.map(q => [q.id, q.goal]));
 const stars = Object.fromEntries(Array.from({length: 16}, (_, i) => [i + 1, 3]));
@@ -74,3 +77,25 @@ for (const reward of ATTENDANCE_REWARDS) {
 assert.equal(save.trails.equipped, ATTENDANCE_REWARDS.at(-1).trail);
 assert.equal(claimAttendanceReward(save, 'day-8'), null);
 console.log('PASS: ' + 2 ** rewards.length + ' claim subsets x 8 attendance states; 1024 act-star distributions; quest, codex and attendance boundaries');
+
+
+// Exhausted pools may offer fewer than three cards, never a locked element.
+const elements = ['ice', 'fire', 'poison'];
+for (const slots of [1, 2]) {
+  for (let mask = 0; mask < 8; mask++) {
+    const owned = elements.filter((id, i) => mask & (1 << i));
+    if (owned.length > slots) continue;
+    for (const remaining of [null, ...RUN_UPGRADES.map(u => u.id)]) {
+      const lv = id => {
+        const card = RUN_UPGRADES.find(u => u.id === id);
+        if (elements.includes(id) && !owned.includes(id)) return 0;
+        return card.maxLv - Number(remaining === id);
+      };
+      const allowed = RUN_UPGRADES.filter(u => !['perfect','reson'].includes(u.id)
+        && lv(u.id) < u.maxLv && (!elements.includes(u.id) || owned.includes(u.id) || owned.length < slots));
+      const picks = rollUpgradePicks(3, lv, lv, slots === 2).map(u => u.id);
+      assert.equal(new Set(picks).size, Math.min(3, allowed.length));
+      assert.ok(picks.every(id => allowed.some(u => u.id === id)));
+    }
+  }
+}

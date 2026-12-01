@@ -141,8 +141,14 @@ export function createLevelUpUi(deps) {
     rt.S.upLv = rt.S.upLv || {};
     rt.S.levelUps = (rt.S.levelUps || 0) + 1;
     if (rt.S.paused === 'levelup') { rt.S._pendingLv = (rt.S._pendingLv || 0) + 1; return; }
-    rt.S.paused = 'levelup';
     rt.S.levelPicks = rollPicks(3);
+    if (!rt.S.levelPicks.length) {
+      rt.S._pendingLv = 0;
+      rt.S._charmLv = 0;
+      rt.S.forcePauseLv = false;
+      return;
+    }
+    rt.S.paused = 'levelup';
 
     const rem = (rt.S._pendingLv || 0) + 1;
     const isCharm = (rt.S._charmLv || 0) > 0;

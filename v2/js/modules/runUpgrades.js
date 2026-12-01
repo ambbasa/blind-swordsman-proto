@@ -21,8 +21,7 @@ export function rollUpgradePicks(n, upLvFn, elemLvFn, hasSecondSlot) {
     if (cur.indexOf(u.id) >= 0) return true;
     return cur.length < (hasSecondSlot ? 2 : 1);
   };
-  const valid = pool.filter(canElem);
-  const src = valid.length >= n ? valid : pool;
+  const src = pool.filter(canElem);
   while (picks.length < n && src.length) {
     picks.push(src.splice(Math.floor(Math.random() * src.length), 1)[0]);
   }
