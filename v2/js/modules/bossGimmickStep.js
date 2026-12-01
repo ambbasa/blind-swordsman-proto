@@ -16,7 +16,7 @@ export function createBossGimmickStep(rt, deps) {
     const dn = z.donut;
     if (z.stateT >= dn.dur) {
       const d = rt.dist(z, rt.S.hero);
-      const hit = dn.safeInside ? (d > dn.innerR && d <= dn.outerR) : (d <= dn.innerR);
+      const hit = dn.safeInside ? (d > dn.innerR + 0.35 && d <= dn.outerR - 0.25) : (d <= dn.innerR - 0.35);
       if (rt.three) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0x4dd4ff, intensity: 6.5, duration: 0.34, distance: 16 });
         if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: dn.safeInside ? dn.innerR : 0.6, r1: dn.safeInside ? dn.outerR : dn.innerR, colorHex: 0xff4d3d, coreHex: 0x85f5d4, dur: 0.40 });
@@ -146,7 +146,7 @@ export function createBossGimmickStep(rt, deps) {
       const diff = Math.abs(Math.atan2(Math.sin(ha - z.gaze.aimA), Math.cos(ha - z.gaze.aimA)));
       clearZoneSpirits('gaze');
       z._strikeFxT = 0.28; z._strikeAnim = 'strike';
-      if (diff <= 1.05 && rt.dist(z, rt.S.hero) <= 8.8) {
+      if (diff <= 0.96 && rt.dist(z, rt.S.hero) <= 8.3) {
         applyVulnStack('보스의 붉은 시선에 걸렸습니다.');
       } else {
         notePatSeen('gaze', 'dodge');
@@ -169,7 +169,7 @@ export function createBossGimmickStep(rt, deps) {
       const ha = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
       const rel = (((ha - pz.baseA) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       const sliceIdx = Math.floor(rel / (Math.PI / 3)) % 6;
-      const inDanger = ((sliceIdx % 2 === 1) === !!pz.oddDanger) && rt.dist(z, rt.S.hero) <= 9.5;
+      const inDanger = ((sliceIdx % 2 === 1) === !!pz.oddDanger) && rt.dist(z, rt.S.hero) <= 9.2;
       playAudio('bossSlam');
       if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff4d3d, intensity: 6.5, duration: 0.3, distance: 16 });
       z._strikeFxT = 0.28; z._strikeAnim = 'strike';
@@ -278,7 +278,7 @@ export function createBossGimmickStep(rt, deps) {
         for (let k = 0; k < 2; k++) {
           const ang = cs.baseAng + k * (Math.PI * 0.5);
           const perp = Math.abs(-Math.sin(ang) * hx + Math.cos(ang) * hz);
-          if (perp <= cs.width) { hit = true; break; }
+          if (perp <= cs.width * 0.86) { hit = true; break; }
         }
       }
       if (rt.three && rt.three.shaderFx3d) {
@@ -319,10 +319,10 @@ export function createBossGimmickStep(rt, deps) {
       }
       if (rt.inkFx) rt.inkFx.burst(mt.x, mt.z, rt.FX_COLORS.red || [240, 74, 52], { r1: 48, n: 10, dur: 0.35 });
       /* v2.35 WoW 바닥 빼기(혈월 잔화): 2페이즈 이상 낙화 폭발 자리에 5.5초 잔류 장판 생성 */
-      if ((z.phase || 1) >= 2 && rt.spawnHazard) rt.spawnHazard(mt.x, mt.z, { r: 2.1, life: 5.5, delay: 0.15 });
+      /* v268: 낙화 폭발 후 중복 무효 장판 생성 제거 */
       if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(mt.x, mt.z, { r: mt.r * 0.95, dur: 2.2, inkHex: 0x2a0c10, rimHex: 0xff5a38 });
       playAudio('bossSlam');
-      if (d <= mt.r) {
+      if (d <= mt.r - 0.30) {
         applyVulnStack('낙화 장판에 피격되었습니다.');
       } else {
         mt.dodged = (mt.dodged || 0) + 1;
@@ -352,8 +352,8 @@ export function createBossGimmickStep(rt, deps) {
     const sd = z.safetyDance;
     if (z.stateT >= sd.dur) {
       const relX = (rt.S.hero.x - sd.cx);
-      const band = relX < -sd.bandW * 0.5 ? 0 : (relX > sd.bandW * 0.5 ? 2 : 1);
-      const hit = (band !== sd.safeBand);
+      const safeCenterX = (sd.safeBand - 1) * sd.bandW;
+      const hit = Math.abs(relX - safeCenterX) > (sd.bandW * 0.5 + 0.28);
       playAudio('bossSlam');
       z._strikeFxT = 0.25; z._strikeAnim = 'slam';
       if (rt.three && rt.three.shaderFx3d) {
@@ -446,7 +446,7 @@ export function createBossGimmickStep(rt, deps) {
         rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: vp.r * 1.15, colorHex: 0xd83254, coreHex: 0xffe09a, dur: 0.40 });
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: vp.r * 0.95, glowHex: 0xff3b5c, dur: 1.65 });
       }
-      if (d <= vp.r) {
+      if (d <= vp.r - 0.30) {
         applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.', 50);
       } else {
         notePatSeen('vortexPull', 'dodge');
@@ -476,7 +476,7 @@ export function createBossGimmickStep(rt, deps) {
         const ca = Math.cos(ls.curA), sa = Math.sin(ls.curA);
         const along = hx * ca + hz * sa;
         const perp = Math.abs(-sa * hx + ca * hz);
-        if (along >= 0.4 && along <= ls.len && perp <= ls.width) {
+        if (along >= 0.4 && along <= ls.len && perp <= ls.width * 0.86) {
           ls.failed = true;
           ls.hitCd = 0.65;
           applyVulnStack('선풍 검기 광선에 베였습니다.');

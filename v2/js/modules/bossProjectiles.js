@@ -146,20 +146,13 @@ export function createBossProjectiles(deps) {
     u.feather.visible = false;
     u.wave.visible = false;
 
-    if (k === 'fire') {
-      /* 귀불 / 도깨비 화염구: 붉은 용암 코어 + 유선형 화염 꼬리 + 불꽃 고리 */
+    if (k === 'fire' || k === 'soul') {
+      /* 귀불 화염구 & 처녀귀신 원혼불: 동일한 3D 유선형 화염구 모형 (색상만 종족별 유지) */
       u.orb.visible = true;
+      u.orb.position.set(0, 0, 0);
       u.orb.scale.set(1.05, 1.05, 1.05);
       u.flame.visible = true;
       u.flame.scale.set(1.15, 1.15, 1.35);
-      u.ring.visible = false;
-    } else if (k === 'soul') {
-      /* 처녀귀신 원혼불: 수직으로 타오르는 3D 푸른 도깨비불 + 영혼 고리 */
-      u.wisp.visible = true;
-      u.wisp.scale.set(1.18, 1.25, 1.18);
-      u.orb.visible = true;
-      u.orb.position.set(0, -0.14, 0);
-      u.orb.scale.set(0.92, 0.92, 0.92);
       u.ring.visible = false;
     } else if (k === 'talisman' || k === 'gold') {
       /* 무당령 살부적 / 금빛 패링 부적: 한지 텍스처가 그려진 3D 회전 부적판 */

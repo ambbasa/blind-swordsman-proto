@@ -181,11 +181,6 @@ function startReadyRun(opts) {
     if (wantTut) {
       /* 튜토리얼은 화면당 6자 이내 문구만 — 설명창 없이 몸으로 익힌다. */
       rt.showGuide('그어 보세요', 6);
-    } else {
-      /* 첫 진입 안내: 이 판에서 무엇을 그려야 하는지 한 줄. 조작을 막지 않는다. */
-      const sh = rt.S.practiceShape || (rt.S.pool && rt.S.pool[0]) || 'hline';
-      const hint = rt.SHAPE_HINT[sh] || '혼령의 종 모양을 따라 그어 보세요';
-      rt.showGuide('<b>' + (rt.SHAPE_MARK[sh] || '') + '</b> ' + hint + ' — 그으면 일섬', stageNo === 1 ? 7 : 5);
     }
   }
   rt.syncHeroWeaponCosmetic();
