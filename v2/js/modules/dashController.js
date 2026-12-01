@@ -649,6 +649,15 @@ function landDash(d) {
   }
   /* §6.1 착지 지형: 잔해(비틀) · 눈밭(미끄러짐) · 뿌리(묶임 + 충격 2배) */
   rt.onLand(d.to, d);
+  const lesson = rt.S.aimLesson;
+  const stroke = rt.S.lastDash;
+  if (lesson && stroke?.freeSlash && !rt.S.dashQueue?.length &&
+      rt.S.elapsed <= lesson.until && stroke.hits.some(hit => hit.why === 'slash' && hit.id === lesson.target.id)) {
+    const count = new Set(stroke.hits.filter(hit => hit.why === 'slash').map(hit => hit.id)).size;
+    rt.hideGuide();
+    showJudge('조준 성공 · ' + count + '마리 명중');
+    rt.S.aimLesson = null;
+  }
   /* v0.49.2 P0 계측: 단타·연타·다수 처치별 입력→돌진→착지 지연 기록 */
   if (rt.S && rt.S.dashLatency && rt.S.lastDash && !(rt.S.dashQueue && rt.S.dashQueue.length)) {
     const rec = rt.S.lastDash;

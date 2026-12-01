@@ -59,7 +59,7 @@ function stepBoss(z, dt) {
       }
     } else z.gapRangAt = null;
     if (pats) {
-      if (z.stateT > (bossPat().walk || walkT)) nextBossPattern(z);
+      if (z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) nextBossPattern(z);
       return false;
     }
     if (z.stateT > walkT) {
@@ -380,7 +380,7 @@ function codexEvo(key) {
   rt.persist();
   rt.telemetry.event('codex', { kind: 'evo', id: key });
   const n = rt.codexCounts(rt.save);
-  if (n.evo >= rt.EVO_SLOTS) rt.toast('도감 · 진화 10칸을 채웠습니다 — 엽전 +5%');
+  if (n.evo >= rt.EVO_SLOTS) rt.toast('도감 · 진화 ' + rt.EVO_SLOTS + '칸을 채웠습니다 — 엽전 +5%');
 }
 function codexBoss(st) {
   if (!st) return;
@@ -620,6 +620,7 @@ function nextBossPattern(z) {
   startBossPattern(z, id);
 }
 function startBossPattern(z, id) {
+  if (rt.isBasePat && rt.isBasePat(id) && !rt.save.codex?.pat?.[id]) notePatSeen(id, 'encounter');
   z.pat = id; z.stateT = 0;
   z.firstWalk = false;
   z.reflectUsed = false;
@@ -1493,6 +1494,7 @@ function startClones(z) {
     z.clones.push(c);
   }
   rt.placeGroup(z.obj, z.x, z.z);
+  codexMon('clone');
   z.state = 'clones'; z.stateT = 0; z.bellT = 0.5;
   ensureCloneSpirits(z);
   bossCue(z, 'jade', 'clones');

@@ -538,6 +538,7 @@ const _rt = {
   get COSMETIC_CLOAKS() { return COSMETIC_CLOAKS; },
   get COSMETIC_TRAILS() { return COSMETIC_TRAILS; },
   get DPR_QUERY() { return DPR_QUERY; },
+  get isBasePat() { return isBasePat; },
   get EVO_SLOTS() { return EVO_SLOTS; },
   get FXINK_BASE() { return FXINK_BASE; },
   get FX_COLORS() { return FX_COLORS; },

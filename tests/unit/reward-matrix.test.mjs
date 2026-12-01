@@ -99,3 +99,28 @@ for (const slots of [1, 2]) {
     }
   }
 }
+
+
+// The base campaign collection, not retired entries or endless chapter IDs, gates completion.
+const meta = await import('../../v2/js/meta.js');
+const { EVO_RECIPES } = await import('../../v2/js/modules/upgrades.js');
+const flags = ids => Object.fromEntries(ids.map(id => [id, 1]));
+const collection = {codex: {
+  mon: flags(meta.MON_CODE.map(m => m.id)),
+  boss: flags(Array.from({length: 16}, (_, i) => i + 1)),
+  evo: flags(EVO_RECIPES.filter(r => r.key !== 'cheonjong').map(r => r.key)),
+  pat: flags(['sweep','charge','volley','slam','kiai','clones'])
+}};
+assert.equal(meta.codexTotalPct(collection), 100);
+for (const key of Object.keys(collection.codex)) {
+  for (const id of Object.keys(collection.codex[key])) {
+    collection.codex[key][id] = 0;
+    assert.ok(meta.codexTotalPct(collection) < 100);
+    collection.codex[key][id] = 1;
+  }
+}
+assert.ok(claimCodexMilestoneReward(collection,day,100,meta.codexTotalPct(collection)));
+Object.assign(collection.codex.pat, flags(['chant','veil','shrink','seal']));
+collection.codex.evo.cheonjong = 1;
+assert.equal(meta.codexTotalPct(collection), 100);
+assert.equal(claimCodexMilestoneReward(collection,day,100,100), null);

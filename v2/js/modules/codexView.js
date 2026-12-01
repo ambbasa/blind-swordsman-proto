@@ -1,9 +1,8 @@
 /* v2/js/modules/codexView.js — 심안: 묵검 v1.21 3탭 도감 & 3D 도감 뷰어 컨트롤러 */
 
-import { CODEX_MILESTONES } from '../meta.js';
+import { CODEX_MILESTONES, REQUIRED_EVOLUTIONS } from '../meta.js';
 import { STAGES, ACT_NAMES } from './stages.js';
 import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
-import { EVO_RECIPES } from './upgrades.js';
 import { PAT_CODE } from './bossCatalog.js';
 
 export const CODEX_SPECIES = [
@@ -152,7 +151,7 @@ export function renderCodexView(opts) {
     });
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>진화 ' + counts.evo + '/' + evoSlots + '</h3><div class="codex-grid">');
-    EVO_RECIPES.forEach(function (r) {
+    REQUIRED_EVOLUTIONS.forEach(function (r) {
       const on = !!(save.codex.evo && save.codex.evo[r.key]);
       out.push('<div class="codex-cell' + (on ? ' on' : ' unknown') + '"><b>' + (on ? r.name : '???') + '</b><span>' + (on ? '재료 ' + (r.a.length ? cardNameOf(r.a[0]) : '종') + ' + ' + cardNameOf(r.b) : '') + '</span></div>');
     });
@@ -165,6 +164,11 @@ export function renderCodexView(opts) {
     out.push('</div></div>');
   }
 
+  if (ctab === 'pat') {
+    const archived = PAT_CODE.filter(p => ['chant', 'veil', 'shrink', 'seal'].includes(p.id) && save.codex.pat?.[p.id]).map(p => p.name);
+    if (save.codex.evo?.cheonjong) archived.push('천종');
+    if (archived.length) out.push('<div class="codex-group"><h3>지난 기록 · 달성도 제외</h3><p>' + archived.join(' · ') + '</p></div>');
+  }
   bodyEl.innerHTML = out.join('');
   Array.prototype.forEach.call(bodyEl.querySelectorAll('button[data-csid]'), function (sb) {
     sb.addEventListener('click', function () {

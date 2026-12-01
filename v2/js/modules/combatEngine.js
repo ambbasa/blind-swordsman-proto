@@ -390,9 +390,12 @@ function fireWave(w) {
 /* 중간 엘리트: 보스 전에 금테 원귀 한 마리와 그 패거리가 몰려온다. */
 function spawnEliteEvent() {
   if (!rt.S) return 0;
+  const teachAim = rt.S.stageNo === 2 && !rt.S.sandbox && !rt.S.challenge &&
+    (rt.save.stage || 1) <= 2 && !rt.save.stars?.[2] && !rt.save.moments?.stage2Aim && !rt.S.aimLesson;
   const R = Math.max(8, rt.ringR() * 1.9);
+  const eliteR = teachAim ? rt.ringR() * 0.72 : R;
   const ang = Math.random() * Math.PI * 2;
-  const e = rt.spawnZombie({ x: rt.S.hero.x + Math.cos(ang) * R, z: rt.S.hero.z + Math.sin(ang) * R, type: 'elite' });
+  const e = rt.spawnZombie({ x: rt.S.hero.x + Math.cos(ang) * eliteR, z: rt.S.hero.z + Math.sin(ang) * eliteR, type: 'elite' });
   if (e) { e.elite = true; rt.S.waveIds.push(e.id); }
   const n = 4;
   for (let i = 0; i < n; i++) {
@@ -402,7 +405,10 @@ function spawnEliteEvent() {
   }
   addShake(0.5);
   rt.toast('정예 원귀가 부적 상자를 지고 옵니다');
-  rt.showJudge('정예 원귀');
+  if (e && teachAim && rt.markSeen('stage2Aim')) {
+    rt.S.aimLesson = { target: e, until: rt.S.elapsed + 6 };
+    rt.showGuide('검객에서 금테 정예를 지나도록 한 획을 그으세요', 6);
+  } else rt.showJudge('정예 원귀');
   if (rt.audio && !rt.qa.noDelay) rt.audio.drum();
   return 1;
 }
