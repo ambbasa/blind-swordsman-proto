@@ -1254,3 +1254,20 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.ok(bossEngSrc.includes('bossFinishT'), 'v283: bossEngine maybeEnd must gate endRun on bossFinishT');
   console.log('v283 PHASE 1 TACTICAL COMBAT & BOSS FINISH GATE TESTS PASSED');
 }
+
+// v284: Eliminate close-range continuous slash gimmick-cancel / poise stunlock / dash-immunity loopholes
+{
+  const combatSrc = fs.readFileSync('v2/js/modules/combatEngine.js', 'utf8');
+  assert.ok(!combatSrc.includes("'slamTele','sweepTele','volleyTele','charge','stun','groggy'"), 'v284: cutSpirit must NOT unconditionally cancel casting/telegraph/charge/stun/groggy');
+  assert.ok(combatSrc.includes("s.state === 'clones' || s.state === 'veil'"), 'v284: cutSpirit must only interrupt clones/veil reveals');
+  assert.ok(combatSrc.includes('_bossHitN') && combatSrc.includes('_bossPoiseGiven'), 'v284: hurtZombie must cap per-gesture boss multi-hit and poise');
+  assert.ok(combatSrc.includes('(!isCasting || why === \'bang\')'), 'v284: raw slashes during boss casting must not break poise');
+  assert.ok(combatSrc.includes('Math.max(0, curP - 1.0)'), 'v284: raw slashes alone must leave final 1.0 poise floor for real gimmick/parry break');
+  const bossEngV284 = fs.readFileSync('v2/js/modules/bossEngine.js', 'utf8');
+  assert.ok(bossEngV284.includes('if (rt.S && (rt.S._bossDashSpamN || 0) >= 3) return;'), 'v284: bossJustDodge must not reward >=3 continuous dash spam');
+  const projSrc = fs.readFileSync('v2/js/modules/bossProjectiles.js', 'utf8');
+  assert.ok(projSrc.includes('bossSpamming') && projSrc.includes('hurtForce(rt.CFG.hazardDmg'), 'v284: boss hazards and waves/spam shots must bypass dash-spam invulnerability');
+  const loopSrc = fs.readFileSync('v2/js/modules/runLoop.js', 'utf8');
+  assert.ok(loopSrc.includes('const dashSafe = !!(rt.S.dash && !(z.isBoss && (rt.S._bossDashSpamN || 0) >= 3))'), 'v284: boss body contact must punish >=3 continuous dash spam');
+  console.log('v284 ANTI-CANCEL, ANTI-STUNLOCK & ANTI-SPAM BOSS INTEGRITY TESTS PASSED');
+}

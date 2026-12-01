@@ -1,7 +1,7 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v284';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v284';
-import { createBossOverlay } from './bossOverlay.js?v=v284';
-import { createBossProjectiles } from './bossProjectiles.js?v=v284';
+import { createTrial, advanceTrial } from './actTrials.js?v=v285';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v285';
+import { createBossOverlay } from './bossOverlay.js?v=v285';
+import { createBossProjectiles } from './bossProjectiles.js?v=v285';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -85,32 +85,33 @@ function stepBoss(z, dt) {
   if (z.state === 'walk') {
     /* A parry or landing stun holds the boss in place and pauses its walk clock; telegraph and charge are not interrupted. */
     if ((z.stun || 0) > 0) z.stateT -= dt;
-    /* v280: 보스 근접 비비기(페이스탱크) 견제 파동 — 1.85m 이내 1.5초 지속 시 0.7초 경고 후 밀쳐내기 */
+    /* v284: 보스 근접 비비기(페이스탱크) 견제 파동 + 근접 시 패턴 전환 가속 */
     if (rt.S.hero && !(z.stun > 0)) {
       const hd = rt.dist(z, rt.S.hero);
+      if (hd <= 3.6 && !z.firstWalk) z.stateT += dt * 0.65;
       if (z._hugWarnT > 0) {
         z._hugWarnT -= dt;
         if (z._hugWarnT <= 0) {
           z._hugT = 0;
-          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.5, r1: 2.7, colorHex: 0xff5238, dur: 0.32 });
+          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.5, r1: 3.3, colorHex: 0xff5238, dur: 0.34 });
           if (rt.audio) rt.audio.drum();
-          if (hd <= 3.0) {
+          if (hd <= 3.3) {
             const ang = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
-            const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(ang) * 3.8, z: rt.S.hero.z + Math.sin(ang) * 3.8 });
+            const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(ang) * 4.2, z: rt.S.hero.z + Math.sin(ang) * 4.2 });
             rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
             if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
-            heroHurtForce(18, '보스 근접 파동에 밀려났습니다.', { vuln: false });
+            heroHurtForce(22, '보스 근접 파동에 밀려났습니다.', { vuln: false });
           }
         }
-      } else if (hd <= 2.45) {
+      } else if (hd <= 2.75) {
         z._hugT = (z._hugT || 0) + dt;
-        if (z._hugT >= 1.5) {
-          z._hugWarnT = 0.70;
+        if (z._hugT >= 1.2) {
+          z._hugWarnT = 0.55;
           rt.showJudge('근접 파동 · 이탈!');
-          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 2.9, r1: 0.6, colorHex: 0xff7852, dur: 0.68 });
+          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 3.2, r1: 0.6, colorHex: 0xff7852, dur: 0.54 });
           if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
         }
-      } else if (hd > 3.0) {
+      } else if (hd > 3.3) {
         z._hugT = Math.max(0, (z._hugT || 0) - dt * 1.5);
       }
     }
@@ -167,8 +168,9 @@ function stepBoss(z, dt) {
       rt.bossFx.pushChargePoint(z.x, z.z);
       if (rt.three && rt.three.ink && rt.three.ink.hit && z.chargeDir) rt.three.ink.hit(z.x, z.z, z.chargeDir.x, z.chargeDir.z);
     }
-    /* v280: 돌진 간발 회피는 돌진 선 밖으로 이탈하는 일섬일 때만 인정 (내부 정면 연타 꼼수 차단) */
-    const escapeDash = !!(rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
+    /* v284: 돌진 간발 회피는 연타 스팸 중이 아닌 진짜 이탈 일섬일 때만 인정 */
+    const notSpamDash = (rt.S._bossDashSpamN || 0) < 3;
+    const escapeDash = !!(notSpamDash && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
     if (pats && escapeDash && !z.dodged && rt.dist(z, rt.S.hero) < z.r + (bossPat().dodgeR || 1.4)) { z.dodged = true; bossJustDodge(z); }
     if ((rt.S.hitIframe || 0) <= 0 && !escapeDash && rt.dist(z, rt.S.hero) < z.r + 0.7) {
       if (mirrorSave('boss-charge')) return true;
@@ -345,7 +347,7 @@ const {
   takeShotMesh, releaseShotMesh, spawnShot, stepShots,
   takeHazardMesh, releaseHazardMesh, spawnHazard, stepHazards, bossHazards,
   shotPool, hazardPool
-} = createBossProjectiles({ rt, heroHurt, stepReflectedShot: function (sh, dt) { return stepReflectedShot(sh, dt); } });
+} = createBossProjectiles({ rt, heroHurt, heroHurtForce, stepReflectedShot: function (sh, dt) { return stepReflectedShot(sh, dt); } });
 /* ---------- v0.26 보스 패턴 ----------
    장마다 STAGES[n].boss.patterns 목록을 차례로 돈다(배워서 읽을 수 있게 고정 순서).
    예고 색이 대응을 알린다: 붉은 = 일섬 회피, 금 = 탭 패링, 비취 = 무늬 그리기. 수치는 CFG.bossPat. */
@@ -371,10 +373,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v284',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v284',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v284',
-  4: 'assets/portraits/portrait_imugi.webp?v=v284'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v285',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v285',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v285',
+  4: 'assets/portraits/portrait_imugi.webp?v=v285'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -382,7 +384,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v284' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v285' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1303,7 +1305,7 @@ function stepBossPat(z, dt) {
       }
       const d = rt.dist(z, rt.S.hero);
       if (d <= L.r) {
-        const escapingSlam = !!(rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > L.r);
+        const escapingSlam = !!((rt.S._bossDashSpamN || 0) < 3 && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > L.r);
         if (escapingSlam) bossJustDodge(z);
         else {
           const k = d > 0.01 ? d : 1;
@@ -1460,6 +1462,7 @@ function totemCover(boss) {
   });
 }
 function bossJustDodge(z) {
+  if (rt.S && (rt.S._bossDashSpamN || 0) >= 3) return;
   rt.S.slowT = Math.max(rt.S.slowT || 0, bossPat().dodgeSlow || 0.5);
   rt.showJudge('간발 회피 — 자세 타격!');
   if (z.pat) notePatSeen(z.pat, 'dodge');
@@ -1698,7 +1701,12 @@ function stepReflectedShot(sh, dt) {
   if (L < b.r + 0.5) {
     rt.showJudge('되받아침! 빈틈');
     if (b.state !== 'seal') {
-      rt.cutBoss(b);
+      endBossSide(b);
+      b.openUntil = Math.max(b.openUntil || 0, (rt.S.elapsed || 0) + 2.2 + (b.chilled ? 0.4 : 0));
+      b.chilled = false; b.state = 'stun'; b.stateT = 0; b.leapY = 0;
+      rt.bossFx.triggerSmokeBurst(b.x, b.z, true);
+      if (rt.audio) rt.audio.breakCue();
+      bossPoise(b, 2.0);
       rt.hurtZombie(b, 3.2, 'bang', rt.S.lastDash);
     }
     return false;

@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v284';
+import { checkForbiddenHit } from './freeSlash.js?v=v285';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -561,7 +561,7 @@ function startSeg() {
   if (rt.S.boss && rt.S.boss.alive && (!tgt.freeSlash || (tgt.freeSegIdx || 0) === 0)) {
     const nowEl = rt.S.elapsed || 0;
     const gap = nowEl - (rt.S._lastDashLandT || -9);
-    rt.S._bossDashSpamN = gap <= 0.55 ? ((rt.S._bossDashSpamN || 0) + 1) : 1;
+    rt.S._bossDashSpamN = gap <= 0.90 ? ((rt.S._bossDashSpamN || 0) + 1) : 1;
     if (rt.S._bossDashSpamN >= 3) dashIfr = 0;
   } else if (rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 3) {
     dashIfr = 0;

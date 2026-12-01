@@ -1,6 +1,6 @@
-import { cutTrialNode } from './actTrials.js?v=v284';
+import { cutTrialNode } from './actTrials.js?v=v285';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v284';
+import { createLevelUpUi } from './levelUpUi.js?v=v285';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -745,8 +745,15 @@ function hurtZombie(z, amount, why, rec) {
       rt.S.armorJudgeT = 1.1;
       rt.showJudge('금강 호체 · 기믹 파훼!');
     }
-    const tactic = (bladeHit && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: isWeak, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
-    let dealt = Math.min(z.hp, amount * mult * tactic.mul);
+    const tactic = (bladeHit && !isCasting && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: isWeak, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
+    /* v284: 한 번의 자유 꺾기(freeSlash) 다단 왕복 스팸 감쇠 — 비빈틈 100%/50%/25%, 기믹 파훼 빈틈 100%/85%/70% */
+    let multiHitMul = 1;
+    if (bladeHit && rec) {
+      rec._bossHitN = (rec._bossHitN || 0) + 1;
+      if (rec._bossHitN === 2) multiHitMul = isWeak ? 0.85 : 0.50;
+      else if (rec._bossHitN >= 3) multiHitMul = isWeak ? 0.70 : 0.25;
+    }
+    let dealt = Math.min(z.hp, amount * mult * tactic.mul * multiHitMul);
     /* v0.70 귀문검(gapCharge): 보스 빈틈·그로기 타격 시 참 게이지 즉시 충전 */
     if (isWeak && !isAuto && swordF.gapCharge > 0 && rt.S) {
       rt.S.charge = Math.min(rt.CFG.cleaveCharge || 100, (rt.S.charge || 0) + swordF.gapCharge);
@@ -762,14 +769,23 @@ function hurtZombie(z, amount, why, rec) {
     z.hpTrail = Math.max(z.hpTrail || z.hp, z.hp);
     z.hp -= dealt;
     const isCombo3 = (why === 'slash') && rt.art && rt.art.heroComboStep && rt.three && rt.three.hero && rt.art.heroComboStep(rt.three.hero) === 3;
-    if (!isAuto && !isWeak) {
+    /* v284: 시전(금강 호체) 중 생 일섬으로는 강인도 파괴·기믹 캔슬 불가! 평시도 1회 꺾기당 최대 1.1 상한 */
+    if (!isAuto && !isWeak && (!isCasting || why === 'bang')) {
       const sh = rec && (rec.shape || rec.type);
-      let pDmg = why === 'bang' ? 3.5 : ((sh && sh !== 'hline' && sh !== 'vline') ? 1.8 : 0.7);
-      if (isCasting) pDmg *= 0.25;
-      if (isCombo3) pDmg *= 1.25;
+      let pDmg = why === 'bang' ? 3.5 : ((sh && sh !== 'hline' && sh !== 'vline') ? 1.1 : 0.65);
+      if (isCombo3) pDmg *= 1.2;
       pDmg *= (1 + rt.poiseBonus());
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);
-      rt.bossPoise(z, pDmg);
+      if (why !== 'bang' && rec) {
+        const cap = 1.15;
+        const left = Math.max(0, cap - (rec._bossPoiseGiven || 0));
+        pDmg = Math.min(pDmg, left);
+        /* v284: 생 일섬만으로는 강인도 마지막 1.0을 깨고 무료 그로기를 열 수 없다(패링·간발회피·기믹 파훼·참으로만 최종 격파) */
+        const curP = z.poise == null ? (z.poiseMax || 6) : z.poise;
+        pDmg = Math.min(pDmg, Math.max(0, curP - 1.0));
+        rec._bossPoiseGiven = (rec._bossPoiseGiven || 0) + pDmg;
+      }
+      if (pDmg > 0) rt.bossPoise(z, pDmg);
     }
     const meter = isAuto ? 'autoDmg' : 'manualDmg';
     rt.S[meter] = (rt.S[meter] || 0) + dealt;
@@ -1314,14 +1330,18 @@ function cutSpirit(s) {
     if (s.state === 'shuffle') { s.openUntil = Math.max(s.openUntil || 0, rt.S.elapsed + 1.8); }
     return;
   }
-  if (s.isBoss && s.hp && !s.hidden && !(s.openUntil>rt.S.elapsed) &&
-      ['telegraph','slamTele','sweepTele','volleyTele','charge','stun','groggy','clones','veil','shuffle'].includes(s.state)) {
+  /* v284: 일반 일섬으로 보스 시전 패턴(telegraph/slamTele/sweepTele/volleyTele/charge/stun/groggy)을
+     무조건 캔슬·무한 경직시키던 구 v0.2x 문양 매칭 잔재 제거!
+     본체 찾기(clones)와 은신 노출 직후 간파(veil)만 적중 파훼로 빈틈을 연다. */
+  if (s.isBoss && s.hp && !s.hidden && !(s.openUntil > rt.S.elapsed) &&
+      (s.state === 'clones' || s.state === 'veil')) {
+    const wasClones = s.state === 'clones';
     rt.endBossSide(s);
-    s.openUntil=rt.S.elapsed+1.8+(s.chilled ? .4 : 0);
-    s.chilled=false; s.state='stun'; s.stateT=0; s.leapY=0;
+    s.openUntil = rt.S.elapsed + 1.8 + (s.chilled ? 0.4 : 0);
+    s.chilled = false; s.state = 'stun'; s.stateT = 0; s.leapY = 0;
     rt.bossFx.triggerSmokeBurst(s.x, s.z, true);
-    rt.showJudge('빈틈! 피해 ×1.3');
-    if(rt.audio) rt.audio.breakCue();
+    rt.showJudge(wasClones ? '본체 간파 · 빈틈!' : '은신 간파 · 빈틈!');
+    if (rt.audio) rt.audio.breakCue();
   }
 }
 

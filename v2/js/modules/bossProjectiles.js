@@ -42,7 +42,8 @@ function makeTalismanCanvasTex(THREE, isGold) {
 }
 
 export function createBossProjectiles(deps) {
-  const { rt, heroHurt, stepReflectedShot } = deps;
+  const { rt, heroHurt, heroHurtForce, stepReflectedShot } = deps;
+  const hurtForce = heroHurtForce || heroHurt;
 
   let _coreGeo = null, _orbGeo = null, _flameConeGeo = null, _wispGeo = null, _ringGeo = null, _ring2Geo = null;
   let _talismanGeo = null, _featherGeo = null, _waveGeo = null, _hazGeo = null, _trailMat = null;
@@ -304,11 +305,15 @@ export function createBossProjectiles(deps) {
       }
       const reached = Math.hypot(rt.S.hero.x - sh.x, rt.S.hero.z - sh.z) <= (sh.r || rt.CFG.shotR || 0.42) + 0.55;
       if (reached) {
-        if (rt.S.dash) {
+        const bossSpamming = !!(rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 2 && !sh.gold);
+        const canDashSlice = !!(rt.S.dash && !sh.isWave && !bossSpamming);
+        if (canDashSlice) {
           rt.inkFx.burst(sh.x, sh.z, rt.FX_COLORS.poison, { r1: 30, n: 6, dur: 0.35 });
           if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 8, { color: sh.sparkHex || 0x8ef5d4, speed: 5.5 });
+        } else if (sh.isWave || bossSpamming) {
+          hurtForce(sh.dmg || rt.CFG.shotDmg || 18, sh.isWave ? rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).waveHit : (sh.hitMsg || '원거리 공격에 맞았습니다.'), { vuln: !!sh.isWave });
         } else if ((rt.S.iframe || 0) <= 0) {
-          heroHurt(sh.dmg || rt.CFG.shotDmg || 1, sh.isWave ? rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).waveHit : (sh.hitMsg || '원거리 공격에 맞았습니다.'));
+          heroHurt(sh.dmg || rt.CFG.shotDmg || 1, sh.hitMsg || '원거리 공격에 맞았습니다.');
         }
       }
       const dead = sh.t >= sh.life || reached;
@@ -383,7 +388,7 @@ export function createBossProjectiles(deps) {
           if (fx) rt.three.fx.push(fx);
         }
         rt.S.shake = Math.max(rt.S.shake || 0, 0.4);
-        if (rt.S.hero && Math.hypot(rt.S.hero.x - h.x, rt.S.hero.z - h.z) <= h.r + 0.4) heroHurt(rt.CFG.hazardDmg || 1, '혈월의 장판에 닿았습니다.');
+        if (rt.S.hero && Math.hypot(rt.S.hero.x - h.x, rt.S.hero.z - h.z) <= h.r + 0.4) hurtForce(rt.CFG.hazardDmg || 20, '혈월의 장판에 닿았습니다.', { vuln: true });
         if (h.mesh) { releaseHazardMesh(h.mesh, h.mat); h.mesh = null; }
         h.dead = true;
       }
