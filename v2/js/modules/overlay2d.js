@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v270';
+import { createDashController } from './dashController.js?v=v271';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -403,11 +403,11 @@ function drawOverlays(ctx, r, hs) {
     ctx.restore();
   }
   /* 4) 보스 돌진 예고선: v0.50 수묵·주홍 테이퍼 레인 + 전진 화살 펄스 */
-  /* v270: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
+  /* v271: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
   rt.bossFx.drawHazards(ctx, rt.projectXZ, rt.S.hazards, t);
   rt.bossFx.drawShots(ctx, rt.projectXZ, rt.S.shots, t, rt.S.hero);
   rt.drawBossPat(ctx, r, hs);
-  /* 5) v270: 정예 원귀 바닥 금빛 기운 오라 (단순 점선 원 대신 자연스러운 방사형 광채) */
+  /* 5) v271: 정예 원귀 바닥 금빛 기운 오라 (단순 점선 원 대신 자연스러운 방사형 광채) */
   rt.S.zombies.forEach(function (z) {
     if (!z.alive || !z.elite) return;
     const p = rt.projectXZ(z.x, z.z, 0.05);
@@ -427,7 +427,7 @@ function drawOverlays(ctx, r, hs) {
     const prog = 1 - k;
     const ep = rt.S.hero ? rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.08) : { x: r.width * 0.5, y: r.height * 0.48 };
     ctx.save();
-    /* v270: 단순 2D 타원·직선 제거 — 자연스러운 비취-금빛 수묵 기운 번짐 + 캘리그래피 인장 */
+    /* v271: 단순 2D 타원·직선 제거 — 자연스러운 비취-금빛 수묵 기운 번짐 + 캘리그래피 인장 */
     const glowR = 46 + prog * Math.min(r.width, r.height) * 0.42;
     const cg = ctx.createRadialGradient(ep.x, ep.y, glowR * 0.1, ep.x, ep.y, glowR);
     cg.addColorStop(0, 'rgba(180,255,238,' + (0.42 * k).toFixed(3) + ')');
@@ -470,7 +470,7 @@ function drawOverlays(ctx, r, hs) {
   if (rt.S.parryFlash > 0) {
     const k = rt.clamp(rt.S.parryFlash / 0.12, 0, 1);
     const prog = 1 - k;
-    /* v270: 단순 2D 타원·별 도형 제거 — 자연스러운 청옥-금빛 검기 파동 광채 */
+    /* v271: 단순 2D 타원·별 도형 제거 — 자연스러운 청옥-금빛 검기 파동 광채 */
     const pr = 34 + prog * 52;
     ctx.save();
     const pg = ctx.createRadialGradient(hs.x, hs.y - 2, pr * 0.08, hs.x, hs.y - 2, pr);
@@ -1415,7 +1415,7 @@ function drawArenaLayoutBounds(ctx, t) {
   ctx.restore();
 }
 
-/* v270: 전장 금지 기물(저주 혈석) 3D 모델은 bossFx.syncGround3D에서 렌더 — 2D는 연결선과 간결한 이름표만 표시 */
+/* v271: 전장 금지 기물(저주 혈석) 3D 모델은 bossFx.syncGround3D에서 렌더 — 2D는 연결선과 간결한 이름표만 표시 */
 function drawCursedWards(ctx, t) {
   const wards = rt.S && rt.S.cursedWards;
   if (!wards || !wards.length || !rt.projectXZ) return;

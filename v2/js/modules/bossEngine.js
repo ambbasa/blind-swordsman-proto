@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v270';
-import { createBossOverlay } from './bossOverlay.js?v=v270';
-import { createBossProjectiles } from './bossProjectiles.js?v=v270';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v271';
+import { createBossOverlay } from './bossOverlay.js?v=v271';
+import { createBossProjectiles } from './bossProjectiles.js?v=v271';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -311,10 +311,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v270',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v270',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v270',
-  4: 'assets/portraits/portrait_imugi.webp?v=v270'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v271',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v271',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v271',
+  4: 'assets/portraits/portrait_imugi.webp?v=v271'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -322,7 +322,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v270' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v271' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -631,7 +631,7 @@ function startBossPattern(z, id) {
   if (first && rt.S) {
     rt.addSlow(rt.CFG.firstPatSlow || 0.5, rt.CFG.firstPatSlowDur || 0.6);
     rt.S.firstPatIcon = { id: id, c: rt.PAT_CUE[id] || 'red', t: 1.6 };
-    /* v270: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
+    /* v271: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
     rt.telemetry.event('first_moment', { kind: 'pattern', id: id, stage: rt.S.stageNo });
   }
   rt.telemetry.event('boss_pattern', { p: id, stage: rt.S && rt.S.stageNo, start: true, first: first });
@@ -907,7 +907,7 @@ function startLaserSweep(z) {
   z.state = 'laserSweep'; z.stateT = 0; z.pat = 'laserSweep';
   const baseA = Math.atan2(((rt.S.hero && rt.S.hero.z) || 0) - z.z, ((rt.S.hero && rt.S.hero.x) || 0) - z.x);
   const dir = Math.random() < 0.5 ? 1 : -1;
-  z.laserSweep = { warn: 0.80 * (z.teleMul || 1), sweepDur: 2.4, startA: baseA, curA: baseA, sweepArc: Math.PI * 1.25 * dir, len: 14.5, width: 1.55, hitCd: 0, failed: false };
+  z.laserSweep = { warn: 0.80 * (z.teleMul || 1), sweepDur: 2.4, startA: baseA, curA: baseA, sweepArc: Math.PI * 1.25 * dir, len: 28.0, width: 1.55, hitCd: 0, failed: false };
   bossCue(z, 'red', 'laserSweep');
 }
 /* v2.19 신규 보스 시그니처 1: 저주 혈석 진 — 보스 주변 3~4방에 저주 혈석 배치 (꺾어 파고들기 시험) */
@@ -933,7 +933,7 @@ function startWardRing(z) {
 function startCrossSlash(z) {
   z.state = 'crossSlash'; z.stateT = 0; z.pat = 'crossSlash';
   const dur = 1.15 * (z.teleMul || 1);
-  z.crossSlash = { step: 0, baseAng: 0, width: 1.75, len: 13.5, dur: dur };
+  z.crossSlash = { step: 0, baseAng: 0, width: 1.75, len: 28.0, dur: dur };
   bossCue(z, 'red', 'crossSlash');
 }
 /* v2.19 신규 보스 시그니처 3: 낙화 연쇄 장판 (플레이어 위치 추적 3연속 낙하 장판) */
@@ -1478,11 +1478,13 @@ function kiaiTap() {
 /* 분신: 진짜만 방울이 운다. 진짜를 겨눠 베면 경직, 가짜를 겨누면 반격. */
 function startClones(z) {
   const C = bossPat().clones, n = C.n + 1;
-  const R = rt.ringR() * C.r, a0 = Math.random() * Math.PI * 2, realI = Math.floor(Math.random() * n);
+  const R = Math.max(6.8, rt.ringR() * 1.15), a0 = Math.random() * Math.PI * 2, realI = Math.floor(Math.random() * n);
+  const cx = (rt.S.arena ? rt.S.arena.x : rt.S.hero.x) * 0.45 + rt.S.hero.x * 0.55;
+  const cz = (rt.S.arena ? rt.S.arena.z : rt.S.hero.z) * 0.45 + rt.S.hero.z * 0.55;
   z.clones = [];
   for (let i = 0; i < n; i++) {
     const a = a0 + i * Math.PI * 2 / n;
-    const p = rt.clampPointToArena(rt.S.hero.x + Math.cos(a) * R, rt.S.hero.z + Math.sin(a) * R, 1.5);
+    const p = rt.clampPointToArena(cx + Math.cos(a) * R, cz + Math.sin(a) * R, 1.8);
     rt.inkFx.burst(p.x, p.z, rt.FX_COLORS.jade, { r1: 40, n: 8, dur: 0.5 });
     if (i === realI) { z.x = p.x; z.z = p.z; continue; }
     const c = { id: ++rt.S._id, kind: 'zombie', type: 'clone', x: p.x, z: p.z, r: z.r, alive: true, hp: 1, isClone: true, frozen: 0, burn: 0, poison: 0, stun: 0, marked: false };
@@ -1578,7 +1580,7 @@ function spawnBossShot(z, a, gold) {
   if (gold) sh.gold = true;
   return sh;
 }
-/* v270: 언월도 초승달 3D 검기 파동 투사체 */
+/* v271: 언월도 초승달 3D 검기 파동 투사체 */
 function spawnBossWave(z, a) {
   const sh = spawnShot({ x: z.x + Math.cos(a) * 1.1, z: z.z + Math.sin(a) * 1.1 }, { style: 'wave', r: 0.85, dmg: 2, life: 2.1 });
   if (!sh) return null;

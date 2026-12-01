@@ -1,5 +1,5 @@
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v270';
+import { createLevelUpUi } from './levelUpUi.js?v=v271';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -489,7 +489,7 @@ function applyPath(from, to, rec, skip) {
   const dmg = rt.dashDmg() * mul * ((rec && rec.dmgMul) || 1);
   if (perfect && rec) { rec.perfect = true; rt.showJudge('정확한 획'); }
   const dx = to.x - from.x, dz = to.z - from.z, L2 = dx * dx + dz * dz || 1;
-  /* v270: 분신 스킬 중 자유 일섬 경로에 가짜 분신이 닿으면 보스 강화 발동 (본체만 베면 패널티 없음) */
+  /* v271: 분신 스킬 중 자유 일섬 경로에 가짜 분신이 닿으면 보스 강화 발동 (본체만 베면 패널티 없음) */
   if (rt.S && rt.S.boss && rt.S.boss.alive && rt.S.boss.state === 'clones') {
     for (let ci = 0; ci < rt.S.zombies.length; ci++) {
       const cz = rt.S.zombies[ci];
