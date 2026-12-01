@@ -1219,7 +1219,7 @@ function stepBossPat(z, dt) {
       if (rt.three) {
         const sr = L.r || 3.4;
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff6230, intensity: 7.8, duration: 0.38, distance: 18 });
-        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: sr * 1.25, colorHex: 0xff542e, coreHex: 0xfff0c4, dur: 0.42 });
+        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: sr, colorHex: 0xff542e, coreHex: 0xfff0c4, dur: 0.42 });
         if (rt.three.vfx3d) {
           rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 0.9, r1: sr * 1.15, accentHex: 0xff5a32, dur: 0.42 });
           rt.three.vfx3d.spawnSparks(z.x, z.z, 24, { color: 0xff923e, speed: 8.8 });
@@ -1230,7 +1230,6 @@ function stepBossPat(z, dt) {
       rt.makeBossSlash({ x: z.x - L.r * 0.85, z: z.z - L.r * 0.45 }, { x: z.x + L.r * 0.85, z: z.z + L.r * 0.45 }, { width: 2.6, height: 1.05 });
       rt.makeBossSlash({ x: z.x - L.r * 0.45, z: z.z + L.r * 0.85 }, { x: z.x + L.r * 0.45, z: z.z - L.r * 0.85 }, { width: 2.4, height: 0.9 });
       if (rt.three && rt.three.ink) rt.three.ink.kill(z.x, z.z, 0, 1, { scale: 1.85 });
-      if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 1.25, z.z, { color: 0xf25236, intensity: 7.0, duration: 0.48 });
       if (rt.art && rt.art.playFx && rt.three) { const fx = rt.art.playFx(rt.three.scene, 'ink-splat', z.x, z.z, L.r); if (fx) rt.three.fx.push(fx); }
       addShake(0.72);
       if (rt.audio) { if (rt.audio.bossSlam) rt.audio.bossSlam(); else rt.audio.explode(); }

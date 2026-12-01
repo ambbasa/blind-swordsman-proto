@@ -974,7 +974,8 @@ function drawV31(ctx, r, hs, t) {
         }
       } else if (z.eliteAttr === 'rush' && z.rushState === 'tele' && z.rushDir && rt.projectXZ) {
         const r0 = rt.projectXZ(z.x, z.z, 0.14);
-        const r1 = rt.projectXZ(z.x + z.rushDir.x * 7.2, z.z + z.rushDir.z * 7.2, 0.14);
+        const reach = rt.CFG.eliteRush.speed * rt.CFG.eliteRush.duration;
+        const r1 = rt.projectXZ(z.x + z.rushDir.x * reach, z.z + z.rushDir.z * reach, 0.14);
         if (r0.ok && r1.ok) {
           ctx.strokeStyle = 'rgba(255,68,54,0.34)';
           ctx.lineWidth = 14;

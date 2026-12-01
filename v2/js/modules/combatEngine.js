@@ -299,9 +299,8 @@ function castCleave(rec) {
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnSwirl(rt.S.hero.x, rt.S.hero.z, { r0: 1.6, r1: R * 1.08, accentHex: 0x4eead0, dur: 0.48 });
     if (rt.three.shaderFx3d) {
-      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R * 1.18, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.50 });
+      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.50 });
       if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, glowHex: 0x4eead0, dur: 1.6 });
-      if (rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(rt.S.hero.x, rt.S.hero.z, { r: R * 0.95, dur: 0.72, colorHex: 0x38d8c0, safeHex: 0xffe488 });
       if (rt.three.vfxLab) rt.three.vfxLab.spawnInkSlashBurst(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, noDisc: true });
     }
     rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 20, { color: 0xf5ce68, speed: 8.4 });
@@ -735,7 +734,7 @@ function hurtZombie(z, amount, why, rec) {
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);
       rt.bossPoise(z, pDmg);
     }
-    const meter = why === 'bolt' || why === 'ward' ? 'autoDmg' : 'manualDmg';
+    const meter = isAuto ? 'autoDmg' : 'manualDmg';
     rt.S[meter] = (rt.S[meter] || 0) + dealt;
     if (rec && rec.hits) rec.hits.push({ id: z.id, dmg: dealt, hp: z.hp, why: why });
     /* v0.52: 보스 피격 타격감 전면 복구 — 소리·히트스톱·먹파편·피격 섬광·플로팅 데미지 */
@@ -812,7 +811,7 @@ function hurtZombie(z, amount, why, rec) {
     if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, rt.CFG.hitstopHit || 0.035); }
     if (rt.audio) rt.audio.hit(!!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0);
   }
-  if (z.hp <= 0) killZombie(z, rec);
+  if (z.hp <= 0) killZombie(z, rec, why);
   else {
     const d = inkDir(rec, z);
     if (rt.three && rt.three.ink) { rt.three.ink.hit(z.x, z.z, d.x, d.z); rt.fxinkStat.hits++; }
@@ -1303,7 +1302,7 @@ function stepDying(dt) {
   }
   list.length = w;
 }
-function killZombie(z, rec) {
+function killZombie(z, rec, cause) {
   if (!z || !z.alive) return;
   z.alive = false;
   if (z.isBoss && rt.S) {
@@ -1417,7 +1416,7 @@ function killZombie(z, rec) {
   if (Math.random() < 0.2) rt.spawnItem({ type: dropType(), x: z.x + (Math.random() - 0.5) * 0.7, z: z.z + (Math.random() - 0.5) * 0.7 });
   if (z.elite) rt.spawnItem({ type: 'charm', x: z.x, z: z.z });
   /* 참 게이지 */
-  if (!z.isBoss) addCharge(rt.CFG.cleaveGainKill || 7);
+  if (!z.isBoss) addCharge(cause === 'cleave' ? rt.CFG.cleaveRefundPerKill : rt.CFG.cleaveGainKill);
   /* 사방 한기(寒氣): 얼어붙은 적이 죽으면 사방으로 얼음 검기 */
   if (rt.S.evo && rt.S.evo.frostNova && (z.frozen > 0 || z.slowT > 0) && !z.novaDone) {
     frostNovaAt(z, rec);

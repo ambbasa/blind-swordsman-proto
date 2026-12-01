@@ -125,7 +125,7 @@ export const MON_CODE = [
   { id: 'imp', name: '원귀', desc: '가장 흔한 잡귀' },
   { id: 'brute', name: '장정 원귀', desc: '갑옷을 두른 원귀 — 첫 일섬은 갑옷만 깨고 무늬가 바뀐다' },
   { id: 'stone', name: '돌덩이 원귀', desc: '다른 무늬 두 번이면 갈라진다' },
-  { id: 'elite', name: '정예 원귀', desc: '머리 위 봉인 순서 3개를 차례로 벤다' },
+  { id: 'elite', name: '정예 원귀', desc: '철갑·혈석·흑무·돌진·분열 중 하나의 특성을 지닌다' },
   { id: 'charger', name: '돌진 원귀', desc: '낮게 웅크린 뒤 곧장 달려든다' },
   { id: 'thrower', name: '투척 원귀', desc: '거리를 두고 부적을 던진다' },
   { id: 'bomber', name: '자폭 원귀', desc: '붙으면 부풀어 터진다' },

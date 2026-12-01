@@ -32,18 +32,18 @@ export const CFG = {
   xpBase: 9, xpStep: 5, xpPerKill: 1,
   /* Hit feedback: white flash, stagger and knockback (stone resists); death sinks and fades. */
   flinchDur: 0.14, hitKnockZ: 0.35, stoneKnockMul: 0.35, dieDur: 0.5,
-  dashDur: 0.28, pathRadius: 1.35, dashDmg: 25, spiritHp: 1,
+  dashDur: 0.28, pathRadius: 1.35, dashDmg: 26, spiritHp: 1,
   /* Zombie kinds: hp grows over the run by (1 + hpGrowth * t / timeLimit). */
   zombieTypes: {
     imp: { hp: 20, speed: 1.0, r: 0.55, dmg: 10, xp: 1, coin: 1 },
     brute: { hp: 50, speed: 0.9, r: 0.7, dmg: 15, xp: 2, coin: 2 },
     stone: { hp: 100, speed: 0.6, r: 0.9, dmg: 22, xp: 3, coin: 3 },
     /* v0.23 후반 장(5~12장) 변주: 빠른 돌진형·부적 투척형·자폭형 */
-    charger: { hp: 32, speed: 1.1, r: 0.56, dmg: 12, xp: 2, coin: 2, dashSpeed: 5.6, dashRange: 7.5, dashCd: 3.4, dashT: 0.3, windT: 0.35, tint: 0x8fd8ff },
+    charger: { hp: 32, speed: 1.1, r: 0.56, dmg: 12, xp: 2, coin: 2, dashSpeed: 5.6, dashRange: 7.5, dashCd: 3.4, dashT: 0.3, windT: 0.48, tint: 0x8fd8ff },
     thrower: { hp: 30, speed: 0.78, r: 0.55, dmg: 10, xp: 2, coin: 2, hold: 4.6, throwRange: 10, throwCd: 2.9, shotSpeed: 7.2, tint: 0xd8b6ff },
-    bomber: { hp: 24, speed: 1.34, r: 0.5, dmg: 10, xp: 2, coin: 2, fuseR: 2.0, fuse: 0.85, blastR: 2.7, blastDmg: 24, tint: 0xffc06a },
+    bomber: { hp: 24, speed: 1.34, r: 0.5, dmg: 10, xp: 2, coin: 2, fuseR: 2.0, fuse: 1.0, blastR: 2.7, blastDmg: 24, tint: 0xffc06a },
     /* 정예 원귀: 금테를 두른 느린 귀물. 처치하면 부적 상자(강화 3연속)를 떨어뜨린다. */
-    elite: { hp: 720, speed: 0.82, r: 1.05, dmg: 25, xp: 10, coin: 15 }
+    elite: { hp: 640, speed: 0.82, r: 1.05, dmg: 23, xp: 10, coin: 15 }
   },
   /* v0.23 투척 부적·보스 장판 */
   shotSpeed: 7.2, shotR: 0.42, shotDmg: 15, shotLife: 3.2,
@@ -66,7 +66,7 @@ export const CFG = {
   /* 선입력 버퍼 */
   inputBufMs: 200,
   /* 참(斬) 필살기 */
-  cleaveCharge: 100, cleaveR: 12, cleaveDmgMul: 3, cleaveBossDmg: 60, cleaveGainKill: 7, cleaveGainWave: 15, cleaveGainBoss: 10,
+  cleaveCharge: 100, cleaveR: 12, cleaveDmgMul: 3, cleaveBossDmg: 60, cleaveGainKill: 7, cleaveRefundPerKill: 2, cleaveGainWave: 15, cleaveGainBoss: 10,
   /* 자석 수집 */
   magnetR: 2.2, magnetDur: 0.18, magnetStep: 0.6, magnetMax: 3.8,
   /* 포위 웨이브 */
@@ -84,7 +84,7 @@ export const CFG = {
   bossPat: {
     walk: 2.6, poise: 3, groggyT: 3.0, dodgeSlow: 0.5, dodgeR: 1.4,
     kiai: { t: 2.4, win: 0.55, grace: 0.12, dmg: 38, charge: 20 },
-    slam: { tele: 1.0, r: 3.0, dmg: 34, stun: 1.0 },
+    slam: { tele: 1.15, r: 3.0, dmg: 32, stun: 1.0 },
     clones: { n: 3, t: 8, r: 0.72, dmg: 22, bell: 0.9 },
     veil: { t: 5, bell: 1.0, cone: 0.82, ambushTele: 0.7, dist: [6, 9] },
     volley: { n: 7, spread: 1.0, gold: 2, tele: 0.8, speed: 7.5 },
@@ -168,6 +168,7 @@ export const CFG = {
   budget: { walk: 2.6, stun: 1.2, seal: 2, K: 2, slackMin: 1.4, slackMax: 1.8, overMax: 0.10 },
   /* v0.31 §3.2 강적 깨는 법: 장정=갑옷 1겹 · 돌덩이=금 2단계 · 정예=봉인 순서 3개. */
   bruteArmor: 1, armorDmg: 0.5, breakRimT: 0.3, crackStages: 2, crackSameMul: 0.5,
+  eliteRush: { speed: 17.5, duration: 0.36, warning: 0.9 },
   eliteSeqLen: 3, eliteSeqCharge: 20,
   /* v0.31 §3.3 콤보 단계 보상: 10 참+10 · 15 다음 일섬 폭 ×1.5 · 20 혼백+3·엽전+5 · 30부터 10마다 참+10. */
   comboTiers: { 10: { charge: 10 }, 15: { wide: 1.5 }, 20: { xp: 3, coin: 5 }, 30: { charge: 10 } },

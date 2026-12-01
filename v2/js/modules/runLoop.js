@@ -501,6 +501,7 @@ function step(dt) {
        사거리에 들어오면 0.34초 몸을 웅크려(공격 포즈) 거의 멈추고, 그 뒤에야 닿는다.
        → 때리는 순간이 눈에 보이고, 플레이어가 비켜설 틈이 생긴다. */
     const clubAttack = !z.isBoss && z.type === 'brute';
+    let meleeImpact = false;
     let clubImpact = false;
     if (clubAttack && (frozen || z.flinchT > 0)) z.atkTele = 0;
     if (!z.isBoss && !frozen) {
@@ -509,6 +510,7 @@ function step(dt) {
         z.atkTele -= dt;
         if (z.atkTele <= 0) {
           z.atkTele = 0;
+          meleeImpact = true;
           clubImpact = clubAttack && !(z.flinchT > 0);
         }
       } else if (z.atkCd <= 0 && d < z.r + 1.55 && !rt.S.dash && !(clubAttack && z.flinchT > 0)) {
@@ -519,7 +521,7 @@ function step(dt) {
       }
     }
     const bossHandled = z.isBoss ? (frozen || rt.stepBoss(z, dt)) : (rt.qa.noMove ? false : rt.stepEnemySpecial(z, dt, d, frozen, zsp));
-    if (!rt.qa.noMove && !frozen && !bossHandled && !(z.flinchT > 0 && !z.isBoss)) {
+    if (!rt.qa.noMove && !frozen && !bossHandled && !(z.eliteAttr === 'rush' && (z.rushState === 'tele' || z.rushState === 'charge')) && !(z.flinchT > 0 && !z.isBoss)) {
       const kd = rt.CFG.zombieTypes[z.type] || rt.CFG.zombieTypes.imp;
       /* The boss speeds up the farther it is outside the ring, so a dashing hero cannot outrun it. */
       const stSpeedMul = (rt.S.stage && rt.S.stage.speedMul) || 1;
@@ -576,13 +578,17 @@ function step(dt) {
       if (z.obj.userData.rig || z.obj.userData.m3d) rt.art.tintChar(z.obj, fk, fk, fk * 0.95);
       else z.obj.userData.sprite.material.color.setRGB(fk, fk, fk * 0.95);
     }
-    if (rt.art.setTelegraph && !z.isBoss) rt.art.setTelegraph(z.obj, !frozen && (clubAttack ? z.atkTele > 0 : d < (rt.CFG.telegraphRange || 3.2) || z.windT > 0 || z.dashPhase > 0));
+    if (rt.art.setTelegraph && !z.isBoss) rt.art.setTelegraph(z.obj, !frozen && (z.atkTele > 0 || z.windT > 0 || z.dashPhase > 0));
     const inContact = d < z.r + 0.55;
     const clubConnects = clubImpact && d < z.r + 1.55 &&
       (d <= 0.01 || Math.cos(z.clubAim) * (rt.S.hero.x - z.x) + Math.sin(z.clubAim) * (rt.S.hero.z - z.z) >= d * 0.5);
-    if ((inContact || clubConnects) && !(z.isBoss && (z.hidden || z.state === 'seal' || z.state === 'sealing' || z.state === 'groggy'))) {
+    const meleeConnects = !clubAttack && meleeImpact && d <= z.r + 0.75;
+    if ((inContact || clubConnects || meleeConnects) && (!z.isBoss || (!z.hidden && z.state === 'walk'))) {
       /* 빙결·경직된 귀물은 몸이 굳은 사이 닿아도 해치지 못한다(얼음·충격이 실제로 방어가 된다). */
-      if ((rt.S.iframe || 0) <= 0 && !rt.S.dash && !frozen && (!clubAttack || clubConnects)) {
+      const charging = z.dashPhase > 0 || z.rushState === 'charge';
+      const windingUp = z.windT > 0 || z.rushState === 'tele';
+      const canHit = clubAttack ? clubConnects : z.isBoss || (!windingUp && (meleeImpact || charging));
+      if ((rt.S.iframe || 0) <= 0 && !rt.S.dash && !frozen && canHit) {
         if (rt.mirrorSave('contact')) return;
         rt.noteHit();
         const rawC = z.isBoss ? (rt.CFG.bossDmg || 25) : ((rt.CFG.zombieTypes[z.type] || {}).dmg || rt.CFG.dmg || 10);
@@ -619,7 +625,7 @@ function step(dt) {
         }
       }
       /* 일섬은 몸을 뚫고 지나간다 — 돌진 중에는 밀어내지 않는다(안 그러면 적을 앞으로 밀고 간다). */
-      if (inContact && !rt.S.dash) {
+      if (inContact && !rt.S.dash && !windingUp && !charging) {
         const push = Math.max(1.2, z.r + 0.65);
         z.x = rt.S.hero.x - (rt.S.hero.x - z.x) / d * push;
         z.z = rt.S.hero.z - (rt.S.hero.z - z.z) / d * push;
@@ -654,13 +660,14 @@ function step(dt) {
       } else if (z.rushState === 'tele') {
         z.rushT = (z.rushT || 0) - dt;
         if (z.rushT <= 0) {
-          z.rushState = 'charge'; z.rushT = 0.36;
+          z.rushState = 'charge'; z.rushT = rt.CFG.eliteRush.duration;
           playAudio('slash', 0.8, 0);
         }
       } else if (z.rushState === 'charge') {
         z.rushT = (z.rushT || 0) - dt;
-        z.x += (z.rushDir.x || 0) * 17.5 * dt;
-        z.z += (z.rushDir.z || 0) * 17.5 * dt;
+        const distance = rt.CFG.eliteRush.speed * Math.min(dt, Math.max(0, z.rushT + dt));
+        z.x += z.rushDir.x * distance;
+        z.z += z.rushDir.z * distance;
         if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
         if (z.rushT <= 0) { z.rushState = 'idle'; z.rushCd = 3.4; }
       } else {
@@ -670,7 +677,7 @@ function step(dt) {
           const rl = Math.hypot(rx, rz) || 1;
           if (rl <= 14) {
             z.rushDir = { x: rx / rl, z: rz / rl };
-            z.rushState = 'tele'; z.rushT = 0.72;
+            z.rushState = 'tele'; z.rushT = rt.CFG.eliteRush.warning;
           } else {
             z.rushCd = 0.6;
           }
