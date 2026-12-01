@@ -1,5 +1,5 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
-import { RUN_UPGRADES, EVO_RECIPES } from './upgrades.js';
+import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
 import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v276';
 
 const MEDALLION_MAP = {
@@ -83,15 +83,14 @@ export function createLevelUpUi(deps) {
 
   function recipesForUpgrade(id) {
     const out = [];
-    for (let i = 0; i < EVO_RECIPES.length; i++) {
-      const r = EVO_RECIPES[i];
+    for (const r of REQUIRED_EVOLUTIONS) {
       if (rt.S && rt.S.evo && rt.S.evo[r.key]) continue;
       const parts = evoParts(r);
       let hasMe = false;
       for (let j = 0; j < parts.length; j++) if (parts[j].k === id) hasMe = true;
       if (!hasMe) continue;
       const desc = parts.map(function (p) {
-        const ok = p.have >= p.need;
+        const ok = p.ok;
         return '<span class="eb-part' + (ok ? ' ok' : '') + '">' + cardNameOf(p.k) + ' Lv' + p.need + (ok ? ' ✓' : '') + '</span>';
       }).join(' <span class="eb-plus">+</span> ');
       out.push('<div class="eb-evo-item"><span class="eb-evo-badge">합성 진화</span> ' + desc + ' <span class="eb-plus">→</span> <strong class="eb-evo-name">' + r.name + '</strong></div>');

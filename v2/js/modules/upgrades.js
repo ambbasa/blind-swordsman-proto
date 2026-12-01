@@ -64,3 +64,6 @@ export const EVO_RECIPES = Object.freeze([
   { key: 'gwigeom', name: '귀검', a: ['counter'], aLv: 2, b: 'parry', bLv: 2 },
   { key: 'steam', name: '증기 폭발', a: ['ice'], aLv: 1, b: 'fire', bLv: 1 }
 ]);
+
+export const ARCHIVED_EVOLUTIONS = EVO_RECIPES.filter(r => ['cheonjong', 'myriadBell'].includes(r.key));
+export const REQUIRED_EVOLUTIONS = EVO_RECIPES.filter(r => !ARCHIVED_EVOLUTIONS.includes(r));

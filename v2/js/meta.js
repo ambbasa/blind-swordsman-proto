@@ -1,4 +1,4 @@
-import { EVO_RECIPES } from './modules/upgrades.js';
+import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)
@@ -134,7 +134,6 @@ export const MON_CODE = [
 
 const REQUIRED_PATTERNS = ['charge', 'sweep', 'kiai', 'slam', 'volley', 'clones'];
 export const PAT_SLOTS = REQUIRED_PATTERNS.length;
-export const REQUIRED_EVOLUTIONS = EVO_RECIPES.filter(r => r.key !== 'cheonjong');
 export const EVO_SLOTS = REQUIRED_EVOLUTIONS.length;
 export const CODEX_GROUPS = [
   { key: 'mon', label: '귀물', slots: 8 },

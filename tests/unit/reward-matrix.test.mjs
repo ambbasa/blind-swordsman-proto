@@ -108,7 +108,7 @@ const flags = ids => Object.fromEntries(ids.map(id => [id, 1]));
 const collection = {codex: {
   mon: flags(meta.MON_CODE.map(m => m.id)),
   boss: flags(Array.from({length: 16}, (_, i) => i + 1)),
-  evo: flags(EVO_RECIPES.filter(r => r.key !== 'cheonjong').map(r => r.key)),
+  evo: flags(EVO_RECIPES.filter(r => !['cheonjong','myriadBell'].includes(r.key)).map(r => r.key)),
   pat: flags(['sweep','charge','volley','slam','kiai','clones'])
 }};
 assert.equal(meta.codexTotalPct(collection), 100);
@@ -121,6 +121,6 @@ for (const key of Object.keys(collection.codex)) {
 }
 assert.ok(claimCodexMilestoneReward(collection,day,100,meta.codexTotalPct(collection)));
 Object.assign(collection.codex.pat, flags(['chant','veil','shrink','seal']));
-collection.codex.evo.cheonjong = 1;
+Object.assign(collection.codex.evo, flags(['cheonjong','myriadBell']));
 assert.equal(meta.codexTotalPct(collection), 100);
 assert.equal(claimCodexMilestoneReward(collection,day,100,100), null);

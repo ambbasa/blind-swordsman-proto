@@ -1,6 +1,7 @@
 /* v2/js/modules/codexView.js — 심안: 묵검 v1.21 3탭 도감 & 3D 도감 뷰어 컨트롤러 */
 
-import { CODEX_MILESTONES, REQUIRED_EVOLUTIONS } from '../meta.js';
+import { CODEX_MILESTONES } from '../meta.js';
+import { ARCHIVED_EVOLUTIONS, REQUIRED_EVOLUTIONS } from './upgrades.js';
 import { STAGES, ACT_NAMES } from './stages.js';
 import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
 import { PAT_CODE } from './bossCatalog.js';
@@ -166,7 +167,7 @@ export function renderCodexView(opts) {
 
   if (ctab === 'pat') {
     const archived = PAT_CODE.filter(p => ['chant', 'veil', 'shrink', 'seal'].includes(p.id) && save.codex.pat?.[p.id]).map(p => p.name);
-    if (save.codex.evo?.cheonjong) archived.push('천종');
+    for (const r of ARCHIVED_EVOLUTIONS) if (save.codex.evo?.[r.key]) archived.push(r.name);
     if (archived.length) out.push('<div class="codex-group"><h3>지난 기록 · 달성도 제외</h3><p>' + archived.join(' · ') + '</p></div>');
   }
   bodyEl.innerHTML = out.join('');
