@@ -347,10 +347,9 @@ function showBossCard(st, customLine) {
   const act = rt.actOf(st.id || 1);
   const bq = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
   const isActFinale = (st.id % 4) === 0;
-  if (nm) nm.textContent = (isActFinale && bq && bq.title) ? bq.title : (st.bossName || '귀물');
+  if (nm) nm.textContent = st.bossName || (bq && bq.title) || '귀물';
   if (ln) ln.textContent = customLine || ((isActFinale && bq && bq.enter) ? bq.enter : (st.bossLine || ''));
   el.hidden = false; el.classList.add('show');
-  showBattleQuote('boss', act, (nm && nm.textContent) || '', (ln && ln.textContent) || '', 2800);
   if (bossCardT) clearTimeout(bossCardT);
   const ms = rt.qa.noDelay ? 200 : ((isActFinale || customLine) ? 1850 : 1200);
   bossCardT = setTimeout(function () { el.classList.remove('show'); el.hidden = true; bossCardT = null; }, ms);
@@ -1765,7 +1764,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (nextPhase === 2) {
     z.phase2 = true;
     const _bq2 = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
-    if (_bq2 && _bq2.phase2) showBattleQuote('boss', act, _bq2.title || (rt.S.stage && rt.S.stage.bossName) || '보스', _bq2.phase2, 3000);
+    if (_bq2 && _bq2.phase2) showBattleQuote('boss', act, (rt.S.stage && rt.S.stage.bossName) || _bq2.title || '보스', _bq2.phase2, 3000);
     if (rt.S && rt.S.stage && rt.S.stage.boss && rt.S.stage.boss.cycleFinale && !z._vanguardSpawned && rt.spawnZombie) {
       z._vanguardSpawned = true;
       const vx = z.x + 3.2, vz = z.z + 2.2;

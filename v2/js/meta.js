@@ -52,7 +52,7 @@ export const RELICS = [
 export const COSMETIC_CLOAKS = [
   {
     id: 'ink', name: '묵객의 도포', price: 0, rarity: '기본',
-    desc: '깊은 먹빛 무명 도포와 은빛 허리띠. 눈 먼 검객의 본래 모습.',
+    desc: '깊은 먹빛 무명 도포와 은빛 허리띠. 눈먼 검객의 본래 모습.',
     palette: { keyMul: [0.86, 0.83, 0.76], fillMul: [0.62, 0.68, 0.78], rimHex: 0xffe4ad, rimGain: 1.0, spec: 0.18, badge: ['#1c1a18', '#b9a684'] }
   },
   {
@@ -102,7 +102,7 @@ export const ATTENDANCE_REWARDS = [
   { day: 4, label: '먹묵 12',           coins: 0,   ink: 12 },
   { day: 5, label: '엽전 900 · 먹묵 8', coins: 900, ink: 8  },
   { day: 6, label: '먹묵 18',           coins: 0,   ink: 18 },
-  { day: 7, label: '전설 검기 「금박 묵선」', coins: 500, ink: 15, trail: 'gold_leaf' }
+  { day: 7, label: '금박 묵선 · 엽전 500 · 먹묵 15', coins: 500, ink: 15, trail: 'gold_leaf' }
 ];
 
 /* 막별 별(★) 누적 보상 상자 (각 막 4개 스테이지 = 최대 12★) */

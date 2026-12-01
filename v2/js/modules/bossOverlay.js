@@ -42,6 +42,18 @@ function drawBossPat(ctx, r, hs) {
         };
       }
     }
+    if (!bInfo && z.openUntil > rt.S.elapsed) {
+      const remaining = z.openUntil - rt.S.elapsed;
+      bInfo = { mode: 'burn', name: '빈틈', hint: '지금 일섬하세요!',
+        wowAlert: '빈틈 — 집중 공격!', stateKey: 'opening',
+        rem: remaining, f: rt.clamp(remaining / 3, 0, 1), sweetOpen: true };
+    }
+    if (bInfo) {
+      for (const id of ['bossCard', 'battleQuote']) {
+        const panel = document.getElementById(id);
+        if (panel && !panel.hidden) { panel.hidden = true; panel.classList.remove('show'); }
+      }
+    }
     const elapsedT = rt.S.elapsed || 0;
     if (rt.bossFx.drawRaidWarning) {
       rt.bossFx.drawRaidWarning(ctx, r, bInfo, elapsedT, function (mode) {
@@ -104,18 +116,6 @@ function drawBossPat(ctx, r, hs) {
     ctx.strokeStyle = 'rgba(255,224,116,' + (0.76 + 0.24 * pulse).toFixed(2) + ')';
     ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac); ctx.stroke();
-    const headP = rt.projectXZ(z.x, z.z, 3.3);
-    if (headP.ok) {
-      const bx = headP.x, by = headP.y - 12;
-      ctx.fillStyle = 'rgba(20,14,6,0.88)';
-      ctx.strokeStyle = '#ffe07a';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.roundRect(bx - 44, by - 11, 88, 22, 11); ctx.fill(); ctx.stroke();
-      ctx.font = '700 11px "InkSerif", sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffe89c';
-      ctx.fillText('빈틈 2× · ' + rem.toFixed(1) + 's', bx, by + 0.5);
-    }
   }
   /* 기모으기 게이지: v0.53 주인공 바로 아래 시선 고정대 대형 타이밍 게이지 + 소용돌이 */
   if (z.state === 'kiai' && z.kiai) {
@@ -159,7 +159,12 @@ function drawBossPat(ctx, r, hs) {
     } else if (z.state === 'gaze' && z.gaze) {
       const backA = z.gaze.aimA + Math.PI;
       const gpSafe = rt.projectXZ(z.x + Math.cos(backA) * 3.6, z.z + Math.sin(backA) * 3.6, 0.3);
-      if (gpSafe.ok) drawWorldTag(ctx, gpSafe.x, gpSafe.y, '등 뒤 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
+      const tagX = rt.clamp(gpSafe.x, 60, r.width - 60);
+      const tagY = rt.clamp(gpSafe.y, 190, r.height - 90);
+      const direction = Math.atan2(gpSafe.y - tagY, gpSafe.x - tagX);
+      const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+      const label = tagX === gpSafe.x && tagY === gpSafe.y ? '등 뒤 안전!' : arrows[(Math.round(direction / (Math.PI / 4)) + 8) % 8] + ' 등 뒤로';
+      if (gpSafe.ok) drawWorldTag(ctx, tagX, tagY, label, '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
     } else if (z.state === 'pizza' && z.pizza) {
       for (let ps = 0; ps < 6; ps++) {
         const isDanger = (ps % 2 === 1) === !!z.pizza.oddDanger;

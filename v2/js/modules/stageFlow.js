@@ -1403,6 +1403,13 @@ function refreshTitleHelp() {
     const recPw = rt.stageRecommendedPower(st.id);
     chSub.textContent = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) + ' · 제' + chAct + '막 · ' + timeFmt + ' · 권장 ' + recPw + ' ▾';
   }
+  const bossPractice = $('btnBossRush');
+  if (bossPractice) {
+    const cleared = rt.developerMode || (rt.save.stars || {})[sel] > 0 || sel < (rt.save.stage || 1);
+    bossPractice.disabled = !cleared;
+    bossPractice.textContent = cleared ? '보스 직행' : '클리어 후 직행';
+    bossPractice.title = cleared ? '선택한 장의 보스전으로 진입' : '이 장을 일반 출전으로 먼저 클리어하세요';
+  }
   if ($('btnStagePrev')) $('btnStagePrev').disabled = sel <= 1;
   if ($('btnStageNext')) $('btnStageNext').disabled = sel >= maxU;
   const note = $('titleStageNote');

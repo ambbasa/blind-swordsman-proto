@@ -102,7 +102,7 @@ function endRun(win, msg) {
       const gradeCls = grade === 'S' ? 'g-s' : (grade === 'A' ? 'g-a' : (grade === 'B' ? 'g-b' : 'g-c'));
       const jpN = rt.S.justParryN || 0;
       card.innerHTML =
-        '<div class="rm-cell"><span class="rm-lbl">등급</span><strong class="rm-grade ' + gradeCls + '">' + grade + '</strong></div>' +
+        '<div class="rm-cell"><span class="rm-lbl">전투 등급</span><strong class="rm-grade ' + gradeCls + '">' + grade + '</strong></div>' +
         '<div class="rm-cell"><span class="rm-lbl">막기</span><strong>' + (rt.S.parryOkN || 0) + '회</strong>' + (jpN > 0 ? '<em class="rm-sub">완벽 ' + jpN + '</em>' : '') + '</div>' +
         '<div class="rm-cell"><span class="rm-lbl">자세격파</span><strong>' + (rt.S.poiseBreaksN || 0) + '회</strong></div>' +
         '<div class="rm-cell"><span class="rm-lbl">소요 시간</span><strong>' + mm + ':' + ss + '</strong></div>';
@@ -149,7 +149,7 @@ function endRun(win, msg) {
   }
   const hpPct = Math.round((rt.S.hp / Math.max(1, rt.maxHp())) * 100);
   $('resultStats').innerHTML = [
-    ['기예 점수', (rt.S.styleScore || 0).toLocaleString() + ' (' + (rt.styleGradeOf ? rt.styleGradeOf(rt.S.styleScore || 0).label : '병') + ')'],
+    ['기예 점수·등급', (rt.S.styleScore || 0).toLocaleString() + ' (' + (rt.styleGradeOf ? rt.styleGradeOf(rt.S.styleScore || 0).label : '병') + ')'],
     ['처치', (rt.S.kills || 0) + '기'],
     ['최대 콤보', (rt.S.comboMax || 0)],
     ['획득 엽전', '+' + coinsGain],

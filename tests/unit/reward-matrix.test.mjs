@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { DAILY_QUESTS, STAR_CHESTS, CODEX_MILESTONES, ATTENDANCE_REWARDS } from '../../v2/js/meta.js';
+import { claimDailyQuestReward, claimCodexMilestoneReward, claimStarChestReward, claimAttendanceReward } from '../../v2/js/modules/retention.js';
+
+const day = '2026-12-01';
+const progress = Object.fromEntries(DAILY_QUESTS.map(q => [q.id, q.goal]));
+const stars = Object.fromEntries(Array.from({length: 16}, (_, i) => [i + 1, 3]));
+const rewards = DAILY_QUESTS.map(q => ({ reward: q, claim: save => claimDailyQuestReward(save, day, q.id) }));
+for (let act = 1; act <= 4; act++) {
+  for (const chest of STAR_CHESTS) {
+    rewards.push({reward: chest, claim: save => claimStarChestReward(save, day, act, chest.stars)});
+  }
+}
+for (const ms of CODEX_MILESTONES) {
+  rewards.push({reward: ms, claim: save => claimCodexMilestoneReward(save, day, ms.pct, 100)});
+}
+
+// Enumerate every subset of the simultaneously available one-time claims.
+// Reverse the claim order on odd masks; re-claim every selected reward.
+for (let mask = 0; mask < 2 ** rewards.length; mask++) {
+  const save = {coins: 11, ink: 7, stars, daily: {date: day, prog: progress, claimed: {}}};
+  let coins = 11, ink = 7;
+  for (let j = 0; j < rewards.length; j++) {
+    const i = mask % 2 ? rewards.length - 1 - j : j;
+    if (!(mask & (1 << i))) continue;
+    const {reward, claim} = rewards[i];
+    assert.equal(claim(save), reward);
+    assert.equal(claim(save), null);
+    coins += reward.coins || 0; ink += reward.ink || 0;
+  }
+  assert.equal(save.coins, coins);
+  assert.equal(save.ink, ink);
+}
+for (let act = 1; act <= 4; act++) {
+  for (let distribution = 0; distribution < 256; distribution++) {
+    const earned = {};
+    for (let i = 0; i < 4; i++) earned[(act - 1) * 4 + i + 1] = (distribution >> (2 * i)) & 3;
+    const total = Object.values(earned).reduce((a, b) => a + b, 0);
+    for (const chest of STAR_CHESTS) {
+      assert.equal(Boolean(claimStarChestReward({stars: earned}, day, act, chest.stars)), total >= chest.stars);
+    }
+  }
+}
+for (const q of DAILY_QUESTS) {
+  for (let n = 0; n <= q.goal + 1; n++) {
+    const save = {daily:{date:day,prog:{[q.id]:n},claimed:{}}};
+    assert.equal(Boolean(claimDailyQuestReward(save,day,q.id)), n >= q.goal);
+  }
+}
+for (let pct = 0; pct <= 100; pct++) {
+  for (const ms of CODEX_MILESTONES) {
+    assert.equal(Boolean(claimCodexMilestoneReward({}, day, ms.pct, pct)), pct >= ms.pct);
+  }
+}
+const save = {trails:{}};
+let coins = 0, ink = 0;
+for (const reward of ATTENDANCE_REWARDS) {
+  const date = 'day-' + reward.day;
+  assert.equal(claimAttendanceReward(save, date).reward, reward);
+  assert.equal(claimAttendanceReward(save, date), null);
+  coins += reward.coins; ink += reward.ink;
+  assert.equal(save.coins || 0, coins); assert.equal(save.ink || 0, ink);
+}
+assert.equal(save.trails.equipped, ATTENDANCE_REWARDS.at(-1).trail);
+assert.equal(claimAttendanceReward(save, 'day-8'), null);
+console.log('PASS: ' + 2 ** rewards.length + ' claim subsets; 1024 act-star distributions; quest, codex and attendance boundaries');

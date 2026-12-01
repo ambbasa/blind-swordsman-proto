@@ -62,7 +62,8 @@ export function claimAttendanceReward(save, dateKey) {
   if (rw.coins) save.coins = (save.coins || 0) + rw.coins;
   if (rw.ink) save.ink = (save.ink || 0) + rw.ink;
   if (rw.trail) {
-    if (!save.trails) save.trails = { owned: { ink: 1 }, equipped: 'ink' };
+    save.trails = save.trails || {};
+    save.trails.owned = save.trails.owned || { ink: 1 };
     save.trails.owned[rw.trail] = 1;
     save.trails.equipped = rw.trail;
   }
@@ -81,6 +82,7 @@ export function claimDailyQuestReward(save, dateKey, qid) {
 
 export function claimStarChestReward(save, dateKey, actNo, reqStars) {
   ensureDailyFresh(save, dateKey);
+  if (!Number.isInteger(actNo) || actNo < 1 || actNo > 4) return null;
   const key = actNo + ':' + reqStars;
   const ch = STAR_CHESTS.find((x) => x.stars === reqStars);
   if (!ch || save.starChests[key] || actStarTotalOf(save, actNo) < reqStars) return null;

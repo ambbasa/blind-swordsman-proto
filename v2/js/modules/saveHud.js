@@ -131,6 +131,10 @@ function persist(touch) {
 }
 
 function showOv(id) {
+  for (const key of ['battleQuote', 'bossCard', 'toast']) {
+    const transient = $(key);
+    if (transient) { transient.hidden = true; transient.classList.remove('show'); }
+  }
   if ($('titleA11y')) $('titleA11y').hidden = true;
   ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-result', 'ov-idle', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) {
     const el = $(k); if (el) el.classList.toggle('show', k === id);
@@ -255,8 +259,9 @@ function renderHud() {
   if (bossFreeze) {
     setHudText($('timer'), '결전');
   } else {
-    const tSec = Math.max(0, Math.ceil(rt.S.timeLeft));
-    setHudText($('timer'), Math.floor(tSec / 60) + ':' + String(tSec % 60).padStart(2, '0'));
+    const survival = rt.S.challenge === 'endless';
+    const tSec = survival ? Math.floor(rt.S.elapsed) : Math.max(0, Math.ceil(rt.S.timeLeft));
+    setHudText($('timer'), (survival ? '생존 ' : '') + Math.floor(tSec / 60) + ':' + String(tSec % 60).padStart(2, '0'));
   }
   const permElem = rt.S.dashElem;
   const temp = (rt.S.tempElem && rt.S.tempElem.t > 0) ? rt.S.tempElem : null;

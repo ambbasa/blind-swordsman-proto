@@ -233,7 +233,7 @@ export function createLevelUpUi(deps) {
         + '<img class="eb-med-img" src="' + medallionUrl(u.id) + '" alt="' + u.name + '" width="72" height="72">'
         + (isEvo ? '<span class="eb-evo-dot" title="합성 진화 재료">✦</span>' : '')
         + '</span>'
-        + '<span class="eb-orb-badge">' + (lv ? ('Lv ' + lv) : 'NEW') + '</span>';
+        + '<span class="eb-orb-badge">' + (lv ? ('Lv ' + lv) : '신규') + '</span>';
       b.addEventListener('click', function () {
         if (pickedLock) return;
         if (selectedIdx === idx) confirmSelection();
