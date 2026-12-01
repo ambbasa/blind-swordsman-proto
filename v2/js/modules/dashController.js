@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v266';
+import { checkForbiddenHit } from './freeSlash.js?v=v267';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -463,9 +463,7 @@ function beginFreeDash(plan, opts) {
   };
   rt.S.lastDash = rec;
   rt.S.dashQueue = queue;
-  if (plan.segments.length >= 2) {
-    showJudge(plan.segments.length >= 4 ? (plan.segments.length + '연쇄 폭풍 일섬!') : (plan.segments.length + '연쇄 꺾기!'));
-  }
+  /* v267: Z/다단 꺾기 입력 시 중앙 알림 제거 */
   startSeg();
   return rec;
 }

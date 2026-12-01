@@ -5,14 +5,14 @@ const HAZARD_POOL_MAX = 12;
 
 /* Species-specific elemental projectile palettes (strictly zero CJK hanja) */
 const SHOT_STYLES = {
-  fire:       { core: 0xfff0b8, body: 0x420d04, outer: 0xff5a18, ring: 0xffa638, spark: 0xff8234, scale: 1.55, msg: '귀불의 도깨비불에 맞았습니다.' },
-  soul:       { core: 0xeaffff, body: 0x0b3c58, outer: 0x26d0ff, ring: 0x9cf8ff, spark: 0x76e4ff, scale: 1.60, msg: '처녀귀신의 원혼불에 맞았습니다.' },
-  talisman:   { core: 0xffe4f0, body: 0x8a1c38, outer: 0xd93262, ring: 0xd078ff, spark: 0xe86ca4, scale: 1.58, msg: '무당령의 주술 부적에 맞았습니다.' },
-  sunfeather: { core: 0xfff8d4, body: 0x6e2806, outer: 0xff9a18, ring: 0xff4c24, spark: 0xffc848, scale: 1.65, msg: '삼족오의 태양 깃털에 맞았습니다.' },
-  foxorb:     { core: 0xe8fff8, body: 0x2a1052, outer: 0xa45eff, ring: 0x58f4cc, spark: 0xb88cff, scale: 1.65, msg: '구미호의 여우구슬에 맞았습니다.' },
-  jadebreath: { core: 0xe0fff4, body: 0x083e2c, outer: 0x1ee092, ring: 0x78ffd4, spark: 0x4ef5bc, scale: 1.70, msg: '이무기의 독룡탄에 맞았습니다.' },
-  gold:       { core: 0xfffbe0, body: 0x7a5408, outer: 0xffcf38, ring: 0xffe88c, spark: 0xffda68, scale: 1.68, msg: '금빛 부적에 맞았습니다.' },
-  wave:       { core: 0xfff0cc, body: 0x5a0e0a, outer: 0xf23828, ring: 0xffaa44, spark: 0xff6b3c, scale: 1.65, msg: '언월 검기 파동에 맞았습니다.' }
+  fire:       { core: 0xfff0b8, body: 0x420d04, outer: 0xff5a18, ring: 0xffa638, spark: 0xff8234, scale: 1.08, msg: '귀불의 도깨비불에 맞았습니다.' },
+  soul:       { core: 0xeaffff, body: 0x0b3c58, outer: 0x26d0ff, ring: 0x9cf8ff, spark: 0x76e4ff, scale: 1.12, msg: '처녀귀신의 원혼불에 맞았습니다.' },
+  talisman:   { core: 0xffe4f0, body: 0x8a1c38, outer: 0xd93262, ring: 0xd078ff, spark: 0xe86ca4, scale: 1.05, msg: '무당령의 주술 부적에 맞았습니다.' },
+  sunfeather: { core: 0xfff8d4, body: 0x6e2806, outer: 0xff9a18, ring: 0xff4c24, spark: 0xffc848, scale: 1.15, msg: '삼족오의 태양 깃털에 맞았습니다.' },
+  foxorb:     { core: 0xe8fff8, body: 0x2a1052, outer: 0xa45eff, ring: 0x58f4cc, spark: 0xb88cff, scale: 1.14, msg: '구미호의 여우구슬에 맞았습니다.' },
+  jadebreath: { core: 0xe0fff4, body: 0x083e2c, outer: 0x1ee092, ring: 0x78ffd4, spark: 0x4ef5bc, scale: 1.18, msg: '이무기의 독룡탄에 맞았습니다.' },
+  gold:       { core: 0xfffbe0, body: 0x7a5408, outer: 0xffcf38, ring: 0xffe88c, spark: 0xffda68, scale: 1.16, msg: '금빛 부적에 맞았습니다.' },
+  wave:       { core: 0xfff0cc, body: 0x5a0e0a, outer: 0xf23828, ring: 0xffaa44, spark: 0xff6b3c, scale: 1.25, msg: '언월 검기 파동에 맞았습니다.' }
 };
 
 function makeTalismanCanvasTex(THREE, isGold) {
@@ -152,7 +152,7 @@ export function createBossProjectiles(deps) {
       u.orb.scale.set(1.05, 1.05, 1.05);
       u.flame.visible = true;
       u.flame.scale.set(1.15, 1.15, 1.35);
-      u.ring.visible = true;
+      u.ring.visible = false;
     } else if (k === 'soul') {
       /* 처녀귀신 원혼불: 수직으로 타오르는 3D 푸른 도깨비불 + 영혼 고리 */
       u.wisp.visible = true;
@@ -160,23 +160,23 @@ export function createBossProjectiles(deps) {
       u.orb.visible = true;
       u.orb.position.set(0, -0.14, 0);
       u.orb.scale.set(0.92, 0.92, 0.92);
-      u.ring.visible = true;
+      u.ring.visible = false;
     } else if (k === 'talisman' || k === 'gold') {
       /* 무당령 살부적 / 금빛 패링 부적: 한지 텍스처가 그려진 3D 회전 부적판 */
       u.talisman.visible = true;
-      u.ring.visible = true;
-      if (k === 'gold') u.ring2.visible = true;
+      u.ring.visible = false;
+      u.ring2.visible = false;
     } else if (k === 'sunfeather') {
       /* 삼족오 태양 깃털: 예리한 3D 태양 칼날 깃털 */
       u.feather.visible = true;
-      u.ring.visible = true;
+      u.ring.visible = false;
     } else if (k === 'foxorb') {
       /* 구미호 여우구슬: 보랏빛 수정 구슬 + 교차 회전하는 이중 여우불 고리 */
       u.orb.visible = true;
       u.orb.position.set(0, 0, 0);
       u.orb.scale.set(1.12, 1.12, 1.12);
-      u.ring.visible = true;
-      u.ring2.visible = true;
+      u.ring.visible = false;
+      u.ring2.visible = false;
     } else if (k === 'jadebreath') {
       /* 이무기 독룡탄: 비취 독결정 + 화염 꼬리 + 고리 */
       u.orb.visible = true;
@@ -184,7 +184,7 @@ export function createBossProjectiles(deps) {
       u.orb.scale.set(1.18, 1.18, 1.18);
       u.flame.visible = true;
       u.flame.scale.set(1.0, 1.0, 1.35);
-      u.ring.visible = true;
+      u.ring.visible = false;
     } else if (k === 'wave') {
       /* 보스 언월 횡참 초승달 3D 검기 파동 */
       u.wave.visible = true;
@@ -390,8 +390,6 @@ export function createBossProjectiles(deps) {
         }
         rt.S.shake = Math.max(rt.S.shake || 0, 0.4);
         if (rt.S.hero && Math.hypot(rt.S.hero.x - h.x, rt.S.hero.z - h.z) <= h.r + 0.4) heroHurt(rt.CFG.hazardDmg || 1, '혈월의 장판에 닿았습니다.');
-      }
-      if (h.done && h.t >= h.life) {
         if (h.mesh) { releaseHazardMesh(h.mesh, h.mat); h.mesh = null; }
         h.dead = true;
       }
