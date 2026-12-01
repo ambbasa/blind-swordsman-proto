@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { advanceTrial, createTrial, cutTrialNode } from '../../v2/js/modules/actTrials.js';
 import { BALANCE_V049, applyBalanceV049 } from '../../v2/js/modules/balance.js';
 import {
   getShopTabNote,
@@ -1155,4 +1156,23 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.equal(isSpiralCleaveGesture(spiralPts), true, 'v2.05: 1.6-turn spiral (@) must trigger cleave');
 
   console.log('v2.05 SPIRAL CLEAVE (@) & ANTI-STUTTER PERSIST/HUD TESTS PASSED');
+}
+
+// The second hunting line is perpendicular, but dodging it cannot undo the first hit.
+{
+  const hero = { x: 1, z: 0 };
+  const hunt = createTrial(4, 2, { x: 0, z: 0 }, hero);
+  const firstAngle = hunt.angle;
+  assert.equal(advanceTrial(hunt, hero), null);
+  assert.equal(hunt.angle, firstAngle + Math.PI / 2);
+  assert.equal(advanceTrial(hunt, { x: 7, z: 0 }), false);
+}
+// Cutting the last seal first must not discharge the array.
+{
+  const seal = createTrial(12, 3, {}, { x: 3, z: 0 }, { x: 0, z: 0 }, (x, z) => ({ x, z }));
+  const cut = p => cutTrialNode(seal, p, p, (x, z) => Math.hypot(x - p.x, z - p.z));
+  cut(seal.nodes[2]);
+  assert.equal(seal.beat, 0);
+  for (const node of seal.nodes) cut(node);
+  assert.equal(seal.result, true);
 }

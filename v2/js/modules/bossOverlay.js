@@ -291,6 +291,30 @@ function drawBossPat(ctx, r, hs) {
     ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
   }
+  const trial = z.trial;
+  if (trial?.kind === 'hunt') {
+    const dx = Math.cos(trial.angle), dz = Math.sin(trial.angle), reach = rt.arenaR() * 2;
+    ctx.beginPath();
+    for (const [i, j] of [[-1,-1], [1,-1], [1,1], [-1,1]]) {
+      const pt = rt.projectXZ(trial.origin.x + dx*i*reach - dz*j*trial.width,
+        trial.origin.z + dz*i*reach + dx*j*trial.width, 0.08);
+      if (i === -1 && j === -1) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.closePath(); ctx.fillStyle = 'rgba(211,50,40,.28)'; ctx.strokeStyle = '#ff926a';
+    ctx.lineWidth = 2; ctx.fill(); ctx.stroke();
+  } else if (trial?.kind === 'feint') {
+    drawWorldTag(ctx, bp.x, bp.y - 32, trial.beat ? '실검 · 탭!' : '허초 · 대기',
+      trial.beat ? '#ffe089' : '#e5e1db');
+  } else if (trial?.kind === 'seal') {
+    trial.nodes.forEach((node, i) => {
+      if (i < trial.beat) return;
+      const pt = rt.projectXZ(node.x, node.z, 0.1);
+      ctx.beginPath(); ctx.ellipse(pt.x, pt.y, 1.45*wpc, 0.84*wpc, 0, 0, Math.PI*2);
+      ctx.strokeStyle = i === trial.beat ? '#68f0c5' : '#a7a1bd';
+      ctx.lineWidth = i === trial.beat ? 3 : 1; ctx.stroke();
+      drawWorldTag(ctx, pt.x, pt.y - 13, (i + 1) + (i === trial.beat ? ' · 베기' : ' · 대기'));
+    });
+  }
   if (z.inkRite) {
     const rite = z.inkRite, recall = rite.beat > rite.blasts;
     const pos = rite.target;

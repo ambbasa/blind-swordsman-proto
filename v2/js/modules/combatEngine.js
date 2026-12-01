@@ -1,3 +1,4 @@
+import { cutTrialNode } from './actTrials.js';
 import { RUN_UPGRADES } from './upgrades.js';
 import { createLevelUpUi } from './levelUpUi.js?v=v276';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
@@ -173,6 +174,12 @@ function doParry(rec) {
   r.targets = r.targets || [];
   r.hits = r.hits || [];
   /* v1.02 세키로식 3연속 리듬 패링 탭 판정 (쿨다운 무관 최우선) */
+  const trial = rt.S.boss?.trial;
+  if (trial?.kind === 'feint') {
+    if (trial.result == null) trial.result = trial.beat === 1;
+    r.parry = { feint: trial.result };
+    return r;
+  }
   const rRes = rt.rhythmTap();
   if (rRes) { r.parry = rRes; return r; }
   /* 기모으기 중의 탭은 게이지 판정이 먼저다(쿨다운과 무관). */
@@ -427,6 +434,10 @@ function magnetPull(at) {
 }
 
 function applyPath(from, to, rec, skip) {
+  if (cutTrialNode(rt.S.boss?.trial, from, to, rt.segDist)) {
+    rt.haptic(18);
+    if (rt.audio) rt.audio.breakCue();
+  }
   const shHint = (rec && (rec.shape || rec.type)) || (rt.S && rt.S.lastStroke) || null;
   const stStyle = (rt.SHAPE_STYLE && shHint && rt.SHAPE_STYLE[shHint]) || null;
   const r = rt.pathR() * ((stStyle && stStyle.widthMul) || 1.0);
@@ -694,7 +705,7 @@ function hurtZombie(z, amount, why, rec) {
   const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
   if (bladeHit && z.inkVulnT > 0 && z.inkVuln > 0) amount *= 1 + z.inkVuln;
   if (z.isBoss) {
-    if (!z.hp || z.hidden || z.inkRite) return;
+    if (!z.hp || z.hidden || z.inkRite || z.trial) return;
     const nowT = rt.S.elapsed || 0;
     if ((z.phaseCutInvulnUntil || 0) > nowT) {
       if (why === 'slash' || why === 'bang') {
