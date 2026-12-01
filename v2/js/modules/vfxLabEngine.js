@@ -897,7 +897,8 @@ export class VfxLabInstance {
     this.timeScale = 1.0;
     this.maxTime = this.duration;
   }
-  play(x, y, z, scale, rotY, speedScale) {
+  play(x, y, z, scale, rotY, speedScale, noDisc) {
+    this.noDisc = !!noDisc;
     this.active = true;
     this.t = 0;
     this.timeScale = speedScale || 1.0;
@@ -918,6 +919,11 @@ export class VfxLabInstance {
     const pq = this.group.quaternion;
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
+      // Combat supplies its own ground telegraph; keep airborne impact layers.
+      if (this.noDisc && e.layer.type === 'mesh' && e.layer.prim === 'disc') {
+        e.fx.obj.visible = false;
+        continue;
+      }
       e.fx.update(e.layer, this.t, this.paths, camera, pq);
     }
   }

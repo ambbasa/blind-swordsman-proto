@@ -30,6 +30,16 @@ for (let mask = 0; mask < 2 ** rewards.length; mask++) {
   }
   assert.equal(save.coins, coins);
   assert.equal(save.ink, ink);
+  // Each eligible attendance day must remain independently claimable with
+  // every quest/chest/codex combination. Start from the same pre-claim wallet.
+  for (const attendance of ATTENDANCE_REWARDS) {
+    const combined = {...save, attend: {days: attendance.day - 1, lastDate: ''}};
+    assert.equal(claimAttendanceReward(combined, day).reward, attendance);
+    assert.equal(claimAttendanceReward(combined, day), null);
+    assert.equal(combined.coins, coins + attendance.coins);
+    assert.equal(combined.ink, ink + attendance.ink);
+    if (attendance.trail) assert.equal(combined.trails.equipped, attendance.trail);
+  }
 }
 for (let act = 1; act <= 4; act++) {
   for (let distribution = 0; distribution < 256; distribution++) {
@@ -63,4 +73,4 @@ for (const reward of ATTENDANCE_REWARDS) {
 }
 assert.equal(save.trails.equipped, ATTENDANCE_REWARDS.at(-1).trail);
 assert.equal(claimAttendanceReward(save, 'day-8'), null);
-console.log('PASS: ' + 2 ** rewards.length + ' claim subsets; 1024 act-star distributions; quest, codex and attendance boundaries');
+console.log('PASS: ' + 2 ** rewards.length + ' claim subsets x 8 attendance states; 1024 act-star distributions; quest, codex and attendance boundaries');

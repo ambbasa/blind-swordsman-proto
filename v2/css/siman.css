@@ -3635,3 +3635,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 #btnCodexClose { flex:none; }
 #ov-title:has(#titleA11y:not([hidden])) .lobby-hero-stage { visibility:hidden; }
 #app.overlay-open :is(#battleQuote,#bossCard,#bossDevBar) { display:none; }
+
+/* Keep the boss introduction readable without covering the entire arena. */
+#bossCard { box-sizing: border-box; width: min(90%, 30rem); }
+#bossCard h3 { font-size: clamp(24px, 7vw, 38px); text-wrap: balance; }
