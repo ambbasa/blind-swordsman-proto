@@ -204,7 +204,7 @@ export class BossFx {
     const impactPool = [];
     for (let i = 0; i < 6; i++) impactPool.push({ mesh: makePlane(impactTex, 0.060), active: false, x: 0, z: 0, r: 3, t: 0, dur: 1.2, seed: 0 });
 
-    /* v268: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
+    /* v269: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
     const beamVert = [
       'varying vec2 vUv;',
       'void main() {',
@@ -263,7 +263,7 @@ export class BossFx {
       beamPool.push(bmMesh);
     }
 
-    /* v268: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
+    /* v269: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
     const zoneFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -286,8 +286,8 @@ export class BossFx {
       '  float alpha = 0.0;',
       '  if (uMode < 0.5) {',
       '    /* mode 0: 원형 장판 (낙화 · 혈월 원) */',
-      '    float outerRing = smoothstep(0.88, 0.95, r) * (1.0 - smoothstep(0.95, 1.0, r));',
-      '    float waveRing = smoothstep(max(0.0, uProg - 0.07), uProg, r) * (1.0 - smoothstep(uProg, uProg + 0.05, r));',
+      '    float outerRing = smoothstep(0.968, 0.986, r) * (1.0 - smoothstep(0.986, 1.0, r));',
+      '    float waveRing = smoothstep(max(0.0, uProg - 0.024), uProg, r) * (1.0 - smoothstep(uProg, uProg + 0.018, r));',
       '    float fillA = (1.0 - smoothstep(0.0, 0.96, r)) * (0.24 + 0.24 * uProg) * swirl;',
       '    float innerFill = (1.0 - smoothstep(max(0.0, uProg - 0.06), uProg, r)) * 0.28;',
       '    col = mix(dangerC, emberC, innerFill * 2.0);',
@@ -298,20 +298,20 @@ export class BossFx {
       '    float inR = clamp(uParam1, 0.15, 0.85);',
       '    bool safeIn = uParam2 > 0.5;',
       '    bool isIn = r < inR;',
-      '    float ringEdge = smoothstep(inR - 0.035, inR, r) * (1.0 - smoothstep(inR, inR + 0.035, r));',
-      '    float outerEdge = smoothstep(0.92, 0.97, r) * (1.0 - smoothstep(0.97, 1.0, r));',
+      '    float ringEdge = smoothstep(inR - 0.012, inR, r) * (1.0 - smoothstep(inR, inR + 0.012, r));',
+      '    float outerEdge = smoothstep(0.975, 0.990, r) * (1.0 - smoothstep(0.990, 1.0, r));',
       '    if (safeIn) {',
       '      col = isIn ? safeC : mix(dangerC, emberC, 0.35 * swirl);',
       '      alpha = isIn ? (0.26 * swirl) : ((0.24 + 0.22 * uProg) * swirl);',
       '      float conv = inR + (1.0 - inR) * (1.0 - uProg);',
-      '      float convRing = smoothstep(conv - 0.03, conv, r) * (1.0 - smoothstep(conv, conv + 0.03, r));',
+      '      float convRing = smoothstep(conv - 0.012, conv, r) * (1.0 - smoothstep(conv, conv + 0.012, r));',
       '      col = mix(col, goldC, clamp(convRing + ringEdge * 0.5, 0.0, 1.0));',
       '      alpha += ringEdge * 0.85 + outerEdge * 0.7 + convRing * 0.75;',
       '    } else {',
       '      col = isIn ? mix(dangerC, emberC, 0.35 * swirl) : safeC;',
       '      alpha = isIn ? ((0.28 + 0.22 * uProg) * swirl) : (0.22 * (1.0 - smoothstep(inR, 1.0, r)) * swirl);',
       '      float expR = inR * uProg;',
-      '      float expRing = smoothstep(expR - 0.03, expR, r) * (1.0 - smoothstep(expR, expR + 0.03, r));',
+      '      float expRing = smoothstep(expR - 0.012, expR, r) * (1.0 - smoothstep(expR, expR + 0.012, r));',
       '      col = mix(col, goldC, clamp(expRing + ringEdge * 0.4, 0.0, 1.0));',
       '      alpha += ringEdge * 0.85 + expRing * 0.75;',
       '    }',
@@ -320,10 +320,10 @@ export class BossFx {
       '    float a6 = mod(ang + 6.2831853, 6.2831853) / 1.0471975;',
       '    float sliceIdx = floor(a6);',
       '    float frac = fract(a6);',
-      '    float seam = (1.0 - smoothstep(0.0, 0.05, frac)) + smoothstep(0.95, 1.0, frac);',
+      '    float seam = (1.0 - smoothstep(0.0, 0.018, frac)) + smoothstep(0.982, 1.0, frac);',
       '    bool isOdd = mod(sliceIdx, 2.0) > 0.5;',
       '    bool isDanger = (uParam1 > 0.5) ? isOdd : !isOdd;',
-      '    float outerEdge = smoothstep(0.93, 0.98, r) * (1.0 - smoothstep(0.98, 1.0, r));',
+      '    float outerEdge = smoothstep(0.978, 0.992, r) * (1.0 - smoothstep(0.992, 1.0, r));',
       '    col = isDanger ? mix(dangerC, emberC, 0.4 * uProg * swirl) : safeC;',
       '    alpha = isDanger ? ((0.24 + 0.24 * uProg) * swirl) : (0.22 * swirl);',
       '    col = mix(col, isDanger ? goldC : safeC, clamp(seam * 0.65 + outerEdge * 0.5, 0.0, 1.0));',
@@ -363,7 +363,7 @@ export class BossFx {
     zoneMesh.renderOrder = 2;
     scene.add(zoneMesh);
 
-    /* v268: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
+    /* v269: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
     const bandFrag = [
       'precision mediump float;',
       'uniform float uTime;',
@@ -401,7 +401,7 @@ export class BossFx {
       bandPool.push(bMesh);
     }
 
-    /* v268: 3D 저주 혈석 기물 풀 (수묵 핏빛 소용돌이/균열 바닥 오라 + 부유하는 3D 혈석 수정·위성·고리) */
+    /* v269: 3D 저주 혈석 기물 풀 (수묵 핏빛 소용돌이/균열 바닥 오라 + 부유하는 3D 혈석 수정·위성·고리) */
     const wardVortexTex = loadTex('assets/fx-sumie/boss_blood_vortex.webp');
     const wardCrackTex = loadTex('assets/fx-sumie/boss_crimson_crack.webp');
     const wardCrystalGeo = new THREE.OctahedronGeometry(0.28, 0);
@@ -467,7 +467,7 @@ export class BossFx {
       });
     }
 
-    /* v268: 구미호 원혼 흡수(soulOrbs) 3D 입체 원혼 구슬 + 3D 여우불 고리 + 보스 연결 광선 풀 */
+    /* v269: 구미호 원혼 흡수(soulOrbs) 3D 입체 원혼 구슬 + 3D 여우불 고리 + 보스 연결 광선 풀 */
     const soulOrbGeo = new THREE.IcosahedronGeometry(0.36, 1);
     const soulOrbRingGeo = new THREE.TorusGeometry(0.56, 0.046, 8, 24);
     const soulBeamGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 8);
@@ -520,7 +520,59 @@ export class BossFx {
       soulOrbPool.push({ group: sg, decMesh: decMesh, orbGrp: orbGrp, r1: r1, r2: r2, beam: beam });
     }
 
-    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool, cursedWardPool, soulOrbPool };
+    /* v269: 3D 혈월 멸살 엄폐 석비 + 3D 연쇄 낙뢰 번개 말뚝 풀 */
+    const jadeVortexTex = loadTex('assets/fx-sumie/jade_vortex.webp');
+    const losPillarGeo = new THREE.BoxGeometry(0.95, 2.35, 0.65);
+    const losCapGeo = new THREE.BoxGeometry(1.12, 0.22, 0.80);
+    const losRuneGeo = new THREE.BoxGeometry(0.18, 1.65, 0.68);
+    const losStoneMat = new THREE.MeshStandardMaterial({ color: 0x262830, roughness: 0.78, metalness: 0.15, flatShading: true });
+    const losRuneMat = new THREE.MeshBasicMaterial({ color: 0x3cf2aa, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+    const losShadowMat = new THREE.MeshBasicMaterial({ color: 0x2ef2a8, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const losPillarPool = [];
+    for (let li = 0; li < 2; li++) {
+      const lg = new THREE.Group();
+      const body = new THREE.Mesh(losPillarGeo, losStoneMat);
+      body.position.y = 1.18;
+      const cap = new THREE.Mesh(losCapGeo, losStoneMat);
+      cap.position.y = 2.40;
+      const rune = new THREE.Mesh(losRuneGeo, losRuneMat);
+      rune.position.y = 1.22;
+      const shPlane = new THREE.Mesh(geo, losShadowMat);
+      shPlane.position.set(0, 0.059, 5.2);
+      shPlane.scale.set(2.4, 1, 5.2);
+      shPlane.renderOrder = 3;
+      lg.add(body, cap, rune, shPlane);
+      lg.visible = false;
+      lg.frustumCulled = false;
+      scene.add(lg);
+      losPillarPool.push({ group: lg, shPlane: shPlane });
+    }
+
+    const stakeCrystalGeo = new THREE.OctahedronGeometry(0.30, 0);
+    stakeCrystalGeo.scale(0.65, 2.3, 0.65);
+    const stakeMat = new THREE.MeshStandardMaterial({ color: 0x0d2c44, emissive: 0x4ad8ff, emissiveIntensity: 1.55, roughness: 0.22, metalness: 0.45, flatShading: true });
+    const stakeBeamMat = new THREE.MeshBasicMaterial({ color: 0x80e8ff, transparent: true, opacity: 0.80, blending: THREE.AdditiveBlending, depthWrite: false });
+    const chainStakePool = [];
+    for (let ki = 0; ki < 2; ki++) {
+      const kg = new THREE.Group();
+      const decMat = new THREE.MeshBasicMaterial({ map: jadeVortexTex, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide });
+      const dec = new THREE.Mesh(geo, decMat);
+      dec.position.y = 0.058;
+      dec.renderOrder = 3;
+      const cry = new THREE.Mesh(stakeCrystalGeo, stakeMat);
+      cry.position.y = 0.92;
+      kg.add(dec, cry);
+      kg.visible = false;
+      kg.frustumCulled = false;
+      scene.add(kg);
+      chainStakePool.push({ group: kg, dec: dec, cry: cry });
+    }
+    const chainStakeBeam = new THREE.Mesh(soulBeamGeo, stakeBeamMat);
+    chainStakeBeam.visible = false;
+    chainStakeBeam.frustumCulled = false;
+    scene.add(chainStakeBeam);
+
+    this.ground3d = { bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool, cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam };
   }
 
   spawnImpact3D(x, z, r, dur) {
@@ -595,7 +647,7 @@ export class BossFx {
       if (sw) sw.visible = false;
     }
 
-    /* 1.8) v268: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
+    /* 1.8) v269: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
     const bp = g.beamPool;
     if (bp && bp.length >= 2) {
       bp[0].visible = false;
@@ -681,7 +733,7 @@ export class BossFx {
         } else if (boss.state === 'donut' && boss.donut) {
           const dn = boss.donut;
           const u = clamp((boss.stateT || 0) / Math.max(0.01, dn.dur), 0, 1);
-          const outR = dn.safeInside ? (dn.outerR || 9.0) : (dn.innerR + 2.2);
+          const outR = dn.safeInside ? 17.5 : (dn.innerR + 2.4);
           zm.visible = true;
           zm.position.set(boss.x, 0.055, boss.z);
           zm.scale.set(outR, 1, outR);
@@ -696,7 +748,7 @@ export class BossFx {
           const u = clamp((boss.stateT || 0) / Math.max(0.01, pz.dur), 0, 1);
           zm.visible = true;
           zm.position.set(boss.x, 0.055, boss.z);
-          zm.scale.set(9.5, 1, 9.5);
+          zm.scale.set(17.5, 1, 17.5);
           zm.rotation.y = -(pz.baseA || 0);
           zm.material.uniforms.uTime.value = nowT;
           zm.material.uniforms.uProg.value = u;
@@ -718,7 +770,7 @@ export class BossFx {
           const u = clamp((boss.stateT || 0) / Math.max(0.01, lb.dur), 0, 1);
           zm.visible = true;
           zm.position.set(boss.x, 0.054, boss.z);
-          zm.scale.set(12.5, 1, 12.5);
+          zm.scale.set(17.5, 1, 17.5);
           zm.rotation.y = 0;
           zm.material.uniforms.uTime.value = nowT;
           zm.material.uniforms.uProg.value = u;
@@ -748,14 +800,14 @@ export class BossFx {
         const u = clamp((boss.stateT || 0) / Math.max(0.01, sd.dur), 0, 1);
         bm3.visible = true;
         bm3.position.set(xs[bi], 0.053, sd.cz);
-        bm3.scale.set(sd.bandW * 0.48, 1, 11.5);
+        bm3.scale.set((bi === sd.safeBand ? sd.bandW * 0.49 : sd.bandW * 1.15), 1, 17.5);
         bm3.material.uniforms.uTime.value = t || 0;
         bm3.material.uniforms.uProg.value = u;
         bm3.material.uniforms.uSafe.value = (bi === sd.safeBand) ? 1.0 : 0.0;
       }
     }
 
-    /* 1.85) v268: 구미호 원혼 흡수(soulOrbs) 3D 구슬 + 보스 연결 광선 동기화 */
+    /* 1.85) v269: 구미호 원혼 흡수(soulOrbs) 3D 구슬 + 보스 연결 광선 동기화 */
     const sop = g.soulOrbPool;
     if (sop && sop.length) {
       for (let si = 0; si < sop.length; si++) {
@@ -792,7 +844,51 @@ export class BossFx {
       }
     }
 
-    /* 1.9) v268: 3D 저주 혈석 기물 풀 동기화 */
+    /* 1.9) v269: 3D 저주 혈석 기물 풀 동기화 */
+    /* 1.88) v269: 3D 혈월 멸살 석비 + 3D 연쇄 낙뢰 번개 말뚝 동기화 */
+    const lpp = g.losPillarPool;
+    if (lpp && lpp.length) {
+      for (let li = 0; li < lpp.length; li++) lpp[li].group.visible = false;
+      if (boss && boss.alive && boss.state === 'losBlast' && boss.losBlast && boss.losBlast.pillars) {
+        const pls = boss.losBlast.pillars;
+        for (let li = 0; li < pls.length && li < lpp.length; li++) {
+          const pl = pls[li];
+          lpp[li].group.visible = true;
+          lpp[li].group.position.set(pl.x, 0, pl.z);
+          lpp[li].group.rotation.y = Math.atan2(Math.cos(pl.ang), Math.sin(pl.ang));
+        }
+      }
+    }
+    const csp = g.chainStakePool;
+    if (csp && csp.length) {
+      for (let ki = 0; ki < csp.length; ki++) csp[ki].group.visible = false;
+      if (g.chainStakeBeam) g.chainStakeBeam.visible = false;
+      if (boss && boss.alive && boss.state === 'chainStake' && boss.chainStake && boss.chainStake.stakes) {
+        const stks = boss.chainStake.stakes;
+        const nowT = t || 0;
+        for (let ki = 0; ki < stks.length && ki < csp.length; ki++) {
+          const sk = stks[ki];
+          if (!sk || !sk.alive) continue;
+          csp[ki].group.visible = true;
+          csp[ki].group.position.set(sk.x, 0, sk.z);
+          csp[ki].dec.scale.set(1.15, 1, 1.15);
+          csp[ki].dec.rotation.y = nowT * 1.8 + ki;
+          csp[ki].cry.position.y = 0.92 + 0.12 * Math.sin(nowT * 5.0 + ki);
+          csp[ki].cry.rotation.y = nowT * 2.4 + ki;
+        }
+        if (g.chainStakeBeam && stks[0] && stks[1] && (stks[0].alive || stks[1].alive)) {
+          const dx = stks[1].x - stks[0].x, dz = stks[1].z - stks[0].z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.2) {
+            g.chainStakeBeam.visible = true;
+            g.chainStakeBeam.position.set((stks[0].x + stks[1].x) * 0.5, 0.92, (stks[0].z + stks[1].z) * 0.5);
+            g.chainStakeBeam.scale.set(1.2, 1.2, dist);
+            g.chainStakeBeam.rotation.y = Math.atan2(dx, dz);
+          }
+        }
+      }
+    }
+
     const wp = g.cursedWardPool;
     if (wp && wp.length) {
       for (let wi = 0; wi < wp.length; wi++) wp[wi].group.visible = false;
@@ -1047,7 +1143,7 @@ export class BossFx {
   }
 
   /* =====================================================================
-   * v268 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
+   * v269 WoW DBM식 레이드 중앙 상단 대형 기믹 경보 (스킬 시전 시작 시 1.55초 팝업)
    * ===================================================================== */
   drawRaidWarning(ctx, r, info, t, onTrigger) {
     const nowT = t || 0;
@@ -1538,12 +1634,12 @@ export class BossFx {
     /* 안쪽 고정 금빛 패링 타겟 링 + 수렴하는 바깥 링 */
     groundPoly(ctx, project, bx, bz, 1.35, 36, 0);
     ctx.strokeStyle = open ? 'rgba(255,244,172,0.98)' : 'rgba(232,192,74,0.65)';
-    ctx.lineWidth = open ? 4.8 : 2.4;
+    ctx.lineWidth = open ? 2.0 : 1.3;
     ctx.stroke();
 
     groundPoly(ctx, project, bx, bz, Math.max(1.35, 3.6 - 2.25 * u), 36, t);
     ctx.strokeStyle = open ? '#ffffff' : 'rgba(255,212,118,0.88)';
-    ctx.lineWidth = open ? 3.2 : 2.2;
+    ctx.lineWidth = open ? 1.6 : 1.2;
     ctx.stroke();
 
     /* 패링 창이 열린 순간 — 주인공 주위에도 금빛 공명 링 + '지금 탭!' 즉시 표시 */
@@ -1795,10 +1891,10 @@ export class BossFx {
       const urgent = u >= 0.78;
       groundPoly(ctx, project, h.x, h.z, h.r, 32, 0);
       ctx.strokeStyle = 'rgba(16,10,10,0.62)';
-      ctx.lineWidth = 3.8;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.strokeStyle = urgent ? 'rgba(255,240,186,0.96)' : ('rgba(244,82,54,' + (0.6 + 0.38 * u).toFixed(3) + ')');
-      ctx.lineWidth = urgent ? 2.6 : 2.0;
+      ctx.lineWidth = urgent ? 1.6 : 1.2;
       ctx.stroke();
 
       groundPoly(ctx, project, h.x, h.z, Math.max(0.2, h.r * u), 28, t * 0.9 + i);
@@ -1811,7 +1907,7 @@ export class BossFx {
     ctx.restore();
   }
 
-  /* v268: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
+  /* v269: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
   drawShots(ctx, project, shots, t, heroPos) {
     if (!shots || !shots.length) return;
     ctx.save();
@@ -1819,7 +1915,7 @@ export class BossFx {
       const sh = shots[i];
       if (!sh || !sh.gold || sh.reflect) continue;
       const head = project(sh.x, sh.z, 0.92);
-      /* v268: 투사체 주변 원형 테두리 제거 */
+      /* v269: 투사체 주변 원형 테두리 제거 */
       if (heroPos && Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z) < 5.8) {
         drawOutlinedLabel(ctx, '탭!', head.x, head.y - 24, '#ffe580', '700 12px "InkSerif", serif', 3, 'rgba(16,12,8,0.9)', 'middle');
       }

@@ -1,6 +1,6 @@
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v268';
-import { createBossOverlay } from './bossOverlay.js?v=v268';
-import { createBossProjectiles } from './bossProjectiles.js?v=v268';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v269';
+import { createBossOverlay } from './bossOverlay.js?v=v269';
+import { createBossProjectiles } from './bossProjectiles.js?v=v269';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -311,10 +311,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v268',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v268',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v268',
-  4: 'assets/portraits/portrait_imugi.webp?v=v268'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v269',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v269',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v269',
+  4: 'assets/portraits/portrait_imugi.webp?v=v269'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -322,7 +322,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v268' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v269' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -631,7 +631,7 @@ function startBossPattern(z, id) {
   if (first && rt.S) {
     rt.addSlow(rt.CFG.firstPatSlow || 0.5, rt.CFG.firstPatSlowDur || 0.6);
     rt.S.firstPatIcon = { id: id, c: rt.PAT_CUE[id] || 'red', t: 1.6 };
-    /* v268: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
+    /* v269: 보스 스킬 시작 안내는 WoW DBM 배너·중앙 경보로 단일화 */
     rt.telemetry.event('first_moment', { kind: 'pattern', id: id, stage: rt.S.stageNo });
   }
   rt.telemetry.event('boss_pattern', { p: id, stage: rt.S && rt.S.stageNo, start: true, first: first });
@@ -1501,7 +1501,18 @@ function popClone(c, counter) {
   c.alive = false;
   removeSceneObj(c.obj);
   rt.inkFx.burst(c.x, c.z, rt.FX_COLORS.poison, { r1: 40, n: 8, dur: 0.45 });
-  if (counter) { rt.showJudge('가짜!'); heroHurtForce(bossPat().clones.dmg, '분신에게 반격당했습니다.'); }
+  if (counter) {
+    const b = rt.S && rt.S.boss;
+    if (b && b.alive) {
+      b.enrageStacks = Math.min(6, (b.enrageStacks || 0) + 1);
+      b.spdMul = (b.spdMul || 1.0) + 0.05;
+      if (rt.three && rt.three.lights) rt.three.lights.burst(b.x, 1.5, b.z, { color: 0xff3b30, intensity: 6.5, duration: 0.35, distance: 14 });
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(b.x, b.z, 14, { color: 0xff5a3c, speed: 6.2 });
+      rt.showJudge('분신 오격! 보스 강화 (' + b.enrageStacks + '중첩)');
+    } else {
+      rt.showJudge('분신 소멸');
+    }
+  }
   rt.assignSpiritTargets();
 }
 function endClones(z) {
@@ -1567,7 +1578,7 @@ function spawnBossShot(z, a, gold) {
   if (gold) sh.gold = true;
   return sh;
 }
-/* v268: 언월도 초승달 3D 검기 파동 투사체 */
+/* v269: 언월도 초승달 3D 검기 파동 투사체 */
 function spawnBossWave(z, a) {
   const sh = spawnShot({ x: z.x + Math.cos(a) * 1.1, z: z.z + Math.sin(a) * 1.1 }, { style: 'wave', r: 0.85, dmg: 2, life: 2.1 });
   if (!sh) return null;

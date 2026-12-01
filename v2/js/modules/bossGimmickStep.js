@@ -16,7 +16,7 @@ export function createBossGimmickStep(rt, deps) {
     const dn = z.donut;
     if (z.stateT >= dn.dur) {
       const d = rt.dist(z, rt.S.hero);
-      const hit = dn.safeInside ? (d > dn.innerR + 0.35 && d <= dn.outerR - 0.25) : (d <= dn.innerR - 0.35);
+      const hit = dn.safeInside ? (d > dn.innerR + 0.35) : (d <= dn.innerR - 0.35);
       if (rt.three) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0x4dd4ff, intensity: 6.5, duration: 0.34, distance: 16 });
         if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: dn.safeInside ? dn.innerR : 0.6, r1: dn.safeInside ? dn.outerR : dn.innerR, colorHex: 0xff4d3d, coreHex: 0x85f5d4, dur: 0.40 });
@@ -169,7 +169,7 @@ export function createBossGimmickStep(rt, deps) {
       const ha = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
       const rel = (((ha - pz.baseA) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       const sliceIdx = Math.floor(rel / (Math.PI / 3)) % 6;
-      const inDanger = ((sliceIdx % 2 === 1) === !!pz.oddDanger) && rt.dist(z, rt.S.hero) <= 9.2;
+      const inDanger = ((sliceIdx % 2 === 1) === !!pz.oddDanger);
       playAudio('bossSlam');
       if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff4d3d, intensity: 6.5, duration: 0.3, distance: 16 });
       z._strikeFxT = 0.28; z._strikeAnim = 'strike';
@@ -319,7 +319,7 @@ export function createBossGimmickStep(rt, deps) {
       }
       if (rt.inkFx) rt.inkFx.burst(mt.x, mt.z, rt.FX_COLORS.red || [240, 74, 52], { r1: 48, n: 10, dur: 0.35 });
       /* v2.35 WoW 바닥 빼기(혈월 잔화): 2페이즈 이상 낙화 폭발 자리에 5.5초 잔류 장판 생성 */
-      /* v268: 낙화 폭발 후 중복 무효 장판 생성 제거 */
+      /* v269: 낙화 폭발 후 중복 무효 장판 생성 제거 */
       if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(mt.x, mt.z, { r: mt.r * 0.95, dur: 2.2, inkHex: 0x2a0c10, rimHex: 0xff5a38 });
       playAudio('bossSlam');
       if (d <= mt.r - 0.30) {

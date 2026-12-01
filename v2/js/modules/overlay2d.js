@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v268';
+import { createDashController } from './dashController.js?v=v269';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -403,19 +403,22 @@ function drawOverlays(ctx, r, hs) {
     ctx.restore();
   }
   /* 4) 보스 돌진 예고선: v0.50 수묵·주홍 테이퍼 레인 + 전진 화살 펄스 */
-  /* v268: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
+  /* v269: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
   rt.bossFx.drawHazards(ctx, rt.projectXZ, rt.S.hazards, t);
   rt.bossFx.drawShots(ctx, rt.projectXZ, rt.S.shots, t, rt.S.hero);
   rt.drawBossPat(ctx, r, hs);
-  /* 5) 정예 원귀 바닥 경고 링 */
+  /* 5) v269: 정예 원귀 바닥 금빛 기운 오라 (단순 점선 원 대신 자연스러운 방사형 광채) */
   rt.S.zombies.forEach(function (z) {
     if (!z.alive || !z.elite) return;
     const p = rt.projectXZ(z.x, z.z, 0.05);
-    const rr = (z.r || 0.85) * rt.worldPerCss() * (1.35 + 0.12 * Math.sin(t * 5));
+    const rr = Math.max(18, (z.r || 0.85) * rt.worldPerCss() * (1.55 + 0.12 * Math.sin(t * 5)));
     ctx.save();
-    ctx.strokeStyle = 'rgba(232,192,74,0.55)';
-    ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
-    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(10, rr), 0, Math.PI * 2); ctx.stroke();
+    const g = ctx.createRadialGradient(p.x, p.y, rr * 0.15, p.x, p.y, rr);
+    g.addColorStop(0, 'rgba(245,204,96,0.28)');
+    g.addColorStop(0.65, 'rgba(232,168,64,0.12)');
+    g.addColorStop(1, 'rgba(232,168,64,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, rr, rr * 0.62, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   });
   /* 6) v1.58 참 — 영웅 월드 좌표 3D 투영 이중 검기 타원 + 대각선 참격선 + 절제된 캘리그래피 인장 */
@@ -424,22 +427,14 @@ function drawOverlays(ctx, r, hs) {
     const prog = 1 - k;
     const ep = rt.S.hero ? rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.08) : { x: r.width * 0.5, y: r.height * 0.48 };
     ctx.save();
-    const rx = (28 + prog * Math.min(r.width, r.height) * 0.56);
-    const ry = rx * 0.56;
-    ctx.strokeStyle = 'rgba(78,234,208,' + (0.52 * k).toFixed(3) + ')';
-    ctx.lineWidth = 6 * k + 1.4;
-    ctx.beginPath(); ctx.ellipse(ep.x, ep.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(245,206,104,' + (0.48 * k).toFixed(3) + ')';
-    ctx.lineWidth = 2.0 * k + 0.6;
-    ctx.beginPath(); ctx.ellipse(ep.x, ep.y, rx * 0.74, ry * 0.74, 0, 0, Math.PI * 2); ctx.stroke();
-    /* 대각선 비취-백옥 참격 궤적 */
-    const slashLen = Math.min(r.width, r.height) * (0.28 + 0.24 * prog);
-    ctx.strokeStyle = 'rgba(232,255,248,' + (0.65 * k).toFixed(3) + ')';
-    ctx.lineWidth = 3.5 * k + 0.5;
-    ctx.beginPath();
-    ctx.moveTo(ep.x - slashLen * 0.85, ep.y + slashLen * 0.32);
-    ctx.lineTo(ep.x + slashLen * 0.85, ep.y - slashLen * 0.32);
-    ctx.stroke();
+    /* v269: 단순 2D 타원·직선 제거 — 자연스러운 비취-금빛 수묵 기운 번짐 + 캘리그래피 인장 */
+    const glowR = 46 + prog * Math.min(r.width, r.height) * 0.42;
+    const cg = ctx.createRadialGradient(ep.x, ep.y, glowR * 0.1, ep.x, ep.y, glowR);
+    cg.addColorStop(0, 'rgba(180,255,238,' + (0.42 * k).toFixed(3) + ')');
+    cg.addColorStop(0.55, 'rgba(64,218,192,' + (0.18 * k).toFixed(3) + ')');
+    cg.addColorStop(1, 'rgba(30,120,110,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.ellipse(ep.x, ep.y, glowR, glowR * 0.62, 0, 0, Math.PI * 2); ctx.fill();
     /* 인장은 초반 0.42초만 선명히 떠올라 시야를 가리지 않는다 */
     const textA = rt.clamp((k - 0.25) / 0.75, 0, 1);
     if (textA > 0.02) {
@@ -475,24 +470,15 @@ function drawOverlays(ctx, r, hs) {
   if (rt.S.parryFlash > 0) {
     const k = rt.clamp(rt.S.parryFlash / 0.12, 0, 1);
     const prog = 1 - k;
-    const rx = 28 + prog * 54, ry = rx * 0.58;
+    /* v269: 단순 2D 타원·별 도형 제거 — 자연스러운 청옥-금빛 검기 파동 광채 */
+    const pr = 34 + prog * 52;
     ctx.save();
-    ctx.strokeStyle = 'rgba(78,234,208,' + (0.78 * k).toFixed(3) + ')';
-    ctx.lineWidth = 4.2 * k + 1.0;
-    ctx.beginPath(); ctx.ellipse(hs.x, hs.y + 4, rx, ry, 0, -Math.PI * 0.82, Math.PI * 0.18); ctx.stroke();
-    ctx.strokeStyle = 'rgba(245,206,104,' + (0.72 * k).toFixed(3) + ')';
-    ctx.lineWidth = 2.0 * k + 0.6;
-    ctx.beginPath(); ctx.ellipse(hs.x, hs.y + 4, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
-    const gl = 26 + prog * 18;
-    ctx.fillStyle = 'rgba(246,255,248,' + (0.85 * k).toFixed(3) + ')';
-    ctx.beginPath();
-    for (let gi = 0; gi < 8; gi++) {
-      const ga = (gi * Math.PI) / 4;
-      const gr = (gi % 2 === 0) ? gl : gl * 0.16;
-      if (gi === 0) ctx.moveTo(hs.x + Math.cos(ga) * gr, hs.y - 6 + Math.sin(ga) * gr);
-      else ctx.lineTo(hs.x + Math.cos(ga) * gr, hs.y - 6 + Math.sin(ga) * gr);
-    }
-    ctx.closePath(); ctx.fill();
+    const pg = ctx.createRadialGradient(hs.x, hs.y - 2, pr * 0.08, hs.x, hs.y - 2, pr);
+    pg.addColorStop(0, 'rgba(255,250,220,' + (0.75 * k).toFixed(3) + ')');
+    pg.addColorStop(0.45, 'rgba(92,238,210,' + (0.34 * k).toFixed(3) + ')');
+    pg.addColorStop(1, 'rgba(78,234,208,0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.ellipse(hs.x, hs.y - 2, pr, pr * 0.64, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   rt.inkFx.draw(ctx, rt.projectXZ, rt.S.hero, r, rt.frameDt);
@@ -1429,7 +1415,7 @@ function drawArenaLayoutBounds(ctx, t) {
   ctx.restore();
 }
 
-/* v268: 전장 금지 기물(저주 혈석) 3D 모델은 bossFx.syncGround3D에서 렌더 — 2D는 연결선과 간결한 이름표만 표시 */
+/* v269: 전장 금지 기물(저주 혈석) 3D 모델은 bossFx.syncGround3D에서 렌더 — 2D는 연결선과 간결한 이름표만 표시 */
 function drawCursedWards(ctx, t) {
   const wards = rt.S && rt.S.cursedWards;
   if (!wards || !wards.length || !rt.projectXZ) return;
