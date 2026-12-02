@@ -410,7 +410,9 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
         smod.vertex_group = seam_vg.name
         bpy.ops.object.modifier_apply(modifier=smod.name)
         print(f'[HeroPipeline:Stitch] Localized neck seam smooth applied to {len(seam_verts)} verts')
-    body_obj.vertex_groups.remove(seam_vg)
+    seam_rm = body_obj.vertex_groups.get('_neck_seam_tmp')
+    if seam_rm:
+        body_obj.vertex_groups.remove(seam_rm)
 
     return body_obj, neck_z
 
@@ -1307,8 +1309,9 @@ def render_qa_views(mesh_obj, arm_obj, out_dir, neck_z=1.36):
 
     if not sc.world:
         sc.world = bpy.data.worlds.new('QAWorld')
-    sc.world.use_nodes = True
-    bg = sc.world.node_tree.nodes.get('Background')
+    if hasattr(sc.world, 'use_nodes'):
+        sc.world.use_nodes = True
+    bg = sc.world.node_tree.nodes.get('Background') if sc.world.node_tree else None
     if bg:
         bg.inputs[0].default_value = (0.16, 0.17, 0.20, 1.0)
         bg.inputs[1].default_value = 1.2
@@ -1459,7 +1462,8 @@ def optimize_materials_and_textures(mesh_obj, max_tex_size):
             tex_node.image = base_img
             nt.links.new(tex_node.outputs['Color'], bsdf.inputs['Base Color'])
 
-        mat.blend_method = 'OPAQUE'
+        if hasattr(mat, 'blend_method'):
+            mat.blend_method = 'OPAQUE'
         mat.use_backface_culling = False
 
 
@@ -1533,7 +1537,7 @@ def main():
     print(f'[HeroPipeline] Donor Armature="{donor_arm.name}", bones={len(donor_bone_names)}, height={donor_height:.3f}m')
 
     # 도너 액션 모두 보존 (NLA 트랙에 등록해 glTF export 보장)
-    donor_actions = [a for a in bpy.data.actions if a.name.startswith('M2M_') or len(a.fcurves) > 0]
+    donor_actions = [a for a in bpy.data.actions if a.name.startswith('M2M_') or (hasattr(a, 'fcurves') and len(a.fcurves) > 0) or (hasattr(a, 'layers') and len(a.layers) > 0)]
     if not donor_arm.animation_data:
         donor_arm.animation_data_create()
     donor_arm.animation_data.action = None
@@ -1551,7 +1555,7 @@ def main():
         act.use_fake_user = True
         track = donor_arm.animation_data.nla_tracks.new()
         track.name = clean_name
-        start_f = int(act.frame_range[0]) if act.frame_range else 0
+        start_f = int(act.frame_range[0]) if (act.frame_range and len(act.frame_range) >= 2) else 0
         strip = track.strips.new(clean_name, start_f, act)
         strip.name = clean_name
     print(f'[HeroPipeline] Preserved {len(seen_clean)} animations: {sorted(seen_clean)}')
@@ -1690,9 +1694,14 @@ def main():
     try:
         bpy.ops.export_scene.gltf(export_image_format='WEBP', **export_kwargs)
     except TypeError:
-        print('[HeroPipeline] Blender <3.6: exporting AUTO then post-compacting to EXT_texture_webp')
-        bpy.ops.export_scene.gltf(export_image_format='AUTO', **export_kwargs)
-        compact_glb_to_webp(os.path.abspath(args.output), quality=88)
+        # Handle Blender <3.6 (no WEBP) or Blender 5.x (changed animation kwarg names)
+        safe_kw = {k: v for k, v in export_kwargs.items() if k not in ('export_nla_strips', 'export_optimize_animation_size')}
+        try:
+            bpy.ops.export_scene.gltf(export_image_format='WEBP', **safe_kw)
+        except TypeError:
+            print('[HeroPipeline] Blender <3.6: exporting AUTO then post-compacting to EXT_texture_webp')
+            bpy.ops.export_scene.gltf(export_image_format='AUTO', **safe_kw)
+            compact_glb_to_webp(os.path.abspath(args.output), quality=88)
 
     print(f'[HeroPipeline] Exported game-ready hero GLB -> {args.output}')
 
