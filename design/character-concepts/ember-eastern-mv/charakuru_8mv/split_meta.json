@@ -1,0 +1,106 @@
+{
+  "body_has_head": false,
+  "head_frac": 0.195,
+  "neck_overlap": 0.045,
+  "body_top_overlap": 0.015,
+  "neck_z_ratio": 0.805,
+  "body_top_ratio": 0.82,
+  "views": {
+    "front": {
+      "char_bbox": [
+        335,
+        92,
+        688,
+        943
+      ],
+      "char_size": [
+        353,
+        851
+      ],
+      "head_crop_bbox": [
+        374,
+        92,
+        647,
+        296
+      ],
+      "body_crop_bbox": [
+        335,
+        245,
+        688,
+        943
+      ]
+    },
+    "right": {
+      "char_bbox": [
+        422,
+        93,
+        602,
+        939
+      ],
+      "char_size": [
+        180,
+        846
+      ],
+      "head_crop_bbox": [
+        439,
+        93,
+        606,
+        296
+      ],
+      "body_crop_bbox": [
+        422,
+        245,
+        602,
+        939
+      ]
+    },
+    "back": {
+      "char_bbox": [
+        335,
+        91,
+        690,
+        938
+      ],
+      "char_size": [
+        355,
+        847
+      ],
+      "head_crop_bbox": [
+        378,
+        91,
+        651,
+        294
+      ],
+      "body_crop_bbox": [
+        335,
+        243,
+        690,
+        938
+      ]
+    },
+    "left": {
+      "char_bbox": [
+        424,
+        92,
+        599,
+        939
+      ],
+      "char_size": [
+        175,
+        847
+      ],
+      "head_crop_bbox": [
+        414,
+        92,
+        581,
+        295
+      ],
+      "body_crop_bbox": [
+        424,
+        244,
+        599,
+        939
+      ]
+    }
+  }
+}

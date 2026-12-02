@@ -555,7 +555,7 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
         if is_apose:
             # In A-pose, hands hang down to z~0.75 at |x|>=0.23! Protect inner torso/scapula (|x|<0.22) up to z<1.42 so T-lift never pulls a back horn!
             in_lower_coat = (z < 0.72) or (z < 0.90 and abs(x) < 0.21)
-            in_inner_torso = (0.90 <= z < 1.30 and abs(x) < 0.21)
+            in_inner_torso = (0.90 <= z < 1.30 and abs(x) < 0.21) or (1.30 <= z < 1.46 and abs(x) < 0.19)
         else:
             # In T-pose, all arms/hands are above z=1.20! Everything below z=1.08 is 100% torso/coat/legs!
             in_lower_coat = (z < 1.05)
@@ -743,7 +743,7 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
                         worst_edge = d
                     rl = rest_len.get((a, b), rest_len.get((b, a), 0.05))
                     # Spike if deformed edge > edge_thresh AND stretched >= 2.2x rest length
-                    if d > edge_thresh and d > rl * 2.2:
+                    if d > edge_thresh and d > rl * 3.0:
                         bad_counts[a] = bad_counts.get(a, 0) + 1
                         bad_counts[b] = bad_counts.get(b, 0) + 1
                 eval_obj.to_mesh_clear()
@@ -880,6 +880,24 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.data.objects.remove(tmp_arm, do_unlink=True)
     bpy.data.armatures.remove(tmp_arm_data, do_unlink=True)
 
+    # Smooth shoulder/armpit crease (z=1.24..1.48, 0.15<|x|<0.34) to remove any lifted back-shoulder horn
+    sh_vg = hero_mesh.vertex_groups.new(name='_shoulder_smooth_tmp')
+    sh_cnt = 0
+    for v in hero_mesh.data.vertices:
+        if 1.24 <= v.co.z <= 1.48 and 0.15 <= abs(v.co.x) <= 0.34:
+            sh_vg.add([v.index], 1.0, 'REPLACE')
+            sh_cnt += 1
+    if sh_cnt > 0:
+        smod = hero_mesh.modifiers.new(name='ShoulderCreaseSmooth', type='SMOOTH')
+        smod.factor = 0.6
+        smod.iterations = 10
+        smod.vertex_group = sh_vg.name
+        bpy.ops.object.modifier_apply(modifier=smod.name)
+        print(f'[HeroPipeline:PoseLift] Smoothed shoulder/armpit crease on {sh_cnt} verts')
+    vg_rm = hero_mesh.vertex_groups.get('_shoulder_smooth_tmp')
+    if vg_rm:
+        hero_mesh.vertex_groups.remove(vg_rm)
+
     bmin2, bmax2 = world_bbox([hero_mesh])
     print(f'[HeroPipeline:PoseLift] Lifted to T-pose: X-span={bmax2.x - bmin2.x:.3f}m, Y-span={bmax2.z - bmin2.z:.3f}m')
     return True
@@ -953,26 +971,50 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
     cy = (bmin.y + bmax.y) * 0.5
 
     view_boxes = {}
+    view_row_bounds = {}
     for vn, arr in views.items():
         ys, xs = np.where(arr[:, :, 3] > 24)
         if len(ys) > 0:
-            view_boxes[vn] = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+            x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
         else:
-            view_boxes[vn] = (0, 0, arr.shape[1] - 1, arr.shape[0] - 1)
+            x0, y0, x1, y1 = 0, 0, arr.shape[1] - 1, arr.shape[0] - 1
+        view_boxes[vn] = (x0, y0, x1, y1)
+        # Precompute per-row horizontal alpha bounds for side views (eliminates head/jaw/arm Y-drift!)
+        rb_min = np.full(arr.shape[0], x0, dtype=np.float32)
+        rb_max = np.full(arr.shape[0], x1, dtype=np.float32)
+        for ry in range(y0, y1 + 1):
+            rxs = np.where(arr[ry, :, 3] > 24)[0]
+            if len(rxs) > 2:
+                rb_min[ry] = float(rxs.min())
+                rb_max[ry] = float(rxs.max())
+        view_row_bounds[vn] = (rb_min, rb_max)
+
+    # Precompute mesh Y-bounds per Z-slice (32 bins) for side-view row alignment
+    z_bins = 40
+    mesh_ymin_z = np.full(z_bins, bmin.y, dtype=np.float32)
+    mesh_ymax_z = np.full(z_bins, bmax.y, dtype=np.float32)
+    v_coords = np.array([(v.co.x, v.co.y, v.co.z) for v in mesh_obj.data.vertices], dtype=np.float32)
+    for bi in range(z_bins):
+        zlo = bmin.z + (bi / z_bins) * span_z
+        zhi = bmin.z + ((bi + 1) / z_bins) * span_z
+        sel = (v_coords[:, 2] >= zlo) & (v_coords[:, 2] <= zhi)
+        if sel.any():
+            mesh_ymin_z[bi] = float(v_coords[sel, 1].min())
+            mesh_ymax_z[bi] = float(v_coords[sel, 1].max())
 
     # Build BVH for exact camera-visibility (occlusion) raycast so arm skin never bleeds onto hidden torso flank!
     from mathutils.bvhtree import BVHTree
     depsgraph = bpy.context.evaluated_depsgraph_get()
     bvh = BVHTree.FromObject(mesh_obj, depsgraph)
 
-    def visible_from_dir(pts_xyz, ray_dir, eps=0.006):
-        # Returns boolean array: True if point has unobstructed line-of-sight toward ray_dir
+    def visible_from_dir(pts_xyz, ray_dir, eps=0.012, min_occ_dist=0.045):
+        # Returns boolean array: True if unobstructed (ignores <4.5cm self-hits on curved/low-poly faces)
         rx, ry, rz = ray_dir
         vis = np.ones(len(pts_xyz), dtype=bool)
         for i in range(len(pts_xyz)):
             px, py, pz = float(pts_xyz[i, 0]), float(pts_xyz[i, 1]), float(pts_xyz[i, 2])
-            hit_loc, _, _, _ = bvh.ray_cast(Vector((px + rx * eps, py + ry * eps, pz + rz * eps)), Vector((rx, ry, rz)), 2.5)
-            if hit_loc is not None:
+            hit_loc, _, _, hit_dist = bvh.ray_cast(Vector((px + rx * eps, py + ry * eps, pz + rz * eps)), Vector((rx, ry, rz)), 2.5)
+            if hit_loc is not None and hit_dist is not None and hit_dist > min_occ_dist:
                 vis[i] = False
         return vis
 
@@ -985,12 +1027,19 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
     rgb_buf = np.zeros((tex_size, tex_size, 3), dtype=np.float32)
     w_buf = np.zeros((tex_size, tex_size), dtype=np.float32)
     flank_mask = np.zeros((tex_size, tex_size), dtype=bool)
+    legs_mask = np.zeros((tex_size, tex_size), dtype=bool)
 
-    def sample_view(vn, u_norm, v_norm):
+    def sample_view(vn, u_norm, v_norm, use_row_bounds=False):
         arr = views[vn]
         x0, y0, x1, y1 = view_boxes[vn]
-        px = np.clip(x0 + u_norm * (x1 - x0), 0, arr.shape[1] - 1).astype(np.int32)
         py = np.clip(y1 - v_norm * (y1 - y0), 0, arr.shape[0] - 1).astype(np.int32)
+        if use_row_bounds:
+            rb_min, rb_max = view_row_bounds[vn]
+            rx0 = rb_min[py]
+            rx1 = np.maximum(rx0 + 4.0, rb_max[py])
+            px = np.clip(rx0 + u_norm * (rx1 - rx0), 0, arr.shape[1] - 1).astype(np.int32)
+        else:
+            px = np.clip(x0 + u_norm * (x1 - x0), 0, arr.shape[1] - 1).astype(np.int32)
         rgba = arr[py, px]
         return rgba[:, :3].astype(np.float32), (rgba[:, 3] > 32)
 
@@ -1044,16 +1093,20 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
         vn_z = np.clip((wz - bmin.z) / span_z, 0.0, 1.0)
         un_front = np.clip((wx - bmin.x) / span_x, 0.0, 1.0)
         un_back = 1.0 - un_front
-        un_right = np.clip((wy - bmin.y) / span_y, 0.0, 1.0)
-        un_left = 1.0 - un_right
+        un_left = np.clip((wy - bmin.y) / span_y, 0.0, 1.0)
+        un_right = 1.0 - un_left
 
         col_acc = np.zeros((len(px_i), 3), dtype=np.float32)
         wt_acc = np.zeros(len(px_i), dtype=np.float32)
 
         pts = np.stack([wx, wy, wz], axis=1)
 
+        # Face/jawline sideburn protection: boost front view on cheeks/jaw (wz >= 1.44, wy < 0.035)
+        in_face_front = (wz >= 1.44) & (wy < cy + 0.068) & (np.abs(wx - cx) < 0.105)
+
         # Front (-Y normal) + BVH occlusion check
         wf = np.maximum(0.0, -ny) ** 3.0
+        wf = np.where(in_face_front & (ny < 0.15), np.maximum(wf, 0.35) * 2.5, wf)
         if (wf > 0.01).any():
             vis_f = np.zeros(len(pts), dtype=bool)
             idx_f = np.where(wf > 0.01)[0]
@@ -1086,13 +1139,15 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
                 idx_r = np.where(wr > 0.01)[0]
                 vis_r[idx_r] = visible_from_dir(pts[idx_r], (-1.0, 0.0, 0.0))
                 wr = np.where(vis_r, wr, 0.0)
-            cr, okr = sample_view('right', un_right, vn_z)
+            cr, okr = sample_view('right', un_right, vn_z, use_row_bounds=False)
             cr_luma = 0.299 * cr[:, 0] + 0.587 * cr[:, 1] + 0.114 * cr[:, 2]
             in_bare_r_arm = (wx < cx - 0.21) & (wz >= 1.04) & (wz <= 1.42)
             okr = okr & (~(in_bare_r_arm & (cr_luma < 90.0)))
             # Completely block side-view projection on torso flank (|wx-cx| < 0.23, 0.85 <= wz <= 1.40)
             in_torso_flank = (np.abs(wx - cx) < 0.23) & (wz >= 0.85) & (wz <= 1.40)
             okr = okr & (~in_torso_flank)
+            # Prevent dark sideburn hair in right.png from painting black stripes across front cheek/jaw!
+            wr = np.where(in_face_front & (cr_luma < 85.0), wr * 0.05, wr)
             wr = np.where(okr, wr, 0.0)
             col_acc += cr * wr[:, None]
             wt_acc += wr
@@ -1107,9 +1162,11 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
                 idx_l = np.where(wl > 0.01)[0]
                 vis_l[idx_l] = visible_from_dir(pts[idx_l], (1.0, 0.0, 0.0))
                 wl = np.where(vis_l, wl, 0.0)
-            cl, okl = sample_view('left', un_left, vn_z)
+            cl, okl = sample_view('left', un_left, vn_z, use_row_bounds=False)
             in_torso_flank_l = (np.abs(wx - cx) < 0.23) & (wz >= 0.85) & (wz <= 1.40)
+            cl_luma = 0.299 * cl[:, 0] + 0.587 * cl[:, 1] + 0.114 * cl[:, 2]
             okl = okl & (~in_torso_flank_l)
+            wl = np.where(in_face_front & (cl_luma < 85.0), wl * 0.05, wl)
             wl = np.where(okl, wl, 0.0)
             col_acc += cl * wl[:, None]
             wt_acc += wl
@@ -1117,6 +1174,9 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
         in_flank = (np.abs(wx - cx) > 0.09) & (np.abs(wx - cx) < 0.23) & (wz >= 0.85) & (wz <= 1.40)
         if in_flank.any():
             flank_mask[py_i[in_flank], px_i[in_flank]] = True
+        in_legs = (wz < 0.94)
+        if in_legs.any():
+            legs_mask[py_i[in_legs], px_i[in_legs]] = True
 
         valid = wt_acc > 0.02
         if valid.any():
@@ -1136,7 +1196,23 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
     stray_skin = flank_mask & (rgb_u8[:, :, 0] > rgb_u8[:, :, 1] * 1.05) & (rgb_u8[:, :, 1] > rgb_u8[:, :, 2] * 1.08) & (flank_luma > 95.0)
     if stray_skin.any():
         rgb_u8[stray_skin] = np.array([30, 30, 34], dtype=np.uint8)
+    orig_valid = valid_mask.copy()
     rgb_u8 = dilate_inpaint_rgb(rgb_u8, valid_mask, iterations=48)
+    # Remove any stray skin dots on dark pants/legs (wz < 0.86)
+    luma_all = 0.299 * rgb_u8[:, :, 0] + 0.587 * rgb_u8[:, :, 1] + 0.114 * rgb_u8[:, :, 2]
+    leg_skin = legs_mask & (rgb_u8[:, :, 0] > rgb_u8[:, :, 1] * 1.01) & (luma_all > 60.0)
+    if leg_skin.any():
+        rgb_u8[leg_skin] = np.array([30, 30, 34], dtype=np.uint8)
+    # Gentle 2-pass box blur ONLY on previously invalid blind-spot pixels (chin/under-jaw) to eliminate grain
+    blind = ~orig_valid
+    if blind.any():
+        for _ in range(2):
+            f_rgb = rgb_u8.astype(np.float32)
+            blur = (
+                np.roll(f_rgb, 1, 0) + np.roll(f_rgb, -1, 0) +
+                np.roll(f_rgb, 1, 1) + np.roll(f_rgb, -1, 1) + f_rgb
+            ) / 5.0
+            rgb_u8[blind] = np.clip(blur[blind], 0, 255).astype(np.uint8)
 
     fd, tmp_tex = tempfile.mkstemp(suffix='.png', prefix='hero_proj_2k_')
     os.close(fd)
@@ -1256,7 +1332,9 @@ def render_qa_views(mesh_obj, arm_obj, out_dir, neck_z=1.36):
     shots = [
         ('qa_front.png', Vector((0.0, -3.1, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
         ('qa_right.png', Vector((-2.9, -0.7, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
-        ('qa_neck_closeup.png', Vector((-0.45, -0.95, neck_z + 0.04)), Vector((0.0, 0.0, neck_z + 0.04)), 85.0),
+        ('qa_back.png', Vector((0.2, 3.1, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_left.png', Vector((2.9, -0.7, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_neck_closeup.png', Vector((-0.65, -0.85, neck_z + 0.14)), Vector((0.0, 0.0, neck_z + 0.12)), 80.0),
     ]
     for fname, loc, target, lens in shots:
         cam_data.lens = lens
@@ -1419,14 +1497,18 @@ def main():
         raise FileNotFoundError(f'Donor hero.glb not found: {args.donor}')
 
     neck_z_ratio = args.neck_z_ratio
-    head_frac = 0.215
-    neck_overlap = 0.035
+    head_frac = 0.195
+    neck_overlap = 0.045
+    body_has_head = True
+    body_top_ratio = 1.0
     if args.split_meta and os.path.isfile(args.split_meta):
         with open(args.split_meta, 'r', encoding='utf-8') as f:
             sm = json.load(f)
         neck_z_ratio = float(sm.get('neck_z_ratio', neck_z_ratio))
         head_frac = float(sm.get('head_frac', head_frac))
         neck_overlap = float(sm.get('neck_overlap', neck_overlap))
+        body_has_head = bool(sm.get('body_has_head', True))
+        body_top_ratio = float(sm.get('body_top_ratio', neck_z_ratio if not body_has_head else 1.0))
 
     if args.backup and os.path.isfile(args.output):
         bak_path = args.output + '.bak'
@@ -1499,9 +1581,11 @@ def main():
             bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
 
     # 3. 도너 Hero_Body와 높이·중심·발바닥(Z=donor_min.z) 정밀 정렬
+    #    (body_has_head=False인 Charakuru식 머리 없는 몸통은 donor_height * body_top_ratio에 맞춤!)
     src_min, src_max = world_bbox([hero_mesh])
     src_height = max(1e-4, src_max.z - src_min.z)
-    scale_k = donor_height / src_height
+    target_body_height = donor_height * (body_top_ratio if (two_part and not body_has_head) else 1.0)
+    scale_k = target_body_height / src_height
     bpy.ops.object.select_all(action='DESELECT')
     hero_mesh.select_set(True)
     bpy.context.view_layer.objects.active = hero_mesh
@@ -1563,6 +1647,7 @@ def main():
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
 
+
     # 8. 도너 Armature에 바인딩
     hero_mesh.parent = donor_arm
     arm_mod = hero_mesh.modifiers.new(name='Armature', type='ARMATURE')
@@ -1579,7 +1664,7 @@ def main():
             bpy.data.actions.remove(act, do_unlink=True)
 
     # 10. 8클립 자동 스파이크 치유 + 실포즈 QA + EL4CTEO/blender-skills QA + 선택적 QA 3면 렌더
-    kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.19, max_rounds=6)
+    kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.35, max_rounds=4)
     verify_pose_deformation(hero_mesh, donor_arm)
     run_blender_skills_qa(hero_mesh, donor_arm, args.blender_skills_dir)
     if args.render_qa_dir:
