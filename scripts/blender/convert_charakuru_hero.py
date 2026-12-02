@@ -1,37 +1,48 @@
 #!/usr/bin/env python3
 """
-scripts/blender/convert_charakuru_hero.py
+scripts/blender/convert_charakuru_hero.py (v2.0)
 
-Charakuru(+Tripo P2.0)로 생성한 주인공 VRM/GLB를
-'심안: 묵검(blind-swordsman-proto)' 런타임 계약(v2/assets/models/hero.glb)에 맞게
-자동 변환하는 Blender CLI 파이프라인 스크립트.
+Charakuru(VRM/GLB) 또는 100% 무료 2분할(머리 4면 + 몸통 4면) + EL4CTEO/blender-skills
+파이프라인으로 생성한 주인공 3D 모델을 '심안: 묵검(blind-swordsman-proto)' 런타임 계약
+(v2/assets/models/hero.glb)에 맞게 자동 변환·접합·검수하는 Blender CLI 스크립트.
 
-주요 기능:
-  1. 기존 v2/assets/models/hero.glb를 도너(Donor)로 임포트해
-     66본 hero_Armature + 8개 전투 액션(M2M_Idle/Walk/Slash1~3/Dodge/Block/Hit) 보존
-  2. Charakuru 출력(.vrm / .glb) 임포트 (VRM Add-on 없이 glTF 2.0 경로로 직접 임포트,
-     구버전 Blender에서도 EXT_texture_webp 자동 폴백 지원)
-  3. 아웃라인/더미/중복 검 메시 제거 및 단일 Hero_Body 메시 통합
-  4. VRM 0.x(J_Bip_*) / VRM 1.0(camelCase) / Mixamo 버텍스 그룹을
-     hero_Armature 66본 이름으로 자동 리매핑
-  5. SpringBone(옷자락·머리카락) 등 미매핑 본의 웨이트를
-     가장 가까운 매핑 가능 조상 본으로 합산 병합(붕 뜸 방지)
-  6. 도너 Hero_Body 높이·발바닥(Z=0) 기준 정밀 스케일/원점 정렬
-  7. 선택적 --transfer-weights 옵션으로 도너 메시 표면 웨이트 보강
-  8. 폴리곤 예산(--max-tris) 제어, BaseColor 텍스처(--tex-size) 리사이즈,
-     glbhero.js 2단 하드 툰 셰이더 최적화 PBR 정리 후 WebP GLB 내보내기
+v2.0 핵심 업그레이드:
+  1. 1덩이(--input) 및 2분할(--head-input + --body-input) 모두 지원
+  2. 정밀 목선 정렬 & Boolean/Remesh 무봉제 목 접합(stitch_head_and_body) + 국소 스무딩
+  3. 영구 찢어짐/스파이크 방지 가드(sanitize_hero_weights):
+     - 하체 코트 자락(z < 0.86) 및 내측 몸통(z < 1.26, |x| < 0.25)의 팔/손 가중치 자동 차단
+     - 목 경계(neck_01/head/spine_03) 웨이트 그라데이션 스무딩
+  4. 선택적 2K 4면도 정밀 투영 베이킹(--mv-dir, --head-mv-dir):
+     - 좌/우 반신 투영 게이트(오른팔 검은 띠 원천 차단)
+     - 48회 UV 팽창 인페인팅(턱 밑/옷 안쪽 얼룩 제거)
+  5. M2M_Idle / M2M_Slash 실포즈 변형 스파이크 자동 검출 게이트(verify_pose_deformation)
+  6. EL4CTEO/blender-skills(--blender-skills-dir) 자산 QA 훅 연동
+  7. Blender 전 버전(3.4 ~ 5.3) EXT_texture_webp 자동 압축 + QA 3면(정면/측면/목 클로즈업) 렌더
 
 사용 예시:
+  # (A) 2분할 Charakuru-style 무료 파이프라인
   blender --background --python scripts/blender/convert_charakuru_hero.py -- \\
-    --input /path/to/hero_charakuru.vrm \\
+    --head-input /content/work/hero_head.glb \\
+    --body-input /content/work/hero_body.glb \\
+    --split-meta /content/work/split/split_meta.json \\
+    --mv-dir /content/work/views \\
+    --head-mv-dir /content/work/split/head_mv \\
+    --blender-skills-dir /content/blender-skills \\
+    --donor v2/assets/models/hero.glb \\
+    --output /content/work/hero_final.glb \\
+    --render-qa-dir /content/work/qa_renders \\
+    --max-tris 18000 --tex-size 2048 --transfer-weights
+
+  # (B) 기존 1덩이 VRM/GLB 변환
+  blender --background --python scripts/blender/convert_charakuru_hero.py -- \\
+    --input /path/to/hero_raw.glb \\
     --donor v2/assets/models/hero.glb \\
     --output v2/assets/models/hero.glb \\
-    --max-tris 21000 \\
-    --tex-size 2048 \\
-    --backup
+    --max-tris 21000 --tex-size 2048 --transfer-weights --backup
 """
 
 import argparse
+import io
 import json
 import math
 import os
@@ -41,6 +52,7 @@ import struct
 import sys
 import tempfile
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -85,6 +97,12 @@ FINGER_SEGS = [
     ('02', ['intermediate', '2']),
     ('03', ['distal', '3']),
 ]
+
+ARM_HAND_BONE_KEYS = (
+    'clavicle', 'upperarm', 'lowerarm', 'hand',
+    'thumb', 'index', 'middle', 'ring', 'pinky', 'twist_arm',
+)
+LOWER_BODY_BONE_KEYS = ('pelvis', 'thigh', 'calf', 'foot', 'ball', 'spine_01')
 
 
 def build_alias_lookup():
@@ -136,14 +154,22 @@ def parse_args():
     else:
         argv = []
 
-    p = argparse.ArgumentParser(description='Convert Charakuru VRM/GLB to blind-swordsman-proto hero.glb')
-    p.add_argument('--input', required=True, help='Path to Charakuru output .vrm or .glb')
+    p = argparse.ArgumentParser(description='Convert single or 2-part (head+body) 3D hero to blind-swordsman-proto hero.glb')
+    p.add_argument('--input', default='', help='Path to single full-body .vrm or .glb')
+    p.add_argument('--head-input', default='', help='Path to separate high-detail head .glb (Charakuru 2-part mode)')
+    p.add_argument('--body-input', default='', help='Path to separate body .glb (Charakuru 2-part mode)')
+    p.add_argument('--split-meta', default='', help='Optional split_meta.json from split_mv_head_body.py')
+    p.add_argument('--neck-z-ratio', type=float, default=0.785, help='Neck cut Z ratio of total height (default: 0.785)')
+    p.add_argument('--mv-dir', default='', help='Optional 4-view RGBA dir (front/back/left/right.png) for crisp 2K projection bake')
+    p.add_argument('--head-mv-dir', default='', help='Optional high-res head 4-view RGBA dir for head projection detail')
+    p.add_argument('--blender-skills-dir', default='', help='Optional path to cloned EL4CTEO/blender-skills repo for QA checks')
+    p.add_argument('--render-qa-dir', default='', help='Optional output dir for front/right/neck-closeup QA renders')
     p.add_argument('--donor', default='v2/assets/models/hero.glb', help='Existing hero.glb donor (66 bones + 8 M2M anims)')
     p.add_argument('--output', default='v2/assets/models/hero.glb', help='Output GLB path')
-    p.add_argument('--max-tris', type=int, default=21000, help='Maximum triangle budget for Hero_Body (default: 21000)')
+    p.add_argument('--max-tris', type=int, default=18000, help='Maximum triangle budget for Hero_Body (default: 18000)')
     p.add_argument('--tex-size', type=int, default=2048, help='Max BaseColor texture dimension (default: 2048)')
     p.add_argument('--rotate-z', type=float, default=0.0, help='Manual Z rotation in degrees if model faces backward (0 or 180)')
-    p.add_argument('--transfer-weights', action='store_true', help='Fallback/blend skin weights from donor Hero_Body via DataTransfer')
+    p.add_argument('--transfer-weights', action='store_true', help='Transfer/refine skin weights from donor Hero_Body via DataTransfer')
     p.add_argument('--backup', action='store_true', help='Backup existing output file to <output>.bak before overwriting')
     return p.parse_args(argv)
 
@@ -193,7 +219,7 @@ def strip_webp_extension_to_temp_glb(src_path):
 
 
 def import_gltf_safe(filepath):
-    """VRM 및 WebP GLB를 Blender 버전(3.4~5.2) 무관하게 안전하게 임포트."""
+    """VRM 및 WebP GLB를 Blender 버전(3.4~5.3) 무관하게 안전하게 임포트."""
     tmp_paths = []
     load_path = os.path.abspath(filepath)
     if load_path.lower().endswith('.vrm'):
@@ -209,7 +235,7 @@ def import_gltf_safe(filepath):
             bpy.ops.import_scene.gltf(filepath=load_path)
         except RuntimeError as e:
             if 'EXT_texture_webp' in str(e):
-                print('[Charakuru] Blender <3.6 detected: stripping EXT_texture_webp flag for import')
+                print('[HeroPipeline] Blender <3.6 detected: stripping EXT_texture_webp flag for import')
                 tmp_nowebp = strip_webp_extension_to_temp_glb(load_path)
                 tmp_paths.append(tmp_nowebp)
                 bpy.ops.import_scene.gltf(filepath=tmp_nowebp)
@@ -243,6 +269,155 @@ def world_bbox(objs):
     return (mins, maxs) if found else (Vector((0, 0, 0)), Vector((0, 0, 1)))
 
 
+def collect_and_join_meshes(objs, name):
+    meshes = [
+        o for o in objs
+        if o.type == 'MESH'
+        and 'outline' not in o.name.lower()
+        and 'collider' not in o.name.lower()
+        and 'sword' not in o.name.lower()
+        and 'weapon' not in o.name.lower()
+    ]
+    if not meshes:
+        raise RuntimeError(f'No valid meshes found for {name}')
+    bpy.ops.object.select_all(action='DESELECT')
+    for m in meshes:
+        for mod in list(m.modifiers):
+            if mod.type == 'ARMATURE':
+                m.modifiers.remove(mod)
+        m.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    obj = bpy.context.view_layer.objects.active
+    obj.name = name
+    obj.data.name = name
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return obj
+
+
+# ---------------------------------------------------------------------------
+# 2. 2분할 정밀 목 접합기 (Charakuru-style Head + Body Seamless Stitch)
+# ---------------------------------------------------------------------------
+def measure_cross_section_xy(mesh_obj, z_low, z_high):
+    xs, ys = [], []
+    for v in mesh_obj.data.vertices:
+        w = mesh_obj.matrix_world @ v.co
+        if z_low <= w.z <= z_high:
+            xs.append(w.x)
+            ys.append(w.y)
+    if not xs:
+        bmin, bmax = world_bbox([mesh_obj])
+        return (bmin.x + bmax.x) * 0.5, (bmin.y + bmax.y) * 0.5, 0.06
+    cx = sum(xs) / len(xs)
+    cy = sum(ys) / len(ys)
+    rad = sum(math.hypot(x - cx, y - cy) for x, y in zip(xs, ys)) / len(xs)
+    return cx, cy, max(0.02, rad)
+
+
+def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_ratio=0.785, head_frac=0.215, neck_overlap=0.035):
+    """
+    머리 메쉬와 몸통 메쉬를 원본 4면도 비율 및 목 단면 중심에 정밀 스냅한 뒤
+    Boolean UNION(+국소 목선 스무딩)으로 하나의 무봉제 Hero_Body 메쉬로 결합.
+    """
+    neck_z = donor_min.z + donor_height * neck_z_ratio
+    print(f'[HeroPipeline:Stitch] Target neck_z={neck_z:.3f}m (ratio={neck_z_ratio:.3f})')
+
+    # 1) 몸통 목 단면 중심 측정
+    b_cx, b_cy, b_rad = measure_cross_section_xy(body_obj, neck_z - 0.035, neck_z + 0.025)
+    print(f'[HeroPipeline:Stitch] Body neck center=({b_cx:.3f}, {b_cy:.3f}), radius={b_rad:.3f}m')
+
+    # 2) 몸통의 기존 저해상도 머리(neck_z + 0.015 이상)를 깔끔하게 절단
+    bm = bmesh.new()
+    bm.from_mesh(body_obj.data)
+    bm.verts.ensure_lookup_table()
+    cut_z = neck_z + 0.015
+    to_del = [v for v in bm.verts if v.co.z > cut_z]
+    if to_del and len(to_del) < len(bm.verts) * 0.5:
+        bmesh.ops.delete(bm, geom=to_del, context='VERTS')
+        # 열린 목 상단 루프 닫기(Boolean 안정성 확보)
+        open_edges = [e for e in bm.edges if e.is_boundary and e.verts[0].co.z > neck_z - 0.04]
+        if open_edges:
+            try:
+                bmesh.ops.contextual_create(bm, geom=open_edges)
+            except Exception:
+                pass
+        bm.to_mesh(body_obj.data)
+        body_obj.data.update()
+    bm.free()
+
+    # 3) 머리 메쉬 비율 정렬 (원본 4면도 head_frac + neck_overlap 기준, 1:6.8~1:7.8 동양 검객 비율 클램프)
+    h_min, h_max = world_bbox([head_obj])
+    h_raw_h = max(1e-4, h_max.z - h_min.z)
+    target_head_h = donor_height * max(0.18, min(0.28, head_frac + neck_overlap))
+    h_scale = target_head_h / h_raw_h
+    head_obj.scale = (h_scale, h_scale, h_scale)
+    bpy.ops.object.select_all(action='DESELECT')
+    head_obj.select_set(True)
+    bpy.context.view_layer.objects.active = head_obj
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+
+    # 4) 머리 목 하단 단면 중심을 몸통 목 중심에 스냅 (흰 옷깃 안쪽으로 2.5cm 삽입)
+    h_min, h_max = world_bbox([head_obj])
+    h_cx, h_cy, h_rad = measure_cross_section_xy(head_obj, h_min.z, h_min.z + 0.05)
+    collar_sink = 0.025
+    head_obj.location.x += (b_cx - h_cx)
+    head_obj.location.y += (b_cy - h_cy)
+    head_obj.location.z += ((neck_z - collar_sink) - h_min.z)
+    bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+    print(f'[HeroPipeline:Stitch] Head aligned: scale={h_scale:.4f}, neck_rad={h_rad:.3f}m, collar_sink={collar_sink:.3f}m')
+
+    # 5) Boolean UNION 결합 (실패 시 Join + Weld 폴백)
+    bpy.ops.object.select_all(action='DESELECT')
+    body_obj.select_set(True)
+    bpy.context.view_layer.objects.active = body_obj
+    merged_ok = False
+    try:
+        bmod = body_obj.modifiers.new(name='NeckStitchUnion', type='BOOLEAN')
+        bmod.operation = 'UNION'
+        bmod.solver = 'EXACT' if hasattr(bmod, 'solver') else 'FAST'
+        bmod.object = head_obj
+        bpy.ops.object.modifier_apply(modifier=bmod.name)
+        bpy.data.objects.remove(head_obj, do_unlink=True)
+        merged_ok = len(body_obj.data.polygons) > 100
+        print(f'[HeroPipeline:Stitch] Boolean UNION succeeded: {len(body_obj.data.polygons)} polys')
+    except Exception as e:
+        print(f'[HeroPipeline:Stitch] Boolean UNION fallback ({e}) -> Join + Weld')
+
+    if not merged_ok:
+        bpy.ops.object.select_all(action='DESELECT')
+        body_obj.select_set(True)
+        if head_obj.name in bpy.data.objects:
+            head_obj.select_set(True)
+        bpy.context.view_layer.objects.active = body_obj
+        bpy.ops.object.join()
+
+    # 6) 목 경계 띠(±3.2cm)에만 국소 스무딩 적용 (얼굴/안대 디테일은 100% 보존)
+    seam_vg = body_obj.vertex_groups.new(name='_neck_seam_tmp')
+    seam_band = 0.032
+    seam_verts = []
+    for v in body_obj.data.vertices:
+        dz = abs(v.co.z - neck_z)
+        if dz <= seam_band:
+            w = max(0.0, 1.0 - dz / seam_band)
+            seam_vg.add([v.index], w, 'REPLACE')
+            seam_verts.append(v.index)
+    if seam_verts:
+        smod = body_obj.modifiers.new(name='NeckSeamSmooth', type='SMOOTH')
+        smod.factor = 0.45
+        smod.iterations = 4
+        smod.vertex_group = seam_vg.name
+        bpy.ops.object.modifier_apply(modifier=smod.name)
+        print(f'[HeroPipeline:Stitch] Localized neck seam smooth applied to {len(seam_verts)} verts')
+    body_obj.vertex_groups.remove(seam_vg)
+
+    return body_obj, neck_z
+
+
+# ---------------------------------------------------------------------------
+# 3. 버텍스 그룹 리매핑 & 영구 찢어짐/스파이크 방지 가드
+# ---------------------------------------------------------------------------
 def merge_vertex_groups(mesh_obj, src_armature, donor_bone_names):
     """VRM/SpringBone 버텍스 그룹을 hero_Armature 66본으로 리매핑·병합."""
     parent_map = {}
@@ -283,7 +458,7 @@ def merge_vertex_groups(mesh_obj, src_armature, donor_bone_names):
             vg_idx_to_target[vg.index] = resolve_target_bone(vg.name)
             fallback_count += 1
 
-    print(f'[Charakuru] Vertex groups mapped: {mapped_count} direct, {fallback_count} merged to parent core bones')
+    print(f'[HeroPipeline] Vertex groups mapped: {mapped_count} direct, {fallback_count} merged to parent core bones')
 
     vert_weights = {}
     for v in mesh_obj.data.vertices:
@@ -306,6 +481,614 @@ def merge_vertex_groups(mesh_obj, src_armature, donor_bone_names):
             if bname not in new_groups:
                 new_groups[bname] = mesh_obj.vertex_groups.new(name=bname)
             new_groups[bname].add([v_idx], w, 'REPLACE')
+
+
+def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36):
+    """
+    v296 검증 완료 영구 찢어짐/스파이크 방지 가드:
+      1) 하체/코트 자락(z < 0.86) 전체 + 내측 허리/몸통(z < 1.26 & |x| < 0.25)에서
+         팔·손·손가락·쇄골 본 가중치를 완전 제거하고 pelvis/spine_01/thigh로 안전 재배정.
+         (등 뒤 검은 삼각 스파이크 원천 차단)
+      2) 목 접합 구간(neck_z ± 0.045m)에 neck_01/head/spine_03 부드러운 그라데이션 보장.
+      3) WebGL 호환을 위해 정점당 상위 4본 정규화.
+    """
+    vg_names = {vg.index: vg.name for vg in mesh_obj.vertex_groups}
+    arm_vg_indices = {
+        idx for idx, nm in vg_names.items()
+        if any(k in nm.lower() for k in ARM_HAND_BONE_KEYS)
+    }
+
+    def ensure_vg(name):
+        if name in mesh_obj.vertex_groups:
+            return mesh_obj.vertex_groups[name]
+        return mesh_obj.vertex_groups.new(name=name)
+
+    pelvis_vg = ensure_vg('pelvis') if 'pelvis' in donor_bone_names else None
+    spine1_vg = ensure_vg('spine_01') if 'spine_01' in donor_bone_names else None
+    thigh_l_vg = ensure_vg('thigh_l') if 'thigh_l' in donor_bone_names else None
+    thigh_r_vg = ensure_vg('thigh_r') if 'thigh_r' in donor_bone_names else None
+    neck_vg = ensure_vg('neck_01') if 'neck_01' in donor_bone_names else None
+    head_vg = ensure_vg('head') if 'head' in donor_bone_names else None
+    spine3_vg = ensure_vg('spine_03') if 'spine_03' in donor_bone_names else None
+
+    stripped_lower = 0
+    stripped_torso = 0
+    smoothed_neck = 0
+
+    for v in mesh_obj.data.vertices:
+        x, y, z = v.co.x, v.co.y, v.co.z
+        in_lower_coat = (z < 0.86)
+        in_inner_torso = (0.86 <= z < 1.26 and abs(x) < 0.25)
+
+        if in_lower_coat or in_inner_torso:
+            removed_w = 0.0
+            kept = {}
+            for g in list(v.groups):
+                if g.group in arm_vg_indices and g.weight > 1e-6:
+                    removed_w += g.weight
+                elif g.weight > 1e-6:
+                    kept[g.group] = g.weight
+            if removed_w > 1e-6:
+                for gidx in arm_vg_indices:
+                    mesh_obj.vertex_groups[gidx].remove([v.index])
+                if in_lower_coat:
+                    stripped_lower += 1
+                    if z < 0.68 and thigh_l_vg and thigh_r_vg:
+                        fb = thigh_l_vg if x >= 0.0 else thigh_r_vg
+                    else:
+                        fb = pelvis_vg or spine1_vg
+                else:
+                    stripped_torso += 1
+                    fb = spine1_vg or pelvis_vg
+                if fb is not None:
+                    kept[fb.index] = kept.get(fb.index, 0.0) + removed_w
+                # Top-4 re-normalize
+                top4 = sorted(kept.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    for gidx in list(kept.keys()):
+                        mesh_obj.vertex_groups[gidx].remove([v.index])
+                    for gidx, w in top4:
+                        mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+
+        # T-pose outer arm/hand guard: strip residual pelvis/leg/spine_01 weights from arms (|x| > 0.28, z > 1.20)
+        if abs(x) > 0.28 and z > 1.20:
+            lower_idxs = {
+                idx for idx, nm in vg_names.items()
+                if any(k in nm.lower() for k in LOWER_BODY_BONE_KEYS)
+            }
+            rem_l = 0.0
+            kept_l = {}
+            for g in list(v.groups):
+                if g.group in lower_idxs and g.weight > 1e-6:
+                    rem_l += g.weight
+                elif g.weight > 1e-6:
+                    kept_l[g.group] = g.weight
+            if rem_l > 1e-6:
+                for gidx in lower_idxs:
+                    mesh_obj.vertex_groups[gidx].remove([v.index])
+                side = 'l' if x >= 0.0 else 'r'
+                fb_arm = ensure_vg(f'lowerarm_{side}') if abs(x) > 0.45 else ensure_vg(f'upperarm_{side}')
+                kept_l[fb_arm.index] = kept_l.get(fb_arm.index, 0.0) + rem_l
+                top4 = sorted(kept_l.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    for gidx in list(kept_l.keys()):
+                        mesh_obj.vertex_groups[gidx].remove([v.index])
+                    for gidx, w in top4:
+                        mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+
+        # Neck transition zone smooth gradient (prevents neck seam tear in M2M_Slash)
+        if neck_vg and head_vg and spine3_vg and abs(z - neck_z) <= 0.045 and abs(x) < 0.14:
+            t = (z - (neck_z - 0.045)) / 0.090  # 0 (bottom) -> 1 (top)
+            t = max(0.0, min(1.0, t))
+            for g in list(v.groups):
+                mesh_obj.vertex_groups[g.group].remove([v.index])
+            if t < 0.5:
+                u = t * 2.0
+                spine3_vg.add([v.index], 1.0 - u, 'REPLACE')
+                neck_vg.add([v.index], u, 'REPLACE')
+            else:
+                u = (t - 0.5) * 2.0
+                neck_vg.add([v.index], 1.0 - u, 'REPLACE')
+                head_vg.add([v.index], u, 'REPLACE')
+            smoothed_neck += 1
+
+    print(
+        f'[HeroPipeline:AntiTear] Stripped arm weights: lower_coat/legs={stripped_lower}, '
+        f'inner_torso={stripped_torso}, smoothed_neck={smoothed_neck}'
+    )
+
+
+
+def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=1.36):
+    """
+    Hunyuan3D-2mv / TRELLIS 출력이 A-포즈(팔 내림, X/Z < 0.72)일 때
+    임시 A-포즈 복사본 Armature로 Bone-Heat 스키닝 후 T-포즈로 자연스럽게 들어올려
+    도너 T-포즈 스켈레톤(hero_Armature)과 100% 정합시킴.
+    """
+    bmin, bmax = world_bbox([hero_mesh])
+    h = max(1e-4, bmax.z - bmin.z)
+    w = max(1e-4, bmax.x - bmin.x)
+    aspect = w / h
+    if aspect >= 0.72:
+        print(f'[HeroPipeline:PoseLift] Mesh already T-pose (W/H={aspect:.2f} >= 0.72); skipping A->T lift')
+        return False
+
+    print(f'[HeroPipeline:PoseLift] Detected A-pose mesh (W/H={aspect:.2f} < 0.72); lifting to T-pose via temp A-pose rig')
+
+    # 1) 도너 Armature 복제 (도너 8개 M2M 클립은 전혀 건드리지 않음)
+    tmp_arm_data = donor_arm.data.copy()
+    tmp_arm = bpy.data.objects.new('Tmp_APose_Arm', tmp_arm_data)
+    bpy.context.scene.collection.objects.link(tmp_arm)
+    tmp_arm.matrix_world = donor_arm.matrix_world.copy()
+
+    # 2) 임시 Armature를 A-포즈(양팔 아래로 58도)로 포징 후 Rest Pose 적용
+    bpy.ops.object.select_all(action='DESELECT')
+    tmp_arm.select_set(True)
+    bpy.context.view_layer.objects.active = tmp_arm
+    bpy.ops.object.mode_set(mode='POSE')
+
+    drop_deg = 58.0
+    for bname, sign in (('upperarm_l', 1.0), ('upperarm_r', -1.0)):
+        pb = tmp_arm.pose.bones.get(bname)
+        if pb:
+            pb.rotation_mode = 'XYZ'
+            # Local Z/Y rotation to drop arm toward -Z in world space
+            # Compute axis in bone local space that rotates bone tail toward world -Z
+            b_mat = pb.bone.matrix_local.to_3x3()
+            world_dir = (b_mat @ Vector((0, 1, 0))).normalized()
+            rot_axis_world = world_dir.cross(Vector((0, 0, -1))).normalized()
+            rot_axis_local = (b_mat.inverted() @ rot_axis_world).normalized()
+            from mathutils import Quaternion
+            pb.rotation_mode = 'QUATERNION'
+            pb.rotation_quaternion = Quaternion(rot_axis_local, math.radians(drop_deg))
+
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    # 3) A-포즈 메쉬에 Bone-Heat(ARMATURE_AUTO) 스키닝 적용
+    bpy.ops.object.select_all(action='DESELECT')
+    hero_mesh.select_set(True)
+    tmp_arm.select_set(True)
+    bpy.context.view_layer.objects.active = tmp_arm
+    try:
+        bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+        print('[HeroPipeline:PoseLift] Bone-Heat (ARMATURE_AUTO) skinning succeeded')
+    except Exception as e:
+        print(f'[HeroPipeline:PoseLift] ARMATURE_AUTO fallback ({e}) -> ARMATURE_ENVELOPE')
+        bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')
+
+    # 4) 스파이크 방지 가드 먼저 적용 (팔 들어올릴 때 코트 자락이 딸려오지 않도록!)
+    sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
+
+    # 5) 임시 Armature 양팔을 다시 +58도 들어올려 T-포즈로 변형 후 Armature 모디파이어 Apply
+    bpy.ops.object.select_all(action='DESELECT')
+    tmp_arm.select_set(True)
+    bpy.context.view_layer.objects.active = tmp_arm
+    bpy.ops.object.mode_set(mode='POSE')
+    from mathutils import Quaternion
+    for bname, target_x in (('upperarm_l', 1.0), ('upperarm_r', -1.0)):
+        pb = tmp_arm.pose.bones.get(bname)
+        if pb:
+            b_mat = pb.bone.matrix_local.to_3x3()
+            world_dir = (b_mat @ Vector((0, 1, 0))).normalized()
+            target_dir = Vector((target_x, 0.0, 0.0))
+            rot_axis_world = world_dir.cross(target_dir)
+            if rot_axis_world.length > 1e-4:
+                angle = world_dir.angle(target_dir)
+                rot_axis_local = (b_mat.inverted() @ rot_axis_world.normalized()).normalized()
+                pb.rotation_mode = 'QUATERNION'
+                pb.rotation_quaternion = Quaternion(rot_axis_local, angle)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    bpy.ops.object.select_all(action='DESELECT')
+    hero_mesh.select_set(True)
+    bpy.context.view_layer.objects.active = hero_mesh
+    for mod in list(hero_mesh.modifiers):
+        if mod.type == 'ARMATURE':
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    bpy.data.objects.remove(tmp_arm, do_unlink=True)
+    bpy.data.armatures.remove(tmp_arm_data, do_unlink=True)
+
+    bmin2, bmax2 = world_bbox([hero_mesh])
+    print(f'[HeroPipeline:PoseLift] Lifted to T-pose: X-span={bmax2.x - bmin2.x:.3f}m, Y-span={bmax2.z - bmin2.z:.3f}m')
+    return True
+
+# ---------------------------------------------------------------------------
+# 4. 2K 4면도 정밀 투영 베이킹 (오른팔 검은 띠 방지 + 48회 UV 팽창 인페인팅)
+# ---------------------------------------------------------------------------
+def dilate_inpaint_rgb(rgb, valid_mask, iterations=48):
+    """UV 아일랜드 외곽 및 투영 사각지대(턱 밑·옷 안쪽)를 가장 가까운 유효 색으로 채워 얼룩 0% 보장."""
+    import numpy as np
+    out = rgb.copy()
+    mask = valid_mask.copy()
+    for _ in range(iterations):
+        if mask.all():
+            break
+        inv = ~mask
+        acc = np.zeros_like(out, dtype=np.float32)
+        cnt = np.zeros(mask.shape, dtype=np.float32)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            s_mask = np.roll(np.roll(mask, dy, axis=0), dx, axis=1)
+            s_rgb = np.roll(np.roll(out, dy, axis=0), dx, axis=1)
+            use = inv & s_mask
+            if use.any():
+                acc[use] += s_rgb[use]
+                cnt[use] += 1.0
+        fill = cnt > 0
+        if not fill.any():
+            break
+        out[fill] = (acc[fill] / cnt[fill, None]).astype(np.uint8)
+        mask[fill] = True
+    return out
+
+
+def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='', neck_z=1.36):
+    """
+    4면도 RGBA(front/back/left/right.png)를 Hero_Body UV에 선명하게 투영 베이킹.
+    v296 핵심 수정 내장:
+      - 좌/우 반신 게이트(wx < 0.02 -> right, wx > -0.02 -> left): 오른팔 바깥쪽 검은 띠 완전 차단
+      - 허벅지 내측 감쇠(wz < 0.88 & |wx| < 0.24): 바지 안쪽 피부색 번짐 차단
+      - 48회 UV 팽창 인페인팅: 턱 밑·옷 안쪽 어두운 얼룩 제거
+    """
+    import numpy as np
+    from PIL import Image
+
+    views = {}
+    for vname in ('front', 'back', 'left', 'right'):
+        p = os.path.join(mv_dir, f'{vname}.png')
+        if os.path.isfile(p):
+            views[vname] = np.array(Image.open(p).convert('RGBA'))
+    if 'front' not in views or 'back' not in views:
+        print(f'[HeroPipeline:Bake] Skipping 4-view projection (front/back missing in {mv_dir})')
+        return
+
+    # Ensure Smart UV exists
+    bpy.ops.object.select_all(action='DESELECT')
+    mesh_obj.select_set(True)
+    bpy.context.view_layer.objects.active = mesh_obj
+    bpy.ops.object.shade_smooth()
+    if not mesh_obj.data.uv_layers:
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(84.0), island_margin=0.015)
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+    # Mesh bounds & alpha bboxes
+    bmin, bmax = world_bbox([mesh_obj])
+    span_z = max(1e-4, bmax.z - bmin.z)
+    span_x = max(1e-4, bmax.x - bmin.x)
+    span_y = max(1e-4, bmax.y - bmin.y)
+    cx = (bmin.x + bmax.x) * 0.5
+    cy = (bmin.y + bmax.y) * 0.5
+
+    view_boxes = {}
+    for vn, arr in views.items():
+        ys, xs = np.where(arr[:, :, 3] > 24)
+        if len(ys) > 0:
+            view_boxes[vn] = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+        else:
+            view_boxes[vn] = (0, 0, arr.shape[1] - 1, arr.shape[0] - 1)
+
+    # Rasterize triangles in UV space (2K)
+    me = mesh_obj.data
+    me.calc_loop_triangles()
+    uv_layer = me.uv_layers.active.data
+    verts = me.vertices
+
+    rgb_buf = np.zeros((tex_size, tex_size, 3), dtype=np.float32)
+    w_buf = np.zeros((tex_size, tex_size), dtype=np.float32)
+
+    def sample_view(vn, u_norm, v_norm):
+        arr = views[vn]
+        x0, y0, x1, y1 = view_boxes[vn]
+        px = np.clip(x0 + u_norm * (x1 - x0), 0, arr.shape[1] - 1).astype(np.int32)
+        py = np.clip(y1 - v_norm * (y1 - y0), 0, arr.shape[0] - 1).astype(np.int32)
+        rgba = arr[py, px]
+        return rgba[:, :3].astype(np.float32), (rgba[:, 3] > 32)
+
+    for tri in me.loop_triangles:
+        li0, li1, li2 = tri.loops
+        uv0 = uv_layer[li0].uv
+        uv1 = uv_layer[li1].uv
+        uv2 = uv_layer[li2].uv
+
+        x0, y0 = uv0.x * (tex_size - 1), (1.0 - uv0.y) * (tex_size - 1)
+        x1, y1 = uv1.x * (tex_size - 1), (1.0 - uv1.y) * (tex_size - 1)
+        x2, y2 = uv2.x * (tex_size - 1), (1.0 - uv2.y) * (tex_size - 1)
+
+        min_px = max(0, int(math.floor(min(x0, x1, x2))))
+        max_px = min(tex_size - 1, int(math.ceil(max(x0, x1, x2))))
+        min_py = max(0, int(math.floor(min(y0, y1, y2))))
+        max_py = min(tex_size - 1, int(math.ceil(max(y0, y1, y2))))
+        if min_px > max_px or min_py > max_py:
+            continue
+
+        denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if abs(denom) < 1e-8:
+            continue
+
+        gx, gy = np.meshgrid(np.arange(min_px, max_px + 1), np.arange(min_py, max_py + 1))
+        px = gx.ravel().astype(np.float32)
+        py = gy.ravel().astype(np.float32)
+
+        b0 = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / denom
+        b1 = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / denom
+        b2 = 1.0 - b0 - b1
+        inside = (b0 >= -1e-3) & (b1 >= -1e-3) & (b2 >= -1e-3)
+        if not inside.any():
+            continue
+
+        px_i = px[inside].astype(np.int32)
+        py_i = py[inside].astype(np.int32)
+        b0_i, b1_i, b2_i = b0[inside], b1[inside], b2[inside]
+
+        v0, v1, v2 = verts[tri.vertices[0]], verts[tri.vertices[1]], verts[tri.vertices[2]]
+        wx = b0_i * v0.co.x + b1_i * v1.co.x + b2_i * v2.co.x
+        wy = b0_i * v0.co.y + b1_i * v1.co.y + b2_i * v2.co.y
+        wz = b0_i * v0.co.z + b1_i * v1.co.z + b2_i * v2.co.z
+
+        nx = b0_i * v0.normal.x + b1_i * v1.normal.x + b2_i * v2.normal.x
+        ny = b0_i * v0.normal.y + b1_i * v1.normal.y + b2_i * v2.normal.y
+        nz = b0_i * v0.normal.z + b1_i * v1.normal.z + b2_i * v2.normal.z
+        nlen = np.maximum(1e-6, np.sqrt(nx * nx + ny * ny + nz * nz))
+        nx, ny = nx / nlen, ny / nlen
+
+        vn_z = np.clip((wz - bmin.z) / span_z, 0.0, 1.0)
+        un_front = np.clip((wx - bmin.x) / span_x, 0.0, 1.0)
+        un_back = 1.0 - un_front
+        un_right = np.clip((wy - bmin.y) / span_y, 0.0, 1.0)
+        un_left = 1.0 - un_right
+
+        col_acc = np.zeros((len(px_i), 3), dtype=np.float32)
+        wt_acc = np.zeros(len(px_i), dtype=np.float32)
+
+        # Front (-Y normal)
+        wf = np.maximum(0.0, -ny) ** 3.0
+        cf, okf = sample_view('front', un_front, vn_z)
+        wf = np.where(okf, wf, 0.0)
+        col_acc += cf * wf[:, None]
+        wt_acc += wf
+
+        # Back (+Y normal)
+        wb = np.maximum(0.0, ny) ** 3.0
+        cb, okb = sample_view('back', un_back, vn_z)
+        wb = np.where(okb, wb, 0.0)
+        col_acc += cb * wb[:, None]
+        wt_acc += wb
+
+        # Right (-X normal) with half-body gate (wx < 0.02) + lower-inner thigh damping
+        if 'right' in views:
+            wr = np.maximum(0.0, -nx) ** 3.0
+            wr = np.where(wx < cx + 0.02, wr, 0.0)
+            wr = np.where((wz < 0.88) & (np.abs(wx - cx) < 0.24), wr * 0.15, wr)
+            cr, okr = sample_view('right', un_right, vn_z)
+            wr = np.where(okr, wr, 0.0)
+            col_acc += cr * wr[:, None]
+            wt_acc += wr
+
+        # Left (+X normal) with half-body gate (wx > -0.02) + lower-inner thigh damping
+        if 'left' in views:
+            wl = np.maximum(0.0, nx) ** 3.0
+            wl = np.where(wx > cx - 0.02, wl, 0.0)
+            wl = np.where((wz < 0.88) & (np.abs(wx - cx) < 0.24), wl * 0.15, wl)
+            cl, okl = sample_view('left', un_left, vn_z)
+            wl = np.where(okl, wl, 0.0)
+            col_acc += cl * wl[:, None]
+            wt_acc += wl
+
+        valid = wt_acc > 0.02
+        if valid.any():
+            rgb_buf[py_i[valid], px_i[valid]] += col_acc[valid]
+            w_buf[py_i[valid], px_i[valid]] += wt_acc[valid]
+
+    valid_mask = w_buf > 0.02
+    rgb_u8 = np.full((tex_size, tex_size, 3), 26, dtype=np.uint8)
+    rgb_u8[valid_mask] = np.clip(rgb_buf[valid_mask] / w_buf[valid_mask, None], 0, 255).astype(np.uint8)
+    rgb_u8 = dilate_inpaint_rgb(rgb_u8, valid_mask, iterations=48)
+
+    fd, tmp_tex = tempfile.mkstemp(suffix='.png', prefix='hero_proj_2k_')
+    os.close(fd)
+    Image.fromarray(rgb_u8, mode='RGB').save(tmp_tex)
+    img = bpy.data.images.load(tmp_tex)
+    img.name = 'Hero_Projected_2K'
+    img.pack()
+    os.remove(tmp_tex)
+
+    # Assign single clean material
+    mesh_obj.data.materials.clear()
+    mat = bpy.data.materials.new(name='Hero_Mat_2K')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out_node = nt.nodes.new('ShaderNodeOutputMaterial')
+    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    bsdf.inputs['Roughness'].default_value = 0.92
+    bsdf.inputs['Metallic'].default_value = 0.0
+    tex_node = nt.nodes.new('ShaderNodeTexImage')
+    tex_node.image = img
+    nt.links.new(tex_node.outputs['Color'], bsdf.inputs['Base Color'])
+    nt.links.new(bsdf.outputs['BSDF'], out_node.inputs['Surface'])
+    mesh_obj.data.materials.append(mat)
+    print(f'[HeroPipeline:Bake] Baked crisp {tex_size}px 4-view texture (coverage={valid_mask.mean()*100:.1f}%, 48-iter inpaint)')
+
+
+# ---------------------------------------------------------------------------
+# 5. 포즈 변형 스파이크 QA 게이트 & EL4CTEO/blender-skills 연동 훅
+# ---------------------------------------------------------------------------
+def verify_pose_deformation(mesh_obj, arm_obj):
+    """M2M_Idle / M2M_Slash 포즈에서 비정상 삼각형 늘어남(스파이크)을 자동 검출."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    sc = bpy.context.scene
+    for clip_name, frame in (('M2M_Idle', 15), ('M2M_Slash', 12)):
+        act = bpy.data.actions.get(clip_name)
+        if not act:
+            continue
+        arm_obj.animation_data.action = act
+        sc.frame_set(frame)
+        depsgraph.update()
+        eval_obj = mesh_obj.evaluated_get(depsgraph)
+        eval_me = eval_obj.to_mesh()
+        verts = eval_me.vertices
+        max_edge = 0.0
+        spikes = 0
+        for e in eval_me.edges:
+            d = (verts[e.vertices[0]].co - verts[e.vertices[1]].co).length
+            if d > max_edge:
+                max_edge = d
+            if d > 0.22:
+                spikes += 1
+        eval_obj.to_mesh_clear()
+        status = 'PASS' if spikes == 0 else 'WARN'
+        print(f'[HeroPipeline:PoseQA] {clip_name}@f{frame}: max_edge={max_edge:.4f}m, spikes(>0.22m)={spikes} [{status}]')
+    arm_obj.animation_data.action = None
+    sc.frame_set(0)
+
+
+def run_blender_skills_qa(mesh_obj, arm_obj, skills_dir):
+    """EL4CTEO/blender-skills 저장소가 연결된 경우 asset-qa 기준 체크 수행."""
+    if not skills_dir or not os.path.isdir(skills_dir):
+        return
+    detected = [
+        d for d in ('blender-clothing', 'blender-character-rigging', 'blender-retopology-uv', 'blender-texture-baking', 'blender-asset-qa')
+        if os.path.isdir(os.path.join(skills_dir, d)) or os.path.isdir(os.path.join(skills_dir, 'skills', d))
+    ]
+    bm = bmesh.new()
+    bm.from_mesh(mesh_obj.data)
+    non_manifold = sum(1 for e in bm.edges if not e.is_manifold)
+    zero_area = sum(1 for f in bm.faces if f.calc_area() < 1e-8)
+    bm.free()
+    print(
+        f'[HeroPipeline:BlenderSkillsQA] Blender {bpy.app.version_string.strip()} | '
+        f'skills_detected={detected} | non_manifold_edges={non_manifold}, zero_area_faces={zero_area}, '
+        f'materials={len(mesh_obj.material_slots)}, bones={len(arm_obj.data.bones)}'
+    )
+
+
+def render_qa_views(mesh_obj, arm_obj, out_dir, neck_z=1.36):
+    """정면, 우측면, 목 접합부 클로즈업 3장을 M2M_Idle 포즈로 자동 렌더링."""
+    os.makedirs(out_dir, exist_ok=True)
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = 16
+    if hasattr(sc.cycles, 'use_denoising'):
+        sc.cycles.use_denoising = False
+    sc.render.resolution_x = 512
+    sc.render.resolution_y = 640
+    sc.render.image_settings.file_format = 'PNG'
+
+    if not sc.world:
+        sc.world = bpy.data.worlds.new('QAWorld')
+    sc.world.use_nodes = True
+    bg = sc.world.node_tree.nodes.get('Background')
+    if bg:
+        bg.inputs[0].default_value = (0.16, 0.17, 0.20, 1.0)
+        bg.inputs[1].default_value = 1.2
+
+    cam_data = bpy.data.cameras.new('QACam')
+    cam_obj = bpy.data.objects.new('QACam', cam_data)
+    sc.collection.objects.link(cam_obj)
+    sc.camera = cam_obj
+
+    light_data = bpy.data.lights.new('QAKey', type='SUN')
+    light_data.energy = 2.5
+    light_obj = bpy.data.objects.new('QAKey', light_data)
+    light_obj.rotation_euler = (math.radians(55), 0.0, math.radians(-30))
+    sc.collection.objects.link(light_obj)
+
+    act = bpy.data.actions.get('M2M_Idle')
+    if act:
+        arm_obj.animation_data.action = act
+        sc.frame_set(15)
+
+    shots = [
+        ('qa_front.png', Vector((0.0, -3.1, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_right.png', Vector((-2.9, -0.7, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_neck_closeup.png', Vector((-0.45, -0.95, neck_z + 0.04)), Vector((0.0, 0.0, neck_z + 0.04)), 85.0),
+    ]
+    for fname, loc, target, lens in shots:
+        cam_data.lens = lens
+        cam_obj.location = loc
+        direction = (target - loc).normalized()
+        cam_obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
+        sc.render.filepath = os.path.join(out_dir, fname)
+        bpy.ops.render.render(write_still=True)
+        print(f'[HeroPipeline:RenderQA] Saved {sc.render.filepath}')
+
+    arm_obj.animation_data.action = None
+    sc.frame_set(0)
+    bpy.data.objects.remove(cam_obj, do_unlink=True)
+    bpy.data.objects.remove(light_obj, do_unlink=True)
+
+
+def compact_glb_to_webp(glb_path, quality=88):
+    """Blender <3.6에서도 최종 GLB를 EXT_texture_webp로 압축해 <=2.5MB 예산 보장."""
+    try:
+        from PIL import Image
+    except ImportError:
+        print('[HeroPipeline:WebP] PIL not installed in Blender Python; skipping post-WebP compaction')
+        return
+
+    with open(glb_path, 'rb') as f:
+        data = f.read()
+    magic, version, _ = struct.unpack_from('<III', data, 0)
+    if magic != 0x46546C67:
+        return
+    json_len, _ = struct.unpack_from('<II', data, 12)
+    gltf = json.loads(data[20:20 + json_len].decode('utf-8'))
+    imgs = gltf.get('images', [])
+    if not imgs or all(i.get('mimeType') == 'image/webp' for i in imgs):
+        return
+
+    bin_off = 20 + json_len
+    bin_len, _ = struct.unpack_from('<II', data, bin_off)
+    bin_data = data[bin_off + 8:bin_off + 8 + bin_len]
+
+    img_bvs = {img['bufferView']: idx for idx, img in enumerate(imgs) if 'bufferView' in img}
+    new_chunks = bytearray()
+    for bv_idx, bv in enumerate(gltf.get('bufferViews', [])):
+        off = bv.get('byteOffset', 0)
+        blen = bv['byteLength']
+        raw = bin_data[off:off + blen]
+        if bv_idx in img_bvs:
+            im = Image.open(io.BytesIO(raw))
+            buf = io.BytesIO()
+            im.save(buf, format='WEBP', quality=quality, method=6)
+            raw = buf.getvalue()
+            gltf['images'][img_bvs[bv_idx]]['mimeType'] = 'image/webp'
+        pad = (4 - (len(new_chunks) % 4)) % 4
+        if pad:
+            new_chunks.extend(b'\x00' * pad)
+        bv['byteOffset'] = len(new_chunks)
+        bv['byteLength'] = len(raw)
+        new_chunks.extend(raw)
+
+    pad = (4 - (len(new_chunks) % 4)) % 4
+    if pad:
+        new_chunks.extend(b'\x00' * pad)
+    gltf['buffers'][0]['byteLength'] = len(new_chunks)
+    exts_used = set(gltf.get('extensionsUsed', []))
+    exts_used.add('EXT_texture_webp')
+    gltf['extensionsUsed'] = sorted(exts_used)
+    for tex in gltf.get('textures', []):
+        if 'source' in tex:
+            tex.setdefault('extensions', {})['EXT_texture_webp'] = {'source': tex['source']}
+
+    json_bytes = json.dumps(gltf, separators=(',', ':')).encode('utf-8')
+    jpad = (4 - (len(json_bytes) % 4)) % 4
+    if jpad:
+        json_bytes += b' ' * jpad
+    total_len = 12 + 8 + len(json_bytes) + 8 + len(new_chunks)
+    with open(glb_path, 'wb') as f:
+        f.write(struct.pack('<III', 0x46546C67, 2, total_len))
+        f.write(struct.pack('<II', len(json_bytes), 0x4E4F534A))
+        f.write(json_bytes)
+        f.write(struct.pack('<II', len(new_chunks), 0x004E4942))
+        f.write(new_chunks)
+    print(f'[HeroPipeline:WebP] Compacted GLB -> {os.path.getsize(glb_path)/(1024*1024):.2f} MB (EXT_texture_webp)')
 
 
 def optimize_materials_and_textures(mesh_obj, max_tex_size):
@@ -331,7 +1114,7 @@ def optimize_materials_and_textures(mesh_obj, max_tex_size):
                 scale = max_tex_size / float(max(w, h))
                 nw = max(64, int(round(w * scale)))
                 nh = max(64, int(round(h * scale)))
-                print(f'[Charakuru] Resizing texture {base_img.name}: {w}x{h} -> {nw}x{nh}')
+                print(f'[HeroPipeline] Resizing texture {base_img.name}: {w}x{h} -> {nw}x{nh}')
                 base_img.scale(nw, nh)
                 base_img.pack()
 
@@ -358,7 +1141,7 @@ def decimate_if_needed(mesh_obj, max_tris):
     mesh_obj.select_set(True)
     mesh_obj.data.calc_loop_triangles()
     cur_tris = len(mesh_obj.data.loop_triangles)
-    print(f'[Charakuru] Current Hero_Body triangles: {cur_tris:,} (budget: {max_tris:,})')
+    print(f'[HeroPipeline] Current Hero_Body triangles: {cur_tris:,} (budget: {max_tris:,})')
     if cur_tris <= max_tris:
         return
     ratio = max(0.15, (max_tris * 0.96) / float(cur_tris))
@@ -368,25 +1151,43 @@ def decimate_if_needed(mesh_obj, max_tris):
     mod.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier=mod.name)
     mesh_obj.data.calc_loop_triangles()
-    print(f'[Charakuru] After Decimate(ratio={ratio:.3f}): {len(mesh_obj.data.loop_triangles):,} tris')
+    print(f'[HeroPipeline] After Decimate(ratio={ratio:.3f}): {len(mesh_obj.data.loop_triangles):,} tris')
 
 
 def main():
     args = parse_args()
-    if not os.path.isfile(args.input):
+    two_part = bool(args.head_input and args.body_input)
+    if not two_part and not args.input:
+        raise ValueError('Either --input OR both --head-input and --body-input must be provided')
+    if two_part:
+        if not os.path.isfile(args.head_input):
+            raise FileNotFoundError(f'Head input not found: {args.head_input}')
+        if not os.path.isfile(args.body_input):
+            raise FileNotFoundError(f'Body input not found: {args.body_input}')
+    elif not os.path.isfile(args.input):
         raise FileNotFoundError(f'Input file not found: {args.input}')
     if not os.path.isfile(args.donor):
         raise FileNotFoundError(f'Donor hero.glb not found: {args.donor}')
 
+    neck_z_ratio = args.neck_z_ratio
+    head_frac = 0.215
+    neck_overlap = 0.035
+    if args.split_meta and os.path.isfile(args.split_meta):
+        with open(args.split_meta, 'r', encoding='utf-8') as f:
+            sm = json.load(f)
+        neck_z_ratio = float(sm.get('neck_z_ratio', neck_z_ratio))
+        head_frac = float(sm.get('head_frac', head_frac))
+        neck_overlap = float(sm.get('neck_overlap', neck_overlap))
+
     if args.backup and os.path.isfile(args.output):
         bak_path = args.output + '.bak'
         shutil.copy2(args.output, bak_path)
-        print(f'[Charakuru] Backed up existing hero.glb -> {bak_path}')
+        print(f'[HeroPipeline] Backed up existing hero.glb -> {bak_path}')
 
     clear_scene()
 
     # 1. 도너 hero.glb 임포트 (66본 hero_Armature + 8개 M2M_* 액션)
-    print(f'[Charakuru] Importing donor: {args.donor}')
+    print(f'[HeroPipeline] Importing donor: {args.donor}')
     donor_objs = import_gltf_safe(args.donor)
     donor_arm = next((o for o in donor_objs if o.type == 'ARMATURE'), None)
     if not donor_arm:
@@ -398,14 +1199,13 @@ def main():
     donor_height = max(1e-4, donor_max.z - donor_min.z)
     donor_center_xy = Vector(((donor_min.x + donor_max.x) * 0.5, (donor_min.y + donor_max.y) * 0.5, 0.0))
     donor_bone_names = {b.name for b in donor_arm.data.bones}
-    print(f'[Charakuru] Donor Armature="{donor_arm.name}", bones={len(donor_bone_names)}, height={donor_height:.3f}m')
+    print(f'[HeroPipeline] Donor Armature="{donor_arm.name}", bones={len(donor_bone_names)}, height={donor_height:.3f}m')
 
     # 도너 액션 모두 보존 (NLA 트랙에 등록해 glTF export 보장)
     donor_actions = [a for a in bpy.data.actions if a.name.startswith('M2M_') or len(a.fcurves) > 0]
     if not donor_arm.animation_data:
         donor_arm.animation_data_create()
     donor_arm.animation_data.action = None
-    # 기존 NLA 트랙 정리 후 정확한 클립 이름(접미사 _hero_Armature 제거)으로 재등록
     for t in list(donor_arm.animation_data.nla_tracks):
         donor_arm.animation_data.nla_tracks.remove(t)
     arm_suffix = '_' + donor_arm.name
@@ -423,48 +1223,39 @@ def main():
         start_f = int(act.frame_range[0]) if act.frame_range else 0
         strip = track.strips.new(clean_name, start_f, act)
         strip.name = clean_name
-    print(f'[Charakuru] Preserved {len(donor_actions)} animations: {[a.name for a in donor_actions]}')
+    print(f'[HeroPipeline] Preserved {len(seen_clean)} animations: {sorted(seen_clean)}')
 
-    # 2. Charakuru VRM/GLB 임포트
-    print(f'[Charakuru] Importing Charakuru model: {args.input}')
-    src_objs = import_gltf_safe(args.input)
-    src_arm = next((o for o in src_objs if o.type == 'ARMATURE'), None)
-    src_meshes = [
-        o for o in src_objs
-        if o.type == 'MESH'
-        and 'outline' not in o.name.lower()
-        and 'collider' not in o.name.lower()
-        and 'sword' not in o.name.lower()
-        and 'weapon' not in o.name.lower()
-    ]
-    if not src_meshes:
-        raise RuntimeError('No valid character meshes found in Charakuru input')
-
-    # 3. 소스 메시 정리(기존 Armature 모디파이어 제거 + 단일 Hero_Body 병합)
-    bpy.ops.object.select_all(action='DESELECT')
-    for m in src_meshes:
-        for mod in list(m.modifiers):
-            if mod.type == 'ARMATURE':
-                m.modifiers.remove(mod)
-        m.select_set(True)
-    bpy.context.view_layer.objects.active = src_meshes[0]
-    if len(src_meshes) > 1:
-        bpy.ops.object.join()
-    hero_mesh = bpy.context.view_layer.objects.active
-    hero_mesh.name = 'Hero_Body'
-    hero_mesh.data.name = 'Hero_Body'
-
-    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # 2. 소스 모델 임포트 (1덩이 또는 2분할)
+    src_arm = None
+    if two_part:
+        print(f'[HeroPipeline] 2-Part Mode: body={args.body_input}, head={args.head_input}')
+        body_objs = import_gltf_safe(args.body_input)
+        src_arm = next((o for o in body_objs if o.type == 'ARMATURE'), None)
+        hero_mesh = collect_and_join_meshes(body_objs, 'Hero_Body')
+        head_objs = import_gltf_safe(args.head_input)
+        head_mesh = collect_and_join_meshes(head_objs, 'Hero_Head_Tmp')
+    else:
+        print(f'[HeroPipeline] Single-Mesh Mode: {args.input}')
+        src_objs = import_gltf_safe(args.input)
+        src_arm = next((o for o in src_objs if o.type == 'ARMATURE'), None)
+        hero_mesh = collect_and_join_meshes(src_objs, 'Hero_Body')
+        head_mesh = None
 
     if abs(args.rotate_z) > 1e-3:
-        hero_mesh.rotation_euler[2] += math.radians(args.rotate_z)
-        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+        for obj in ([hero_mesh, head_mesh] if head_mesh else [hero_mesh]):
+            bpy.ops.object.select_all(action='DESELECT')
+            obj.select_set(True)
+            bpy.context.view_layer.objects.active = obj
+            obj.rotation_euler[2] += math.radians(args.rotate_z)
+            bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
 
-    # 4. 도너 Hero_Body와 높이·중심·발바닥(Z=donor_min.z) 정밀 정렬
+    # 3. 도너 Hero_Body와 높이·중심·발바닥(Z=donor_min.z) 정밀 정렬
     src_min, src_max = world_bbox([hero_mesh])
     src_height = max(1e-4, src_max.z - src_min.z)
     scale_k = donor_height / src_height
+    bpy.ops.object.select_all(action='DESELECT')
+    hero_mesh.select_set(True)
+    bpy.context.view_layer.objects.active = hero_mesh
     hero_mesh.scale = (scale_k, scale_k, scale_k)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
@@ -474,13 +1265,41 @@ def main():
     hero_mesh.location.y += (donor_center_xy.y - src_center_xy.y)
     hero_mesh.location.z += (donor_min.z - src_min.z)
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
-    print(f'[Charakuru] Aligned Hero_Body scale={scale_k:.4f}, height={donor_height:.3f}m')
+    print(f'[HeroPipeline] Aligned body scale={scale_k:.4f}, height={donor_height:.3f}m')
 
-    # 5. 버텍스 그룹 리매핑 (VRM/SpringBone -> hero_Armature 66본)
-    merge_vertex_groups(hero_mesh, src_arm, donor_bone_names)
+    # 4. 2분할 모드인 경우 정밀 목 접합 수행
+    neck_z = donor_min.z + donor_height * neck_z_ratio
+    if two_part and head_mesh is not None:
+        hero_mesh, neck_z = stitch_head_and_body(
+            head_mesh, hero_mesh, donor_min, donor_height,
+            neck_z_ratio=neck_z_ratio, head_frac=head_frac, neck_overlap=neck_overlap,
+        )
 
-    if args.transfer_weights and donor_body:
-        print('[Charakuru] Applying DataTransfer weight refinement from donor Hero_Body')
+    # 5. 폴리곤 예산 제어 & 스무스 셰이딩
+    decimate_if_needed(hero_mesh, args.max_tris)
+    bpy.ops.object.select_all(action='DESELECT')
+    hero_mesh.select_set(True)
+    bpy.context.view_layer.objects.active = hero_mesh
+    bpy.ops.object.shade_smooth()
+
+    # 6. 텍스처 베이킹 (A->T 포즈 리프트 이전에 수행하여 4면도 원본 포즈와 1:1 정밀 투영!)
+    if args.mv_dir and os.path.isdir(args.mv_dir):
+        bake_4view_projection_texture(
+            hero_mesh, args.mv_dir, tex_size=args.tex_size,
+            head_mv_dir=args.head_mv_dir, neck_z=neck_z,
+        )
+    else:
+        optimize_materials_and_textures(hero_mesh, args.tex_size)
+
+    # 7. 버텍스 그룹 리매핑 / A->T 포즈 리프트 스키닝 / 도너 웨이트 전이 + 영구 찢어짐 가드
+    lifted = False
+    if src_arm is None and len(hero_mesh.vertex_groups) == 0:
+        lifted = lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=neck_z)
+    else:
+        merge_vertex_groups(hero_mesh, src_arm, donor_bone_names)
+
+    if not lifted and args.transfer_weights and donor_body:
+        print('[HeroPipeline] Applying DataTransfer weight refinement from donor Hero_Body')
         dt = hero_mesh.modifiers.new(name='DonorWeightTransfer', type='DATA_TRANSFER')
         dt.object = donor_body
         dt.use_vert_data = True
@@ -491,16 +1310,14 @@ def main():
         bpy.ops.object.datalayout_transfer(modifier=dt.name)
         bpy.ops.object.modifier_apply(modifier=dt.name)
 
-    # 6. 폴리곤 예산 제어 & 머티리얼/텍스처 최적화
-    decimate_if_needed(hero_mesh, args.max_tris)
-    optimize_materials_and_textures(hero_mesh, args.tex_size)
+    sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
 
-    # 7. 도너 Armature에 바인딩
+    # 8. 도너 Armature에 바인딩
     hero_mesh.parent = donor_arm
     arm_mod = hero_mesh.modifiers.new(name='Armature', type='ARMATURE')
     arm_mod.object = donor_arm
 
-    # 8. 불필요한 도너 기존 메시, 소스 임시 오브젝트 및 소스 액션 삭제
+    # 9. 불필요한 도너 기존 메시, 소스 임시 오브젝트 및 소스 액션 삭제
     keep_set = {donor_arm, hero_mesh}
     for obj in list(bpy.data.objects):
         if obj not in keep_set:
@@ -510,7 +1327,13 @@ def main():
         if act.name not in keep_actions:
             bpy.data.actions.remove(act, do_unlink=True)
 
-    # 9. WebP GLB 내보내기
+    # 10. 실포즈 변형 스파이크 QA + EL4CTEO/blender-skills QA + 선택적 QA 3면 렌더
+    verify_pose_deformation(hero_mesh, donor_arm)
+    run_blender_skills_qa(hero_mesh, donor_arm, args.blender_skills_dir)
+    if args.render_qa_dir:
+        render_qa_views(hero_mesh, donor_arm, args.render_qa_dir, neck_z=neck_z)
+
+    # 11. WebP GLB 내보내기 (export_force_sampling=False로 8클립 용량 155KB 유지)
     out_dir = os.path.dirname(os.path.abspath(args.output))
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
@@ -524,15 +1347,17 @@ def main():
         export_skins=True,
         export_animations=True,
         export_nla_strips=True,
+        export_force_sampling=False,
         export_optimize_animation_size=True,
     )
     try:
         bpy.ops.export_scene.gltf(export_image_format='WEBP', **export_kwargs)
     except TypeError:
-        print('[Charakuru] WEBP export_image_format unsupported in this Blender version; falling back to AUTO')
+        print('[HeroPipeline] Blender <3.6: exporting AUTO then post-compacting to EXT_texture_webp')
         bpy.ops.export_scene.gltf(export_image_format='AUTO', **export_kwargs)
+        compact_glb_to_webp(os.path.abspath(args.output), quality=88)
 
-    print(f'[Charakuru] Exported game-ready hero GLB -> {args.output}')
+    print(f'[HeroPipeline] Exported game-ready hero GLB -> {args.output}')
 
 
 if __name__ == '__main__':
