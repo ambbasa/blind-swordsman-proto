@@ -1517,26 +1517,77 @@ def run_blender_skills_qa(mesh_obj, arm_obj, skills_dir):
             for gidx, w in pairs:
                 mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
 
-    # 3) EL4CTEO/blender-skills 저장소가 연결된 경우 실제 qa_check.py / rig_check.py 동적 실행
+    # 3) EL4CTEO/blender-skills 저장소가 연결된 경우 실제 qa_check.py / rig_check.py / mesh_stats.py 동적 실행
     detected = []
     if skills_dir and os.path.isdir(skills_dir):
-        for d in ('blender-asset-qa', 'blender-character-rigging', 'blender-retopology-uv', 'blender-texture-baking', 'blender-clothing', 'blender-game-optimization'):
+        for d in (
+            'blender-asset-qa',
+            'blender-character-rigging',
+            'blender-retopology-uv',
+            'blender-texture-baking',
+            'blender-clothing',
+            'blender-game-optimization',
+            'blender-export-pipelines',
+            'blender-stylized-npr',
+        ):
             p1 = os.path.join(skills_dir, 'skills', d)
             p2 = os.path.join(skills_dir, d)
             if os.path.isdir(p1) or os.path.isdir(p2):
                 detected.append(d)
-        qa_py = os.path.join(skills_dir, 'skills', 'blender-asset-qa', 'scripts', 'qa_check.py')
-        if os.path.isfile(qa_py):
-            try:
-                import importlib.util
-                spec = importlib.util.spec_from_file_location('el4cteo_qa_check', qa_py)
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-                if hasattr(mod, 'check_asset'):
-                    res = mod.check_asset([mesh_obj], profile='game')
-                    print(f'[HeroPipeline:BlenderSkillsQA] qa_check.py result: pass={res.get("pass")}, errors={len(res.get("errors", []))}, warnings={len(res.get("warnings", []))}')
-            except Exception as e:
-                print(f'[HeroPipeline:BlenderSkillsQA] qa_check.py inline hook skipped ({e})')
+
+        def _load_skill_mod(skill_name, script_file, mod_alias):
+            sdir = os.path.join(skills_dir, 'skills', skill_name, 'scripts')
+            spath = os.path.join(sdir, script_file)
+            if not os.path.isfile(spath):
+                return None
+            import importlib.util
+            if sdir not in sys.path:
+                sys.path.insert(0, sdir)
+            # Evict stale _bpyx cache from another skill's scripts dir before loading
+            sys.modules.pop('_bpyx', None)
+            spec = importlib.util.spec_from_file_location(mod_alias, spath)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+
+        # 3a) blender-character-rigging/scripts/rig_check.py (limit=4, fix=True)
+        try:
+            rig_mod = _load_skill_mod('blender-character-rigging', 'rig_check.py', 'el4cteo_rig_check')
+            if rig_mod and hasattr(rig_mod, 'run'):
+                rres = rig_mod.run(
+                    armature=arm_obj.name,
+                    meshes=[mesh_obj.name],
+                    profile='game',
+                    fix=True,
+                    limit=4,
+                )
+                print(f'[HeroPipeline:BlenderSkillsRig] rig_check.run: {str(rres)[:280]}')
+        except Exception as e:
+            print(f'[HeroPipeline:BlenderSkillsRig] rig_check.py skipped ({e})')
+
+        # 3b) blender-asset-qa/scripts/qa_check.py (z-fighting, floating, normals, UV, tris)
+        try:
+            qa_mod = _load_skill_mod('blender-asset-qa', 'qa_check.py', 'el4cteo_qa_check')
+            if qa_mod and hasattr(qa_mod, 'run'):
+                qres = qa_mod.run(objects=[mesh_obj.name], profile='game', max_tris=24000)
+                if isinstance(qres, dict):
+                    print(
+                        f'[HeroPipeline:BlenderSkillsQA] qa_check.run: pass={qres.get("pass")}, '
+                        f'errors={len(qres.get("errors", []))}, warnings={len(qres.get("warnings", []))}'
+                    )
+                else:
+                    print(f'[HeroPipeline:BlenderSkillsQA] qa_check.run: {str(qres)[:280]}')
+        except Exception as e:
+            print(f'[HeroPipeline:BlenderSkillsQA] qa_check.py skipped ({e})')
+
+        # 3c) blender-game-optimization/scripts/mesh_stats.py (web/mobile triangle & VRAM budget)
+        try:
+            ms_mod = _load_skill_mod('blender-game-optimization', 'mesh_stats.py', 'el4cteo_mesh_stats')
+            if ms_mod and hasattr(ms_mod, 'run'):
+                mres = ms_mod.run(objects=[mesh_obj.name], budget='web')
+                print(f'[HeroPipeline:BlenderSkillsOpt] mesh_stats.run: {str(mres)[:280]}')
+        except Exception as e:
+            print(f'[HeroPipeline:BlenderSkillsOpt] mesh_stats.py skipped ({e})')
 
     print(
         f'[HeroPipeline:BlenderSkillsQA] Blender {bpy.app.version_string.strip()} | '

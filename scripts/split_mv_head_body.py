@@ -13,6 +13,7 @@ v2.1 핵심 수정:
 import argparse
 import json
 import os
+from collections import deque
 import numpy as np
 from PIL import Image
 
@@ -27,6 +28,91 @@ def get_alpha_bbox(rgba_arr, alpha_thresh=16):
         h, w = rgba_arr.shape[:2]
         return 0, 0, w, h
     return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def keep_largest_component(rgba_arr, alpha_thresh=16):
+    """Remove stray disconnected alpha islands (e.g. dangling blindfold tips or shoulder fragments)."""
+    mask = rgba_arr[:, :, 3] > alpha_thresh
+    h, w = mask.shape
+    visited = np.zeros((h, w), dtype=bool)
+    best_pixels = []
+    for y in range(h):
+        for x in range(w):
+            if mask[y, x] and not visited[y, x]:
+                comp = []
+                q = deque([(y, x)])
+                visited[y, x] = True
+                while q:
+                    cy, cx = q.popleft()
+                    comp.append((cy, cx))
+                    for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                        if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not visited[ny, nx]:
+                            visited[ny, nx] = True
+                            q.append((ny, nx))
+                if len(comp) > len(best_pixels):
+                    best_pixels = comp
+    out = rgba_arr.copy()
+    if best_pixels:
+        keep = np.zeros((h, w), dtype=bool)
+        ys_k, xs_k = zip(*best_pixels)
+        keep[ys_k, xs_k] = True
+        out[~keep, 3] = 0
+    return out
+
+
+def trim_head_shoulder_slabs(head_arr, char_h, view_name):
+    """
+    Remove chopped dark-garment shoulder triangles below the collar line so head_mv
+    contains ONLY the clean head + cylindrical neck (and blindfold tails), preventing
+    floating shoulder slabs during Charakuru 3D head generation.
+    """
+    out = head_arr.copy()
+    hh, hw, _ = out.shape
+    alpha = out[:, :, 3] > 16
+    if not alpha.any():
+        return out
+
+    # Measure head center & width in the upper face/blindfold band (35%..72% of head crop)
+    band_y0 = int(round(char_h * 0.045))
+    band_y1 = min(hh, int(round(char_h * 0.130)))
+    band_ys, band_xs = np.where(alpha[band_y0:band_y1, :])
+    if len(band_xs) == 0:
+        return keep_largest_component(out)
+
+    cx = 0.5 * (band_xs.min() + band_xs.max())
+    face_w = max(16.0, float(band_xs.max() - band_xs.min()))
+
+    rgb = out[:, :, :3].astype(np.float32)
+    luma = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+
+    # Below the jaw/ear-base line, dark charcoal robe pixels (luma < 92) are shoulders/chest,
+    # while warm skin / cream collar / cream blindfold tails have luma >= 95.
+    shoulder_start_y = int(round(char_h * (0.145 if view_name in ('front', 'back') else 0.148)))
+    for y in range(max(0, shoulder_start_y), hh):
+        frac = (y - shoulder_start_y) / max(1.0, float(hh - shoulder_start_y))
+        row_a = alpha[y]
+        if not row_a.any():
+            continue
+        is_dark_garment = row_a & (luma[y] < 96.0)
+        xs = np.arange(hw)
+        if view_name == 'front':
+            # Front: strip ALL dark charcoal shoulders & any wide outer collar flare outside neck cylinder
+            max_neck_half = face_w * (0.44 - 0.04 * frac)
+            outside_neck = np.abs(xs - cx) > max_neck_half
+            strip = is_dark_garment | (row_a & outside_neck)
+            out[y, strip, 3] = 0
+        elif view_name == 'back':
+            # Back: keep central neck/back-collar cylinder down to exact head_y1 (matches front height 1:1),
+            # stripping ONLY the outward-sloping left/right shoulders!
+            max_neck_half = face_w * (0.40 - 0.02 * frac)
+            outside_neck = np.abs(xs - cx) > max_neck_half
+            out[y, row_a & outside_neck, 3] = 0
+        else:
+            # Side profiles: strip dark charcoal chest/upper-back robe below neck base,
+            # keeping the bright skin neck and pale cream blindfold tails intact.
+            out[y, is_dark_garment, 3] = 0
+
+    return keep_largest_component(out)
 
 
 def place_bottom_aligned(crop_im, scale, target_size=1024, bottom_margin=48):
@@ -76,21 +162,26 @@ def main():
         char_h = max(1, y1 - y0)
 
         head_y1 = min(im.height, int(round(y0 + char_h * (args.head_frac + args.neck_overlap))))
-        head_slice = arr[y0:head_y1, x0:x1]
-        hx0, _, hx1, _ = get_alpha_bbox(head_slice)
-        pad_x = max(8, int(round((hx1 - hx0) * 0.10)))
-        crop_hx0 = max(0, x0 + hx0 - pad_x)
-        crop_hx1 = min(im.width, x0 + hx1 + pad_x)
-        head_crops[v] = im.crop((crop_hx0, y0, crop_hx1, head_y1))
+        head_raw = arr[y0:head_y1, x0:x1]
+        head_clean = trim_head_shoulder_slabs(head_raw, char_h, v)
+        hx0, _, hx1, _ = get_alpha_bbox(head_clean)
+        pad_x = max(8, int(round((hx1 - hx0) * 0.08)))
+        crop_hx0 = max(0, hx0 - pad_x)
+        crop_hx1 = min(head_clean.shape[1], hx1 + pad_x)
+        # Preserve exact full [0 : head_y1-y0] vertical span so all 4 head views align 1:1 on eyes/blindfold/neck!
+        head_crops[v] = Image.fromarray(head_clean[:, crop_hx0:crop_hx1])
 
         body_y0 = max(y0, int(round(y0 + char_h * max(0.05, args.head_frac - args.body_top_overlap))))
-        body_crops[v] = im.crop((x0, body_y0, x1, y1))
+        body_raw = arr[body_y0:y1, x0:x1]
+        body_clean = keep_largest_component(body_raw)
+        bx0, _, bx1, _ = get_alpha_bbox(body_clean)
+        body_crops[v] = Image.fromarray(body_clean[:, bx0:bx1])
 
         view_boxes[v] = {
             'char_bbox': [x0, y0, x1, y1],
             'char_size': [x1 - x0, char_h],
-            'head_crop_bbox': [crop_hx0, y0, crop_hx1, head_y1],
-            'body_crop_bbox': [x0, body_y0, x1, y1],
+            'head_crop_bbox': [x0 + crop_hx0, y0, x0 + crop_hx1, head_y1],
+            'body_crop_bbox': [x0 + bx0, body_y0, x0 + bx1, y1],
         }
 
     # Global uniform scale per part so front/right/back/left share exact pixel height & baseline!
