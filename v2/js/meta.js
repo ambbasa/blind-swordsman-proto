@@ -25,15 +25,32 @@ export const FORGE_COSTS = [
 
 /* 무구 8종 (장착 1자루 · 평타 공격력 대신 고유 전투 규칙 + 벼림 3단계로 고유 효과 강화) */
 export const SWORDS = [
-  { id: 'muk',     name: '묵검',   price: 0,    unlock: 0,  rarity: '기본', desc: '기본 검. 군더더기 없는 수묵의 첫 획.', fx: {} },
-  { id: 'seori',   name: '서릿검', price: 800,  unlock: 4,  rarity: '희귀', desc: '일섬 착지 반경 1.8m에 0.6초 서리권(보스 포함 감속 −40%). 벼림 시 지속 연장.', fx: { frostField: 0.6 } },
-  { id: 'hwa',     name: '화살검', price: 1200, unlock: 5,  rarity: '희귀', desc: '콤보가 끊길 때 1회 불씨 유지 + 다음 일섬 피해 +30%. 벼림 시 유예·피해 상승.', fx: { emberSave: 1, emberMul: 0.30 } },
-  { id: 'maeng',   name: '맹종검', price: 1200, unlock: 6,  rarity: '희귀', desc: '방울이 울린 0.8초 안에 일섬하면 피해 +25%, 참 +3. 벼림 시 배율 강화.', fx: { bellDashMul: 0.25, bellCharge: 3 } },
-  { id: 'cheong',  name: '청풍검', price: 1600, unlock: 8,  rarity: '영웅', desc: '일섬 무적 +0.15초, 착지 후 다음 획 선입력 여유 +0.2초. 벼림 시 무적 연장.', fx: { dashInvuln: 0.15, chainGrace: 0.20 } },
-  { id: 'gwi',     name: '귀문검', price: 2000, unlock: 10, rarity: '영웅', desc: '보스 빈틈·그로기 일섬 시 참 +5, 해당 일섬 피해 +20%. 벼림 시 극대화.', fx: { gapCharge: 5, gapDmgMul: 0.20 } },
-  { id: 'thunder', name: '뇌전검', price: 2200, unlock: 11, rarity: '전설', desc: '3단 이상 꺾기 일섬 시 보스 강인도 피해 +35% 및 주변 2체 연쇄 전격.', fx: { boltPoiseMul: 0.35, boltChain: 2 } },
-  { id: 'breaker', name: '파세검', price: 2600, unlock: 14, rarity: '전설', desc: '간발 회피·금강부 반사 시 보스 강인도 추가 −1.5, 자세 붕괴 시간 +0.8초.', fx: { parryPoiseAdd: 1.5, groggyAdd: 0.8 } }
+  { id: 'muk',     name: '묵검',   price: 0,    unlock: 0,  rarity: '기본', desc: '기본 검. 3단+ 꺾기 착지 시 수묵 충격파(3.2m)와 0.3초 경직.', fx: { finisher: 'inkShock' } },
+  { id: 'seori',   name: '서릿검', price: 800,  unlock: 4,  rarity: '희귀', desc: '착지 서리권(감속 −40%). 3단+ 꺾기 피니시: 4.2m 서리 폭발·빙결.', fx: { frostField: 0.6, finisher: 'frostBurst' } },
+  { id: 'hwa',     name: '화살검', price: 1200, unlock: 5,  rarity: '희귀', desc: '콤보 불씨 유지 + 피해 +30%. 3단+ 꺾기 피니시: 부채꼴 3발 화염 검기 사출.', fx: { emberSave: 1, emberMul: 0.30, finisher: 'fireFan' } },
+  { id: 'maeng',   name: '맹종검', price: 1200, unlock: 6,  rarity: '희귀', desc: '방울 직후 일섬 피해 +25% · 참 +3. 3단+ 꺾기 피니시: 4.6m 종성 공명파 · 참 +6.', fx: { bellDashMul: 0.25, bellCharge: 3, finisher: 'bellWave' } },
+  { id: 'cheong',  name: '청풍검', price: 1600, unlock: 8,  rarity: '영웅', desc: '일섬 무적 +0.15초 · 선입력 +0.2초. 3단+ 꺾기 피니시: 질풍 3발 검기 + 무적 +0.18초.', fx: { dashInvuln: 0.15, chainGrace: 0.20, finisher: 'galeFan' } },
+  { id: 'gwi',     name: '귀문검', price: 2000, unlock: 10, rarity: '영웅', desc: '보스 빈틈 피해 +20% · 참 +5. 3단+ 꺾기 피니시: 귀문 관통 참격 · 참 +8.', fx: { gapCharge: 5, gapDmgMul: 0.20, finisher: 'gateSlash' } },
+  { id: 'thunder', name: '뇌전검', price: 2200, unlock: 11, rarity: '전설', desc: '3단+ 꺾기 강인도 +35% · 연쇄 전격. 3단+ 꺾기 피니시: 천뢰 낙하(강인도 −1.0).', fx: { boltPoiseMul: 0.35, boltChain: 2, finisher: 'skyBolt' } },
+  { id: 'breaker', name: '파세검', price: 2600, unlock: 14, rarity: '전설', desc: '회피·반사 강인도 −1.5 · 붕괴 +0.8초. 3단+ 꺾기 피니시: 파세 대지 강타(강인도 −1.3 · 강넉백).', fx: { parryPoiseAdd: 1.5, groggyAdd: 0.8, finisher: 'earthSmash' } }
 ];
+
+export const SWORD_FINISHERS = Object.freeze({
+  inkShock:   { label: '묵파 충격',   kind: 'aoe',  r: 3.2, dmgMul: 0.35, stun: 0.30, col: 0x7ef5d4 },
+  frostBurst: { label: '만년설 폭발', kind: 'aoe',  r: 4.2, dmgMul: 0.45, stun: 0.25, freeze: 1.2, col: 0x8ce8ff },
+  fireFan:    { label: '업화 삼검기', kind: 'fan',  r: 7.5, dmgMul: 0.42, rays: 3, spread: 0.35, col: 0xff7838 },
+  bellWave:   { label: '종성 공명파', kind: 'aoe',  r: 4.6, dmgMul: 0.38, stun: 0.50, charge: 6, col: 0xffe07a },
+  galeFan:    { label: '질풍 삼검기', kind: 'fan',  r: 8.5, dmgMul: 0.45, rays: 3, spread: 0.32, invuln: 0.18, col: 0x62f2c8 },
+  gateSlash:  { label: '귀문 절단',   kind: 'beam', r: 7.2, dmgMul: 0.58, weakMul: 0.85, charge: 8, col: 0xd088ff },
+  skyBolt:    { label: '천뢰 낙하',   kind: 'bolt', r: 6.8, dmgMul: 0.50, poise: 1.0, col: 0x9fd8ff },
+  earthSmash: { label: '파세 강타',   kind: 'aoe',  r: 4.5, dmgMul: 0.48, stun: 0.80, poise: 1.3, knock: 1.4, col: 0xff9a3c }
+});
+
+export function swordFinisherOf(save) {
+  const sw = swordOf(save);
+  const key = (sw && sw.fx && sw.fx.finisher) || 'inkShock';
+  return Object.assign({ key, swordId: sw ? sw.id : 'muk' }, SWORD_FINISHERS[key] || SWORD_FINISHERS.inkShock);
+}
 
 /* 유물 10종 (시작 1칸 · 8장 클리어 시 2칸 해금 · 영구 보유 및 자유 교체 · 획고↔만획 상호 배타) */
 export const RELICS = [

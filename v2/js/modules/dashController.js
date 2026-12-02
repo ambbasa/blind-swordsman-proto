@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v292';
+import { checkForbiddenHit } from './freeSlash.js?v=v293';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -641,6 +641,7 @@ function landDash(d) {
   const landIfr = (rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 3) ? 0 : (rt.CFG.landIframe != null ? Math.min(0.09, rt.CFG.landIframe) : 0.09);
   if (landIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, landIfr);
   landingShock(d.to);
+  triggerSwordChainFinisher(d);
   const dx = d.to.x - d.from.x, dz = d.to.z - d.from.z, L = Math.hypot(dx, dz) || 1;
   const ux = dx / L, uz = dz / L;
   rt.S.recoil = { x: ux, z: uz, t: rt.CFG.recoilT || 0.12, dur: rt.CFG.recoilT || 0.12, amp: rt.CFG.recoilU || 0.12 };
@@ -701,6 +702,111 @@ const TERRAIN_LAND_FX = {
   13: { color: 0xff5a4a, ring: [232, 78, 68],   n: 7, r: 1.25 },
   14: { color: 0x7fd8ec, ring: [120, 205, 228], n: 10, r: 1.45, water: true }
 };
+
+/* v293 Phase D: 장착 무기(검) 8종별 3단+ 꺾기 일섬 고유 피니시 시그니처 */
+function triggerSwordChainFinisher(d) {
+  if (!rt.S || !rt.S.playing || !d || !d.to) return;
+  if (rt.S.dashQueue && rt.S.dashQueue.length) return; // 마지막 세그먼트 착지 시 1회만 발동
+  const rec = rt.S.lastDash;
+  const segs = (rec && (rec.freeSegTotal || (rec.segs && rec.segs.length))) || 1;
+  if (segs < 3 || !rt.swordFinisherOf) return;
+  const fin = rt.swordFinisherOf(rt.save);
+  if (!fin) return;
+  const at = d.to;
+  const baseDmg = Math.max(8, (rt.slashDamage ? rt.slashDamage() : 28) * (fin.dmgMul || 0.4));
+  const zs = (rt.S.zombies || []).filter(function (z) { return z && z.alive && !z.isPillar && !z.isTotem; });
+  const fx = rt.three && rt.three.shaderFx3d;
+  const vl = rt.three && rt.three.vfxLab;
+  const v3 = rt.three && rt.three.vfx3d;
+
+  if (fin.charge && rt.addCharge) rt.addCharge(fin.charge);
+  if (fin.invuln) rt.S.iframe = Math.max(rt.S.iframe || 0, fin.invuln);
+
+  if (fin.kind === 'aoe') {
+    if (fx && fx.spawnShockwave) fx.spawnShockwave(at.x, at.z, { r0: 0.4, r1: fin.r, colorHex: fin.col, dur: 0.48 });
+    if (v3) v3.spawnSparks(at.x, at.z, 14, { color: fin.col, speed: 7.4 });
+    if (vl) {
+      if (fin.key === 'frostBurst') vl.spawnFrostNova(at.x, at.z, { r: fin.r, speed: 1.3 });
+      else if (fin.key === 'earthSmash') vl.spawnBossBurst(at.x, at.z, { r: fin.r, speed: 1.35, noDisc: true });
+    }
+    for (let i = 0; i < zs.length; i++) {
+      const z = zs[i];
+      const dist = Math.hypot(z.x - at.x, z.z - at.z);
+      if (dist > fin.r + (z.r || 0.6)) continue;
+      rt.hurtZombie(z, baseDmg, 'sword-finisher', rec);
+      if (!z.alive) continue;
+      if (fin.stun && !z.isBoss) z.stun = Math.max(z.stun || 0, fin.stun);
+      if (fin.freeze) {
+        if (z.isBoss) z.chilled = true;
+        else z.frozen = Math.max(z.frozen || 0, fin.freeze);
+      }
+      if (fin.poise && z.isBoss && rt.bossPoise) rt.bossPoise(z, fin.poise);
+      if (fin.knock && !z.isBoss && dist > 0.05) {
+        const nx = z.x + ((z.x - at.x) / dist) * fin.knock;
+        const nz = z.z + ((z.z - at.z) / dist) * fin.knock;
+        const cl = rt.clipBound ? rt.clipBound({ x: nx, z: nz }) : { x: nx, z: nz };
+        z.x = cl.x; z.z = cl.z;
+      }
+    }
+    if (fin.key === 'bellWave' && rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
+    else if (fin.key === 'earthSmash' && rt.audio && rt.audio.wallSlam) rt.audio.wallSlam();
+  } else if (fin.kind === 'fan') {
+    /* 가장 가까운 적/보스 방향으로 3발 부채꼴 검기 사출 */
+    let aimA = Math.atan2(d.to.z - d.from.z, d.to.x - d.from.x);
+    let bestD = Infinity;
+    for (let i = 0; i < zs.length; i++) {
+      const dist = Math.hypot(zs[i].x - at.x, zs[i].z - at.z);
+      if (dist < bestD && dist > 0.15) { bestD = dist; aimA = Math.atan2(zs[i].z - at.z, zs[i].x - at.x); }
+    }
+    const rays = fin.rays || 3;
+    const sp = fin.spread || 0.34;
+    for (let ri = 0; ri < rays; ri++) {
+      const a = aimA + (ri - (rays - 1) * 0.5) * sp;
+      const ex = at.x + Math.cos(a) * fin.r;
+      const ez = at.z + Math.sin(a) * fin.r;
+      if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, ex, ez, { width: 1.35, dur: 0.42, kind: fin.key === 'fireFan' ? 'boss' : 'slash' });
+      const ux = Math.cos(a), uz = Math.sin(a);
+      for (let i = 0; i < zs.length; i++) {
+        const z = zs[i];
+        if (!z.alive) continue;
+        const px = z.x - at.x, pz = z.z - at.z;
+        const proj = px * ux + pz * uz;
+        if (proj < 0 || proj > fin.r + (z.r || 0.6)) continue;
+        const perp = Math.abs(px * uz - pz * ux);
+        if (perp <= 1.15 + (z.r || 0.55)) {
+          rt.hurtZombie(z, baseDmg, 'sword-finisher', rec);
+        }
+      }
+    }
+    if (fin.key === 'fireFan' && vl) vl.spawnFlamePillar(at.x + Math.cos(aimA) * 2.6, at.z + Math.sin(aimA) * 2.6, { scale: 0.62, speed: 1.5 });
+    if (v3) v3.spawnSparks(at.x, at.z, 12, { color: fin.col, speed: 8.2 });
+    if (rt.audio && rt.audio.slash) rt.audio.slash(1.25);
+  } else if (fin.kind === 'beam' || fin.kind === 'bolt') {
+    /* 최고 우선순위 표적(보스 우선, 없으면 최고 HP 적) 정밀 타격 */
+    let tgt = null;
+    for (let i = 0; i < zs.length; i++) {
+      const z = zs[i];
+      if (Math.hypot(z.x - at.x, z.z - at.z) > fin.r + (z.r || 0.8)) continue;
+      if (!tgt || (z.isBoss && !tgt.isBoss) || (!tgt.isBoss && (z.hp || 0) > (tgt.hp || 0))) tgt = z;
+    }
+    if (tgt) {
+      const isWeakBoss = tgt.isBoss && ((tgt.openUntil || 0) > (rt.S.elapsed || 0) || tgt.state === 'groggy');
+      const dmg = isWeakBoss && fin.weakMul ? (baseDmg * (fin.weakMul / Math.max(0.1, fin.dmgMul))) : baseDmg;
+      rt.hurtZombie(tgt, dmg, 'sword-finisher', rec);
+      if (fin.poise && tgt.isBoss && rt.bossPoise) rt.bossPoise(tgt, fin.poise);
+      if (fin.kind === 'bolt') {
+        if (vl) vl.spawnThunderStrike(tgt.x, tgt.z, { scale: 0.78, speed: 1.25 });
+        if (v3) v3.spawnLightning({ x: tgt.x, y: 7.5, z: tgt.z }, { x: tgt.x, y: 0.2, z: tgt.z }, { color: fin.col, core: 0xffffff, hold: 0.14, fade: 0.2, sparks: 14 });
+      } else {
+        if (vl) vl.spawnCrescentSlash(tgt.x, tgt.z, { scale: 1.05, speed: 1.35 });
+        if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, tgt.x, tgt.z, { width: 1.8, dur: 0.45, kind: 'slash' });
+      }
+    }
+  }
+  if (rt.spawnFloater) rt.spawnFloater(at.x, at.z, fin.label, 'score');
+  if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + 90;
+}
+
 function landingShock(at) {
   if (!rt.S) return;
   if (at) {

@@ -1,3 +1,4 @@
+import { SWORDS as _SW_V293, SWORD_FINISHERS, swordFinisherOf } from '../../v2/js/meta.js';
 import assert from 'node:assert/strict';
 import { advanceTrial, createTrial, cutTrialNode } from '../../v2/js/modules/actTrials.js';
 import { isBackstabHit, countActiveStatuses, calcTacticalBonus, evalWallSlam } from '../../v2/js/modules/combatTactics.js';
@@ -1335,3 +1336,17 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   console.log('v284 ANTI-CANCEL, ANTI-STUNLOCK & ANTI-SPAM BOSS INTEGRITY TESTS PASSED');
 }
 await import('./signature-rites.test.mjs');
+
+// v293 Phase D: Every equipped sword must have a unique 3+ chain finisher signature
+{
+  const seen = new Set();
+  const list = typeof _SW_V293 !== 'undefined' ? _SW_V293 : SWORDS;
+  for (const sw of list) {
+    const fin = swordFinisherOf({ swords: { equipped: sw.id } });
+    assert.ok(fin && fin.label && fin.kind, 'v293: sword must resolve a valid finisher: ' + sw.id);
+    assert.ok(!seen.has(fin.key), 'v293: each sword must have a distinct finisher key: ' + fin.key);
+    seen.add(fin.key);
+  }
+  assert.equal(seen.size, 8, 'v293: all 8 swords must have distinct 3+ chain finishers');
+  console.log('v293 PHASE D SWORD 3+ CHAIN FINISHER TESTS PASSED (8/8 swords)');
+}
