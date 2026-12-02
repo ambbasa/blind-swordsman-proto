@@ -160,6 +160,8 @@ def parse_args():
     p.add_argument('--body-input', default='', help='Path to separate body .glb (Charakuru 2-part mode)')
     p.add_argument('--split-meta', default='', help='Optional split_meta.json from split_mv_head_body.py')
     p.add_argument('--neck-z-ratio', type=float, default=0.785, help='Neck cut Z ratio of total height (default: 0.785)')
+    p.add_argument('--head-scale-mul', type=float, default=1.0, help='Charakuru Step-4 head scale multiplier (default: 1.0)')
+    p.add_argument('--neck-z-offset', type=float, default=0.0, help='Charakuru Step-4 vertical neck offset in meters (default: 0.0)')
     p.add_argument('--mv-dir', default='', help='Optional 4-view RGBA dir (front/back/left/right.png) for crisp 2K projection bake')
     p.add_argument('--head-mv-dir', default='', help='Optional high-res head 4-view RGBA dir for head projection detail')
     p.add_argument('--blender-skills-dir', default='', help='Optional path to cloned EL4CTEO/blender-skills repo for QA checks')
@@ -359,7 +361,7 @@ def keep_largest_mesh_island(mesh_obj, min_ratio=0.05):
     return len(to_del)
 
 
-def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_ratio=0.785, head_frac=0.215, neck_overlap=0.035, body_has_head=True):
+def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_ratio=0.785, head_frac=0.215, neck_overlap=0.035, body_has_head=True, head_scale_mul=1.0, neck_z_offset=0.0):
     """
     2파트 머리+몸통 정밀 무봉제 결합:
     1) 머리 없는 몸통 상단의 평평한 수평 절단면(guillotine roof)을 해부학적 승모근·어깨 경사(slope)로 자연스럽게 깎고 라운딩
@@ -367,14 +369,14 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
     3) 4.2mm 수밀 Voxel Remesh + 쇄골/목 경계 스무딩으로 내부 교차면·Z-파이팅·붙인 티 100% 제거
     """
     bpy.context.view_layer.update()
-    donor_top_z = donor_min.z + donor_height
+    donor_top_z = donor_min.z + donor_height + float(neck_z_offset)
     b_min, b_max = world_bbox([body_obj])
     body_top_z = b_max.z
 
-    # 1) 머리 메쉬 비율 정렬
+    # 1) 머리 메쉬 비율 정렬 (Charakuru Step-4 비율 미세 조정 지원)
     h_min, h_max = world_bbox([head_obj])
     h_raw_h = max(1e-4, h_max.z - h_min.z)
-    target_head_h = donor_height * max(0.18, min(0.28, head_frac + neck_overlap))
+    target_head_h = donor_height * max(0.18, min(0.28, head_frac + neck_overlap)) * max(0.80, min(1.25, float(head_scale_mul)))
     h_scale = target_head_h / h_raw_h
     head_obj.scale = (h_scale, h_scale, h_scale)
     bpy.ops.object.select_all(action='DESELECT')
@@ -1589,6 +1591,15 @@ def run_blender_skills_qa(mesh_obj, arm_obj, skills_dir):
         except Exception as e:
             print(f'[HeroPipeline:BlenderSkillsOpt] mesh_stats.py skipped ({e})')
 
+        # 3d) blender-retopology-uv/scripts/texel_density.py (UV texel density consistency check)
+        try:
+            td_mod = _load_skill_mod('blender-retopology-uv', 'texel_density.py', 'el4cteo_texel_density')
+            if td_mod and hasattr(td_mod, 'run'):
+                tres = td_mod.run(objects=[mesh_obj.name])
+                print(f'[HeroPipeline:BlenderSkillsUV] texel_density.run: {str(tres)[:280]}')
+        except Exception as e:
+            print(f'[HeroPipeline:BlenderSkillsUV] texel_density.py skipped ({e})')
+
     print(
         f'[HeroPipeline:BlenderSkillsQA] Blender {bpy.app.version_string.strip()} | '
         f'skills_detected={detected} | non_manifold={non_manifold}, zero_area={zero_area}, '
@@ -1629,26 +1640,27 @@ def render_qa_views(mesh_obj, arm_obj, out_dir, neck_z=1.36):
     light_obj.rotation_euler = (math.radians(55), 0.0, math.radians(-30))
     sc.collection.objects.link(light_obj)
 
-    act = bpy.data.actions.get('M2M_Idle')
-    if act:
-        arm_obj.animation_data.action = act
-        sc.frame_set(15)
-
     shots = [
-        ('qa_front.png', Vector((0.0, -3.1, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
-        ('qa_right.png', Vector((-2.9, -0.7, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
-        ('qa_back.png', Vector((0.2, 3.1, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
-        ('qa_left.png', Vector((2.9, -0.7, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
-        ('qa_neck_closeup.png', Vector((-0.65, -0.85, neck_z + 0.14)), Vector((0.0, 0.0, neck_z + 0.12)), 80.0),
+        ('qa_front.png', 'M2M_Idle', 15, Vector((0.0, -3.1, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_right.png', 'M2M_Idle', 15, Vector((-2.9, -0.7, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_back.png', 'M2M_Idle', 15, Vector((0.2, 3.1, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_left.png', 'M2M_Idle', 15, Vector((2.9, -0.7, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_walk.png', 'M2M_Walk', 12, Vector((-2.1, -2.3, 0.95)), Vector((0.0, 0.0, 0.90)), 50.0),
+        ('qa_slash.png', 'M2M_Slash', 12, Vector((-1.6, -2.7, 0.98)), Vector((0.0, 0.0, 0.92)), 50.0),
+        ('qa_neck_closeup.png', 'M2M_Idle', 15, Vector((-0.65, -0.85, neck_z + 0.14)), Vector((0.0, 0.0, neck_z + 0.12)), 80.0),
     ]
-    for fname, loc, target, lens in shots:
+    for fname, act_name, fnum, loc, target, lens in shots:
+        act = bpy.data.actions.get(act_name) or bpy.data.actions.get('M2M_Idle')
+        if act:
+            arm_obj.animation_data.action = act
+            sc.frame_set(fnum)
         cam_data.lens = lens
         cam_obj.location = loc
         direction = (target - loc).normalized()
         cam_obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = os.path.join(out_dir, fname)
         bpy.ops.render.render(write_still=True)
-        print(f'[HeroPipeline:RenderQA] Saved {sc.render.filepath}')
+        print(f'[HeroPipeline:RenderQA] Saved {sc.render.filepath} ({act_name}@{fnum})')
 
     arm_obj.animation_data.action = None
     sc.frame_set(0)
@@ -1922,6 +1934,8 @@ def main():
             head_mesh, hero_mesh, donor_min, donor_height,
             neck_z_ratio=neck_z_ratio, head_frac=head_frac, neck_overlap=neck_overlap,
             body_has_head=body_has_head,
+            head_scale_mul=args.head_scale_mul,
+            neck_z_offset=args.neck_z_offset,
         )
 
     # 5. 폴리곤 예산 제어 & 스무스 셰이딩
