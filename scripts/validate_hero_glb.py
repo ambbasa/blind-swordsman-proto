@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """
-scripts/validate_hero_glb.py
-심안: 묵검 주인공 GLB(v2/assets/models/hero.glb) 런타임 계약 자동 검증기.
+scripts/validate_hero_glb.py (v2.1 — 12-Gate Runtime & Rig Validator)
+심안: 묵검 주인공 GLB(v2/assets/models/hero.glb) 런타임 계약 및 리깅 무결성 자동 검증기.
+
+v2.1 추가 게이트:
+  - Gate 11: T-Pose Wingspan Ratio (X-span / Y-span in [0.72, 1.12]) — 박쥐 날개/미리프트 A-포즈 검출
+  - Gate 12: Outer-Arm Torso/Pelvis Bleed Guard — 양팔 외곽(|x|>0.25, y>1.20) 정점의
+             pelvis/thigh/spine_01~03 오배정 스파이크(어깨 수평 뿔 등) 원천 검출
 
 사용법:
   python3 scripts/validate_hero_glb.py v2/assets/models/hero.glb
@@ -42,8 +47,14 @@ REQUIRED_CORE_BONES = [
     'foot_r',
 ]
 
+FORBIDDEN_OUTER_ARM_BONES = {
+    'pelvis', 'spine_01', 'spine_02', 'spine_03',
+    'thigh_l', 'calf_l', 'foot_l', 'ball_l',
+    'thigh_r', 'calf_r', 'foot_r', 'ball_r',
+}
 
-def load_glb_json(path):
+
+def load_glb_chunks(path):
     with open(path, 'rb') as f:
         header = f.read(12)
         if len(header) < 12:
@@ -57,7 +68,76 @@ def load_glb_json(path):
         if chunk_type != b'JSON':
             raise ValueError(f'First chunk is not JSON: {chunk_type!r}')
         gltf = json.loads(f.read(chunk_len).decode('utf-8'))
-    return gltf, total_len
+        bin_hdr = f.read(8)
+        bin_data = b''
+        if len(bin_hdr) == 8:
+            bin_len, _ = struct.unpack('<I4s', bin_hdr)
+            bin_data = f.read(bin_len)
+    return gltf, bin_data, total_len
+
+
+def read_accessor_tuples(gltf, bin_data, acc_idx):
+    acc = gltf['accessors'][acc_idx]
+    bv = gltf['bufferViews'][acc['bufferView']]
+    base_off = bv.get('byteOffset', 0) + acc.get('byteOffset', 0)
+    count = acc['count']
+    ctype = acc['componentType']
+    fmt_char, elem_sz = {
+        5120: ('b', 1),
+        5121: ('B', 1),
+        5122: ('h', 2),
+        5123: ('H', 2),
+        5125: ('I', 4),
+        5126: ('f', 4),
+    }[ctype]
+    ncomp = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[acc['type']]
+    stride = bv.get('byteStride', elem_sz * ncomp)
+    unpack_fmt = f'<{ncomp}{fmt_char}'
+    out = []
+    for i in range(count):
+        off = base_off + i * stride
+        vals = struct.unpack_from(unpack_fmt, bin_data, off)
+        if acc.get('normalized') and ctype in (5121, 5123):
+            denom = 255.0 if ctype == 5121 else 65535.0
+            vals = tuple(v / denom for v in vals)
+        out.append(vals)
+    return out
+
+
+def inspect_outer_arm_bleed(gltf, bin_data):
+    """양팔 외곽(|x|>0.26m, y_gltf>1.20m)에 몸통/하체 본 가중치가 지배적인 스파이크 정점 수 반환."""
+    skins = gltf.get('skins', [])
+    nodes = gltf.get('nodes', [])
+    if not skins or not bin_data:
+        return 0, []
+    joints = skins[0].get('joints', [])
+    joint_name_by_idx = {
+        ji: nodes[ni].get('name', '')
+        for ji, ni in enumerate(joints)
+        if 0 <= ni < len(nodes)
+    }
+    bad_verts = []
+    for m in gltf.get('meshes', []):
+        low = m.get('name', '').lower()
+        if 'sword' in low or 'outline' in low:
+            continue
+        for pr in m.get('primitives', []):
+            attrs = pr.get('attributes', {})
+            if not all(k in attrs for k in ('POSITION', 'JOINTS_0', 'WEIGHTS_0')):
+                continue
+            pos = read_accessor_tuples(gltf, bin_data, attrs['POSITION'])
+            jts = read_accessor_tuples(gltf, bin_data, attrs['JOINTS_0'])
+            wts = read_accessor_tuples(gltf, bin_data, attrs['WEIGHTS_0'])
+            for vi, (p, jt, wt) in enumerate(zip(pos, jts, wts)):
+                gx, gy, gz = p
+                if abs(gx) > 0.26 and gy > 1.20:
+                    forbid_w = 0.0
+                    for j_i, w_v in zip(jt, wt):
+                        if w_v > 1e-4 and joint_name_by_idx.get(j_i, '') in FORBIDDEN_OUTER_ARM_BONES:
+                            forbid_w += w_v
+                    if forbid_w > 0.35:
+                        bad_verts.append((vi, round(gx, 3), round(gy, 3), round(forbid_w, 3)))
+    return len(bad_verts), bad_verts[:5]
 
 
 def main():
@@ -85,7 +165,7 @@ def main():
             print(f'[FAIL] {label}: {detail}')
 
     try:
-        gltf, _ = load_glb_json(args.glb_path)
+        gltf, bin_data, _ = load_glb_chunks(args.glb_path)
     except Exception as e:
         print(f'[FAIL] GLB Parse: {e}')
         return 1
@@ -96,11 +176,12 @@ def main():
     size_mb = os.path.getsize(args.glb_path) / (1024 * 1024)
     check(size_mb <= args.max_mb, 'File Size', f'{size_mb:.2f} MB (limit {args.max_mb:.2f} MB)', warn_only=(size_mb <= 3.5))
 
-    # 2. Meshes & Triangles & First Body Mesh contract
+    # 2. Meshes & Triangles & First Body Mesh & Weaponless contract
     meshes = gltf.get('meshes', [])
     accessors = gltf.get('accessors', [])
     total_tris = 0
     body_meshes = []
+    embedded_swords = []
     min_y, max_y = float('inf'), float('-inf')
     min_x, max_x = float('inf'), float('-inf')
 
@@ -123,7 +204,9 @@ def main():
                     max_y = max(max_y, acc['max'][1])
         total_tris += m_tris
         low = mname.lower()
-        if 'outline' not in low and 'sword' not in low:
+        if 'sword' in low or 'weapon' in low:
+            embedded_swords.append(mname)
+        elif 'outline' not in low:
             body_meshes.append((mname, m_tris))
 
     check(total_tris > 0 and total_tris <= args.max_tris, 'Triangle Budget', f'{total_tris:,} tris (limit {args.max_tris:,})')
@@ -131,12 +214,15 @@ def main():
     if body_meshes:
         first_name = body_meshes[0][0].lower()
         check('head' not in first_name, 'Height Measure Guard', f'bodyMeshes[0]="{body_meshes[0][0]}" (must not be head-only mesh)')
+    check(len(embedded_swords) == 0, 'Weaponless Mesh Contract', 'clean (external hero_jade_dao.glb)' if not embedded_swords else f'embedded={embedded_swords}', warn_only=True)
 
-    # 3. Bounding box sanity (glTF Y-up height)
+    # 3. Bounding box & T-Pose Wingspan Ratio (glTF Y-up height)
     if max_y > min_y:
         height = max_y - min_y
         width = max_x - min_x
-        check(0.5 <= height <= 5.0, 'Bounding Box Height', f'Y-span={height:.3f}m, X-span={width:.3f}m (expected 0.5~5.0m)', warn_only=True)
+        aspect = width / max(1e-4, height)
+        check(1.4 <= height <= 2.5, 'Bounding Box Height', f'Y-span={height:.3f}m, X-span={width:.3f}m (expected 1.4~2.5m)')
+        check(0.72 <= aspect <= 1.12, 'T-Pose Wingspan Ratio', f'X/Y={aspect:.3f} (expected 0.72~1.12)')
     else:
         check(False, 'Bounding Box Height', 'Could not read POSITION min/max')
 
@@ -153,7 +239,15 @@ def main():
     missing_bones = [b for b in REQUIRED_CORE_BONES if b not in joint_names]
     check(len(missing_bones) == 0, 'Core 15 Bones', 'all present' if not missing_bones else f'missing={missing_bones}')
 
-    # 5. Animations contract
+    # 5. Outer-arm torso/pelvis weight bleed guard (catches shoulder spikes!)
+    bleed_cnt, bleed_samples = inspect_outer_arm_bleed(gltf, bin_data)
+    check(
+        bleed_cnt == 0,
+        'Outer-Arm Spine/Pelvis Bleed Guard',
+        '0 spiked arm vertices' if bleed_cnt == 0 else f'{bleed_cnt} outer-arm verts bound to spine/pelvis: {bleed_samples}',
+    )
+
+    # 6. Animations contract
     anims = gltf.get('animations', [])
     anim_dur = {}
     for a in anims:
@@ -172,12 +266,12 @@ def main():
         f'{len(anims)} clips present' if not missing_anims else f'missing/empty={missing_anims}',
     )
 
-    # 6. Materials & WebP texture check
+    # 7. Materials & WebP texture check
     mats = gltf.get('materials', [])
     imgs = gltf.get('images', [])
-    check(len(mats) <= 6, 'Material Count', f'{len(mats)} materials (recommended <= 6)', warn_only=True)
+    check(len(mats) == 1, 'Single Material Contract (glbhero.js)', f'{len(mats)} material(s) (1 required per mesh)', warn_only=(len(mats) <= 2))
     non_webp = [i.get('mimeType') for i in imgs if i.get('mimeType') != 'image/webp']
-    check(len(imgs) >= 1 and len(non_webp) == 0, 'WebP Textures', f'{len(imgs)} images, non_webp={non_webp}', warn_only=(len(imgs) >= 1))
+    check(len(imgs) >= 1 and len(non_webp) == 0, 'WebP Textures', f'{len(imgs)} images, non_webp={non_webp}')
 
     print('-' * 60)
     print(f'Summary: {len(fails)} FAIL, {len(warns)} WARN')

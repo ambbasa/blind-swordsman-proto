@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
-scripts/split_mv_head_body.py (v2.1 — Charakuru 4면 수직·하단 기준선 100% 정렬 규격)
+scripts/split_mv_head_body.py (v2.2 — Charakuru 4면 수직·하단 기준선 100% 정렬 + 2px 디헤일로)
 
 공식 4면도(front/back/left/right.png)를 원본 화풍·색감·비율 100% 그대로 유지한 채
 Charakuru와 완전히 동일한 2덩이 8장(머리 4면 + 머리 없는 몸통 4면)으로 분할합니다.
 
-v2.1 핵심 수정:
+v2.2 핵심 수정:
   - 4면(front/right/back/left) 모두 동일한 공통 수직 스케일(global scale)을 적용
   - 머리 4장은 목/옷깃 절단선(bottom)을 하단 기준선에 1px 오차 없이 일렬 정렬(Bottom-Align)
   - 몸통 4장은 발바닥(bottom)을 하단 기준선에 1px 오차 없이 일렬 정렬(Bottom-Align)
+  - 2px 알파 외곽선 디헤일로(dehalo_rgba)로 머리/도포 테두리 회색 반투명 테(halo) 완전 제거
+  - 뒷모습(back) 목 하단 어두운 옷깃 사각 블록을 원통형으로 자연스럽게 테이퍼링
 """
 import argparse
 import json
@@ -28,6 +30,39 @@ def get_alpha_bbox(rgba_arr, alpha_thresh=16):
         h, w = rgba_arr.shape[:2]
         return 0, 0, w, h
     return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def dehalo_rgba(rgba_arr, alpha_core=200, alpha_cut=32, passes=2):
+    """Remove 1-2px light-grey anti-alias fringe along RGBA silhouette edges."""
+    out = rgba_arr.copy()
+    a = out[:, :, 3]
+    out[a < alpha_cut, 3] = 0
+    core = a >= alpha_core
+    fringe = (a >= alpha_cut) & (~core)
+    if not core.any() or not fringe.any():
+        return out
+    rgb = out[:, :, :3].astype(np.float32)
+    valid = core.copy()
+    for _ in range(passes):
+        need = fringe & (~valid)
+        if not need.any():
+            break
+        acc = np.zeros_like(rgb)
+        cnt = np.zeros(valid.shape, dtype=np.float32)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+            sv = np.roll(np.roll(valid, dy, axis=0), dx, axis=1)
+            sr = np.roll(np.roll(rgb, dy, axis=0), dx, axis=1)
+            use = need & sv
+            if use.any():
+                acc[use] += sr[use]
+                cnt[use] += 1.0
+        fill = cnt > 0
+        if not fill.any():
+            break
+        rgb[fill] = acc[fill] / cnt[fill, None]
+        valid[fill] = True
+    out[:, :, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    return out
 
 
 def keep_largest_component(rgba_arr, alpha_thresh=16):
@@ -102,9 +137,9 @@ def trim_head_shoulder_slabs(head_arr, char_h, view_name):
             strip = is_dark_garment | (row_a & outside_neck)
             out[y, strip, 3] = 0
         elif view_name == 'back':
-            # Back: keep central neck/back-collar cylinder down to exact head_y1 (matches front height 1:1),
-            # stripping ONLY the outward-sloping left/right shoulders!
-            max_neck_half = face_w * (0.40 - 0.02 * frac)
+            # Back: taper the lower back-collar block smoothly into a neck cylinder so 3D head gen
+            # does not produce a wide square shelf under the rear neck!
+            max_neck_half = face_w * (0.38 - 0.12 * frac)
             outside_neck = np.abs(xs - cx) > max_neck_half
             out[y, row_a & outside_neck, 3] = 0
         else:
@@ -157,7 +192,7 @@ def main():
         if not os.path.isfile(src_path):
             raise FileNotFoundError(f'Missing view image: {src_path}')
         im = Image.open(src_path).convert('RGBA')
-        arr = np.array(im)
+        arr = dehalo_rgba(np.array(im))
         x0, y0, x1, y1 = get_alpha_bbox(arr)
         char_h = max(1, y1 - y0)
 
