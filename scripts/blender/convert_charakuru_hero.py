@@ -553,9 +553,9 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
     for v in mesh_obj.data.vertices:
         x, y, z = v.co.x, v.co.y, v.co.z
         if is_apose:
-            # In A-pose, hands hang down to z~0.75 at |x|>=0.23! NEVER strip arm weights from A-pose hands!
+            # In A-pose, hands hang down to z~0.75 at |x|>=0.23! Protect inner torso/scapula (|x|<0.22) up to z<1.42 so T-lift never pulls a back horn!
             in_lower_coat = (z < 0.72) or (z < 0.90 and abs(x) < 0.21)
-            in_inner_torso = (0.90 <= z < 1.26 and abs(x) < 0.20)
+            in_inner_torso = (0.90 <= z < 1.30 and abs(x) < 0.21)
         else:
             # In T-pose, all arms/hands are above z=1.20! Everything below z=1.08 is 100% torso/coat/legs!
             in_lower_coat = (z < 1.05)
@@ -815,7 +815,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.context.view_layer.objects.active = tmp_arm
     bpy.ops.object.mode_set(mode='POSE')
 
-    drop_deg = 58.0
+    drop_deg = 67.0
     for bname, sign in (('upperarm_l', 1.0), ('upperarm_r', -1.0)):
         pb = tmp_arm.pose.bones.get(bname)
         if pb:
@@ -848,29 +848,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     # 4) A-포즈 전용 가드 적용 (코트 자락은 팔 가중치 제거, 반대로 A-포즈 손/팔(|x|>=0.24, z>=0.74)은 골반/허벅지 가중치 제거!)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=True)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
-    vg_map = {vg.index: vg.name for vg in hero_mesh.vertex_groups}
-    lower_idxs = {i for i, nm in vg_map.items() if any(k in nm.lower() for k in LOWER_BODY_BONE_KEYS)}
-    cleaned_apose_hands = 0
-    for v in hero_mesh.data.vertices:
-        if abs(v.co.x) >= 0.24 and 0.74 <= v.co.z <= 1.35:
-            rem = sum(g.weight for g in v.groups if g.group in lower_idxs and g.weight > 1e-6)
-            if rem > 1e-6:
-                cleaned_apose_hands += 1
-                kept = {g.group: g.weight for g in v.groups if g.group not in lower_idxs and g.weight > 1e-6}
-                for gi in lower_idxs:
-                    hero_mesh.vertex_groups[gi].remove([v.index])
-                side = 'l' if v.co.x >= 0.0 else 'r'
-                fb_nm = f'hand_{side}' if v.co.z < 0.92 else (f'lowerarm_{side}' if v.co.z < 1.15 else f'upperarm_{side}')
-                fb_vg = hero_mesh.vertex_groups.get(fb_nm) or hero_mesh.vertex_groups.new(name=fb_nm)
-                kept[fb_vg.index] = kept.get(fb_vg.index, 0.0) + rem
-                top4 = sorted(kept.items(), key=lambda kv: kv[1], reverse=True)[:4]
-                tot = sum(w for _, w in top4)
-                if tot > 1e-6:
-                    for gi in list(kept.keys()):
-                        hero_mesh.vertex_groups[gi].remove([v.index])
-                    for gi, w in top4:
-                        hero_mesh.vertex_groups[gi].add([v.index], w / tot, 'REPLACE')
-    print(f'[HeroPipeline:PoseLift] Cleaned lower-body weights from {cleaned_apose_hands} A-pose arm/hand verts before T-lift')
+
 
     # 5) 임시 Armature 양팔을 다시 +58도 들어올려 T-포즈로 변형 후 Armature 모디파이어 Apply
     bpy.ops.object.select_all(action='DESELECT')
@@ -982,6 +960,22 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
         else:
             view_boxes[vn] = (0, 0, arr.shape[1] - 1, arr.shape[0] - 1)
 
+    # Build BVH for exact camera-visibility (occlusion) raycast so arm skin never bleeds onto hidden torso flank!
+    from mathutils.bvhtree import BVHTree
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    bvh = BVHTree.FromObject(mesh_obj, depsgraph)
+
+    def visible_from_dir(pts_xyz, ray_dir, eps=0.006):
+        # Returns boolean array: True if point has unobstructed line-of-sight toward ray_dir
+        rx, ry, rz = ray_dir
+        vis = np.ones(len(pts_xyz), dtype=bool)
+        for i in range(len(pts_xyz)):
+            px, py, pz = float(pts_xyz[i, 0]), float(pts_xyz[i, 1]), float(pts_xyz[i, 2])
+            hit_loc, _, _, _ = bvh.ray_cast(Vector((px + rx * eps, py + ry * eps, pz + rz * eps)), Vector((rx, ry, rz)), 2.5)
+            if hit_loc is not None:
+                vis[i] = False
+        return vis
+
     # Rasterize triangles in UV space (2K)
     me = mesh_obj.data
     me.calc_loop_triangles()
@@ -990,6 +984,7 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
 
     rgb_buf = np.zeros((tex_size, tex_size, 3), dtype=np.float32)
     w_buf = np.zeros((tex_size, tex_size), dtype=np.float32)
+    flank_mask = np.zeros((tex_size, tex_size), dtype=bool)
 
     def sample_view(vn, u_norm, v_norm):
         arr = views[vn]
@@ -1055,39 +1050,73 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
         col_acc = np.zeros((len(px_i), 3), dtype=np.float32)
         wt_acc = np.zeros(len(px_i), dtype=np.float32)
 
-        # Front (-Y normal)
+        pts = np.stack([wx, wy, wz], axis=1)
+
+        # Front (-Y normal) + BVH occlusion check
         wf = np.maximum(0.0, -ny) ** 3.0
+        if (wf > 0.01).any():
+            vis_f = np.zeros(len(pts), dtype=bool)
+            idx_f = np.where(wf > 0.01)[0]
+            vis_f[idx_f] = visible_from_dir(pts[idx_f], (0.0, -1.0, 0.0))
+            wf = np.where(vis_f, wf, 0.0)
         cf, okf = sample_view('front', un_front, vn_z)
         wf = np.where(okf, wf, 0.0)
         col_acc += cf * wf[:, None]
         wt_acc += wf
 
-        # Back (+Y normal)
+        # Back (+Y normal) + BVH occlusion check
         wb = np.maximum(0.0, ny) ** 3.0
+        if (wb > 0.01).any():
+            vis_b = np.zeros(len(pts), dtype=bool)
+            idx_b = np.where(wb > 0.01)[0]
+            vis_b[idx_b] = visible_from_dir(pts[idx_b], (0.0, 1.0, 0.0))
+            wb = np.where(vis_b, wb, 0.0)
         cb, okb = sample_view('back', un_back, vn_z)
         wb = np.where(okb, wb, 0.0)
         col_acc += cb * wb[:, None]
         wt_acc += wb
 
-        # Right (-X normal) with half-body gate (wx < 0.02) + lower-inner thigh damping
+        # Right (-X normal) + BVH occlusion check (prevents arm skin bleeding onto torso flank!)
         if 'right' in views:
             wr = np.maximum(0.0, -nx) ** 3.0
             wr = np.where(wx < cx + 0.02, wr, 0.0)
             wr = np.where((wz < 0.88) & (np.abs(wx - cx) < 0.24), wr * 0.15, wr)
+            if (wr > 0.01).any():
+                vis_r = np.zeros(len(pts), dtype=bool)
+                idx_r = np.where(wr > 0.01)[0]
+                vis_r[idx_r] = visible_from_dir(pts[idx_r], (-1.0, 0.0, 0.0))
+                wr = np.where(vis_r, wr, 0.0)
             cr, okr = sample_view('right', un_right, vn_z)
+            cr_luma = 0.299 * cr[:, 0] + 0.587 * cr[:, 1] + 0.114 * cr[:, 2]
+            in_bare_r_arm = (wx < cx - 0.21) & (wz >= 1.04) & (wz <= 1.42)
+            okr = okr & (~(in_bare_r_arm & (cr_luma < 90.0)))
+            # Completely block side-view projection on torso flank (|wx-cx| < 0.23, 0.85 <= wz <= 1.40)
+            in_torso_flank = (np.abs(wx - cx) < 0.23) & (wz >= 0.85) & (wz <= 1.40)
+            okr = okr & (~in_torso_flank)
             wr = np.where(okr, wr, 0.0)
             col_acc += cr * wr[:, None]
             wt_acc += wr
 
-        # Left (+X normal) with half-body gate (wx > -0.02) + lower-inner thigh damping
+        # Left (+X normal) + BVH occlusion check
         if 'left' in views:
             wl = np.maximum(0.0, nx) ** 3.0
             wl = np.where(wx > cx - 0.02, wl, 0.0)
             wl = np.where((wz < 0.88) & (np.abs(wx - cx) < 0.24), wl * 0.15, wl)
+            if (wl > 0.01).any():
+                vis_l = np.zeros(len(pts), dtype=bool)
+                idx_l = np.where(wl > 0.01)[0]
+                vis_l[idx_l] = visible_from_dir(pts[idx_l], (1.0, 0.0, 0.0))
+                wl = np.where(vis_l, wl, 0.0)
             cl, okl = sample_view('left', un_left, vn_z)
+            in_torso_flank_l = (np.abs(wx - cx) < 0.23) & (wz >= 0.85) & (wz <= 1.40)
+            okl = okl & (~in_torso_flank_l)
             wl = np.where(okl, wl, 0.0)
             col_acc += cl * wl[:, None]
             wt_acc += wl
+
+        in_flank = (np.abs(wx - cx) > 0.09) & (np.abs(wx - cx) < 0.23) & (wz >= 0.85) & (wz <= 1.40)
+        if in_flank.any():
+            flank_mask[py_i[in_flank], px_i[in_flank]] = True
 
         valid = wt_acc > 0.02
         if valid.any():
@@ -1095,8 +1124,18 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
             w_buf[py_i[valid], px_i[valid]] += wt_acc[valid]
 
     valid_mask = w_buf > 0.02
-    rgb_u8 = np.full((tex_size, tex_size, 3), 26, dtype=np.uint8)
+    rgb_u8 = np.full((tex_size, tex_size, 3), 30, dtype=np.uint8)
     rgb_u8[valid_mask] = np.clip(rgb_buf[valid_mask] / w_buf[valid_mask, None], 0, 255).astype(np.uint8)
+    # Lock occluded torso flank pixels to dark robe ink before UV dilation so arm skin NEVER bleeds onto torso!
+    occluded_flank = flank_mask & (~valid_mask)
+    if occluded_flank.any():
+        rgb_u8[occluded_flank] = np.array([30, 30, 34], dtype=np.uint8)
+        valid_mask[occluded_flank] = True
+    # Also clamp any stray skin-tone on torso flank (outside V-neck chest center |wx| > 0.09)
+    flank_luma = 0.299 * rgb_u8[:, :, 0] + 0.587 * rgb_u8[:, :, 1] + 0.114 * rgb_u8[:, :, 2]
+    stray_skin = flank_mask & (rgb_u8[:, :, 0] > rgb_u8[:, :, 1] * 1.05) & (rgb_u8[:, :, 1] > rgb_u8[:, :, 2] * 1.08) & (flank_luma > 95.0)
+    if stray_skin.any():
+        rgb_u8[stray_skin] = np.array([30, 30, 34], dtype=np.uint8)
     rgb_u8 = dilate_inpaint_rgb(rgb_u8, valid_mask, iterations=48)
 
     fd, tmp_tex = tempfile.mkstemp(suffix='.png', prefix='hero_proj_2k_')
@@ -1520,7 +1559,7 @@ def main():
         bpy.ops.object.datalayout_transfer(modifier=dt.name)
         bpy.ops.object.modifier_apply(modifier=dt.name)
 
-    sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.35)
+    sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.40)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
 
