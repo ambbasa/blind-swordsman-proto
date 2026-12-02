@@ -4,8 +4,11 @@
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
 export function createAudio() {
-  let ctx = null, master = null, bgmGain = null, sfxGain = null, bus = null;
-  let bgmOn = false, bossMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
+  let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, sfxGain = null, bus = null;
+  let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
+  const bgmBuffers = new Map();
+  const bgmLoading = new Set();
+  let curBgmKey = null, curBgmSrc = null, curBgmNode = null, bgmDuckFactor = 1.0;
   let muted = true, quiet = true;
   let busInfo = null;
 
@@ -21,11 +24,80 @@ export function createAudio() {
   const BELL_PITCH = { hline: 2600, vline: 2950, vee: 3350, bolt: 3800 };
 
   const samples = new Map();
-  async function loadSample(context, name) {
+  async function loadSample(context, name, subDir) {
     try {
-      const response = await fetch(new URL('../assets/ink-edition/' + name + '.wav', import.meta.url));
+      const folder = subDir || 'ink-edition';
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
+  }
+  async function loadBgmTrack(context, key) {
+    if (!context || bgmBuffers.has(key) || bgmLoading.has(key)) return;
+    bgmLoading.add(key);
+    try {
+      const response = await fetch(new URL('../assets/audio/' + key + '.mp3', import.meta.url));
+      if (response.ok) {
+        const buf = await context.decodeAudioData(await response.arrayBuffer());
+        bgmBuffers.set(key, buf);
+        if (bgmOn && !quiet && desiredBgmKey() === key) switchBgmTrack(key);
+      }
+    } catch { /* Fallback to procedural synth BGM when offline. */ }
+    finally { bgmLoading.delete(key); }
+  }
+  function desiredBgmKey() {
+    return bossMode ? 'bgm_boss' : (lobbyMode ? 'bgm_lobby' : 'bgm_battle');
+  }
+  function bgmRateFor(key) {
+    if (key === 'bgm_boss') return bossPhase >= 3 ? 1.08 : (bossPhase === 2 ? 1.04 : 1.0);
+    if (key === 'bgm_battle') return actBgm ? (0.96 + (bgmAct - 1) * 0.025) : 1.0;
+    return 1.0;
+  }
+  function stopBgmNode(fadeSec) {
+    if (!curBgmSrc || !curBgmNode || !ctx) { curBgmSrc = null; curBgmNode = null; curBgmKey = null; return; }
+    const oldSrc = curBgmSrc, oldGain = curBgmNode;
+    curBgmSrc = null; curBgmNode = null; curBgmKey = null;
+    const t0 = ctx.currentTime;
+    const f = Math.max(0.05, fadeSec || 0.8);
+    try {
+      oldGain.gain.cancelScheduledValues(t0);
+      oldGain.gain.setValueAtTime(Math.max(0.0001, oldGain.gain.value), t0);
+      oldGain.gain.linearRampToValueAtTime(0.0001, t0 + f);
+      oldSrc.stop(t0 + f + 0.05);
+      oldSrc.onended = () => { try { oldSrc.disconnect(); oldGain.disconnect(); } catch (_) {} };
+    } catch (_) {}
+  }
+  function switchBgmTrack(key) {
+    if (!ctx || !bgmDuckGain || !bgmOn || quiet) return false;
+    const buf = bgmBuffers.get(key);
+    if (!buf) { loadBgmTrack(ctx, key); return false; }
+    if (curBgmKey === key && curBgmSrc) {
+      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor(key), ctx.currentTime, 0.2); } catch (_) {}
+      return true;
+    }
+    stopBgmNode(0.8);
+    const src = ctx.createBufferSource();
+    const g = ctx.createGain();
+    src.buffer = buf;
+    src.loop = true;
+    src.playbackRate.value = bgmRateFor(key);
+    const t0 = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(key === 'bgm_lobby' ? 0.55 : 0.72, t0 + 0.8);
+    src.connect(g);
+    g.connect(bgmDuckGain);
+    src.start(t0);
+    curBgmSrc = src; curBgmNode = g; curBgmKey = key;
+    return true;
+  }
+  function setBgmDuck(factor) {
+    bgmDuckFactor = Math.max(0.1, Math.min(1.0, Number(factor == null ? 1.0 : factor)));
+    if (!ctx || !bgmDuckGain) return;
+    const t0 = ctx.currentTime;
+    try {
+      bgmDuckGain.gain.cancelScheduledValues(t0);
+      bgmDuckGain.gain.setValueAtTime(bgmDuckGain.gain.value, t0);
+      bgmDuckGain.gain.linearRampToValueAtTime(bgmDuckFactor, t0 + 0.25);
+    } catch (_) {}
   }
   function sample(name, dest, time, rate, volume) {
     const buffer = samples.get(name);
@@ -44,7 +116,8 @@ export function createAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
-    for (const name of ['silk', 'wood', 'blade']) loadSample(ctx, name);
+    for (const name of ['silk', 'wood', 'blade']) loadSample(ctx, name, 'ink-edition');
+    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish']) loadSample(ctx, sfx, 'audio');
     /* 버스가 마스터·리미터·방을 모두 들고 있다. master 는 버스의 마스터 게인 별칭. */
     bus = createAudioBus(ctx, { maxVoices: 8, rate: 30, burst: 9, duck: 0.42, room: 0.6, wet: 0.22 });
     busInfo = bus;
@@ -54,8 +127,11 @@ export function createAudio() {
     sfxGain.gain.value = 0.9;
     sfxGain.connect(bus.input);
     bgmGain = ctx.createGain();
-    bgmGain.gain.value = 0.22;
+    bgmGain.gain.value = 0.26;
     bgmGain.connect(bus.input);
+    bgmDuckGain = ctx.createGain();
+    bgmDuckGain.gain.value = bgmDuckFactor;
+    bgmDuckGain.connect(bgmGain);
     return ctx;
   }
 
@@ -255,7 +331,7 @@ export function createAudio() {
       tone(t0, 128, 0.18, 0.16, 'sine', V, 54);
       tone(t0 + 0.01, 2480 * k, 0.12, 0.055, 'triangle', V, 1620 * k);
     }
-    const hasBlade = sample('blade', V, t0, k, 0.42);
+    const hasBlade = (power && power >= 1.15 && sample('sfx_slash_heavy', V, t0, Math.max(0.85, Math.min(1.2, k)), 0.56)) || sample('blade', V, t0, k, 0.42);
     /* 맑은 발도 쇠울림 레이어 */
     tone(t0, 1780 * k, 0.075, 0.055, 'triangle', V, 1120 * k);
     tone(t0 + 0.005, 3120 * k, 0.055, 0.032, 'sine', V, 2340 * k);
@@ -299,6 +375,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(0.95, 0.26); if (!V) return;
+    if (sample('sfx_backstab', V, t0, 1.0, 0.58)) return;
     tone(t0, 1680, 0.11, 0.13, 'triangle', V, 2520);
     tone(t0 + 0.01, 2940, 0.16, 0.085, 'sine', V, 2240);
     tone(t0 + 0.02, 4120, 0.12, 0.045, 'sine', V, 3600);
@@ -323,6 +400,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(1.0, 1.35); if (!V) return;
+    if (sample('sfx_gong_finish', V, t0, 1.0, 0.78)) return;
     tone(t0, 96, 0.16, 0.44, 'sine', V, 26);
     noise(t0, 0.09, 'lowpass', 480, 0.8, 0.22, V);
     /* 0.12s 짧은 정적 뒤 대종 공명 */
@@ -370,6 +448,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(1.0, 0.34); if (!V) return;
+    sample('sfx_parry_steel', V, t0, 1.0, 0.62);
     tone(t0, 115, 0.10, 0.20, 'sine', V, 58);
     [980, 1520, 2240, 3190, 4420].forEach(function (f, i) {
       tone(t0, f, 0.24 - i * 0.03, 0.095 / (i * 0.55 + 1), i < 2 ? 'triangle' : 'sine', V, f * 0.96);
@@ -446,6 +525,8 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
+    const _rv = voice(1.0, 1.0);
+    if (_rv) sample('sfx_boss_roar', _rv, t0, 1.0, 0.68);
     const V = voice(1.0, 1.9); if (!V) return;
     gong();
     /* 장엄한 대북 3연타 + 낮은 아쟁 포효 */
@@ -609,14 +690,26 @@ export function createAudio() {
   }
 
   function setBossMode(on) {
-    bossMode = !!on;
+    const next = !!on;
+    bossMode = next;
     if (!bossMode) bossPhase = 1;
+    if (bgmOn && !quiet && ctx) switchBgmTrack(desiredBgmKey());
+  }
+  function setLobbyMode(on) {
+    lobbyMode = !!on;
+    if (bgmOn && !quiet && ctx) switchBgmTrack(desiredBgmKey());
   }
   function setAct(n) {
     bgmAct = Math.max(1, Math.min(4, (n | 0) || 1));
+    if (bgmOn && curBgmKey === 'bgm_battle' && curBgmSrc && ctx) {
+      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor('bgm_battle'), ctx.currentTime, 0.25); } catch (_) {}
+    }
   }
   function setBossPhase(p) {
     bossPhase = Math.max(1, Math.min(3, (p | 0) || 1));
+    if (bgmOn && curBgmKey === 'bgm_boss' && curBgmSrc && ctx) {
+      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor('bgm_boss'), ctx.currentTime, 0.25); } catch (_) {}
+    }
   }
 
   function scheduleBeat(t0, i, bpm) {
@@ -685,15 +778,19 @@ export function createAudio() {
     bgmOn = true;
     beatI = 0; melodyI = 0;
     nextBeat = c.currentTime + 0.05;
+    switchBgmTrack(desiredBgmKey());
   }
 
   function stopBgm() {
     bgmOn = false;
+    stopBgmNode(0.35);
   }
 
   function tick(bpm) {
     if (!bgmOn || quiet) return;
     const c = ac(); if (!c) return;
+    /* 실제 국악 MP3 트랙이 재생 중이면 단순 파형 합성 비트는 자동 대기(폴백 전용) */
+    if (curBgmSrc && curBgmKey === desiredBgmKey()) return;
     const phaseMul = bossMode ? (bossPhase >= 3 ? 1.30 : (bossPhase === 2 ? 1.24 : 1.18)) : actBgm().bpmMul;
     bpm = (bpm || 100) * phaseMul;
     const per = 60 / bpm;
@@ -801,6 +898,8 @@ export function createAudio() {
     wallSlam: wallSlam,
     bossFinish: bossFinish,
     setBossMode: setBossMode,
+    setLobbyMode: setLobbyMode,
+    setBgmDuck: setBgmDuck,
     setAct: setAct,
     setBossPhase: setBossPhase,
     paperFold: paperFold,

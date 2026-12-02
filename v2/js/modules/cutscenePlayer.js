@@ -59,6 +59,7 @@ export function createCutscenePlayer(rt) {
 
   function startFxLoop(mood) {
     stopFxLoop();
+    if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
     if ((rt.reducedMotion && rt.reducedMotion()) || (rt.qa && rt.qa.noDelay)) return;
     const cv = $('csFxCanvas');
     if (!cv) return;
@@ -384,6 +385,7 @@ export function createCutscenePlayer(rt) {
     ov.classList.add('mood-' + (scene.mood || 'ash'));
     ov.hidden = false;
     ov.classList.add('show');
+    if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
     syncAutoBtn();
 
     active = {

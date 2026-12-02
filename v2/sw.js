@@ -42,7 +42,7 @@ self.addEventListener('fetch', function (event) {
     /* HTML·JS·CSS: Network-First (최신 패치 즉시 반영, 오프라인 시 캐시 폴백) */
     event.respondWith(
       fetch(req).then(function (res) {
-        if (res && res.ok) {
+        if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(function (cache) { cache.put(req, copy); });
         }

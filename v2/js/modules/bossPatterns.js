@@ -208,12 +208,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   const rite = z.signature || (z.trial?.props && z.trial);
   if (rite) {
     const hint = signatureHint(rite);
-    let mode = 'dodge';
-    if (rite.kind === 'lamps' && rite.beat === 2) mode = 'soak';
-    if (rite.kind === 'pearls') mode = rite.marks ? 'soak' : 'break';
-    if (rite.kind === 'sheath' && rite.beat === 1) mode = 'parry';
-    if (rite.kind === 'sheath' && rite.beat === 3) mode = 'break';
-    return { mode,
+    return { mode: rite.kind === 'sheath' && rite.beat === 1 ? 'parry' : 'dodge',
       sweetOpen: rite.kind === 'sheath' && rite.beat === 1, name: rite.name, hint, wowAlert: hint, stateKey: rite.kind + '_' + rite.beat + '_' + rite.marks,
       f: clamp01(rite.time / rite.duration), rem: Math.max(0, rite.duration - rite.time) };
   }

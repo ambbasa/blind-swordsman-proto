@@ -291,7 +291,7 @@ function loop(ts) {
   if (rt.S && rt.S.playing && rt.S.paused === 'bossIntro' && rt.stepBossIntro) rt.stepBossIntro(real);
   if (rt.S && rt.S.playing && !rt.S.paused && (rt.S.bossFinishT || 0) > 0) {
     rt.S.bossFinishT = Math.max(0, rt.S.bossFinishT - real);
-    if (rt.S.bossFinishT <= 0 && rt.maybeEnd) rt.maybeEnd();
+    if (rt.S.bossFinishT <= 0) { if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0); if (rt.maybeEnd) rt.maybeEnd(); }
   }
   if (rt.S && rt.S.playing && rt.S.paused) rt.S.stopT = (rt.S.stopT || 0) + real;
   if (rt.S && rt.S.hitstop > 0) {

@@ -1,5 +1,5 @@
 import { createTrial, advanceTrial } from './actTrials.js?v=v290';
-import { newSignature, tickSignature } from './signatureRites.js?v=v290';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v290';
 import { createBossGimmickStep } from './bossGimmickStep.js?v=v290';
 import { createBossOverlay } from './bossOverlay.js?v=v290';
 import { createBossProjectiles } from './bossProjectiles.js?v=v290';
@@ -51,6 +51,7 @@ function stepBoss(z, dt) {
     const pulse = signature.pulse;
     const outcome = tickSignature(signature, z, rt.S.hero, dt, rt.clampPointToArena);
     if (beat !== signature.beat) {
+      rt.showJudge(signatureHint(signature));
       if (signature.kind === 'sheath' && signature.beat === 3) signature.releaseAt = rt.now();
       if (signature.beat === 1) playAudio('gong'); else playAudio('bell', 0, 'bolt');
     }
@@ -2005,6 +2006,7 @@ function makeSignature(z, kind) {
     const free = rt.resolvePropCollision(prop.x,prop.z,0.9);
     Object.assign(prop,rt.clampPointToArena(free.x,free.z,1.2));
   }
+  rt.showJudge(signatureHint(rite));
   playAudio('drum');
   return rite;
 }
@@ -2055,7 +2057,7 @@ function stepInkRite(z) {
     { r0: 0.3, r1: rite.radius, colorHex: returning ? 0x50dbbc : 0xf36649, dur: 0.36 });
   if (rt.three && rt.three.vfxLab) {
     if (returning) rt.three.vfxLab.spawnSpiralWard(rite.target.x, rite.target.z, { r: rite.radius * 1.15, speed: 1.8 });
-    else rt.three.vfxLab.spawnBossBurst(rite.target.x, rite.target.z, { r: rite.radius * 1.25, speed: 1.45 });
+    else rt.three.vfxLab.spawnBossBurst(rite.target.x, rite.target.z, { r: rite.radius * 1.25, speed: 1.45, noDisc: true });
   }
   if (returning) {
     z.inkRite = null;
