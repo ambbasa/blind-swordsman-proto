@@ -8,6 +8,9 @@ RTX 3070 (8GB VRAM / 16GB RAM) 안전 최적화 로컬 Image-to-3D 워커
 import argparse
 import gc
 import os
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_FLAX", "0")
+os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
 import subprocess
 import sys
 import time
@@ -198,6 +201,7 @@ def run_shape(in_img: str, shape_glb: str, seed: int, steps: int, octree: int, m
             subfolder="hunyuan3d-dit-v2-mv",
             variant="fp16",
             use_safetensors=True,
+            dtype=torch.float16,
             device="cuda",
         )
         # NOTE: Do NOT call shape_pipe.enable_model_cpu_offload() on Hunyuan3D-2mv —
