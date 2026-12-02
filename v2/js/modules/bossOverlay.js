@@ -284,10 +284,15 @@ function drawBossPat(ctx, r, hs) {
   /* v278: 1~3막 시련(hunt/feint/seal) & 4막 묵흔 역류(inkRite) 바닥·입체 연출은 bossFx 3D GLSL/메시로 렌더 — 2D는 고대비 이름표만 표시 */
   const trial = z.trial;
   const rite = z.signature || (trial?.props && trial);
+  if (rite?.kind === 'sheath' && rite.beat === 1) {
+    const hero = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 2.2);
+    if (hero.ok) drawWorldTag(ctx, hero.x, hero.y, '지금 탭!', '#fff6cc', '#563616', '#ffd175');
+  }
   if (rite) for (const p of rite.props) {
     if (p.used || !p.label) continue;
     const pt = rt.projectXZ(p.x, p.z, p.height);
-    if (pt.ok) drawWorldTag(ctx, pt.x, pt.y, p.label, '#ffe8ae', 'rgba(39,24,14,0.88)', '#d4a45b');
+    const label = rite.kind === "lamps" && rite.beat === 2 ? "여기에 닿으세요" : p.label;
+    if (pt.ok) drawWorldTag(ctx, pt.x, pt.y, label, '#ffe8ae', 'rgba(39,24,14,0.88)', '#d4a45b');
   }
   if (trial?.kind === 'hunt') {
     const pt = rt.projectXZ(trial.origin.x, trial.origin.z, 0.25);

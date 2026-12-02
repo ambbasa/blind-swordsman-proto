@@ -1,7 +1,7 @@
-import { signatureCut, signatureInput } from './signatureRites.js?v=v287';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v287';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v288';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v288';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v287';
+import { createLevelUpUi } from './levelUpUi.js?v=v288';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -790,7 +790,7 @@ function hurtZombie(z, amount, why, rec) {
       dealt = Math.max(0.1, z.hp - p3Cut);
     }
     if (rt.S.stageNo % 4 === 0 && !z.finaleCleared && z.hp - dealt <= z.maxHp * 0.10) {
-      if (overwhelmsFinale(rt.S.stageNo, rt.S.dashDmg || rt.CFG.dashDmg, rt.atkBonus(), rt.CFG)) {
+      if ((rt.S.stageNo % 16 !== 0 || z.pearlsReturned) && overwhelmsFinale(rt.S.stageNo, rt.S.dashDmg || rt.CFG.dashDmg, rt.atkBonus(), rt.CFG)) {
         z.finaleCleared = true;
         rt.showJudge('검압으로 결계 파괴!');
       } else {

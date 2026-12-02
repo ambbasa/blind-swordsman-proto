@@ -27,9 +27,9 @@ export function newSignature(kind, boss, hero, arena, clip, cycle = false) {
     r.props.push({ ...clip(p.x, p.z, 1.5), model, label, height });
   }
   if (kind === 'bell') {
-    put('interactiveBelfry', '울릴 대종', polar(boss, a, 5), 3.3);
+    put('interactiveBelfry', '울릴 대종', polar(boss, a, 9), 3.3);
     if (cycle) put('bellGate', '금이 간 종', polar(boss, a + 1.4, 5), 2.6);
-    r.duration = 3;
+    r.duration = 4;
     r.end = aimEndpoint(r,clip);
   } else if (kind === 'lamps') {
     for (const offset of [-1, 1]) put('lantern', '혼등', polar(center, a + offset, 4.5), 2.1);
@@ -52,10 +52,10 @@ export function newSignature(kind, boss, hero, arena, clip, cycle = false) {
 export function signatureHint(r) {
   switch (r.kind) {
     case 'bell': return ['대종 앞에서 돌진을 유도!', '방향 고정 · 옆으로 일섬!', '돌진 경로 이탈!'][r.beat];
-    case 'lamps': return ['혼등에서 떨어져 불길을 유도!', '낙인 고정 · 불길 밖으로!', '남은 혼등에 업화를 옮기세요'][r.beat];
-    case 'sheath': return ['첫 불꽃을 기다리세요', '지금 탭으로 납도!', '잔불 · 새 획을 멈추세요', '발도 · 보스를 베세요!'][r.beat];
+    case 'lamps': return ['두 등불에서 떨어져 바닥 불길 유도', '위치 고정! 일섬으로 불길 밖으로', '켜진 등불에 몸이 닿으면 해제!'][r.beat];
+    case 'sheath': return ['첫 불꽃을 기다리세요', '지금! 화면을 한 번 탭', '잔불 · 새 획을 멈추세요', '발도 · 보스를 베세요!'][r.beat];
     case 'shoulder': return r.side === 1 ? '오른어깨가 들렸다 · 반대편으로!' : '왼어깨가 들렸다 · 반대편으로!';
-    case 'pearls': return r.marks ? '파편 '+r.marks+'개 · 제단에 반납하거나 더 모으세요' : '파편을 베어 제단으로 · 선택 기회';
+    case 'pearls': return r.marks ? '파편 '+r.marks+'개 · 제단에 몸을 대어 반납' : '파편을 베어 제단으로 · 반납 필수';
   }
 }
 function next(r, dt) { r.beat++; r.time = 0; r.duration = dt; }
@@ -120,7 +120,7 @@ export function tickSignature(r,boss,hero,dt,clip) {
       if (due) return end(r,'hit');
     }
   } else if (r.kind==='sheath' && due) {
-    if (r.beat===0) next(r,0.95);
+    if (r.beat===0) next(r,1.6);
     else if (r.beat===2) next(r,2);
     else return end(r,'hit');
   } else if (r.kind==='shoulder' && due) {
@@ -138,7 +138,7 @@ export function tickSignature(r,boss,hero,dt,clip) {
         r.pulse=0; r.target=copy(hero);
       }
     }
-    if (due) return end(r,'evade');
+    if (due) return end(r,'hit');
   }
   r.previousHero=copy(hero);
   return null;

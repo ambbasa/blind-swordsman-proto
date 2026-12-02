@@ -1047,6 +1047,16 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
     rt.S.dashDmg = 999;
     combatEng.hurtZombie(b, 999, 'slash', { hits: [] });
     assert.equal(b.hp, 10, 'active trial stays shielded even for a strong build');
+    if (stage % 16 === 0) {
+      assert.equal(b.trial.kind, 'pearls');
+      b.trial.outcome = 'clear';
+      bossEng.stepBoss(b, 1/60);
+      assert.equal(b.pearlsReturned, true);
+      assert.ok(!b.finaleCleared);
+      rt.S.elapsed = b.finaleRetryAt;
+      bossEng.stepBoss(b, 1/60);
+      assert.ok(b.inkRite);
+    }
     if (b.trial?.props) b.trial.outcome = 'clear';
     else if (b.trial) b.trial.result = true;
     else {

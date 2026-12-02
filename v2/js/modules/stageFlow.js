@@ -784,8 +784,7 @@ function spawnBoss(opts) {
   opts = opts || {};
   /* §5.2 보스전은 멈추는 창을 쓴다 — 열려 있던 빠른 카드는 추천으로 닫는다. */
   if (rt.S && rt.S.quick) { const q = rt.recommendedPick(); if (q) rt.pickQuick(q, true); else rt.closeQuickCards(); }
-  const ring = rt.CFG.zombieRing || [10, 14];
-  const p = opts.x != null ? { x: opts.x, z: opts.z } : ringPos(opts.r || 16);
+  const p = rt.worldBounds() || { x: 0, z: 0 };
   const seq = opts.seq || pickSeq(opts.nShapes || rt.CFG.bossShapes);
   const e = {
     id: ++rt.S._id, kind: 'zombie', shape: seq[0], x: p.x, z: p.z, r: 1.1,
@@ -836,7 +835,14 @@ function spawnBoss(opts) {
   }
   /* v0.22 보스 결계: 잡몹을 걷어내고, 영웅을 중심으로 원형 아레나를 세운다. */
   clearFieldForBoss();
-  openArena(rt.S.hero.x, rt.S.hero.z);
+  openArena(e.x, e.z);
+  rt.clampHeroToArena();
+  const hero = rt.S.hero;
+  if (Math.hypot(hero.x-e.x, hero.z-e.z) < 3) {
+    const angle = Math.atan2(hero.z-e.z, hero.x-e.x);
+    Object.assign(hero, rt.clipBound({ x: e.x+4*Math.cos(angle), z: e.z+4*Math.sin(angle) }));
+    if (rt.three?.heroSpr) rt.placeGroup(rt.three.heroSpr, hero.x, hero.z);
+  }
   rt.S.summonT = 0;
   const hasNewGimmick = rt.bossHasNewGimmick();
   const keepN = hasNewGimmick ? 1 : (((rt.CFG.bossPat || {}).summon || {}).keep || 3);

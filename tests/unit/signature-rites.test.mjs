@@ -32,8 +32,8 @@ for(const burn of [false,true]) {
 }
 {
   const e=encounter('bell');
-  const behind={x:7,z:0};
-  tick(e,behind,3);tick(e,behind,1);
+  const behind={x:11,z:0};
+  tick(e,behind,4);tick(e,behind,1);
   assert.equal(tick(e,behind,1),'evade','hiding behind a bell is safe, not a bait clear');
 }
 {
@@ -63,8 +63,19 @@ for(const n of [1,2,3]){
   assert.equal(tick(e,e.r.props[0],0.01),'clear');
 }
 {
-  const e=encounter('pearls');assert.equal(tick(e,e.r.target,9),'evade','optional when ignored');
+  const e=encounter('pearls');assert.equal(tick(e,e.r.target,9),'hit','ignoring fragments fails');
   const greedy=encounter('pearls');greedy.r.marks=1;
   assert.equal(tick(greedy,hero,2),'hit');
 }
 console.log('PASS signature rites: swept collisions at 4 frame rates, lock, burning, hold, stale input, flank, fragment rewards');
+
+const { STAGES, stageOf } = await import('../../v2/js/modules/stages.js');
+const owned = new Set();
+for (const stage of STAGES) {
+  const kit = boss => [...boss.patterns, ...(boss.phase2 || []), ...(boss.phase3 || [])];
+  for (const skill of kit(stage.boss)) {
+    assert.ok(!owned.has(skill), 'duplicate boss skill: ' + skill);
+    owned.add(skill);
+  }
+  assert.deepEqual(kit(stageOf(stage.id+16).boss), kit(stage.boss));
+}

@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v287';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v287';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v287';
-import { createBossOverlay } from './bossOverlay.js?v=v287';
-import { createBossProjectiles } from './bossProjectiles.js?v=v287';
+import { createTrial, advanceTrial } from './actTrials.js?v=v288';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v288';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v288';
+import { createBossOverlay } from './bossOverlay.js?v=v288';
+import { createBossProjectiles } from './bossProjectiles.js?v=v288';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -41,7 +41,7 @@ function stepBoss(z, dt) {
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);
   /* v2.01: 보스 HP가 0 이하이면 한붓별(★) 제스처 봉인 없이 즉시 처치 */
   if (z.hp <= 0.001) { z.hp = 0; if (rt.killZombie) rt.killZombie(z, rt.S.lastDash); return true; }
-  if (z.finaleRetryAt != null && !z.finaleCleared && rt.S.elapsed >= z.finaleRetryAt) {
+  if (z.finaleRetryAt != null && !z.finaleCleared && !z.trial && !z.inkRite && rt.S.elapsed >= z.finaleRetryAt) {
     z.finaleRetryAt = null;
     startFinaleTrial(z);
   }
@@ -51,6 +51,7 @@ function stepBoss(z, dt) {
     const pulse = signature.pulse;
     const outcome = tickSignature(signature, z, rt.S.hero, dt, rt.clampPointToArena);
     if (beat !== signature.beat) {
+      rt.showJudge(signatureHint(signature));
       if (signature.kind === 'sheath' && signature.beat === 3) signature.releaseAt = rt.now();
       if (signature.beat === 1) playAudio('gong'); else playAudio('bell', 0, 'bolt');
       rt.three?.vfxLab?.spawnSpiralWard(z.x, z.z, { r: 2.6, speed: 1.8 });
@@ -77,7 +78,9 @@ function stepBoss(z, dt) {
     const required = signature === z.trial;
     z.trial = null; z.signature = null; z.state = 'walk'; z.stateT = 0;
     if (outcome === 'clear') {
-      if (required) z.finaleCleared = true;
+      if (signature.kind === 'pearls') z.pearlsReturned = true;
+      else if (required) z.finaleCleared = true;
+      if (required && signature.kind === 'pearls' && z.phase === 3) z.finaleRetryAt = rt.S.elapsed + 1 + signature.marks;
       const opening = signature.kind === 'pearls' ? 1 + signature.marks : 3;
       z.openUntil = rt.S.elapsed + opening;
       rt.addCharge(15); playAudio('gong');
@@ -428,10 +431,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v287',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v287',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v287',
-  4: 'assets/portraits/portrait_imugi.webp?v=v287'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v288',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v288',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v288',
+  4: 'assets/portraits/portrait_imugi.webp?v=v288'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -439,7 +442,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v287' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v288' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -732,7 +735,7 @@ function bossCue(z, color, id) {
 }
 function nextBossPattern(z) {
   const stage = (rt.S.stageNo - 1) % 16 + 1;
-  const signature = stage === 2 || stage === 3 ? 'shoulder' : stage === 16 ? 'pearls' : null;
+  const signature = stage === 2 ? 'shoulder' : stage === 16 && !z.pearlsReturned ? 'pearls' : null;
   const turn = z.signatureTurn || 0;
   z.signatureTurn = turn + 1;
   if (signature && turn % 3 === 0) {
@@ -1978,6 +1981,23 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
 }
 function makeSignature(z, kind) {
   const rite = newSignature(kind, z, rt.S.hero, rt.S.arena, rt.clampPointToArena, rt.S.stageNo > 16);
+  if (kind === 'bell' && rt.clipWorld) {
+    // Pick a lane that leaves space for the lure, even in the narrow corridor.
+    const bell = rite.props[0];
+    const aim = Math.atan2(bell.z-z.z, bell.x-z.x);
+    let best = 0;
+    for (let i = 0; i < 16; i++) {
+      const angle = aim + i * Math.PI / 8;
+      for (let length = 1; length <= 9; length++) {
+        const x = z.x + Math.cos(angle)*length, zz = z.z + Math.sin(angle)*length;
+        const world = rt.clipWorld({x, z:zz}, 1.2);
+        const arena = rt.clampPointToArena(x,zz,1.5);
+        if (Math.hypot(world.x-x,world.z-zz) > 0.1 || Math.hypot(arena.x-x,arena.z-zz) > 0.1) break;
+        if (length > best) { best = length; bell.x = x; bell.z = zz; }
+      }
+      if (best === 9) break;
+    }
+  }
   for (const prop of rite.props) {
     if (!prop.label || !rt.resolvePropCollision) continue;
     const free = rt.resolvePropCollision(prop.x,prop.z,0.9);
@@ -1989,13 +2009,13 @@ function makeSignature(z, kind) {
 }
 function startFinaleTrial(z) {
   const baseStage = ((Math.max(1, (rt.S.stageNo | 0) || 1) - 1) % 16) + 1;
-  if (baseStage === 16) startInkRite(z);
+  if (baseStage === 16 && z.pearlsReturned) startInkRite(z);
   else {
-    const kind = { 4: 'bell', 8: 'sheath', 12: 'lamps' }[baseStage];
+    const kind = { 4: 'bell', 8: 'sheath', 12: 'lamps', 16: 'pearls' }[baseStage];
     // Rotate the previous trials back in on later cycles; never stack two tests.
     const legacy = baseStage === 8 ? Math.floor((rt.S.stageNo - 1) / 16) % 2 === 1 :
       Math.floor((rt.S.stageNo - 1) / 16) % 3 === 2;
-    const trial = kind && !legacy ? makeSignature(z, kind) :
+    const trial = kind && (!legacy || baseStage === 16) ? makeSignature(z, kind) :
       createTrial(rt.S.stageNo, z.phase, z, rt.S.hero, rt.S.arena, rt.clampPointToArena);
     if (trial) {
       endBossSide(z);

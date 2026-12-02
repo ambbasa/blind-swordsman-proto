@@ -1,5 +1,5 @@
-import { trialHint } from './actTrials.js?v=v287';
-import { signatureHint } from './signatureRites.js?v=v287';
+import { trialHint } from './actTrials.js?v=v288';
+import { signatureHint } from './signatureRites.js?v=v288';
 /* v2/js/modules/bossPatterns.js
  * v1.08: 보스 패턴 지속 시간·예고 색상·스킬 배너·막별 페이즈 전환 연출 데이터 분리 모듈.
  * game.js에서 독립 순수 로직을 추출해 유지보수성과 테스트 가능성을 높인다.
@@ -209,7 +209,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (rite) {
     const hint = signatureHint(rite);
     return { mode: rite.kind === 'sheath' && rite.beat === 1 ? 'parry' : 'dodge',
-      name: rite.name, hint, wowAlert: hint, stateKey: rite.kind + '_' + rite.beat + '_' + rite.marks,
+      sweetOpen: rite.kind === 'sheath' && rite.beat === 1, name: rite.name, hint, wowAlert: hint, stateKey: rite.kind + '_' + rite.beat + '_' + rite.marks,
       f: clamp01(rite.time / rite.duration), rem: Math.max(0, rite.duration - rite.time) };
   }
   if (z.trial) {
