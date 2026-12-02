@@ -75,6 +75,7 @@ function buyCosmetic(kind, id) {
   if (!rt.save.trails) rt.save.trails = { owned: { ink: 1 }, equipped: 'ink' };
   const box = kind === 'trail' ? rt.save.trails : rt.save.cloaks;
   if (box.owned[id]) return equipCosmetic(kind, id);
+  if (it.samsaraStage) { rt.toast(it.samsaraStage + '장 윤회 결전 돌파 시 자동 해금됩니다'); return false; }
   if ((rt.save.coins || 0) < it.price) { rt.toast('엽전이 부족합니다'); return false; }
   rt.save.coins -= it.price;
   box.owned[id] = 1;

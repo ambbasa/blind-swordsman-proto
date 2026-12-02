@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v293';
+import { animateResultOverlay } from './uiMotion.js?v=v294';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -101,8 +101,22 @@ function endRun(win, msg) {
       const grade = !win ? 'C' : (gradePts >= 82 ? 'S' : (gradePts >= 62 ? 'A' : 'B'));
       const gradeCls = grade === 'S' ? 'g-s' : (grade === 'A' ? 'g-a' : (grade === 'B' ? 'g-b' : 'g-c'));
       const jpN = rt.S.justParryN || 0;
+      let rankBadge = '';
+      if (win && !rt.S.noScore && rt.S.stageNo && rt.recordBossRank && rt.save) {
+        const rr = rt.recordBossRank(rt.save, rt.S.stageNo, grade, sec, rt.S.hits || 0);
+        if (rr && rr.isNewBest) rankBadge = '<em class="rm-sub">신기록</em>';
+        else if (rr && rr.bestGrade) rankBadge = '<em class="rm-sub">최고 ' + rr.bestGrade + '</em>';
+        if (rt.grantSamsaraMilestones) {
+          const gotM = rt.grantSamsaraMilestones(rt.save, rt.S.stageNo);
+          if (gotM && gotM.length && rt.toast) {
+            const m0 = gotM[gotM.length - 1];
+            rt.toast('윤회 돌파 보상! 칭호 [' + m0.title + '] · ' + m0.trailName + ' 해금!');
+          }
+        }
+        if (rt.persist) rt.persist();
+      }
       card.innerHTML =
-        '<div class="rm-cell"><span class="rm-lbl">전투 등급</span><strong class="rm-grade ' + gradeCls + '">' + grade + '</strong></div>' +
+        '<div class="rm-cell"><span class="rm-lbl">전투 등급</span><strong class="rm-grade ' + gradeCls + '">' + grade + '</strong>' + rankBadge + '</div>' +
         '<div class="rm-cell"><span class="rm-lbl">막기</span><strong>' + (rt.S.parryOkN || 0) + '회</strong>' + (jpN > 0 ? '<em class="rm-sub">완벽 ' + jpN + '</em>' : '') + '</div>' +
         '<div class="rm-cell"><span class="rm-lbl">자세격파</span><strong>' + (rt.S.poiseBreaksN || 0) + '회</strong></div>' +
         '<div class="rm-cell"><span class="rm-lbl">소요 시간</span><strong>' + mm + ':' + ss + '</strong></div>';
@@ -130,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v293" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v294" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -139,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v293" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v294" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {

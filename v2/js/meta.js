@@ -95,7 +95,10 @@ export const COSMETIC_TRAILS = [
   { id: 'ink',          name: '기본 먹검기',   price: 0,    rarity: '기본', desc: '전통 짙은 먹빛과 한지 잔향이 남는 기본 일섬 궤적.', coreHex: 0xf4e8d2, hotHex: 0xfff8e6, badge: ['#1e1b18', '#e8dcc4'] },
   { id: 'jade_bamboo',  name: '청죽 비취검기', price: 1200, rarity: '희귀', desc: '대숲을 가르는 맑은 청록 비취빛 검기와 옥빛 잔광.', coreHex: 0x62f0bc, hotHex: 0xd8fff0, badge: ['#12382b', '#62f0bc'] },
   { id: 'crimson_moon', name: '혈월 잔광',     price: 2000, rarity: '영웅', desc: '붉은 달빛처럼 타오르는 진홍 검기와 흑적 불티 궤적.', coreHex: 0xff4c3b, hotHex: 0xffd0a6, badge: ['#4a1010', '#ff5442'] },
-  { id: 'gold_leaf',    name: '금박 묵선',     price: 3200, rarity: '전설', desc: '먹선 가장자리를 따라 순금박이 흩날리는 최고급 검기. 7일 출석 최종 보상으로 무료 획득 가능.', coreHex: 0xffcf54, hotHex: 0xfff8cf, badge: ['#2b200c', '#ffd666'] }
+  { id: 'gold_leaf',       name: '금박 묵선',     price: 3200, rarity: '전설', desc: '먹선 가장자리를 따라 순금박이 흩날리는 최고급 검기. 7일 출석 최종 보상으로 무료 획득 가능.', coreHex: 0xffcf54, hotHex: 0xfff8cf, badge: ['#2b200c', '#ffd666'] },
+  { id: 'samsara_lotus',   name: '백련 금박검기', price: 0,    rarity: '윤회', samsaraStage: 32, desc: '1윤회 결전(32장) 돌파 전용 검기. 백련빛 수묵과 순금 잔광.', coreHex: 0xfff0c8, hotHex: 0xffd268, badge: ['#241e14', '#fff0c8'] },
+  { id: 'samsara_crimson', name: '혈월 홍련검기', price: 0,    rarity: '윤회', samsaraStage: 48, desc: '2윤회 결전(48장) 돌파 전용 검기. 짙은 혈월 홍련의 궤적.', coreHex: 0xff3b52, hotHex: 0xffc8a2, badge: ['#380c14', '#ff4c64'] },
+  { id: 'samsara_abyss',   name: '심연 비취검기', price: 0,    rarity: '윤회', samsaraStage: 64, desc: '3윤회 결전(64장) 돌파 전용 검기. 심연의 옥빛 성광.', coreHex: 0x42ffd4, hotHex: 0xd8fff8, badge: ['#0a2622', '#42ffd4'] }
 ];
 
 /* v3 → v4 자동 환불 정가표 (구 외형 5종 + 구 붓 4종 + 삭제 유물 4종) */

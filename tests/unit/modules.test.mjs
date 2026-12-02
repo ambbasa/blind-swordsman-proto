@@ -1,3 +1,4 @@
+import { SAMSARA_MILESTONES, recordBossRank, grantSamsaraMilestones, activeTitleOf } from '../../v2/js/modules/samsaraRanks.js';
 import { SWORDS as _SW_V293, SWORD_FINISHERS, swordFinisherOf } from '../../v2/js/meta.js';
 import assert from 'node:assert/strict';
 import { advanceTrial, createTrial, cutTrialNode } from '../../v2/js/modules/actTrials.js';
@@ -122,7 +123,7 @@ assert.equal(STAT_DEFS.length, 5);
 assert.equal(SWORDS.length, 8);
 assert.equal(RELICS.length, 10);
 assert.equal(COSMETIC_CLOAKS.length, 4);
-assert.equal(COSMETIC_TRAILS.length, 4);
+assert.equal(COSMETIC_TRAILS.length, 7);
 assert.equal(DAILY_QUESTS.length, 3);
 assert.equal(ATTENDANCE_REWARDS.length, 7);
 assert.equal(STAR_CHESTS.length, 3);
@@ -1349,4 +1350,36 @@ await import('./signature-rites.test.mjs');
   }
   assert.equal(seen.size, 8, 'v293: all 8 swords must have distinct 3+ chain finishers');
   console.log('v293 PHASE D SWORD 3+ CHAIN FINISHER TESTS PASSED (8/8 swords)');
+}
+
+// v294 Phase E: Boss S/A/B rank persistence & Samsara 32/48/64 milestone rewards
+{
+  const sv = { coins: 0, ink: 0, trails: { owned: { ink: 1 }, equipped: 'ink' } };
+  const r1 = recordBossRank(sv, 4, 'B', 95, 3);
+  assert.equal(r1.bestGrade, 'B');
+  assert.equal(r1.isNewBest, true);
+  const r2 = recordBossRank(sv, 4, 'S', 72, 0);
+  assert.equal(r2.bestGrade, 'S');
+  assert.equal(r2.isNewBest, true);
+  const r3 = recordBossRank(sv, 4, 'B', 110, 4);
+  assert.equal(r3.bestGrade, 'S', 'v294: lower grade must never overwrite S rank');
+  assert.equal(r3.isNewBest, false);
+  assert.equal(sv.bossRanks['4'].bestSec, 72);
+  assert.equal(sv.bossRanks['4'].bestHits, 0);
+
+  assert.equal(grantSamsaraMilestones(sv, 31).length, 0);
+  const g1 = grantSamsaraMilestones(sv, 32);
+  assert.equal(g1.length, 1);
+  assert.equal(activeTitleOf(sv), '윤회의 검객');
+  assert.equal(sv.trails.owned.samsara_lotus, 1);
+  assert.equal(sv.coins, 1500);
+  // Idempotent: re-clearing 32 must not double-grant
+  assert.equal(grantSamsaraMilestones(sv, 32).length, 0);
+  assert.equal(sv.coins, 1500);
+  // Clearing 64 grants remaining milestones (48 + 64)
+  const gAll = grantSamsaraMilestones(sv, 64);
+  assert.equal(gAll.length, 2);
+  assert.equal(activeTitleOf(sv), '무극 심안검제');
+  assert.equal(sv.trails.owned.samsara_abyss, 1);
+  console.log('v294 PHASE E SAMSARA MILESTONES & BOSS RANK TESTS PASSED');
 }

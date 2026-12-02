@@ -208,7 +208,7 @@ export function renderCosmeticView(opts) {
   const list = cosTab === 'trail' ? COSMETIC_TRAILS : COSMETIC_CLOAKS;
   const box = cosTab === 'trail' ? (save.trails || { owned: { ink: 1 }, equipped: 'ink' })
     : (save.cloaks || { owned: { ink: 1 }, equipped: 'ink' });
-  const rarCls = { '기본': 'common', '희귀': 'rare', '영웅': 'epic', '전설': 'legend' };
+  const rarCls = { '기본': 'common', '희귀': 'rare', '영웅': 'epic', '전설': 'legend', '윤회': 'legend' };
   const coins = save.coins || 0;
 
   gridEl.innerHTML = list.map(function (it) {
@@ -218,6 +218,7 @@ export function renderCosmeticView(opts) {
     let foot = '';
     if (eq) foot = '<span class="state-eq">착용 중</span><span>3D 반영</span>';
     else if (owned) foot = '<span class="state-own">보유 중</span><span>터치해 착용</span>';
+    else if (it.samsaraStage) foot = '<span class="state-lock">' + it.samsaraStage + '장 돌파</span><span>윤회 보상</span>';
     else if (it.eventOnly) foot = '<span class="state-lock">7일 출석 무료</span><span>수련표</span>';
     else foot = '<span class="' + (coins >= it.price ? 'state-buy' : 'state-lock') + '">' + it.price + '엽전</span><span>' + (coins >= it.price ? '즉시 구매' : '엽전 부족') + '</span>';
     return '<button type="button" class="cos-tile rar-' + rc + (eq ? ' equipped' : '') + '" data-ckind="' + cosTab + '" data-cid="' + it.id + '">' +
