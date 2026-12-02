@@ -316,38 +316,89 @@ def measure_cross_section_xy(mesh_obj, z_low, z_high):
     return cx, cy, max(0.02, rad)
 
 
-def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_ratio=0.785, head_frac=0.215, neck_overlap=0.035):
-    """
-    머리 메쉬와 몸통 메쉬를 원본 4면도 비율 및 목 단면 중심에 정밀 스냅한 뒤
-    Boolean UNION(+국소 목선 스무딩)으로 하나의 무봉제 Hero_Body 메쉬로 결합.
-    """
-    neck_z = donor_min.z + donor_height * neck_z_ratio
-    print(f'[HeroPipeline:Stitch] Target neck_z={neck_z:.3f}m (ratio={neck_z_ratio:.3f})')
-
-    # 1) 몸통 목 단면 중심 측정
-    b_cx, b_cy, b_rad = measure_cross_section_xy(body_obj, neck_z - 0.035, neck_z + 0.025)
-    print(f'[HeroPipeline:Stitch] Body neck center=({b_cx:.3f}, {b_cy:.3f}), radius={b_rad:.3f}m')
-
-    # 2) 몸통의 기존 저해상도 머리(neck_z + 0.015 이상)를 깔끔하게 절단
+def keep_largest_mesh_island(mesh_obj, min_ratio=0.05):
+    """부유하는 미세 메쉬 파편(island)을 모두 제거하고 메인 바디만 보존."""
     bm = bmesh.new()
-    bm.from_mesh(body_obj.data)
+    bm.from_mesh(mesh_obj.data)
     bm.verts.ensure_lookup_table()
-    cut_z = neck_z + 0.015
-    to_del = [v for v in bm.verts if v.co.z > cut_z]
-    if to_del and len(to_del) < len(bm.verts) * 0.5:
+    if len(bm.verts) < 100:
+        bm.free()
+        return 0
+    visited = set()
+    comps = []
+    for v in bm.verts:
+        if v.index in visited:
+            continue
+        comp = []
+        stack = [v]
+        visited.add(v.index)
+        while stack:
+            cur = stack.pop()
+            comp.append(cur)
+            for e in cur.link_edges:
+                nb = e.other_vert(cur)
+                if nb.index not in visited:
+                    visited.add(nb.index)
+                    stack.append(nb)
+        comps.append(comp)
+    if len(comps) <= 1:
+        bm.free()
+        return 0
+    comps.sort(key=len, reverse=True)
+    main_n = len(comps[0])
+    to_del = []
+    for c in comps[1:]:
+        if len(c) < main_n * min_ratio:
+            to_del.extend(c)
+    if to_del:
         bmesh.ops.delete(bm, geom=to_del, context='VERTS')
-        # 열린 목 상단 루프 닫기(Boolean 안정성 확보)
-        open_edges = [e for e in bm.edges if e.is_boundary and e.verts[0].co.z > neck_z - 0.04]
-        if open_edges:
-            try:
-                bmesh.ops.contextual_create(bm, geom=open_edges)
-            except Exception:
-                pass
-        bm.to_mesh(body_obj.data)
-        body_obj.data.update()
+        bm.to_mesh(mesh_obj.data)
+        mesh_obj.data.update()
+        print(f'[HeroPipeline:CleanIslands] Removed {len(to_del)} floating fragment verts ({len(comps)-1} tiny islands)')
     bm.free()
+    return len(to_del)
 
-    # 3) 머리 메쉬 비율 정렬 (원본 4면도 head_frac + neck_overlap 기준, 1:6.8~1:7.8 동양 검객 비율 클램프)
+
+def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_ratio=0.785, head_frac=0.215, neck_overlap=0.035, body_has_head=True):
+    """
+    머리 메쉬와 몸통 메쉬를 원본 4면도 비율 및 목 단면 중심에 정밀 스냅한 뒤,
+    머리 메쉬 하단의 넓은 어깨/옷깃 부위를 목 원통만 남기고 깔끔히 절단하여
+    Boolean UNION(+국소 목선 스무딩 + 부유 파편 제거)으로 무봉제 Hero_Body 메쉬 결합.
+    """
+    bpy.context.view_layer.update()
+    neck_z = donor_min.z + donor_height * neck_z_ratio
+    donor_top_z = donor_min.z + donor_height
+    b_min, b_max = world_bbox([body_obj])
+    body_top_z = b_max.z
+    print(f'[HeroPipeline:Stitch] Target neck_z={neck_z:.3f}m (ratio={neck_z_ratio:.3f}), body_top_z={body_top_z:.3f}m, body_has_head={body_has_head}')
+
+    # 1) 몸통 목/옷깃 상단 중심 측정
+    if body_has_head and body_top_z > neck_z + 0.06:
+        b_cx, b_cy, b_rad = measure_cross_section_xy(body_obj, neck_z - 0.035, neck_z + 0.025)
+        # 몸통의 기존 저해상도 머리(neck_z + 0.015 이상)를 깔끔하게 절단
+        bm = bmesh.new()
+        bm.from_mesh(body_obj.data)
+        bm.verts.ensure_lookup_table()
+        cut_z = neck_z + 0.015
+        to_del = [v for v in bm.verts if v.co.z > cut_z]
+        if to_del and len(to_del) < len(bm.verts) * 0.5:
+            bmesh.ops.delete(bm, geom=to_del, context='VERTS')
+            open_edges = [e for e in bm.edges if e.is_boundary and e.verts[0].co.z > neck_z - 0.04]
+            if open_edges:
+                try:
+                    bmesh.ops.contextual_create(bm, geom=open_edges)
+                except Exception:
+                    pass
+            bm.to_mesh(body_obj.data)
+            body_obj.data.update()
+        bm.free()
+        body_top_z = cut_z
+    else:
+        # 머리 없는 몸통(Charakuru 2-part): 몸통의 옷깃/어깨를 100% 보존하고 최상단 중심 측정
+        b_cx, b_cy, b_rad = measure_cross_section_xy(body_obj, body_top_z - 0.045, body_top_z + 0.005)
+    print(f'[HeroPipeline:Stitch] Body collar center=({b_cx:.3f}, {b_cy:.3f}), radius={b_rad:.3f}m')
+
+    # 2) 머리 메쉬 비율 정렬 (원본 4면도 head_frac + neck_overlap 기준)
     h_min, h_max = world_bbox([head_obj])
     h_raw_h = max(1e-4, h_max.z - h_min.z)
     target_head_h = donor_height * max(0.18, min(0.28, head_frac + neck_overlap))
@@ -357,18 +408,68 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
     head_obj.select_set(True)
     bpy.context.view_layer.objects.active = head_obj
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bpy.context.view_layer.update()
 
-    # 4) 머리 목 하단 단면 중심을 몸통 목 중심에 스냅 (흰 옷깃 안쪽으로 2.5cm 삽입)
+    # 3) 머리 메쉬에서 가장 좁은 '목 허리(neck waist)' 높이 자동 탐색 (하단 어깨/흉상과 순수 목 경계)
     h_min, h_max = world_bbox([head_obj])
-    h_cx, h_cy, h_rad = measure_cross_section_xy(head_obj, h_min.z, h_min.z + 0.05)
-    collar_sink = 0.025
+    h_span = max(1e-4, h_max.z - h_min.z)
+    best_wx = float('inf')
+    neck_waist_z_local = h_min.z + h_span * 0.40
+    for step in range(28, 56, 2):
+        f = step / 100.0
+        z0 = h_min.z + h_span * (f - 0.025)
+        z1 = h_min.z + h_span * (f + 0.025)
+        xs = [v.co.x for v in head_obj.data.vertices if z0 <= v.co.z <= z1]
+        if len(xs) >= 20:
+            wx = max(xs) - min(xs)
+            if wx < best_wx:
+                best_wx = wx
+                neck_waist_z_local = h_min.z + h_span * f
+    neck_waist_r = max(0.062, min(0.090, best_wx * 0.56))
+    h_cx, h_cy, _ = measure_cross_section_xy(head_obj, neck_waist_z_local - 0.02, neck_waist_z_local + 0.02)
+
+    # 4) 머리 정수리(h_max.z)를 도너 키(donor_top_z)에 1:1 정렬하고 목 중심을 몸통 옷깃 중심에 스냅
+    dz_shift = donor_top_z - h_max.z
     head_obj.location.x += (b_cx - h_cx)
     head_obj.location.y += (b_cy - h_cy)
-    head_obj.location.z += ((neck_z - collar_sink) - h_min.z)
+    head_obj.location.z += dz_shift
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
-    print(f'[HeroPipeline:Stitch] Head aligned: scale={h_scale:.4f}, neck_rad={h_rad:.3f}m, collar_sink={collar_sink:.3f}m')
+    bpy.context.view_layer.update()
+    neck_waist_z = neck_waist_z_local + dz_shift
+    print(f'[HeroPipeline:Stitch] Head aligned to top={donor_top_z:.3f}m (scale={h_scale:.4f}), neck_waist_z={neck_waist_z:.3f}m, neck_w={best_wx:.3f}m')
 
-    # 5) Boolean UNION 결합 (실패 시 Join + Weld 폴백)
+    # 5) 머리 메쉬 하단의 넓은 어깨/옷깃 흉상 부위 외과적 절단 (몸통 어깨와 이중 겹침/선반 현상 100% 제거!)
+    bm_h = bmesh.new()
+    bm_h.from_mesh(head_obj.data)
+    bm_h.verts.ensure_lookup_table()
+    # 몸통 최상단보다 3.5cm 이상 아래로 내려가는 정점 OR 목 허리 아래에서 목 반경 밖으로 삐져나오는 어깨 날개 제거
+    trim_floor_z = body_top_z - 0.035
+    shoulder_trim_z = neck_waist_z - 0.012
+    to_trim = []
+    for v in bm_h.verts:
+        if v.co.z < trim_floor_z:
+            to_trim.append(v)
+        elif v.co.z < shoulder_trim_z:
+            # 아래로 내려갈수록 목 원통 반경(neck_waist_r * 1.15) 안쪽만 유지
+            r_xy = math.hypot(v.co.x - b_cx, (v.co.y - b_cy) * 0.85)
+            if r_xy > neck_waist_r * 1.18:
+                to_trim.append(v)
+    if to_trim and len(to_trim) < len(bm_h.verts) * 0.65:
+        bmesh.ops.delete(bm_h, geom=to_trim, context='VERTS')
+        # 절단된 목 하단 구멍을 깔끔하게 캡핑 (Boolean UNION 안정화)
+        open_e = [e for e in bm_h.edges if e.is_boundary]
+        if open_e:
+            try:
+                bmesh.ops.contextual_create(bm_h, geom=open_e)
+            except Exception:
+                pass
+        bm_h.to_mesh(head_obj.data)
+        head_obj.data.update()
+        print(f'[HeroPipeline:Stitch] Trimmed {len(to_trim)} shoulder-shelf verts from head_obj (clean neck plug!)')
+    bm_h.free()
+    keep_largest_mesh_island(head_obj, min_ratio=0.10)
+
+    # 6) Boolean UNION 결합 (실패 시 Join 폴백)
     bpy.ops.object.select_all(action='DESELECT')
     body_obj.select_set(True)
     bpy.context.view_layer.objects.active = body_obj
@@ -383,7 +484,7 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
         merged_ok = len(body_obj.data.polygons) > 100
         print(f'[HeroPipeline:Stitch] Boolean UNION succeeded: {len(body_obj.data.polygons)} polys')
     except Exception as e:
-        print(f'[HeroPipeline:Stitch] Boolean UNION fallback ({e}) -> Join + Weld')
+        print(f'[HeroPipeline:Stitch] Boolean UNION fallback ({e}) -> Join')
 
     if not merged_ok:
         bpy.ops.object.select_all(action='DESELECT')
@@ -393,13 +494,16 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
         bpy.context.view_layer.objects.active = body_obj
         bpy.ops.object.join()
 
-    # 6) 목 경계 띠(±3.2cm)에만 국소 스무딩 적용 (얼굴/안대 디테일은 100% 보존)
+    keep_largest_mesh_island(body_obj, min_ratio=0.05)
+
+    # 7) 목 경계 띠(±2.8cm, 중심 반경 12cm 이내)에만 국소 스무딩 적용 (얼굴/안대/어깨는 100% 보존)
+    seam_z = body_top_z
     seam_vg = body_obj.vertex_groups.new(name='_neck_seam_tmp')
-    seam_band = 0.032
+    seam_band = 0.028
     seam_verts = []
     for v in body_obj.data.vertices:
-        dz = abs(v.co.z - neck_z)
-        if dz <= seam_band:
+        dz = abs(v.co.z - seam_z)
+        if dz <= seam_band and math.hypot(v.co.x - b_cx, v.co.y - b_cy) < 0.13:
             w = max(0.0, 1.0 - dz / seam_band)
             seam_vg.add([v.index], w, 'REPLACE')
             seam_verts.append(v.index)
@@ -414,7 +518,7 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
     if seam_rm:
         body_obj.vertex_groups.remove(seam_rm)
 
-    return body_obj, neck_z
+    return body_obj, seam_z
 
 
 # ---------------------------------------------------------------------------
@@ -723,6 +827,8 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
     depsgraph = bpy.context.evaluated_depsgraph_get()
     sc = bpy.context.scene
 
+    prev_nla = arm_obj.animation_data.use_nla
+    arm_obj.animation_data.use_nla = False
     for rnd in range(1, max_rounds + 1):
         bad_counts = {}
         worst_edge = 0.0
@@ -785,6 +891,7 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
         print(f'[HeroPipeline:SpikeHealer] Round {rnd}: worst_edge={worst_edge:.4f}m, healed {healed} spike verts across {len(clips)} clips')
 
     arm_obj.animation_data.action = None
+    arm_obj.animation_data.use_nla = prev_nla
     sc.frame_set(0)
 
 
@@ -882,7 +989,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.data.objects.remove(tmp_arm, do_unlink=True)
     bpy.data.armatures.remove(tmp_arm_data, do_unlink=True)
 
-    # Smooth shoulder/armpit crease (z=1.24..1.48, 0.15<|x|<0.34) to remove any lifted back-shoulder horn
+    # Clean shoulder-joint crease smooth (strictly 0.15..0.28m so bicep 0.28..0.46m stays full!)
     sh_vg = hero_mesh.vertex_groups.new(name='_shoulder_smooth_tmp')
     sh_cnt = 0
     for v in hero_mesh.data.vertices:
@@ -891,14 +998,41 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
             sh_cnt += 1
     if sh_cnt > 0:
         smod = hero_mesh.modifiers.new(name='ShoulderCreaseSmooth', type='SMOOTH')
-        smod.factor = 0.6
+        smod.factor = 0.55
         smod.iterations = 10
         smod.vertex_group = sh_vg.name
         bpy.ops.object.modifier_apply(modifier=smod.name)
-        print(f'[HeroPipeline:PoseLift] Smoothed shoulder/armpit crease on {sh_cnt} verts')
+        print(f'[HeroPipeline:PoseLift] Smoothed shoulder joint crease on {sh_cnt} verts')
     vg_rm = hero_mesh.vertex_groups.get('_shoulder_smooth_tmp')
     if vg_rm:
         hero_mesh.vertex_groups.remove(vg_rm)
+
+    # Upper-arm volume guard: strictly mid-bicep (0.31..0.46) so deltoid cap stays silky smooth
+    for side_sgn, side_lbl in ((1.0, 'L'), (-1.0, 'R')):
+        arm_vs = [v for v in hero_mesh.data.vertices if 0.31 <= v.co.x * side_sgn <= 0.46 and v.co.z >= 1.22]
+        if len(arm_vs) >= 16:
+            mid_vs = [v for v in arm_vs if 0.34 <= v.co.x * side_sgn <= 0.42]
+            if len(mid_vs) >= 8:
+                zmin_a = min(v.co.z for v in mid_vs)
+                zmax_a = max(v.co.z for v in mid_vs)
+                thick_z = zmax_a - zmin_a
+                target_z = 0.086
+                if 0.02 < thick_z < target_z:
+                    cz_a = (zmin_a + zmax_a) * 0.5
+                    boost = min(1.45, target_z / thick_z)
+                    for v in arm_vs:
+                        ax = v.co.x * side_sgn
+                        if ax < 0.35:
+                            w = (ax - 0.31) / 0.04
+                        elif ax > 0.42:
+                            w = (0.46 - ax) / 0.04
+                        else:
+                            w = 1.0
+                        w = max(0.0, min(1.0, w))
+                        scale_z = 1.0 + (boost - 1.0) * w
+                        v.co.z = cz_a + (v.co.z - cz_a) * scale_z
+                    hero_mesh.data.update()
+                    print(f'[HeroPipeline:PoseLift] Restored {side_lbl} upper-arm Z thickness: {thick_z:.3f}m -> {thick_z*boost:.3f}m')
 
     bmin2, bmax2 = world_bbox([hero_mesh])
     print(f'[HeroPipeline:PoseLift] Lifted to T-pose: X-span={bmax2.x - bmin2.x:.3f}m, Y-span={bmax2.z - bmin2.z:.3f}m')
@@ -1595,14 +1729,18 @@ def main():
     bpy.context.view_layer.objects.active = hero_mesh
     hero_mesh.scale = (scale_k, scale_k, scale_k)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bpy.context.view_layer.update()
 
     src_min, src_max = world_bbox([hero_mesh])
     src_center_xy = Vector(((src_min.x + src_max.x) * 0.5, (src_min.y + src_max.y) * 0.5, 0.0))
+    # Gentle +0.020m Y shift aligns collar/neck with donor_neck (Y~0.00m) without pushing deltoids behind clavicle_l/r
+    target_y_shift = (donor_center_xy.y - src_center_xy.y) + 0.008
     hero_mesh.location.x += (donor_center_xy.x - src_center_xy.x)
-    hero_mesh.location.y += (donor_center_xy.y - src_center_xy.y)
+    hero_mesh.location.y += target_y_shift
     hero_mesh.location.z += (donor_min.z - src_min.z)
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
-    print(f'[HeroPipeline] Aligned body scale={scale_k:.4f}, height={donor_height:.3f}m')
+    bpy.context.view_layer.update()
+    print(f'[HeroPipeline] Aligned body scale={scale_k:.4f}, target_body_height={target_body_height:.3f}m (donor={donor_height:.3f}m)')
 
     # 4. 2분할 모드인 경우 정밀 목 접합 수행
     neck_z = donor_min.z + donor_height * neck_z_ratio
@@ -1610,6 +1748,7 @@ def main():
         hero_mesh, neck_z = stitch_head_and_body(
             head_mesh, hero_mesh, donor_min, donor_height,
             neck_z_ratio=neck_z_ratio, head_frac=head_frac, neck_overlap=neck_overlap,
+            body_has_head=body_has_head,
         )
 
     # 5. 폴리곤 예산 제어 & 스무스 셰이딩
@@ -1648,6 +1787,7 @@ def main():
         bpy.ops.object.modifier_apply(modifier=dt.name)
 
     sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.40)
+    keep_largest_mesh_island(hero_mesh, min_ratio=0.05)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
 
@@ -1662,13 +1802,15 @@ def main():
     for obj in list(bpy.data.objects):
         if obj not in keep_set:
             bpy.data.objects.remove(obj, do_unlink=True)
+    hero_mesh.name = 'Hero_Body'
+    hero_mesh.data.name = 'Hero_Body' 
     keep_actions = {t.name for t in donor_arm.animation_data.nla_tracks}
     for act in list(bpy.data.actions):
         if act.name not in keep_actions:
             bpy.data.actions.remove(act, do_unlink=True)
 
     # 10. 8클립 자동 스파이크 치유 + 실포즈 QA + EL4CTEO/blender-skills QA + 선택적 QA 3면 렌더
-    kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.35, max_rounds=4)
+    kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.22, max_rounds=6)
     verify_pose_deformation(hero_mesh, donor_arm)
     run_blender_skills_qa(hero_mesh, donor_arm, args.blender_skills_dir)
     if args.render_qa_dir:
