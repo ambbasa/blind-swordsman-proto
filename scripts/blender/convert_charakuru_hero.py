@@ -361,44 +361,17 @@ def keep_largest_mesh_island(mesh_obj, min_ratio=0.05):
 
 def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_ratio=0.785, head_frac=0.215, neck_overlap=0.035, body_has_head=True):
     """
-    머리 메쉬와 몸통 메쉬를 원본 4면도 비율 및 목 단면 중심에 정밀 스냅한 뒤,
-    머리 메쉬 하단의 넓은 어깨/옷깃 부위를 목 원통만 남기고 깔끔히 절단하여
-    Boolean UNION(+국소 목선 스무딩 + 부유 파편 제거)으로 무봉제 Hero_Body 메쉬 결합.
+    2파트 머리+몸통 정밀 무봉제 결합:
+    1) 머리 없는 몸통 상단의 평평한 수평 절단면(guillotine roof)을 해부학적 승모근·어깨 경사(slope)로 자연스럽게 깎고 라운딩
+    2) 머리 메쉬를 정수리(donor_top_z)에 1:1 정렬 후 목 원통 플러그만 남기고 테이퍼링
+    3) 4.2mm 수밀 Voxel Remesh + 쇄골/목 경계 스무딩으로 내부 교차면·Z-파이팅·붙인 티 100% 제거
     """
     bpy.context.view_layer.update()
-    neck_z = donor_min.z + donor_height * neck_z_ratio
     donor_top_z = donor_min.z + donor_height
     b_min, b_max = world_bbox([body_obj])
     body_top_z = b_max.z
-    print(f'[HeroPipeline:Stitch] Target neck_z={neck_z:.3f}m (ratio={neck_z_ratio:.3f}), body_top_z={body_top_z:.3f}m, body_has_head={body_has_head}')
 
-    # 1) 몸통 목/옷깃 상단 중심 측정
-    if body_has_head and body_top_z > neck_z + 0.06:
-        b_cx, b_cy, b_rad = measure_cross_section_xy(body_obj, neck_z - 0.035, neck_z + 0.025)
-        # 몸통의 기존 저해상도 머리(neck_z + 0.015 이상)를 깔끔하게 절단
-        bm = bmesh.new()
-        bm.from_mesh(body_obj.data)
-        bm.verts.ensure_lookup_table()
-        cut_z = neck_z + 0.015
-        to_del = [v for v in bm.verts if v.co.z > cut_z]
-        if to_del and len(to_del) < len(bm.verts) * 0.5:
-            bmesh.ops.delete(bm, geom=to_del, context='VERTS')
-            open_edges = [e for e in bm.edges if e.is_boundary and e.verts[0].co.z > neck_z - 0.04]
-            if open_edges:
-                try:
-                    bmesh.ops.contextual_create(bm, geom=open_edges)
-                except Exception:
-                    pass
-            bm.to_mesh(body_obj.data)
-            body_obj.data.update()
-        bm.free()
-        body_top_z = cut_z
-    else:
-        # 머리 없는 몸통(Charakuru 2-part): 몸통의 옷깃/어깨를 100% 보존하고 최상단 중심 측정
-        b_cx, b_cy, b_rad = measure_cross_section_xy(body_obj, body_top_z - 0.045, body_top_z + 0.005)
-    print(f'[HeroPipeline:Stitch] Body collar center=({b_cx:.3f}, {b_cy:.3f}), radius={b_rad:.3f}m')
-
-    # 2) 머리 메쉬 비율 정렬 (원본 4면도 head_frac + neck_overlap 기준)
+    # 1) 머리 메쉬 비율 정렬
     h_min, h_max = world_bbox([head_obj])
     h_raw_h = max(1e-4, h_max.z - h_min.z)
     target_head_h = donor_height * max(0.18, min(0.28, head_frac + neck_overlap))
@@ -410,7 +383,7 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bpy.context.view_layer.update()
 
-    # 3) 머리 메쉬에서 가장 좁은 '목 허리(neck waist)' 높이 자동 탐색 (하단 어깨/흉상과 순수 목 경계)
+    # 2) 머리 메쉬 목 허리(neck waist) 자동 탐색
     h_min, h_max = world_bbox([head_obj])
     h_span = max(1e-4, h_max.z - h_min.z)
     best_wx = float('inf')
@@ -425,38 +398,83 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
             if wx < best_wx:
                 best_wx = wx
                 neck_waist_z_local = h_min.z + h_span * f
-    neck_waist_r = max(0.062, min(0.090, best_wx * 0.56))
-    h_cx, h_cy, _ = measure_cross_section_xy(head_obj, neck_waist_z_local - 0.02, neck_waist_z_local + 0.02)
-
-    # 4) 머리 정수리(h_max.z)를 도너 키(donor_top_z)에 1:1 정렬하고 목 중심을 몸통 옷깃 중심에 스냅
+    neck_waist_r = max(0.058, min(0.085, best_wx * 0.54))
     dz_shift = donor_top_z - h_max.z
+    neck_waist_z = neck_waist_z_local + dz_shift
+
+    b_cx, b_cy, b_rad = measure_cross_section_xy(body_obj, body_top_z - 0.045, body_top_z + 0.005)
+
+    # 3) 몸통 상단의 평평한 수평 절단면(guillotine roof)을 자연스러운 승모근·쇄골 곡면으로 조각!
+    if not body_has_head:
+        sloped = 0
+        for v in body_obj.data.vertices:
+            if v.co.z > body_top_z - 0.068:
+                tz = max(0.0, min(1.0, (v.co.z - (body_top_z - 0.068)) / 0.068))
+                dx = abs(v.co.x - b_cx)
+                # 바깥 어깨(|x| > 0.060)로 갈수록 최대 3.6cm 부드럽게 경사 하강 (수평 선반 제거!)
+                if dx > 0.060:
+                    tx = min(1.0, (dx - 0.060) / 0.130)
+                    v.co.z -= 0.036 * (tx ** 1.35) * (tz ** 1.15)
+                    sloped += 1
+                # 앞가슴 최상단 90도 모서리 부드럽게 라운딩
+                dy_front = b_cy - v.co.y
+                if dy_front > 0.030 and tz > 0.35:
+                    tf = min(1.0, (dy_front - 0.030) / 0.065)
+                    v.co.z -= 0.018 * tf * ((tz - 0.35) / 0.65)
+        body_obj.data.update()
+        rvg = body_obj.vertex_groups.new(name='_roof_round_tmp')
+        rcnt = 0
+        for v in body_obj.data.vertices:
+            if v.co.z > body_top_z - 0.060:
+                w = max(0.0, min(1.0, (v.co.z - (body_top_z - 0.060)) / 0.060))
+                rvg.add([v.index], w, 'REPLACE')
+                rcnt += 1
+        if rcnt > 0:
+            bpy.ops.object.select_all(action='DESELECT')
+            body_obj.select_set(True)
+            bpy.context.view_layer.objects.active = body_obj
+            rm = body_obj.modifiers.new(name='RoofRound', type='SMOOTH')
+            rm.factor = 0.55
+            rm.iterations = 10
+            rm.vertex_group = rvg.name
+            bpy.ops.object.modifier_apply(modifier=rm.name)
+        rvg_rm = body_obj.vertex_groups.get('_roof_round_tmp')
+        if rvg_rm:
+            body_obj.vertex_groups.remove(rvg_rm)
+        print(f'[HeroPipeline:Stitch] Sculpted natural trapezius/collarbone slope on {sloped} verts')
+
+    # 4) 머리 정렬 & 목 플러그 트리밍 (가슴 앞쪽으로 절대 튀어나오지 않게 테이퍼링)
+    h_cx, h_cy, _ = measure_cross_section_xy(head_obj, neck_waist_z_local - 0.02, neck_waist_z_local + 0.02)
     head_obj.location.x += (b_cx - h_cx)
     head_obj.location.y += (b_cy - h_cy)
     head_obj.location.z += dz_shift
+    bpy.ops.object.select_all(action='DESELECT')
+    head_obj.select_set(True)
+    bpy.context.view_layer.objects.active = head_obj
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
     bpy.context.view_layer.update()
-    neck_waist_z = neck_waist_z_local + dz_shift
-    print(f'[HeroPipeline:Stitch] Head aligned to top={donor_top_z:.3f}m (scale={h_scale:.4f}), neck_waist_z={neck_waist_z:.3f}m, neck_w={best_wx:.3f}m')
 
-    # 5) 머리 메쉬 하단의 넓은 어깨/옷깃 흉상 부위 외과적 절단 (몸통 어깨와 이중 겹침/선반 현상 100% 제거!)
     bm_h = bmesh.new()
     bm_h.from_mesh(head_obj.data)
     bm_h.verts.ensure_lookup_table()
-    # 몸통 최상단보다 3.5cm 이상 아래로 내려가는 정점 OR 목 허리 아래에서 목 반경 밖으로 삐져나오는 어깨 날개 제거
-    trim_floor_z = body_top_z - 0.035
+    trim_floor_z = body_top_z - 0.032
     shoulder_trim_z = neck_waist_z - 0.012
     to_trim = []
     for v in bm_h.verts:
         if v.co.z < trim_floor_z:
             to_trim.append(v)
         elif v.co.z < shoulder_trim_z:
-            # 아래로 내려갈수록 목 원통 반경(neck_waist_r * 1.15) 안쪽만 유지
-            r_xy = math.hypot(v.co.x - b_cx, (v.co.y - b_cy) * 0.85)
-            if r_xy > neck_waist_r * 1.18:
+            r_xy = math.hypot(v.co.x - b_cx, v.co.y - b_cy)
+            if r_xy > neck_waist_r * 1.10:
                 to_trim.append(v)
     if to_trim and len(to_trim) < len(bm_h.verts) * 0.65:
         bmesh.ops.delete(bm_h, geom=to_trim, context='VERTS')
-        # 절단된 목 하단 구멍을 깔끔하게 캡핑 (Boolean UNION 안정화)
+        for v in bm_h.verts:
+            if v.co.z < body_top_z + 0.006:
+                t = max(0.0, min(1.0, ((body_top_z + 0.006) - v.co.z) / 0.038))
+                k = 1.0 - 0.16 * t
+                v.co.x = b_cx + (v.co.x - b_cx) * k
+                v.co.y = b_cy + (v.co.y - b_cy) * k
         open_e = [e for e in bm_h.edges if e.is_boundary]
         if open_e:
             try:
@@ -465,60 +483,52 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
                 pass
         bm_h.to_mesh(head_obj.data)
         head_obj.data.update()
-        print(f'[HeroPipeline:Stitch] Trimmed {len(to_trim)} shoulder-shelf verts from head_obj (clean neck plug!)')
     bm_h.free()
     keep_largest_mesh_island(head_obj, min_ratio=0.10)
 
-    # 6) Boolean UNION 결합 (실패 시 Join 폴백)
+    # 5) Join + 4.2mm 수밀 Voxel Remesh (내부 교차면·Z-파이팅 100% 제거, 얼굴·머리카락 디테일 보존!)
     bpy.ops.object.select_all(action='DESELECT')
     body_obj.select_set(True)
+    head_obj.select_set(True)
     bpy.context.view_layer.objects.active = body_obj
-    merged_ok = False
+    bpy.ops.object.join()
     try:
-        bmod = body_obj.modifiers.new(name='NeckStitchUnion', type='BOOLEAN')
-        bmod.operation = 'UNION'
-        bmod.solver = 'EXACT' if hasattr(bmod, 'solver') else 'FAST'
-        bmod.object = head_obj
-        bpy.ops.object.modifier_apply(modifier=bmod.name)
-        bpy.data.objects.remove(head_obj, do_unlink=True)
-        merged_ok = len(body_obj.data.polygons) > 100
-        print(f'[HeroPipeline:Stitch] Boolean UNION succeeded: {len(body_obj.data.polygons)} polys')
+        rmod = body_obj.modifiers.new(name='WatertightRemesh', type='REMESH')
+        rmod.mode = 'VOXEL'
+        rmod.voxel_size = 0.0042
+        rmod.use_smooth_shade = True
+        bpy.ops.object.modifier_apply(modifier=rmod.name)
+        print(f'[HeroPipeline:Stitch] Watertight Voxel Remesh (4.2mm) succeeded: {len(body_obj.data.polygons)} polys')
     except Exception as e:
-        print(f'[HeroPipeline:Stitch] Boolean UNION fallback ({e}) -> Join')
-
-    if not merged_ok:
-        bpy.ops.object.select_all(action='DESELECT')
-        body_obj.select_set(True)
-        if head_obj.name in bpy.data.objects:
-            head_obj.select_set(True)
-        bpy.context.view_layer.objects.active = body_obj
-        bpy.ops.object.join()
+        print(f'[HeroPipeline:Stitch] Voxel Remesh fallback ({e})')
 
     keep_largest_mesh_island(body_obj, min_ratio=0.05)
 
-    # 7) 목 경계 띠(±2.8cm, 중심 반경 12cm 이내)에만 국소 스무딩 적용 (얼굴/안대/어깨는 100% 보존)
-    seam_z = body_top_z
+    # 6) 쇄골·목 경계 부드러운 최종 블렌딩 (12회)
     seam_vg = body_obj.vertex_groups.new(name='_neck_seam_tmp')
-    seam_band = 0.028
     seam_verts = []
     for v in body_obj.data.vertices:
-        dz = abs(v.co.z - seam_z)
-        if dz <= seam_band and math.hypot(v.co.x - b_cx, v.co.y - b_cy) < 0.13:
-            w = max(0.0, 1.0 - dz / seam_band)
-            seam_vg.add([v.index], w, 'REPLACE')
-            seam_verts.append(v.index)
+        dz = v.co.z - body_top_z
+        dx = abs(v.co.x - b_cx)
+        if -0.060 <= dz <= 0.042 and dx < 0.180:
+            wz = 1.0 - (abs(dz) / (0.060 if dz < 0 else 0.042))
+            wx = 1.0 - max(0.0, (dx - 0.12) / 0.060)
+            w = max(0.0, min(1.0, wz * wx))
+            if w > 0.02:
+                seam_vg.add([v.index], w, 'REPLACE')
+                seam_verts.append(v.index)
     if seam_verts:
         smod = body_obj.modifiers.new(name='NeckSeamSmooth', type='SMOOTH')
-        smod.factor = 0.45
-        smod.iterations = 4
+        smod.factor = 0.55
+        smod.iterations = 12
         smod.vertex_group = seam_vg.name
         bpy.ops.object.modifier_apply(modifier=smod.name)
-        print(f'[HeroPipeline:Stitch] Localized neck seam smooth applied to {len(seam_verts)} verts')
+        print(f'[HeroPipeline:Stitch] Final collarbone/neck blend on {len(seam_verts)} verts')
     seam_rm = body_obj.vertex_groups.get('_neck_seam_tmp')
     if seam_rm:
         body_obj.vertex_groups.remove(seam_rm)
 
-    return body_obj, seam_z
+    return body_obj, donor_min.z + donor_height * 0.805
 
 
 # ---------------------------------------------------------------------------
@@ -924,7 +934,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.context.view_layer.objects.active = tmp_arm
     bpy.ops.object.mode_set(mode='POSE')
 
-    drop_deg = 67.0
+    drop_deg = 72.0
     for bname, sign in (('upperarm_l', 1.0), ('upperarm_r', -1.0)):
         pb = tmp_arm.pose.bones.get(bname)
         if pb:
@@ -954,9 +964,45 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
         print(f'[HeroPipeline:PoseLift] ARMATURE_AUTO fallback ({e}) -> ARMATURE_ENVELOPE')
         bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')
 
-    # 4) A-포즈 전용 가드 적용 (코트 자락은 팔 가중치 제거, 반대로 A-포즈 손/팔(|x|>=0.24, z>=0.74)은 골반/허벅지 가중치 제거!)
+    # 4) A-포즈 전용 가드 적용 + 좌/우 팔 대칭 토르소 웨이트 분리 (왼팔 소매가 몸통에 붙어 얇아지는 현상 원천 차단!)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=True)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
+    vg_map_ap = {vg.name: vg for vg in hero_mesh.vertex_groups}
+    torso_idxs = {vg.index for vg in hero_mesh.vertex_groups if any(k in vg.name.lower() for k in ('spine', 'pelvis', 'thigh', 'calf'))}
+    arm_iso_cnt = 0
+    for v in hero_mesh.data.vertices:
+        ax = abs(v.co.x)
+        vz = v.co.z
+        # Outer arm zone in A-pose (|x| >= 0.185, z in 0.82..1.33): strip leaked torso weights symmetrically on L & R!
+        if ax >= 0.195 and 1.02 <= vz <= 1.38:
+            # Smooth ramp from 0.185 -> 0.215 so shoulder seam blends cleanly
+            strip_frac = min(1.0, (ax - 0.195) / 0.030)
+            rem = 0.0
+            kept = {}
+            for g in list(v.groups):
+                if g.group in torso_idxs and g.weight > 1e-6:
+                    take = g.weight * strip_frac
+                    rem += take
+                    leftover = g.weight - take
+                    if leftover > 1e-6:
+                        kept[g.group] = leftover
+                elif g.weight > 1e-6:
+                    kept[g.group] = g.weight
+            if rem > 1e-6:
+                side = 'l' if v.co.x >= 0.0 else 'r'
+                tgt_name = f'upperarm_{side}' if vz >= 1.10 else f'lowerarm_{side}'
+                tgt_vg = vg_map_ap.get(tgt_name) or hero_mesh.vertex_groups.new(name=tgt_name)
+                vg_map_ap[tgt_name] = tgt_vg
+                kept[tgt_vg.index] = kept.get(tgt_vg.index, 0.0) + rem
+                top4 = sorted(kept.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    for g in list(v.groups):
+                        hero_mesh.vertex_groups[g.group].remove([v.index])
+                    for gidx, w in top4:
+                        hero_mesh.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+                    arm_iso_cnt += 1
+    print(f'[HeroPipeline:PoseLift] Symmetric A-pose arm isolation stripped torso leak on {arm_iso_cnt} verts')
 
 
     # 5) 임시 Armature 양팔을 다시 +58도 들어올려 T-포즈로 변형 후 Armature 모디파이어 Apply
@@ -993,13 +1039,13 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     sh_vg = hero_mesh.vertex_groups.new(name='_shoulder_smooth_tmp')
     sh_cnt = 0
     for v in hero_mesh.data.vertices:
-        if 1.24 <= v.co.z <= 1.48 and 0.15 <= abs(v.co.x) <= 0.34:
+        if 1.22 <= v.co.z <= 1.48 and 0.14 <= abs(v.co.x) <= 0.38:
             sh_vg.add([v.index], 1.0, 'REPLACE')
             sh_cnt += 1
     if sh_cnt > 0:
         smod = hero_mesh.modifiers.new(name='ShoulderCreaseSmooth', type='SMOOTH')
         smod.factor = 0.55
-        smod.iterations = 10
+        smod.iterations = 12
         smod.vertex_group = sh_vg.name
         bpy.ops.object.modifier_apply(modifier=smod.name)
         print(f'[HeroPipeline:PoseLift] Smoothed shoulder joint crease on {sh_cnt} verts')
@@ -1609,14 +1655,19 @@ def decimate_if_needed(mesh_obj, max_tris):
     print(f'[HeroPipeline] Current Hero_Body triangles: {cur_tris:,} (budget: {max_tris:,})')
     if cur_tris <= max_tris:
         return
-    ratio = max(0.15, (max_tris * 0.96) / float(cur_tris))
-    mod = mesh_obj.modifiers.new(name='BudgetDecimate', type='DECIMATE')
-    mod.decimate_type = 'COLLAPSE'
-    mod.ratio = ratio
-    mod.use_collapse_triangulate = True
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    mesh_obj.data.calc_loop_triangles()
-    print(f'[HeroPipeline] After Decimate(ratio={ratio:.3f}): {len(mesh_obj.data.loop_triangles):,} tris')
+    while cur_tris > max_tris:
+        ratio = max(0.20, (max_tris * 0.96) / float(cur_tris))
+        mod = mesh_obj.modifiers.new(name='BudgetDecimate', type='DECIMATE')
+        mod.decimate_type = 'COLLAPSE'
+        mod.ratio = ratio
+        mod.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        mesh_obj.data.calc_loop_triangles()
+        new_tris = len(mesh_obj.data.loop_triangles)
+        print(f'[HeroPipeline] After Decimate(ratio={ratio:.3f}): {new_tris:,} tris')
+        if new_tris >= cur_tris * 0.98:
+            break
+        cur_tris = new_tris
 
 
 def main():
