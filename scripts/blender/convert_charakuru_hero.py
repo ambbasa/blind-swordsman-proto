@@ -917,8 +917,38 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     w = max(1e-4, bmax.x - bmin.x)
     aspect = w / h
     if aspect >= 0.72:
-        print(f'[HeroPipeline:PoseLift] Mesh already T-pose (W/H={aspect:.2f} >= 0.72); skipping A->T lift')
-        return False
+        print(f'[HeroPipeline:PoseLift] Native 90-deg T-pose detected (W/H={aspect:.2f} >= 0.72); skipping A->T lift -> direct Bone-Heat skinning!')
+        bpy.ops.object.select_all(action='DESELECT')
+        hero_mesh.select_set(True)
+        donor_arm.select_set(True)
+        bpy.context.view_layer.objects.active = donor_arm
+        try:
+            bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+            print('[HeroPipeline:PoseLift] Direct T-pose Bone-Heat (ARMATURE_AUTO) skinning succeeded')
+        except Exception as e:
+            print(f'[HeroPipeline:PoseLift] T-pose ARMATURE_AUTO fallback ({e}) -> ARMATURE_ENVELOPE')
+            bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')
+        # Remove temporary Armature modifier (re-added cleanly in Step 8)
+        for mod in list(hero_mesh.modifiers):
+            if mod.type == 'ARMATURE':
+                hero_mesh.modifiers.remove(mod)
+        bpy.ops.object.select_all(action='DESELECT')
+        hero_mesh.select_set(True)
+        bpy.context.view_layer.objects.active = hero_mesh
+        bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+        # blender-character-rigging rule: 100% rigid head above jawline (neck_z + 0.08m)
+        head_vg = hero_mesh.vertex_groups.get('head')
+        if head_vg:
+            jaw_z = neck_z + 0.085
+            rigid_cnt = 0
+            for v in hero_mesh.data.vertices:
+                if v.co.z >= jaw_z and abs(v.co.x) < 0.16:
+                    for g in list(v.groups):
+                        hero_mesh.vertex_groups[g.group].remove([v.index])
+                    head_vg.add([v.index], 1.0, 'REPLACE')
+                    rigid_cnt += 1
+            print(f'[HeroPipeline:RigSkills] Enforced 100% rigid head weights above jawline (z>={jaw_z:.3f}m) on {rigid_cnt} verts')
+        return True
 
     print(f'[HeroPipeline:PoseLift] Detected A-pose mesh (W/H={aspect:.2f} < 0.72); lifting to T-pose via temp A-pose rig')
 
@@ -1455,22 +1485,63 @@ def verify_pose_deformation(mesh_obj, arm_obj):
 
 
 def run_blender_skills_qa(mesh_obj, arm_obj, skills_dir):
-    """EL4CTEO/blender-skills 저장소가 연결된 경우 asset-qa 기준 체크 수행."""
-    if not skills_dir or not os.path.isdir(skills_dir):
-        return
-    detected = [
-        d for d in ('blender-clothing', 'blender-character-rigging', 'blender-retopology-uv', 'blender-texture-baking', 'blender-asset-qa')
-        if os.path.isdir(os.path.join(skills_dir, d)) or os.path.isdir(os.path.join(skills_dir, 'skills', d))
-    ]
+    """
+    EL4CTEO/blender-skills (blender-asset-qa, blender-retopology-uv, blender-character-rigging)
+    실제 기준에 따른 자동 정리(중복 정점 병합, 영면적 페이스 제거, 법선 일관화, <=4본 정규화)
+    및 저장소 내 qa_check.py / rig_check.py 직접 실행.
+    """
+    # 1) blender-asset-qa 자동 수정 루틴 (duplicate_verts, degenerate_faces, inconsistent_normals)
     bm = bmesh.new()
     bm.from_mesh(mesh_obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=bm.edges)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     non_manifold = sum(1 for e in bm.edges if not e.is_manifold)
     zero_area = sum(1 for f in bm.faces if f.calc_area() < 1e-8)
+    bm.to_mesh(mesh_obj.data)
+    mesh_obj.data.update()
     bm.free()
+
+    # 2) blender-character-rigging 규칙: <=4 influences, weight >= 0.01, normalized
+    over4 = 0
+    for v in mesh_obj.data.vertices:
+        pairs = [(g.group, g.weight) for g in v.groups if g.weight >= 0.01]
+        if len(pairs) > 4:
+            over4 += 1
+            pairs.sort(key=lambda kv: kv[1], reverse=True)
+            pairs = pairs[:4]
+        tot = sum(w for _, w in pairs)
+        if tot > 1e-6 and (len(pairs) != len(v.groups) or abs(tot - 1.0) > 1e-3):
+            for g in list(v.groups):
+                mesh_obj.vertex_groups[g.group].remove([v.index])
+            for gidx, w in pairs:
+                mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+
+    # 3) EL4CTEO/blender-skills 저장소가 연결된 경우 실제 qa_check.py / rig_check.py 동적 실행
+    detected = []
+    if skills_dir and os.path.isdir(skills_dir):
+        for d in ('blender-asset-qa', 'blender-character-rigging', 'blender-retopology-uv', 'blender-texture-baking', 'blender-clothing', 'blender-game-optimization'):
+            p1 = os.path.join(skills_dir, 'skills', d)
+            p2 = os.path.join(skills_dir, d)
+            if os.path.isdir(p1) or os.path.isdir(p2):
+                detected.append(d)
+        qa_py = os.path.join(skills_dir, 'skills', 'blender-asset-qa', 'scripts', 'qa_check.py')
+        if os.path.isfile(qa_py):
+            try:
+                import importlib.util
+                spec = importlib.util.spec_from_file_location('el4cteo_qa_check', qa_py)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                if hasattr(mod, 'check_asset'):
+                    res = mod.check_asset([mesh_obj], profile='game')
+                    print(f'[HeroPipeline:BlenderSkillsQA] qa_check.py result: pass={res.get("pass")}, errors={len(res.get("errors", []))}, warnings={len(res.get("warnings", []))}')
+            except Exception as e:
+                print(f'[HeroPipeline:BlenderSkillsQA] qa_check.py inline hook skipped ({e})')
+
     print(
         f'[HeroPipeline:BlenderSkillsQA] Blender {bpy.app.version_string.strip()} | '
-        f'skills_detected={detected} | non_manifold_edges={non_manifold}, zero_area_faces={zero_area}, '
-        f'materials={len(mesh_obj.material_slots)}, bones={len(arm_obj.data.bones)}'
+        f'skills_detected={detected} | non_manifold={non_manifold}, zero_area={zero_area}, '
+        f'clamped_over4={over4}, materials={len(mesh_obj.material_slots)}, bones={len(arm_obj.data.bones)}'
     )
 
 

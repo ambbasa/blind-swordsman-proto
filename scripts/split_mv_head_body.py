@@ -47,9 +47,9 @@ def main():
     p = argparse.ArgumentParser(description='Split 4-view turnaround into bottom-aligned Charakuru 8-view')
     p.add_argument('--mv-dir', required=True, help='Input directory containing front/back/left/right.png (RGBA)')
     p.add_argument('--out-dir', required=True, help='Output base directory (creates head_mv/, body_mv/, split_meta.json)')
-    p.add_argument('--head-frac', type=float, default=0.195, help='Neck seam fraction from top of character height (default: 0.195)')
-    p.add_argument('--neck-overlap', type=float, default=0.045, help='Downward collar overlap for head_mv (default: 0.045)')
-    p.add_argument('--body-top-overlap', type=float, default=0.015, help='Upward neck overlap kept on body_mv (default: 0.015)')
+    p.add_argument('--head-frac', type=float, default=0.178, help='Neck seam fraction from top of character height (default: 0.195)')
+    p.add_argument('--neck-overlap', type=float, default=0.012, help='Downward collar overlap for head_mv (default: 0.045)')
+    p.add_argument('--body-top-overlap', type=float, default=0.008, help='Upward neck overlap kept on body_mv (default: 0.015)')
     p.add_argument('--size', type=int, default=1024, help='Output square image size (default: 1024)')
     args = p.parse_args()
 
