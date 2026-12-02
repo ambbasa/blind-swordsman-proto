@@ -483,7 +483,42 @@ def merge_vertex_groups(mesh_obj, src_armature, donor_bone_names):
             new_groups[bname].add([v_idx], w, 'REPLACE')
 
 
-def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36):
+
+def sever_fused_bridge_faces(mesh_obj, max_rest_edge=0.18):
+    """
+    A-포즈 3D 생성 시 손/팔이 허리/코트 자락에 융합되어 T-포즈 리프트 후
+    허공에 길게 늘어나는 브릿지 삼각형(REST 엣지 > max_rest_edge)을 외과적으로 절단하고
+    생긴 작은 구멍을 깔끔하게 메움. (공격 시 팔-허리 늘어남 + 손 찢어짐 원천 해결!)
+    """
+    bm = bmesh.new()
+    bm.from_mesh(mesh_obj.data)
+    bm.faces.ensure_lookup_table()
+    bad_faces = [
+        f for f in bm.faces
+        if any((e.verts[0].co - e.verts[1].co).length > max_rest_edge for e in f.edges)
+    ]
+    if bad_faces:
+        bmesh.ops.delete(bm, geom=bad_faces, context='FACES')
+        # Delete any newly isolated loose vertices
+        loose_verts = [v for v in bm.verts if len(v.link_faces) == 0]
+        if loose_verts:
+            bmesh.ops.delete(bm, geom=loose_verts, context='VERTS')
+        # Close small boundary loops on hand & hip cleanly
+        open_edges = [e for e in bm.edges if e.is_boundary]
+        if open_edges:
+            try:
+                bmesh.ops.holes_fill(bm, edges=open_edges, sides=16)
+            except Exception:
+                pass
+        bm.to_mesh(mesh_obj.data)
+        mesh_obj.data.update()
+        print(f'[HeroPipeline:SeverWebbing] Removed {len(bad_faces)} stretched hand-hip bridge faces (>{max_rest_edge:.2f}m) & capped cleanly')
+    else:
+        print(f'[HeroPipeline:SeverWebbing] 0 stretched bridge faces (>{max_rest_edge:.2f}m) [CLEAN]')
+    bm.free()
+
+
+def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=False):
     """
     v296 검증 완료 영구 찢어짐/스파이크 방지 가드:
       1) 하체/코트 자락(z < 0.86) 전체 + 내측 허리/몸통(z < 1.26 & |x| < 0.25)에서
@@ -517,8 +552,14 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36):
 
     for v in mesh_obj.data.vertices:
         x, y, z = v.co.x, v.co.y, v.co.z
-        in_lower_coat = (z < 0.86)
-        in_inner_torso = (0.86 <= z < 1.26 and abs(x) < 0.25)
+        if is_apose:
+            # In A-pose, hands hang down to z~0.75 at |x|>=0.23! NEVER strip arm weights from A-pose hands!
+            in_lower_coat = (z < 0.72) or (z < 0.90 and abs(x) < 0.21)
+            in_inner_torso = (0.90 <= z < 1.26 and abs(x) < 0.20)
+        else:
+            # In T-pose, all arms/hands are above z=1.20! Everything below z=1.08 is 100% torso/coat/legs!
+            in_lower_coat = (z < 1.05)
+            in_inner_torso = (1.05 <= z < 1.26 and abs(x) < 0.22)
 
         if in_lower_coat or in_inner_torso:
             removed_w = 0.0
@@ -600,6 +641,151 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36):
     )
 
 
+FINGER_BONE_PREFIXES = ('thumb_', 'index_', 'middle_', 'ring_', 'pinky_')
+
+
+def collapse_finger_weights_to_hand(mesh_obj, donor_bone_names):
+    """
+    AI 생성 메쉬(Hunyuan3D/TRELLIS 등)의 붙어있는 손가락이 15개 손가락 본에 의해
+    찢어지는 현상을 원천 차단하기 위해 모든 손가락 본 웨이트를 hand_l / hand_r로 통합.
+    """
+    if 'hand_l' not in donor_bone_names or 'hand_r' not in donor_bone_names:
+        return
+    hand_l_vg = mesh_obj.vertex_groups.get('hand_l') or mesh_obj.vertex_groups.new(name='hand_l')
+    hand_r_vg = mesh_obj.vertex_groups.get('hand_r') or mesh_obj.vertex_groups.new(name='hand_r')
+
+    finger_map = {}
+    for vg in mesh_obj.vertex_groups:
+        low = vg.name.lower()
+        if any(low.startswith(p) for p in FINGER_BONE_PREFIXES):
+            if low.endswith('_l') or 'left' in low:
+                finger_map[vg.index] = hand_l_vg
+            elif low.endswith('_r') or 'right' in low:
+                finger_map[vg.index] = hand_r_vg
+
+    if not finger_map:
+        return
+
+    collapsed_verts = 0
+    for v in mesh_obj.data.vertices:
+        add_l = 0.0
+        add_r = 0.0
+        for g in list(v.groups):
+            tgt = finger_map.get(g.group)
+            if tgt is not None and g.weight > 1e-6:
+                if tgt == hand_l_vg:
+                    add_l += g.weight
+                else:
+                    add_r += g.weight
+        if add_l > 1e-6 or add_r > 1e-6:
+            collapsed_verts += 1
+            for gidx in finger_map:
+                mesh_obj.vertex_groups[gidx].remove([v.index])
+            if add_l > 1e-6:
+                hand_l_vg.add([v.index], add_l, 'ADD')
+            if add_r > 1e-6:
+                hand_r_vg.add([v.index], add_r, 'ADD')
+            # Re-normalize top 4
+            pairs = [(g.group, g.weight) for g in v.groups if g.weight > 1e-6]
+            pairs.sort(key=lambda kv: kv[1], reverse=True)
+            top4 = pairs[:4]
+            tot = sum(w for _, w in top4)
+            if tot > 1e-6:
+                for gidx, _ in pairs:
+                    mesh_obj.vertex_groups[gidx].remove([v.index])
+                for gidx, w in top4:
+                    mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+
+    print(f'[HeroPipeline:HandFix] Collapsed {len(finger_map)} finger groups -> hand_l/hand_r on {collapsed_verts} verts')
+
+
+def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6):
+    """
+    8개 전투 클립(Idle/Walk/Slash1~3/Dodge/Block/Hit)의 핵심 프레임을 전부 재생하면서
+    비정상적으로 늘어나는 엣지(>edge_thresh)를 만드는 정점을 찾아
+    연결된 정상 이웃 정점들의 웨이트로 자동 치유(Laplacian Weight Heal).
+    """
+    me = mesh_obj.data
+    adj = {v.index: [] for v in me.vertices}
+    rest_len = {}
+    for e in me.edges:
+        a, b = e.vertices[0], e.vertices[1]
+        adj[a].append(b)
+        adj[b].append(a)
+        rest_len[(a, b)] = (me.vertices[a].co - me.vertices[b].co).length
+
+    clips = [a for a in bpy.data.actions if a.name.startswith('M2M_')]
+    if not clips:
+        return
+
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    sc = bpy.context.scene
+
+    for rnd in range(1, max_rounds + 1):
+        bad_counts = {}
+        worst_edge = 0.0
+        for act in clips:
+            arm_obj.animation_data.action = act
+            f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+            mid = (f0 + f1) // 2
+            q1 = f0 + (f1 - f0) // 3
+            q2 = f0 + (2 * (f1 - f0)) // 3
+            for fr in sorted(set([mid, q1, q2])):
+                sc.frame_set(fr)
+                depsgraph.update()
+                eval_obj = mesh_obj.evaluated_get(depsgraph)
+                eval_me = eval_obj.to_mesh()
+                ev = eval_me.vertices
+                for e in eval_me.edges:
+                    a, b = e.vertices[0], e.vertices[1]
+                    d = (ev[a].co - ev[b].co).length
+                    if d > worst_edge:
+                        worst_edge = d
+                    rl = rest_len.get((a, b), rest_len.get((b, a), 0.05))
+                    # Spike if deformed edge > edge_thresh AND stretched >= 2.2x rest length
+                    if d > edge_thresh and d > rl * 2.2:
+                        bad_counts[a] = bad_counts.get(a, 0) + 1
+                        bad_counts[b] = bad_counts.get(b, 0) + 1
+                eval_obj.to_mesh_clear()
+
+        if not bad_counts:
+            print(f'[HeroPipeline:SpikeHealer] Round {rnd}: 0 spikes across all {len(clips)} clips (worst_edge={worst_edge:.4f}m) [CLEAN]')
+            break
+
+        # Heal vertices with bad edges using their clean neighbors' weights
+        bad_set = set(bad_counts.keys())
+        healed = 0
+        # Snapshot current weights
+        snap = {}
+        for v in me.vertices:
+            snap[v.index] = {g.group: g.weight for g in v.groups if g.weight > 1e-6}
+
+        for vi in bad_set:
+            clean_nbrs = [n for n in adj[vi] if n not in bad_set]
+            nbrs = clean_nbrs if clean_nbrs else adj[vi]
+            if not nbrs:
+                continue
+            acc = {}
+            for n in nbrs:
+                for gidx, w in snap[n].items():
+                    acc[gidx] = acc.get(gidx, 0.0) + w
+            if not acc:
+                continue
+            top4 = sorted(acc.items(), key=lambda kv: kv[1], reverse=True)[:4]
+            tot = sum(w for _, w in top4)
+            if tot > 1e-6:
+                v = me.vertices[vi]
+                for g in list(v.groups):
+                    mesh_obj.vertex_groups[g.group].remove([vi])
+                for gidx, w in top4:
+                    mesh_obj.vertex_groups[gidx].add([vi], w / tot, 'REPLACE')
+                healed += 1
+        print(f'[HeroPipeline:SpikeHealer] Round {rnd}: worst_edge={worst_edge:.4f}m, healed {healed} spike verts across {len(clips)} clips')
+
+    arm_obj.animation_data.action = None
+    sc.frame_set(0)
+
+
 
 def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=1.36):
     """
@@ -659,8 +845,32 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
         print(f'[HeroPipeline:PoseLift] ARMATURE_AUTO fallback ({e}) -> ARMATURE_ENVELOPE')
         bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')
 
-    # 4) 스파이크 방지 가드 먼저 적용 (팔 들어올릴 때 코트 자락이 딸려오지 않도록!)
-    sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
+    # 4) A-포즈 전용 가드 적용 (코트 자락은 팔 가중치 제거, 반대로 A-포즈 손/팔(|x|>=0.24, z>=0.74)은 골반/허벅지 가중치 제거!)
+    sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=True)
+    collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
+    vg_map = {vg.index: vg.name for vg in hero_mesh.vertex_groups}
+    lower_idxs = {i for i, nm in vg_map.items() if any(k in nm.lower() for k in LOWER_BODY_BONE_KEYS)}
+    cleaned_apose_hands = 0
+    for v in hero_mesh.data.vertices:
+        if abs(v.co.x) >= 0.24 and 0.74 <= v.co.z <= 1.35:
+            rem = sum(g.weight for g in v.groups if g.group in lower_idxs and g.weight > 1e-6)
+            if rem > 1e-6:
+                cleaned_apose_hands += 1
+                kept = {g.group: g.weight for g in v.groups if g.group not in lower_idxs and g.weight > 1e-6}
+                for gi in lower_idxs:
+                    hero_mesh.vertex_groups[gi].remove([v.index])
+                side = 'l' if v.co.x >= 0.0 else 'r'
+                fb_nm = f'hand_{side}' if v.co.z < 0.92 else (f'lowerarm_{side}' if v.co.z < 1.15 else f'upperarm_{side}')
+                fb_vg = hero_mesh.vertex_groups.get(fb_nm) or hero_mesh.vertex_groups.new(name=fb_nm)
+                kept[fb_vg.index] = kept.get(fb_vg.index, 0.0) + rem
+                top4 = sorted(kept.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    for gi in list(kept.keys()):
+                        hero_mesh.vertex_groups[gi].remove([v.index])
+                    for gi, w in top4:
+                        hero_mesh.vertex_groups[gi].add([v.index], w / tot, 'REPLACE')
+    print(f'[HeroPipeline:PoseLift] Cleaned lower-body weights from {cleaned_apose_hands} A-pose arm/hand verts before T-lift')
 
     # 5) 임시 Armature 양팔을 다시 +58도 들어올려 T-포즈로 변형 후 Armature 모디파이어 Apply
     bpy.ops.object.select_all(action='DESELECT')
@@ -1310,7 +1520,9 @@ def main():
         bpy.ops.object.datalayout_transfer(modifier=dt.name)
         bpy.ops.object.modifier_apply(modifier=dt.name)
 
+    sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.35)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
+    collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
 
     # 8. 도너 Armature에 바인딩
     hero_mesh.parent = donor_arm
@@ -1327,7 +1539,8 @@ def main():
         if act.name not in keep_actions:
             bpy.data.actions.remove(act, do_unlink=True)
 
-    # 10. 실포즈 변형 스파이크 QA + EL4CTEO/blender-skills QA + 선택적 QA 3면 렌더
+    # 10. 8클립 자동 스파이크 치유 + 실포즈 QA + EL4CTEO/blender-skills QA + 선택적 QA 3면 렌더
+    kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.19, max_rounds=6)
     verify_pose_deformation(hero_mesh, donor_arm)
     run_blender_skills_qa(hero_mesh, donor_arm, args.blender_skills_dir)
     if args.render_qa_dir:
