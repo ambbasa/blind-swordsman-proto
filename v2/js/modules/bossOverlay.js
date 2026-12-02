@@ -27,7 +27,13 @@ function drawWorldTag(ctx, x, y, text, fg, bg, border) {
 
 /* 보스 패턴 그림: 예고 색 고리·문구, 기모으기 게이지, 내려찍기 원, 탄막 부채, 영창, 은신 방울, 기세, 봉인. */
 function drawBossPat(ctx, r, hs) {
-  if (rt.isBossIntroActive && rt.isBossIntroActive()) return;
+  if ((rt.isBossIntroActive && rt.isBossIntroActive()) || (rt.S && (rt.S.bossFinishT || 0) > 0)) return;
+  const _stNo = (rt.S && rt.S.stageNo) || 1;
+  const _needPill = function (patKey) {
+    if (_stNo <= 4 || (rt.S && rt.S.mode === 'train')) return true;
+    const seen = rt.save && rt.save.patSeen;
+    return !(seen && seen[patKey]);
+  };
   const z = rt.S.boss;
   if (z && z.alive) {
     rt.bossFx.setColorblind(rt.a11yCb());
@@ -239,19 +245,19 @@ function drawBossPat(ctx, r, hs) {
     const cs = z.crossSlash;
     const midA = cs.baseAng + Math.PI * 0.25;
     const pSafe = rt.projectXZ(z.x + Math.cos(midA) * 4.2, z.z + Math.sin(midA) * 4.2, 0.25);
-    if (pSafe.ok) drawWorldTag(ctx, pSafe.x, pSafe.y, '빈 칸 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
+    if (pSafe.ok && _needPill('crossSlash')) drawWorldTag(ctx, pSafe.x, pSafe.y, '빈 칸 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
   }
   /* v277: 낙화 연쇄 장판은 bossFx 3D GLSL 마법진으로 렌더링 */
   if (z.state === 'meteor' && z.meteor) {
     const mp = rt.projectXZ(z.meteor.x, z.meteor.z, 0.25);
-    if (mp.ok) drawWorldTag(ctx, mp.x, mp.y, '이탈!', '#ffcbc2', 'rgba(54,14,12,0.88)', '#ff5e4d');
+    if (mp.ok && _needPill('meteor')) drawWorldTag(ctx, mp.x, mp.y, '이탈!', '#ffcbc2', 'rgba(54,14,12,0.88)', '#ff5e4d');
   }
   /* v277: 삼재 파동은 bossFx 3D GLSL 3레인 셰이더로 렌더링 */
   if (z.state === 'safetyDance' && z.safetyDance) {
     const sd = z.safetyDance;
     const xs = [sd.cx - sd.bandW, sd.cx, sd.cx + sd.bandW];
     const sc = rt.projectXZ(xs[sd.safeBand], sd.cz, 0.25);
-    if (sc.ok) drawWorldTag(ctx, sc.x, sc.y, '안전 · 여기로!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
+    if (sc.ok && _needPill('safetyDance')) drawWorldTag(ctx, sc.x, sc.y, '안전 · 여기로!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
   }
   /* v277: 원혼 흡수 3D 구슬·연결 광선은 bossFx.syncGround3D에서 렌더 — 2D는 이름표만 표시 */
   if (z.state === 'soulOrbs' && z.soulOrbs) {
@@ -267,7 +273,7 @@ function drawBossPat(ctx, r, hs) {
   /* v2.34 + v2.37 WoW 기믹 3: 흑월 흡인 (3D 소용돌이 셰이더 미지원 시에만 2D 폴백 원 표시 — 이중 링 어긋남 제거) */
   if (z.state === 'vortexPull' && z.vortexPull) {
     const vpOut = rt.projectXZ(z.x, z.z + (z.vortexPull.r || 6.5) + 1.0, 0.25);
-    if (vpOut.ok) drawWorldTag(ctx, vpOut.x, vpOut.y, '원 밖 탈출!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
+    if (vpOut.ok && _needPill('vortexPull')) drawWorldTag(ctx, vpOut.x, vpOut.y, '원 밖 탈출!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
   }
   if (z.state === 'vortexPull' && z.vortexPull && !(rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex)) {
     const vp = z.vortexPull;
@@ -373,7 +379,7 @@ function drawBossPat(ctx, r, hs) {
   /* v277: 선풍 검기는 bossFx 3D GLSL 회전 광선으로 렌더링 */
   if (z.state === 'laserSweep' && z.laserSweep) {
     const isWarn = z.stateT < z.laserSweep.warn;
-    drawWorldTag(ctx, bp.x, bp.y - 38, isWarn ? '측면 이동!' : '따라 돌기!', '#ffe89c', 'rgba(52,16,14,0.90)', '#ff6a52');
+    if (_needPill('laserSweep')) drawWorldTag(ctx, bp.x, bp.y - 38, isWarn ? '측면 이동!' : '따라 돌기!', '#ffe89c', 'rgba(52,16,14,0.90)', '#ff6a52');
   }
   /* v277: 혈월 멸살 3D 석비·안전 그림자는 bossFx.syncGround3D에서 렌더 — 2D는 이름표만 표시 */
   if (z.state === 'losBlast' && z.losBlast) {

@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v290';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v290';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v290';
-import { createBossOverlay } from './bossOverlay.js?v=v290';
-import { createBossProjectiles } from './bossProjectiles.js?v=v290';
+import { createTrial, advanceTrial } from './actTrials.js?v=v291';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v291';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v291';
+import { createBossOverlay } from './bossOverlay.js?v=v291';
+import { createBossProjectiles } from './bossProjectiles.js?v=v291';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -434,10 +434,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v290',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v290',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v290',
-  4: 'assets/portraits/portrait_imugi.webp?v=v290'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v291',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v291',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v291',
+  4: 'assets/portraits/portrait_imugi.webp?v=v291'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -445,7 +445,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v290' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v291' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1977,8 +1977,13 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   }
   playAudio('gong');
   if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.075;
-  rt.showJudge(cutTitle);
-  rt.toast(cutMsg);
+  const _bqPhase = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
+  const _phaseLine = (nextPhase === 2 && _bqPhase && _bqPhase.phase2) ? _bqPhase.phase2 : cutMsg;
+  const _didPhaseCinema = rt.startPhaseCut ? rt.startPhaseCut(z, nextPhase, cutTitle, _phaseLine) : false;
+  if (!_didPhaseCinema) {
+    rt.showJudge(cutTitle);
+    rt.toast(cutMsg);
+  }
   if (!z.finaleCleared) startFinaleTrial(z);
   rt.telemetry.event('boss_phase', { stage: rt.S.stageNo, act: act, phase: nextPhase, seqI: z.seqI, hpRatio: +(z.hp / Math.max(1, z.maxHp)).toFixed(2) });
 }

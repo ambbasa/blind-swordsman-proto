@@ -3844,3 +3844,8 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   margin: 0; font: 400 12.5px/1.45 "InkSerif", serif; color: rgba(242, 232, 212, .9);
   text-shadow: 0 1px 4px #000;
 }
+
+/* v291 Tier 4: 보스 페이즈 전환 1.65s 마이크로 시네마틱 (얇은 7% 레터박스) */
+.boss-cinema.mode-phase .bcin-top { height: 7%; }
+.boss-cinema.mode-phase .bcin-bot { min-height: 8.5%; padding: 10px 18px 12px; }
+.boss-cinema.mode-phase .bcin-name { font-size: 36px; }

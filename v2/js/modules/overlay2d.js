@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v290';
+import { createDashController } from './dashController.js?v=v291';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -637,6 +637,9 @@ function drawV31(ctx, r, hs, t) {
   if (!rt.S) return;
   if (rt.S.boss?.alive && !rt.S.boss.hidden && rt.S.boss.state !== 'clones') {
     const boss = rt.S.boss;
+    const _cinemaHide = (rt.isBossIntroActive && rt.isBossIntroActive()) || (rt.S && (rt.S.bossFinishT || 0) > 0);
+    if (_cinemaHide) { /* v291: 시네마틱·피니시 중 2D 상단 보스 체력바 완전 숨김 */ }
+    else {
     const maxHp = Math.max(1, boss.maxHp || 1);
     const curHp = Math.max(0, boss.hp || 0);
     if (boss.hpTrail == null || boss.hpTrail < curHp) boss.hpTrail = curHp;
@@ -723,16 +726,21 @@ function drawV31(ctx, r, hs, t) {
 
     ctx.font = '700 10.5px "InkSerif", serif';
     ctx.textAlign = 'center';
+    const _stNo = (rt.S && rt.S.stageNo) || 1;
+    const _showBaseHint = _stNo <= 4 || (rt.S && rt.S.mode === 'train');
     const hint = isSeal
       ? '봉인 가능 — 마지막 획을 그어 마무리하세요'
       : isPhaseCut
         ? '국면 전환 — 기합 충격파 주의'
         : isOpen
           ? '자세 붕괴 — 지금 일섬 피해 2.00배'
-          : '회피·패링·일섬으로 자세를 무너뜨리세요';
-    ctx.fillStyle = isOpen || isSeal ? '#ffe68c' : (isPhaseCut ? '#ff9c82' : '#d6cbb5');
-    ctx.fillText(hint, cx, py + ph + 13);
+          : (_showBaseHint ? '회피·패링·일섬으로 자세를 무너뜨리세요' : '');
+    if (hint) {
+      ctx.fillStyle = isOpen || isSeal ? '#ffe68c' : (isPhaseCut ? '#ff9c82' : '#d6cbb5');
+      ctx.fillText(hint, cx, py + ph + 13);
+    }
     ctx.restore();
+    }
   }
   /* v0.99 저스트 패링 예고 섬광(Attack Tell) + 바닥 수축 타이밍 링 (0.38초 예고, 0.18초 완벽 막기 구간 옥빛 강조) */
   if (rt.S && rt.S.playing && !rt.S.paused && rt.S.hero && (rt.S.parryCd || 0) <= 0.08) {
@@ -1514,7 +1522,11 @@ function drawCursedWards(ctx, t) {
         }
       }
     }
-    if (w.armed && i < 2) {
+    const _hero = rt.S && rt.S.hero;
+    const _wDist = _hero ? Math.hypot((_hero.x || 0) - w.x, (_hero.z || 0) - w.z) : 99;
+    const _firstWard = !w._hinted && (rt.S && !rt.S._wardPillShown);
+    if (_firstWard) { w._hinted = true; rt.S._wardPillShown = true; }
+    if (w.armed && i < 2 && (_wDist < 4.5 || w._hinted && (w.age || 0) < 2.2)) {
       const lbl = w.bossWard ? '저주 혈석 · 회피!' : '혈석 · 피하기!';
       ctx.font = '700 10.5px "InkSerif", "Gowun Batang", sans-serif';
       const tw = Math.min(108, ctx.measureText(lbl).width + 12);

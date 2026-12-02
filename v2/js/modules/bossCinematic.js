@@ -62,7 +62,7 @@ export function createBossCinematic(rt) {
   function hideOverlay() {
     const el = $('bossCinema');
     if (!el) return;
-    el.classList.remove('show', 'phase-splash', 'phase-out', 'act-1', 'act-2', 'act-3', 'act-4');
+    el.classList.remove('show', 'phase-splash', 'phase-out', 'mode-phase', 'act-1', 'act-2', 'act-3', 'act-4');
     el.hidden = true;
     if ($('app')) $('app').classList.remove('boss-cinema-on');
     if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
@@ -150,7 +150,7 @@ export function createBossCinematic(rt) {
     if (qEl) { qEl.textContent = quote; qEl.hidden = !quote; }
     if (sEl) sEl.textContent = stamp;
 
-    el.classList.remove('phase-splash', 'phase-out', 'act-1', 'act-2', 'act-3', 'act-4');
+    el.classList.remove('phase-splash', 'phase-out', 'mode-phase', 'act-1', 'act-2', 'act-3', 'act-4');
     el.classList.add('act-' + act, 'show');
     if ($('app')) $('app').classList.add('boss-cinema-on');
     if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
@@ -184,8 +184,8 @@ export function createBossCinematic(rt) {
 
     const b = state.boss;
     const el = $('bossCinema');
-    const roarAt = state.isFinale ? 0.72 : 0.55;
-    const outAt = state.dur - 0.58;
+    const roarAt = state.roarAt != null ? state.roarAt : (state.isFinale ? 0.72 : 0.55);
+    const outAt = state.outAt != null ? state.outAt : (state.dur - 0.58);
 
     /* 3D 보스 모델 애니메이션이 정지 중에도 생생하게 살아 움직이도록 갱신 */
     if (b.obj && rt.art && rt.art.tickChar) {
@@ -227,8 +227,8 @@ export function createBossCinematic(rt) {
     const cam = rt.three.camera;
     const b = state.boss;
     const gy = rt.groundYAt ? rt.groundYAt(b.x, b.z) : 0;
-    const roarAt = state.isFinale ? 0.72 : 0.55;
-    const outAt = state.dur - 0.58;
+    const roarAt = state.roarAt != null ? state.roarAt : (state.isFinale ? 0.72 : 0.55);
+    const outAt = state.outAt != null ? state.outAt : (state.dur - 0.58);
 
     const _asp = cam.aspect || 1;
     const _zoomK = _asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0;
@@ -236,7 +236,7 @@ export function createBossCinematic(rt) {
     /* 클로즈업 목표 좌표: 보스 전방 사선 로우앵글 + 서서히 선회 */
     const orbitProg = clamp01((state.t - 0.1) / Math.max(0.1, outAt - 0.1));
     const ang = state.baseAng - 0.34 + orbitProg * 0.52;
-    const dist = (state.isFinale ? 8.2 : 9.0) * (_asp < 0.75 ? 1.12 : 1.0);
+    const dist = (state.isPhaseCut ? 9.5 : (state.isFinale ? 8.2 : 9.0)) * (_asp < 0.75 ? 1.12 : 1.0);
     const closeX = b.x + Math.cos(ang) * dist;
     const closeY = gy + 4.9;
     const closeZ = b.z + Math.sin(ang) * dist;
@@ -288,8 +288,54 @@ export function createBossCinematic(rt) {
     return true;
   }
 
+  /* v291 Tier 4: 보스 2·3페이즈 전환 1.65초 마이크로 시네마틱 */
+  function startPhaseCut(boss, nextPhase, title, quote) {
+    if (!boss || !rt.S || !rt.three || !rt.three.camera) return false;
+    if ((rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) return false;
+    const el = $('bossCinema');
+    if (!el) return false;
+    bindEvents();
+
+    const stageId = (rt.S && rt.S.stageNo) || 1;
+    const act = rt.actOf ? rt.actOf(stageId) : 1;
+    const cam = rt.three.camera;
+    const startPos = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
+    const startLook = {
+      x: (rt.S.focus && rt.S.focus.x) || rt.S.hero.x || 0,
+      y: (rt.CFG && rt.CFG.camLookY) || 0.8,
+      z: (rt.S.focus && rt.S.focus.z) || rt.S.hero.z || 0
+    };
+    const toHeroX = (rt.S.hero.x || 0) - boss.x;
+    const toHeroZ = (rt.S.hero.z || 0) - boss.z;
+    const baseAng = Math.hypot(toHeroX, toHeroZ) > 0.2 ? Math.atan2(toHeroZ, toHeroX) : Math.PI * 0.5;
+
+    const kEl = $('bcKicker'), nEl = $('bcName'), qEl = $('bcQuote'), sEl = $('bcStamp');
+    if (sEl) sEl.textContent = nextPhase >= 3 ? '최후' : '국면';
+    if (kEl) kEl.textContent = nextPhase >= 3 ? '제3국면 · 결전' : '제2국면 · 광폭화';
+    if (nEl) nEl.textContent = title || (nextPhase >= 3 ? '최후의 진노' : '광폭화 개방');
+    if (qEl) { qEl.textContent = quote || ''; qEl.hidden = !quote; }
+
+    el.classList.remove('phase-splash', 'phase-out', 'act-1', 'act-2', 'act-3', 'act-4');
+    el.classList.add('act-' + act, 'mode-phase', 'show');
+    el.hidden = false;
+    if ($('app')) $('app').classList.add('boss-cinema-on');
+    if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
+
+    rt.S.paused = 'bossIntro';
+    if (rt.setDrawingActive) rt.setDrawingActive(false);
+
+    state = {
+      boss, act, stageId, storyId: null, isFinale: false, isPhaseCut: true,
+      t: 0, dur: 1.65, roarAt: 0.35, outAt: 1.25,
+      roared: false, outPhase: false,
+      startPos, startLook, baseAng
+    };
+    return true;
+  }
+
   return {
     startBossIntro,
+    startPhaseCut,
     stepBossIntro,
     applyBossIntroCam,
     skipBossIntro: function () { finishBossIntro(true); },
