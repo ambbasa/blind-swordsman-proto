@@ -776,9 +776,20 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v289').then(async ({loadPropModel}) =>
-      new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
-        [key, await loadPropModel(key + '.glb')]))));
+    this.lampFlame = loadTex('assets/ink-edition/fire.webp');
+    this.lampFlame.repeat.set(1/6,1);
+    const flameMat = new THREE.SpriteMaterial({map:this.lampFlame, color:0xfff3d1,
+      transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false});
+    this.lampLights = [0,1].map(() => {
+      const flame = new THREE.Sprite(flameMat);
+      flame.visible = false;
+      scene.add(flame);
+      return flame;
+    });
+    const propLoader = import('./glbprops.js?v=v290');
+    const keys = ['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'];
+    this.propLoads = new Map(keys.map(key => [key, propLoader.then(m => m.loadPropModel(key + '.glb'))]));
+    this.propAssets = Promise.all(this.propLoads.values());
     this.ground3d = {
       bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool,
       cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam,
@@ -820,22 +831,27 @@ export class BossFx {
     if (rite !== this.visibleSignature) {
       this.visibleSignature = rite;
       this.signatureProps.clear();
-      if (rite?.props.length) this.propAssets.then(assets => {
-        if (this.visibleSignature !== rite) return;
-        for (const p of rite.props) {
-          const asset = assets.get(p.model);
-          if (!asset) continue;
-          const model = asset.scene.clone();
-          const scale = p.height / asset.height;
-          model.scale.multiplyScalar(scale);
-          model.position.set(p.x - asset.center.x * scale, -asset.base * scale, p.z - asset.center.z * scale);
-          model.userData.anchor = model.position.clone();
-          model.userData.riteProp = p;
-          model.visible = !p.used;
-          this.signatureProps.add(model);
-        }
+      for (const p of rite?.props || []) this.propLoads.get(p.model)?.then(asset => {
+        if (!asset || this.visibleSignature !== rite) return;
+        const model = asset.scene.clone();
+        const scale = p.height / asset.height;
+        model.scale.multiplyScalar(scale);
+        model.position.set(p.x - asset.center.x * scale, -asset.base * scale, p.z - asset.center.z * scale);
+        model.userData.anchor = model.position.clone();
+        model.userData.riteProp = p;
+        model.visible = !p.used;
+        this.signatureProps.add(model);
       });
     }
+    if (rite?.kind === 'lamps') this.lampFlame.offset.x = (1 + Math.floor(t*6)%2)/6;
+    this.lampLights.forEach((light,i) => {
+      const p = rite?.kind === 'lamps' && rite.props[i];
+      light.visible = !!p && !p.used;
+      if (!light.visible) return;
+      const size = (rite.beat === 2 ? 1.7 : 1.2) + 0.12 * Math.sin(t*6+i);
+      light.position.set(p.x,p.height*1.08,p.z);
+      light.scale.set(size,size*1.3,1);
+    });
     for (const model of this.signatureProps.children) {
       const p = model.userData.riteProp, anchor = model.userData.anchor;
       model.visible = !p.used;
@@ -1478,6 +1494,9 @@ export class BossFx {
   }
 
   clear() {
+    this.visibleSignature = null;
+    this.signatureProps?.clear();
+    this.lampLights?.forEach(light => { light.visible = false; });
     this.events.length = 0;
     this.chargeTrail.length = 0;
     this.dmgNums.length = 0;

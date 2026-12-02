@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v289';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v289';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v289';
-import { createBossOverlay } from './bossOverlay.js?v=v289';
-import { createBossProjectiles } from './bossProjectiles.js?v=v289';
+import { createTrial, advanceTrial } from './actTrials.js?v=v290';
+import { newSignature, tickSignature } from './signatureRites.js?v=v290';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v290';
+import { createBossOverlay } from './bossOverlay.js?v=v290';
+import { createBossProjectiles } from './bossProjectiles.js?v=v290';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -51,7 +51,6 @@ function stepBoss(z, dt) {
     const pulse = signature.pulse;
     const outcome = tickSignature(signature, z, rt.S.hero, dt, rt.clampPointToArena);
     if (beat !== signature.beat) {
-      rt.showJudge(signatureHint(signature));
       if (signature.kind === 'sheath' && signature.beat === 3) signature.releaseAt = rt.now();
       if (signature.beat === 1) playAudio('gong'); else playAudio('bell', 0, 'bolt');
     }
@@ -434,10 +433,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v289',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v289',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v289',
-  4: 'assets/portraits/portrait_imugi.webp?v=v289'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v290',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v290',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v290',
+  4: 'assets/portraits/portrait_imugi.webp?v=v290'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -445,7 +444,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v289' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v290' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -2006,7 +2005,6 @@ function makeSignature(z, kind) {
     const free = rt.resolvePropCollision(prop.x,prop.z,0.9);
     Object.assign(prop,rt.clampPointToArena(free.x,free.z,1.2));
   }
-  rt.showJudge(signatureHint(rite));
   playAudio('drum');
   return rite;
 }
@@ -2057,7 +2055,7 @@ function stepInkRite(z) {
     { r0: 0.3, r1: rite.radius, colorHex: returning ? 0x50dbbc : 0xf36649, dur: 0.36 });
   if (rt.three && rt.three.vfxLab) {
     if (returning) rt.three.vfxLab.spawnSpiralWard(rite.target.x, rite.target.z, { r: rite.radius * 1.15, speed: 1.8 });
-    else rt.three.vfxLab.spawnBossBurst(rite.target.x, rite.target.z, { r: rite.radius * 1.25, speed: 1.45, noDisc: true });
+    else rt.three.vfxLab.spawnBossBurst(rite.target.x, rite.target.z, { r: rite.radius * 1.25, speed: 1.45 });
   }
   if (returning) {
     z.inkRite = null;

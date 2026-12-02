@@ -203,14 +203,14 @@ async function makeWorld() {
   try {
     world.ink = new rt.InkParticles(scene, { base: rt.FXINK_BASE, quality: rt.fxQ === 'high' ? 'high' : 'low' });
     /* v0.41: 종이 컷아웃 멀티프레임 이펙트(스킬·타격·부적·혼소멸) */
-    try { world.paper = new rt.PaperFx(scene, { quality: rt.fxQ === 'high' ? 'high' : 'low' }); } catch (e) { world.paper = null; }
+    try { world.paper = new rt.PaperFx(scene, { quality: 'high' }); } catch (e) { world.paper = null; }
     /* v0.43: 바닥에 남는 원소 흔적(먹 튐·그을림·얼음 균열·번개 자국) */
     try { world.traces = new rt.TraceField(scene, { cap: rt.fxQ === 'high' ? 10 : 6 }); } catch (e) { world.traces = null; }
     /* v0.60: 스킬 기반 3D 번개·먹소용돌이·잔상빌로우·스파크·임팩트 프레임 통합 엔진 */
-    try { world.vfx3d = new rt.SimanVfx3D(scene, { quality: rt.fxQ === 'high' ? 'high' : 'low' }); } catch (e) { world.vfx3d = null; }
+    try { world.vfx3d = new rt.SimanVfx3D(scene, { quality: 'high' }); } catch (e) { world.vfx3d = null; }
     /* v0.73: godot-shaders 3종(3D Dissolve · 3D Shockwave · Force Field) 제로-GC 풀링 엔진 */
-    try { world.shaderFx3d = new rt.SimanShaderFx3D(scene, { quality: rt.fxQ === 'high' ? 'high' : 'low' }); } catch (e) { world.shaderFx3d = null; }
-    try { world.vfxLab = rt.VfxLabFx3D ? new rt.VfxLabFx3D(rt.THREE, scene, { quality: rt.fxQ === 'high' ? 'high' : 'low' }) : null; } catch (e) { console.warn('[vfxLab] init failed', e); world.vfxLab = null; }
+    try { world.shaderFx3d = new rt.SimanShaderFx3D(scene, { quality: 'high' }); } catch (e) { world.shaderFx3d = null; }
+    try { world.vfxLab = rt.VfxLabFx3D ? new rt.VfxLabFx3D(rt.THREE, scene, { quality: rt.fxQ === 'off' ? 'off' : 'high' }) : null; } catch (e) { console.warn('[vfxLab] init failed', e); world.vfxLab = null; }
     /* 바닥 먹 데칼은 밝아진 2.5D 바닥에서 검은 사각형으로 읽혀 끈다. 튐·터짐은 유지. */
     if (world.ink.decals) world.ink.decals.mesh.visible = false;
   } catch (e) { world.ink = null; }
@@ -365,7 +365,7 @@ function applyQuality(level) {
     if (w.ink) w.ink.setQuality(bq === 'high' ? 'high' : 'low');
     wireFadeSource();
   }
-  if (w.vfxLab && w.vfxLab.setQuality) w.vfxLab.setQuality(bq);
+  if (w.vfxLab && w.vfxLab.setQuality) w.vfxLab.setQuality(rt.fxQ === 'off' ? 'off' : 'high');
   const dprSteps = [w.dprCap, w.dprCap, Math.max(1, w.dprCap - 0.25), Math.max(1, w.dprCap - 0.5), 1];
   const d = Math.round(dprSteps[Math.min(level, QL_LEVELS - 1)] * 10) / 10;
   if (Math.abs((w.dprNow || 0) - d) > 0.01) { w.dprNow = d; w.renderer.setPixelRatio(d); rt.onResize(); }

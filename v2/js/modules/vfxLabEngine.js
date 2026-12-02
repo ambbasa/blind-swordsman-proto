@@ -431,8 +431,7 @@ export class ParticleFX {
   }
   sync(l, paths) {
     const T = this.T, eng = this.eng, pd = l.pathId ? paths.get(l.pathId) : null, u = this.mat.uniforms;
-    const scaleQ = eng.quality === 'low' ? 0.6 : 1.0;
-    const n = clamp(Math.round(l.count * scaleQ), 1, 40000);
+    const n = clamp(Math.round(l.count), 1, 40000);
     if (n !== this.count) this.alloc(n);
     bakeRamp(this.ramp, l);
     const R = rng((l.seed | 0) * 7919 + 13);
@@ -897,8 +896,7 @@ export class VfxLabInstance {
     this.timeScale = 1.0;
     this.maxTime = this.duration;
   }
-  play(x, y, z, scale, rotY, speedScale, noDisc) {
-    this.noDisc = !!noDisc;
+  play(x, y, z, scale, rotY, speedScale) {
     this.active = true;
     this.t = 0;
     this.timeScale = speedScale || 1.0;
@@ -919,11 +917,6 @@ export class VfxLabInstance {
     const pq = this.group.quaternion;
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
-      // Combat supplies its own ground telegraph; keep airborne impact layers.
-      if (this.noDisc && e.layer.type === 'mesh' && e.layer.prim === 'disc') {
-        e.fx.obj.visible = false;
-        continue;
-      }
       e.fx.update(e.layer, this.t, this.paths, camera, pq);
     }
   }

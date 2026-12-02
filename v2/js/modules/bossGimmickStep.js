@@ -477,7 +477,7 @@ export function createBossGimmickStep(rt, deps) {
       if (rt.three && rt.three.shaderFx3d) {
         rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: vp.r * 1.15, colorHex: 0xd83254, coreHex: 0xffe09a, dur: 0.40 });
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: vp.r * 0.95, glowHex: 0xff3b5c, dur: 1.65 });
-        if (rt.three.vfxLab) rt.three.vfxLab.spawnBlackHole(z.x, z.z, { r: vp.r, dur: 0.85, noDisc: true });
+        if (rt.three.vfxLab) rt.three.vfxLab.spawnBlackHole(z.x, z.z, { r: vp.r, dur: 0.85 });
       }
       if (d <= vp.r - 0.30) {
         applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.', 50);
@@ -553,7 +553,7 @@ export function createBossGimmickStep(rt, deps) {
       if (rt.three && rt.three.shaderFx3d) {
         rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 14.0, colorHex: 0xff3438, coreHex: 0xffe49c, dur: 0.45 });
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: 5.8, glowHex: 0xff4638, dur: 1.8 });
-        if (rt.three.vfxLab) rt.three.vfxLab.spawnBossBurst(z.x, z.z, { r: 12.0, dur: 0.65, noDisc: true });
+        if (rt.three.vfxLab) rt.three.vfxLab.spawnBossBurst(z.x, z.z, { r: 12.0, dur: 0.65 });
       }
       if (!safe) {
         applyVulnStack('혈월 멸살에 직격되었습니다! (석비 뒤 엄폐 필요)', 62);

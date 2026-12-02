@@ -288,6 +288,24 @@ function drawBossPat(ctx, r, hs) {
     const hero = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 2.2);
     if (hero.ok) drawWorldTag(ctx, hero.x, hero.y, '지금 탭!', '#fff6cc', '#563616', '#ffd175');
   }
+  // Keep the actionable boundary legible above terrain, bloom and impact effects.
+  function footprint(p, radius, color) {
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const a = i*Math.PI/16;
+      const pt = rt.projectXZ(p.x+radius*Math.cos(a),p.z+radius*Math.sin(a),0.08);
+      if (!pt.ok) { ctx.restore(); return; }
+      if (i === 0) ctx.moveTo(pt.x,pt.y); else ctx.lineTo(pt.x,pt.y);
+    }
+    ctx.closePath();
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,17,14,0.88)'; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke(); ctx.restore();
+  }
+  if (rite?.kind === 'lamps') {
+    if (rite.beat < 2) footprint(rite.target,2.4,rite.beat ? '#ff694e' : '#ffbf89');
+    else for (const p of rite.props) if (!p.used) footprint(p,1.25,'#ffe590');
+  }
   if (rite?.kind === 'lamps' && rite.beat === 2) {
     const hero = rt.S.hero;
     let nearest = null, best = Infinity;
@@ -308,7 +326,13 @@ function drawBossPat(ctx, r, hs) {
     if (p.used || !p.label) continue;
     const pt = rt.projectXZ(p.x, p.z, p.height);
     const label = rite.kind === "lamps" && rite.beat === 2 ? "여기에 닿으세요" : p.label;
-    if (pt.ok) drawWorldTag(ctx, pt.x, pt.y, label, '#ffe8ae', 'rgba(39,24,14,0.88)', '#d4a45b');
+    if (!pt.ok) continue;
+    const tagY = pt.y - 17;
+    const x = rt.clamp(pt.x, 70, r.width-70), y = rt.clamp(tagY, r.height*0.23, r.height*0.84);
+    const angle = Math.atan2(tagY-y,pt.x-x);
+    const arrow = ['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(angle/(Math.PI/4))+8)%8];
+    const tag = Math.hypot(pt.x-x,tagY-y)>12 ? arrow+' '+label : label;
+    drawWorldTag(ctx, x, y, tag, '#ffe8ae', 'rgba(39,24,14,0.88)', '#d4a45b');
   }
   if (trial?.kind === 'hunt') {
     const pt = rt.projectXZ(trial.origin.x, trial.origin.z, 0.25);

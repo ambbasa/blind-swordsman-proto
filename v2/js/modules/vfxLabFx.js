@@ -1,6 +1,6 @@
 /* v2/js/modules/vfxLabFx.js — VFX.LAB 100% 원본 멀티레이어 풀링 매니저 (Zero-GC) */
-import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v289';
-import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v289';
+import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v290';
+import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v290';
 
 const POOL_COUNTS = {
   flamePillar: 2,
@@ -70,7 +70,7 @@ export class VfxLabFx3D {
     if (this.quality === 'off') return null;
     const list = this.pools[name] || this.ensurePreset(name);
     if (!list || !list.length) return null;
-    const cap = this.quality === 'low' ? 1 : list.length;
+    const cap = list.length;
     let slot = list[0];
     for (let i = 0; i < cap; i++) {
       if (!list[i].active) { slot = list[i]; break; }
@@ -81,7 +81,7 @@ export class VfxLabFx3D {
     const scale = o.scale != null ? o.scale : 1.0;
     const rotY = o.rotY != null ? o.rotY : 0;
     const speed = o.speed != null ? o.speed : (o.dur ? (slot.duration / Math.max(0.15, o.dur)) : 1.0);
-    slot.play(x, y, z, scale, rotY, speed, o.noDisc);
+    slot.play(x, y, z, scale, rotY, speed);
     return slot;
   }
 
@@ -90,7 +90,7 @@ export class VfxLabFx3D {
     const o = opts || {};
     const sc = o.scale != null ? o.scale : Math.max(0.45, Math.min(1.8, (o.r || 2.8) / 2.6));
     return this._play('flamePillar', x, z, {
-      noDisc: o.noDisc, scale: sc,
+      scale: sc,
       rotY: o.rotY || 0,
       speed: o.speed || (o.dur ? Math.max(0.8, 3.0 / Math.max(0.4, o.dur * 2.2)) : 1.5)
     });
@@ -101,12 +101,12 @@ export class VfxLabFx3D {
     const o = opts || {};
     if (o.parry) {
       const sc = o.scale != null ? o.scale : Math.max(0.55, Math.min(1.5, (o.r || 3.2) / 2.8));
-      return this._play('spiralWard', x, z, { noDisc: o.noDisc, scale: sc, speed: o.speed || 2.2 });
+      return this._play('spiralWard', x, z, { scale: sc, speed: o.speed || 2.2 });
     }
     const sc = o.scale != null ? o.scale : Math.max(0.7, Math.min(2.0, (o.r || 4.0) / 2.8));
     const rotY = o.rotY != null ? o.rotY : (Math.random() * Math.PI * 2);
-    this._play('crescentSlash', x, z, { noDisc: o.noDisc, scale: sc, rotY, speed: o.speed || 1.25 });
-    return this._play('inkSlash', x, z, { noDisc: o.noDisc, scale: sc * 1.04, rotY: rotY + 0.12, speed: o.speed || 1.25 });
+    this._play('crescentSlash', x, z, { scale: sc, rotY, speed: o.speed || 1.25 });
+    return this._play('inkSlash', x, z, { scale: sc * 1.04, rotY: rotY + 0.12, speed: o.speed || 1.25 });
   }
 
   /* 3. VFX.LAB 원본 Crescent Slash 단독 */
@@ -124,7 +124,7 @@ export class VfxLabFx3D {
     const o = opts || {};
     const sc = o.scale != null ? o.scale : Math.max(0.65, Math.min(1.6, (o.r || 4.0) / 3.4));
     return this._play('blackHole', x, z, {
-      noDisc: o.noDisc, scale: sc,
+      scale: sc,
       rotY: o.rotY || 0,
       speed: o.speed || (o.dur ? Math.max(0.8, 4.0 / Math.max(0.8, o.dur * 2.2)) : 1.2)
     });
@@ -135,7 +135,7 @@ export class VfxLabFx3D {
     const o = opts || {};
     const sc = o.scale != null ? o.scale : Math.max(0.55, Math.min(1.6, (o.r || 3.0) / 2.8));
     return this._play('frostNova', x, z, {
-      noDisc: o.noDisc, scale: sc,
+      scale: sc,
       rotY: o.rotY || 0,
       speed: o.speed || 1.25
     });
@@ -146,7 +146,7 @@ export class VfxLabFx3D {
     const o = opts || {};
     const sc = o.scale != null ? o.scale : Math.max(0.55, Math.min(1.6, (o.r || 2.8) / 2.6));
     return this._play('toxicCloud', x, z, {
-      noDisc: o.noDisc, scale: sc,
+      scale: sc,
       rotY: o.rotY || 0,
       speed: o.speed || 1.35
     });
@@ -157,7 +157,7 @@ export class VfxLabFx3D {
     const o = opts || {};
     const sc = o.scale != null ? o.scale : Math.max(0.75, Math.min(2.0, (o.r || 6.0) / 4.2));
     return this._play('toonBlast', x, z, {
-      noDisc: o.noDisc, scale: sc,
+      scale: sc,
       rotY: o.rotY || 0,
       speed: o.speed || 1.3
     });
@@ -168,7 +168,7 @@ export class VfxLabFx3D {
     const o = opts || {};
     const sc = o.scale != null ? o.scale : 1.0;
     return this._play('thunderStrike', x, z, {
-      noDisc: o.noDisc, scale: sc,
+      scale: sc,
       rotY: o.rotY || 0,
       speed: o.speed || 1.15
     });
@@ -179,7 +179,7 @@ export class VfxLabFx3D {
     const o = opts || {};
     const sc = o.scale != null ? o.scale : 1.0;
     return this._play('spiralWard', x, z, {
-      noDisc: o.noDisc, scale: sc,
+      scale: sc,
       rotY: o.rotY || 0,
       speed: o.speed || 1.15
     });
