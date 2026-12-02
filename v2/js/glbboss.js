@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v291';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v291';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v291';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v291';
+import { makeRig, tickPose } from './glbpose.js?v=v292';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v292';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v292';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v292';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -19,20 +19,17 @@ const EASTERN_KEYS = [
   'bulgasari_charger', 'changgui_zombie', 'cheonyeo_ghost', 'dalgyalgwishin', 'mudang_wraith',
   'gumiho_boss', 'jeoseung_boss', 'samjoko', 'imugi_king_boss', 'jangsanbeom'
 ];
-const MODEL_URLS = {
-  boss:      new URL('../assets/models/boss.glb?v=v291', import.meta.url).href,
-  boss_act2: new URL('../assets/models/boss_act2.glb?v=v291', import.meta.url).href,
-  boss_act3: new URL('../assets/models/boss_act3.glb?v=v291', import.meta.url).href,
-  boss_act4: new URL('../assets/models/boss_act4.glb?v=v291', import.meta.url).href,
-  minion:    new URL('../assets/models/minion.glb?v=v291', import.meta.url).href,
-  heavy:     new URL('../assets/models/heavy.glb?v=v291', import.meta.url).href,
-  stone:     new URL('../assets/models/stone.glb?v=v291', import.meta.url).href
-};
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v291', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v292', import.meta.url).href;
 }
+/* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
+const MODEL_URLS = {};
+for (const ak in EASTERN_ALIAS) {
+  MODEL_URLS[ak] = EASTERN_URLS[EASTERN_ALIAS[ak]];
+}
+function canonicalKey(sp) { return EASTERN_ALIAS[sp] || sp; }
 function isBossSp(sp) {
   return sp === 'boss' || sp === 'boss_act2' || sp === 'boss_act3' || sp === 'boss_act4' || (typeof sp === 'string' && sp.endsWith('_boss'));
 }
@@ -91,29 +88,25 @@ function ensureLoader() {
 }
 
 export function preloadMonsterGlb(species) {
-  const easternKey = EASTERN_URLS[species] ? species : EASTERN_ALIAS[species];
-  const primaryUrl = easternKey ? EASTERN_URLS[easternKey] : MODEL_URLS[species];
-  const fallbackUrl = MODEL_URLS[species];
-  if (!flagOn || (!primaryUrl && !fallbackUrl)) return null;
-  lastUsed[species] = ++lruSeq;
-  if (pendings[species]) return pendings[species];
-  pendings[species] = ensureLoader().then(function (loader) {
+  const ck = canonicalKey(species);
+  const primaryUrl = EASTERN_URLS[ck] || MODEL_URLS[species];
+  if (!flagOn || !primaryUrl) return null;
+  lastUsed[ck] = ++lruSeq;
+  if (pendings[ck]) return pendings[ck];
+  pendings[ck] = ensureLoader().then(function (loader) {
     return Promise.all([
-      loader.loadAsync(primaryUrl).catch(function () {
-        if (fallbackUrl && fallbackUrl !== primaryUrl) return loader.loadAsync(fallbackUrl);
-        throw new Error('no fallback for ' + species);
-      }),
+      loader.loadAsync(primaryUrl),
       preloadWeaponsForSpecies(species)
     ]).then(function (res) {
-      sources[species] = res[0];
+      sources[ck] = res[0];
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] 몬스터 GLB 로드 실패:', species, e);
-    pendings[species] = null;
+    console.warn('[심안] 몬스터 GLB 로드 실패:', ck, e);
+    pendings[ck] = null;
     return null;
   });
-  return pendings[species];
+  return pendings[ck];
 }
 
 export function preloadBossGlb() {
@@ -123,20 +116,22 @@ export function preloadBossGlb() {
     preloadMonsterGlb('stone');
     preloadMonsterGlb('boss');
   });
-  return pendings.boss || p1;
+  return pendings[canonicalKey('boss')] || p1;
 }
 
 export function bossGlbReady(species) {
   const sp = species || 'boss';
-  if (!flagOn || (!MODEL_URLS[sp] && !EASTERN_URLS[sp])) return null;
-  return pendings[sp] || preloadMonsterGlb(sp);
+  const ck = canonicalKey(sp);
+  if (!flagOn || (!MODEL_URLS[sp] && !EASTERN_URLS[ck])) return null;
+  return pendings[ck] || preloadMonsterGlb(sp);
 }
 
 export function makeBossGlb(height, species) {
   const sp = species || 'boss';
-  const gltf = sources[sp];
+  const ck = canonicalKey(sp);
+  const gltf = sources[ck];
   if (!gltf || !cloneSkinned) return null;
-  lastUsed[sp] = ++lruSeq;
+  lastUsed[ck] = ++lruSeq;
   const scene = cloneSkinned(gltf.scene);
   let body = null, outline = null, tris = 0;
   const bodyMeshes = [];

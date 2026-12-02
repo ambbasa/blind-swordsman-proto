@@ -475,7 +475,7 @@ import { GIMMICK_DRILLS, getDrillDef, createDrillState, handleDrillInput } from 
   const swVer = (swSrc.match(/siman-(v\d+)/) || [])[1];
   assert.ok(swVer, 'v2/sw.js must define siman-vXXX');
   assert.ok(idxSrc.includes('game.js?' + 'v=' + swVer), 'v2/index.html game.js version mismatch: expected ' + swVer);
-  assert.ok(bossSrc.includes('boss.glb?v=' + swVer), 'v2/js/glbboss.js boss.glb version mismatch: expected ' + swVer);
+  assert.ok(bossSrc.includes('.glb?v=' + swVer), 'v2/js/glbboss.js monster glb version mismatch: expected ' + swVer);
 
   /* 런타임 한자(U+4E00..U+9FFF) 0건 검사 (주석 제거 후 v2/js/*.js 및 v2/js/modules/*.js 전수) */
   const walkJs = (dir) => {
