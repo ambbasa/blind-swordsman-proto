@@ -288,6 +288,22 @@ function drawBossPat(ctx, r, hs) {
     const hero = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 2.2);
     if (hero.ok) drawWorldTag(ctx, hero.x, hero.y, '지금 탭!', '#fff6cc', '#563616', '#ffd175');
   }
+  if (rite?.kind === 'lamps' && rite.beat === 2) {
+    const hero = rt.S.hero;
+    let nearest = null, best = Infinity;
+    for (const lamp of rite.props) {
+      const distance = Math.hypot(hero.x-lamp.x, hero.z-lamp.z);
+      if (!lamp.used && distance < best) { nearest = lamp; best = distance; }
+    }
+    if (nearest) {
+      const from = rt.projectXZ(hero.x,hero.z,0.18), to = rt.projectXZ(nearest.x,nearest.z,0.18);
+      ctx.save();
+      ctx.strokeStyle = '#ffe8a1'; ctx.lineWidth = 2.5;
+      ctx.setLineDash([7,7]); ctx.lineDashOffset = -t * 18;
+      ctx.beginPath(); ctx.moveTo(from.x,from.y); ctx.lineTo(to.x,to.y); ctx.stroke();
+      ctx.restore();
+    }
+  }
   if (rite) for (const p of rite.props) {
     if (p.used || !p.label) continue;
     const pt = rt.projectXZ(p.x, p.z, p.height);

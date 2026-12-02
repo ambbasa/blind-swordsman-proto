@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v288';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v288';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v288';
-import { createBossOverlay } from './bossOverlay.js?v=v288';
-import { createBossProjectiles } from './bossProjectiles.js?v=v288';
+import { createTrial, advanceTrial } from './actTrials.js?v=v289';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v289';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v289';
+import { createBossOverlay } from './bossOverlay.js?v=v289';
+import { createBossProjectiles } from './bossProjectiles.js?v=v289';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -54,13 +54,12 @@ function stepBoss(z, dt) {
       rt.showJudge(signatureHint(signature));
       if (signature.kind === 'sheath' && signature.beat === 3) signature.releaseAt = rt.now();
       if (signature.beat === 1) playAudio('gong'); else playAudio('bell', 0, 'bolt');
-      rt.three?.vfxLab?.spawnSpiralWard(z.x, z.z, { r: 2.6, speed: 1.8 });
     }
     if (signature.kind === 'lamps' && beat === 1 && (signature.beat === 2 || outcome)) {
-      rt.three?.vfxLab?.spawnFlamePillar(signature.target.x, signature.target.z, { r: 2.4, dur: 0.55 });
+      rt.three?.shaderFx3d?.spawnInkBloom?.(signature.target.x, signature.target.z, { r: 2.4, dur: 0.65, tintHex: 0xbc91d2 });
     }
     if (signature.kind === 'sheath' && beat === 0 && signature.beat === 1) {
-      rt.three?.vfxLab?.spawnFlamePillar(rt.S.hero.x, rt.S.hero.z, { r: 1.4, dur: 0.5 });
+      rt.three?.vfx3d?.spawnSparks?.(rt.S.hero.x, rt.S.hero.z, 12, {color:0xffc85a,speed:3});
     }
     if (signature.kind === 'pearls' && signature.tracking && (signature.pulse < pulse || outcome === 'hit')) {
       const p = signature.lastPulse || signature.target;
@@ -69,7 +68,8 @@ function stepBoss(z, dt) {
     if (!outcome) return true;
     if (signature.kind === 'shoulder') {
       z._strikeFxT = 0.34; z._strikeAnim = 'sweep';
-      rt.three?.vfxLab?.spawnInkSlashBurst(z.x, z.z, {r: 5, noDisc: true});
+      const a = signature.angle + signature.side * Math.PI / 2;
+      rt.three?.shaderFx3d?.spawnDryBrushSlash?.(z.x,z.z,z.x+5*Math.cos(a),z.z+5*Math.sin(a),{kind:'boss',dur:0.32});
     }
     if (signature.kind === 'bell' && outcome === 'clear') {
       rt.three?.vfx3d?.spawnSparks(z.x, z.z, 28, {color: 0xffbd54, speed: 4});
@@ -87,7 +87,10 @@ function stepBoss(z, dt) {
       rt.three?.vfx3d?.spawnSwirl(z.x, z.z, { r0: 1.2, r1: 5, accentHex: 0xffcc62, dur: 0.55 });
       rt.showJudge(signature.name + ' 완파 · ' + opening + '초 빈틈!');
     } else {
-      if (outcome === 'hit') heroHurtForce(32, signature.name + ' 피격');
+      if (outcome === 'hit') {
+        if (signature.failureHint) rt.showJudge(signature.failureHint);
+        heroHurtForce(32, signature.failureHint || signature.name + ' 피격');
+      }
       else rt.showJudge(signature.kind === 'pearls' ? '반납 기회 종료' : '회피 · 빈틈 없음');
       if (required && z.hp <= z.maxHp * 0.10 + 0.001) z.finaleRetryAt = rt.S.elapsed + 2.5;
     }
@@ -431,10 +434,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v288',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v288',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v288',
-  4: 'assets/portraits/portrait_imugi.webp?v=v288'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v289',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v289',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v289',
+  4: 'assets/portraits/portrait_imugi.webp?v=v289'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -442,7 +445,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v288' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v289' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

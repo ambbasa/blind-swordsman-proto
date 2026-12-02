@@ -113,11 +113,17 @@ export function tickSignature(r,boss,hero,dt,clip) {
     if (!r.beat) { r.target=copy(hero); if (due) next(r,1.25); }
     else if (r.beat===1 && due) {
       for (const p of r.props) p.used=distance(p,r.target)<=2.4;
-      if (distance(hero,r.target)<=2.4 || r.props.every(p=>p.used)) return end(r,'hit');
+      if (distance(hero,r.target)<=2.4 || r.props.every(p=>p.used)) {
+        r.failureHint = r.props.every(p=>p.used) ? '등불이 모두 꺼졌습니다 · 불길을 멀리 유도하세요' : '불길에 맞았습니다 · 자리가 고정되면 벗어나세요';
+        return end(r,'hit');
+      }
       next(r,4);
     } else if (r.beat===2) {
       if (r.props.some(p=>!p.used && contact(r.previousHero,hero,p,1.25)<=1)) return end(r,'clear');
-      if (due) return end(r,'hit');
+      if (due) {
+        r.failureHint = '정화 시간 초과 · 켜진 등불에 닿으세요';
+        return end(r,'hit');
+      }
     }
   } else if (r.kind==='sheath' && due) {
     if (r.beat===0) next(r,1.6);
