@@ -321,6 +321,24 @@ def clear_corrupted_custom_normals(mesh_obj):
     bpy.ops.object.shade_smooth()
 
 
+def weld_uv_seam_vertices(mesh_obj, dist=1e-4):
+    """
+    Weld duplicate vertices created by glTF / xatlas UV-chart splits into a single
+    continuous manifold mesh while preserving 100% of face-corner (loop) UVs!
+    Prevents DECIMATE(COLLAPSE) and SMOOTH modifiers from ripping UV charts apart into cracks.
+    """
+    bm = bmesh.new()
+    bm.from_mesh(mesh_obj.data)
+    before_v = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
+    after_v = len(bm.verts)
+    if after_v < before_v:
+        bm.to_mesh(mesh_obj.data)
+        mesh_obj.data.update()
+        print(f'[HeroPipeline:Weld] Welded {before_v - after_v:,} UV-seam duplicate verts ({before_v:,} -> {after_v:,}) with 100% loop UVs preserved')
+    bm.free()
+
+
 def collect_and_join_meshes(objs, name):
     meshes = [o for o in objs if is_valid_character_mesh(o)]
     if not meshes:
@@ -339,6 +357,7 @@ def collect_and_join_meshes(objs, name):
     obj.data.name = name
     bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    weld_uv_seam_vertices(obj, dist=1e-4)
     return obj
 
 
@@ -702,9 +721,11 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
     # 5) v4.0 비파괴 국소(+-3cm) 목 접합 + 무손실 AI UV 아틀라스 병합 (기본) vs 레거시 4.2mm Voxel Remesh
     if not use_voxel_remesh:
         # 5a) 얼굴/머리카락 디테일 100% 보존을 위해 병합 전 부위별 예산 분배 Decimate (UV 완전 유지!)
-        head_budget = max(4000, int(round(max_tris * 0.32)))
+        head_budget = max(4800, int(round(max_tris * 0.36)))
         body_budget = max(6000, int(max_tris) - head_budget)
         print(f'[HeroPipeline:Stitch:v4] Non-destructive local +-3cm neck stitch (head_budget={head_budget:,}, body_budget={body_budget:,})')
+        weld_uv_seam_vertices(head_obj, dist=1e-4)
+        weld_uv_seam_vertices(body_obj, dist=1e-4)
         decimate_if_needed(head_obj, head_budget)
         decimate_if_needed(body_obj, body_budget)
 
