@@ -441,7 +441,7 @@ def inspect_skin_tone_safety(gltf, images, face_uvs, has_separate_head):
     if runtime_skin_cnt == 0:
         return (
             'WARN',
-            f'runtime isSkin unreachable at emissiveIntensity {RUNTIME_EMISSIVE_INTENSITY:.2f} — glbhero.js:163 needs coordinator fix (texel warm_sep={warm_pct:.1f}%)',
+            f'runtime isSkin unreachable at emissiveIntensity {RUNTIME_EMISSIVE_INTENSITY:.2f} - glbhero.js:163 needs coordinator fix (texel warm_sep={warm_pct:.1f}%)',
             True,
         )
     if runtime_skin_pct >= 5.0:
@@ -679,6 +679,8 @@ def validate_glb(glb_path, max_tris=24000, max_mb=2.5, strict=False):
 
 
 def main():
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='replace')
     parser = argparse.ArgumentParser(description='Validate hero.glb against blind-swordsman-proto runtime contracts')
     parser.add_argument('glb_path', help='Path to hero GLB file')
     parser.add_argument('--max-tris', type=int, default=24000, help='Maximum triangle budget (default: 24000)')
