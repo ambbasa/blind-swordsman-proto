@@ -287,6 +287,8 @@ def main():
         default="hunyuan2mv",
         help="3D mesh source (default: hunyuan2mv = local GPU 2-part auto)",
     )
+    p.add_argument("--mode", choices=("single_fullbody", "multipart_2part"), default="single_fullbody", help="Pipeline mode: single_fullbody (90-deg T-pose seamless default) or multipart_2part")
+    p.add_argument("--use-ai-paint", action="store_true", help="Enable Hunyuan3D AI 3D Paint phase (default: Shape + crisp 2K 4-view bake)")
     p.add_argument("--mv-dir", default=str(DEFAULT_TPOSE_MV), help="90-deg T-pose 4-view RGBA directory")
     p.add_argument("--work-dir", default=str(DEFAULT_WORK), help="Working output directory (default: build/hero_local)")
     p.add_argument("--donor", default=str(DEFAULT_DONOR), help="Donor hero.glb (66 bones + 8 M2M anims)")
@@ -336,8 +338,8 @@ def main():
     donor_glb = Path(args.donor).resolve()
     final_glb = Path(args.output).resolve() if args.output else (work_dir / "hero_final.glb")
 
-    use_ai_paint = (args.source == "hunyuan2mv") and (not args.shape_only)
-    use_2d_bake = (args.use_2d_bake or args.shape_only) and (not args.no_bake)
+    use_ai_paint = (args.source == "hunyuan2mv") and args.use_ai_paint and (not args.shape_only)
+    use_2d_bake = (args.use_2d_bake or (not use_ai_paint)) and (not args.no_bake)
 
     if args.head_glb:
         head_glb = Path(args.head_glb).resolve()
@@ -351,7 +353,7 @@ def main():
 
     hy3d_py, hy3d_dir = find_hy3d_paths(args.hy3d_python, args.hy3d_dir)
     blender_bin = find_blender(args.blender)
-    pipeline_mode = "single_fullbody" if args.source == "single_vrm" else "multipart_2part"
+    pipeline_mode = "single_fullbody" if (args.source == "single_vrm" or args.mode == "single_fullbody") else "multipart_2part"
 
     print("=" * 72)
     print("  SIMAN Local PC 3D Hero Pipeline (v4.0 — AI 3D Paint + Local +-3cm Stitch)")
@@ -393,19 +395,22 @@ def main():
     # -----------------------------------------------------------------------
     # Step 2: 90-deg T-pose 4-view -> Dehaloed 8-view Split (head_mv + body_mv)
     # -----------------------------------------------------------------------
-    print("\n[Step 2] Splitting 90-deg T-pose 4-view into dehaloed Charakuru 8-view...")
-    split_cmd = [
-        hy3d_py if os.path.isfile(hy3d_py) else sys.executable,
-        ROOT / "scripts" / "split_mv_head_body.py",
-        "--mv-dir", mv_dir,
-        "--out-dir", split_dir,
-        "--size", "1024",
-    ]
-    if args.dry_run:
-        print("  [DRY-RUN]", " ".join(map(str, split_cmd)))
+    if pipeline_mode == "multipart_2part":
+        print("\n[Step 2] Splitting 90-deg T-pose 4-view into dehaloed Charakuru 8-view...")
+        split_cmd = [
+            hy3d_py if os.path.isfile(hy3d_py) else sys.executable,
+            ROOT / "scripts" / "split_mv_head_body.py",
+            "--mv-dir", mv_dir,
+            "--out-dir", split_dir,
+            "--size", "1024",
+        ]
+        if args.dry_run:
+            print("  [DRY-RUN]", " ".join(map(str, split_cmd)))
+        else:
+            run_live(split_cmd)
+            make_8view_review_sheet(split_dir, work_dir / "step2_8view_review.png")
     else:
-        run_live(split_cmd)
-        make_8view_review_sheet(split_dir, work_dir / "step2_8view_review.png")
+        print(f"\n[Step 2] Single Full-Body 90-deg T-Pose Mode: using {mv_dir} directly (zero neck seam)")
 
     # -----------------------------------------------------------------------
     # Step 3: 3D Mesh Generation / AI 3D Paint (2-part Head + Body or Single VRM)
@@ -413,10 +418,15 @@ def main():
     print(f"\n[Step 3] Preparing 3D mesh(es) via {args.source} (AI 3D Paint={use_ai_paint})...")
     if args.source == "hunyuan2mv":
         hy_env = build_hunyuan_env(hy3d_dir)
-        for label, part_dir, legacy_shape, out_part, max_faces in (
-            ("1/2 High-Detail HEAD", split_dir / "head_mv", work_dir / "hero_head.glb", head_glb, 35000),
-            ("2/2 90-deg T-Pose BODY", split_dir / "body_mv", work_dir / "hero_body.glb", body_glb, 50000),
-        ):
+        hy_jobs = (
+            [("1/1 Seamless 90-deg T-Pose FULL-BODY", mv_dir, work_dir / "hero_shape.glb", single_glb, 65000)]
+            if pipeline_mode == "single_fullbody"
+            else [
+                ("1/2 High-Detail HEAD", split_dir / "head_mv", work_dir / "hero_head.glb", head_glb, 35000),
+                ("2/2 90-deg T-Pose BODY", split_dir / "body_mv", work_dir / "hero_body.glb", body_glb, 50000),
+            ]
+        )
+        for label, part_dir, legacy_shape, out_part, max_faces in hy_jobs:
             if (not args.force_ai) and out_part.is_file() and out_part.stat().st_size > 10_000:
                 print(f"  [Cache] Reusing {out_part} ({out_part.stat().st_size // 1024}KB) — pass --force-ai to regenerate")
                 continue
@@ -466,14 +476,19 @@ def main():
 
     elif args.source == "tripo_api":
         if not args.dry_run:
-            if args.force_ai or not head_glb.is_file():
-                print("  >>> [1/2] Generating HEAD via Tripo OpenAPI...")
-                tripo_api_generate_multiview(split_dir / "head_mv", head_glb, args.tripo_api_key, args.tripo_model_version)
-            if args.force_ai or not body_glb.is_file():
-                print("  >>> [2/2] Generating BODY via Tripo OpenAPI...")
-                tripo_api_generate_multiview(split_dir / "body_mv", body_glb, args.tripo_api_key, args.tripo_model_version)
+            if pipeline_mode == "single_fullbody":
+                if args.force_ai or not single_glb.is_file():
+                    print("  >>> [1/1] Generating Seamless 90-deg T-Pose FULL-BODY via Tripo OpenAPI...")
+                    tripo_api_generate_multiview(mv_dir, single_glb, args.tripo_api_key, args.tripo_model_version)
+            else:
+                if args.force_ai or not head_glb.is_file():
+                    print("  >>> [1/2] Generating HEAD via Tripo OpenAPI...")
+                    tripo_api_generate_multiview(split_dir / "head_mv", head_glb, args.tripo_api_key, args.tripo_model_version)
+                if args.force_ai or not body_glb.is_file():
+                    print("  >>> [2/2] Generating BODY via Tripo OpenAPI...")
+                    tripo_api_generate_multiview(split_dir / "body_mv", body_glb, args.tripo_api_key, args.tripo_model_version)
         else:
-            print(f"  [DRY-RUN] Tripo OpenAPI ({args.tripo_model_version}) -> {head_glb}, {body_glb}")
+            print(f"  [DRY-RUN] Tripo OpenAPI ({args.tripo_model_version}, mode={pipeline_mode})")
 
     elif args.source == "tripo_files":
         if not args.dry_run:
@@ -502,14 +517,10 @@ def main():
         "--",
         "--donor", donor_glb,
         "--output", final_glb,
-        "--head-scale-mul", str(args.head_scale_mul),
-        "--neck-z-offset", str(args.neck_z_offset),
         "--max-tris", str(args.max_tris),
         "--tex-size", str(args.tex_size),
         "--transfer-weights",
     ]
-    if args.use_voxel_remesh:
-        conv_cmd += ["--use-voxel-remesh"]
     if skills_arg:
         conv_cmd += ["--blender-skills-dir", skills_arg]
     if not args.no_qa_render:

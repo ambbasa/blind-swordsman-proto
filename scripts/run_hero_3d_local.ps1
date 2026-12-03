@@ -21,6 +21,9 @@ v4.0 핵심 변경:
 param(
   [ValidateSet("hunyuan2mv", "tripo_files", "tripo_api", "single_vrm")]
   [string]$Source = "hunyuan2mv",
+  [ValidateSet("single_fullbody", "multipart_2part")]
+  [string]$Mode = "single_fullbody",
+  [switch]$UseAIPaint,
   [switch]$ForceAI,
   [switch]$NoPull,
   [switch]$Use2DBake,
@@ -64,6 +67,7 @@ if (-not $HostPy) {
 $pyArgs = @(
   "scripts/run_hero_3d_local.py",
   "--source", $Source,
+  "--mode", $Mode,
   "--head-scale-mul", "$HeadScaleMul",
   "--neck-z-offset", "$NeckZOffset",
   "--max-tris", "$MaxTris",
@@ -76,6 +80,7 @@ $pyArgs = @(
 
 if (-not $NoPull)    { $pyArgs += "--pull" }
 if ($ForceAI)        { $pyArgs += "--force-ai" }
+if ($UseAIPaint)     { $pyArgs += "--use-ai-paint" }
 if ($Use2DBake)      { $pyArgs += "--use-2d-bake" }
 if ($UseVoxelRemesh) { $pyArgs += "--use-voxel-remesh" }
 if ($ShapeOnly)      { $pyArgs += "--shape-only" }
