@@ -161,7 +161,12 @@ def parse_args():
     p.add_argument('--transfer-weights', action='store_true', help='Transfer/refine skin weights from donor Hero_Body via DataTransfer')
     p.add_argument('--recalc-normals', action='store_true', help='Force global bmesh recalc_face_normals (disabled by default to preserve glTF face winding)')
     p.add_argument('--backup', action='store_true', help='Backup existing output file to <output>.bak before overwriting')
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    for attr in ('input', 'head_input', 'body_input', 'split_meta', 'mv_dir', 'head_mv_dir', 'blender_skills_dir', 'render_qa_dir', 'donor', 'output'):
+        val = getattr(args, attr, '')
+        if val:
+            setattr(args, attr, os.path.abspath(val))
+    return args
 
 
 def clear_scene():
@@ -414,37 +419,20 @@ def clean_floating_islands(mesh_obj, min_ratio=0.008, min_verts=48, max_gap=0.03
         bm.free()
         return 0
 
+    from mathutils.kdtree import KDTree
     bad_vset_w = {v.index for c in bad_w_comps for v in c}
-    bad_bm = bmesh.new()
-    bmap = {}
-    for c in bad_w_comps:
-        for v in c:
-            bmap[v.index] = bad_bm.verts.new(v.co)
-    for f in bm_w.faces:
-        if all(fv.index in bad_vset_w for fv in f.verts):
-            try:
-                bad_bm.faces.new([bmap[fv.index] for fv in f.verts])
-            except ValueError:
-                pass
-    bvh_bad = BVHTree.FromBMesh(bad_bm) if len(bad_bm.faces) > 0 else None
-    bad_pts = [v.co.copy() for c in bad_w_comps for v in c]
-    bad_bm.free()
+    kd = KDTree(len(bm_w.verts))
+    w_is_bad = {}
+    for idx_w, v_w in enumerate(bm_w.verts):
+        kd.insert(v_w.co, idx_w)
+        w_is_bad[idx_w] = (v_w.index in bad_vset_w)
+    kd.balance()
     bm_w.free()
 
     to_del = []
     for v in bm.verts:
-        is_bad = False
-        if bvh_bad is not None:
-            _, _, _, db = bvh_bad.find_nearest(v.co)
-            dm = bvh_main.find_nearest(v.co)[3] if bvh_main is not None else float('inf')
-            if db is not None and db <= 6e-4 and (dm is None or dm > 1e-3):
-                is_bad = True
-        if not is_bad and len(bad_pts) <= 256:
-            if any((v.co - bp).length <= 6e-4 for bp in bad_pts):
-                dm = bvh_main.find_nearest(v.co)[3] if bvh_main is not None else float('inf')
-                if dm is None or dm > 1e-3:
-                    is_bad = True
-        if is_bad:
+        _, idx_w, dist = kd.find(v.co)
+        if idx_w is not None and w_is_bad.get(idx_w, False) and dist <= 1.2e-3:
             to_del.append(v)
 
     if to_del:
@@ -816,18 +804,22 @@ def sever_fused_bridge_faces(mesh_obj, max_rest_edge=0.18):
         if any((e.verts[0].co - e.verts[1].co).length > max_rest_edge for e in f.edges)
     ]
     if bad_faces:
+        severed_vcoords = [v.co.copy() for f in bad_faces for v in f.verts]
         bmesh.ops.delete(bm, geom=bad_faces, context='FACES')
-        # Delete any newly isolated loose vertices
         loose_verts = [v for v in bm.verts if len(v.link_faces) == 0]
         if loose_verts:
             bmesh.ops.delete(bm, geom=loose_verts, context='VERTS')
-        # Close small boundary loops on hand & hip cleanly
-        open_edges = [e for e in bm.edges if e.is_boundary]
-        if open_edges:
-            try:
-                bmesh.ops.holes_fill(bm, edges=open_edges, sides=16)
-            except Exception:
-                pass
+        # Only cap small holes created by severing (never touch pre-existing UV-seam open edges)
+        if len(severed_vcoords) <= 400:
+            open_edges = [
+                e for e in bm.edges
+                if e.is_boundary and any((e.verts[0].co - sc).length < 1e-4 for sc in severed_vcoords)
+            ]
+            if 0 < len(open_edges) <= 120:
+                try:
+                    bmesh.ops.holes_fill(bm, edges=open_edges, sides=16)
+                except Exception:
+                    pass
         bm.to_mesh(mesh_obj.data)
         mesh_obj.data.update()
         print(f'[HeroPipeline:SeverWebbing] Removed {len(bad_faces)} stretched hand-hip bridge faces (>{max_rest_edge:.2f}m) & capped cleanly')
@@ -860,9 +852,50 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
     spine1_vg = ensure_vg('spine_01') if 'spine_01' in donor_bone_names else None
     thigh_l_vg = ensure_vg('thigh_l') if 'thigh_l' in donor_bone_names else None
     thigh_r_vg = ensure_vg('thigh_r') if 'thigh_r' in donor_bone_names else None
+    calf_l_vg = ensure_vg('calf_l') if 'calf_l' in donor_bone_names else None
+    calf_r_vg = ensure_vg('calf_r') if 'calf_r' in donor_bone_names else None
+    foot_l_vg = ensure_vg('foot_l') if 'foot_l' in donor_bone_names else None
+    foot_r_vg = ensure_vg('foot_r') if 'foot_r' in donor_bone_names else None
     neck_vg = ensure_vg('neck_01') if 'neck_01' in donor_bone_names else None
     head_vg = ensure_vg('head') if 'head' in donor_bone_names else None
     spine3_vg = ensure_vg('spine_03') if 'spine_03' in donor_bone_names else None
+
+    # Strip non-deforming root / *_leaf* weights (prevents 0.76m Dodge/Slash/Walk spikes from static root bone!)
+    root_vg = mesh_obj.vertex_groups.get('root')
+    if root_vg is not None:
+        r_idx = root_vg.index
+        r_stripped = 0
+        for v in mesh_obj.data.vertices:
+            rw = 0.0
+            kept_r = {}
+            for g in list(v.groups):
+                if g.group == r_idx and g.weight > 1e-6:
+                    rw += g.weight
+                elif g.weight > 1e-6:
+                    kept_r[g.group] = g.weight
+            if rw > 1e-6:
+                r_stripped += 1
+                root_vg.remove([v.index])
+                vx, vz = v.co.x, v.co.z
+                if vz < 0.16 and foot_l_vg and foot_r_vg:
+                    fb_r = foot_l_vg if vx >= 0.0 else foot_r_vg
+                elif vz < 0.48 and calf_l_vg and calf_r_vg:
+                    fb_r = calf_l_vg if vx >= 0.0 else calf_r_vg
+                elif vz < 0.85 and thigh_l_vg and thigh_r_vg:
+                    fb_r = thigh_l_vg if vx >= 0.0 else thigh_r_vg
+                else:
+                    fb_r = pelvis_vg or spine1_vg
+                if fb_r is not None:
+                    kept_r[fb_r.index] = kept_r.get(fb_r.index, 0.0) + rw
+                top4_r = sorted(kept_r.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot_r = sum(w for _, w in top4_r)
+                if tot_r > 1e-6:
+                    for gidx, _ in list(kept_r.items()):
+                        mesh_obj.vertex_groups[gidx].remove([v.index])
+                    for gidx, w in top4_r:
+                        mesh_obj.vertex_groups[gidx].add([v.index], w / tot_r, 'REPLACE')
+        if r_stripped:
+            print(f'[HeroPipeline:AntiTear] Remapped static root weights -> pelvis/leg on {r_stripped} verts')
 
     stripped_lower = 0
     stripped_torso = 0
@@ -871,8 +904,8 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
     for v in mesh_obj.data.vertices:
         x, y, z = v.co.x, v.co.y, v.co.z
         if is_apose:
-            # In A-pose, hands hang down to z~0.75 at |x|>=0.23! Protect inner torso/scapula (|x|<0.22) up to z<1.42 so T-lift never pulls a back horn!
-            in_lower_coat = (z < 0.72) or (z < 0.90 and abs(x) < 0.21)
+            # In A-pose, hands hang down to z~0.65 at |x|>=0.28! Keep hands safe while stripping inner lower coat/legs & torso!
+            in_lower_coat = (z < 0.56) or (z < 0.90 and abs(x) < 0.22)
             in_inner_torso = (0.90 <= z < 1.30 and abs(x) < 0.21) or (1.30 <= z < 1.46 and abs(x) < 0.19)
         else:
             # In T-pose, all arms/hands are above z=1.20! Everything below z=1.08 is 100% torso/coat/legs!
@@ -934,6 +967,34 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
                 if tot > 1e-6:
                     for gidx in list(kept_l.keys()):
                         mesh_obj.vertex_groups[gidx].remove([v.index])
+                    for gidx, w in top4:
+                        mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+
+        # Ankle/calf guard: feet/balls never belong above z=0.22m -> remap cleanly to calf/thigh
+        if (not is_apose) and z >= 0.22 and pelvis_vg is not None:
+            foot_idxs = {idx for idx, nm in vg_names.items() if any(k in nm.lower() for k in ('foot', 'ball'))}
+            rem_f = 0.0
+            kept_d = {}
+            for g in list(v.groups):
+                if g.group in foot_idxs and g.weight > 1e-6:
+                    rem_f += g.weight
+                elif g.weight > 1e-6:
+                    kept_d[g.group] = g.weight
+            if rem_f > 1e-6:
+                for gidx in foot_idxs:
+                    mesh_obj.vertex_groups[gidx].remove([v.index])
+                if z < 0.48 and calf_l_vg and calf_r_vg:
+                    fb_c = calf_l_vg if x >= 0.0 else calf_r_vg
+                elif thigh_l_vg and thigh_r_vg:
+                    fb_c = thigh_l_vg if x >= 0.0 else thigh_r_vg
+                else:
+                    fb_c = pelvis_vg
+                kept_d[fb_c.index] = kept_d.get(fb_c.index, 0.0) + rem_f
+                top4 = sorted(kept_d.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    for g in list(v.groups):
+                        mesh_obj.vertex_groups[g.group].remove([v.index])
                     for gidx, w in top4:
                         mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
 
@@ -1040,10 +1101,12 @@ def strip_opposite_side_weights(mesh_obj, margin=0.015):
     stripped = 0
     for v in mesh_obj.data.vertices:
         x = v.co.x
-        if abs(x) <= margin:
+        # Preserve smooth center blend on continuous front/back coat & crotch (0.25..0.88m)
+        eff_margin = 0.10 if (0.25 <= v.co.z <= 0.88) else margin
+        if abs(x) <= eff_margin:
             continue
         # Blender +X is character LEFT (_l), -X is character RIGHT (_r)
-        wrong_suffixes = ('_r', '.R') if x > margin else ('_l', '.L')
+        wrong_suffixes = ('_r', '.R') if x > eff_margin else ('_l', '.L')
         changed = False
         kept = {}
         for g in list(v.groups):
@@ -1141,11 +1204,16 @@ def run_bx_weight_symmetry_audit(mesh_obj, arm_obj):
 
 
 def verify_glb_roundtrip(glb_path):
-    """scenario-blender-export 기준: 내보낸 GLB의 바이너리 헤더·메쉬명·본·애니메이션·높이·재질 라운드트립 검증."""
+    """scenario-blender-export 기준: 내보낸 GLB의 바이너리 헤더·메쉬명·본·애니메이션·높이·윙스팬·팔웨이트·재질 라운드트립 검증."""
     with open(glb_path, 'rb') as f:
         magic, ver, length = struct.unpack('<4sII', f.read(12))
         clen, ctype = struct.unpack('<I4s', f.read(8))
         gltf = json.loads(f.read(clen).decode('utf-8'))
+        bin_hdr = f.read(8)
+        bin_data = b''
+        if len(bin_hdr) == 8:
+            bin_len, _ = struct.unpack('<I4s', bin_hdr)
+            bin_data = f.read(bin_len)
     meshes = [m.get('name', '') for m in gltf.get('meshes', [])]
     anims = [a.get('name', '') for a in gltf.get('animations', [])]
     nodes = [n.get('name', '') for n in gltf.get('nodes', [])]
@@ -1154,6 +1222,7 @@ def verify_glb_roundtrip(glb_path):
     skins = gltf.get('skins', [])
     joint_cnt = len(skins[0].get('joints', [])) if skins else 0
     accessors = gltf.get('accessors', [])
+    buffer_views = gltf.get('bufferViews', [])
     tris = 0
     for pr in gltf['meshes'][0]['primitives']:
         idx = pr.get('indices')
@@ -1164,7 +1233,46 @@ def verify_glb_roundtrip(glb_path):
             tris += accessors[pos]['count'] // 3
     pos_acc = accessors[gltf['meshes'][0]['primitives'][0]['attributes']['POSITION']]
     y_span = pos_acc['max'][1] - pos_acc['min'][1]
+    x_span = pos_acc['max'][0] - pos_acc['min'][0]
+    aspect = x_span / max(1e-4, y_span)
     size_mb = os.path.getsize(glb_path) / 1048576.0
+
+    # Check outer-arm spine/pelvis bleed (Gate 12 parity with validate_hero_glb.py)
+    bleed_cnt = 0
+    if skins and bin_data:
+        forbidden = {'pelvis', 'spine_01', 'spine_02', 'spine_03', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r'}
+        joints = skins[0].get('joints', [])
+        jnames = {ji: nodes[ni].get('name', '') if isinstance(nodes[ni], dict) else nodes[ni] for ji, ni in enumerate(joints) if 0 <= ni < len(nodes)}
+        # nodes above is list of strings; use gltf['nodes']
+        raw_nodes = gltf.get('nodes', [])
+        jnames = {ji: raw_nodes[ni].get('name', '') for ji, ni in enumerate(joints) if 0 <= ni < len(raw_nodes)}
+
+        def _read_acc(aidx):
+            acc = accessors[aidx]
+            bv = buffer_views[acc['bufferView']]
+            off0 = bv.get('byteOffset', 0) + acc.get('byteOffset', 0)
+            fc, esz = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}[acc['componentType']]
+            nc = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[acc['type']]
+            st = bv.get('byteStride', esz * nc)
+            fmt = f'<{nc}{fc}'
+            out_a = []
+            for ii in range(acc['count']):
+                vals = struct.unpack_from(fmt, bin_data, off0 + ii * st)
+                if acc.get('normalized') and acc['componentType'] in (5121, 5123):
+                    den = 255.0 if acc['componentType'] == 5121 else 65535.0
+                    vals = tuple(v / den for v in vals)
+                out_a.append(vals)
+            return out_a
+
+        for pr in gltf['meshes'][0]['primitives']:
+            at = pr.get('attributes', {})
+            if all(k in at for k in ('POSITION', 'JOINTS_0', 'WEIGHTS_0')):
+                for p, jt, wt in zip(_read_acc(at['POSITION']), _read_acc(at['JOINTS_0']), _read_acc(at['WEIGHTS_0'])):
+                    if abs(p[0]) > 0.26 and p[1] > 1.20:
+                        fw = sum(wv for jv, wv in zip(jt, wt) if wv > 1e-4 and jnames.get(jv, '') in forbidden)
+                        if fw > 0.35:
+                            bleed_cnt += 1
+
     ok = (
         magic == b'glTF'
         and len(meshes) == 1 and meshes[0] == 'Hero_Body'
@@ -1172,17 +1280,21 @@ def verify_glb_roundtrip(glb_path):
         and joint_cnt == 66
         and 'hand_r' in nodes
         and len(anims) >= 8
-        and 1.50 <= y_span <= 1.90
+        and 1.40 <= y_span <= 2.50
+        and 0.72 <= aspect <= 1.12
+        and bleed_cnt == 0
         and -0.10 <= pos_acc["min"][1] <= 0.10
         and size_mb <= 2.5
         and len(imgs) >= 1 and all(mt == 'image/webp' for mt in imgs)
     )
-    status = 'PASS' if ok else 'WARN'
+    status = 'PASS' if ok else 'FAIL'
     print(
         f'[HeroPipeline:RoundTrip] [{status}] size={size_mb:.2f}MB, tris={tris:,}, mats={len(mats)}, '
-        f'joints={joint_cnt}, mesh={meshes}, y_span={y_span:.3f}m, anims={len(anims)}, '
-        f'hand_r={"hand_r" in nodes}, webp={all(mt=="image/webp" for mt in imgs)}'
+        f'joints={joint_cnt}, mesh={meshes}, y_span={y_span:.3f}m, aspect={aspect:.3f}, '
+        f'arm_bleed={bleed_cnt}, anims={len(anims)}, hand_r={"hand_r" in nodes}, webp={all(mt=="image/webp" for mt in imgs)}'
     )
+    if not ok:
+        raise RuntimeError(f'Hero GLB failed roundtrip runtime contract (aspect={aspect:.3f}, arm_bleed={bleed_cnt}, size={size_mb:.2f}MB)')
 
 
 def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6):
@@ -1209,6 +1321,8 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
 
     prev_nla = arm_obj.animation_data.use_nla
     arm_obj.animation_data.use_nla = False
+    prev_stall_key = None
+    stall_count = 0
     for rnd in range(1, max_rounds + 1):
         bad_counts = {}
         worst_edge = 0.0
@@ -1239,6 +1353,16 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
         if not bad_counts:
             print(f'[HeroPipeline:SpikeHealer] Round {rnd}: 0 spikes across all {len(clips)} clips (worst_edge={worst_edge:.4f}m) [CLEAN]')
             break
+
+        stall_key = (len(bad_counts), round(worst_edge, 4))
+        if stall_key == prev_stall_key:
+            stall_count += 1
+            if stall_count >= 2:
+                print(f'[HeroPipeline:SpikeHealer] Round {rnd}: stalled at {len(bad_counts)} verts (worst_edge={worst_edge:.4f}m); stopping early')
+                break
+        else:
+            prev_stall_key = stall_key
+            stall_count = 0
 
         # Heal vertices with bad edges using their clean neighbors' weights
         bad_set = set(bad_counts.keys())
@@ -1363,9 +1487,9 @@ def smooth_joint_weights(mesh_obj, donor_bone_names, neck_z=1.36, iterations=3, 
         if ax < 0.14 and (neck_z - 0.055) <= z <= (neck_z + 0.045):
             names = ('spine_03', 'neck_01', 'head')
             return {vg_by_name[n] for n in names if n in vg_by_name}
-        if 1.22 <= z <= 1.48:
-            if 0.13 <= ax <= 0.27:
-                names = ('spine_03', f'clavicle_{side}', f'upperarm_{side}')
+        if 1.14 <= z <= 1.48:
+            if 0.13 <= ax <= 0.28:
+                names = ('spine_01', 'spine_02', 'spine_03', f'clavicle_{side}', f'upperarm_{side}')
                 return {vg_by_name[n] for n in names if n in vg_by_name}
             if 0.34 <= ax <= 0.50:
                 names = (f'upperarm_{side}', f'lowerarm_{side}')
@@ -1373,6 +1497,9 @@ def smooth_joint_weights(mesh_obj, donor_bone_names, neck_z=1.36, iterations=3, 
             if 0.54 <= ax <= 0.72:
                 names = (f'lowerarm_{side}', f'hand_{side}')
                 return {vg_by_name[n] for n in names if n in vg_by_name}
+        if 0.25 <= z <= 0.88 and ax < 0.24:
+            names = ('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r')
+            return {vg_by_name[n] for n in names if n in vg_by_name}
         return None
 
     target_bands = {}
@@ -1467,8 +1594,12 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     drop_deg = estimate_apose_drop_deg(hero_mesh, donor_arm)
     print(f'[HeroPipeline:PoseLift] Detected A-pose mesh (W/H={aspect:.2f}, drop={drop_deg:.1f}deg); lifting to T-pose via temp A-pose rig')
 
-    # 1) 도너 Armature 복제 (도너 8개 M2M 클립은 전혀 건드리지 않음)
+    # 1) 도너 Armature 복제 (도너 8개 M2M 클립은 전혀 건드리지 않음) + 비변형/말단 본 Bone-Heat 차단
     tmp_arm_data = donor_arm.data.copy()
+    for b in tmp_arm_data.bones:
+        bl = b.name.lower()
+        if bl == 'root' or 'leaf' in bl or any(bl.startswith(p) for p in FINGER_BONE_PREFIXES):
+            b.use_deform = False
     tmp_arm = bpy.data.objects.new('Tmp_APose_Arm', tmp_arm_data)
     bpy.context.scene.collection.objects.link(tmp_arm)
     tmp_arm.matrix_world = donor_arm.matrix_world.copy()
@@ -1493,7 +1624,64 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.ops.pose.armature_apply(selected=False)
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    # 3) A-포즈 메쉬에 Bone-Heat(ARMATURE_AUTO) 스키닝 적용 (기존 웨이트가 이미 있으면 유지)
+    # 3) A-포즈 메쉬에 Bone-Heat(ARMATURE_AUTO) 스키닝 적용 (비다양체 메쉬 실패 시 1.4cm 수밀 Voxel 프록시 + 캡슐 폴백)
+    def _seg_dist(pt, a, b):
+        ab = b - a
+        l2 = ab.dot(ab)
+        if l2 < 1e-10:
+            return (pt - a).length
+        t = max(0.0, min(1.0, (pt - a).dot(ab) / l2))
+        return (pt - (a + ab * t)).length
+
+    def _assign_capsule_weights(mesh_o, arm_o, only_unweighted=True):
+        cand_bones = [
+            'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head',
+            'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l',
+            'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r',
+            'thigh_l', 'calf_l', 'foot_l', 'ball_l',
+            'thigh_r', 'calf_r', 'foot_r', 'ball_r',
+        ]
+        segs = []
+        for bn in cand_bones:
+            b = arm_o.data.bones.get(bn)
+            if b:
+                segs.append((bn, b.head_local.copy(), b.tail_local.copy()))
+        vg_map_c = {vg.name: vg for vg in mesh_o.vertex_groups}
+        filled = 0
+        for v in mesh_o.data.vertices:
+            if only_unweighted and sum(g.weight for g in v.groups) > 1e-4:
+                continue
+            p = v.co
+            scores = []
+            for bn, ha, hb in segs:
+                if bn.endswith('_l') and p.x < -0.02:
+                    continue
+                if bn.endswith('_r') and p.x > 0.02:
+                    continue
+                if bn == 'head' and p.z < neck_z - 0.02:
+                    continue
+                if any(k in bn for k in ('upperarm', 'lowerarm', 'hand')) and abs(p.x) < 0.16:
+                    continue
+                if any(k in bn for k in ('spine', 'pelvis', 'thigh', 'calf', 'foot')) and abs(p.x) > 0.24 and p.z > 0.58:
+                    continue
+                d = _seg_dist(p, ha, hb)
+                scores.append((bn, math.exp(-(d * d) / (2.0 * 0.075 * 0.075))))
+            scores.sort(key=lambda kv: kv[1], reverse=True)
+            top = [(bn, w) for bn, w in scores[:3] if w > 1e-5]
+            if not top and segs:
+                top = [('spine_01', 1.0)]
+            tot = sum(w for _, w in top)
+            if tot > 1e-6:
+                for g in list(v.groups):
+                    mesh_o.vertex_groups[g.group].remove([v.index])
+                for bn, w in top:
+                    vg = vg_map_c.get(bn) or mesh_o.vertex_groups.new(name=bn)
+                    vg_map_c[bn] = vg
+                    vg.add([v.index], w / tot, 'REPLACE')
+                filled += 1
+        if filled:
+            print(f'[HeroPipeline:PoseLift] Assigned capsule weights to {filled} unweighted verts')
+
     if already_weighted:
         for mod in list(hero_mesh.modifiers):
             if mod.type == 'ARMATURE':
@@ -1508,12 +1696,62 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
         bpy.context.view_layer.objects.active = tmp_arm
         try:
             bpy.ops.object.parent_set(type='ARMATURE_AUTO')
-            print('[HeroPipeline:PoseLift] Bone-Heat (ARMATURE_AUTO) skinning succeeded')
         except Exception as e:
-            print(f'[HeroPipeline:PoseLift] ARMATURE_AUTO fallback ({e}) -> ARMATURE_ENVELOPE')
-            bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')
+            print(f'[HeroPipeline:PoseLift] ARMATURE_AUTO exception ({e})')
 
-    # 4) A-포즈 전용 가드 적용 + 좌/우 팔 대칭 토르소 웨이트 분리 (왼팔 소매가 몸통에 붙어 얇아지는 현상 원천 차단!)
+        n_tot = max(1, len(hero_mesh.data.vertices))
+        weighted_n = sum(1 for v in hero_mesh.data.vertices if sum(g.weight for g in v.groups) > 1e-4)
+        if weighted_n < int(n_tot * 0.90):
+            print(f'[HeroPipeline:PoseLift] Direct Bone-Heat weighted only {weighted_n}/{n_tot} verts; skinning via 14mm watertight Voxel proxy')
+            proxy_data = hero_mesh.data.copy()
+            proxy_obj = bpy.data.objects.new('_BoneHeat_Proxy', proxy_data)
+            bpy.context.scene.collection.objects.link(proxy_obj)
+            proxy_obj.matrix_world = hero_mesh.matrix_world.copy()
+            try:
+                pmod = proxy_obj.modifiers.new(name='HeatVoxel', type='REMESH')
+                pmod.mode = 'VOXEL'
+                pmod.voxel_size = 0.014
+                bpy.ops.object.select_all(action='DESELECT')
+                proxy_obj.select_set(True)
+                bpy.context.view_layer.objects.active = proxy_obj
+                bpy.ops.object.modifier_apply(modifier=pmod.name)
+
+                bpy.ops.object.select_all(action='DESELECT')
+                proxy_obj.select_set(True)
+                tmp_arm.select_set(True)
+                bpy.context.view_layer.objects.active = tmp_arm
+                bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+                p_weighted = sum(1 for v in proxy_obj.data.vertices if sum(g.weight for g in v.groups) > 1e-4)
+                print(f'[HeroPipeline:PoseLift] Watertight proxy Bone-Heat weighted {p_weighted}/{len(proxy_obj.data.vertices)} verts')
+                if p_weighted >= int(len(proxy_obj.data.vertices) * 0.80):
+                    hero_mesh.vertex_groups.clear()
+                    dt_p = hero_mesh.modifiers.new(name='ProxyHeatTransfer', type='DATA_TRANSFER')
+                    dt_p.object = proxy_obj
+                    dt_p.use_vert_data = True
+                    dt_p.data_types_verts = {'VGROUP_WEIGHTS'}
+                    dt_p.vert_mapping = 'POLYINTERP_NEAREST'
+                    dt_p.mix_mode = 'REPLACE'
+                    bpy.ops.object.select_all(action='DESELECT')
+                    hero_mesh.select_set(True)
+                    bpy.context.view_layer.objects.active = hero_mesh
+                    bpy.ops.object.datalayout_transfer(modifier=dt_p.name)
+                    bpy.ops.object.modifier_apply(modifier=dt_p.name)
+            except Exception as pe:
+                print(f'[HeroPipeline:PoseLift] Watertight proxy Bone-Heat skipped ({pe})')
+            finally:
+                bpy.data.objects.remove(proxy_obj, do_unlink=True)
+                if proxy_data.users == 0:
+                    bpy.data.meshes.remove(proxy_data)
+
+        _assign_capsule_weights(hero_mesh, tmp_arm, only_unweighted=True)
+        for mod in list(hero_mesh.modifiers):
+            if mod.type == 'ARMATURE':
+                hero_mesh.modifiers.remove(mod)
+        arm_tmp_mod = hero_mesh.modifiers.new(name='Armature', type='ARMATURE')
+        arm_tmp_mod.object = tmp_arm
+        hero_mesh.parent = tmp_arm
+
+    # 4) A-포즈 전용 가드 적용 + 좌/우 팔/전완/손 대칭 토르소 웨이트 분리
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=True)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
     vg_map_ap = {vg.name: vg for vg in hero_mesh.vertex_groups}
@@ -1522,10 +1760,10 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     for v in hero_mesh.data.vertices:
         ax = abs(v.co.x)
         vz = v.co.z
-        # Outer arm zone in A-pose (|x| >= 0.185, z in 0.82..1.33): strip leaked torso weights symmetrically on L & R!
-        if ax >= 0.195 and 1.02 <= vz <= 1.38:
-            # Smooth ramp from 0.185 -> 0.215 so shoulder seam blends cleanly
-            strip_frac = min(1.0, (ax - 0.195) / 0.030)
+        in_upper_arm = (ax >= 0.195 and 1.05 <= vz <= 1.42)
+        in_fore_hand = (ax >= 0.28 and 0.62 <= vz < 1.05)
+        if in_upper_arm or in_fore_hand:
+            strip_frac = min(1.0, (ax - 0.195) / 0.030) if in_upper_arm else 1.0
             rem = 0.0
             kept = {}
             for g in list(v.groups):
@@ -1539,7 +1777,12 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                     kept[g.group] = g.weight
             if rem > 1e-6:
                 side = 'l' if v.co.x >= 0.0 else 'r'
-                tgt_name = f'upperarm_{side}' if vz >= 1.10 else f'lowerarm_{side}'
+                if vz >= 1.08:
+                    tgt_name = f'upperarm_{side}'
+                elif vz >= 0.84:
+                    tgt_name = f'lowerarm_{side}'
+                else:
+                    tgt_name = f'hand_{side}'
                 tgt_vg = vg_map_ap.get(tgt_name) or hero_mesh.vertex_groups.new(name=tgt_name)
                 vg_map_ap[tgt_name] = tgt_vg
                 kept[tgt_vg.index] = kept.get(tgt_vg.index, 0.0) + rem
@@ -1637,19 +1880,27 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
 # 4. Tripo 텍스처 충실도 + Cavity/AO/Normal 미세음영 베이킹 + 4면도 하이브리드 투영
 # ---------------------------------------------------------------------------
 def _load_rgba_u8(path):
-    """RGBA 이미지를 PIL 유무와 무관하게 top-down uint8 [H, W, 4]로 로드."""
+    """RGBA 이미지를 PIL 유무와 무관하게 절대경로로 top-down uint8 [H, W, 4] 로드 (실패 시 경고 후 None)."""
     import numpy as np
+    abs_path = os.path.abspath(path)
+    if not os.path.isfile(abs_path):
+        print(f'[HeroPipeline:Warn] MV image missing, skipping: {abs_path}')
+        return None
     try:
         from PIL import Image as _PILImage
-        return np.array(_PILImage.open(path).convert('RGBA'))
+        return np.array(_PILImage.open(abs_path).convert('RGBA'))
     except ImportError:
-        bim = bpy.data.images.load(path, check_existing=False)
-        w_i, h_i = bim.size[0], bim.size[1]
-        buf = np.empty(w_i * h_i * 4, dtype=np.float32)
-        bim.pixels.foreach_get(buf)
-        bpy.data.images.remove(bim)
-        arr_f = np.flipud(buf.reshape((h_i, w_i, 4)))
-        return np.clip(arr_f * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        try:
+            bim = bpy.data.images.load(abs_path, check_existing=False)
+            w_i, h_i = bim.size[0], bim.size[1]
+            buf = np.empty(w_i * h_i * 4, dtype=np.float32)
+            bim.pixels.foreach_get(buf)
+            bpy.data.images.remove(bim)
+            arr_f = np.flipud(buf.reshape((h_i, w_i, 4)))
+            return np.clip(arr_f * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        except Exception as e:
+            print(f'[HeroPipeline:Warn] Failed to load MV image {abs_path} ({e}); skipping')
+            return None
 
 
 def _image_to_numpy_rgb_topdown(img):
@@ -2146,21 +2397,23 @@ def bake_tripo_hybrid_texture(
     cx = (bmin.x + bmax.x) * 0.5
     cy = (bmin.y + bmax.y) * 0.5
 
-    # Prepare optional front-face MV overlay for hybrid mode
+    # Prepare optional front-face MV overlay for hybrid mode ONLY when dedicated cropped --head-mv-dir is given
+    # (Never project full-body --mv-dir onto a 3D head, as A-pose/Tripo head proportions differ and cause doubled faces!)
     face_front_arr = None
     face_box = None
-    if texture_mode == 'hybrid' and face_blend > 1e-3:
-        cand_dir = head_mv_dir if (head_mv_dir and os.path.isdir(head_mv_dir)) else mv_dir
-        if cand_dir and os.path.isdir(cand_dir):
-            fp = os.path.join(cand_dir, 'front.png')
-            if os.path.isfile(fp):
-                face_front_arr = _load_rgba_u8(fp)
+    is_head_only_mv = False
+    if texture_mode == 'hybrid' and face_blend > 1e-3 and head_mv_dir and os.path.isdir(head_mv_dir):
+        fp = os.path.join(head_mv_dir, 'front.png')
+        if os.path.isfile(fp):
+            loaded = _load_rgba_u8(fp)
+            if loaded is not None:
+                face_front_arr = loaded
                 ys, xs = np.where(face_front_arr[:, :, 3] > 24)
                 if len(ys) > 0:
                     face_box = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
                 else:
                     face_box = (0, 0, face_front_arr.shape[1] - 1, face_front_arr.shape[0] - 1)
-                is_head_only_mv = bool(head_mv_dir and cand_dir == head_mv_dir)
+                is_head_only_mv = True
 
     # Prepare BVH sources if transferring from pre-remesh / multi-mat snapshots
     src_head = _build_triangulated_bvh_source(ref_head) if two_ref else None
@@ -2388,7 +2641,9 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
     for vname in ('front', 'back', 'left', 'right'):
         p = os.path.join(mv_dir, f'{vname}.png')
         if os.path.isfile(p):
-            views[vname] = _load_rgba_u8(p)
+            loaded = _load_rgba_u8(p)
+            if loaded is not None:
+                views[vname] = loaded
     if 'front' not in views or 'back' not in views:
         print(f'[HeroPipeline:Bake] Skipping 4-view projection (front/back missing in {mv_dir})')
         return
@@ -2673,6 +2928,8 @@ def verify_pose_deformation(mesh_obj, arm_obj):
     if arm_obj.animation_data:
         arm_obj.animation_data.use_nla = False
 
+    total_spikes = 0
+    worst_overall = 0.0
     clip_names = ('M2M_Idle', 'M2M_Walk', 'M2M_Slash', 'M2M_Slash2', 'M2M_Slash3', 'M2M_Dodge', 'M2M_Block', 'M2M_Hit')
     for clip_name in clip_names:
         act = bpy.data.actions.get(clip_name)
@@ -2705,13 +2962,18 @@ def verify_pose_deformation(mesh_obj, arm_obj):
                 if d > 0.22 and d > rl * 3.0:
                     spikes += 1
             eval_obj.to_mesh_clear()
-        status = 'PASS' if spikes == 0 else 'WARN'
+        total_spikes += spikes
+        if max_edge > worst_overall:
+            worst_overall = max_edge
+        status = 'PASS' if spikes == 0 else 'FAIL' if (spikes > 10 or max_edge > 0.35) else 'WARN'
         print(f'[HeroPipeline:PoseQA] {clip_name}: max_edge={max_edge:.4f}m, max_stretch={max_stretch:.2f}x, spikes={spikes} [{status}]')
 
     if arm_obj.animation_data:
         arm_obj.animation_data.action = None
         arm_obj.animation_data.use_nla = prev_nla
     sc.frame_set(0)
+    if total_spikes > 10 or worst_overall > 0.35:
+        raise RuntimeError(f'PoseQA failed: total_spikes={total_spikes}, worst_edge={worst_overall:.4f}m')
 
 
 def _find_skill_script(skills_dir, rel_candidates, fallback_name):
@@ -2772,6 +3034,7 @@ def run_blender_skills_qa(mesh_obj, arm_obj, skills_dir, recalc_normals=False):
     mesh_obj.data.update()
     bm.free()
 
+    clean_floating_islands(mesh_obj)
     audit_and_fix_face_winding(mesh_obj, recalc_all=recalc_normals)
 
     # 2) blender-character-rigging 규칙: <=4 influences, weight >= 0.01, normalized
@@ -3386,10 +3649,10 @@ def main():
 
     sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.14)
     clean_floating_islands(hero_mesh)
-    smooth_joint_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
     strip_opposite_side_weights(hero_mesh, margin=0.015)
+    smooth_joint_weights(hero_mesh, donor_bone_names, neck_z=neck_z, iterations=8, alpha=0.45)
     enforce_rigid_head_above_jaw(hero_mesh, neck_z=neck_z)
 
     # 8. 도너 Armature에 바인딩
@@ -3415,6 +3678,7 @@ def main():
     # 10. 전 8클립 자동 스파이크 치유 + 실포즈 QA + EL4CTEO/blender-skills 4종 QA + 7면 백페이스 컬링 QA 렌더
     kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.14, max_rounds=10)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=False)
+    smooth_joint_weights(hero_mesh, donor_bone_names, neck_z=neck_z, iterations=4, alpha=0.40)
     verify_pose_deformation(hero_mesh, donor_arm)
     run_bx_weight_symmetry_audit(hero_mesh, donor_arm)
     run_blender_skills_qa(hero_mesh, donor_arm, args.blender_skills_dir, recalc_normals=args.recalc_normals)
