@@ -383,10 +383,17 @@ def _srgb_to_linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
+# v2/js/glbhero.js:123 sets emissiveIntensity = 0.14 (emissive = 0xffffff * phys.map)
+# v2/js/glbhero.js:162-163 checks cLum >= 0.18 on totalEmissiveRadiance (= 0.14 * linear texel)
+RUNTIME_EMISSIVE_INTENSITY = 0.14
+RUNTIME_SKIN_LUM_MIN = 0.18
+
+
 def inspect_skin_tone_safety(gltf, images, face_uvs, has_separate_head):
     """
-    Audit BaseColor pixels in the upper head/face region against glbhero.js:161-167
-    uCloakTint skin protection: R >= 1.07*G and G >= 1.12*B (in linear RGB).
+    Audit BaseColor pixels in the upper head/face region against glbhero.js:121-123,161-167
+    runtime uCloakTint skin protection: cLum on (emissiveIntensity * linear_texel) >= 0.18
+    and R >= 1.07*G, G >= 1.12*B.
     Returns (status, detail, measured_bool).
     """
     if has_separate_head:
@@ -408,13 +415,13 @@ def inspect_skin_tone_safety(gltf, images, face_uvs, has_separate_head):
     try:
         from PIL import Image  # optional dependency (present in Colab / venv)
     except ImportError:
-        return 'PASS', 'skipped (Pillow unavailable; install PIL for pixel skin-tone check)', False
+        return 'SKIP', 'Pillow unavailable; install PIL for pixel skin-tone check', False
 
     im = Image.open(io.BytesIO(images[img_idx]['raw'])).convert('RGB')
     w, h = im.size
     px = im.load()
     warm_cnt = 0
-    skin_cnt = 0
+    runtime_skin_cnt = 0
     for u, v in face_uvs:
         ix = max(0, min(w - 1, int(u * w)))
         iy = max(0, min(h - 1, int(v * h)))
@@ -424,16 +431,22 @@ def inspect_skin_tone_safety(gltf, images, face_uvs, has_separate_head):
         b = _srgb_to_linear(sb / 255.0)
         if r >= g * 1.07 and g >= b * 1.12:
             warm_cnt += 1
-            lum = 0.299 * r + 0.587 * g + 0.114 * b
-            if lum >= 0.18:
-                skin_cnt += 1
+            c_lum_runtime = RUNTIME_EMISSIVE_INTENSITY * (0.299 * r + 0.587 * g + 0.114 * b)
+            if c_lum_runtime >= RUNTIME_SKIN_LUM_MIN:
+                runtime_skin_cnt += 1
 
     total = len(face_uvs)
     warm_pct = warm_cnt / total * 100.0
-    skin_pct = skin_cnt / total * 100.0
-    if warm_pct >= 1.0:
-        return 'PASS', f'face_skin={skin_pct:.1f}%, warm_sep={warm_pct:.1f}% ({total} face tris)', True
-    return 'WARN', f'low warm skin separation ({warm_pct:.1f}% warm, {skin_pct:.1f}% bright); cloak tint may bleed onto face', True
+    runtime_skin_pct = runtime_skin_cnt / total * 100.0
+    if runtime_skin_cnt == 0:
+        return (
+            'WARN',
+            f'runtime isSkin unreachable at emissiveIntensity {RUNTIME_EMISSIVE_INTENSITY:.2f} — glbhero.js:163 needs coordinator fix (texel warm_sep={warm_pct:.1f}%)',
+            True,
+        )
+    if runtime_skin_pct >= 5.0:
+        return 'PASS', f'runtime_skin={runtime_skin_pct:.1f}%, warm_sep={warm_pct:.1f}% ({total} face tris)', True
+    return 'WARN', f'low runtime skin protection ({runtime_skin_pct:.1f}% protected, {warm_pct:.1f}% warm); cloak tint may bleed onto face', True
 
 
 def validate_glb(glb_path, max_tris=24000, max_mb=2.5, strict=False):
@@ -460,7 +473,7 @@ def validate_glb(glb_path, max_tris=24000, max_mb=2.5, strict=False):
         return {
             'version': VALIDATOR_VERSION,
             'file': glb_path,
-            'summary': {'pass': 0, 'warn': 0, 'fail': 1, 'tris': 0, 'size_mb': 0.0},
+            'summary': {'pass': 0, 'warn': 0, 'skip': 0, 'fail': 1, 'tris': 0, 'size_mb': 0.0},
             'gates': gates,
             'warnings': warnings,
             'failures': failures,
@@ -473,7 +486,7 @@ def validate_glb(glb_path, max_tris=24000, max_mb=2.5, strict=False):
         return {
             'version': VALIDATOR_VERSION,
             'file': glb_path,
-            'summary': {'pass': 0, 'warn': 0, 'fail': 1, 'tris': 0, 'size_mb': 0.0},
+            'summary': {'pass': 0, 'warn': 0, 'skip': 0, 'fail': 1, 'tris': 0, 'size_mb': 0.0},
             'gates': gates,
             'warnings': warnings,
             'failures': failures,
@@ -638,12 +651,14 @@ def validate_glb(glb_path, max_tris=24000, max_mb=2.5, strict=False):
     record(skin_status, 'uCloakTint Skin-Tone Protection', skin_detail)
 
     pass_cnt = sum(1 for g in gates if g['status'] == 'PASS')
+    skip_cnt = sum(1 for g in gates if g['status'] == 'SKIP')
     return {
         'version': VALIDATOR_VERSION,
         'file': glb_path,
         'summary': {
             'pass': pass_cnt,
             'warn': len(warnings),
+            'skip': skip_cnt,
             'fail': len(failures),
             'tris': total_tris,
             'size_mb': round(size_mb, 3),
@@ -669,7 +684,7 @@ def main():
     parser.add_argument('--max-tris', type=int, default=24000, help='Maximum triangle budget (default: 24000)')
     parser.add_argument('--max-mb', type=float, default=2.5, help='Maximum file size in MB (default: 2.5)')
     parser.add_argument('--json', action='store_true', help='Emit structured JSON scorecard to stdout')
-    parser.add_argument('--strict', action='store_true', help='Treat quality WARN gates as FAIL')
+    parser.add_argument('--strict', action='store_true', help='Treat quality WARN gates as FAIL (SKIP never fails)')
     args = parser.parse_args()
 
     report = validate_glb(args.glb_path, max_tris=args.max_tris, max_mb=args.max_mb, strict=args.strict)
@@ -681,7 +696,7 @@ def main():
             print(f"[{g['status']}] {g['name']}: {g['detail']}")
         print('-' * 60)
         s = report['summary']
-        print(f"Summary: {s['fail']} FAIL, {s['warn']} WARN ({s['pass']} PASS)")
+        print(f"Summary: {s['fail']} FAIL, {s['warn']} WARN, {s['skip']} SKIP ({s['pass']} PASS)")
 
     return 1 if report['summary']['fail'] else 0
 

@@ -181,7 +181,7 @@ const shipped = runValidatorJson(HERO_GLB);
 assert.equal(shipped.code, 0, 'shipped hero.glb must exit 0');
 assert.equal(shipped.report.version, '3.0');
 assert.equal(shipped.report.summary.fail, 0);
-assert.equal(shipped.report.summary.warn, 0);
+assert.equal(typeof shipped.report.summary.skip, 'number');
 assert.equal(shipped.report.summary.tris, 17489);
 assert.equal(shipped.report.summary.bones, 66);
 assert.equal(shipped.report.summary.anims, 8);
@@ -190,7 +190,18 @@ assert.equal(shipped.report.summary.micro_shards, 0);
 assert.deepEqual(shipped.report.summary.basecolor_res, [2048, 2048]);
 assert.ok(shipped.report.gates.length >= 18);
 
-/* 2. Synthetic regression tests for new Tripo quality gates */
+const shippedSkinGate = shipped.report.gates.find((g) => g.name === 'uCloakTint Skin-Tone Protection');
+if (shippedSkinGate.status === 'SKIP') {
+  assert.equal(shipped.report.summary.skip, 1);
+  assert.equal(shipped.report.summary.skin_audit_measured, false);
+  const strictShipped = runValidatorJson(HERO_GLB, ['--strict']);
+  assert.equal(strictShipped.code, 0, '--strict must NOT fail on SKIP');
+} else {
+  assert.equal(shippedSkinGate.status, 'WARN');
+  assert.match(shippedSkinGate.detail, /emissiveIntensity 0\.14/);
+}
+
+/* 2. Synthetic regression tests for new Tripo quality gates + runtime-lum skin model + SKIP */
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'siman-hero-qa-'));
 try {
   const invPath = path.join(tmpDir, 'inverted.glb');
@@ -220,6 +231,33 @@ try {
   const strictRes = runValidatorJson(warnStrictPath, ['--strict']);
   const resStrictGate = strictRes.report.gates.find((g) => g.name === 'BaseColor Resolution & WebP Efficiency');
   assert.equal(resStrictGate.status, 'FAIL', '512x512 BaseColor must FAIL under --strict');
+
+  // Verify SKIP when PIL import fails & runtime 0.14*linear cLum model when PIL returns bright warm skin
+  const skinProbePy = [
+    'import json, sys, types',
+    `sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'scripts'))})`,
+    'import validate_hero_glb as v',
+    'sys.modules["PIL"] = None',
+    'r_skip = v.inspect_skin_tone_safety({"materials":[],"textures":[]}, [{"raw":b"x"}], [(0.5,0.5)], False)',
+    'class _FakeImg:',
+    '    size = (4, 4)',
+    '    def convert(self, _): return self',
+    '    def load(self): return {(x, y): (255, 190, 140) for x in range(4) for y in range(4)}',
+    'pil_mod = types.ModuleType("PIL")',
+    'pil_img_mod = types.ModuleType("PIL.Image")',
+    'pil_img_mod.open = lambda _bio: _FakeImg()',
+    'pil_mod.Image = pil_img_mod',
+    'sys.modules["PIL"] = pil_mod',
+    'sys.modules["PIL.Image"] = pil_img_mod',
+    'r_warn = v.inspect_skin_tone_safety({"materials":[],"textures":[]}, [{"raw":b"x"}], [(0.5,0.5)], False)',
+    'print(json.dumps({"skip": r_skip, "warn": r_warn}))',
+  ].join('\n');
+  const probeOut = JSON.parse(execFileSync('python', ['-c', skinProbePy], { cwd: ROOT, encoding: 'utf8' }));
+  assert.equal(probeOut.skip[0], 'SKIP');
+  assert.equal(probeOut.skip[2], false);
+  assert.equal(probeOut.warn[0], 'WARN', 'even bright warm skin (255,190,140) must WARN at emissiveIntensity 0.14');
+  assert.match(probeOut.warn[1], /emissiveIntensity 0\.14/);
+  assert.equal(probeOut.warn[2], true);
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
@@ -231,4 +269,4 @@ assert.match(glbheroSrc, /uCloakTint/);
 assert.match(glbheroSrc, /bodyMeshes\[0\]/);
 assert.match(glbheroSrc, /o\.name === 'hand_r'/);
 
-console.log('HERO PIPELINE QUALITY GATE TESTS PASSED (shipped hero.glb + 5 synthetic regression checks)');
+console.log('HERO PIPELINE QUALITY GATE TESTS PASSED (shipped hero.glb + 7 synthetic/runtime checks)');
