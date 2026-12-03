@@ -522,6 +522,9 @@ def main():
         conv_cmd += ["--mv-dir", mv_dir]
         if pipeline_mode == "multipart_2part":
             conv_cmd += ["--head-mv-dir", split_dir / "head_mv"]
+    elif use_ai_paint and pipeline_mode == "multipart_2part":
+        # v4.2: pass --head-mv-dir WITHOUT --mv-dir to run surgical chin/rear-skull/sideburn polish on AI Paint!
+        conv_cmd += ["--head-mv-dir", split_dir / "head_mv"]
 
     val_cmd = [sys.executable, ROOT / "scripts" / "validate_hero_glb.py", final_glb]
 

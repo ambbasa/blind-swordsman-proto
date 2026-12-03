@@ -2238,6 +2238,380 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
     print(f'[HeroPipeline:Bake] Baked crisp {tex_size}px 4-view texture (head_mv={bool(head_views)}, tpose={is_tpose_mv}, coverage={valid_mask.mean()*100:.1f}%)')
 
 
+def polish_ai_painted_head_texture(mesh_obj, head_mv_dir, neck_z=1.38):
+    """
+    v4.2 Surgical AI-Paint Head Polish (preserves 100% of front face, bangs, topknot & body AI 3D Paint!):
+    Since Hunyuan3D-2 --phase paint conditions only on front.png, this targeted pass fixes ONLY:
+      1) Under-chin / front-neck dark hallucinated tattoo/collar marks (Z in [neck_z, neck_z+0.11], front -Y)
+         -> smoothly replaced with warm shaded skin sampled directly from the hero's own cheek!
+      2) Rear skull behind ears (bl_Y > head_cy + 0.005, Z in [neck_z+0.06, bmax.z-0.06])
+         -> overlaid cleanly from head_mv/back.png + head_mv/{left,right}.png (dark-navy undercut hair + cream rear blindfold knot/ribbons!)
+      3) Lateral pointed sideburns (구레나룻) right in front of each ear (|nx| > 0.42)
+         -> dark-navy hair strands overlaid crisply from head_mv/{left,right}.png without touching cheeks or bangs!
+    """
+    import numpy as np
+
+    if not mesh_obj.data.uv_layers:
+        return
+    base_img = None
+    for slot in mesh_obj.material_slots:
+        mat = slot.material
+        if not mat or not mat.use_nodes or not mat.node_tree:
+            continue
+        for node in mat.node_tree.nodes:
+            if node.type == 'TEX_IMAGE' and node.image and node.image.size[0] > 0:
+                base_img = node.image
+                break
+        if base_img:
+            break
+    if base_img is None:
+        return
+
+    head_views = {}
+    if head_mv_dir and os.path.isdir(head_mv_dir):
+        for vname in ('front', 'back', 'left', 'right'):
+            p = os.path.join(head_mv_dir, f'{vname}.png')
+            if os.path.isfile(p):
+                head_views[vname] = _dehalo_view_rgba(_load_rgba_numpy(p))
+
+    tex_w, tex_h = base_img.size[0], base_img.size[1]
+    px_f = np.empty(tex_w * tex_h * 4, dtype=np.float32)
+    base_img.pixels.foreach_get(px_f)
+    # Top-down uint8 RGB array matching standard UV (y = (1 - uv.y) * (tex_h - 1))
+    atlas = np.clip(px_f.reshape((tex_h, tex_w, 4))[::-1, :, :3] * 255.0 + 0.5, 0, 255).astype(np.float32)
+
+    bmin, bmax = world_bbox([mesh_obj])
+    span_z = max(1e-4, bmax.z - bmin.z)
+    cx = 0.5 * (bmin.x + bmax.x)
+    v_coords = np.array([(v.co.x, v.co.y, v.co.z) for v in mesh_obj.data.vertices], dtype=np.float32)
+
+    # Skull-only BBox (strictly above neck waist z >= bmax.z - 0.21m)
+    skull_sel = (v_coords[:, 2] >= bmax.z - 0.21) & (np.abs(v_coords[:, 0] - cx) < 0.14)
+    if skull_sel.sum() < 30:
+        return
+    hx_min, hx_max = float(v_coords[skull_sel, 0].min()), float(v_coords[skull_sel, 0].max())
+    hy_min, hy_max = float(v_coords[skull_sel, 1].min()), float(v_coords[skull_sel, 1].max())
+    hz_max = float(v_coords[skull_sel, 2].max())
+    h_span_x = max(0.12, hx_max - hx_min)
+    head_cx = 0.5 * (hx_min + hx_max)
+    # Use ear-level mid-Y (z in [bmax.z-0.18 .. bmax.z-0.11]) as exact front/back separator
+    ear_sel = (v_coords[:, 2] >= bmax.z - 0.18) & (v_coords[:, 2] <= bmax.z - 0.11) & (np.abs(v_coords[:, 0] - head_cx) < 0.14)
+    if ear_sel.sum() >= 20:
+        ear_y_min = float(v_coords[ear_sel, 1].min())
+        ear_y_max = float(v_coords[ear_sel, 1].max())
+        head_cy = 0.5 * (ear_y_min + ear_y_max)
+    else:
+        head_cy = 0.5 * (hy_min + hy_max)
+
+    # Compute alpha boxes & row bounds for head_mv views
+    head_boxes = {}
+    head_row_bounds = {}
+    for vn, arr in head_views.items():
+        ys, xs = np.where(arr[:, :, 3] > 32)
+        x0, y0, x1, y1 = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())) if len(ys) else (0, 0, arr.shape[1]-1, arr.shape[0]-1)
+        head_boxes[vn] = (x0, y0, x1, y1)
+        rb_min = np.full(arr.shape[0], x0, dtype=np.float32)
+        rb_max = np.full(arr.shape[0], x1, dtype=np.float32)
+        for ry in range(y0, y1 + 1):
+            rxs = np.where(arr[ry, :, 3] > 64)[0]
+            if len(rxs) > 4:
+                rb_min[ry] = float(rxs.min())
+                rb_max[ry] = float(rxs.max())
+        head_row_bounds[vn] = (rb_min, rb_max)
+
+    if 'front' in head_boxes:
+        hfx0, hfy0, hfx1, hfy1 = head_boxes['front']
+        h_aspect = (hfx1 - hfx0 + 1) / max(1.0, float(hfy1 - hfy0 + 1))
+        aspect_h = h_span_x / max(0.35, h_aspect)
+        canon_h = span_z * 0.192
+        target_hz = max(canon_h * 0.90, min(canon_h * 1.06, 0.5 * (aspect_h + canon_h)))
+    else:
+        target_hz = span_z * 0.192
+    hz_min = hz_max - target_hz
+    h_span_z = max(1e-4, hz_max - hz_min)
+
+    hz_bins = 24
+    head_ymin_bin = np.full(hz_bins, hy_min, dtype=np.float32)
+    head_ymax_bin = np.full(hz_bins, hy_max, dtype=np.float32)
+    for bi in range(hz_bins):
+        z0_b = hz_min + (bi / hz_bins) * h_span_z
+        z1_b = hz_min + ((bi + 1) / hz_bins) * h_span_z
+        bsel = (v_coords[:, 2] >= z0_b) & (v_coords[:, 2] <= z1_b) & (np.abs(v_coords[:, 0] - head_cx) < 0.14)
+        if bsel.sum() >= 6:
+            head_ymin_bin[bi] = float(v_coords[bsel, 1].min())
+            head_ymax_bin[bi] = float(v_coords[bsel, 1].max())
+
+    def _sample_head_bi(vn, u_norm, v_norm, use_rb=False):
+        arr = head_views[vn]
+        x0, y0, x1, y1 = head_boxes[vn]
+        h_im, w_im = arr.shape[0], arr.shape[1]
+        fy = np.clip(y1 - v_norm * (y1 - y0), 0.0, float(h_im - 1))
+        if use_rb and vn in head_row_bounds:
+            rb_min, rb_max = head_row_bounds[vn]
+            py_i = np.clip(np.round(fy).astype(np.int32), 0, h_im - 1)
+            rx0 = rb_min[py_i]
+            rx1 = np.maximum(rx0 + 8.0, rb_max[py_i])
+            fx = np.clip(rx0 + u_norm * (rx1 - rx0), 0.0, float(w_im - 1))
+        else:
+            fx = np.clip(x0 + u_norm * (x1 - x0), 0.0, float(w_im - 1))
+        ix0 = np.floor(fx).astype(np.int32)
+        iy0 = np.floor(fy).astype(np.int32)
+        ix1 = np.minimum(ix0 + 1, w_im - 1)
+        iy1 = np.minimum(iy0 + 1, h_im - 1)
+        tx = (fx - ix0)[:, None]
+        ty = (fy - iy0)[:, None]
+        c00 = arr[iy0, ix0].astype(np.float32)
+        c10 = arr[iy0, ix1].astype(np.float32)
+        c01 = arr[iy1, ix0].astype(np.float32)
+        c11 = arr[iy1, ix1].astype(np.float32)
+        rgba = (c00 * (1.0 - tx) + c10 * tx) * (1.0 - ty) + (c01 * (1.0 - tx) + c11 * tx) * ty
+        return rgba[:, :3], (rgba[:, 3] > 180.0)
+
+    me = mesh_obj.data
+    me.calc_loop_triangles()
+    uv_layer = me.uv_layers.active.data
+    verts = me.vertices
+
+    # Pass 1: Sample hero's own clean front cheek skin RGB + UV, and clean dark-navy rear hair UV
+    cheek_samples = []
+    cheek_uvs = []
+    hair_uvs = []
+    for tri in me.loop_triangles:
+        v0, v1, v2 = verts[tri.vertices[0]], verts[tri.vertices[1]], verts[tri.vertices[2]]
+        cz = (v0.co.z + v1.co.z + v2.co.z) / 3.0
+        cy_t = (v0.co.y + v1.co.y + v2.co.y) / 3.0
+        cx_t = (v0.co.x + v1.co.x + v2.co.x) / 3.0
+        uv0 = uv_layer[tri.loops[0]].uv
+        px_c = max(0, min(tex_w - 1, int(round(uv0.x * (tex_w - 1)))))
+        py_c = max(0, min(tex_h - 1, int(round((1.0 - uv0.y) * (tex_h - 1)))))
+        col = atlas[py_c, px_c]
+        luma = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]
+        if (bmax.z - 0.208) <= cz <= (bmax.z - 0.178) and cy_t < head_cy - 0.035 and 0.018 <= abs(cx_t - head_cx) <= 0.055:
+            if luma > 175.0 and abs(col[0] - col[2]) < 16.0:
+                cheek_samples.append(col)
+                cheek_uvs.append((float(uv0.x), float(uv0.y)))
+        elif (bmax.z - 0.130) <= cz <= (bmax.z - 0.045) and cy_t > head_cy + 0.020 and abs(cx_t - head_cx) < 0.08:
+            if 35.0 <= luma <= 80.0 and col[2] > col[0] + 4.0:
+                hair_uvs.append((float(uv0.x), float(uv0.y)))
+    if len(cheek_samples) >= 8:
+        cheek_arr = np.array(cheek_samples, dtype=np.float32)
+        skin_rgb = np.median(cheek_arr, axis=0)
+        best_skin_i = int(np.argmin(np.sum((cheek_arr - skin_rgb) ** 2, axis=1)))
+        skin_uv = cheek_uvs[best_skin_i]
+    else:
+        skin_rgb = np.array([204.0, 198.0, 197.0], dtype=np.float32)
+        skin_uv = cheek_uvs[0] if cheek_uvs else (0.75, 0.50)
+    hair_uv = hair_uvs[len(hair_uvs) // 2] if hair_uvs else skin_uv
+    chin_shade_rgb = skin_rgb * np.array([0.88, 0.86, 0.87], dtype=np.float32)
+    print(f'[HeroPipeline:HeadPolish] Sampled cheek skin={skin_rgb.astype(int).tolist()} uv=({skin_uv[0]:.4f},{skin_uv[1]:.4f}), hair_uv=({hair_uv[0]:.4f},{hair_uv[1]:.4f}), head_cy={head_cy:+.3f}m, hz=[{hz_min:.3f}..{hz_max:.3f}]')
+
+    patched_chin = 0
+    patched_rear = 0
+    patched_sideburn = 0
+    remapped_bridge_tris = 0
+    modified_mask = np.zeros((tex_h, tex_w), dtype=bool)
+    chin_mask = np.zeros((tex_h, tex_w), dtype=bool)
+
+    for tri in me.loop_triangles:
+        v0, v1, v2 = verts[tri.vertices[0]], verts[tri.vertices[1]], verts[tri.vertices[2]]
+        # Quick reject: only process head/neck triangles (z >= hz_min - 0.04 and |x| < 0.16)
+        if max(v0.co.z, v1.co.z, v2.co.z) < hz_min - 0.04:
+            continue
+        if min(abs(v0.co.x - head_cx), abs(v1.co.x - head_cx), abs(v2.co.x - head_cx)) > 0.16:
+            continue
+
+        li0, li1, li2 = tri.loops
+        uv0, uv1, uv2 = uv_layer[li0].uv, uv_layer[li1].uv, uv_layer[li2].uv
+        x0, y0 = uv0.x * (tex_w - 1), (1.0 - uv0.y) * (tex_h - 1)
+        x1, y1 = uv1.x * (tex_w - 1), (1.0 - uv1.y) * (tex_h - 1)
+        x2, y2 = uv2.x * (tex_w - 1), (1.0 - uv2.y) * (tex_h - 1)
+
+        min_px = max(0, int(math.floor(min(x0, x1, x2))))
+        max_px = min(tex_w - 1, int(math.ceil(max(x0, x1, x2))))
+        min_py = max(0, int(math.floor(min(y0, y1, y2))))
+        max_py = min(tex_h - 1, int(math.ceil(max(y0, y1, y2))))
+        if min_px > max_px or min_py > max_py:
+            continue
+
+        # SURGICAL FIX FOR NECK-STITCH UV BRIDGE ARTIFACTS:
+        # bmesh.ops.bridge_loops creates ~100 neck-band triangles whose 3 vertices sit on different
+        # xatlas UV islands (UV span > 64px), causing them to sample across dark-navy hair charts
+        # right under the chin ("black cyber-tattoo"). Instead of mutating the atlas over hair charts,
+        # re-map those stretched bridge triangles' loop UVs cleanly onto a 1px clean skin/hair patch!
+        uv_w = max_px - min_px
+        uv_h = max_py - min_py
+        if uv_w > 64 or uv_h > 64:
+            cz_t = (v0.co.z + v1.co.z + v2.co.z) / 3.0
+            cy_t = (v0.co.y + v1.co.y + v2.co.y) / 3.0
+            if (hz_min - 0.04) <= cz_t <= (hz_max - 0.22):
+                tu, tv = hair_uv if (cy_t >= head_cy + 0.065) else skin_uv
+                eps_u = 0.5 / float(tex_w)
+                eps_v = 0.5 / float(tex_h)
+                uv_layer[li0].uv = (tu, tv)
+                uv_layer[li1].uv = (min(1.0, tu + eps_u), tv)
+                uv_layer[li2].uv = (tu, min(1.0, tv + eps_v))
+                remapped_bridge_tris += 1
+            continue
+        # In 2-tile (2048x1024) AI atlas, Head lives strictly in the right tile (x >= tex_w // 2)!
+        if tex_w == tex_h * 2 and max_px < (tex_w // 2):
+            continue
+
+        denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if abs(denom) < 1e-8:
+            continue
+
+        gx, gy = np.meshgrid(np.arange(min_px, max_px + 1), np.arange(min_py, max_py + 1))
+        px = gx.ravel().astype(np.float32)
+        py = gy.ravel().astype(np.float32)
+        b0 = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / denom
+        b1 = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / denom
+        b2 = 1.0 - b0 - b1
+        inside = (b0 >= -1e-3) & (b1 >= -1e-3) & (b2 >= -1e-3)
+        if not inside.any():
+            continue
+
+        px_i = px[inside].astype(np.int32)
+        py_i = py[inside].astype(np.int32)
+        b0_i, b1_i, b2_i = b0[inside], b1[inside], b2[inside]
+
+        wx = b0_i * v0.co.x + b1_i * v1.co.x + b2_i * v2.co.x
+        wy = b0_i * v0.co.y + b1_i * v1.co.y + b2_i * v2.co.y
+        wz = b0_i * v0.co.z + b1_i * v1.co.z + b2_i * v2.co.z
+
+        nx = b0_i * v0.normal.x + b1_i * v1.normal.x + b2_i * v2.normal.x
+        ny = b0_i * v0.normal.y + b1_i * v1.normal.y + b2_i * v2.normal.y
+        nz = b0_i * v0.normal.z + b1_i * v1.normal.z + b2_i * v2.normal.z
+        nlen = np.maximum(1e-6, np.sqrt(nx * nx + ny * ny + nz * nz))
+        nx, ny, nz = nx / nlen, ny / nlen, nz / nlen
+
+        cur_rgb = atlas[py_i, px_i]
+        cur_luma = 0.299 * cur_rgb[:, 0] + 0.587 * cur_rgb[:, 1] + 0.114 * cur_rgb[:, 2]
+
+        # ------------------------------------------------------------------
+        # SPOT 1: Under-chin & upper-front-neck black cyber-tattoo erasure!
+        # Strictly below lower lip (wz <= hz_max - 0.210), front (-Y), removes dark marks + AA border cleanly
+        # ------------------------------------------------------------------
+        in_chin = (
+            (wz >= hz_max - 0.285) & (wz <= hz_max - 0.210)
+            & (wy < head_cy + 0.010)
+            & (np.abs(wx - head_cx) < 0.068)
+            & (cur_luma < 182.0)
+        )
+        if in_chin.any():
+            sh_t = np.clip((-nz[in_chin] - 0.05) / 0.75, 0.0, 1.0)[:, None]
+            target_skin = skin_rgb[None, :] * (1.0 - 0.14 * sh_t) + chin_shade_rgb[None, :] * (0.14 * sh_t)
+            atlas[py_i[in_chin], px_i[in_chin]] = target_skin
+            chin_mask[py_i[in_chin], px_i[in_chin]] = True
+            modified_mask[py_i[in_chin], px_i[in_chin]] = True
+            patched_chin += int(in_chin.sum())
+
+        if not head_views:
+            continue
+
+        h_vn_z = np.clip((wz - hz_min) / h_span_z, 0.0, 1.0)
+        h_un_back = np.clip(1.0 - (wx - hx_min) / h_span_x, 0.0, 1.0)
+        h_bin = np.clip((h_vn_z * (hz_bins - 1)).astype(np.int32), 0, hz_bins - 1)
+        hy0_s = head_ymin_bin[h_bin]
+        hy1_s = np.maximum(hy0_s + 0.05, head_ymax_bin[h_bin])
+        h_un_left = np.clip((wy - hy0_s) / (hy1_s - hy0_s), 0.0, 1.0)
+        h_un_right = 1.0 - h_un_left
+
+        # ------------------------------------------------------------------
+        # SPOT 2A: Back-of-head & behind-ear undercut hair + cream rear blindfold knot/ribbons!
+        # NEVER overwrite already-dark AI-painted crown hair (cur_luma > 115.0 & wz <= hz_max - 0.105)!
+        # Only replaces the pale-pink shaved skin behind the ears!
+        # ------------------------------------------------------------------
+        in_rear_skull = (
+            (wz >= hz_max - 0.245) & (wz <= hz_max - 0.105)
+            & (wy > head_cy + 0.008)
+            & (np.abs(wx - head_cx) < 0.125)
+            & (cur_luma > 115.0)
+        )
+        if in_rear_skull.any():
+            idx_r = np.where(in_rear_skull)[0]
+            y_ramp = np.clip((wy[idx_r] - (head_cy + 0.008)) / 0.020, 0.0, 1.0)
+            z_top_ramp = np.clip(((hz_max - 0.105) - wz[idx_r]) / 0.015, 0.0, 1.0)
+            blend_a = y_ramp * z_top_ramp
+
+            col_acc = np.zeros((len(idx_r), 3), dtype=np.float32)
+            wt_acc = np.zeros(len(idx_r), dtype=np.float32)
+
+            if 'back' in head_views:
+                wb = np.maximum(0.0, ny[idx_r] + 0.15) ** 2.0
+                cb, okb = _sample_head_bi('back', h_un_back[idx_r], h_vn_z[idx_r], use_rb=False)
+                wb = np.where(okb, wb, 0.0)
+                col_acc += cb * wb[:, None]
+                wt_acc += wb
+            if 'right' in head_views:
+                wr = np.where(wx[idx_r] < head_cx + 0.01, np.maximum(0.0, -nx[idx_r]) ** 2.0, 0.0)
+                cr, okr = _sample_head_bi('right', h_un_right[idx_r], h_vn_z[idx_r], use_rb=True)
+                wr = np.where(okr, wr, 0.0)
+                col_acc += cr * wr[:, None]
+                wt_acc += wr
+            if 'left' in head_views:
+                wl = np.where(wx[idx_r] > head_cx - 0.01, np.maximum(0.0, nx[idx_r]) ** 2.0, 0.0)
+                cl, okl = _sample_head_bi('left', h_un_left[idx_r], h_vn_z[idx_r], use_rb=True)
+                wl = np.where(okl, wl, 0.0)
+                col_acc += cl * wl[:, None]
+                wt_acc += wl
+
+            ok = wt_acc > 0.02
+            if ok.any():
+                ov = col_acc[ok] / wt_acc[ok, None]
+                a_w = blend_a[ok][:, None]
+                sub_px = px_i[idx_r[ok]]
+                sub_py = py_i[idx_r[ok]]
+                atlas[sub_py, sub_px] = atlas[sub_py, sub_px] * (1.0 - a_w) + ov * a_w
+                modified_mask[sub_py, sub_px] = True
+                patched_rear += int(ok.sum())
+
+        # ------------------------------------------------------------------
+        # SPOT 2B: Pointed dark-navy sideburns (구레나룻) right in front of each ear!
+        # Only dark-navy hair pixels (luma < 105) from head_mv/{left,right} are applied
+        # strictly on lateral temple faces (|nx| > 0.45), leaving cheek & ear skin untouched!
+        # ------------------------------------------------------------------
+        in_sb = (
+            (wz >= hz_max - 0.215) & (wz <= hz_max - 0.130)
+            & (wy >= head_cy - 0.048) & (wy <= head_cy + 0.010)
+            & (np.abs(nx) > 0.45)
+        )
+        if in_sb.any():
+            for side_vn, side_cond in (
+                ('right', in_sb & (nx < -0.45) & (wx < head_cx)),
+                ('left', in_sb & (nx > 0.45) & (wx > head_cx)),
+            ):
+                if side_vn not in head_views or not side_cond.any():
+                    continue
+                idx_s = np.where(side_cond)[0]
+                u_s = h_un_right[idx_s] if side_vn == 'right' else h_un_left[idx_s]
+                cs, oks = _sample_head_bi(side_vn, u_s, h_vn_z[idx_s], use_rb=True)
+                cs_luma = 0.299 * cs[:, 0] + 0.587 * cs[:, 1] + 0.114 * cs[:, 2]
+                # Apply ONLY crisp dark-navy hair pixels (luma < 105) so skin/blindfold stay untouched
+                is_hair = oks & (cs_luma < 105.0)
+                if is_hair.any():
+                    sub_px = px_i[idx_s[is_hair]]
+                    sub_py = py_i[idx_s[is_hair]]
+                    atlas[sub_py, sub_px] = atlas[sub_py, sub_px] * 0.15 + cs[is_hair] * 0.85
+                    modified_mask[sub_py, sub_px] = True
+                    patched_sideburn += int(is_hair.sum())
+
+    # Gentle 2-pass blur ONLY on patched chin pixels so boundary blends invisibly with surrounding AI skin!
+    if chin_mask.any():
+        for _ in range(2):
+            blur = (
+                np.roll(atlas, 1, 0) + np.roll(atlas, -1, 0) +
+                np.roll(atlas, 1, 1) + np.roll(atlas, -1, 1) + atlas
+            ) / 5.0
+            atlas[chin_mask] = blur[chin_mask]
+
+    # Write polished RGB back into packed Blender image (bottom-up RGBA float32)
+    out_rgba = np.ones((tex_h, tex_w, 4), dtype=np.float32)
+    out_rgba[:, :, :3] = np.clip(atlas[::-1, :, :] / 255.0, 0.0, 1.0)
+    base_img.pixels.foreach_set(out_rgba.ravel())
+    base_img.pack()
+    print(f'[HeroPipeline:HeadPolish] Polished AI head texture: remapped_bridge_tris={remapped_bridge_tris}, chin_px={patched_chin:,}, rear_skull_px={patched_rear:,}, sideburn_px={patched_sideburn:,}')
+
+
 # ---------------------------------------------------------------------------
 # 5. 포즈 변형 스파이크 QA 게이트 & EL4CTEO/blender-skills 연동 훅
 # ---------------------------------------------------------------------------
@@ -2747,7 +3121,7 @@ def main():
     bpy.context.view_layer.objects.active = hero_mesh
     bpy.ops.object.shade_smooth()
 
-    # 6. 텍스처 베이킹 (A->T 포즈 리프트 이전에 수행하여 4면도 원본 포즈와 1:1 정밀 투영!)
+    # 6. 텍스처 베이킹 (v4.2: --mv-dir 없으면 AI 3D Paint 아틀라스 보존 + --head-mv-dir로 턱/뒤통수/구레나룻 국소 보정!)
     if args.mv_dir and os.path.isdir(args.mv_dir):
         bake_4view_projection_texture(
             hero_mesh, args.mv_dir, tex_size=args.tex_size,
@@ -2755,6 +3129,8 @@ def main():
         )
     else:
         optimize_materials_and_textures(hero_mesh, args.tex_size)
+        if args.head_mv_dir and os.path.isdir(args.head_mv_dir):
+            polish_ai_painted_head_texture(hero_mesh, args.head_mv_dir, neck_z=neck_z)
 
     # 7. 버텍스 그룹 리매핑 / A->T 포즈 리프트 스키닝 / 도너 웨이트 전이 + 영구 찢어짐 가드
     lifted = False
