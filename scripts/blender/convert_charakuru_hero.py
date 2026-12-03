@@ -1302,13 +1302,29 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
       - 48회 UV 팽창 인페인팅: 턱 밑·옷 안쪽 어두운 얼룩 제거
     """
     import numpy as np
-    from PIL import Image
+    try:
+        from PIL import Image as _PILImage
+    except ImportError:
+        _PILImage = None
+
+    def _load_rgba_u8(path):
+        if _PILImage is not None:
+            return np.array(_PILImage.open(path).convert('RGBA'))
+        # Zero-dependency fallback via Blender native bpy.data.images (works on Windows Blender 5.3 without Pillow!)
+        bim = bpy.data.images.load(path, check_existing=False)
+        w_i, h_i = bim.size[0], bim.size[1]
+        buf = np.empty(w_i * h_i * 4, dtype=np.float32)
+        bim.pixels.foreach_get(buf)
+        bpy.data.images.remove(bim)
+        arr_f = buf.reshape((h_i, w_i, 4))
+        arr_f = np.flipud(arr_f)  # Blender pixels are bottom-up; convert to top-down like PIL
+        return np.clip(arr_f * 255.0 + 0.5, 0, 255).astype(np.uint8)
 
     views = {}
     for vname in ('front', 'back', 'left', 'right'):
         p = os.path.join(mv_dir, f'{vname}.png')
         if os.path.isfile(p):
-            views[vname] = np.array(Image.open(p).convert('RGBA'))
+            views[vname] = _load_rgba_u8(p)
     if 'front' not in views or 'back' not in views:
         print(f'[HeroPipeline:Bake] Skipping 4-view projection (front/back missing in {mv_dir})')
         return
@@ -1576,13 +1592,22 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
             ) / 5.0
             rgb_u8[blind] = np.clip(blur[blind], 0, 255).astype(np.uint8)
 
-    fd, tmp_tex = tempfile.mkstemp(suffix='.png', prefix='hero_proj_2k_')
-    os.close(fd)
-    Image.fromarray(rgb_u8, mode='RGB').save(tmp_tex)
-    img = bpy.data.images.load(tmp_tex)
-    img.name = 'Hero_Projected_2K'
-    img.pack()
-    os.remove(tmp_tex)
+    if _PILImage is not None:
+        fd, tmp_tex = tempfile.mkstemp(suffix='.png', prefix='hero_proj_2k_')
+        os.close(fd)
+        _PILImage.fromarray(rgb_u8, mode='RGB').save(tmp_tex)
+        img = bpy.data.images.load(tmp_tex)
+        img.name = 'Hero_Projected_2K'
+        img.pack()
+        os.remove(tmp_tex)
+    else:
+        # Zero-dependency native Blender image creation + pack (bottom-up RGBA float32)
+        h_o, w_o, _ = rgb_u8.shape
+        img = bpy.data.images.new('Hero_Projected_2K', width=w_o, height=h_o, alpha=False)
+        rgba_f = np.ones((h_o, w_o, 4), dtype=np.float32)
+        rgba_f[:, :, :3] = np.flipud(rgb_u8).astype(np.float32) / 255.0
+        img.pixels.foreach_set(rgba_f.ravel())
+        img.pack()
 
     # Assign single clean material
     mesh_obj.data.materials.clear()
