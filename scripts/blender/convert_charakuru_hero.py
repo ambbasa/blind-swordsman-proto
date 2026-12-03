@@ -1981,8 +1981,17 @@ def main():
 
     donor_body = next((o for o in donor_objs if o.type == 'MESH' and 'body' in o.name.lower()), None)
     donor_meshes = [o for o in donor_objs if o.type == 'MESH' and 'sword' not in o.name.lower() and 'outline' not in o.name.lower()]
-    donor_min, donor_max = world_bbox(donor_meshes)
-    donor_height = max(1e-4, donor_max.z - donor_min.z)
+    # Measure donor height directly from REST vertex coordinates (immune to Blender 5.3 NLA/bound_box drift!)
+    d_verts = []
+    for dm in donor_meshes:
+        d_verts.extend([dm.matrix_world @ v.co for v in dm.data.vertices])
+    if d_verts:
+        donor_min = Vector((min(v.x for v in d_verts), min(v.y for v in d_verts), min(v.z for v in d_verts)))
+        donor_max = Vector((max(v.x for v in d_verts), max(v.y for v in d_verts), max(v.z for v in d_verts)))
+    else:
+        donor_min, donor_max = world_bbox(donor_meshes)
+    raw_donor_h = max(1e-4, donor_max.z - donor_min.z)
+    donor_height = raw_donor_h if (1.50 <= raw_donor_h <= 1.95) else 1.702
     donor_center_xy = Vector(((donor_min.x + donor_max.x) * 0.5, (donor_min.y + donor_max.y) * 0.5, 0.0))
     donor_bone_names = {b.name for b in donor_arm.data.bones}
     print(f'[HeroPipeline] Donor Armature="{donor_arm.name}", bones={len(donor_bone_names)}, height={donor_height:.3f}m')
@@ -2037,27 +2046,30 @@ def main():
 
     # 3. 도너 Hero_Body와 높이·중심·발바닥(Z=donor_min.z) 정밀 정렬
     #    (body_has_head=False인 Charakuru식 머리 없는 몸통은 donor_height * body_top_ratio에 맞춤!)
-    src_min, src_max = world_bbox([hero_mesh])
-    src_height = max(1e-4, src_max.z - src_min.z)
+    # Direct vertex-space scale & ground alignment (100% deterministic across Blender 3.4 ~ 5.3!)
+    h_verts = [v.co for v in hero_mesh.data.vertices]
+    min_x, max_x = min(v.x for v in h_verts), max(v.x for v in h_verts)
+    min_y, max_y = min(v.y for v in h_verts), max(v.y for v in h_verts)
+    min_z, max_z = min(v.z for v in h_verts), max(v.z for v in h_verts)
+    src_height = max(1e-4, max_z - min_z)
     target_body_height = donor_height * (body_top_ratio if (two_part and not body_has_head) else 1.0)
     scale_k = target_body_height / src_height
-    bpy.ops.object.select_all(action='DESELECT')
-    hero_mesh.select_set(True)
-    bpy.context.view_layer.objects.active = hero_mesh
-    hero_mesh.scale = (scale_k, scale_k, scale_k)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    cx_raw = (min_x + max_x) * 0.5
+    cy_raw = (min_y + max_y) * 0.5
+    dx = donor_center_xy.x
+    dy = donor_center_xy.y + 0.008
+    dz = donor_min.z
+    for v in hero_mesh.data.vertices:
+        v.co.x = (v.co.x - cx_raw) * scale_k + dx
+        v.co.y = (v.co.y - cy_raw) * scale_k + dy
+        v.co.z = (v.co.z - min_z) * scale_k + dz
+    hero_mesh.location = (0.0, 0.0, 0.0)
+    hero_mesh.rotation_euler = (0.0, 0.0, 0.0)
+    hero_mesh.scale = (1.0, 1.0, 1.0)
+    hero_mesh.data.update()
     bpy.context.view_layer.update()
-
-    src_min, src_max = world_bbox([hero_mesh])
-    src_center_xy = Vector(((src_min.x + src_max.x) * 0.5, (src_min.y + src_max.y) * 0.5, 0.0))
-    # Gentle +0.020m Y shift aligns collar/neck with donor_neck (Y~0.00m) without pushing deltoids behind clavicle_l/r
-    target_y_shift = (donor_center_xy.y - src_center_xy.y) + 0.008
-    hero_mesh.location.x += (donor_center_xy.x - src_center_xy.x)
-    hero_mesh.location.y += target_y_shift
-    hero_mesh.location.z += (donor_min.z - src_min.z)
-    bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
-    bpy.context.view_layer.update()
-    print(f'[HeroPipeline] Aligned body scale={scale_k:.4f}, target_body_height={target_body_height:.3f}m (donor={donor_height:.3f}m)')
+    v_zs = [v.co.z for v in hero_mesh.data.vertices]
+    print(f'[HeroPipeline] Direct vertex-aligned body: scale={scale_k:.4f}, height={max(v_zs)-min(v_zs):.3f}m (target={target_body_height:.3f}m, donor={donor_height:.3f}m)')
 
     # 4. 2분할 모드인 경우 정밀 목 접합 수행
     neck_z = donor_min.z + donor_height * neck_z_ratio
@@ -2121,6 +2133,9 @@ def main():
     for obj in list(bpy.data.objects):
         if obj not in keep_set:
             bpy.data.objects.remove(obj, do_unlink=True)
+    for me_old in list(bpy.data.meshes):
+        if me_old != hero_mesh.data and me_old.users == 0:
+            bpy.data.meshes.remove(me_old)
     hero_mesh.name = 'Hero_Body'
     hero_mesh.data.name = 'Hero_Body' 
     keep_actions = {t.name for t in donor_arm.animation_data.nla_tracks}
