@@ -1,36 +1,37 @@
-# 심안: 묵검 — 무료 2분할(Charakuru 방식) + `EL4CTEO/blender-skills` 3D 캐릭터 파이프라인 기획서
+# 심안: 묵검 — 무료 Tripo Web + Colab T4 + Blender 5.3 + `EL4CTEO/blender-skills` 3D 히어로 파이프라인 아키텍처
 
-- **문서 버전**: v2.0 (기준 배포선: `v296` / `dcc0464`)
+- **문서 버전**: v3.2 (무료 Tripo Web 1급 지원 + 12-Gate+ 품질 게이트)
 - **1차 적용 대상**: 주인공(`v2/assets/models/hero.glb`)
 - **2차 확장 대상**: 인간형 보스·정예(`gumiho_boss.glb`, `jeoseung_boss.glb`, `mudang_wraith.glb`, `cheonyeo_ghost.glb`, `baekgol_skeleton.glb`)
-- **핵심 전략**: 유료 Tripo API 대신 **100% 무료 오픈소스(`Hunyuan3D-2mv` / `TRELLIS.2`) + Charakuru식 머리/몸통 2분할(총 8장) + [`EL4CTEO/blender-skills`](https://github.com/EL4CTEO/blender-skills) + `v296` 영구 찢어짐/검은 띠 방지 가드**를 통합해, **`심안: 묵검` 전용 66본 GLB(8개 `M2M_*` 전투 클립 + WebP 2K + `hand_r` 대도 계약)**로 원스톱 생성·검증
+- **핵심 전략**: 유료 Tripo API 없이 **`studio.tripo3d.ai` 무료 웹(Multi-View)** 또는 **Colab 무료 T4(`Hunyuan3D-2mv`)**로 생성한 원형 GLB를, **`scripts/split_mv_head_body.py --tripo-matte`** 무헤일로 4면 키트 + **Blender 5.3(`convert_charakuru_hero.py`)** + **[`EL4CTEO/blender-skills`](https://github.com/EL4CTEO/blender-skills) 4종 QA 훅** + **12-Gate+ JSON 검증(`validate_hero_glb.py`)**으로 원스톱 변환·검증합니다.
 
 ---
 
-## 1. 아키텍처 비교 (Charakuru+Tripo 유료 vs 우리 무료 v2.0 파이프라인)
+## 1. 아키텍처 비교 (v3.2 무료 Tripo Web 2분할 vs 전신 1-Part vs Colab T4)
 
-| 단계 | Charakuru + Tripo P2.0 (유료 API) | 우리 무료 v2.0 파이프라인 (0원) | 구현 파일 |
+| 단계 | `tripo_web_2part` (권장 · 0원) | `tripo_web_full` / `hunyuan2mv_free_t4` | 구현 파일 |
 | --- | --- | --- | --- |
-| **1. 2D 2분할** | 원화 1장 → 머리 4면 + 몸통 4면 (8장) | 4면도 자동 크롭 → `head_mv/` (4장) + `body_mv/` (4장) + `split_meta.json` | `scripts/split_mv_head_body.py` |
-| **2. 부위별 3D 생성** | Tripo P2.0 API (부위당 후보 4개) | Colab 무료 T4 `Hunyuan3D-2mv` 또는 L4/A100 `TRELLIS.2`로 `hero_head.glb` + `hero_body.glb` 독립 생성 | `scripts/colab/hero_3d_pipeline.ipynb` |
-| **3. 목 접합 & 리깅** | Blender 5.2 + Blender MCP + `weighted-body.blend` | 목 단면 중심/비율 자동 스냅 → Boolean UNION → 국소 ±3.2cm 스무딩 → 66본 리깅 + **영구 찢어짐 방지 가드** | `scripts/blender/convert_charakuru_hero.py` |
-| **4. 2K 텍스처 & QA** | Tripo 텍스처 + 수동 검수 | 좌/우 반신 투영 게이트 + 48회 UV 팽창 인페인팅 + `EL4CTEO/blender-skills` QA + `M2M_Idle/Slash` 스파이크 검출 + 3면(정면/측면/목 클로즈업) 자동 렌더 | `scripts/blender/convert_charakuru_hero.py` |
-| **5. 런타임 계약 검증** | VRM 1.0 내보내기 | 10-Gate 하드 검증 (≤2.5MB WebP, ≤24k tris, `Hero_Body`, `hand_r`, 66본, 8클립) | `scripts/validate_hero_glb.py` |
+| **1. 4면 분할 & 매트 키트** | 4면도 → `head_mv/` + `body_mv/` + `tripo_ready/{head_4mv,body_4mv,full_4mv}/` (`#ECEEF2` 무헤일로 매트 + 투명 RGBA) | 전신 `full_4mv/` 또는 `tpose_4mv/` 직접 사용 | `scripts/split_mv_head_body.py` |
+| **2. 무료 3D 원형 생성** | `studio.tripo3d.ai` Multi-View 2회 (`hero_head.glb` + `hero_body.glb`) | `full_4mv/` 1회(`hero_full.glb`) 또는 Colab T4 `Hunyuan3D-2mv` | `scripts/colab/hero_3d_pipeline.ipynb` |
+| **3. 목 접합 & 66본 리깅** | 목 중심/비율 자동 스냅 (`--neck-z-ratio 0.785`) → 무봉제 목 접합 → 66본 리깅 + 스파이크 방지 가드 | 단일 메쉬 T-포즈 정렬 + 66본 리깅 + 외곽 팔 웨이트 정제 | `scripts/blender/convert_charakuru_hero.py` |
+| **4. 텍스처 & 캐비티 베이킹** | `--texture-mode hybrid` (Tripo 3D 텍스처 보존 + `--face-blend 0.35` 얼굴/눈가리개 보정 + `--bake-cavity 0.22` AO/노멀 음영 베이킹) + `--webp-quality 88` | `hybrid` / `preserve_tripo` / `project_4mv` 선택 가능 | `scripts/blender/convert_charakuru_hero.py` |
+| **5. QA 렌더 & 12-Gate+** | `EL4CTEO/blender-skills` 4훅(`qa_check`, `rig_check`, `texel_density`, `mesh_stats`) + 7패널 QA 스트립 + **12-Gate+ (`--json`)** | 동일 (`<=24k tris`, `<=2.5MB WebP`, 와인딩/파편/UV/스킨 audit) | `scripts/validate_hero_glb.py` |
 
 ---
 
-## 2. 영구 내장된 결함 방지 가드 (`v295 → v296` 교훈 반영)
+## 2. Tripo Web 품질 극대화 및 결함 방지 설계 (`v312/v313` 교훈 반영)
 
-분할 생성만으로는 리깅·투영 결함이 저절로 사라지지 않으므로, 아래 4개 가드를 `convert_charakuru_hero.py` 본체에 영구 내장했습니다.
-
-1. **코트 자락 찢어짐(등 뒤 스파이크) 원천 차단 (`sanitize_hero_weights`)**
-   - 하체·코트 자락(`z < 0.86`) 전체 및 내측 허리/몸통(`0.86 <= z < 1.26`, `|x| < 0.25`)에서 팔·손·손가락·쇄골 본 가중치를 자동 제거하고 `pelvis`/`spine_01`/근접 허벅지 본으로 재배정합니다.
-2. **목 접합부 찢어짐 방지 (`stitch_head_and_body` + 목 웨이트 그라데이션)**
-   - 머리 목 하단을 흰 옷깃 안쪽 `2.5cm` 깊이로 삽입해 Boolean UNION 결합하고, `neck_z ± 3.2cm`만 국소 스무딩하며, `neck_z ± 4.5cm`에 `spine_03 → neck_01 → head` 연속 웨이트 그라데이션을 보장합니다.
-3. **오른팔 검은 띠 및 턱 밑 얼룩 원천 차단 (`bake_4view_projection_texture`)**
-   - 측면 투영에 좌/우 반신 게이트(`wx < cx + 0.02` / `wx > cx - 0.02`)와 허벅지 내측 감쇠(`×0.15`)를 적용하고, 투영 사각지대(턱 밑·옷 안쪽)를 **48회 UV 팽창 인페인팅**으로 채웁니다.
-4. **실포즈 변형 스파이크 자동 검출 (`verify_pose_deformation`)**
-   - `M2M_Idle@f15`, `M2M_Slash@f12` 실제 변형 메쉬의 최대 엣지 길이와 스파이크(`>0.22m`)를 자동 검사하고, 정면·우측면·목 클로즈업 3장 QA 렌더를 출력합니다.
+1. **무헤일로 중성 매트 키트 (`split_mv_head_body.py --tripo-matte`)**
+   - 리사이즈 전 RGB 외곽 블리딩(`bleed_rgba_edges`) + 재디헤일로(`dehalo_rgba`)로 투명 가장자리 어두운 알파 링을 제거하고, `#ECEEF2` (`--tripo-bg 236,238,242`) 불투명 매트 + 10% 균일 1:1 패딩(`--tripo-pad 0.10`)으로 4면 기준선을 1px 단위로 일치시킵니다.
+   - Tripo Studio Multi-View 4슬롯 순서는 반드시 **`Front -> Left -> Back -> Right`** 순서로 업로드합니다.
+2. **Tripo 텍스처 보존 + 런타임 2단 툰 음영 호환 (`--texture-mode hybrid`)**
+   - `v2/js/glbhero.js`는 런타임에 `normalMap: null`, `roughness: 0.94`, `metalness: 0.0`, `emissiveIntensity: 0.14`의 2단 툰 셰이더를 덮어씁니다.
+   - 기존 4면 투영(`project_4mv`)만 사용하면 턱 밑·옷깃·겨드랑이가 뭉개지므로, **`hybrid`(기본값)**로 Tripo의 3D 일관 PBR BaseColor를 보존하면서 `--bake-cavity 0.22`로 AO·캐비티·노멀 요철을 BaseColor에 직접 굽고, `--face-blend 0.35`로 눈가리개·얼굴 디테일을 보강합니다.
+3. **glTF 와인딩 보존 & 미세 파편 제거 (`v312 / v313` 회귀 가드)**
+   - `--recalc-normals`는 기본 **OFF**로 두어 Tripo/glTF 원본 면 와인딩을 보존하며, 연결 요소 검사로 부유 미세 파편(floating shards)을 정리합니다.
+   - WebP는 `--webp-quality 88`부터 시작해 `2.45MB` 초과 시 품질을 자동 하향해 `<=2.5MB` 계약을 보장합니다.
+4. **코트 자락 & 외곽 팔 스파이크 원천 차단**
+   - 하체/내측 몸통 팔 본 제거, 외곽 팔(`|x|>0.26, y>1.20`)의 `pelvis`/`spine_01~03` 가중치 0화, `M2M_Idle`/`M2M_Slash` 실포즈 변형 스파이크 검출 및 7패널 QA(`qa_front/right/back/left/walk/slash/neck_closeup.png` + `qa_7panel_sheet.png`)를 출력합니다.
 
 ---
 
@@ -38,52 +39,82 @@
 
 `v2/js/glbhero.js`, `v2/js/weapons3d.js`, `v2/js/glbAnimMap.js`는 아래 6가지 계약을 전제로 동작합니다.
 
-1. **`bodyMeshes[0]` 전신 바운딩박스 계약**: 머리와 몸통을 단일 `Hero_Body` 메시로 병합해야 키 스케일(`height || 2.45`)이 정확합니다.
+1. **`bodyMeshes[0]` 전신 바운딩박스 계약**: `Hero_Body` 단일 전신 메시여야 키 스케일(`height || 2.45`, 원본 `1.4~2.5m`, `X/Y` 날개폭 비율 `0.72~1.12`)이 정확합니다.
 2. **`hand_r` 본 이름 계약**: 대도(`hero_jade_dao.glb`)와 검기 트레일 앵커는 정확히 `hand_r` 본에 부착됩니다.
 3. **8개 전투 애니메이션 클립 계약**: `M2M_Idle`, `M2M_Walk`, `M2M_Slash`, `M2M_Slash2`, `M2M_Slash3`, `M2M_Dodge`, `M2M_Block`, `M2M_Hit`.
-4. **도포 염색 셰이더 계약 (`uCloakTint`)**: 피부 톤은 따뜻한 살구빛(`R > G * 1.07 && G > B * 1.12 && luma > 0.18`), 도포는 무채색으로 유지합니다.
-5. **2단 하드 툰 셰이더 계약**: 런타임에 `MeshPhysicalMaterial(roughness: 0.94, metalness: 0.0, normalMap: null)` + 2단 셀 음영을 덮어씌우므로, 선명한 BaseColor 1장(WebP 2K)이 최적입니다.
-6. **무기 메시 분리 계약**: 3D 입력 이미지는 칼을 들지 않은 맨손 A-포즈/T-포즈로 유지합니다.
+4. **도포 염색 셰이더 (`uCloakTint`) 주의사항**:
+   - BaseColor 피부 톤은 따뜻한 살구빛(`R >= 1.07*G`, `G >= 1.12*B`)으로 유지합니다.
+   - 참고: `glbhero.js:123`의 `emissiveIntensity: 0.14`로 인해 `cLum <= 0.14`가 되어 `step(0.18, cLum)`(`glbhero.js:163`)이 런타임에 발동하지 않는 상태이므로, `validate_hero_glb.py`는 이를 `WARN`으로 리포트합니다(Colab에서 `--strict` 기본 미사용).
+5. **단일 머티리얼 & WebP 2K 계약**: 단일 머티리얼 + `image/webp` 임베드 텍스처 (`<=24,000 tris`, `<=2.5MB`).
+6. **무기 메시 분리 계약**: Tripo/3D 입력 이미지는 칼을 들지 않은 90° 맨손 T-포즈로 유지합니다.
 
 ---
 
 ## 4. 실행 방법 (Google Colab 원클릭 또는 로컬 CLI)
 
-### 4.1 Google Colab 원클릭 실행 (권장 — 무료 T4 15GB 지원)
-1. [Colab 노트북 열기](https://colab.research.google.com/github/ambbasa/blind-swordsman-proto/blob/main/scripts/colab/hero_3d_pipeline.ipynb)
-2. `런타임 → 런타임 유형 변경 → GPU (T4 또는 L4)` 선택
-3. 셀 1에서 `PIPELINE_MODE = 'multipart_2part'` 확인 후 **`런타임 → 모두 실행`**
-4. 셀 5에서 자동 생성된 정면/우측면/목 클로즈업 QA 렌더 확인 및 Google Drive의 `hero_final.glb` 저장 확인
+### 4.1 Google Colab (무료 Tripo Web 2분할 권장)
+1. [Colab 노트북 열기](https://colab.research.google.com/github/ambbasa/blind-swordsman-proto/blob/main/scripts/colab/hero_3d_pipeline.ipynb) (`T4 GPU` 또는 `CPU` 런타임 모두 가능; Blender 베이킹/QA 렌더는 T4 권장)
+2. **Step 1**: `MESH_SOURCE = 'tripo_web_2part'` (또는 크레딧 절약형 `'tripo_web_full'`), `TEXTURE_MODE = 'hybrid'` 선택
+3. **Step 2**: 자동 다운로드된 `tripo_free_upload_kit.zip` 압축 해제 → `TRIPO_FREE_CHECKLIST.txt` 순서대로 `studio.tripo3d.ai` Multi-View(`Front/Left/Back/Right`)에 `head_4mv/`와 `body_4mv/` 업로드 → `hero_head.glb`, `hero_body.glb` 저장
+4. **Step 3**: GLB 2개 업로드(또는 Google Drive `/MyDrive/blind-swordsman-hero/tripo_inputs/` 캐시) → 자동 프리플라이트 검수(트라이앵글/바운딩/텍스처)
+5. **Step 4~5**: Blender 5.3 변환 + `validate_hero_glb.py --json` 12-Gate+ Scorecard 확인 + 7패널 QA 스트립 검수 + `hero_final.glb` 다운로드
 
-### 4.2 로컬 Blender CLI 직접 실행
+### 4.2 로컬 CLI 직접 실행
 ```bash
-# 1) 4면도 -> 머리 4면 + 몸통 4면 자동 분할
+# 1) 4면도 -> Charakuru 8면 + Tripo 무헤일로 매트 키트 생성
 python3 scripts/split_mv_head_body.py \
-  --mv-dir /path/to/views \
-  --out-dir /path/to/split
+  --mv-dir design/character-concepts/ember-eastern-mv/tpose_4mv \
+  --out-dir /tmp/hero_split \
+  --size 1024 \
+  --tripo-matte
 
-# 2) 2분할 접합 + 66본 리깅 + 찢어짐 방지 + 2K 투영 베이킹 + QA 렌더
-blender --background --python scripts/blender/convert_charakuru_hero.py -- \
+# 2A) 2분할 Tripo GLB (tripo_web_2part) 변환 + 하이브리드 텍스처 + 7패널 QA
+blender --background --python-exit-code 1 --python scripts/blender/convert_charakuru_hero.py -- \
   --head-input /path/to/hero_head.glb \
   --body-input /path/to/hero_body.glb \
-  --split-meta /path/to/split/split_meta.json \
-  --mv-dir /path/to/views \
-  --head-mv-dir /path/to/split/head_mv \
+  --split-meta /tmp/hero_split/split_meta.json \
+  --mv-dir design/character-concepts/ember-eastern-mv/tpose_4mv \
+  --head-mv-dir /tmp/hero_split/head_mv \
   --blender-skills-dir /path/to/blender-skills \
   --donor v2/assets/models/hero.glb \
-  --output v2/assets/models/hero.glb \
-  --render-qa-dir /path/to/qa_renders \
-  --max-tris 18000 --tex-size 2048 --transfer-weights --backup
+  --output /tmp/hero_final.glb \
+  --render-qa-dir /tmp/qa_renders \
+  --texture-mode hybrid --bake-cavity 0.22 --face-blend 0.35 --neck-z-ratio 0.785 \
+  --max-tris 18000 --tex-size 2048 --webp-quality 88 --rotate-z 0.0 --transfer-weights
 
-# 3) 10-Gate 런타임 계약 검증
-python3 scripts/validate_hero_glb.py v2/assets/models/hero.glb
+# 2B) 단일 전신 Tripo/VRM GLB (tripo_web_full) 변환
+blender --background --python-exit-code 1 --python scripts/blender/convert_charakuru_hero.py -- \
+  --input /path/to/hero_full.glb \
+  --mv-dir design/character-concepts/ember-eastern-mv/tpose_4mv \
+  --blender-skills-dir /path/to/blender-skills \
+  --donor v2/assets/models/hero.glb \
+  --output /tmp/hero_final.glb \
+  --render-qa-dir /tmp/qa_renders \
+  --texture-mode hybrid --bake-cavity 0.22 --face-blend 0.35 \
+  --max-tris 18000 --tex-size 2048 --webp-quality 88 --rotate-z 0.0 --transfer-weights
+
+# 3) 12-Gate+ 런타임/리깅 계약 검증 (JSON 리포트)
+python3 scripts/validate_hero_glb.py /tmp/hero_final.glb --max-tris 24000 --max-mb 2.5 --json
 ```
 
 ---
 
-## 5. 2차 확장 로드맵 (인간형 보스/몬스터)
+## 5. 트러블슈팅 (자주 발생하는 문제 & 해결법)
 
-동일한 2분할 무료 파이프라인으로 아래 5종에 순차 확장합니다.
+| 증상 / 게이트 경고 | 원인 | 해결 방법 |
+| --- | --- | --- |
+| **Tripo 3D 가장자리에 검은 띠/얼룩** | 투명 PNG의 알파 안티앨리어싱 잔여물 | `split_mv_head_body.py --tripo-matte`로 생성된 `tripo_ready/` `#ECEEF2` 불투명 매트 사용 |
+| **얼굴/측면 좌우 반전 또는 찌그러짐** | Tripo Multi-View 슬롯 순서 오류 | 반드시 `Slot1=front, Slot2=left, Slot3=back, Slot4=right` 순서 준수 |
+| **면 뒤집힘(inside-out) / 검은 셰이딩** | 과도한 노멀 재계산 또는 비다양체 구멍 | `--recalc-normals` OFF 유지(기본값), Tripo Smart Mesh/원본 glTF 와인딩 보존 |
+| **부유 미세 파편 (Floating shards)** | Tripo 배경 아티팩트 또는 목 접합 잔해 | `convert_charakuru_hero.py` 연결 요소 정리 + `validate_hero_glb.py` 파편 게이트 확인 |
+| **파일 크기 2.5MB 초과** | WebP 품질 과다 또는 비-WebP 텍스처 | `--webp-quality 88` 사용(초과 시 자동 하향) 또는 `--tex-size 1024`로 축소 |
+| **`uCloakTint` WARN 발생** | `v2/js/glbhero.js:123` `emissiveIntensity=0.14`와 `:163` 임계값 `0.18` 불일치 | 정상 알려진 WARN(피부 RGB는 유지하고 Colab/로컬에서 `--strict` 미사용) |
+
+---
+
+## 6. 2차 확장 로드맵 (인간형 보스/몬스터)
+
+동일한 무료 Tripo Web 2분할 + Blender 66본 파이프라인으로 아래 5종에 순차 확장합니다.
 
 | 우선순위 | 대상 GLB | 현재 tris / 용량 | 확장 포인트 |
 | --- | --- | --- | --- |
