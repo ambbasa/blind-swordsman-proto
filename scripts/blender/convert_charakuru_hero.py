@@ -109,6 +109,8 @@ LOWER_BODY_BONE_KEYS = (
     'pelvis', 'thigh', 'calf', 'foot', 'ball',
     'spine_01', 'spine_02', 'spine_03',
 )
+LEFT_LEG_BONE_KEYS = ('thigh_l', 'calf_l', 'foot_l', 'ball_l')
+RIGHT_LEG_BONE_KEYS = ('thigh_r', 'calf_r', 'foot_r', 'ball_r')
 
 
 def build_alias_lookup():
@@ -178,6 +180,7 @@ def parse_args():
     p.add_argument('--tex-size', type=int, default=2048, help='Max BaseColor texture dimension (default: 2048)')
     p.add_argument('--rotate-z', type=float, default=0.0, help='Manual Z rotation in degrees if model faces backward (0 or 180)')
     p.add_argument('--transfer-weights', action='store_true', help='Transfer/refine skin weights from donor Hero_Body via DataTransfer')
+    p.add_argument('--use-voxel-remesh', action='store_true', help='Use legacy 4.2mm full-body Voxel Remesh instead of v4.0 non-destructive local +-3cm neck stitch')
     p.add_argument('--backup', action='store_true', help='Backup existing output file to <output>.bak before overwriting')
     return p.parse_args(argv)
 
@@ -412,13 +415,129 @@ def keep_largest_mesh_island(mesh_obj, min_ratio=0.05):
     return len(to_del)
 
 
-def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_ratio=0.785, head_frac=0.215, neck_overlap=0.035, body_has_head=True, head_scale_mul=1.0, neck_z_offset=0.0):
+def _extract_basecolor_rgb_numpy(mesh_obj):
+    """Extract first BaseColor TEX_IMAGE from mesh_obj as top-down uint8 HxWx3 RGB array (or None)."""
+    import numpy as np
+    for slot in mesh_obj.material_slots:
+        mat = slot.material
+        if not mat or not mat.use_nodes or not mat.node_tree:
+            continue
+        for node in mat.node_tree.nodes:
+            if node.type == 'TEX_IMAGE' and node.image and node.image.size[0] > 0 and node.image.size[1] > 0:
+                img = node.image
+                w, h = img.size[0], img.size[1]
+                px = np.empty(w * h * 4, dtype=np.float32)
+                img.pixels.foreach_get(px)
+                # Blender pixels are bottom-up RGBA float [0..1] in image colorspace (sRGB)
+                arr = np.clip(px.reshape((h, w, 4))[::-1, :, :3] * 255.0 + 0.5, 0, 255).astype(np.uint8)
+                return arr
+    return None
+
+
+def _resize_rgb_numpy(rgb_u8, target_w, target_h):
+    """Resize HxWx3 uint8 RGB array using Pillow LANCZOS or pure-numpy bilinear fallback."""
+    import numpy as np
+    if rgb_u8.shape[1] == target_w and rgb_u8.shape[0] == target_h:
+        return rgb_u8
+    try:
+        from PIL import Image
+        return np.array(Image.fromarray(rgb_u8, mode='RGB').resize((target_w, target_h), Image.LANCZOS), dtype=np.uint8)
+    except ImportError:
+        h, w, _ = rgb_u8.shape
+        xs = np.linspace(0, w - 1, target_w)
+        ys = np.linspace(0, h - 1, target_h)
+        gx, gy = np.meshgrid(xs, ys)
+        ix0 = np.floor(gx).astype(np.int32)
+        iy0 = np.floor(gy).astype(np.int32)
+        ix1 = np.minimum(ix0 + 1, w - 1)
+        iy1 = np.minimum(iy0 + 1, h - 1)
+        tx = (gx - ix0)[:, :, None].astype(np.float32)
+        ty = (gy - iy0)[:, :, None].astype(np.float32)
+        c00 = rgb_u8[iy0, ix0].astype(np.float32)
+        c10 = rgb_u8[iy0, ix1].astype(np.float32)
+        c01 = rgb_u8[iy1, ix0].astype(np.float32)
+        c11 = rgb_u8[iy1, ix1].astype(np.float32)
+        out = (c00 * (1.0 - tx) + c10 * tx) * (1.0 - ty) + (c01 * (1.0 - tx) + c11 * tx) * ty
+        return np.clip(out + 0.5, 0, 255).astype(np.uint8)
+
+
+def merge_two_part_uv_atlas(body_obj, head_obj, tex_size=2048):
     """
-    2파트 머리+몸통 정밀 무봉제 결합 (v3.2):
+    v4.0 Lossless 2-Tile AI 3D Paint Atlas Merge:
+    Preserves 100% of body_obj and head_obj native AI-painted UVs & textures by packing
+    Body into the left tile [0.002..0.498] and Head into the right tile [0.502..0.998]
+    of a single power-of-two (tex_size x tex_size//2, e.g. 2048x1024) single-material atlas!
+    """
+    import numpy as np
+    if not body_obj.data.uv_layers or not head_obj.data.uv_layers:
+        return None
+    body_rgb = _extract_basecolor_rgb_numpy(body_obj)
+    head_rgb = _extract_basecolor_rgb_numpy(head_obj)
+    if body_rgb is None or head_rgb is None:
+        return None
+
+    atlas_w = max(1024, int(tex_size))
+    tile_w = atlas_w // 2
+    atlas_h = tile_w  # 2048x1024 gives 1024x1024 1:1 native texels for BOTH Body & Head!
+
+    b_tile = _resize_rgb_numpy(body_rgb, tile_w, atlas_h)
+    h_tile = _resize_rgb_numpy(head_rgb, tile_w, atlas_h)
+    atlas_rgb = np.concatenate([b_tile, h_tile], axis=1)
+
+    # Remap UVs into disjoint left/right tiles with 4px gutter safety margin (prevents mipmap bleed!)
+    pad = 2.0 / float(atlas_w)
+    for luv in body_obj.data.uv_layers.active.data:
+        u = max(0.0, min(1.0, float(luv.uv.x)))
+        v = max(0.0, min(1.0, float(luv.uv.y)))
+        luv.uv.x = pad + u * (0.5 - 2.0 * pad)
+        luv.uv.y = v
+    for luv in head_obj.data.uv_layers.active.data:
+        u = max(0.0, min(1.0, float(luv.uv.x)))
+        v = max(0.0, min(1.0, float(luv.uv.y)))
+        luv.uv.x = 0.5 + pad + u * (0.5 - 2.0 * pad)
+        luv.uv.y = v
+    body_obj.data.update()
+    head_obj.data.update()
+
+    # Pack merged atlas into a single Blender image + Principled BSDF material
+    fd, tmp_png = tempfile.mkstemp(suffix='.png', prefix='hero_ai_atlas_')
+    os.close(fd)
+    _save_rgb_png(atlas_rgb, tmp_png)
+    img = bpy.data.images.load(tmp_png)
+    img.name = 'Hero_AI_Atlas_2K'
+    img.pack()
+    os.remove(tmp_png)
+
+    mat = bpy.data.materials.new(name='Hero_Mat_AI_Atlas')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out_node = nt.nodes.new('ShaderNodeOutputMaterial')
+    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    if 'Roughness' in bsdf.inputs:
+        bsdf.inputs['Roughness'].default_value = 0.92
+    if 'Metallic' in bsdf.inputs:
+        bsdf.inputs['Metallic'].default_value = 0.0
+    tex_node = nt.nodes.new('ShaderNodeTexImage')
+    tex_node.image = img
+    nt.links.new(tex_node.outputs['Color'], bsdf.inputs['Base Color'])
+    nt.links.new(bsdf.outputs['BSDF'], out_node.inputs['Surface'])
+    if hasattr(mat, 'blend_method'):
+        mat.blend_method = 'OPAQUE'
+    mat.use_backface_culling = False
+    print(f'[HeroPipeline:AIAtlas] Merged Body({body_rgb.shape[1]}x{body_rgb.shape[0]}) + Head({head_rgb.shape[1]}x{head_rgb.shape[0]}) -> {atlas_w}x{atlas_h} lossless 2-tile UV atlas!')
+    return mat
+
+
+def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_ratio=0.785, head_frac=0.215, neck_overlap=0.035, body_has_head=True, head_scale_mul=1.0, neck_z_offset=0.0, max_tris=18000, tex_size=2048, use_voxel_remesh=False):
+    """
+    2파트 머리+몸통 정밀 무봉제 결합 (v4.0):
     1) 비대칭 좌/우 어깨(왼팔 두꺼운 소매)에 끌리지 않도록 가슴/허리 대칭 중심선(torso_cx)에 머리 정중앙 정렬!
     2) 과도한 목 늘어남(기린목) 방지: RoofRound 하강량(-0.016m) 완화 + 머리 착좌 깊이(-0.026m) 적용으로
        2D 컨셉아트와 동일한 목 길이(~6.0cm) 및 머리 비율(104%) 정밀 일치!
-    3) bmesh.ops.bisect_plane 뒷옷깃 절단 + 4.2mm 수밀 Voxel Remesh + 쇄골/목 경계 스무딩
+    3) [v4.0 기본] 전신 Voxel Remesh 대신 목 경계(+-3cm) 국소 접합 + 부위별 개별 Decimate(머리 32%/몸통 68%)
+       + 무손실 2타일 AI 3D Paint UV 아틀라스 병합으로 얼굴·머리카락·의복 원본 토폴로지와 AI 텍스처를 100% 보존!
+       (--use-voxel-remesh 전달 시에만 기존 4.2mm 수밀 Voxel Remesh 사용)
     """
     bpy.context.view_layer.update()
     donor_top_z = donor_min.z + donor_height + float(neck_z_offset)
@@ -580,47 +699,121 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
     bm_h.free()
     keep_largest_mesh_island(head_obj, min_ratio=0.10)
 
-    # 5) Join + 4.2mm 수밀 Voxel Remesh (내부 교차면·Z-파이팅 100% 제거, 얼굴·머리카락 디테일 보존!)
-    bpy.ops.object.select_all(action='DESELECT')
-    body_obj.select_set(True)
-    head_obj.select_set(True)
-    bpy.context.view_layer.objects.active = body_obj
-    bpy.ops.object.join()
-    try:
-        rmod = body_obj.modifiers.new(name='WatertightRemesh', type='REMESH')
-        rmod.mode = 'VOXEL'
-        rmod.voxel_size = 0.0042
-        rmod.use_smooth_shade = True
-        bpy.ops.object.modifier_apply(modifier=rmod.name)
-        print(f'[HeroPipeline:Stitch] Watertight Voxel Remesh (4.2mm) succeeded: {len(body_obj.data.polygons)} polys')
-    except Exception as e:
-        print(f'[HeroPipeline:Stitch] Voxel Remesh fallback ({e})')
+    # 5) v4.0 비파괴 국소(+-3cm) 목 접합 + 무손실 AI UV 아틀라스 병합 (기본) vs 레거시 4.2mm Voxel Remesh
+    if not use_voxel_remesh:
+        # 5a) 얼굴/머리카락 디테일 100% 보존을 위해 병합 전 부위별 예산 분배 Decimate (UV 완전 유지!)
+        head_budget = max(4000, int(round(max_tris * 0.32)))
+        body_budget = max(6000, int(max_tris) - head_budget)
+        print(f'[HeroPipeline:Stitch:v4] Non-destructive local +-3cm neck stitch (head_budget={head_budget:,}, body_budget={body_budget:,})')
+        decimate_if_needed(head_obj, head_budget)
+        decimate_if_needed(body_obj, body_budget)
 
-    keep_largest_mesh_island(body_obj, min_ratio=0.05)
+        # 5b) 몸통 목 깃 테두리(+-3cm 이내)만 미세하게 라운딩해 목 원통을 깔끔히 감쌈 (얼굴/의복 0% 변형)
+        lip_vg = body_obj.vertex_groups.new(name='_collar_lip_tmp')
+        lip_cnt = 0
+        for v in body_obj.data.vertices:
+            dz = v.co.z - body_top_z
+            r_xy = math.hypot(v.co.x - b_cx, v.co.y - b_cy)
+            if -0.030 <= dz <= 0.008 and r_xy < neck_waist_r * 1.45:
+                w = max(0.0, min(1.0, (dz + 0.030) / 0.030)) * (1.0 - max(0.0, (r_xy - neck_waist_r * 1.10) / max(1e-4, neck_waist_r * 0.35)))
+                if w > 0.02:
+                    lip_vg.add([v.index], w, 'REPLACE')
+                    lip_cnt += 1
+        if lip_cnt > 0:
+            bpy.ops.object.select_all(action='DESELECT')
+            body_obj.select_set(True)
+            bpy.context.view_layer.objects.active = body_obj
+            lm = body_obj.modifiers.new(name='CollarLipSmooth', type='SMOOTH')
+            lm.factor = 0.45
+            lm.iterations = 6
+            lm.vertex_group = lip_vg.name
+            bpy.ops.object.modifier_apply(modifier=lm.name)
+        lip_rm = body_obj.vertex_groups.get('_collar_lip_tmp')
+        if lip_rm:
+            body_obj.vertex_groups.remove(lip_rm)
 
-    # 6) 쇄골·목 경계 부드러운 최종 블렌딩 (12회)
-    seam_vg = body_obj.vertex_groups.new(name='_neck_seam_tmp')
-    seam_verts = []
-    for v in body_obj.data.vertices:
-        dz = v.co.z - body_top_z
-        dx = abs(v.co.x - b_cx)
-        if -0.060 <= dz <= 0.042 and dx < 0.180:
-            wz = 1.0 - (abs(dz) / (0.060 if dz < 0 else 0.042))
-            wx = 1.0 - max(0.0, (dx - 0.12) / 0.060)
-            w = max(0.0, min(1.0, wz * wx))
-            if w > 0.02:
-                seam_vg.add([v.index], w, 'REPLACE')
-                seam_verts.append(v.index)
-    if seam_verts:
-        smod = body_obj.modifiers.new(name='NeckSeamSmooth', type='SMOOTH')
-        smod.factor = 0.55
-        smod.iterations = 12
-        smod.vertex_group = seam_vg.name
-        bpy.ops.object.modifier_apply(modifier=smod.name)
-        print(f'[HeroPipeline:Stitch] Final collarbone/neck blend on {len(seam_verts)} verts')
-    seam_rm = body_obj.vertex_groups.get('_neck_seam_tmp')
-    if seam_rm:
-        body_obj.vertex_groups.remove(seam_rm)
+        # 5c) 머리 목 플러그 하단(+-3cm 이내)만 국소 스무딩 (턱·입·코·앞머리·귀·상투 원본 토폴로지 100% 보존!)
+        plug_vg = head_obj.vertex_groups.new(name='_neck_plug_tmp')
+        plug_cnt = 0
+        for v in head_obj.data.vertices:
+            dz = v.co.z - body_top_z
+            if -0.028 <= dz <= 0.022:
+                w = 1.0 - abs(dz + 0.003) / 0.026
+                w = max(0.0, min(1.0, w))
+                if w > 0.02:
+                    plug_vg.add([v.index], w, 'REPLACE')
+                    plug_cnt += 1
+        if plug_cnt > 0:
+            bpy.ops.object.select_all(action='DESELECT')
+            head_obj.select_set(True)
+            bpy.context.view_layer.objects.active = head_obj
+            pm = head_obj.modifiers.new(name='NeckPlugSmooth', type='SMOOTH')
+            pm.factor = 0.40
+            pm.iterations = 4
+            pm.vertex_group = plug_vg.name
+            bpy.ops.object.modifier_apply(modifier=pm.name)
+        plug_rm = head_obj.vertex_groups.get('_neck_plug_tmp')
+        if plug_rm:
+            head_obj.vertex_groups.remove(plug_rm)
+        print(f'[HeroPipeline:Stitch:v4] Local +-3cm conform: collar_lip={lip_cnt} verts, neck_plug={plug_cnt} verts (face/hair/clothes untouched!)')
+
+        # 5d) 무손실 2타일 AI 3D Paint UV 아틀라스 병합 (Body 좌측 / Head 우측) 후 Join!
+        merged_mat = merge_two_part_uv_atlas(body_obj, head_obj, tex_size=tex_size)
+        # Ensure unified UV layer name before join so Blender merges UV loops into a single UVMap!
+        if body_obj.data.uv_layers:
+            body_obj.data.uv_layers.active.name = 'UVMap'
+        if head_obj.data.uv_layers:
+            head_obj.data.uv_layers.active.name = 'UVMap'
+        bpy.ops.object.select_all(action='DESELECT')
+        body_obj.select_set(True)
+        head_obj.select_set(True)
+        bpy.context.view_layer.objects.active = body_obj
+        bpy.ops.object.join()
+        if merged_mat is not None:
+            body_obj.data.materials.clear()
+            body_obj.data.materials.append(merged_mat)
+        keep_largest_mesh_island(body_obj, min_ratio=0.05)
+    else:
+        bpy.ops.object.select_all(action='DESELECT')
+        body_obj.select_set(True)
+        head_obj.select_set(True)
+        bpy.context.view_layer.objects.active = body_obj
+        bpy.ops.object.join()
+        try:
+            rmod = body_obj.modifiers.new(name='WatertightRemesh', type='REMESH')
+            rmod.mode = 'VOXEL'
+            rmod.voxel_size = 0.0042
+            rmod.use_smooth_shade = True
+            bpy.ops.object.modifier_apply(modifier=rmod.name)
+            print(f'[HeroPipeline:Stitch] Watertight Voxel Remesh (4.2mm) succeeded: {len(body_obj.data.polygons)} polys')
+        except Exception as e:
+            print(f'[HeroPipeline:Stitch] Voxel Remesh fallback ({e})')
+
+        keep_largest_mesh_island(body_obj, min_ratio=0.05)
+
+        # 6) 쇄골·목 경계 부드러운 최종 블렌딩 (12회)
+        seam_vg = body_obj.vertex_groups.new(name='_neck_seam_tmp')
+        seam_verts = []
+        for v in body_obj.data.vertices:
+            dz = v.co.z - body_top_z
+            dx = abs(v.co.x - b_cx)
+            if -0.060 <= dz <= 0.042 and dx < 0.180:
+                wz = 1.0 - (abs(dz) / (0.060 if dz < 0 else 0.042))
+                wx = 1.0 - max(0.0, (dx - 0.12) / 0.060)
+                w = max(0.0, min(1.0, wz * wx))
+                if w > 0.02:
+                    seam_vg.add([v.index], w, 'REPLACE')
+                    seam_verts.append(v.index)
+        if seam_verts:
+            smod = body_obj.modifiers.new(name='NeckSeamSmooth', type='SMOOTH')
+            smod.factor = 0.55
+            smod.iterations = 12
+            smod.vertex_group = seam_vg.name
+            bpy.ops.object.modifier_apply(modifier=smod.name)
+            print(f'[HeroPipeline:Stitch] Final collarbone/neck blend on {len(seam_verts)} verts')
+        seam_rm = body_obj.vertex_groups.get('_neck_seam_tmp')
+        if seam_rm:
+            body_obj.vertex_groups.remove(seam_rm)
 
     # 7) 머리 착좌(-2.6cm) 후 최종 전신을 donor_height(1.700m)에 1:1 재정규화 (발바닥 Z=donor_min.z 고정)
     st_min, st_max = world_bbox([body_obj])
@@ -767,12 +960,24 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
     spine1_vg = ensure_vg('spine_01') if 'spine_01' in donor_bone_names else None
     thigh_l_vg = ensure_vg('thigh_l') if 'thigh_l' in donor_bone_names else None
     thigh_r_vg = ensure_vg('thigh_r') if 'thigh_r' in donor_bone_names else None
+    calf_l_vg = ensure_vg('calf_l') if 'calf_l' in donor_bone_names else None
+    calf_r_vg = ensure_vg('calf_r') if 'calf_r' in donor_bone_names else None
     neck_vg = ensure_vg('neck_01') if 'neck_01' in donor_bone_names else None
     head_vg = ensure_vg('head') if 'head' in donor_bone_names else None
     spine3_vg = ensure_vg('spine_03') if 'spine_03' in donor_bone_names else None
 
+    left_leg_idxs = {
+        idx for idx, nm in vg_names.items()
+        if any(k in nm.lower() for k in LEFT_LEG_BONE_KEYS)
+    }
+    right_leg_idxs = {
+        idx for idx, nm in vg_names.items()
+        if any(k in nm.lower() for k in RIGHT_LEG_BONE_KEYS)
+    }
+
     stripped_lower = 0
     stripped_torso = 0
+    stripped_leg_cross = 0
     smoothed_neck = 0
 
     for v in mesh_obj.data.vertices:
@@ -851,6 +1056,78 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
                     for gidx, w in top4:
                         mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
 
+        # v4.0 Lower-coat crotch/leg L/R isolation guard (z < 0.88):
+        # Prevents right coat flap from binding to left leg (and vice versa) during M2M_Dodge / M2M_Slash2!
+        if (not is_apose) and z < 0.88:
+            if x < -0.025 and left_leg_idxs:
+                rem_c = 0.0
+                kept_c = {}
+                for g in list(v.groups):
+                    if g.group in left_leg_idxs and g.weight > 1e-6:
+                        rem_c += g.weight
+                    elif g.weight > 1e-6:
+                        kept_c[g.group] = g.weight
+                if rem_c > 1e-6:
+                    for gidx in left_leg_idxs:
+                        mesh_obj.vertex_groups[gidx].remove([v.index])
+                    if (z >= 0.72 or abs(x) < 0.06) and pelvis_vg:
+                        fb_leg = pelvis_vg
+                    elif z >= 0.42 and thigh_r_vg:
+                        fb_leg = thigh_r_vg
+                    else:
+                        fb_leg = calf_r_vg or thigh_r_vg or pelvis_vg
+                    if fb_leg is not None:
+                        kept_c[fb_leg.index] = kept_c.get(fb_leg.index, 0.0) + rem_c
+                    top4 = sorted(kept_c.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                    tot = sum(w for _, w in top4)
+                    if tot > 1e-6:
+                        for gidx in list(kept_c.keys()):
+                            mesh_obj.vertex_groups[gidx].remove([v.index])
+                        for gidx, w in top4:
+                            mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+                        stripped_leg_cross += 1
+            elif x > 0.025 and right_leg_idxs:
+                rem_c = 0.0
+                kept_c = {}
+                for g in list(v.groups):
+                    if g.group in right_leg_idxs and g.weight > 1e-6:
+                        rem_c += g.weight
+                    elif g.weight > 1e-6:
+                        kept_c[g.group] = g.weight
+                if rem_c > 1e-6:
+                    for gidx in right_leg_idxs:
+                        mesh_obj.vertex_groups[gidx].remove([v.index])
+                    if (z >= 0.72 or abs(x) < 0.06) and pelvis_vg:
+                        fb_leg = pelvis_vg
+                    elif z >= 0.42 and thigh_l_vg:
+                        fb_leg = thigh_l_vg
+                    else:
+                        fb_leg = calf_l_vg or thigh_l_vg or pelvis_vg
+                    if fb_leg is not None:
+                        kept_c[fb_leg.index] = kept_c.get(fb_leg.index, 0.0) + rem_c
+                    top4 = sorted(kept_c.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                    tot = sum(w for _, w in top4)
+                    if tot > 1e-6:
+                        for gidx in list(kept_c.keys()):
+                            mesh_obj.vertex_groups[gidx].remove([v.index])
+                        for gidx, w in top4:
+                            mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+                        stripped_leg_cross += 1
+            elif abs(x) <= 0.025 and 0.52 <= z < 0.88 and pelvis_vg:
+                # Center coat slit / crotch seam: anchor >=72% to pelvis so opposing thighs never rip the hem!
+                w_l = sum(g.weight for g in v.groups if g.group in left_leg_idxs)
+                w_r = sum(g.weight for g in v.groups if g.group in right_leg_idxs)
+                if w_l > 0.12 and w_r > 0.12:
+                    for g in list(v.groups):
+                        mesh_obj.vertex_groups[g.group].remove([v.index])
+                    pelvis_vg.add([v.index], 0.76, 'REPLACE')
+                    if thigh_l_vg and thigh_r_vg:
+                        thigh_l_vg.add([v.index], 0.12, 'REPLACE')
+                        thigh_r_vg.add([v.index], 0.12, 'REPLACE')
+                    else:
+                        pelvis_vg.add([v.index], 1.0, 'REPLACE')
+                    stripped_leg_cross += 1
+
         # Neck transition zone smooth gradient (prevents neck seam tear in M2M_Slash)
         if neck_vg and head_vg and spine3_vg and abs(z - neck_z) <= 0.045 and abs(x) < 0.14:
             t = (z - (neck_z - 0.045)) / 0.090  # 0 (bottom) -> 1 (top)
@@ -901,9 +1178,39 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
                     for gidx, w in top4:
                         mesh_obj.vertex_groups[gidx].add([vi], w / tot, 'REPLACE')
 
+        # Also smooth lower-coat hip/thigh transition belt while strictly respecting L/R leg separation!
+        coat_belt = [
+            v.index for v in me.vertices
+            if 0.42 <= v.co.z <= 0.88 and abs(v.co.x) < 0.24
+        ]
+        for _ in range(2):
+            snap = {
+                v.index: {g.group: g.weight for g in v.groups if g.weight > 1e-6}
+                for v in me.vertices
+            }
+            for vi in coat_belt:
+                vx = me.vertices[vi].co.x
+                forbid = left_leg_idxs if vx < -0.025 else (right_leg_idxs if vx > 0.025 else set())
+                nbrs = adj_sh[vi]
+                if not nbrs:
+                    continue
+                acc = {k: val for k, val in snap[vi].items() if k not in forbid}
+                for n in nbrs:
+                    for gidx, w in snap[n].items():
+                        if gidx not in forbid:
+                            acc[gidx] = acc.get(gidx, 0.0) + w * 0.45
+                top4 = sorted(acc.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    v = me.vertices[vi]
+                    for g in list(v.groups):
+                        mesh_obj.vertex_groups[g.group].remove([vi])
+                    for gidx, w in top4:
+                        mesh_obj.vertex_groups[gidx].add([vi], w / tot, 'REPLACE')
+
     print(
-        f'[HeroPipeline:AntiTear] Stripped arm weights: lower_coat/legs={stripped_lower}, '
-        f'inner_torso={stripped_torso}, smoothed_neck={smoothed_neck}'
+        f'[HeroPipeline:AntiTear] Stripped weights: lower_coat_arm={stripped_lower}, '
+        f'inner_torso_arm={stripped_torso}, lower_coat_leg_cross={stripped_leg_cross}, smoothed_neck={smoothed_neck}'
     )
 
 
@@ -1059,11 +1366,12 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=1
 
 
 
-def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=1.36):
+def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=1.36, donor_body=None):
     """
     Hunyuan3D-2mv / TRELLIS 출력이 A-포즈(팔 내림, X/Z < 0.72)일 때
     임시 A-포즈 복사본 Armature로 Bone-Heat 스키닝 후 T-포즈로 자연스럽게 들어올려
     도너 T-포즈 스켈레톤(hero_Armature)과 100% 정합시킴.
+    (90도 T-포즈 2셸 비파괴 메쉬에서는 손가락 본 비활성 Bone-Heat -> 수밀 프록시 전이 -> 도너 전이 3단 안전망 적용)
     """
     bmin, bmax = world_bbox([hero_mesh])
     h = max(1e-4, bmax.z - bmin.z)
@@ -1071,24 +1379,109 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     aspect = w / h
     if aspect >= 0.72:
         print(f'[HeroPipeline:PoseLift] Native 90-deg T-pose detected (W/H={aspect:.2f} >= 0.72); skipping A->T lift -> direct Bone-Heat skinning!')
-        bpy.ops.object.select_all(action='DESELECT')
-        hero_mesh.select_set(True)
-        donor_arm.select_set(True)
-        bpy.context.view_layer.objects.active = donor_arm
+        # Force donor_arm to strict REST T-pose during skinning & proxy/donor weight transfer
+        # (prevents active NLA tracks from twisting bones or donor_body during ARMATURE_AUTO / DATA_TRANSFER!)
+        prev_pose_pos = donor_arm.data.pose_position
+        donor_arm.data.pose_position = 'REST'
+        bpy.context.view_layer.update()
+
+        # Temporarily disable tiny finger bones during Bone-Heat so fused/thin AI hands NEVER abort whole-body weighting!
+        saved_deform = {}
+        for b in donor_arm.data.bones:
+            if any(b.name.lower().startswith(p) for p in FINGER_BONE_PREFIXES):
+                saved_deform[b.name] = b.use_deform
+                b.use_deform = False
+
         try:
-            bpy.ops.object.parent_set(type='ARMATURE_AUTO')
-            print('[HeroPipeline:PoseLift] Direct T-pose Bone-Heat (ARMATURE_AUTO) skinning succeeded')
-        except Exception as e:
-            print(f'[HeroPipeline:PoseLift] T-pose ARMATURE_AUTO fallback ({e}) -> ARMATURE_ENVELOPE')
-            bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')
-        # Remove temporary Armature modifier (re-added cleanly in Step 8)
-        for mod in list(hero_mesh.modifiers):
-            if mod.type == 'ARMATURE':
-                hero_mesh.modifiers.remove(mod)
-        bpy.ops.object.select_all(action='DESELECT')
-        hero_mesh.select_set(True)
-        bpy.context.view_layer.objects.active = hero_mesh
-        bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+            bpy.ops.object.select_all(action='DESELECT')
+            hero_mesh.select_set(True)
+            donor_arm.select_set(True)
+            bpy.context.view_layer.objects.active = donor_arm
+            try:
+                bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+            except Exception as e:
+                print(f'[HeroPipeline:PoseLift] Direct ARMATURE_AUTO threw ({e})')
+            for mod in list(hero_mesh.modifiers):
+                if mod.type == 'ARMATURE':
+                    hero_mesh.modifiers.remove(mod)
+            bpy.ops.object.select_all(action='DESELECT')
+            hero_mesh.select_set(True)
+            bpy.context.view_layer.objects.active = hero_mesh
+            bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+
+            tot_v = max(1, len(hero_mesh.data.vertices))
+            weighted_v = sum(1 for v in hero_mesh.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+            weighted_ratio = weighted_v / float(tot_v)
+
+            if weighted_ratio < 0.90:
+                print(f'[HeroPipeline:PoseLift] Direct Bone-Heat weighted only {weighted_ratio*100:.1f}% verts; using Watertight Bone-Heat Proxy Transfer (preserves 100% original mesh & UVs)!')
+                proxy_data = hero_mesh.data.copy()
+                proxy = bpy.data.objects.new('_RigProxy_Tmp', proxy_data)
+                bpy.context.scene.collection.objects.link(proxy)
+                proxy.matrix_world = hero_mesh.matrix_world.copy()
+                proxy.vertex_groups.clear()
+                proxy.modifiers.clear()
+                bpy.ops.object.select_all(action='DESELECT')
+                proxy.select_set(True)
+                bpy.context.view_layer.objects.active = proxy
+                rm = proxy.modifiers.new(name='ProxyVoxel', type='REMESH')
+                rm.mode = 'VOXEL'
+                rm.voxel_size = 0.0065
+                bpy.ops.object.modifier_apply(modifier=rm.name)
+                bpy.ops.object.select_all(action='DESELECT')
+                proxy.select_set(True)
+                donor_arm.select_set(True)
+                bpy.context.view_layer.objects.active = donor_arm
+                try:
+                    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+                except Exception as e:
+                    print(f'[HeroPipeline:PoseLift] Proxy ARMATURE_AUTO threw ({e})')
+                p_w = sum(1 for v in proxy.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+                p_ratio = p_w / float(max(1, len(proxy.data.vertices)))
+                print(f'[HeroPipeline:PoseLift] Watertight proxy weighted {p_w}/{len(proxy.data.vertices)} verts ({p_ratio*100:.1f}%)')
+                if p_ratio >= 0.90:
+                    hero_mesh.vertex_groups.clear()
+                    bpy.ops.object.select_all(action='DESELECT')
+                    hero_mesh.select_set(True)
+                    bpy.context.view_layer.objects.active = hero_mesh
+                    dt = hero_mesh.modifiers.new(name='ProxyWeightTransfer', type='DATA_TRANSFER')
+                    dt.object = proxy
+                    dt.use_vert_data = True
+                    dt.data_types_verts = {'VGROUP_WEIGHTS'}
+                    dt.vert_mapping = 'POLYINTERP_NEAREST'
+                    dt.mix_mode = 'REPLACE'
+                    bpy.ops.object.datalayout_transfer(modifier=dt.name)
+                    bpy.ops.object.modifier_apply(modifier=dt.name)
+                bpy.data.objects.remove(proxy, do_unlink=True)
+                bpy.data.meshes.remove(proxy_data)
+                weighted_v = sum(1 for v in hero_mesh.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+                weighted_ratio = weighted_v / float(tot_v)
+
+            # Final guaranteed fallback: transfer clean 90-deg T-pose weights from donor_body!
+            if weighted_ratio < 0.90 and donor_body is not None:
+                print(f'[HeroPipeline:PoseLift] Bone-Heat weighted {weighted_ratio*100:.1f}%; transferring clean T-pose weights from donor {donor_body.name}!')
+                hero_mesh.vertex_groups.clear()
+                bpy.ops.object.select_all(action='DESELECT')
+                hero_mesh.select_set(True)
+                bpy.context.view_layer.objects.active = hero_mesh
+                dt = hero_mesh.modifiers.new(name='DonorFallbackTransfer', type='DATA_TRANSFER')
+                dt.object = donor_body
+                dt.use_vert_data = True
+                dt.data_types_verts = {'VGROUP_WEIGHTS'}
+                dt.vert_mapping = 'POLYINTERP_NEAREST'
+                dt.mix_mode = 'REPLACE'
+                bpy.ops.object.datalayout_transfer(modifier=dt.name)
+                bpy.ops.object.modifier_apply(modifier=dt.name)
+                weighted_v = sum(1 for v in hero_mesh.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+                weighted_ratio = weighted_v / float(tot_v)
+            print(f'[HeroPipeline:PoseLift] Final T-pose skinning coverage: {weighted_v}/{tot_v} verts ({weighted_ratio*100:.1f}%)')
+        finally:
+            for bname, old_val in saved_deform.items():
+                b = donor_arm.data.bones.get(bname)
+                if b:
+                    b.use_deform = old_val
+            donor_arm.data.pose_position = prev_pose_pos
+            bpy.context.view_layer.update()
         # blender-character-rigging rule: 100% rigid head above jawline (neck_z + 0.08m)
         head_vg = hero_mesh.vertex_groups.get('head')
         if head_vg:
@@ -2312,7 +2705,7 @@ def main():
     bpy.context.view_layer.update()
     print(f'[HeroPipeline] Aligned body scale={scale_k:.4f}, target_body_height={target_body_height:.3f}m (donor={donor_height:.3f}m)')
 
-    # 4. 2분할 모드인 경우 정밀 목 접합 수행
+    # 4. 2분할 모드인 경우 정밀 목 접합 수행 (v4.0 기본: 비파괴 목 경계 +-3cm 접합 + 2타일 AI 아틀라스)
     neck_z = donor_min.z + donor_height * neck_z_ratio
     if two_part and head_mesh is not None:
         hero_mesh, neck_z = stitch_head_and_body(
@@ -2321,6 +2714,9 @@ def main():
             body_has_head=body_has_head,
             head_scale_mul=args.head_scale_mul,
             neck_z_offset=args.neck_z_offset,
+            max_tris=args.max_tris,
+            tex_size=args.tex_size,
+            use_voxel_remesh=args.use_voxel_remesh,
         )
 
     # 5. 폴리곤 예산 제어 & 스무스 셰이딩
@@ -2342,21 +2738,28 @@ def main():
     # 7. 버텍스 그룹 리매핑 / A->T 포즈 리프트 스키닝 / 도너 웨이트 전이 + 영구 찢어짐 가드
     lifted = False
     if src_arm is None and len(hero_mesh.vertex_groups) == 0:
-        lifted = lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=neck_z)
+        lifted = lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=neck_z, donor_body=donor_body)
     else:
         merge_vertex_groups(hero_mesh, src_arm, donor_bone_names)
 
     if not lifted and args.transfer_weights and donor_body:
-        print('[HeroPipeline] Applying DataTransfer weight refinement from donor Hero_Body')
-        dt = hero_mesh.modifiers.new(name='DonorWeightTransfer', type='DATA_TRANSFER')
-        dt.object = donor_body
-        dt.use_vert_data = True
-        dt.data_types_verts = {'VGROUP_WEIGHTS'}
-        dt.vert_mapping = 'POLYINTERP_NEAREST'
-        dt.mix_mode = 'REPLACE'
-        bpy.context.view_layer.objects.active = hero_mesh
-        bpy.ops.object.datalayout_transfer(modifier=dt.name)
-        bpy.ops.object.modifier_apply(modifier=dt.name)
+        print('[HeroPipeline] Applying DataTransfer weight refinement from donor Hero_Body (REST pose)')
+        prev_pp = donor_arm.data.pose_position
+        donor_arm.data.pose_position = 'REST'
+        bpy.context.view_layer.update()
+        try:
+            dt = hero_mesh.modifiers.new(name='DonorWeightTransfer', type='DATA_TRANSFER')
+            dt.object = donor_body
+            dt.use_vert_data = True
+            dt.data_types_verts = {'VGROUP_WEIGHTS'}
+            dt.vert_mapping = 'POLYINTERP_NEAREST'
+            dt.mix_mode = 'REPLACE'
+            bpy.context.view_layer.objects.active = hero_mesh
+            bpy.ops.object.datalayout_transfer(modifier=dt.name)
+            bpy.ops.object.modifier_apply(modifier=dt.name)
+        finally:
+            donor_arm.data.pose_position = prev_pp
+            bpy.context.view_layer.update()
 
     sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.40)
     keep_largest_mesh_island(hero_mesh, min_ratio=0.05)

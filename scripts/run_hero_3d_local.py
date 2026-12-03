@@ -1,27 +1,25 @@
 #!/usr/bin/env python3
 """
-scripts/run_hero_3d_local.py (v3.1 — Colab hero_3d_pipeline.ipynb 100% 동일 로컬 PC 실행기)
+scripts/run_hero_3d_local.py (v4.0 — 로컬 PC 2분할 AI 3D 페인팅 + 비파괴 목 접합 + 도포 다리 교차 가드)
 
-Colab T4 런타임 연결 없이 개인 PC (Windows RTX 3070 8GB+ / Blender 5.3)에서
-`scripts/colab/hero_3d_pipeline.ipynb` (v3.1)와 완전히 동일한 5단계 파이프라인을
-로컬 GPU로 끝까지 자동 실행합니다.
+개인 PC (Windows RTX 3070 8GB+ / Blender 5.3)에서 최고 품질의 주인공 3D 모델을 생성하는
+v4.0 로컬 파이프라인 실행기입니다.
 
-5단계 흐름 (Colab v3.1과 1:1 동일):
-  Step 1: GPU / Hunyuan3D-2 .venv / Blender 5.3 / EL4CTEO/blender-skills 자동 감지
-  Step 2: 90도 T-포즈 4면도(tpose_4mv) -> 2px 디헤일로 8면도(head_mv + body_mv) 분리 & 검수 시트 생성
-  Step 3: 2분할 3D 생성 (기본: 로컬 Hunyuan3D-2mv fp16, 머리/몸통 별도 프로세스 분리로 8GB VRAM OOM 차단)
-          * 이미 생성된 hero_head.glb / hero_body.glb가 있으면 재사용 (--force-ai로 강제 재생성)
-          * --source tripo_files / tripo_api / single_vrm 모드도 동일 지원
-  Step 4: Blender 5.3 + EL4CTEO/blender-skills 4종 QA + 무봉제 목 접합(bisect_plane + 4.2mm Remesh)
-          + 2K & 1024px head_mv 이중선형 투영(측면 주먹 마스킹·구레나룻 보호·맨어깨 보호)
-          + 66본 T-포즈 리깅 + 12-Gate 자동 검증 (Windows COM/fsmenu 크래시 4회 자동 재시도)
-  Step 5: 7면 QA 2단 시트(Idle 4면 / Walk / Slash / 목·구레나룻 클로즈업) 생성 + 선택적 --deploy / --push
+v4.0 핵심 업그레이드:
+  - 2D 직교 투영 → AI 자체 3D 페인팅 전환:
+      * Hunyuan3D-2mv --phase shape (형상) + --phase paint (6뷰 노멀/깊이 기반 AI 3D 페인터, --skip-delight)
+      * 기존 v3.x에서 생성한 hero_head.glb / hero_body.glb 형상 캐시가 있으면 Shape를 재사용하고 Paint만 실행!
+      * Body(1024px) + Head(1024px) AI 텍스처를 2048x1024 무손실 2타일 UV 아틀라스로 1:1 병합!
+  - 전신 4.2mm Voxel Remesh 제거 → 비파괴 목 경계(+-3cm) 국소 접합:
+      * 부위별 개별 Decimate (머리 32% / 몸통 68%)로 얼굴·앞머리·귀·의복 원본 토폴로지 & UV 100% 보존!
+  - 전투 모션 리깅: 도포 치마 가랑이 좌/우 다리 교차 웨이트 가드(z < 0.88) 추가
+  - 배포 위생: 백업 파일을 v2/assets/models/*.bak 대신 build/hero_local/backups/에 저장
 
 사용 예시:
-  python scripts/run_hero_3d_local.py                      # 원클릭 전체 실행 (캐시 있으면 Blender만 고속 재실행)
-  python scripts/run_hero_3d_local.py --force-ai           # Hunyuan3D-2mv부터 머리/몸통 새로 생성
-  python scripts/run_hero_3d_local.py --force-ai --deploy  # 새로 생성 후 12-Gate 통과 시 v2/assets/models/hero.glb 배포
-  python scripts/run_hero_3d_local.py --dry-run            # 실행 계획/경로만 사전 점검
+  python scripts/run_hero_3d_local.py                      # v4.0 원클릭 (기존 Shape 캐시 있으면 AI Paint + Blender 실행)
+  python scripts/run_hero_3d_local.py --force-ai           # Shape + AI Paint 처음부터 완전 새로 생성
+  python scripts/run_hero_3d_local.py --deploy             # 12-Gate 통과 시 v2/assets/models/hero.glb 자동 배포
+  python scripts/run_hero_3d_local.py --source single_vrm --single-input path/to/tripo.glb --deploy
 """
 import argparse
 import glob
@@ -305,11 +303,15 @@ def main():
     p.add_argument("--head-scale-mul", type=float, default=1.00, help="Charakuru Step 4 head scale multiplier (default: 1.00)")
     p.add_argument("--neck-z-offset", type=float, default=0.00, help="Charakuru Step 4 neck Z offset in meters (default: 0.00)")
     p.add_argument("--max-tris", type=int, default=18000, help="Maximum triangle budget (default: 18000)")
-    p.add_argument("--tex-size", type=int, default=2048, help="2K 4-view bake resolution (default: 2048)")
+    p.add_argument("--tex-size", type=int, default=2048, help="Output atlas/texture max width (default: 2048 -> 2048x1024 2-tile AI atlas)")
+    p.add_argument("--paint-res", type=int, default=1024, help="Per-part Hunyuan3D AI 3D Paint resolution (default: 1024)")
     p.add_argument("--octree", type=int, default=384, help="Hunyuan3D-2mv octree resolution (default: 384; use 320 if tight VRAM)")
     p.add_argument("--steps", type=int, default=30, help="Hunyuan3D-2mv diffusion steps (default: 30)")
     p.add_argument("--seed", type=int, default=42, help="Hunyuan3D-2mv random seed (default: 42)")
-    p.add_argument("--no-bake", action="store_true", help="Skip 2K 4-view + head_mv projection bake")
+    p.add_argument("--use-2d-bake", action="store_true", help="Override AI 3D Paint with legacy 2D orthographic 4-view projection bake")
+    p.add_argument("--use-voxel-remesh", action="store_true", help="Use legacy 4.2mm full-body Voxel Remesh instead of v4.0 non-destructive +-3cm local neck stitch")
+    p.add_argument("--shape-only", action="store_true", help="Skip Hunyuan3D AI 3D Paint phase (auto-enables --use-2d-bake)")
+    p.add_argument("--no-bake", action="store_true", help="Keep native AI/Tripo/VRM textures without 2D projection bake (default in v4.0)")
     p.add_argument("--no-qa-render", action="store_true", help="Skip Cycles 7-view QA render (faster iteration)")
     p.add_argument("--no-skills", action="store_true", help="Skip cloning/running EL4CTEO/blender-skills")
 
@@ -334,8 +336,17 @@ def main():
     donor_glb = Path(args.donor).resolve()
     final_glb = Path(args.output).resolve() if args.output else (work_dir / "hero_final.glb")
 
-    head_glb = Path(args.head_glb).resolve() if args.head_glb else (work_dir / "hero_head.glb")
-    body_glb = Path(args.body_glb).resolve() if args.body_glb else (work_dir / "hero_body.glb")
+    use_ai_paint = (args.source == "hunyuan2mv") and (not args.shape_only)
+    use_2d_bake = (args.use_2d_bake or args.shape_only) and (not args.no_bake)
+
+    if args.head_glb:
+        head_glb = Path(args.head_glb).resolve()
+    else:
+        head_glb = work_dir / ("hero_head_painted.glb" if use_ai_paint else "hero_head.glb")
+    if args.body_glb:
+        body_glb = Path(args.body_glb).resolve()
+    else:
+        body_glb = work_dir / ("hero_body_painted.glb" if use_ai_paint else "hero_body.glb")
     single_glb = Path(args.single_input).resolve() if args.single_input else (work_dir / "hero_shape.glb")
 
     hy3d_py, hy3d_dir = find_hy3d_paths(args.hy3d_python, args.hy3d_dir)
@@ -343,16 +354,18 @@ def main():
     pipeline_mode = "single_fullbody" if args.source == "single_vrm" else "multipart_2part"
 
     print("=" * 72)
-    print("  SIMAN Local PC 3D Hero Pipeline (v3.1 — Colab 1:1 Parity)")
+    print("  SIMAN Local PC 3D Hero Pipeline (v4.0 — AI 3D Paint + Local +-3cm Stitch)")
     print("=" * 72)
     print(f"  Repo Root   : {ROOT}")
     print(f"  Work Dir    : {work_dir}")
-    print(f"  Source Mode : {args.source} ({pipeline_mode})")
+    print(f"  Source Mode : {args.source} ({pipeline_mode}) | AI 3D Paint={use_ai_paint}")
+    print(f"  Neck Stitch : {'Legacy 4.2mm Voxel Remesh' if args.use_voxel_remesh else 'v4.0 Non-Destructive Local +-3cm (UV/Topo Preserved)'}")
+    print(f"  Texture     : {'Legacy 2D 4-View Projection' if use_2d_bake else 'Native AI 3D Paint 2-Tile UV Atlas (2048x1024)'}")
     print(f"  T-Pose 4MV  : {mv_dir}")
     print(f"  Hy3D Python : {hy3d_py}")
     print(f"  Hy3D Dir    : {hy3d_dir or '(from venv site-packages)'}")
     print(f"  Blender Bin : {blender_bin}")
-    print(f"  Budget      : {args.max_tris:,} tris | {args.tex_size}px WebP | octree={args.octree}, steps={args.steps}")
+    print(f"  Budget      : {args.max_tris:,} tris | {args.tex_size}px WebP | octree={args.octree}, steps={args.steps}, paint={args.paint_res}px")
     print(f"  Proportion  : head_scale_mul={args.head_scale_mul:.2f}, neck_z_offset={args.neck_z_offset:+.3f}m")
     print("=" * 72, flush=True)
 
@@ -395,32 +408,57 @@ def main():
         make_8view_review_sheet(split_dir, work_dir / "step2_8view_review.png")
 
     # -----------------------------------------------------------------------
-    # Step 3: 3D Mesh Generation / Load (2-part Head + Body or Single VRM)
+    # Step 3: 3D Mesh Generation / AI 3D Paint (2-part Head + Body or Single VRM)
     # -----------------------------------------------------------------------
-    print(f"\n[Step 3] Preparing 3D mesh(es) via {args.source}...")
+    print(f"\n[Step 3] Preparing 3D mesh(es) via {args.source} (AI 3D Paint={use_ai_paint})...")
     if args.source == "hunyuan2mv":
         hy_env = build_hunyuan_env(hy3d_dir)
-        for label, part_dir, out_part, max_faces in (
-            ("1/2 High-Detail HEAD", split_dir / "head_mv", head_glb, 35000),
-            ("2/2 90-deg T-Pose BODY", split_dir / "body_mv", body_glb, 50000),
+        for label, part_dir, legacy_shape, out_part, max_faces in (
+            ("1/2 High-Detail HEAD", split_dir / "head_mv", work_dir / "hero_head.glb", head_glb, 35000),
+            ("2/2 90-deg T-Pose BODY", split_dir / "body_mv", work_dir / "hero_body.glb", body_glb, 50000),
         ):
             if (not args.force_ai) and out_part.is_file() and out_part.stat().st_size > 10_000:
                 print(f"  [Cache] Reusing {out_part} ({out_part.stat().st_size // 1024}KB) — pass --force-ai to regenerate")
                 continue
-            print(f"  >>> [{label}] Generating via Hunyuan3D-2mv (isolated subprocess for 8GB VRAM)...")
-            cmd_hy = [
-                hy3d_py,
-                ROOT / "scripts" / "local_hunyuan3d.py",
-                "--in", part_dir / "front.png",
-                "--mv-dir", part_dir,
-                "--shape-glb", out_part,
-                "--out", out_part,
-                "--phase", "shape",
-                "--seed", str(args.seed),
-                "--steps", str(args.steps),
-                "--octree", str(args.octree),
-                "--max-faces", str(max_faces),
-            ]
+
+            if use_ai_paint:
+                shape_file = legacy_shape  # Reuse existing v3.x hero_head.glb / hero_body.glb shape cache if present!
+                has_cached_shape = (not args.force_ai) and shape_file.is_file() and shape_file.stat().st_size > 10_000
+                phase = "paint" if has_cached_shape else "all"
+                if has_cached_shape:
+                    print(f"  >>> [{label}] Reusing cached shape ({shape_file.name}) -> running AI 3D Paint ({args.paint_res}px, --skip-delight)...")
+                else:
+                    print(f"  >>> [{label}] Generating Shape + AI 3D Paint ({args.paint_res}px, isolated subprocesses for 8GB VRAM)...")
+                cmd_hy = [
+                    hy3d_py,
+                    ROOT / "scripts" / "local_hunyuan3d.py",
+                    "--in", part_dir / "front.png",
+                    "--mv-dir", part_dir,
+                    "--shape-glb", shape_file,
+                    "--out", out_part,
+                    "--phase", phase,
+                    "--seed", str(args.seed),
+                    "--steps", str(args.steps),
+                    "--octree", str(args.octree),
+                    "--max-faces", str(max_faces),
+                    "--tex-res", str(args.paint_res),
+                    "--skip-delight",
+                ]
+            else:
+                print(f"  >>> [{label}] Generating Shape only via Hunyuan3D-2mv (isolated subprocess for 8GB VRAM)...")
+                cmd_hy = [
+                    hy3d_py,
+                    ROOT / "scripts" / "local_hunyuan3d.py",
+                    "--in", part_dir / "front.png",
+                    "--mv-dir", part_dir,
+                    "--shape-glb", out_part,
+                    "--out", out_part,
+                    "--phase", "shape",
+                    "--seed", str(args.seed),
+                    "--steps", str(args.steps),
+                    "--octree", str(args.octree),
+                    "--max-faces", str(max_faces),
+                ]
             if args.dry_run:
                 print("  [DRY-RUN]", " ".join(map(str, cmd_hy)))
             else:
@@ -452,9 +490,9 @@ def main():
         print(f"  [SingleVRM] INPUT={single_glb}")
 
     # -----------------------------------------------------------------------
-    # Step 4: Blender 5.3 v3.1 Stitch + 2K/head_mv Bake + 66-Bone Rig + 12-Gate
+    # Step 4: Blender 5.3 v4.0 Local +-3cm Stitch + AI UV Atlas + 66-Bone Rig + 12-Gate
     # -----------------------------------------------------------------------
-    print("\n[Step 4] Running Blender 5.3 v3.1 conversion, 2K+head_mv bake, 66-bone rig & QA...")
+    print("\n[Step 4] Running Blender 5.3 v4.0 conversion, AI UV atlas, 66-bone rig & QA...")
     conv_cmd = [
         blender_bin,
         "--background",
@@ -470,6 +508,8 @@ def main():
         "--tex-size", str(args.tex_size),
         "--transfer-weights",
     ]
+    if args.use_voxel_remesh:
+        conv_cmd += ["--use-voxel-remesh"]
     if skills_arg:
         conv_cmd += ["--blender-skills-dir", skills_arg]
     if not args.no_qa_render:
@@ -478,7 +518,7 @@ def main():
         conv_cmd += ["--head-input", head_glb, "--body-input", body_glb, "--split-meta", split_dir / "split_meta.json"]
     else:
         conv_cmd += ["--input", single_glb]
-    if not args.no_bake:
+    if use_2d_bake:
         conv_cmd += ["--mv-dir", mv_dir]
         if pipeline_mode == "multipart_2part":
             conv_cmd += ["--head-mv-dir", split_dir / "head_mv"]
@@ -513,7 +553,9 @@ def main():
     if args.deploy:
         target = ROOT / "v2" / "assets" / "models" / "hero.glb"
         if target.is_file():
-            bak = target.with_suffix(".glb.bak")
+            bak_dir = work_dir / "backups"
+            bak_dir.mkdir(parents=True, exist_ok=True)
+            bak = bak_dir / "hero_prev.glb"
             shutil.copy2(target, bak)
             print(f"[Deploy] Backed up previous hero.glb -> {bak}")
         shutil.copy2(final_glb, target)
@@ -521,7 +563,7 @@ def main():
         run_live([sys.executable, ROOT / "scripts" / "validate_hero_glb.py", target])
         if args.push:
             run_live(["git", "add", "v2/assets/models/hero.glb"])
-            run_live(["git", "commit", "-m", "feat(hero): deploy local PC v3.1 2-part 90-deg T-pose hero.glb (12-Gate PASS)"])
+            run_live(["git", "commit", "-m", "feat(hero): deploy local PC v4.0 AI-painted 2-part hero.glb (12-Gate PASS)"])
             run_live(["git", "push", "origin", "main"])
 
     if args.open_qa and qa_sheet and qa_sheet.is_file() and os.name == "nt":

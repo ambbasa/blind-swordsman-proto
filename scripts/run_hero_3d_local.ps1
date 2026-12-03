@@ -1,27 +1,32 @@
 ﻿<#
-scripts/run_hero_3d_local.ps1
-심안: 묵검 — Colab v3.1(hero_3d_pipeline.ipynb)과 100% 동일한 개인 PC 원클릭 실행 스크립트
+scripts/run_hero_3d_local.ps1 (v4.0)
+심안: 묵검 — 개인 PC 2분할 AI 3D 페인팅 + 비파괴 목 접합(+-3cm) + 도포 다리 교차 가드 원클릭 실행기
 
-Colab GPU 연결 대기 없이 개인 PC(Windows RTX 3070 + Blender 5.3)에서:
-  1. 최신 origin/main 동기화 (-NoPull로 생략 가능)
-  2. 90도 T-포즈 4면도 -> 2px 디헤일로 8면도(head_mv + body_mv) 분리
-  3. 로컬 Hunyuan3D-2mv fp16 2분할 생성 (이미 생성된 캐시가 있으면 재사용, -ForceAI로 새로 생성)
-  4. Blender 5.3 + EL4CTEO/blender-skills 4종 QA + 무봉제 목 접합 + 2K/1024px head_mv 투영 + 66본 T-포즈 리깅
-  5. 12-Gate 자동 검증(0 FAIL) + 7면 QA 시트 생성 및 자동 열기 + 선택적 배포(-Deploy / -Push)
+v4.0 핵심 변경:
+  1. 2D 직교 투영 → Hunyuan3D-2 자체 AI 3D 페인팅(--phase paint, --skip-delight) 전환
+     * 기존 build/hero_local/hero_head.glb / hero_body.glb 형상 캐시가 있으면 Shape를 재사용하고 Paint만 실행!
+     * Body(1024px) + Head(1024px) AI 텍스처를 2048x1024 무손실 2타일 UV 아틀라스로 1:1 병합
+  2. 전신 4.2mm Voxel Remesh 제거 → 목 경계(+-3cm)만 국소 접합(얼굴·머리카락·의복 원본 토폴로지 100% 보존)
+  3. 전투 모션 리깅: 도포 치마 가랑이 좌/우 다리 교차 웨이트 가드(z < 0.88) 추가
+  4. 12-Gate 검증(0 FAIL) + 7면 QA 시트 자동 오픈 + 백업은 build/hero_local/backups/에 안전 저장
 
 사용 예시:
-  .\scripts\run_hero_3d_local.ps1                       # 원클릭 실행 (처음엔 AI부터 끝까지, 이후엔 Blender만 고속 재실행)
-  .\scripts\run_hero_3d_local.ps1 -ForceAI              # Hunyuan3D-2mv부터 머리/몸통 완전 새로 생성
-  .\scripts\run_hero_3d_local.ps1 -ForceAI -Deploy      # 새로 생성 + 12-Gate 통과 시 v2/assets/models/hero.glb 자동 배포
-  .\scripts\run_hero_3d_local.ps1 -Deploy -Push         # 배포 후 GitHub main까지 자동 커밋 & 푸시
-  .\scripts\run_hero_3d_local.ps1 -Octree 320           # VRAM 여유가 필요할 때 320 해상도 사용
-  .\scripts\run_hero_3d_local.ps1 -DryRun               # 경로/명령만 사전 점검
+  .\scripts\run_hero_3d_local.ps1                        # v4.0 원클릭 (기존 Shape 캐시 있으면 AI Paint + Blender 실행)
+  .\scripts\run_hero_3d_local.ps1 -ForceAI               # Shape + AI 3D Paint 처음부터 완전 새로 생성
+  .\scripts\run_hero_3d_local.ps1 -Deploy                # 12-Gate 통과 시 v2/assets/models/hero.glb 자동 배포
+  .\scripts\run_hero_3d_local.ps1 -Use2DBake             # 필요 시 기존 2D 직교 4면 투영 베이킹으로 전환
+  .\scripts\run_hero_3d_local.ps1 -Source single_vrm -SingleInput C:\Downloads\tripo.glb -Deploy
+  .\scripts\run_hero_3d_local.ps1 -DryRun                # 경로/명령만 사전 점검
 #>
 param(
   [ValidateSet("hunyuan2mv", "tripo_files", "tripo_api", "single_vrm")]
   [string]$Source = "hunyuan2mv",
   [switch]$ForceAI,
   [switch]$NoPull,
+  [switch]$Use2DBake,
+  [switch]$UseVoxelRemesh,
+  [switch]$ShapeOnly,
+  [switch]$NoBake,
   [switch]$NoQaRender,
   [switch]$NoSkills,
   [switch]$Deploy,
@@ -32,6 +37,7 @@ param(
   [double]$NeckZOffset = 0.00,
   [int]$MaxTris = 18000,
   [int]$TexSize = 2048,
+  [int]$PaintRes = 1024,
   [int]$Octree = 384,
   [int]$Steps = 30,
   [int]$Seed = 42,
@@ -62,25 +68,30 @@ $pyArgs = @(
   "--neck-z-offset", "$NeckZOffset",
   "--max-tris", "$MaxTris",
   "--tex-size", "$TexSize",
+  "--paint-res", "$PaintRes",
   "--octree", "$Octree",
   "--steps", "$Steps",
   "--seed", "$Seed"
 )
 
-if (-not $NoPull) { $pyArgs += "--pull" }
-if ($ForceAI)     { $pyArgs += "--force-ai" }
-if ($NoQaRender)  { $pyArgs += "--no-qa-render" }
-if ($NoSkills)    { $pyArgs += "--no-skills" }
-if ($Deploy)      { $pyArgs += "--deploy" }
-if ($Push)        { $pyArgs += "--push" }
+if (-not $NoPull)    { $pyArgs += "--pull" }
+if ($ForceAI)        { $pyArgs += "--force-ai" }
+if ($Use2DBake)      { $pyArgs += "--use-2d-bake" }
+if ($UseVoxelRemesh) { $pyArgs += "--use-voxel-remesh" }
+if ($ShapeOnly)      { $pyArgs += "--shape-only" }
+if ($NoBake)         { $pyArgs += "--no-bake" }
+if ($NoQaRender)     { $pyArgs += "--no-qa-render" }
+if ($NoSkills)       { $pyArgs += "--no-skills" }
+if ($Deploy)         { $pyArgs += "--deploy" }
+if ($Push)           { $pyArgs += "--push" }
 if (-not $NoOpenQa -and -not $NoQaRender) { $pyArgs += "--open-qa" }
-if ($DryRun)      { $pyArgs += "--dry-run" }
-if ($HeadGlb)     { $pyArgs += @("--head-glb", $HeadGlb) }
-if ($BodyGlb)     { $pyArgs += @("--body-glb", $BodyGlb) }
-if ($SingleInput) { $pyArgs += @("--single-input", $SingleInput) }
-if ($TripoApiKey) { $pyArgs += @("--tripo-api-key", $TripoApiKey) }
+if ($DryRun)         { $pyArgs += "--dry-run" }
+if ($HeadGlb)        { $pyArgs += @("--head-glb", $HeadGlb) }
+if ($BodyGlb)        { $pyArgs += @("--body-glb", $BodyGlb) }
+if ($SingleInput)    { $pyArgs += @("--single-input", $SingleInput) }
+if ($TripoApiKey)    { $pyArgs += @("--tripo-api-key", $TripoApiKey) }
 
-Write-Host "`n[SIMAN Local PC Pipeline v3.1] Using Python: $HostPy" -ForegroundColor Cyan
+Write-Host "`n[SIMAN Local PC Pipeline v4.0] Using Python: $HostPy" -ForegroundColor Cyan
 & $HostPy @pyArgs
 if ($LASTEXITCODE -ne 0) {
   throw "run_hero_3d_local.py failed with exit code $LASTEXITCODE"
