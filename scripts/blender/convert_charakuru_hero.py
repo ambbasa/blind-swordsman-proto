@@ -708,11 +708,11 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
                     for gidx, w in top4:
                         mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
 
-        # T-pose outer arm/hand guard: strip residual pelvis/leg/spine_01 weights from arms (|x| > 0.28, z > 1.20)
-        if abs(x) > 0.28 and z > 1.20:
+        # T-pose outer arm/hand guard: strip ALL residual spine/pelvis/leg weights from outer arms (|x| > 0.245, z > 1.18)
+        if (not is_apose) and abs(x) > 0.245 and z > 1.18:
             lower_idxs = {
                 idx for idx, nm in vg_names.items()
-                if any(k in nm.lower() for k in LOWER_BODY_BONE_KEYS)
+                if any(k in nm.lower() for k in LOWER_BODY_BONE_KEYS) or ('spine' in nm.lower())
             }
             rem_l = 0.0
             kept_l = {}
@@ -2148,6 +2148,7 @@ def main():
 
     # 10. 8클립 자동 스파이크 치유 + 실포즈 QA + EL4CTEO/blender-skills QA + 선택적 QA 3면 렌더
     kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.22, max_rounds=6)
+    sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=False)
     verify_pose_deformation(hero_mesh, donor_arm)
     run_bx_weight_symmetry_audit(hero_mesh, donor_arm)
     run_blender_skills_qa(hero_mesh, donor_arm, args.blender_skills_dir)
