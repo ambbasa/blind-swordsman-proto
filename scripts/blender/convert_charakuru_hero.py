@@ -1115,7 +1115,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.context.view_layer.objects.active = tmp_arm
     bpy.ops.object.mode_set(mode='POSE')
 
-    drop_deg = 72.0
+    drop_deg = 74.0
     for bname, sign in (('upperarm_l', 1.0), ('upperarm_r', -1.0)):
         pb = tmp_arm.pose.bones.get(bname)
         if pb:

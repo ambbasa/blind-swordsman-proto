@@ -35,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORK = ROOT / "build" / "hero_local"
 DEFAULT_TPOSE_MV = ROOT / "design" / "character-concepts" / "ember-eastern-mv" / "tpose_4mv"
+DEFAULT_APOSE_MV = ROOT / "design" / "character-concepts" / "ember-eastern-mv" / "apose_4mv"
 DEFAULT_DONOR = ROOT / "v2" / "assets" / "models" / "hero.glb"
 
 BLENDER_RETRIES = 4
@@ -289,7 +290,8 @@ def main():
     )
     p.add_argument("--mode", choices=("single_fullbody", "multipart_2part"), default="single_fullbody", help="Pipeline mode: single_fullbody (90-deg T-pose seamless default) or multipart_2part")
     p.add_argument("--use-ai-paint", action="store_true", help="Enable Hunyuan3D AI 3D Paint phase (default: Shape + crisp 2K 4-view bake)")
-    p.add_argument("--mv-dir", default=str(DEFAULT_TPOSE_MV), help="90-deg T-pose 4-view RGBA directory")
+    p.add_argument("--pose", choices=("apose", "tpose"), default="apose", help="4-view pose source: apose (6d8f2b7 original ~16deg A-pose) or tpose (90deg T-pose)")
+    p.add_argument("--mv-dir", default="", help="Override 4-view RGBA directory (default: auto from --pose)")
     p.add_argument("--work-dir", default=str(DEFAULT_WORK), help="Working output directory (default: build/hero_local)")
     p.add_argument("--donor", default=str(DEFAULT_DONOR), help="Donor hero.glb (66 bones + 8 M2M anims)")
     p.add_argument("--output", default="", help="Final GLB output path (default: <work-dir>/hero_final.glb)")
@@ -331,7 +333,7 @@ def main():
 
     t_start = time.time()
     work_dir = Path(args.work_dir).resolve()
-    mv_dir = Path(args.mv_dir).resolve()
+    mv_dir = Path(args.mv_dir).resolve() if args.mv_dir else (DEFAULT_APOSE_MV if args.pose == "apose" else DEFAULT_TPOSE_MV)
     split_dir = work_dir / "split"
     qa_dir = work_dir / "qa_renders"
     skills_dir = work_dir / "blender-skills"

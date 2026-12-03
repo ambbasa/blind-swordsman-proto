@@ -23,6 +23,8 @@ param(
   [string]$Source = "hunyuan2mv",
   [ValidateSet("single_fullbody", "multipart_2part")]
   [string]$Mode = "single_fullbody",
+  [ValidateSet("apose", "tpose")]
+  [string]$Pose = "apose",
   [switch]$UseAIPaint,
   [switch]$ForceAI,
   [switch]$NoPull,
@@ -68,6 +70,7 @@ $pyArgs = @(
   "scripts/run_hero_3d_local.py",
   "--source", $Source,
   "--mode", $Mode,
+  "--pose", $Pose,
   "--head-scale-mul", "$HeadScaleMul",
   "--neck-z-offset", "$NeckZOffset",
   "--max-tris", "$MaxTris",
