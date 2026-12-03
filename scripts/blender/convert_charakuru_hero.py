@@ -956,6 +956,7 @@ def verify_glb_roundtrip(glb_path):
         and 'hand_r' in nodes
         and len(anims) >= 8
         and 1.50 <= y_span <= 1.90
+        and -0.10 <= pos_acc["min"][1] <= 0.10
         and all(mt == 'image/webp' for mt in imgs)
     )
     status = 'PASS' if ok else 'WARN'
@@ -2056,9 +2057,10 @@ def main():
     scale_k = target_body_height / src_height
     cx_raw = (min_x + max_x) * 0.5
     cy_raw = (min_y + max_y) * 0.5
-    dx = donor_center_xy.x
-    dy = donor_center_xy.y + 0.008
-    dz = donor_min.z
+    # hero_Armature ALWAYS stands on ground Z=0.0m, centered at X=0.0m (never inherit drifted donor_min.z=-1.0!)
+    dx = 0.0
+    dy = 0.008
+    dz = 0.0
     for v in hero_mesh.data.vertices:
         v.co.x = (v.co.x - cx_raw) * scale_k + dx
         v.co.y = (v.co.y - cy_raw) * scale_k + dy
@@ -2072,7 +2074,8 @@ def main():
     print(f'[HeroPipeline] Direct vertex-aligned body: scale={scale_k:.4f}, height={max(v_zs)-min(v_zs):.3f}m (target={target_body_height:.3f}m, donor={donor_height:.3f}m)')
 
     # 4. 2분할 모드인 경우 정밀 목 접합 수행
-    neck_z = donor_min.z + donor_height * neck_z_ratio
+    donor_min.z = 0.0
+    neck_z = donor_height * neck_z_ratio
     if two_part and head_mesh is not None:
         hero_mesh, neck_z = stitch_head_and_body(
             head_mesh, hero_mesh, donor_min, donor_height,
