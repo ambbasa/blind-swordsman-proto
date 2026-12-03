@@ -696,7 +696,7 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
                         fb = pelvis_vg or spine1_vg
                 else:
                     stripped_torso += 1
-                    fb = spine1_vg or pelvis_vg
+                    fb = (spine3_vg if (z >= 1.24 and spine3_vg) else spine1_vg) or pelvis_vg
                 if fb is not None:
                     kept[fb.index] = kept.get(fb.index, 0.0) + removed_w
                 # Top-4 re-normalize
@@ -2118,7 +2118,7 @@ def main():
         bpy.ops.object.datalayout_transfer(modifier=dt.name)
         bpy.ops.object.modifier_apply(modifier=dt.name)
 
-    sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.40)
+    sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.14)
     keep_largest_mesh_island(hero_mesh, min_ratio=0.05)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
@@ -2147,7 +2147,7 @@ def main():
             bpy.data.actions.remove(act, do_unlink=True)
 
     # 10. 8클립 자동 스파이크 치유 + 실포즈 QA + EL4CTEO/blender-skills QA + 선택적 QA 3면 렌더
-    kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.22, max_rounds=6)
+    kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.14, max_rounds=10)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=False)
     verify_pose_deformation(hero_mesh, donor_arm)
     run_bx_weight_symmetry_audit(hero_mesh, donor_arm)
