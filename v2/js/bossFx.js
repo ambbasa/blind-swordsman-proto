@@ -334,14 +334,20 @@ export class BossFx {
       '    col = mix(col, isDanger ? goldC : safeC, clamp(seam * 0.65 + outerEdge * 0.5, 0.0, 1.0));',
       '    alpha += seam * 0.45 + outerEdge * 0.65;',
       '  } else if (uMode < 3.5) {',
-      '    /* mode 3: 붉은 시선 부채꼴 (uParam1 = halfAngle) */',
+      '    /* mode 3: v356 수묵 갈필 횡참 호선 (다층 먹물 붓결 + 백열 칼날 림 + 팽창 검기 파동) */',
       '    float dAng = abs(atan(sin(ang), cos(ang)));',
       '    float halfA = max(0.2, uParam1);',
-      '    float inCone = 1.0 - smoothstep(halfA - 0.06, halfA + 0.02, dAng);',
-      '    float coneRim = smoothstep(halfA - 0.07, halfA - 0.02, dAng) * (1.0 - smoothstep(halfA - 0.02, halfA + 0.03, dAng));',
-      '    float waveR = smoothstep(max(0.0, uProg - 0.08), uProg, r) * (1.0 - smoothstep(uProg, uProg + 0.05, r));',
-      '    col = mix(dangerC, goldC, clamp(waveR + coneRim * 0.4, 0.0, 1.0));',
-      '    alpha = (inCone * (0.28 + 0.24 * uProg) * swirl + coneRim * 0.75 + waveR * inCone * 0.7) * (1.0 - smoothstep(0.90, 1.0, r));',
+      '    float inCone = 1.0 - smoothstep(halfA - 0.05, halfA + 0.015, dAng);',
+      '    float coneRim = smoothstep(halfA - 0.055, halfA - 0.015, dAng) * (1.0 - smoothstep(halfA - 0.015, halfA + 0.02, dAng));',
+      '    float outerArc = smoothstep(0.84, 0.94, r) * (1.0 - smoothstep(0.95, 1.0, r));',
+      '    float brush = 0.55 + 0.45 * sin(ang * 22.0 + r * 14.0 - uTime * 3.5) * cos(r * 18.0 + uTime * 2.2);',
+      '    float waveR = smoothstep(max(0.0, uProg - 0.065), uProg, r) * (1.0 - smoothstep(uProg, uProg + 0.035, r));',
+      '    float inkWash = smoothstep(0.18, 0.92, r) * (0.14 + 0.22 * uProg) * (0.65 + 0.35 * brush);',
+      '    vec3 darkInk = vec3(0.08, 0.03, 0.04);',
+      '    col = mix(darkInk, dangerC, smoothstep(0.25, 0.85, r) * 0.85 + 0.15);',
+      '    col = mix(col, goldC, clamp(waveR * 1.15 + outerArc * 0.65 + coneRim * 0.45, 0.0, 1.0));',
+      '    col = mix(col, vec3(1.0, 0.97, 0.88), clamp(waveR * 0.55 + outerArc * 0.35, 0.0, 1.0));',
+      '    alpha = (inCone * (inkWash + waveR * 0.85 + outerArc * 0.78) + coneRim * 0.72 * smoothstep(0.12, 0.35, r)) * (1.0 - smoothstep(0.96, 1.0, r));',
       '  }',
       '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));',
       '}'
@@ -776,7 +782,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v355').then(async ({loadPropModel}) =>
+    this.propAssets = import('./glbprops.js?v=v356').then(async ({loadPropModel}) =>
       new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
         [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
@@ -2082,47 +2088,83 @@ export class BossFx {
     ctx.restore();
   }
 
-  /* 언월 횡참(sweepTele): 고대비 진홍 부채꼴 채움 + 선명한 경계선 + 팽창 타이밍 호 */
-  drawSweepTele(ctx, project, bx, bz, aimA, arcSpan, range, f, t) {
+  /* v356: 언월 횡참 / 보스 근접 공격 수묵 초승달 붓결 예고 (촌스러운 평면 피자 조각 제거) */
+  drawSweepTele(ctx, project, bx, bz, aimA, arcSpan, range, f, t, isMelee) {
     const u = clamp(f, 0, 1);
-    const urgent = u >= 0.78;
+    const urgent = isMelee ? (u >= 0.48) : (u >= 0.78);
     const half = (arcSpan || 2.1) * 0.5;
     const R = range || 6.0;
-    const segs = 24;
-    const c = project(bx, bz, 0.06);
+    const rIn = R * (isMelee ? 0.34 : 0.24);
+    const segs = 28;
 
     ctx.save();
     ctx.lineCap = 'round';
-    /* 1) 고대비 부채꼴 위험 면 + 외곽 테두리 */
+    ctx.lineJoin = 'round';
+
+    /* 1) 바깥 도넛 호(초승달 영역)만 수묵 농담으로 은은히 채움 — 중심 삼각형 노이즈 제거 */
     ctx.beginPath();
-    ctx.moveTo(c.x, c.y);
+    for (let i = 0; i <= segs; i++) {
+      const a = aimA - half + (i / segs) * (half * 2);
+      const p = project(bx + Math.cos(a) * R, bz + Math.sin(a) * R, 0.05);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    for (let i = segs; i >= 0; i--) {
+      const a = aimA - half + (i / segs) * (half * 2);
+      const p = project(bx + Math.cos(a) * rIn, bz + Math.sin(a) * rIn, 0.05);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    if (isMelee) {
+      ctx.fillStyle = urgent ? 'rgba(255,212,118,0.18)' : ('rgba(218,142,68,' + (0.08 + 0.08 * u).toFixed(3) + ')');
+    } else {
+      ctx.fillStyle = urgent ? 'rgba(232,52,40,0.26)' : ('rgba(164,26,28,' + (0.12 + 0.12 * u).toFixed(3) + ')');
+    }
+    ctx.fill();
+
+    /* 2) 수묵 갈필 외곽 궤적 2겹(먹선 + 외곽 날빛) */
+    ctx.beginPath();
     for (let i = 0; i <= segs; i++) {
       const a = aimA - half + (i / segs) * (half * 2);
       const p = project(bx + Math.cos(a) * R, bz + Math.sin(a) * R, 0.06);
-      ctx.lineTo(p.x, p.y);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
     }
-    ctx.closePath();
-    ctx.fillStyle = urgent ? 'rgba(245,56,42,0.38)' : ('rgba(220,42,32,' + (0.20 + 0.15 * u).toFixed(3) + ')');
-    ctx.fill();
-    ctx.strokeStyle = urgent ? '#fff0b8' : '#ff4a38';
-    ctx.lineWidth = urgent ? 3.6 : 2.8;
+    ctx.strokeStyle = 'rgba(12,8,10,0.72)';
+    ctx.lineWidth = urgent ? 6.5 : 5.0;
+    ctx.stroke();
+    ctx.strokeStyle = isMelee
+      ? (urgent ? '#fff4cc' : 'rgba(255,196,96,0.88)')
+      : (urgent ? '#ffe8b8' : 'rgba(255,82,58,0.90)');
+    ctx.lineWidth = urgent ? 2.8 : 2.1;
     ctx.stroke();
 
-    /* 2) 안쪽에서 바깥으로 차오르는 타이밍 부채꼴 (f -> 1.0) */
-    const rNow = R * (0.22 + 0.78 * u);
+    /* 3) 안쪽에서 바깥 호로 뻗어나가는 백열 타이밍 초승달 호선 */
+    const rNow = rIn + (R - rIn) * (1 - Math.pow(1 - u, 2));
     ctx.beginPath();
-    ctx.moveTo(c.x, c.y);
     for (let i = 0; i <= segs; i++) {
-      const a = aimA - half + (i / segs) * (half * 2);
-      const p = project(bx + Math.cos(a) * rNow, bz + Math.sin(a) * rNow, 0.07);
-      ctx.lineTo(p.x, p.y);
+      const frac = i / segs;
+      const taper = Math.sin(frac * Math.PI);
+      const a = aimA - half + frac * (half * 2);
+      const rr = rNow - (1 - taper) * 0.22;
+      const p = project(bx + Math.cos(a) * rr, bz + Math.sin(a) * rr, 0.07);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
     }
-    ctx.closePath();
-    ctx.fillStyle = urgent ? 'rgba(255,220,152,0.34)' : 'rgba(255,116,74,0.24)';
-    ctx.fill();
-    ctx.strokeStyle = '#fff2c2';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = isMelee
+      ? (urgent ? '#ffffff' : 'rgba(255,232,160,0.92)')
+      : (urgent ? '#fff8dc' : 'rgba(255,186,120,0.88)');
+    ctx.lineWidth = urgent ? 3.4 : 2.4;
     ctx.stroke();
+
+    /* 4) 양 측면 붓끝 가시(경계선 전체를 닫지 않고 외곽 끝단만 날카롭게 마감) */
+    for (const sideA of [aimA - half, aimA + half]) {
+      const pA = project(bx + Math.cos(sideA) * (R * 0.56), bz + Math.sin(sideA) * (R * 0.56), 0.06);
+      const pB = project(bx + Math.cos(sideA) * R, bz + Math.sin(sideA) * R, 0.06);
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y);
+      ctx.lineTo(pB.x, pB.y);
+      ctx.strokeStyle = isMelee ? 'rgba(255,214,128,0.75)' : 'rgba(255,96,70,0.78)';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

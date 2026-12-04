@@ -3917,3 +3917,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 .codex-summary-bar b { color: var(--gold); font-size: 14px; margin-left: 4px; }
 .codex-ms-btn { padding: 6px 4px; }
+
+/* v356: 토스트와 판정 문구 수직 레이어 분리 (겹침 제거) */
+#toast { top: max(76px, 12.5%); }
+#judgeFlash { top: max(128px, 22.5%); }

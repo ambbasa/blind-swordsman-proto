@@ -1,5 +1,5 @@
-import { trialHint } from './actTrials.js?v=v355';
-import { signatureHint } from './signatureRites.js?v=v355';
+import { trialHint } from './actTrials.js?v=v356';
+import { signatureHint } from './signatureRites.js?v=v356';
 /* v2/js/modules/bossPatterns.js
  * v1.08: 보스 패턴 지속 시간·예고 색상·스킬 배너·막별 페이즈 전환 연출 데이터 분리 모듈.
  * game.js에서 독립 순수 로직을 추출해 유지보수성과 테스트 가능성을 높인다.
@@ -226,6 +226,35 @@ export function buildBossBannerInfo(z, P, bt, act) {
     return { mode: recall ? 'soak' : 'dodge', name: '묵흔 결계 · 역류 ' + rite.beat + '/' + (rite.blasts + 1),
       hint: action, wowAlert: action, stateKey: 'inkRite_' + z.phase + '_' + rite.beat,
       f: clamp01(stT / rite.duration), rem: Math.max(0, rite.duration - stT) };
+  }
+  if (st === 'melee' && z.melee && !z.melee.hit) {
+    const dur = Math.max(0.01, z.melee.tell || 0.42);
+    const open = (dur - stT) <= 0.22;
+    return {
+      mode: open ? 'parry' : 'dodge',
+      name: '보스 근접 베기',
+      hint: open ? '지금 탭 패링!' : '회피 · 직전 패링',
+      wowAlert: open ? '섬광 — 지금 탭 패링!' : '근접 베기 예고!',
+      stateKey: 'melee_' + (open ? 'open' : 'wind'),
+      f: clamp01(stT / dur),
+      rem: Math.max(0, dur - stT),
+      sweetStart: 0.48,
+      sweetOpen: open
+    };
+  }
+  if (st === 'stun') {
+    const rem = Math.max(0, (z.openUntil || 0) - (rt?.S?.elapsed || 0));
+    return {
+      mode: 'burn',
+      name: '반격 빈틈',
+      hint: '지금 극딜!',
+      wowAlert: '반격 빈틈 — 지금 극딜!',
+      stateKey: 'stun',
+      f: clamp01(rem / 2.2),
+      rem: rem,
+      sweetStart: 0.0,
+      sweetOpen: true
+    };
   }
   if (st === 'groggy') {
     const dur = Math.max(0.1, z.groggyDur || (P && P.groggyT) || 3.4);

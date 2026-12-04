@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v355';
+import { createDashController } from './dashController.js?v=v356';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -713,11 +713,15 @@ function drawV31(ctx, r, hs, t) {
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = 'rgba(255,232,188,0.82)';
     ctx.fillRect(x, y, w * rt.clamp(boss.hpTrail / maxHp, 0, 1), h);
-    const hpGrad = ctx.createLinearGradient(x, y, x + w, y);
-    if (isPhaseCut) { hpGrad.addColorStop(0, '#ff4d2e'); hpGrad.addColorStop(1, '#ff9c54'); }
-    else if (isOpen) { hpGrad.addColorStop(0, '#d93829'); hpGrad.addColorStop(1, '#ff7340'); }
-    else { hpGrad.addColorStop(0, '#8f191d'); hpGrad.addColorStop(0.7, '#d42c2a'); hpGrad.addColorStop(1, '#ff4f42'); }
-    ctx.fillStyle = hpGrad;
+    const _gKey = (isPhaseCut ? 2 : (isOpen ? 1 : 0)) + ':' + Math.round(x) + ':' + Math.round(w);
+    if (!rt._bossHpGrad || rt._bossHpGradKey !== _gKey) {
+      const hg = ctx.createLinearGradient(x, y, x + w, y);
+      if (isPhaseCut) { hg.addColorStop(0, '#ff4d2e'); hg.addColorStop(1, '#ff9c54'); }
+      else if (isOpen) { hg.addColorStop(0, '#d93829'); hg.addColorStop(1, '#ff7340'); }
+      else { hg.addColorStop(0, '#8f191d'); hg.addColorStop(0.7, '#d42c2a'); hg.addColorStop(1, '#ff4f42'); }
+      rt._bossHpGrad = hg; rt._bossHpGradKey = _gKey;
+    }
+    ctx.fillStyle = rt._bossHpGrad;
     ctx.fillRect(x, y, w * rt.clamp(curHp / maxHp, 0, 1), h);
     ctx.strokeStyle = isPhaseCut ? 'rgba(255,140,100,0.95)' : (isOpen ? 'rgba(255,224,118,0.95)' : 'rgba(6,8,10,0.95)');
     ctx.lineWidth = (isOpen || isPhaseCut) ? 1.6 : 1.2;
@@ -733,10 +737,14 @@ function drawV31(ctx, r, hs, t) {
     ctx.fillStyle = 'rgba(24,20,14,0.96)';
     ctx.fillRect(x, py, w, ph2);
     const pw = w * rt.clamp(pFrac, 0, 1);
-    const pg = ctx.createLinearGradient(x, py, x + w, py);
-    pg.addColorStop(0, isOpen ? '#fff5be' : '#d99f2b');
-    pg.addColorStop(1, isOpen ? '#ffd35c' : '#ffe07d');
-    ctx.fillStyle = pg;
+    const _pKey = (isOpen ? 1 : 0) + ':' + Math.round(x) + ':' + Math.round(w);
+    if (!rt._bossPoiseGrad || rt._bossPoiseGradKey !== _pKey) {
+      const pg0 = ctx.createLinearGradient(x, py, x + w, py);
+      pg0.addColorStop(0, isOpen ? '#fff5be' : '#d99f2b');
+      pg0.addColorStop(1, isOpen ? '#ffd35c' : '#ffe07d');
+      rt._bossPoiseGrad = pg0; rt._bossPoiseGradKey = _pKey;
+    }
+    ctx.fillStyle = rt._bossPoiseGrad;
     ctx.fillRect(x, py, pw, ph2);
     ctx.fillStyle = 'rgba(18,14,10,0.45)';
     for (let ti = 1; ti < 4; ti++) ctx.fillRect(x + w * (ti / 4) - 0.5, py, 1, ph2);
@@ -1498,10 +1506,8 @@ function drawFloaters(ctx, dt) {
           : (f.kind === 'score' ? 16 : 13)));
     ctx.globalAlpha = alpha;
     ctx.font = (isBig ? '900 ' : '800 ') + Math.round(px * sc) + 'px system-ui, -apple-system, sans-serif';
-    ctx.lineWidth = isBig ? 4.2 : 3.0;
-    ctx.strokeStyle = 'rgba(10, 9, 12, 0.92)';
-    ctx.shadowColor = f.kind === 'weak' ? 'rgba(255,96,64,0.8)' : (isBig ? 'rgba(255,214,110,0.65)' : 'transparent');
-    ctx.shadowBlur = isBig ? 10 : 0;
+    ctx.lineWidth = isBig ? 4.4 : 3.0;
+    ctx.strokeStyle = f.kind === 'weak' ? 'rgba(48, 8, 8, 0.94)' : 'rgba(10, 9, 12, 0.92)';
     ctx.fillStyle = f.kind === 'weak' ? '#ff644c'
       : (f.kind === 'backstab' ? '#ffe27a'
         : (f.kind === 'wallslam' ? '#ff9e42'
