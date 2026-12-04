@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v318';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v318';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v319';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v319';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,7 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v318';
+import { INK3D } from './inkhero3d.js?v=v319';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -48,6 +48,26 @@ const B = INK3D;
 /* 종류별 지오메트리·클립·재질 원본은 한 번만 만든다(개체가 늘어도 GPU 메모리·링크 비용 0). */
 const GEO = {};
 const CLIPS = {};
+const _glbAttachQueue = [];
+let _glbAttachRaf = 0;
+function _drainGlbAttachQueue() {
+  _glbAttachRaf = 0;
+  let budget = 2;
+  while (budget > 0 && _glbAttachQueue.length) {
+    const job = _glbAttachQueue.shift();
+    if (!job || job.H.glb || !job.group.parent) continue;
+    if (!job.attachGlb(makeBossGlb(job.h, job.sp))) {
+      job.mesh.visible = true;
+      if (job.hull) job.hull.visible = true;
+    }
+    budget--;
+  }
+  if (_glbAttachQueue.length) _glbAttachRaf = requestAnimationFrame(_drainGlbAttachQueue);
+}
+function _enqueueGlbAttach(job) {
+  _glbAttachQueue.push(job);
+  if (!_glbAttachRaf) _glbAttachRaf = requestAnimationFrame(_drainGlbAttachQueue);
+}
 let LIVE = 0, FRAME = 0, CAM = null;
 let _monShadowGeo = null, _monShadowMat = null;
 function getMonShadow() {
@@ -311,9 +331,14 @@ export function build(species, opt) {
       mesh.visible = false;
       if (hull) hull.visible = false;
       glbReady.then(function () {
-        if (!attachGlb(makeBossGlb(C.h, glbSpecies))) {
-          mesh.visible = true;
-          if (hull) hull.visible = true;
+        if (H.glb || !group.parent) return;
+        if (species === 'boss') {
+          if (!attachGlb(makeBossGlb(C.h, glbSpecies))) {
+            mesh.visible = true;
+            if (hull) hull.visible = true;
+          }
+        } else {
+          _enqueueGlbAttach({ H: H, group: group, attachGlb: attachGlb, h: C.h, sp: glbSpecies, mesh: mesh, hull: hull });
         }
       }).catch(function (e) {
         mesh.visible = true;

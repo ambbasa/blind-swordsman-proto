@@ -104,6 +104,10 @@ void main(){
   vec4 src4 = texture2D(tDiffuse, uv);
   vec3 src = src4.rgb;
   float cleanMask = 1.0 - smoothstep(0.58, 0.82, src4.a);
+  if (cleanMask > 0.99) {
+    gl_FragColor = vec4(max(src, 0.0), 0.5);
+    return;
+  }
   float l = luma(src);
   float mx = max(src.r, max(src.g, src.b)), mn = min(src.r, min(src.g, src.b));
   float sat = mx > 1e-4 ? (mx - mn) / mx : 0.0;
@@ -124,9 +128,16 @@ void main(){
   /* 윤곽 먹선: 떨리는 붓처럼 굵기와 위치를 흔든다. 휘도 경계 + (있으면) 깊이 경계 중 강한 쪽. */
   float w = 1.0 + 0.8 * vnoise(vUv * uRes / 18.0 + uTime * 0.05);
   vec2 o = px * w;
-  float tl = L(uv + vec2(-o.x, o.y)), tc = L(uv + vec2(0, o.y)), tr = L(uv + o);
-  float ml = L(uv + vec2(-o.x, 0)), mr = L(uv + vec2(o.x, 0));
-  float bl = L(uv - o), bc = L(uv - vec2(0, o.y)), br = L(uv + vec2(o.x, -o.y));
+  vec4 sTc = texture2D(tDiffuse, uv + vec2(0.0, o.y));
+  vec4 sBc = texture2D(tDiffuse, uv - vec2(0.0, o.y));
+  vec4 sMl = texture2D(tDiffuse, uv + vec2(-o.x, 0.0));
+  vec4 sMr = texture2D(tDiffuse, uv + vec2(o.x, 0.0));
+  float tc = sqrt(max(luma(sTc.rgb), 0.0));
+  float bc = sqrt(max(luma(sBc.rgb), 0.0));
+  float ml = sqrt(max(luma(sMl.rgb), 0.0));
+  float mr = sqrt(max(luma(sMr.rgb), 0.0));
+  float tl = L(uv + vec2(-o.x, o.y)), tr = L(uv + o);
+  float bl = L(uv - o), br = L(uv + vec2(o.x, -o.y));
   float gx = (tr + 2.0*mr + br) - (tl + 2.0*ml + bl);
   float gy = (tl + 2.0*tc + tr) - (bl + 2.0*bc + br);
   float eLum = smoothstep(uEdgeLo, uEdgeHi, length(vec2(gx, gy)));
@@ -141,10 +152,7 @@ void main(){
     eDepth = smoothstep(uDepthLo, uDepthHi, length(vec2(ddx, ddy))) * distFade * uDepthEdge;
   }
 
-  float nbA = min(
-    min(texture2D(tDiffuse, uv + vec2(o.x, 0.0)).a, texture2D(tDiffuse, uv - vec2(o.x, 0.0)).a),
-    min(texture2D(tDiffuse, uv + vec2(0.0, o.y)).a, texture2D(tDiffuse, uv - vec2(0.0, o.y)).a)
-  );
+  float nbA = min(min(sMr.a, sMl.a), min(sTc.a, sBc.a));
   float nbClean = 1.0 - smoothstep(0.58, 0.82, nbA);
   float e = clamp(max(eLum * uEdge, eDepth), 0.0, 1.0);
   e *= (1.0 - max(cleanMask, nbClean * 0.88));

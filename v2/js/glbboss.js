@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v318';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v318';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v318';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v318';
+import { makeRig, tickPose } from './glbpose.js?v=v319';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v319';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v319';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v319';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -22,7 +22,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v318', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v319', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -51,18 +51,18 @@ function getInkOutlineMat(thickness, cleanMask) {
   const m = new THREE.MeshBasicMaterial({ color: 0x222634, side: THREE.BackSide });
   m.userData._sharedOutlineMat = true;
   m.userData._hullThickness = thickness;
-  m.customProgramCacheKey = function () { return 'hades-ink-outline-' + key; };
+  m.userData.uOutlineThick = { value: thickness };
+  m.userData.uCleanAlpha = { value: cleanMask ? 0.5 : 1.0 };
+  m.customProgramCacheKey = function () { return 'hades-ink-outline-v319'; };
   m.onBeforeCompile = function (shader) {
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\ntransformed += normalize(objectNormal) * ' + thickness.toFixed(4) + ';'
-    );
-    if (cleanMask) {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <dithering_fragment>',
-        '#include <dithering_fragment>\nif (gl_FragColor.a >= 0.999) gl_FragColor.a = 0.5;'
-      );
-    }
+    shader.uniforms.uOutlineThick = m.userData.uOutlineThick;
+    shader.uniforms.uCleanAlpha = m.userData.uCleanAlpha;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uOutlineThick;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(objectNormal) * uOutlineThick;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;');
   };
   _inkOutlineCache[key] = m;
   return m;
@@ -159,9 +159,10 @@ export function makeBossGlb(height, species) {
       outlineMeshes.push(o);
     } else {
       const srcMat = Array.isArray(o.material) ? o.material[0] : o.material;
-      let mat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0xffffff });
       const isWeapon = /weapon/i.test(o.name);
+      let mat;
       if (isWeapon) {
+        mat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0xffffff });
         /* v1.04 3d-metal-material: 1~4막 보스 전용 무기·중장 철퇴 진성 도체 강철 PBR + PMREM HDR 스튜디오 반사 */
         const bossSp = isBossSp(sp);
         const wfx = BOSS_WEAPON_FX[sp] || BOSS_WEAPON_FX.boss;
@@ -183,13 +184,14 @@ export function makeBossGlb(height, species) {
           texMap.minFilter = THREE.LinearMipmapLinearFilter;
           texMap.magFilter = THREE.LinearFilter;
         }
-        if (mat && mat.dispose) mat.dispose();
         const inkMat = new THREE.MeshBasicMaterial({ map: texMap, color: 0xffffff });
         const rimPow = bossSp ? 0.24 : 0.16;
         inkMat.userData.uCleanAlpha = { value: 1.0 };
-        inkMat.customProgramCacheKey = function () { return bossSp ? 'boss-hades-ink-v317' : 'mob-hades-ink-v317'; };
+        inkMat.userData.uRimPow = { value: rimPow };
+        inkMat.customProgramCacheKey = function () { return 'monster-hades-ink-v319'; };
         inkMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = inkMat.userData.uCleanAlpha;
+          shader.uniforms.uRimPow = inkMat.userData.uRimPow;
           shader.vertexShader = shader.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
             .replace('#include <project_vertex>',
@@ -207,7 +209,7 @@ export function makeBossGlb(height, species) {
               'vCelViewPos = -mvPosition.xyz;'
             );
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
+            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uRimPow;\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
             .replace('#include <dithering_fragment>',
               'vec3 _n = normalize(vCelNormal);\n' +
               'vec3 _v = normalize(vCelViewPos);\n' +
@@ -231,7 +233,7 @@ export function makeBossGlb(height, species) {
               '_out = mix(_out, _col * vec3(1.18, 1.16, 1.10), _hiLit * 0.45);\n' +
               'float _nv = clamp(abs(dot(_n, _v)), 0.0, 1.0);\n' +
               'float _rim = smoothstep(0.68, 0.86, 1.0 - _nv) * smoothstep(0.0, 0.40, dot(_n, normalize(vec3(-0.75, 0.55, 0.35))));\n' +
-              '_out = mix(_out, vec3(0.92, 0.94, 0.98), _rim * ' + rimPow.toFixed(2) + ');\n' +
+              '_out = mix(_out, vec3(0.92, 0.94, 0.98), _rim * uRimPow);\n' +
               'gl_FragColor.rgb = min(_out, vec3(0.99));\n' +
               '#include <dithering_fragment>\n' +
               'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
@@ -269,7 +271,7 @@ export function makeBossGlb(height, species) {
     bm.parent.add(hull);
     outlineMeshes.push(hull);
   }
-  let bInfo = boundsCache[sp];
+  let bInfo = boundsCache[ck];
   if (!bInfo) {
     scene.updateMatrixWorld(true);
     const measureTarget = body || scene;
@@ -282,7 +284,7 @@ export function makeBossGlb(height, species) {
       sizeY: Math.max(1e-4, box.max.y - box.min.y),
       sizeZ: box.max.z - box.min.z
     };
-    boundsCache[sp] = bInfo;
+    boundsCache[ck] = bInfo;
   }
   const fit = new THREE.Group();
   const targetH = (sp === 'boss_act4' || sp === 'imugi_king_boss') ? height * 1.45 : height;

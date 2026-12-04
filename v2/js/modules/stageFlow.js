@@ -67,7 +67,11 @@ function startReadyRun(opts) {
   rt.hudCtrl.syncActTheme(_curAct);
   if (rt.actMonsterPreloadKeys) {
     const _actKeys = rt.actMonsterPreloadKeys(_curAct);
-    _actKeys.forEach(function (mk) { rt.preloadMonsterGlb(mk); });
+    for (let _pi = 0; _pi < _actKeys.length; _pi++) {
+      const _mk = _actKeys[_pi];
+      if (_pi < 2) rt.preloadMonsterGlb(_mk);
+      else setTimeout(function () { rt.preloadMonsterGlb(_mk); }, (_pi - 1) * 180);
+    }
     if (rt.evictUnusedMonsterGlbs) rt.evictUnusedMonsterGlbs(_actKeys, rt.IS_MOBILE ? 7 : 15);
   } else {
     rt.preloadMonsterGlb(_curAct >= 2 && _curAct <= 4 ? ('boss_act' + _curAct) : 'boss');
@@ -1108,7 +1112,7 @@ function warmShaders(budget) {
   _warmP = rt.warmScene({
     THREE: rt.THREE, renderer: rt.three.renderer, scene: rt.three.scene, camera: rt.three.camera,
     recipes: prewarmRecipes(),
-    budgetMs: budget || 24, texPerFrame: 3,
+    budgetMs: budget || 8, texPerFrame: 2,
     textures: [rt.art.trailTex, rt.art.torchGlow, rt.art.glowTex, rt.art.shadowTex,
       rt.art.images && rt.art.images.inkStroke, rt.art.images && rt.art.images.inkLit, rt.art.images && rt.art.images.inkDab]
   }).then(function (r) {
