@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v323';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v323';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v323';
-import { createBossOverlay } from './bossOverlay.js?v=v323';
-import { createBossProjectiles } from './bossProjectiles.js?v=v323';
+import { createTrial, advanceTrial } from './actTrials.js?v=v324';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v324';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v324';
+import { createBossOverlay } from './bossOverlay.js?v=v324';
+import { createBossProjectiles } from './bossProjectiles.js?v=v324';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -189,25 +189,37 @@ function stepBoss(z, dt) {
     const _atkRange = Math.max(4.6, (z.r || 1.25) + 3.3);
     const _minWalk = z.firstWalk ? 0.35 : 0.25;
     const _inAtkRange = !(z.stun > 0) && _hdAtk <= _atkRange && z.stateT >= _minWalk;
+    if (_inAtkRange && (z._meleeStreak || 0) < 2) {
+      /* boss-design & attack-tell(pose-audio): 근접 사거리 진입 시 일반 공격(평타) 2회 후 스킬 교대 */
+      z._meleeStreak = (z._meleeStreak || 0) + 1;
+      z.firstWalk = false;
+      const aimA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
+      z.state = 'melee';
+      z.stateT = 0;
+      z._strikeFxT = 0.78;
+      z._strikeAnim = 'strike';
+      z.melee = {
+        aimA: aimA,
+        tell: 0.34,
+        dur: 0.80,
+        hit: false,
+        range: Math.max(4.4, (z.r || 1.25) + 3.1),
+        halfArc: 1.18,
+        dmg: Math.round((rt.CFG.bossDmg || 25) * 0.72)
+      };
+      if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+      return true;
+    }
     if (pats) {
-      if (_inAtkRange) {
-        /* 사거리 안에 들어오면 즉시 발을 멈추고 근접 횡참(sweep) 또는 다음 공격 패턴 시전 */
-        if (_hdAtk <= 4.6 && !z._lastCloseSweep) {
-          z._lastCloseSweep = true;
-          startBossPattern(z, 'sweep');
-        } else {
-          z._lastCloseSweep = false;
-          nextBossPattern(z);
-        }
-        return true;
-      }
-      if (z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) {
+      if (_inAtkRange || z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) {
+        z._meleeStreak = 0;
         nextBossPattern(z);
         return true;
       }
       return false;
     }
     if (_inAtkRange || z.stateT > walkT) {
+      z._meleeStreak = 0;
       z.state = 'telegraph'; z.stateT = 0;
       z.aim = { x: rt.S.hero.x, z: rt.S.hero.z };
       /* 장판은 예고와 함께 깔려, 경직(반격 구간)이 오기 전에 모두 터진다. */
@@ -216,6 +228,41 @@ function stepBoss(z, dt) {
       return true;
     }
     return false;
+  }
+  if (z.state === 'melee') {
+    const m = z.melee;
+    if (!m) { z.state = 'walk'; z.stateT = 0; return true; }
+    if (!m.hit && z.stateT >= m.tell) {
+      m.hit = true;
+      const sx = z.x + Math.cos(m.aimA) * 1.4;
+      const sz = z.z + Math.sin(m.aimA) * 1.4;
+      const ex = z.x + Math.cos(m.aimA) * m.range;
+      const ez = z.z + Math.sin(m.aimA) * m.range;
+      if (rt.audio && rt.audio.slash) rt.audio.slash(0.75, 0);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sx, sz, 10, { color: 0xffc86a, speed: 6.2 });
+      if (rt.makeBossSlash) rt.makeBossSlash({ x: sx, z: sz }, { x: ex, z: ez }, { width: 1.9, height: 0.65 });
+      if (rt.S.hero) {
+        const hd = rt.dist(z, rt.S.hero);
+        const hAng = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
+        let diff = hAng - m.aimA;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (hd <= m.range && Math.abs(diff) <= m.halfArc && (rt.S.hitIframe || 0) <= 0 && (rt.S.iframe || 0) <= 0) {
+          if (!mirrorSave('boss-melee')) {
+            const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 1.8, z: rt.S.hero.z + Math.sin(m.aimA) * 1.8 });
+            rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
+            if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+            heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false });
+          }
+        }
+      }
+    }
+    if (z.stateT >= m.dur) {
+      z.melee = null;
+      z.state = 'walk';
+      z.stateT = 0;
+    }
+    return true;
   }
   if (z.state === 'telegraph') {
     const durT = teleT * (z.teleMul || 1);
@@ -457,10 +504,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v323',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v323',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v323',
-  4: 'assets/portraits/portrait_imugi.webp?v=v323'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v324',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v324',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v324',
+  4: 'assets/portraits/portrait_imugi.webp?v=v324'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -468,7 +515,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v323' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v324' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
