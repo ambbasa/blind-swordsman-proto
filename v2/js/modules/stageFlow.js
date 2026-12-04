@@ -1210,6 +1210,7 @@ function spawnZombie(opts) {
     marked: false, shape: null, isBoss: false, elite: type === 'elite'
   };
   const curAct = rt.actOf((rt.S && rt.S.stageNo) || 1);
+  e.artKey = (rt.ACT_MONSTER_ROSTER && rt.ACT_MONSTER_ROSTER[curAct] && rt.ACT_MONSTER_ROSTER[curAct][type]) || type;
   e.obj = rt.addEntityVisual('zombie', type, { act: curAct, mobType: type });
   rt.placeGroup(e.obj, e.x, e.z);
   /* v0.31 §3.2 강적 깨는 법: 장정=갑옷 1겹 · 돌덩이=금 2단계 · 정예=봉인 순서 3개. */

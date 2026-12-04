@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v359';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v359';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v359';
-import { createBossOverlay } from './bossOverlay.js?v=v359';
-import { createBossProjectiles } from './bossProjectiles.js?v=v359';
+import { createTrial, advanceTrial } from './actTrials.js?v=v360';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v360';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v360';
+import { createBossOverlay } from './bossOverlay.js?v=v360';
+import { createBossProjectiles } from './bossProjectiles.js?v=v360';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -384,26 +384,95 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
   if (!rt.S || z.isBoss || frozen) return false;
   const kd = rt.CFG.zombieTypes[z.type];
   if (!kd) return false;
+  /* v360: 무당 혈막 지속 시간 및 이속 버프 */
+  if ((z._wardShieldT || 0) > 0) {
+    z._wardShieldT = Math.max(0, z._wardShieldT - dt);
+    if (z._wardShieldT <= 0) z._wardShield = 0;
+  }
+  const wardSpd = (z._wardShield > 0) ? 1.18 : 1.0;
   /* Same walking rule as the basic kinds: tempo, early slow-down, ice slow, and a stop while flinching. */
-  const sp = z.flinchT > 0 ? 0 : zsp * kd.speed * rt.slowMulOf(z) * rt.terrainSlowMul(z);
+  const sp = z.flinchT > 0 ? 0 : zsp * kd.speed * wardSpd * rt.slowMulOf(z) * rt.terrainSlowMul(z);
   const ux = (rt.S.hero.x - z.x) / (d || 1), uz = (rt.S.hero.z - z.z) / (d || 1);
+
+  /* v360: 무당 원귀(mudang_wraith) — 6.2초마다 주변 아군 최대 3체에게 주홍 혈막(1회 피해 50% 경감 + 이속 +18%) 부여 */
+  if (z.artKey === 'mudang_wraith') {
+    z._chantCd = (z._chantCd == null ? 3.2 : z._chantCd) - dt;
+    if (z._chantCd <= 0 && d <= 12.5) {
+      z._chantCd = 6.2;
+      z.throwAnimT = 0.48;
+      let buffed = 0;
+      (rt.S.zombies || []).forEach(function (ally) {
+        if (!ally || !ally.alive || ally === z || ally.isBoss || buffed >= 3) return;
+        if (Math.hypot(ally.x - z.x, ally.z - z.z) <= 5.4) {
+          ally._wardShield = 1;
+          ally._wardShieldT = 4.2;
+          buffed++;
+        }
+      });
+      if (buffed > 0 && rt.three && rt.three.shaderFx3d) {
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 5.0, colorHex: 0xff4a42, coreHex: 0xffd2a8, dur: 0.42 });
+      }
+    }
+  }
+
+  /* v360: 장산범(jangsanbeom, brute) — 4.6초마다 측면 36도 우회 도약 매복(패링 가능) */
+  if (z.artKey === 'jangsanbeom' && z.type === 'brute') {
+    z._leapCd = (z._leapCd == null ? 2.4 : z._leapCd) - dt;
+    if ((z.dashPhase || 0) > 0) {
+      z.dashPhase -= dt;
+      const lx = z._leapUx != null ? z._leapUx : ux;
+      const lz = z._leapUz != null ? z._leapUz : uz;
+      z.x += lx * 5.8 * dt;
+      z.z += lz * 5.8 * dt;
+      return true;
+    }
+    if ((z.windT || 0) > 0) {
+      z.windT -= dt;
+      if (z.windT <= 0) {
+        const ang = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x) + ((z.id % 2 ? 1 : -1) * 0.42);
+        z._leapUx = Math.cos(ang);
+        z._leapUz = Math.sin(ang);
+        z.dashPhase = 0.25;
+      }
+      return true;
+    }
+    if (z._leapCd <= 0 && d >= 3.0 && d <= 7.2 && z.flinchT <= 0) {
+      z._leapCd = 4.6;
+      z.windT = 0.34;
+      if (rt.audio && !rt.qa.noDelay && rt.audio.drum) rt.audio.drum();
+      return true;
+    }
+  }
+
   if (kd.dashSpeed) {
     z.dashCd = (z.dashCd || 0) - dt;
     if ((z.dashPhase || 0) > 0) {
       z.dashPhase -= dt;
-      z.x += ux * kd.dashSpeed * dt;
-      z.z += uz * kd.dashSpeed * dt;
+      const dx = z._dashUx != null ? z._dashUx : ux;
+      const dz = z._dashUz != null ? z._dashUz : uz;
+      z.x += dx * kd.dashSpeed * dt;
+      z.z += dz * kd.dashSpeed * dt;
+      /* v360: 삼족오(samjoko) — 1차 돌진 종료 직후 V자 꺾기 2연속 급강하 */
+      if (z.dashPhase <= 0 && z.artKey === 'samjoko' && !z._samjoko2nd) {
+        z._samjoko2nd = true;
+        z.windT = 0.22;
+        z._dashUx = null; z._dashUz = null;
+      }
       return true;
     }
     /* Crouch first: it stands still with a red rim, then runs. */
     if ((z.windT || 0) > 0) {
       z.windT -= dt;
-      if (z.windT <= 0) z.dashPhase = kd.dashT || 0.3;
+      if (z.windT <= 0) {
+        z.dashPhase = kd.dashT || 0.3;
+        z._dashUx = ux; z._dashUz = uz;
+      }
       return true;
     }
     if (z.dashCd <= 0 && d < (kd.dashRange || 7.5) && d > 1.1) {
       z.dashCd = kd.dashCd || 3.4;
       z.windT = kd.windT || 0.35;
+      z._samjoko2nd = false;
       if (rt.audio && !rt.qa.noDelay && rt.audio.drum) rt.audio.drum();
       return true;
     }
@@ -418,9 +487,16 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
       z.throwAnimT = 0.45;
       const _act = (rt.S && rt.S.stage && rt.actOf) ? rt.actOf(rt.S.stage.id) : 1;
       const _roster = (rt.ACT_MONSTER_ROSTER && rt.ACT_MONSTER_ROSTER[_act]) || {};
-      const _mk = _roster.thrower || 'gwibul_bomber';
+      const _mk = z.artKey || _roster.thrower || 'gwibul_bomber';
       const _st = _mk === 'cheonyeo_ghost' ? 'soul' : (_mk === 'gwibul_bomber' ? 'fire' : 'talisman');
-      spawnShot(z, { style: _st });
+      if (_mk === 'cheonyeo_ghost') {
+        /* v360: 처녀귀신 — 좌우로 엇갈린 쌍 원혼탄 (1발은 금빛 패링 가능탄) */
+        const baseA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
+        spawnShot(z, { style: _st, ang: baseA - 0.16, gold: true });
+        spawnShot(z, { style: _st, ang: baseA + 0.16, gold: false });
+      } else {
+        spawnShot(z, { style: _st });
+      }
       return true;
     }
     /* 사거리 안에 들어오면 더 이상 가까이 오지 않고 제자리에 서서 공격 (너무 바짝 붙었을 때만 살짝 거리 유지) */
@@ -544,10 +620,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v359',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v359',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v359',
-  4: 'assets/portraits/portrait_imugi.webp?v=v359'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v360',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v360',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v360',
+  4: 'assets/portraits/portrait_imugi.webp?v=v360'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -555,7 +631,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v359' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v360' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

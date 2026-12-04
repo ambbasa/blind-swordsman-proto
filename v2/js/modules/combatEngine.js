@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v359';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v359';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v359';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v360';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v360';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v360';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v359';
+import { createLevelUpUi } from './levelUpUi.js?v=v360';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -189,10 +189,30 @@ function preciseParry(prec, rec) {
     if (sh.mesh && sh.gold) sh.mesh.material = rt.goldShotMaterial();
     rt.inkFx.burst(sh.x, sh.z, rt.FX_COLORS.gold, { r1: 30, n: 6, dur: 0.35 });
   } else if (prec.kind === 'bomber' && prec.z && prec.z.alive) {
+    /* v360: 귀불 자폭 패링 시 가장 가까운 적 무리 쪽으로 튕겨 날려 연쇄 자폭 */
     const z = prec.z;
     z.fuse = 0;
-    z.stun = Math.max(z.stun || 0, rt.CFG.preciseStun || 0.6);
-    hurtZombie(z, dmg, 'parry', rec);
+    const tgt = rt.nearestTo((rt.S.zombies || []).filter(function (o) { return o && o.alive && o !== z && !o.isClone; }), z);
+    if (tgt) {
+      const da = Math.atan2(tgt.z - z.z, tgt.x - z.x);
+      const jumpD = Math.min(4.8, Math.max(1.8, rt.dist(z, tgt)));
+      z.x += Math.cos(da) * jumpD;
+      z.z += Math.sin(da) * jumpD;
+      if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
+    }
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.5, r1: 4.4, colorHex: 0xff7038, coreHex: 0xffe8a0, dur: 0.36 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 22, { color: 0xff8c42, speed: 8.6 });
+    if (rt.audio && rt.audio.fireBurst) rt.audio.fireBurst();
+    const blastDmg = Math.max(36, Math.round(dmg * 1.4));
+    (rt.S.zombies || []).forEach(function (o) {
+      if (!o || !o.alive || o === z || o.isClone) return;
+      if (rt.dist(o, z) <= 4.4 + (o.r || 0.5)) {
+        hurtZombie(o, blastDmg, 'fire-impact', rec);
+        if (o.alive) { o.burn = Math.max(o.burn || 0, 2.5); tintZombie(o); }
+      }
+    });
+    hurtZombie(z, Math.max(dmg * 2, z.hp + 1), 'parry', rec);
+    rt.showJudge('귀불 역공 폭파!');
   } else if (prec.kind === 'boss' && prec.z && prec.z.alive) {
     const b = prec.z;
     b.openUntil=rt.S.elapsed+1.8+(b.chilled ? .4 : 0); b.chilled=false;
@@ -1027,8 +1047,36 @@ function hurtZombie(z, amount, why, rec) {
   }
   const mobTactic = (bladeHit && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: false, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
   if (mobTactic.mul > 1) amount *= mobTactic.mul;
+  /* v360: 불가사리(bulgasari_charger) 정면 갑피 경감(0.75배) vs 배후 강타(1.45배) */
+  if (bladeHit && z.artKey === 'bulgasari_charger') {
+    if (mobTactic.backstab) {
+      amount *= 1.45;
+      if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '갑피 배후 ×1.45!', 'crit');
+    } else {
+      amount *= 0.75;
+    }
+  }
+  /* v360: 무당 혈막(_wardShield) — 피격 1회 50% 경감 후 파쇄 */
+  if (z._wardShield > 0 && amount > 0) {
+    z._wardShield = 0;
+    z._wardShieldT = 0;
+    amount *= 0.50;
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xff5a50, speed: 6.2 });
+    if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '혈막 파쇄', 'normal');
+  }
   const effectiveDamage = Math.min(Math.max(0,z.hp),amount);
   z.hp -= amount;
+  /* v360: 달걀귀신(dalgyalgwishin) — 첫 일섬 생존 시 1회 옆 스텝 순간이동 회피 */
+  if (z.hp > 0.001 && bladeHit && z.artKey === 'dalgyalgwishin' && !z._evaded && (z.frozen || 0) <= 0 && (z.stun || 0) <= 0) {
+    z._evaded = true;
+    const hdx = z.x - ((rt.S && rt.S.hero && rt.S.hero.x) || 0);
+    const hdz = z.z - ((rt.S && rt.S.hero && rt.S.hero.z) || 0);
+    const sideA = Math.atan2(hdz, hdx) + ((z.id % 2 ? 1 : -1) * Math.PI * 0.5);
+    const np = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(sideA) * 1.65, z: z.z + Math.sin(sideA) * 1.65 }) : { x: z.x + Math.cos(sideA) * 1.65, z: z.z + Math.sin(sideA) * 1.65 };
+    z.x = np.x; z.z = np.z;
+    if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 8, { color: 0xdcd6e8, speed: 5.2 });
+  }
   if (rt.S) {
     if (why === 'ward' || why === 'bolt') rt.S.autoDmg = (rt.S.autoDmg || 0) + effectiveDamage;
     else rt.S.manualDmg = (rt.S.manualDmg || 0) + effectiveDamage;
