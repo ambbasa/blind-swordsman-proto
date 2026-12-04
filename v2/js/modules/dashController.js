@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v363';
+import { checkForbiddenHit } from './freeSlash.js?v=v364';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -590,7 +590,6 @@ function resolveDash(d) {
     if (rt.heroHurtForce) rt.heroHurtForce(22, '저주 기물을 베었습니다.');
     showJudge('저주 기물 피격!');
     rt.toast('붉은 저주 기물(✕)은 피해 꺾어 베세요');
-    if (rt.inkFx) rt.inkFx.burst(fh.hitX, fh.hitZ, rt.FX_COLORS.red || [235, 58, 48], { r1: 52, n: 12, dur: 0.45, big: true });
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(fh.hitX, fh.hitZ, 16, { color: 0xff3b30, speed: 7.5 });
     if (rt.audio && rt.audio.explode) rt.audio.explode();
     return;
@@ -599,7 +598,6 @@ function resolveDash(d) {
     const sh = d.shieldHit;
     showJudge('철갑 방패 막힘 · 등 뒤로 꺾기!');
     if (rt.spawnFloater) rt.spawnFloater(sh.hitX, sh.hitZ, '방패 막힘', 'warn');
-    if (rt.inkFx) rt.inkFx.burst(sh.hitX, sh.hitZ, rt.FX_COLORS.gold || [248, 212, 102], { r1: 42, n: 10, dur: 0.35 });
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.hitX, sh.hitZ, 14, { color: 0xffe07a, speed: 6.5 });
     if (rt.audio && rt.audio.parry) rt.audio.parry();
     else if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();

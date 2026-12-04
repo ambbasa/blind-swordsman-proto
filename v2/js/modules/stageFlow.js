@@ -1320,7 +1320,7 @@ function breakJar(j) {
   rt.S.jarsBroken = (rt.S.jarsBroken || 0) + 1;
   pushArtFx('ink-splat', j.x, j.z, 1.7);
   if (rt.three && rt.three.ink) rt.three.ink.hit(j.x, j.z, 0.7, 0.7);
-  if (rt.audio && !rt.qa.mute) { rt.audio.hit(); if (rt.audio.paperCrush) rt.audio.paperCrush(0.9); if (rt.audio.paperTear) rt.audio.paperTear(0.55); }
+  if (rt.audio && !rt.qa.mute && rt.audio.paperCrush) rt.audio.paperCrush(0.75);
   rt.S.shake = Math.max(rt.S.shake || 0, 0.18);
   const kind = pickJarDrop();
   spawnItem({ type: kind, x: j.x, z: j.z });

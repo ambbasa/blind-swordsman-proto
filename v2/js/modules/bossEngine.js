@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v363';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v363';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v363';
-import { createBossOverlay } from './bossOverlay.js?v=v363';
-import { createBossProjectiles } from './bossProjectiles.js?v=v363';
+import { createTrial, advanceTrial } from './actTrials.js?v=v364';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v364';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v364';
+import { createBossOverlay } from './bossOverlay.js?v=v364';
+import { createBossProjectiles } from './bossProjectiles.js?v=v364';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -406,11 +406,13 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
         if (Math.hypot(ally.x - z.x, ally.z - z.z) <= 5.4) {
           ally._wardShield = 1;
           ally._wardShieldT = 4.2;
+          if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(ally.x, ally.z, 5, { color: 0xff5a50, speed: 3.4 });
           buffed++;
         }
       });
-      if (buffed > 0 && rt.three && rt.three.shaderFx3d) {
-        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 5.0, colorHex: 0xff4a42, coreHex: 0xffd2a8, dur: 0.42 });
+      if (buffed > 0) {
+        if (rt.audio && rt.audio.buffChant) rt.audio.buffChant();
+        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 4.8, colorHex: 0xff4a42, coreHex: 0xffd2a8, dur: 0.36 });
       }
     }
   }
@@ -637,10 +639,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v363',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v363',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v363',
-  4: 'assets/portraits/portrait_imugi.webp?v=v363'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v364',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v364',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v364',
+  4: 'assets/portraits/portrait_imugi.webp?v=v364'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -648,7 +650,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v363' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v364' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

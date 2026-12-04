@@ -136,6 +136,13 @@ export function createAudio() {
   }
 
   /* 한 소리 = 보이스 슬롯 하나. 상한·레이트리밋·밀도 덕킹을 모두 여기서 통과한다. */
+  const _sfxLast = {};
+  function sfxCool(key, minSec) {
+    const now = ctx ? ctx.currentTime : (Date.now() / 1000);
+    if (_sfxLast[key] != null && (now - _sfxLast[key]) < minSec) return false;
+    _sfxLast[key] = now;
+    return true;
+  }
   function voice(level, dur) {
     if (!bus) return sfxGain;
     return bus.voice(level == null ? 0.8 : level, ctx.currentTime, dur || 0.25);
@@ -294,7 +301,7 @@ export function createAudio() {
 
   /* 자석 수집: 개수만큼 올라가는 청동 음계('딩딩딩'). */
   function pickup(n) {
-    if (quiet) return;
+    if (quiet || !sfxCool('pickup', 0.045)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const cnt = Math.max(1, Math.min(8, n || 1));
@@ -309,7 +316,7 @@ export function createAudio() {
   }
 
   function drum() {
-    if (quiet) return;
+    if (quiet || !sfxCool('drum', 0.095)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(0.9, 0.3); if (!V) return;
@@ -349,7 +356,7 @@ export function createAudio() {
 
   /* 살 층: 묵직한 타격 + 대나무 스냅 + 콤보 연동 5음계 편경(옥종) 공명음. */
   function hit(perfect, combo) {
-    if (quiet) return;
+    if (quiet || !sfxCool('hit', 0.055)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(1.0, 0.24); if (!V) return;
@@ -372,7 +379,7 @@ export function createAudio() {
 
   /* [F1] 배후 일격: 날카로운 금속 고음 치명타 + 맑은 공명 */
   function backstab() {
-    if (quiet) return;
+    if (quiet || !sfxCool('backstab', 0.09)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(0.95, 0.26); if (!V) return;
@@ -460,7 +467,7 @@ export function createAudio() {
   }
 
   function iceFreeze() {
-    if (quiet) return;
+    if (quiet || !sfxCool('iceFreeze', 0.11)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(0.95, 0.34); if (!V) return;
@@ -517,7 +524,7 @@ export function createAudio() {
     noise(t, 0.04, 'highpass', 3000, 1.1, 0.11, v);
   }
   function breakCue() {
-    if (quiet) return;
+    if (quiet || !sfxCool('breakCue', 0.085)) return;
     const c = resume(); if (!c) return;
     const v = voice(1.0, 0.45); if (!v) return;
     const t = c.currentTime;
@@ -632,13 +639,30 @@ export function createAudio() {
   }
 
   function fireBurst() {
-    if (quiet) return;
+    if (quiet || !sfxCool('fireBurst', 0.11)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(0.95, 0.38); if (!V) return;
     if (sample('sfx_fire_burst', V, t0, 0.95 + Math.random() * 0.12, 0.70)) return;
     tone(t0, 110, 0.22, 0.24, 'sine', V, 42);
     noise(t0, 0.22, 'lowpass', 720, 0.7, 0.24, V);
+  }
+  function poisonPop() {
+    if (quiet || !sfxCool('poisonPop', 0.11)) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(0.82, 0.26); if (!V) return;
+    tone(t0, 240, 0.14, 0.14, 'sine', V, 520);
+    tone(t0 + 0.025, 420, 0.12, 0.08, 'triangle', V, 280);
+    noise(t0, 0.14, 'bandpass', 1800, 1.8, 0.12, V);
+  }
+  function buffChant() {
+    if (quiet || !sfxCool('buffChant', 0.28)) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(0.76, 0.34); if (!V) return;
+    tone(t0, 660, 0.22, 0.08, 'triangle', V, 880);
+    tone(t0 + 0.04, 990, 0.24, 0.055, 'sine', V, 1120);
   }
   function bossSlam() {
     if (quiet) return;
@@ -988,6 +1012,8 @@ export function createAudio() {
     },
     iceFreeze: iceFreeze,
     fireBurst: fireBurst,
+    poisonPop: poisonPop,
+    buffChant: buffChant,
     teleCue: teleCue,
     uiClick: uiClick,
     rewardOpen: rewardOpen,
