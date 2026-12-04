@@ -239,8 +239,8 @@ export function createBossProjectiles(deps) {
     const mesh = takeShotMesh(styleKey);
     mesh.position.set(from.x, y0, from.z);
     const d = Math.hypot(rt.S.hero.x - from.x, rt.S.hero.z - from.z) || 1;
-    const vx = o.vx != null ? o.vx : (rt.S.hero.x - from.x) / d * spd;
-    const vz = o.vz != null ? o.vz : (rt.S.hero.z - from.z) / d * spd;
+    const vx = o.vx != null ? o.vx : (o.ang != null ? Math.cos(o.ang) * spd : (rt.S.hero.x - from.x) / d * spd);
+    const vz = o.vz != null ? o.vz : (o.ang != null ? Math.sin(o.ang) * spd : (rt.S.hero.z - from.z) / d * spd);
     mesh.rotation.y = Math.atan2(vx, vz);
     const shot = {
       x: from.x, z: from.z, y: y0,
@@ -249,6 +249,7 @@ export function createBossProjectiles(deps) {
       life: o.life || rt.CFG.shotLife || 3.2,
       r: o.r || rt.CFG.shotR || 0.42,
       dmg: o.dmg || rt.CFG.shotDmg || 1,
+      gold: !!o.gold,
       style: styleKey,
       sparkHex: styleCfg.spark,
       hitMsg: o.hitMsg || styleCfg.msg,

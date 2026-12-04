@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v362';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v362';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v362';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v363';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v363';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v363';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v362';
+import { createLevelUpUi } from './levelUpUi.js?v=v363';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -85,9 +85,10 @@ function incomingParryThreat(maxWin) {
   (rt.S.zombies || []).forEach(function (z) {
     if (!z.alive || z.isBoss) return;
     const kd = rt.CFG.zombieTypes[z.type] || {};
-    if ((z.dashPhase || 0) > 0 && kd.dashSpeed) {
+    if ((z.dashPhase || 0) > 0) {
+      const dSpd = kd.dashSpeed || 5.8;
       const d = Math.max(0, Math.hypot(hx - z.x, hz - z.z) - (z.r || 0.5) - 0.55);
-      const t = d / kd.dashSpeed;
+      const t = d / dSpd;
       if (t <= W && t < bestT) { best = { kind: 'charger', z: z, t: t }; bestT = t; }
     }
     if (z.type === 'bomber' && (z.fuse || 0) > 0 && z.fuse <= W) {
@@ -1738,7 +1739,7 @@ function killZombie(z, rec, cause) {
     if (rt.S.susalPools.length < 8) rt.S.susalPools.push({ x: z.x, z: z.z, r: 1.85, t: 2.2 });
     if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.3, r1: 1.9, colorHex: 0x3b2c68, coreHex: 0x8a78c8, dur: 0.45 });
   }
-  if (z.kind === 'elite' && !z.isBoss && rt.save) {
+  if ((z.elite || z.type === 'elite') && !z.isBoss && rt.save) {
     rt.save.ink = (rt.save.ink || 0) + 1;
     if (rt.persist) rt.persist();
     if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '+1 먹묵', 'crit');

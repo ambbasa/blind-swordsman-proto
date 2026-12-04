@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v362';
+import { checkForbiddenHit } from './freeSlash.js?v=v363';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -713,7 +713,9 @@ function triggerSwordChainFinisher(d) {
   const fin = rt.swordFinisherOf(rt.save);
   if (!fin) return;
   const at = d.to;
-  const baseDmg = Math.max(8, (rt.slashDamage ? rt.slashDamage() : 28) * (fin.dmgMul || 0.4));
+  const _swF = (rt.swordFx && rt.save) ? rt.swordFx(rt.save) : null;
+  const _inkMul = (fin.key === 'inkShock' && _swF && _swF.inkShockMul) ? _swF.inkShockMul : 1;
+  const baseDmg = Math.max(8, (rt.slashDamage ? rt.slashDamage() : 28) * (fin.dmgMul || 0.4) * _inkMul);
   const zs = (rt.S.zombies || []).filter(function (z) { return z && z.alive && !z.isPillar && !z.isTotem; });
   const fx = rt.three && rt.three.shaderFx3d;
   const vl = rt.three && rt.three.vfxLab;

@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v362';
+import { createDashController } from './dashController.js?v=v363';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -937,6 +937,26 @@ function drawV31(ctx, r, hs, t) {
       const rad = Math.max(14, (cl.r || 1.6) * wpp * 0.72);
       const tex = getCloudTex(cl.kind === 'fire');
       if (tex) drawGlow(ctx, tex, cp.x, cp.y, rad, rad * 0.68, fade);
+    }
+    ctx.restore();
+  }
+  /* v363: 수살귀 사망 흑수 웅덩이 바닥 수묵 렌더링 */
+  if (rt.S.susalPools && rt.S.susalPools.length) {
+    ctx.save();
+    for (let pi = 0; pi < rt.S.susalPools.length; pi++) {
+      const pl = rt.S.susalPools[pi];
+      if (!pl || !(pl.t > 0)) continue;
+      const fade = rt.clamp(pl.t / 0.55, 0, 1);
+      const pp = rt.projectXZ(pl.x, pl.z, 0.04);
+      const rx = Math.max(16, (pl.r || 1.85) * wpp * 0.78);
+      const ry = rx * 0.62;
+      ctx.beginPath();
+      ctx.ellipse(pp.x, pp.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(20,14,44,' + (0.42 * fade).toFixed(3) + ')';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(138,112,224,' + (0.72 * fade).toFixed(3) + ')';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
     }
     ctx.restore();
   }

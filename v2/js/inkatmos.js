@@ -394,7 +394,7 @@ class FallingLeaves3D {
 
 export class StageAtmosphere {  constructor(scene, stageId) {
     this.fields = [];
-    const actNo = Math.max(1, Math.min(4, Math.ceil(Math.max(1, Number(stageId || 1)) / 3)));
+    const actNo = Math.max(1, Math.min(4, Math.ceil(Math.max(1, Number(stageId || 1)) / 4)));
     const add = function (f) { this.fields.push(f); }.bind(this);
     const mk = function (o) { return new DriftField(scene, o); };
     const mote = function (o) { return mk(Object.assign({ texture: moteTexture(), mode: 0 }, o)); };
