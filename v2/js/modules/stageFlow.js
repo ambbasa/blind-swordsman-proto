@@ -1338,7 +1338,6 @@ function breakJar(j) {
   const actNo = rt.actOf ? rt.actOf((rt.S && rt.S.stageNo) || 1) : 1;
   if (actNo === 1) {
     /* 1막 화로 항아리: 광역 화염 폭발 + 연소 */
-    if (rt.audio && rt.audio.fireBurst) rt.audio.fireBurst();
     if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.8, colorHex: 0xff6a28, coreHex: 0xffe4a0, dur: 0.34 });
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 18, { color: 0xff883c, speed: 7.5 });
     const fDmg = Math.max(14, Math.round((rt.dashDmg ? rt.dashDmg() : 16) * 1.15));
@@ -1351,7 +1350,6 @@ function breakJar(j) {
     rt.showJudge('1막 화로 점화 · 광역 연소!');
   } else if (actNo === 2) {
     /* 2막 빙정 등불: 주변 적 빙결(보스 둔화) + 참 +6 */
-    if (rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze();
     if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.8, colorHex: 0x7ce8ff, coreHex: 0xf4feff, dur: 0.34 });
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 16, { color: 0xb8f6ff, speed: 6.8 });
     (rt.S.zombies || []).forEach(function (z) {
