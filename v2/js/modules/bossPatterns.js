@@ -1,5 +1,5 @@
-import { trialHint } from './actTrials.js?v=v351';
-import { signatureHint } from './signatureRites.js?v=v351';
+import { trialHint } from './actTrials.js?v=v352';
+import { signatureHint } from './signatureRites.js?v=v352';
 /* v2/js/modules/bossPatterns.js
  * v1.08: 보스 패턴 지속 시간·예고 색상·스킬 배너·막별 페이즈 전환 연출 데이터 분리 모듈.
  * game.js에서 독립 순수 로직을 추출해 유지보수성과 테스트 가능성을 높인다.
@@ -231,7 +231,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     const dur = Math.max(0.1, z.groggyDur || (P && P.groggyT) || 3.4);
     const rem = Math.max(0, dur - stT);
     return {
-      mode: 'burn', name: '자세 붕괴 (취약)', hint: '보스를 집중 일섬해 극딜하세요!',
+      mode: 'burn', name: '자세 붕괴 (취약)', hint: '지금 극딜!',
       wowAlert: '자세 붕괴 — 지금 극딜!', stateKey: 'groggy',
       f: clamp01(1 - stT / dur), rem: rem, sweetStart: 0.0, sweetOpen: true
     };
@@ -239,7 +239,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'telegraph') {
     const dur = Math.max(0.01, (bt && bt.teleT ? bt.teleT : 1.0) * (z.teleMul || 1));
     return {
-      mode: 'dodge', name: sn.charge, hint: '돌진 경로 옆으로 일섬 회피!',
+      mode: 'dodge', name: sn.charge, hint: '옆으로 회피',
       wowAlert: '돌진 예고 — 옆으로 일섬!', stateKey: 'telegraph',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
@@ -247,7 +247,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'slamTele' && z.slam) {
     const dur = Math.max(0.01, z.slam.tele);
     return {
-      mode: 'dodge', name: sn.slam, hint: '붉은 원 바깥으로 일섬 탈출!',
+      mode: 'dodge', name: sn.slam, hint: '원 밖 탈출',
       wowAlert: '내려찍기 — 붉은 원 밖으로!', stateKey: 'slamTele',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
@@ -255,7 +255,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'sweepTele' && z.sweep) {
     const dur = Math.max(0.01, z.sweep.tele);
     return {
-      mode: 'dodge', name: sn.sweep, hint: '부채꼴 밖 · 보스 등 뒤로 일섬!',
+      mode: 'dodge', name: sn.sweep, hint: '보스 등 뒤로',
       wowAlert: '횡참 예고 — 보스 등 뒤로!', stateKey: 'sweepTele',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
@@ -263,7 +263,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'volleyTele') {
     const dur = Math.max(0.01, z.volleyTele || (P && P.volley && P.volley.tele) || 1.2);
     return {
-      mode: 'parry', name: '살부적 난사', hint: '탄막 사이로 회피 · 금빛 부적은 탭 반사!',
+      mode: 'parry', name: '살부적 난사', hint: '금빛 부적 탭 반사',
       wowAlert: '살부적 난사 — 금빛은 탭 반사!', stateKey: 'volleyTele',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
@@ -271,7 +271,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'mimicTele' && z.mimic) {
     const dur = Math.max(0.01, z.mimic.tele);
     return {
-      mode: 'dodge', name: '궤적 흉내', hint: '붉은 선과 직각으로 일섬 회피!',
+      mode: 'dodge', name: '궤적 흉내', hint: '직각으로 회피',
       wowAlert: '궤적 돌진 — 직각으로 회피!', stateKey: 'mimicTele',
       f: clamp01((z.mimic.t || 0) / dur), rem: Math.max(0, dur - (z.mimic.t || 0)), sweetStart: 0.78
     };
@@ -279,7 +279,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'clones') {
     const dur = Math.max(0.01, (P && P.clones && P.clones.t) || 4.0);
     return {
-      mode: 'break', name: '환영 분신', hint: '방울이 울리는 진짜 본체를 일섬!',
+      mode: 'break', name: '환영 분신', hint: '진짜 본체 일섬',
       wowAlert: '분신 소환 — 빛나는 본체 일섬!', stateKey: 'clones',
       f: clamp01(1 - stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.85
     };
@@ -287,7 +287,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'veil') {
     const dur = Math.max(0.01, (P && P.veil && P.veil.t) || 3.5);
     return {
-      mode: 'break', name: '어둠 은신', hint: '비취 물결 방향을 향해 일섬!',
+      mode: 'break', name: '어둠 은신', hint: '비취 물결 일섬',
       wowAlert: '어둠 은신 — 비취 물결 쪽 일섬!', stateKey: 'veil',
       f: clamp01(1 - stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.85
     };
@@ -296,7 +296,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     const dur = Math.max(0.01, z.shuffle.dur);
     return {
       mode: 'break', name: '위치 뒤섞기',
-      hint: z.shuffle.gold > 0 ? '★ 지금 일섬해 위치 고정!' : '금빛 테두리 순간에 일섬!',
+      hint: z.shuffle.gold > 0 ? '★ 지금 일섬!' : '금빛 순간 일섬',
       wowAlert: '위치 뒤섞기 — 금빛 순간 일섬!', stateKey: 'shuffle',
       f: clamp01(1 - stT / dur), rem: Math.max(0, dur - stT),
       sweetStart: 0.8, sweetOpen: z.shuffle.gold > 0
@@ -307,7 +307,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     const inSafe = !!z.donut.safeInside;
     return {
       mode: 'dodge', name: '도넛 결계',
-      hint: inSafe ? '보스 안쪽 청록 안전지대로 일섬!' : '바깥쪽 청록 안전지대로 탈출!',
+      hint: inSafe ? '안쪽 안전지대로' : '바깥으로 탈출',
       wowAlert: inSafe ? '도넛 결계 — 보스 안쪽으로!' : '도넛 결계 — 원 바깥으로 탈출!',
       stateKey: 'donut_' + (inSafe ? 'in' : 'out'),
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT),
@@ -327,7 +327,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     const dur = p0 ? Math.max(0.01, p0.dur) : 1;
     const pt = p0 ? (p0.t || 0) : dur;
     return {
-      mode: 'soak', name: '결계 기둥', hint: '호박빛 기둥을 일섬으로 파괴! (' + remCount + '개 남음)',
+      mode: 'soak', name: '결계 기둥', hint: '기둥 파괴 (' + remCount + '개)',
       wowAlert: '결계 기둥 — 일섬으로 파괴!', stateKey: 'soak',
       f: clamp01(pt / dur), rem: Math.max(0, dur - pt), sweetStart: 0.72
     };
@@ -335,7 +335,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'gaze' && z.gaze) {
     const dur = Math.max(0.01, z.gaze.dur);
     return {
-      mode: 'dodge', name: '붉은 시선', hint: '보스 등 뒤 안전지대로 꺾어 일섬!',
+      mode: 'dodge', name: '붉은 시선', hint: '보스 등 뒤로',
       wowAlert: '붉은 시선 — 보스 등 뒤로!', stateKey: 'gaze',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
@@ -343,7 +343,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'pizza' && z.pizza) {
     const dur = Math.max(0.01, z.pizza.dur);
     return {
-      mode: 'dodge', name: '부채꼴 절단', hint: '청록 안전 칸으로 즉시 일섬!',
+      mode: 'dodge', name: '부채꼴 절단', hint: '청록 칸으로',
       wowAlert: '부채꼴 절단 — 청록 칸으로!', stateKey: 'pizza_' + (z.pizza.oddDanger ? '1' : '0'),
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
@@ -351,7 +351,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'wardRing' && z.wardRing) {
     const dur = Math.max(0.01, z.wardRing.dur);
     return {
-      mode: 'dodge', name: '저주 혈석 진', hint: '공전 혈석 사이로 꺾어 파고들기!',
+      mode: 'dodge', name: '저주 혈석 진', hint: '혈석 사이 돌파',
       wowAlert: '저주 혈석 진 — 혈석 피해 이동!', stateKey: 'wardRing',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
@@ -359,7 +359,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'crossSlash' && z.crossSlash) {
     const dur = Math.max(0.01, z.crossSlash.dur);
     return {
-      mode: 'dodge', name: '십자 검기 난무', hint: '붉은 십자 선 밖 빈 칸으로 일섬!',
+      mode: 'dodge', name: '십자 검기 난무', hint: '빈 칸으로 회피',
       wowAlert: '십자 검기 — 빈 칸으로 회피!', stateKey: 'crossSlash',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
     };
@@ -368,7 +368,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     const dur = Math.max(0.01, z.meteor.dur);
     const step = (z.meteor.idx || 0) + 1;
     return {
-      mode: 'dodge', name: '낙화 연쇄 장판 ' + step + '/3', hint: '발밑 붉은 원 밖으로 일섬 이탈!',
+      mode: 'dodge', name: '낙화 연쇄 장판 ' + step + '/3', hint: '원 밖 이탈',
       wowAlert: '낙화 장판 ' + step + '/3 — 원 밖 이탈!', stateKey: 'meteor_' + step,
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
     };
@@ -377,7 +377,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     const dur = Math.max(0.01, z.safetyDance.dur);
     const step = (z.safetyDance.step || 0) + 1;
     return {
-      mode: 'dodge', name: '삼재 파동 ' + step + '/3', hint: '초록 안전 띠 안으로 즉시 일섬!',
+      mode: 'dodge', name: '삼재 파동 ' + step + '/3', hint: '초록 띠로 이동',
       wowAlert: '삼재 파동 ' + step + '/3 — 초록 띠로!', stateKey: 'safetyDance_' + step,
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.75
     };
@@ -385,7 +385,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'soulOrbs' && z.soulOrbs) {
     const dur = Math.max(0.01, z.soulOrbs.dur);
     return {
-      mode: 'parry', name: '원혼 흡수 (' + (z.soulOrbs.cut || 0) + '/' + (z.soulOrbs.total || 3) + ')', hint: '보스로 향하는 붉은 구슬 일섬 차단!',
+      mode: 'parry', name: '원혼 흡수 (' + (z.soulOrbs.cut || 0) + '/' + (z.soulOrbs.total || 3) + ')', hint: '붉은 구슬 차단',
       wowAlert: '원혼 흡수 — 붉은 구슬 차단!', stateKey: 'soulOrbs',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
@@ -393,7 +393,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'vortexPull' && z.vortexPull) {
     const dur = Math.max(0.01, z.vortexPull.dur);
     return {
-      mode: 'dodge', name: '흑월 흡인', hint: '끌려가지 않게 바깥 비취 원 밖으로 일섬!',
+      mode: 'dodge', name: '흑월 흡인', hint: '바깥으로 탈출',
       wowAlert: '흑월 흡인 — 바깥으로 탈출!', stateKey: 'vortexPull',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
     };
