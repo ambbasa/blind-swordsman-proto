@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v333';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v333';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v334';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v334';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,7 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v333';
+import { INK3D } from './inkhero3d.js?v=v334';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -485,6 +485,18 @@ export function tick(group, kind, state, dt, vx, vz) {
   FRAME++;
   const st = String(state || 'walk');
   H.st = st;
+  if (H.iceOn && group.userData && group.userData.iceCage) {
+    const cage = group.userData.iceCage;
+    const bs = cage.userData.baseScale || { x: 1, y: 2, z: 1 };
+    if (H.iceAnim > 0 && H.iceAnim < 1) {
+      H.iceAnim = Math.min(1, H.iceAnim + dt / 0.14);
+      const t = H.iceAnim;
+      const ease = t < 0.75 ? (t / 0.75) * 1.06 : 1.06 - ((t - 0.75) / 0.25) * 0.06;
+      cage.scale.set(bs.x * (0.25 + 0.75 * ease), bs.y * (0.15 + 0.85 * ease), bs.z * (0.25 + 0.75 * ease));
+    } else {
+      cage.scale.set(bs.x, bs.y, bs.z);
+    }
+  }
 
   /* 이동 속도는 놓인 위치의 차분에서 잰다(게임은 방향만 준다). */
   const gx = group.position.x, gz = group.position.z;
@@ -655,6 +667,105 @@ export function setOpacity(group, o) {
     m.opacity = o;
   }
 }
+
+/* v334: 몬스터 크기 맞춤 3D 다면체 얼음 감옥(얼음 결정 모델링) — 주인공 오라와 완전 분리 */
+let _iceAssets = null;
+function getIceCageAssets() {
+  if (_iceAssets) return _iceAssets;
+  const coreGeo = new THREE.CylinderGeometry(0.42, 0.78, 1.0, 6, 3, false);
+  const pos = coreGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+    const yn = vy + 0.5; // 0..1
+    const ang = Math.atan2(vz, vx);
+    const ridge = 1.0 + 0.14 * Math.sin(ang * 3.0 + yn * 4.2) + 0.08 * Math.cos(ang * 5.0 - yn * 2.5);
+    const taper = yn > 0.88 ? 0.55 : (yn < 0.12 ? 1.12 : 1.0);
+    pos.setXYZ(i, vx * ridge * taper, yn, vz * ridge * taper);
+  }
+  coreGeo.computeVertexNormals();
+  const edgeGeo = new THREE.EdgesGeometry(coreGeo, 18);
+  const shardGeo = new THREE.ConeGeometry(0.24, 0.58, 5);
+  shardGeo.translate(0, 0.29, 0);
+
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0xc2f6ff,
+    emissive: 0x1a6888,
+    emissiveIntensity: 0.44,
+    roughness: 0.12,
+    metalness: 0.08,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    transparent: true,
+    opacity: 0.54,
+    flatShading: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
+  });
+  const edgeMat = new THREE.LineBasicMaterial({
+    color: 0xe6fbff,
+    transparent: true,
+    opacity: 0.52,
+    depthWrite: false
+  });
+  _iceAssets = { coreGeo, edgeGeo, shardGeo, mat, edgeMat };
+  return _iceAssets;
+}
+
+function ensureIceCage(group, H) {
+  if (group.userData.iceCage) return group.userData.iceCage;
+  const A = getIceCageAssets();
+  const cage = new THREE.Group();
+  cage.name = 'iceCage3d';
+  const core = new THREE.Mesh(A.coreGeo, A.mat);
+  core.renderOrder = 6;
+  cage.add(core);
+  const edges = new THREE.LineSegments(A.edgeGeo, A.edgeMat);
+  edges.renderOrder = 7;
+  cage.add(edges);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.38;
+    const sh = new THREE.Mesh(A.shardGeo, A.mat);
+    sh.position.set(Math.cos(a) * 0.52, 0.0, Math.sin(a) * 0.52);
+    sh.rotation.y = -a;
+    sh.rotation.z = -0.34 - (i % 2) * 0.12;
+    sh.scale.set(0.88 + (i % 2) * 0.22, 0.85 + (i % 3) * 0.2, 0.88 + (i % 2) * 0.22);
+    sh.renderOrder = 6;
+    cage.add(sh);
+  }
+  const wh = (group.userData && group.userData.worldH) || (H && H.species === 'boss' ? 3.8 : 2.1);
+  const sc = (H && H.scale) || 1;
+  const isWide = H && (H.species === 'boss' || H.species === 'brute' || H.species === 'stone');
+  const radScale = Math.max(0.72, (isWide ? 1.18 : 0.86) * sc);
+  const hScale = Math.max(1.25, wh * 1.06);
+  cage.userData.baseScale = { x: radScale, y: hScale, z: radScale };
+  cage.scale.set(radScale, hScale, radScale);
+  cage.visible = false;
+  group.add(cage);
+  group.userData.iceCage = cage;
+  return cage;
+}
+
+export function setIceCage(group, on) {
+  const H = group && group.userData && group.userData.m3d;
+  if (!H) return;
+  const flag = !!on;
+  if (flag === !!H.iceOn) return;
+  H.iceOn = flag;
+  if (flag) {
+    const cage = ensureIceCage(group, H);
+    cage.visible = true;
+    H.iceAnim = 0.001;
+    const bs = cage.userData.baseScale || { x: 1, y: 2, z: 1 };
+    cage.scale.set(bs.x * 0.25, bs.y * 0.15, bs.z * 0.25);
+  } else if (group.userData.iceCage) {
+    group.userData.iceCage.visible = false;
+    H.iceAnim = 0;
+  }
+}
+
 export function setTint(group, r, g, b) {
   const H = group && group.userData && group.userData.m3d;
   if (!H) return;

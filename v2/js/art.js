@@ -11,9 +11,9 @@ import { buildFigure, tickFigure, kick as rigKick, slashPose as rigSlash, setOpa
   setAuraColor as rigAuraColor, setOrder as rigOrder, setCamera as rigSetCamera, ready as rigReady,
   debugPose as rigDebugPose, actsOf as rigActsOf } from './inkchars3d.js';
 /* v0.45: 주인공만 3D 관절 뼈대 + 수묵 툰 셰이더 캐릭터(inkhero3d.js)로 교체한다. */
-import * as HERO3D from './inkhero3d.js?v=v333';
+import * as HERO3D from './inkhero3d.js?v=v334';
 /* v0.46: 원귀·거한·돌덩이·보스도 주인공과 같은 3D 관절 뼈대(단일 SkinnedMesh)로 세운다. */
-import * as MON3D from './inkmonsters3d.js?v=v333';
+import * as MON3D from './inkmonsters3d.js?v=v334';
 let QA_HERO2D = false;
 try { QA_HERO2D = new URLSearchParams(location.search).has('hero2d'); } catch (e) {}
 let QA_MON2D = false;
@@ -861,7 +861,7 @@ export async function buildArt(THREE) {
     const spr = group.userData.sprite;
     const c = (elem && !(pack && pack.actions && pack.actions[mapped]) && STATUS_TINT[elem]) || [1, 1, 1];
     if (group.userData.rig) { rigTint(group, c[0], c[1], c[2]); return; }
-    if (group.userData.m3d) { MON3D.setTint(group, c[0], c[1], c[2]); return; }
+    if (group.userData.m3d) { MON3D.setTint(group, c[0], c[1], c[2]); if (MON3D.setIceCage) MON3D.setIceCage(group, elem === 'ice'); return; }
     if (!spr || !spr.material || !spr.material.color) return;
     spr.material.color.setRGB(c[0], c[1], c[2]);
   }

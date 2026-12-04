@@ -159,3 +159,19 @@ assert.ok((rt.S.camPunch || 0) >= 2.0, `boss melee hurt should trigger camPunch 
 assert.ok((rt.S.shake || 0) >= 0.5, `boss melee hurt should trigger shake (got ${rt.S.shake})`);
 
 console.log(`RUNTIME SMOKE GATE PASSED (audio=${audioCalls} calls, boss melee hp 150->${rt.S.hp})`);
+
+// 3) Phase 2-3 audio cues & Phase 3 school synergies smoke test
+audio.iceFreeze();
+audio.teleCue('danger');
+audio.teleCue('parry');
+audio.teleCue('soak');
+audio.teleCue('safe');
+audio.uiClick(true);
+audio.rewardOpen();
+
+const { computeSchoolSynergies, schoolOfUpgrade } = await import('../../v2/js/modules/runUpgrades.js');
+assert.equal(schoolOfUpgrade('ice').id, 'frost');
+const syn = computeSchoolSynergies((k) => (k === 'parry' ? 2 : 0), (k) => (k === 'ice' ? 2 : 0));
+const frost = syn.find((x) => x.id === 'frost');
+assert.equal(frost.total, 4);
+assert.equal(frost.tier, 2);

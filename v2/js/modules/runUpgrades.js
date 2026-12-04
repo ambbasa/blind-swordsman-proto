@@ -72,3 +72,28 @@ export function pickRecommendedId(picks, S, upLvFn, elemLvFn) {
   if (fresh.length) return fresh[0].id;
   return picks[Math.floor(Math.random() * picks.length)].id;
 }
+
+/* v334 Phase 3-3: 4대 검술 유파 시너지 (2중첩 입문 / 4중첩 각성) */
+export const SCHOOL_SYNERGIES = Object.freeze([
+  { id: 'flash', name: '섬광 유파', accent: '#5be8d2', keys: ['dash', 'width', 'ring'], t2: '일섬 치명 +12%', t4: '일섬 치명 +25% · 연쇄 가속' },
+  { id: 'flame', name: '화염 유파', accent: '#ff7042', keys: ['fire', 'dmg', 'charge'], t2: '화염·위력 +12%', t4: '화염·위력 +24% · 폭염 증폭' },
+  { id: 'frost', name: '빙결 유파', accent: '#7ce8ff', keys: ['ice', 'parry', 'heal'], t2: '빙결 지속 +25%', t4: '빙결 지속 +50% · 파쇄 피해 +20%' },
+  { id: 'shadow', name: '묵영 유파', accent: '#c28bff', keys: ['poison', 'perfect'], t2: '배후·독 피해 +15%', t4: '배후·독 피해 +30% · 암영 폭발' }
+]);
+
+export function schoolOfUpgrade(id) {
+  for (let i = 0; i < SCHOOL_SYNERGIES.length; i++) {
+    if (SCHOOL_SYNERGIES[i].keys.indexOf(id) >= 0) return SCHOOL_SYNERGIES[i];
+  }
+  return null;
+}
+
+export function computeSchoolSynergies(upLvFn, elemLvFn) {
+  const lvOf = (k) => (isElemKey(k) ? (elemLvFn ? elemLvFn(k) : 0) : (upLvFn ? upLvFn(k) : 0)) || 0;
+  return SCHOOL_SYNERGIES.map((sc) => {
+    let total = 0;
+    for (let i = 0; i < sc.keys.length; i++) total += lvOf(sc.keys[i]);
+    const tier = total >= 4 ? 2 : (total >= 2 ? 1 : 0);
+    return { id: sc.id, name: sc.name, accent: sc.accent, total, tier, bonusText: tier === 2 ? sc.t4 : (tier === 1 ? sc.t2 : '') };
+  });
+}

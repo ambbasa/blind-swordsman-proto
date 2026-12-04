@@ -1,6 +1,6 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v333';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v334';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -27,7 +27,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v333';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v334';
 }
 
 function highlightNumbers(str) {
@@ -221,7 +221,8 @@ export function createLevelUpUi(deps) {
       if (!u) return;
       pickedLock = true;
       const skip = !!(rt.qa && (rt.qa.noDelay || rt.qa.autoStroke));
-      animateCardPick(orbBtns[selectedIdx], orbBtns, function () { pickUpgrade(u.id); }, skip);
+      if (rt.audio && rt.audio.uiClick) rt.audio.uiClick(true);
+        animateCardPick(orbBtns[selectedIdx], orbBtns, function () { pickUpgrade(u.id); }, skip);
     }
 
     rt.S.levelPicks.forEach(function (u, idx) {
@@ -254,7 +255,8 @@ export function createLevelUpUi(deps) {
     renderOwnedBar();
     renderEvoHint();
     rt.showOv('ov-level');
-    if (!(rt.qa && rt.qa.noDelay)) animateLevelCards($('ov-level'), orbBtns);
+    if (!(rt.qa && rt.qa.noDelay)) if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
+    animateLevelCards($('ov-level'), orbBtns);
     rt.telemetry.event('levelup_pause', { level: rt.S.level, picks: rt.S.levelPicks.map(function (u) { return u.id; }) });
   }
 

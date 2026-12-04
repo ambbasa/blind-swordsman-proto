@@ -1,7 +1,7 @@
-import { signatureCut, signatureInput } from './signatureRites.js?v=v333';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v333';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v334';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v334';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v333';
+import { createLevelUpUi } from './levelUpUi.js?v=v334';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -307,7 +307,7 @@ function castCleave(rec) {
     if (!z.alive) { if (wasPoison) spreadElement(z, 'poison', rec); return; }
     if (wasFrozen) shatterZombie(z, rec);
     else if (wasPoison) explodeZombie(z, rec);
-    if (z.alive && iceCleave) { z.frozen = Math.max(z.frozen || 0, rt.CFG.iceDur || 2.5); tintZombie(z); }
+    if (z.alive && iceCleave) { const wasF = (z.frozen || 0) > 0; z.frozen = Math.max(z.frozen || 0, rt.CFG.iceDur || 2.5); tintZombie(z); if (!wasF && rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze(); }
   });
   rec.cleaveHits = hitIds;
   rec.targets = hitIds;
@@ -1006,7 +1006,8 @@ function applyElement(z, elem, rec) {
       hurtZombie(z, rt.fireImpact(rt.elemLv('fire')), 'fire-impact', rec);
     }
   } else if (elem === 'ice') {
-    if (!(z.frozen > 0)) {
+    const wasFrozen = (z.frozen || 0) > 0;
+    if (!wasFrozen) {
       hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec);
       if (!z.alive) return;
     }
@@ -1014,6 +1015,7 @@ function applyElement(z, elem, rec) {
     z.burn = 0;
     if (rec) rec.statuses = (rec.statuses || []).concat([{ id: z.id, ice: true }]);
     tintZombie(z);
+    if (!wasFrozen && rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze();
   } else if (elem === 'poison') {
     z.poison = Math.min(z.isBoss ? rt.elemPoisonMax() - 2 : rt.elemPoisonMax(), (z.poison || 0) + 1);
     z.poisonT = rt.CFG.poisonDur;
@@ -1038,7 +1040,7 @@ function spreadElement(z, elem, rec) {
   rt.S.zombies.forEach(function (o) {
     if (!o.alive || o === z || o.isBoss || rt.dist(o, z) > R + o.r) return;
     if (elem === 'fire') applyElement(o, 'fire', rec);
-    else if (elem === 'ice') { o.frozen = Math.max(o.frozen || 0, rt.elemIceDur()); tintZombie(o); }
+    else if (elem === 'ice') { const wasF = (o.frozen || 0) > 0; o.frozen = Math.max(o.frozen || 0, rt.elemIceDur()); tintZombie(o); if (!wasF && rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze(); }
   });
   /* 얼음 일섬으로 한 번에 베어 넘긴 적도 '얼어붙은 채 죽은 것'으로 본다 — 사방 한기가 발동한다. */
   if (elem === 'ice') frostNovaAt(z, rec);

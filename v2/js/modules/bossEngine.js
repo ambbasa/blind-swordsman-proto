@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v333';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v333';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v333';
-import { createBossOverlay } from './bossOverlay.js?v=v333';
-import { createBossProjectiles } from './bossProjectiles.js?v=v333';
+import { createTrial, advanceTrial } from './actTrials.js?v=v334';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v334';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v334';
+import { createBossOverlay } from './bossOverlay.js?v=v334';
+import { createBossProjectiles } from './bossProjectiles.js?v=v334';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -218,7 +218,7 @@ function stepBoss(z, dt) {
         halfArc: 1.45,
         dmg: Math.round((rt.CFG.bossDmg || 25) * 0.72)
       };
-      if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+      if (rt.audio && rt.audio.teleCue) rt.audio.teleCue('danger'); else if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
       return true;
     }
     const _closingForMelee = _hdAtk <= 7.5 && (z._meleeStreak || 0) === 0 && z.stateT < 4.0;
@@ -533,10 +533,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v333',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v333',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v333',
-  4: 'assets/portraits/portrait_imugi.webp?v=v333'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v334',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v334',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v334',
+  4: 'assets/portraits/portrait_imugi.webp?v=v334'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -544,7 +544,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v333' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v334' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1675,6 +1675,7 @@ function bossGroggy(z) {
     rt.triggerGroundCrackHeat(z.x, z.z, 5.5, 0xffd26a);
   }
   playAudio('bossBreak');
+  if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.45);
   triggerSafeImpactFrame(0.085);
   rt.telemetry.event('boss_poise_break', { stage: rt.S.stageNo, seq: z.poiseBreakSeq || 1, phase: z.phase || 1 });
 }

@@ -413,6 +413,54 @@ export function createAudio() {
     noise(tg, 0.14, 'bandpass', 920, 1.6, 0.10, V);
   }
 
+
+  /* v334 Phase 2-3: 빙결 결정화 · 4색 예고 차징 · UI 클릭 · 보상 오픈 SFX */
+  function iceFreeze() {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(0.95, 0.26); if (!V) return;
+    tone(t0, 2180, 0.14, 0.08, 'triangle', V, 1480);
+    tone(t0 + 0.015, 3260, 0.12, 0.055, 'sine', V, 2640);
+    tone(t0 + 0.032, 4180, 0.09, 0.038, 'sine', V, 3520);
+    noise(t0, 0.075, 'highpass', 3400, 1.4, 0.16, V);
+  }
+  function teleCue(kind) {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(0.82, 0.24); if (!V) return;
+    if (kind === 'parry') {
+      tone(t0, 1320, 0.16, 0.075, 'triangle', V, 1760);
+      tone(t0 + 0.02, 2640, 0.12, 0.035, 'sine', V, 2880);
+    } else if (kind === 'soak') {
+      tone(t0, 520, 0.20, 0.085, 'sine', V, 660);
+      tone(t0 + 0.02, 780, 0.16, 0.045, 'triangle', V, 880);
+    } else if (kind === 'safe') {
+      tone(t0, 880, 0.18, 0.065, 'sine', V, 1175);
+    } else {
+      tone(t0, 165, 0.18, 0.13, 'sawtooth', V, 118);
+      noise(t0, 0.11, 'bandpass', 680, 1.6, 0.12, V);
+    }
+  }
+  function uiClick(heavy) {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(heavy ? 0.85 : 0.65, 0.10); if (!V) return;
+    tone(t0, heavy ? 620 : 940, 0.055, heavy ? 0.085 : 0.055, 'triangle', V, heavy ? 380 : 680);
+  }
+  function rewardOpen() {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(0.95, 0.42); if (!V) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    for (let i = 0; i < notes.length; i++) {
+      tone(t0 + i * 0.055, notes[i], 0.22, 0.065, 'sine', V, notes[i] * 1.005);
+    }
+  }
+
   function deflect() {
     if (quiet) return;
     const c = resume(); if (!c) return;
@@ -883,6 +931,10 @@ export function createAudio() {
       noise(t0, 0.18, 'lowpass', 520, 0.8, 0.28, V);
       noise(t0 + 0.01, 0.09, 'bandpass', 1650, 1.8, 0.10, V);
     },
+    iceFreeze: iceFreeze,
+    teleCue: teleCue,
+    uiClick: uiClick,
+    rewardOpen: rewardOpen,
     deflect: deflect,
     breakCue: breakCue,
     explode: explode,
