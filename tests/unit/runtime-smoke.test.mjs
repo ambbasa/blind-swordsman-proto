@@ -175,3 +175,10 @@ const syn = computeSchoolSynergies((k) => (k === 'parry' ? 2 : 0), (k) => (k ===
 const frost = syn.find((x) => x.id === 'frost');
 assert.equal(frost.total, 4);
 assert.equal(frost.tier, 2);
+
+audio.comboMilestone(10);
+audio.comboMilestone(25);
+audio.multiKill(3);
+audio.multiKill(5);
+audio.phaseShift(2);
+audio.phaseShift(3);

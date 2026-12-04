@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v341';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v341';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v341';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v342';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v342';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v342';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v341';
+import { createLevelUpUi } from './levelUpUi.js?v=v342';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -513,6 +513,44 @@ function applyPath(from, to, rec, skip) {
   const shHint = (rec && (rec.shape || rec.type)) || (rt.S && rt.S.lastStroke) || null;
   const stStyle = (rt.SHAPE_STYLE && shHint && rt.SHAPE_STYLE[shHint]) || null;
   const r = rt.pathR() * ((stStyle && stStyle.widthMul) || 1.0);
+  /* v342 Phase 7: 일섬 경로로 날아오는 적·보스 투사체를 베어 반사 */
+  if (rt.S && rt.S.shots && rt.S.shots.length) {
+    let deflectedN = 0;
+    for (let si = 0; si < rt.S.shots.length; si++) {
+      const sh = rt.S.shots[si];
+      if (!sh || sh.reflect) continue;
+      if (rt.segDist(sh.x, sh.z, from.x, from.z, to.x, to.z) > r + 0.75) continue;
+      sh.reflect = true;
+      sh.t = 0;
+      if (!sh.backTo || !sh.backTo.alive) {
+        let bestZ = (rt.S.boss && rt.S.boss.alive) ? rt.S.boss : null;
+        if (!bestZ) {
+          let bestD = 999;
+          for (let zi = 0; zi < rt.S.zombies.length; zi++) {
+            const cand = rt.S.zombies[zi];
+            if (!cand || !cand.alive) continue;
+            const cd = Math.hypot(cand.x - sh.x, cand.z - sh.z);
+            if (cd < bestD) { bestD = cd; bestZ = cand; }
+          }
+        }
+        sh.backTo = bestZ;
+      }
+      deflectedN++;
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 14, { color: 0xffe488, speed: 7.8 });
+      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(sh.x, sh.z, { r0: 0.3, r1: 2.2, colorHex: 0xffe27a, coreHex: 0xfffef2, dur: 0.22 });
+      if (rt.spawnFloater) rt.spawnFloater(sh.x, sh.z, '일섬 반사!', 'crit');
+    }
+    if (deflectedN > 0) {
+      if (rt.audio && rt.audio.deflect) rt.audio.deflect();
+      if (rt.haptic) rt.haptic([18, 12, 28]);
+      addHitstop(0.045);
+      addShake(0.36);
+      addCamPunch(2.6);
+      addCharge(10 * deflectedN);
+      rt.S.styleScore = (rt.S.styleScore || 0) + 55 * deflectedN;
+    }
+  }
+
   /* v0.23 정확한 획: 획의 인식 점수가 기준 이상이면 일섬 피해가 배로 든다. */
   const pLv = upLv('perfect');
   const quality = (rec && rec.quality != null) ? rec.quality : (rt.S.dashQuality || 0);
@@ -1548,6 +1586,21 @@ function killZombie(z, rec, cause) {
   if (!z || !z.alive) return;
   const _wasFrozenKill = (z.frozen || 0) > 0 || (z.chillIceT || 0) > 0;
   z.alive = false;
+  if (rt.S) {
+    const _nowK = rt.S.elapsed || 0;
+    if (_nowK - (rt.S._mkT || -9) <= 0.35) rt.S._mkN = (rt.S._mkN || 0) + 1;
+    else rt.S._mkN = 1;
+    rt.S._mkT = _nowK;
+    if (rt.S._mkN === 3 || rt.S._mkN === 5) {
+      if (rt.audio && rt.audio.multiKill) rt.audio.multiKill(rt.S._mkN);
+      addCamPunch(rt.S._mkN >= 5 ? 3.2 : 2.0);
+    }
+    const _cb = (rt.S.combo || 0) + 1;
+    if ((_cb === 10 || _cb === 25 || _cb === 50 || _cb === 100) && rt.S._lastComboCue !== _cb) {
+      rt.S._lastComboCue = _cb;
+      if (rt.audio && rt.audio.comboMilestone) rt.audio.comboMilestone(_cb);
+    }
+  }
   if (_wasFrozenKill && rt.three) {
     if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 28 : 16, { color: 0xb8f6ff, speed: 8.2 });
     if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: z.isBoss ? 4.8 : 2.6, colorHex: 0x86ecff, coreHex: 0xf4feff, dur: 0.30 });

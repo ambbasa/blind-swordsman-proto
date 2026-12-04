@@ -415,6 +415,50 @@ export function createAudio() {
 
 
   /* v334 Phase 2-3: 빙결 결정화 · 4색 예고 차징 · UI 클릭 · 보상 오픈 SFX */
+
+  /* v342 Phase 8: 콤보 마일스톤 편경 화음 · 연쇄 킬 북+징 공명 · 보스 페이즈 전환 빌드업 */
+  function comboMilestone(combo) {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(0.92, 0.44); if (!V) return;
+    const tier = combo >= 100 ? 3 : (combo >= 50 ? 2 : (combo >= 25 ? 1 : 0));
+    const mul = Math.pow(2, tier * 2 / 12);
+    const idxs = [0, 2, 4];
+    for (let i = 0; i < idxs.length; i++) {
+      const f = PENTA[idxs[i]] * 2 * mul;
+      tone(t0 + i * 0.048, f, 0.24, 0.068, 'sine', V, f * 1.004);
+      tone(t0 + i * 0.048 + 0.004, f * 2.74, 0.12, 0.024, 'triangle', V, f * 2.72);
+    }
+  }
+  function multiKill(count) {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const heavy = (count || 3) >= 5;
+    const V = voice(heavy ? 1.12 : 0.96, 0.48); if (!V) return;
+    tone(t0, heavy ? 68 : 82, 0.34, 0.32, 'sine', V, 32);
+    tone(t0 + 0.02, heavy ? 220 : 262, 0.36, 0.09, 'triangle', V, heavy ? 214 : 256);
+    noise(t0, 0.14, 'lowpass', 580, 0.85, 0.20, V);
+  }
+  function phaseShift(phase) {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(1.15, 0.72); if (!V) return;
+    const beats = [0, 0.11, 0.20];
+    for (let i = 0; i < beats.length; i++) {
+      const bt = t0 + beats[i];
+      tone(bt, 86 - i * 8, 0.14, 0.22 + i * 0.05, 'sine', V, 40);
+      noise(bt, 0.06, 'lowpass', 480, 0.8, 0.14, V);
+    }
+    const gT = t0 + 0.29;
+    const gf = phase >= 3 ? 132 : 156;
+    tone(gT, gf, 0.62, 0.24, 'sine', V, gf * 0.96);
+    tone(gT, gf * 2.02, 0.46, 0.09, 'triangle', V, gf * 1.98);
+    tone(gT + 0.01, gf * 3.17, 0.32, 0.04, 'sine', V, gf * 3.10);
+  }
+
   function iceFreeze() {
     if (quiet) return;
     const c = resume(); if (!c) return;
@@ -935,6 +979,9 @@ export function createAudio() {
     teleCue: teleCue,
     uiClick: uiClick,
     rewardOpen: rewardOpen,
+    comboMilestone: comboMilestone,
+    multiKill: multiKill,
+    phaseShift: phaseShift,
     deflect: deflect,
     breakCue: breakCue,
     explode: explode,
