@@ -460,5 +460,24 @@ function fpsReport() {
   return { avg: s / use.length, min: m, n: use.length, rawN: raw.length, last: rt.fps.last };
 }
 
-  return { applyCameraLens, applyFxinkAtmo, applyStageAtmo, camDist, drawSightFog, fpsReport, loop, onResize, viewSpanFor };
+function perfBudget() {
+  const f = fpsReport();
+  const info = (rt.three && rt.three.renderer && rt.three.renderer.info) ? rt.three.renderer.info : null;
+  const r = info ? info.render : null;
+  const m = info ? info.memory : null;
+  return {
+    fpsAvg: +((f.avg || 0).toFixed(1)),
+    fpsMin: +((f.min || 0).toFixed(1)),
+    calls: r ? r.calls : 0,
+    triangles: r ? r.triangles : 0,
+    textures: m ? m.textures : 0,
+    geometries: m ? m.geometries : 0,
+    dpr: (rt.three && rt.three.dprNow) || 1,
+    fxQ: rt.fxQ || 'normal',
+    zombies: (rt.S && rt.S.zombies) ? rt.S.zombies.length : 0
+  };
+}
+if (typeof window !== 'undefined') window.__simanPerfBudget = perfBudget;
+
+  return { applyCameraLens, applyFxinkAtmo, applyStageAtmo, camDist, drawSightFog, fpsReport, loop, onResize, perfBudget, viewSpanFor };
 }

@@ -120,6 +120,19 @@ function flushPersist() {
   if (_persistTimer) { clearTimeout(_persistTimer); _persistTimer = null; }
   try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) {}
 }
+if (typeof window !== 'undefined' && !window.__simanSaveFlushBound) {
+  window.__simanSaveFlushBound = true;
+  const flushAll = function () {
+    flushPersist();
+    try { if (rt.telemetry && rt.telemetry.save) rt.telemetry.save(); } catch (e) {}
+  };
+  window.addEventListener('pagehide', flushAll, { passive: true });
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flushAll();
+    });
+  }
+}
 function persist(touch) {
   if (touch !== false) rt.save.lastSeen = Date.now();
   /* v2.05: 전투 중 매 킬마다 동기 localStorage 쓰기로 인한 50~120ms 끊김 제거 (2초 디바운스, 비전투 시 즉시 저장) */

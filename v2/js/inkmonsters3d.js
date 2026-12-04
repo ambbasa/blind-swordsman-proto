@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v336';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v336';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v337';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v337';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,7 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v336';
+import { INK3D } from './inkhero3d.js?v=v337';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -441,7 +441,16 @@ function syncLightUniforms(H) {
   H.lights = L;
   H.lightsStamp = LIGHT_MS;
   /* 주인공과 같은 규칙(주광 방향·색조 50%)을 이 개체의 재질 uniform 에 한 번만 옮긴다. */
-  const U = H.mats.map(function (m) { return m.uniforms; }).filter(function (u) { return u && u.uKeyDir; });
+  let U = H._uList;
+  if (!U || H._uLen !== H.mats.length) {
+    U = [];
+    for (let mi = 0; mi < H.mats.length; mi++) {
+      const u0 = H.mats[mi] && H.mats[mi].uniforms;
+      if (u0 && u0.uKeyDir) U.push(u0);
+    }
+    H._uList = U;
+    H._uLen = H.mats.length;
+  }
   if (!U.length) return;
   const moon = L.dirs[0], fill = L.dirs[1];
   let kx = -0.45, ky = 0.78, kz = 0.44, fx = 0.55, fy = 0.42, fz = -0.72;

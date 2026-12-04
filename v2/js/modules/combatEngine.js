@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v336';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v336';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v336';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v337';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v337';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v337';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v336';
+import { createLevelUpUi } from './levelUpUi.js?v=v337';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -18,9 +18,15 @@ export function createCombatEngine(rt) {
   }
   function schoolTier(id) {
     if (!rt.S) return 0;
-    const list = computeSchoolSynergies(upLv, rt.elemLv);
-    for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i].tier;
-    return 0;
+    const stamp = (rt.S.levelUps || 0) * 31 + (rt.S.upLv ? Object.keys(rt.S.upLv).length : 0) + ((rt.S.elem && rt.S.elem.lv) || 0) * 7;
+    if (!rt.S._schoolCache || rt.S._schoolStamp !== stamp) {
+      const map = { flash: 0, flame: 0, frost: 0, shadow: 0 };
+      const list = computeSchoolSynergies(upLv, rt.elemLv);
+      for (let i = 0; i < list.length; i++) map[list[i].id] = list[i].tier;
+      rt.S._schoolCache = map;
+      rt.S._schoolStamp = stamp;
+    }
+    return rt.S._schoolCache[id] || 0;
   }
   function schoolDmgMul(why, isBackstab) {
     let mul = 1;
