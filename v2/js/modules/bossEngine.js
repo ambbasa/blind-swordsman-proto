@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v343';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v343';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v343';
-import { createBossOverlay } from './bossOverlay.js?v=v343';
-import { createBossProjectiles } from './bossProjectiles.js?v=v343';
+import { createTrial, advanceTrial } from './actTrials.js?v=v344';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v344';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v344';
+import { createBossOverlay } from './bossOverlay.js?v=v344';
+import { createBossProjectiles } from './bossProjectiles.js?v=v344';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -533,10 +533,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v343',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v343',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v343',
-  4: 'assets/portraits/portrait_imugi.webp?v=v343'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v344',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v344',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v344',
+  4: 'assets/portraits/portrait_imugi.webp?v=v344'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -544,7 +544,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v343' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v344' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1852,38 +1852,63 @@ function reflectGoldShots(R) {
 }
 /** Moves a reflected gold charm home to the boss; true while it flies. */
 function stepReflectedShot(sh, dt) {
-  /* v0.31 §3.5: 일반 투척 부적을 되받으면 던진 원귀에게 돌아가 꿰뚫는다. */
-  const bt = sh.backTo;
-  if (bt) {
-    if (!bt.alive) return false;
-    const dx = bt.x - sh.x, dz = bt.z - sh.z, L = Math.hypot(dx, dz) || 1;
-    const sp = (rt.CFG.shotSpeed || 7.2) * 2.0;
-    sh.x += dx / L * sp * dt; sh.z += dz / L * sp * dt;
-    if (sh.mesh) sh.mesh.position.set(sh.x, 0.75, sh.z);
-    if (L < (bt.r || 0.55) + 0.45) {
+  /* v344: 반사 투사체가 원래 사수가 죽었더라도 가장 가까운 생존 적/보스(없으면 반대 방향)로 금빛 꼬리를 남기며 선명히 비행 */
+  let tgt = (sh.backTo && sh.backTo.alive) ? sh.backTo : null;
+  if (!tgt && rt.S) {
+    if (rt.S.boss && rt.S.boss.alive) {
+      tgt = rt.S.boss;
+    } else if (rt.S.zombies && rt.S.zombies.length) {
+      let bestD = 999;
+      for (let zi = 0; zi < rt.S.zombies.length; zi++) {
+        const cand = rt.S.zombies[zi];
+        if (!cand || !cand.alive) continue;
+        const cd = Math.hypot(cand.x - sh.x, cand.z - sh.z);
+        if (cd < bestD) { bestD = cd; tgt = cand; }
+      }
+    }
+    sh.backTo = tgt;
+  }
+  const sp = (rt.CFG.shotSpeed || 7.2) * 1.65;
+  let dx = -(sh.vx || 0), dz = -(sh.vz || -1);
+  let L = Math.hypot(dx, dz) || 1;
+  if (tgt) {
+    dx = tgt.x - sh.x; dz = tgt.z - sh.z;
+    L = Math.hypot(dx, dz) || 1;
+  }
+  sh.x += (dx / L) * sp * dt;
+  sh.z += (dz / L) * sp * dt;
+  if (sh.mesh) {
+    sh.mesh.visible = true;
+    sh.mesh.position.set(sh.x, 0.96, sh.z);
+    sh.mesh.rotation.y = Math.atan2(dx, dz);
+    sh.mesh.scale.setScalar(1.38);
+    if (sh.mesh.userData && sh.mesh.userData.ring) sh.mesh.userData.ring.rotation.z += dt * 18.0;
+  }
+  sh._refSparkT = (sh._refSparkT || 0) + dt;
+  if (sh._refSparkT >= 0.025) {
+    sh._refSparkT = 0;
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 3, { color: 0xffe488, speed: 3.4 });
+  }
+  if (!tgt) return sh.t < 0.65;
+  if (L < (tgt.r || 0.55) + 0.55) {
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(tgt.x, tgt.z, 16, { color: 0xffe488, speed: 7.4 });
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(tgt.x, tgt.z, { r0: 0.35, r1: 2.8, colorHex: 0xffe27a, coreHex: 0xfffef2, dur: 0.26 });
+    if (tgt.isBoss) {
+      if (!tgt.trial && !tgt.inkRite && tgt.state !== 'seal' && tgt.state !== 'sealing' && !(tgt.phaseCutInvulnUntil > rt.S.elapsed)) {
+        rt.showJudge('되받아침! 빈틈');
+        endBossSide(tgt);
+        tgt.openUntil = Math.max(tgt.openUntil || 0, (rt.S.elapsed || 0) + 2.2 + (tgt.chilled ? 0.4 : 0));
+        tgt.chilled = false; tgt.state = 'stun'; tgt.stateT = 0; tgt.leapY = 0;
+        rt.bossFx.triggerSmokeBurst(tgt.x, tgt.z, true);
+        if (rt.audio) rt.audio.breakCue();
+        bossPoise(tgt, 2.0);
+        rt.hurtZombie(tgt, Math.max(18, (rt.dashDmg ? rt.dashDmg() * 1.8 : 24)), 'bang', rt.S.lastDash);
+      }
+    } else {
       rt.showJudge('되받아침!');
       rt.addCharge(rt.CFG.preciseCharge || 10);
-      rt.hurtZombie(bt, 9999, 'counter-kill', rt.S.lastDash);
-      return false;
-    }
-    return sh.t < 3;
-  }
-  const b = rt.S.boss;
-  if (!b || !b.alive) return false;
-  const dx = b.x - sh.x, dz = b.z - sh.z, L = Math.hypot(dx, dz) || 1;
-  const sp = bossPat().volley.speed * 1.8;
-  sh.x += dx / L * sp * dt; sh.z += dz / L * sp * dt;
-  if (sh.mesh) sh.mesh.position.set(sh.x, 0.75, sh.z);
-  if (L < b.r + 0.5) {
-    if (!b.trial && !b.inkRite && b.state !== 'seal' && b.state !== 'sealing' && !(b.phaseCutInvulnUntil > rt.S.elapsed)) {
-      rt.showJudge('되받아침! 빈틈');
-      endBossSide(b);
-      b.openUntil = Math.max(b.openUntil || 0, (rt.S.elapsed || 0) + 2.2 + (b.chilled ? 0.4 : 0));
-      b.chilled = false; b.state = 'stun'; b.stateT = 0; b.leapY = 0;
-      rt.bossFx.triggerSmokeBurst(b.x, b.z, true);
-      if (rt.audio) rt.audio.breakCue();
-      bossPoise(b, 2.0);
-      rt.hurtZombie(b, 3.2, 'bang', rt.S.lastDash);
+      if (rt.audio && rt.audio.hit) rt.audio.hit(true, (rt.S && rt.S.combo) || 0);
+      rt.hurtZombie(tgt, 9999, 'counter-kill', rt.S.lastDash);
     }
     return false;
   }
