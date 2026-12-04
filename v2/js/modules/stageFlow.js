@@ -1325,8 +1325,42 @@ function breakJar(j) {
   spawnItem({ type: kind, x: j.x, z: j.z });
   /* §9.4 빈 항아리: 드롭이 두 배 */
   /* v0.98: 삭제된 구 유물(jar) 잔여 분기 정리 */
-  rt.addCharge(3);
-  rt.showJudge('항아리 파괴');
+  const jarKind = (rt.S.jarsBroken || 1) % 3;
+  if (jarKind === 1) {
+    /* 화약 항아리: 광역 화염 폭발 */
+    if (rt.audio && rt.audio.fireBurst) rt.audio.fireBurst();
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.6, colorHex: 0xff6a28, coreHex: 0xffe4a0, dur: 0.34 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 18, { color: 0xff883c, speed: 7.5 });
+    const fDmg = Math.max(14, Math.round((rt.dashDmg ? rt.dashDmg() : 16) * 1.15));
+    (rt.S.zombies || []).forEach(function (z) {
+      if (!z || !z.alive || Math.hypot(z.x - j.x, z.z - j.z) > 4.6 + (z.r || 0.5)) return;
+      if (rt.hurtZombie) rt.hurtZombie(z, fDmg, 'fire-impact', rt.S.lastDash);
+      if (z.alive) { z.burn = Math.max(z.burn || 0, 2.5); if (rt.tintZombie) rt.tintZombie(z); }
+    });
+    rt.addCharge(4);
+    rt.showJudge('화약 항아리 폭발!');
+  } else if (jarKind === 2) {
+    /* 빙정 석등: 주변 적 빙결(보스는 둔화) */
+    if (rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze();
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.6, colorHex: 0x7ce8ff, coreHex: 0xf4feff, dur: 0.34 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 16, { color: 0xb8f6ff, speed: 6.8 });
+    (rt.S.zombies || []).forEach(function (z) {
+      if (!z || !z.alive || Math.hypot(z.x - j.x, z.z - j.z) > 4.6 + (z.r || 0.5)) return;
+      if (z.isBoss) { z.chilled = true; z.slowT = Math.max(z.slowT || 0, 2.6); }
+      else { z.frozen = Math.max(z.frozen || 0, 2.4); }
+      if (rt.tintZombie) rt.tintZombie(z);
+    });
+    rt.addCharge(4);
+    rt.showJudge('빙정 석등 파쇄!');
+  } else {
+    /* 금빛 향로: 체력 12% 회복 + 참 +6 */
+    if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 14, { color: 0xffe488, speed: 5.5 });
+    rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + Math.round(rt.maxHp() * 0.12));
+    rt.renderHud();
+    rt.addCharge(6);
+    rt.showJudge('향로 기운 — 체력 회복!');
+  }
   return true;
 }
 /* 자석 부적: 필드의 모든 바닥 아이템(엽전·혼백·회복·부적·종 등)을 즉시 빨아들인다. */

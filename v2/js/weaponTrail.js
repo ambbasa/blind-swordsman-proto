@@ -48,6 +48,12 @@ export function createWeaponTrail(rootParent, anchorBone, opts) {
   const vertCount = (SEGMENTS + 1) * 2;
   const positions = new Float32Array(vertCount * 3);
   const colors = new Float32Array(vertCount * 4);
+  const uvs = new Float32Array(vertCount * 2);
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const u = i / SEGMENTS;
+    uvs[i * 4]     = u; uvs[i * 4 + 1] = 0.0;
+    uvs[i * 4 + 2] = u; uvs[i * 4 + 3] = 1.0;
+  }
   const indices = [];
   for (let i = 0; i < SEGMENTS; i++) {
     const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
@@ -57,15 +63,48 @@ export function createWeaponTrail(rootParent, anchorBone, opts) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(indices);
 
-  const mat = new THREE.MeshBasicMaterial({
-    vertexColors: true,
+  /* v353 threejs-shaders: 커스텀 GLSL 수묵 갈필 검기 리본(백열 칼날 + 붓결 디졸브) */
+  const mat = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: o.opacity != null ? o.opacity : 0.85,
-    side: THREE.DoubleSide,
     depthWrite: false,
-    blending: THREE.AdditiveBlending
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: o.opacity != null ? o.opacity : 0.90 }
+    },
+    vertexShader: [
+      'attribute vec4 color;',
+      'varying vec4 vCol;',
+      'varying vec2 vUv;',
+      'void main() {',
+      '  vCol = color;',
+      '  vUv = uv;',
+      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform float uTime;',
+      'uniform float uOpacity;',
+      'varying vec4 vCol;',
+      'varying vec2 vUv;',
+      'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+      '  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y); }',
+      'void main() {',
+      '  float edgeSoft = smoothstep(0.0, 0.24, vUv.y) * smoothstep(1.0, 0.93, vUv.y);',
+      '  float hotTip = smoothstep(0.72, 0.96, vUv.y);',
+      '  float brush = noise(vec2(vUv.x * 7.0 - uTime * 4.5, vUv.y * 18.0));',
+      '  float dissolve = smoothstep(vUv.x * 0.85, vUv.x * 0.85 + 0.36, 0.38 + brush * 0.62);',
+      '  vec3 col = mix(vCol.rgb, vec3(1.0, 0.98, 0.92), hotTip * 0.68);',
+      '  float a = vCol.a * uOpacity * (0.45 + 0.55 * edgeSoft) * dissolve;',
+      '  if (a < 0.01) discard;',
+      '  gl_FragColor = vec4(col, a);',
+      '}'
+    ].join('\n')
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
@@ -174,6 +213,7 @@ export function updateWeaponTrail(T, dt, emitting) {
 
   T.mesh.visible = anyAlive;
   if (!anyAlive) return;
+  if (T.mat && T.mat.uniforms && T.mat.uniforms.uTime) T.mat.uniforms.uTime.value += dt;
 
   const pos = T.geo.attributes.position.array;
   const col = T.geo.attributes.color.array;
