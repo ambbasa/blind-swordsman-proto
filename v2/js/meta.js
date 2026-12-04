@@ -142,13 +142,13 @@ export const CODEX_MILESTONES = [
 ];
 
 export const MON_CODE = [
-  { id: 'imp', name: '원귀', desc: '가장 흔한 잡귀' },
-  { id: 'brute', name: '장정 원귀', desc: '갑옷을 두른 원귀 — 첫 일섬은 갑옷만 깨고 무늬가 바뀐다' },
-  { id: 'stone', name: '돌덩이 원귀', desc: '다른 무늬 두 번이면 갈라진다' },
-  { id: 'elite', name: '정예 원귀', desc: '철갑·혈석·흑무·돌진·분열 중 하나의 특성을 지닌다' },
-  { id: 'charger', name: '돌진 원귀', desc: '낮게 웅크린 뒤 곧장 달려든다' },
-  { id: 'thrower', name: '투척 원귀', desc: '거리를 두고 부적을 던진다' },
-  { id: 'bomber', name: '자폭 원귀', desc: '붙으면 부풀어 터진다' },
+  { id: 'imp', name: '원귀', desc: '백골(뼈 넉백)·창귀(안개 밖 고속)·달걀귀신(1회 회피)·수살귀(흑수 웅덩이)' },
+  { id: 'brute', name: '장정 원귀', desc: '불가사리(정면 경감·배후 1.45배) · 장산범(측면 우회 도약)' },
+  { id: 'stone', name: '돌덩이 원귀', desc: '장승 — 결계 진동 시 일섬으로 파쇄하면 주변 잡몹 기절' },
+  { id: 'elite', name: '정예 원귀', desc: '철갑·혈석·흑무·돌진·분열 특성 + 처치 시 먹묵 +1' },
+  { id: 'charger', name: '돌진 원귀', desc: '불가사리 · 삼족오(V자 2연속 급강하) — 패링으로 경직 가능' },
+  { id: 'thrower', name: '투척 원귀', desc: '처녀귀신(쌍 원혼탄) · 무당 원귀(아군 주홍 혈막 버프)' },
+  { id: 'bomber', name: '자폭 원귀', desc: '귀불 — 자폭 직전 패링 성공 시 적 무리로 튕겨 연쇄 폭파' },
   { id: 'clone', name: '분신', desc: '방울이 우는 쪽이 진짜다' }
 ];
 

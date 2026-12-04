@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v360';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v360';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v360';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v361';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v361';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v361';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v360';
+import { createLevelUpUi } from './levelUpUi.js?v=v361';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1056,6 +1056,16 @@ function hurtZombie(z, amount, why, rec) {
       amount *= 0.75;
     }
   }
+  /* v361: 장승(jangseung_stone) 결계 파동 중 일섬 적중 시 주변 잡몹 0.45초 기절 */
+  if (bladeHit && z.artKey === 'jangseung_stone' && (z._stoneAuraT || 0) > 0) {
+    z._stoneAuraT = 0;
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 3.6, colorHex: 0xd8b86a, coreHex: 0xfff4d0, dur: 0.32 });
+    (rt.S.zombies || []).forEach(function (o) {
+      if (!o || !o.alive || o === z || o.isBoss || o.isClone) return;
+      if (rt.dist(o, z) <= 3.6) o.stun = Math.max(o.stun || 0, 0.45);
+    });
+    if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '결계 파쇄!', 'crit');
+  }
   /* v360: 무당 혈막(_wardShield) — 피격 1회 50% 경감 후 파쇄 */
   if (z._wardShield > 0 && amount > 0) {
     z._wardShield = 0;
@@ -1709,6 +1719,24 @@ function killZombie(z, rec, cause) {
   } else if (_wasPoisonKill && rt.three) {
     if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 24 : 14, { color: 0xa45eff, speed: 5.8 });
     if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 4.2 : 2.2, colorHex: 0x7c38e8, coreHex: 0x9effc8, dur: 0.32 });
+  }
+  /* v361: 백골 원귀 처치 시 뼈 파편 반경 2.2m 넉백 · 수살귀 처치 시 흑수 웅덩이 생성 */
+  if (z.artKey === 'baekgol_skeleton' && rt.S) {
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 12, { color: 0xeee6d2, speed: 6.4 });
+    (rt.S.zombies || []).forEach(function (o) {
+      if (!o || !o.alive || o === z || o.isBoss || o.isClone) return;
+      const od = Math.hypot(o.x - z.x, o.z - z.z);
+      if (od > 0.01 && od <= 2.2) {
+        o.x += ((o.x - z.x) / od) * 0.85;
+        o.z += ((o.z - z.z) / od) * 0.85;
+        o.stun = Math.max(o.stun || 0, 0.25);
+        if (o.obj) rt.placeGroup(o.obj, o.x, o.z);
+      }
+    });
+  } else if (z.artKey === 'susal_ghost' && rt.S) {
+    rt.S.susalPools = rt.S.susalPools || [];
+    if (rt.S.susalPools.length < 8) rt.S.susalPools.push({ x: z.x, z: z.z, r: 1.85, t: 2.2 });
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.3, r1: 1.9, colorHex: 0x3b2c68, coreHex: 0x8a78c8, dur: 0.45 });
   }
   if (z.kind === 'elite' && !z.isBoss && rt.save) {
     rt.save.ink = (rt.save.ink || 0) + 1;

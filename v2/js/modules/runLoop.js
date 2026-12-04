@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v360';
+import { animateResultOverlay } from './uiMotion.js?v=v361';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v360" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v361" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v360" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v361" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -558,6 +558,15 @@ function step(dt) {
   rt.tickGoal(dt);
   /* v2.0 전장 금지 기물(저주 혈석) 주기 소환 및 수명 갱신 */
   stepCursedWards(dt);
+  if (rt.S && rt.S.susalPools && rt.S.susalPools.length) {
+    let pw = 0;
+    for (let pi = 0; pi < rt.S.susalPools.length; pi++) {
+      const spPool = rt.S.susalPools[pi];
+      spPool.t -= dt;
+      if (spPool.t > 0) rt.S.susalPools[pw++] = spPool;
+    }
+    rt.S.susalPools.length = pw;
+  }
   const goalPos = (rt.S.goal && rt.S.goal.id === 'guard' && rt.S.goal.pos) ? rt.S.goal.pos : null;
   if (rt.S.playing && !rt.S.tutorial && !rt.S.sandbox && !rt.S.bossOnly && !(rt.S.boss && rt.S.boss.alive) && !rt.S.paused && !rt.S._inkAltarShown && (rt.S.elapsed || 0) >= 46) {
     rt.S._inkAltarShown = true;
@@ -645,7 +654,8 @@ function step(dt) {
       const kd = rt.CFG.zombieTypes[z.type] || rt.CFG.zombieTypes.imp;
       /* The boss speeds up the farther it is outside the ring, so a dashing hero cannot outrun it. */
       const stSpeedMul = (rt.S.stage && rt.S.stage.speedMul) || 1;
-      let sp = z.isBoss ? Math.max(2.6, (rt.CFG.bossSpeed || 1) * stSpeedMul * (1 + (rt.CFG.bossCatchUp || 0) * Math.max(0, d - rt.ringR()))) : zsp * kd.speed * stSpeedMul * rt.slowMulOf(z) * rt.terrainSlowMul(z);
+      const _changguiFog = (!z.isBoss && z.artKey === 'changgui_zombie' && d > rt.ringR() * 0.92) ? 1.38 : 1.0;
+      let sp = z.isBoss ? Math.max(2.6, (rt.CFG.bossSpeed || 1) * stSpeedMul * (1 + (rt.CFG.bossCatchUp || 0) * Math.max(0, d - rt.ringR()))) : zsp * kd.speed * stSpeedMul * _changguiFog * rt.slowMulOf(z) * rt.terrainSlowMul(z);
       /* 공격 예비 동작 동안은 발이 묶인다(웅크린 채로 밀고 들어오지 않는다). */
       if (!z.isBoss && z.atkTele > 0) sp *= rt.CFG.atkTeleSp || 0.22;
       /* §6.2 수호: 석등을 노리는 무리는 주인공이 아니라 석등으로 간다. */
