@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v320';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v320';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v320';
-import { createBossOverlay } from './bossOverlay.js?v=v320';
-import { createBossProjectiles } from './bossProjectiles.js?v=v320';
+import { createTrial, advanceTrial } from './actTrials.js?v=v321';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v321';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v321';
+import { createBossOverlay } from './bossOverlay.js?v=v321';
+import { createBossProjectiles } from './bossProjectiles.js?v=v321';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -185,11 +185,15 @@ function stepBoss(z, dt) {
         if (rt.audio && !z.stun) rt.audio.bell(0, 'hline');
       }
     } else z.gapRangAt = null;
+    const _hdAtk = rt.S.hero ? rt.dist(z, rt.S.hero) : 99;
+    const _atkRange = Math.max(4.4, (z.r || 1.25) + 3.2);
+    const _minWalk = z.firstWalk ? 0.55 : 0.40;
+    const _inAtkRange = !(z.stun > 0) && _hdAtk <= _atkRange && z.stateT >= _minWalk;
     if (pats) {
-      if (z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) nextBossPattern(z);
+      if (_inAtkRange || z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) nextBossPattern(z);
       return false;
     }
-    if (z.stateT > walkT) {
+    if (_inAtkRange || z.stateT > walkT) {
       z.state = 'telegraph'; z.stateT = 0;
       z.aim = { x: rt.S.hero.x, z: rt.S.hero.z };
       /* 장판은 예고와 함께 깔려, 경직(반격 구간)이 오기 전에 모두 터진다. */
@@ -306,8 +310,10 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
   }
   if (kd.throwRange) {
     z.throwCd = (z.throwCd || 0) - dt;
-    if (z.throwCd <= 0 && d < kd.throwRange && d > 2.0) {
+    if ((z.throwAnimT || 0) > 0) z.throwAnimT = Math.max(0, z.throwAnimT - dt);
+    if (z.throwCd <= 0 && d <= kd.throwRange) {
       z.throwCd = kd.throwCd || 2.9;
+      z.throwAnimT = 0.45;
       const _act = (rt.S && rt.S.stage && rt.actOf) ? rt.actOf(rt.S.stage.id) : 1;
       const _roster = (rt.ACT_MONSTER_ROSTER && rt.ACT_MONSTER_ROSTER[_act]) || {};
       const _mk = _roster.thrower || 'gwibul_bomber';
@@ -315,8 +321,10 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
       spawnShot(z, { style: _st });
       return true;
     }
-    if (d > (kd.hold || 4.6)) { z.x += ux * sp * dt; z.z += uz * sp * dt; }
-    else if (d < (kd.hold || 4.6) * 0.72) { z.x -= ux * sp * 0.8 * dt; z.z -= uz * sp * 0.8 * dt; }
+    /* 사거리 안에 들어오면 더 이상 가까이 오지 않고 제자리에 서서 공격 (너무 바짝 붙었을 때만 살짝 거리 유지) */
+    const stopDist = kd.throwRange * 0.90;
+    if (d > stopDist) { z.x += ux * sp * dt; z.z += uz * sp * dt; }
+    else if (d < 2.6 && !(z.throwAnimT > 0)) { z.x -= ux * sp * 0.65 * dt; z.z -= uz * sp * 0.65 * dt; }
     return true;
   }
   if (kd.blastR) {
@@ -434,10 +442,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v320',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v320',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v320',
-  4: 'assets/portraits/portrait_imugi.webp?v=v320'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v321',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v321',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v321',
+  4: 'assets/portraits/portrait_imugi.webp?v=v321'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -445,7 +453,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v320' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v321' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

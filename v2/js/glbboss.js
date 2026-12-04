@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v320';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v320';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v320';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v320';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v321';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v321';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v321';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v321';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -22,7 +22,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v320', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v321', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -298,6 +298,8 @@ export function makeBossGlb(height, species) {
   const externalAnim = isExternalAnimGlb(scene, gltf.animations);
   const rig = externalAnim ? null : makeRig(scene);
   if (rig) rig.species = sp;
+  const castRig = (externalAnim && isBossSp(sp)) ? makeRig(scene) : null;
+  if (castRig) castRig.species = 'boss';
 
   /* v1.84 2D 일러스트 Hunyuan3D 조형·텍스처 몬스터 전용 3D 무기 GLB 장착 */
   const weaponFx = attachMonsterWeapon3D(scene, sp, targetH, k);
@@ -352,7 +354,7 @@ export function makeBossGlb(height, species) {
     phase: 1,
     phaseT: 0,
     weaponMeshes: allWeaponMeshes, body: body, outline: outline, bodyMeshes: bodyMeshes, outlineMeshes: outlineMeshes,
-    mixer: mixer, actions: actions, rig: rig, cur: 'idle', lockT: 0, prevBurst: null, atkAlt: 0,
+    mixer: mixer, actions: actions, rig: rig, castRig: castRig, castW: 0, castT: 0, castHoldT: 0, cur: 'idle', lockT: 0, prevBurst: null, atkAlt: 0,
     mats: bodyMeshes.concat(outlineMeshes).concat(weaponFx ? weaponFx.weaponMeshes : []).map(function (m) { return m.material; }),
     tris: Math.round(tris), ktx2: false,
     bbox: [+bInfo.sizeX.toFixed(3), +bInfo.sizeY.toFixed(3), +bInfo.sizeZ.toFixed(3)], fitScale: +k.toFixed(3)
@@ -440,8 +442,13 @@ export function tickBossGlb(G, H, dt) {
     G.atkElapsed = 0;
     if (G.trail) flashWeaponGlint(G.trail, useSlam ? 0xff4830 : 0xffd27a, 0.28);
     if (typeof window !== 'undefined' && window.__simanOnWeaponSwing) window.__simanOnWeaponSwing(G.species, useSlam ? 'slam' : 'attack');
-  } else if (enter('wind') && G.actions.cast) {
-    once(G, 'cast', 0, 1.10);
+  } else if (enter('wind')) {
+    if (G.actions.cast) {
+      once(G, 'cast', 0, 1.10);
+    } else if (G.castRig) {
+      G.castT = 0;
+      G.castHoldT = Math.max(G.castHoldT || 0, 0.75);
+    }
     if (G.trail) flashWeaponGlint(G.trail, 0xff5a3c, 0.36);
   }
 
@@ -454,6 +461,22 @@ export function tickBossGlb(G, H, dt) {
   }
   if (G.actions.walk && H.actions.walk) G.actions.walk.setEffectiveTimeScale(H.actions.walk.getEffectiveTimeScale());
   G.mixer.update(dt);
+  if (G.castRig && !G.actions.cast) {
+    if (G.cur === 'attack' || G.cur === 'slam' || G.cur === 'hit' || G.cur === 'stagger' || G.cur === 'death') {
+      G.castHoldT = 0;
+    } else if (G.castHoldT > 0) {
+      G.castHoldT = Math.max(0, G.castHoldT - dt);
+    }
+    const wantCast = (G.cur !== 'attack' && G.cur !== 'slam' && G.cur !== 'hit' && G.cur !== 'stagger' && G.cur !== 'death') &&
+      (H.burst === 'wind' || H.held === 'wind' || G.castHoldT > 0);
+    if (wantCast) {
+      G.castT = (G.castT || 0) + dt;
+      G.castW = Math.min(1, (G.castW || 0) + dt * 6.5);
+    } else {
+      G.castW = Math.max(0, (G.castW || 0) - dt * 5.5);
+    }
+    if (G.castW > 0.001) applyCastOverlay(G.castRig, G.castT, G.castW);
+  }
   if (G.cur === 'attack' || G.cur === 'slam') {
     G.atkElapsed = (G.atkElapsed || 0) + dt;
     const hitT = G.cur === 'slam' ? 0.42 : (G.species === 'stone' ? 0.58 : 0.36);
@@ -505,6 +528,7 @@ export function setBossPhaseGlb(G, phase, auraHex) {
   G.phase = Math.max(1, phase | 0);
   if (auraHex != null) G.phaseAuraHex = auraHex;
   if (G.actions && G.actions.cast) once(G, 'cast', 0, 1.18);
+  else if (G.castRig) { G.castT = 0; G.castHoldT = 1.05; }
   if (G.trail) {
     const tCol = auraHex != null ? auraHex : (G.phase >= 3 ? 0xfff2a6 : 0xffd27a);
     const tTail = auraHex != null ? auraHex : (G.phase >= 3 ? 0xff2818 : 0xe83220);
@@ -534,6 +558,7 @@ export function applyMonsterActThemeGlb(G, actIdx) {
 export function triggerBossIntroRoarGlb(G) {
   if (!G) return;
   if (G.actions && G.actions.cast) once(G, 'cast', 0, 1.08);
+  else if (G.castRig) { G.castT = 0; G.castHoldT = 1.15; }
   if (G.trail) flashWeaponGlint(G.trail, 0xffd27a, 0.55);
 }
 

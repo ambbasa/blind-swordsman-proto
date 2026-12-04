@@ -27,6 +27,25 @@ const BONE_KEYS = {
   thighL: 'thigh_L', shinL: 'shin_L', footL: 'foot_L',
   thighR: 'thigh_R', shinR: 'shin_R', footR: 'foot_R'
 };
+const BONE_ALIASES = {
+  hips: ['hips', 'pelvis'],
+  spine: ['spine', 'spine1'],
+  chest: ['chest', 'spine2'],
+  neck: ['neck'],
+  head: ['head'],
+  armL: ['upperarm_l', 'leftarm'],
+  foreL: ['forearm_l', 'leftforearm'],
+  handL: ['hand_l', 'lefthand'],
+  armR: ['upperarm_r', 'rightarm'],
+  foreR: ['forearm_r', 'rightforearm'],
+  handR: ['hand_r', 'righthand'],
+  thighL: ['thigh_l', 'leftupleg'],
+  shinL: ['shin_l', 'leftleg'],
+  footL: ['foot_l', 'leftfoot'],
+  thighR: ['thigh_r', 'rightupleg'],
+  shinR: ['shin_r', 'rightleg'],
+  footR: ['foot_r', 'rightfoot']
+};
 const KEYS = Object.keys(BONE_KEYS);
 
 const _p = new THREE.Vector3();
@@ -44,8 +63,12 @@ export function makeRig(root) {
   const bones = {};
   root.traverse(function (o) {
     if (!o.isBone || bones.__done) return;
+    const low = (o.name || '').toLowerCase();
     for (let i = 0; i < KEYS.length; i++) {
-      if (BONE_KEYS[KEYS[i]] === o.name) { if (!bones[KEYS[i]]) bones[KEYS[i]] = o; break; }
+      const k = KEYS[i];
+      if (bones[k]) continue;
+      const al = BONE_ALIASES[k];
+      if (al && al.indexOf(low) >= 0) { bones[k] = o; break; }
     }
   });
   if (!bones.hips || !bones.spine) return null;
@@ -770,6 +793,45 @@ export function poseInfo(rig) {
     out[k] = P[k] ? P[k].map(function (v) { return Math.round(v); }) : null;
   }
   return out;
+}
+
+const CAST_UPPER_KEYS = ['spine', 'chest', 'neck', 'head', 'armR', 'foreR', 'handR', 'armL', 'foreL', 'handL'];
+const _qCastTarget = new THREE.Quaternion();
+
+/* 보스 스킬/예고 캐스팅 오버레이: 하체는 GLB Idle 접지를 유지하고 상체·양팔을 기공 시전 자세로 부드럽게 블렌딩 */
+export function applyCastOverlay(rig, t, weight) {
+  if (!rig || !(weight > 0.001)) return;
+  const w = Math.max(0, Math.min(1, weight));
+  const u = Math.min(1, (t || 0) / 0.85);
+  const pulse = Math.sin((t || 0) * 7.5) * 3.5;
+  const k = timeline([
+    [0.00, {
+      spine: [-4, 4, 0], chest: [-4, 6, 0], neck: [-4, -4, 0], head: [-4, -4, 0],
+      armR: [-25, 6, -12], foreR: [-24, 0, 0], handR: [-6, 0, 0],
+      armL: [-20, 0, 16], foreL: [-24, 0, 0], handL: [-6, 0, 0]
+    }],
+    [0.42, {
+      spine: [-10, 10, 2], chest: [-8, 12, 2], neck: [-8, -6, 0], head: [-10, -6, 0],
+      armR: [-88, 14, -24], foreR: [-38, 0, 0], handR: [-12, 0, 0],
+      armL: [-58, 0, 34], foreL: [-42, 0, 0], handL: [-10, 0, 0]
+    }],
+    [1.00, {
+      spine: [-8, 8, 1], chest: [-6, 10, 1], neck: [-6, -5, 0], head: [-8, -5, 0],
+      armR: [-80, 12, -22], foreR: [-42, 0, 0], handR: [-10, 0, 0],
+      armL: [-52, 0, 30], foreL: [-40, 0, 0], handL: [-10, 0, 0]
+    }]
+  ], u);
+  for (let i = 0; i < CAST_UPPER_KEYS.length; i++) {
+    const key = CAST_UPPER_KEYS[i];
+    const b = rig.bones[key];
+    const rot = k[key];
+    if (!b || !rot) continue;
+    const rx = rot[0] + (key === 'armR' || key === 'armL' ? pulse : (key === 'chest' ? pulse * 0.4 : 0));
+    _e.set(rx * DEG, rot[1] * DEG, rot[2] * DEG, 'YXZ');
+    _q.setFromEuler(_e);
+    _qCastTarget.copy(rig.Minv[key]).multiply(_q).multiply(rig.M[key]).multiply(rig.q0[key]);
+    b.quaternion.slerp(_qCastTarget, w);
+  }
 }
 
 export const _BONE_KEYS = BONE_KEYS;
