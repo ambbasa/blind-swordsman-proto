@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v321';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v321';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v322';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v322';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,7 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v321';
+import { INK3D } from './inkhero3d.js?v=v322';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -353,7 +353,11 @@ export function build(species, opt) {
 
 /* ---------------------------------------------------------------- 상태 → 동작 */
 /* v0.50 보스 상태별 전용 포즈 매핑: 예비(wind) · 쇄도(charge) · 내리찍기(strike) · 무릎 꿇음(kneel) · 경직(hit) */
-const BOSS_WIND = { telegraph: 1, wind: 1, volleyTele: 1, slamTele: 1, sweepTele: 1, mimicTele: 1, chant: 1, kiai: 1, clash: 1, shuffle: 1, donut: 1, soak: 1, tether: 1, gaze: 1, pizza: 1, rhythm: 1 };
+const BOSS_WIND = {
+  telegraph: 1, wind: 1, volleyTele: 1, slamTele: 1, sweepTele: 1, mimicTele: 1,
+  chant: 1, kiai: 1, clash: 1, shuffle: 1, donut: 1, soak: 1, tether: 1, gaze: 1, pizza: 1, rhythm: 1,
+  safetyDance: 1, soulOrbs: 1, vortexPull: 1, losBlast: 1, chainStake: 1, laserSweep: 1, wardRing: 1, crossSlash: 1, meteor: 1, signature: 1
+};
 const BOSS_CHARGE = { charge: 1, mimicCharge: 1 };
 const BOSS_STRIKE = { strike: 1, slam: 1, sweep: 1 };
 const BOSS_KNEEL = { groggy: 1, seal: 1, sealing: 1 };

@@ -803,22 +803,22 @@ export function applyCastOverlay(rig, t, weight) {
   if (!rig || !(weight > 0.001)) return;
   const w = Math.max(0, Math.min(1, weight));
   const u = Math.min(1, (t || 0) / 0.85);
-  const pulse = Math.sin((t || 0) * 7.5) * 3.5;
+  const pulse = Math.sin((t || 0) * 9.0) * 5.0;
   const k = timeline([
     [0.00, {
-      spine: [-4, 4, 0], chest: [-4, 6, 0], neck: [-4, -4, 0], head: [-4, -4, 0],
-      armR: [-25, 6, -12], foreR: [-24, 0, 0], handR: [-6, 0, 0],
-      armL: [-20, 0, 16], foreL: [-24, 0, 0], handL: [-6, 0, 0]
+      spine: [-6, 4, 0], chest: [-6, 6, 0], neck: [-6, -4, 0], head: [-6, -4, 0],
+      armR: [-45, 8, -16], foreR: [-22, 0, 0], handR: [-8, 0, 0],
+      armL: [-40, -8, 18], foreL: [-24, 0, 0], handL: [-8, 0, 0]
     }],
-    [0.42, {
-      spine: [-10, 10, 2], chest: [-8, 12, 2], neck: [-8, -6, 0], head: [-10, -6, 0],
-      armR: [-88, 14, -24], foreR: [-38, 0, 0], handR: [-12, 0, 0],
-      armL: [-58, 0, 34], foreL: [-42, 0, 0], handL: [-10, 0, 0]
+    [0.36, {
+      spine: [-15, 6, 0], chest: [-14, 8, 0], neck: [-12, -4, 0], head: [-14, -4, 0],
+      armR: [-142, 16, -28], foreR: [-28, 0, 0], handR: [-14, 0, 0],
+      armL: [-128, -16, 28], foreL: [-32, 0, 0], handL: [-12, 0, 0]
     }],
     [1.00, {
-      spine: [-8, 8, 1], chest: [-6, 10, 1], neck: [-6, -5, 0], head: [-8, -5, 0],
-      armR: [-80, 12, -22], foreR: [-42, 0, 0], handR: [-10, 0, 0],
-      armL: [-52, 0, 30], foreL: [-40, 0, 0], handL: [-10, 0, 0]
+      spine: [-12, 4, 0], chest: [-12, 6, 0], neck: [-10, -4, 0], head: [-12, -4, 0],
+      armR: [-132, 14, -26], foreR: [-32, 0, 0], handR: [-12, 0, 0],
+      armL: [-118, -14, 26], foreL: [-34, 0, 0], handL: [-10, 0, 0]
     }]
   ], u);
   for (let i = 0; i < CAST_UPPER_KEYS.length; i++) {

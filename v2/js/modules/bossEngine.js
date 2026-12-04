@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v321';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v321';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v321';
-import { createBossOverlay } from './bossOverlay.js?v=v321';
-import { createBossProjectiles } from './bossProjectiles.js?v=v321';
+import { createTrial, advanceTrial } from './actTrials.js?v=v322';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v322';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v322';
+import { createBossOverlay } from './bossOverlay.js?v=v322';
+import { createBossProjectiles } from './bossProjectiles.js?v=v322';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -186,11 +186,25 @@ function stepBoss(z, dt) {
       }
     } else z.gapRangAt = null;
     const _hdAtk = rt.S.hero ? rt.dist(z, rt.S.hero) : 99;
-    const _atkRange = Math.max(4.4, (z.r || 1.25) + 3.2);
-    const _minWalk = z.firstWalk ? 0.55 : 0.40;
+    const _atkRange = Math.max(4.6, (z.r || 1.25) + 3.3);
+    const _minWalk = z.firstWalk ? 0.35 : 0.25;
     const _inAtkRange = !(z.stun > 0) && _hdAtk <= _atkRange && z.stateT >= _minWalk;
     if (pats) {
-      if (_inAtkRange || z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) nextBossPattern(z);
+      if (_inAtkRange) {
+        /* 사거리 안에 들어오면 즉시 발을 멈추고 근접 횡참(sweep) 또는 다음 공격 패턴 시전 */
+        if (_hdAtk <= 4.6 && !z._lastCloseSweep) {
+          z._lastCloseSweep = true;
+          startBossPattern(z, 'sweep');
+        } else {
+          z._lastCloseSweep = false;
+          nextBossPattern(z);
+        }
+        return true;
+      }
+      if (z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) {
+        nextBossPattern(z);
+        return true;
+      }
       return false;
     }
     if (_inAtkRange || z.stateT > walkT) {
@@ -199,6 +213,7 @@ function stepBoss(z, dt) {
       /* 장판은 예고와 함께 깔려, 경직(반격 구간)이 오기 전에 모두 터진다. */
       bossHazards(z);
       if (rt.audio) rt.audio.drum();
+      return true;
     }
     return false;
   }
@@ -442,10 +457,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v321',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v321',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v321',
-  4: 'assets/portraits/portrait_imugi.webp?v=v321'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v322',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v322',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v322',
+  4: 'assets/portraits/portrait_imugi.webp?v=v322'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -453,7 +468,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v321' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v322' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
