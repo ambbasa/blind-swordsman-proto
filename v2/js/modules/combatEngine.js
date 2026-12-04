@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v335';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v335';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v335';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v336';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v336';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v336';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v335';
+import { createLevelUpUi } from './levelUpUi.js?v=v336';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1470,9 +1470,15 @@ function addStrokeHitstop(rec, sec) {
 /* A slain body sinks and fades over dieDur instead of vanishing on the spot. */
 function startDying(obj) {
   rt.three.dying = rt.three.dying || [];
-  const mats = [];
-  obj.traverse(function (o) { if (o.material && o.material.opacity != null && o.visible) mats.push([o.material, o.material.opacity]); });
+  if (obj.userData && obj.userData.iceCage) obj.userData.iceCage.visible = false;
+  if (obj.userData && obj.userData.m3d) obj.userData.m3d.iceOn = false;
   if (obj.userData && obj.userData.tele) obj.userData.tele.visible = false;
+  const mats = [];
+  obj.traverse(function (o) {
+    if (!o.visible || !o.material || o.material.opacity == null) return;
+    if (o.material.userData && o.material.userData.sharedMat) return;
+    mats.push([o.material, o.material.opacity]);
+  });
   const hasAnim = !!(rt.art && rt.art.startMonsterDeath && rt.art.startMonsterDeath(obj));
   rt.three.dying.push({ obj: obj, t: 0, dur: hasAnim ? 0.90 : (rt.CFG.dieDur || 0.5), mats: mats, y0: obj.position.y, hasAnim: hasAnim });
 }
