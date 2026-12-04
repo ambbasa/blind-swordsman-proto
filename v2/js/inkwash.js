@@ -101,7 +101,9 @@ void main(){
   vec2 q = vUv * uRes / 220.0;
   vec2 warp = vec2(fbm(q + 3.1), fbm(q + 7.7)) - 0.5;
   vec2 uv = vUv + warp * uWobble * 2.0;
-  vec3 src = texture2D(tDiffuse, uv).rgb;
+  vec4 src4 = texture2D(tDiffuse, uv);
+  vec3 src = src4.rgb;
+  float cleanMask = 1.0 - smoothstep(0.58, 0.82, src4.a);
   float l = luma(src);
   float mx = max(src.r, max(src.g, src.b)), mn = min(src.r, min(src.g, src.b));
   float sat = mx > 1e-4 ? (mx - mn) / mx : 0.0;
@@ -139,7 +141,13 @@ void main(){
     eDepth = smoothstep(uDepthLo, uDepthHi, length(vec2(ddx, ddy))) * distFade * uDepthEdge;
   }
 
+  float nbA = min(
+    min(texture2D(tDiffuse, uv + vec2(o.x, 0.0)).a, texture2D(tDiffuse, uv - vec2(o.x, 0.0)).a),
+    min(texture2D(tDiffuse, uv + vec2(0.0, o.y)).a, texture2D(tDiffuse, uv - vec2(0.0, o.y)).a)
+  );
+  float nbClean = 1.0 - smoothstep(0.58, 0.82, nbA);
   float e = clamp(max(eLum * uEdge, eDepth), 0.0, 1.0);
+  e *= (1.0 - max(cleanMask, nbClean * 0.88));
   e *= 0.65 + 0.35 * vnoise(vUv * uRes / 6.0);
   col = mix(col, uInk, e * (1.0 - acc * 0.7));
 
@@ -154,9 +162,10 @@ void main(){
   float vig = smoothstep(0.35, 0.95, length(d) + (fbm(vUv * 4.0) - 0.5) * 0.25);
   col = mix(col, uInk, vig * uVig);
 
-  vec3 outc = mix(src, col, uStrength);
-  outc = wfApply( outc, vUv, texture2D( tDepth, vUv ).x );
-  gl_FragColor = vec4(max(outc, 0.0), 1.0);
+  vec3 outc = mix(src, col, uStrength * (1.0 - cleanMask));
+  vec3 fogged = wfApply( outc, vUv, texture2D( tDepth, vUv ).x );
+  outc = mix(fogged, outc, cleanMask);
+  gl_FragColor = vec4(max(outc, 0.0), mix(1.0, 0.5, cleanMask));
 }`;
 
 /** Creates the ink-wash ShaderPass; call tick(dt) each frame and setSize(w, h) on resize.

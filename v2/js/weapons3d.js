@@ -5,16 +5,16 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v316', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v316', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v316', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v316', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v316', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v316', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v316', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v316', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v316', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v316', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v317', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v317', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v317', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v317', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v317', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v317', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v317', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v317', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v317', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v317', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -181,7 +181,8 @@ function styleWeaponMaterial(srcMat, weaponId) {
   mat.userData.baseColor = mat.color.clone();
   mat.userData.baseEmissive = mat.emissive.clone();
   mat.userData.baseEmissiveInt = mat.emissiveIntensity;
-  mat.customProgramCacheKey = function () { return 'weapon-ember-glow-v183-' + mode; };
+  mat.userData.uCleanAlpha = { value: 1.0 };
+  mat.customProgramCacheKey = function () { return 'weapon-ember-glow-v317-' + mode; };
 
   let glowExpr = '0.0';
   if (mode === 'jade') {
@@ -199,8 +200,11 @@ function styleWeaponMaterial(srcMat, weaponId) {
   }
 
   mat.onBeforeCompile = function (shader) {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <dithering_fragment>',
+    shader.uniforms.uCleanAlpha = mat.userData.uCleanAlpha;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;')
+      .replace(
+        '#include <dithering_fragment>',
       'vec3 vn = normalize(vNormal);\n' +
       'vec3 vv = normalize(vViewPosition);\n' +
       'float ndl = dot(vn, normalize(vec3(-0.55, 0.65, 0.52)));\n' +
@@ -215,7 +219,8 @@ function styleWeaponMaterial(srcMat, weaponId) {
       'shaded = mix(shaded, vec3(0.94, 0.97, 1.0), hardRim * 0.36);\n' +
       'gl_FragColor.rgb = mix(shaded, texC * 1.48, coreGlow);\n' +
       'gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.15));\n' +
-      '#include <dithering_fragment>'
+      '#include <dithering_fragment>\n' +
+      'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
     );
   };
   return mat;
@@ -343,6 +348,7 @@ export function attachMonsterWeapon3D(scene, species, targetH, fitScale) {
   const weaponMeshes = [];
   const animList = [];
   let primaryTrail = null;
+  let cleanAlphaVal = 1.0;
   const castShadow = /_boss$|^boss/.test(key);
 
   for (let i = 0; i < specs.length; i++) {
@@ -358,7 +364,13 @@ export function attachMonsterWeapon3D(scene, species, targetH, fitScale) {
         const inst = cloneWeaponInstance(wid, castShadow);
         if (!inst) return;
         targetSlot.add(inst.root);
-        for (let j = 0; j < inst.meshes.length; j++) weaponMeshes.push(inst.meshes[j]);
+        for (let j = 0; j < inst.meshes.length; j++) {
+          const wm = inst.meshes[j];
+          if (wm && wm.material && wm.material.userData && wm.material.userData.uCleanAlpha) {
+            wm.material.userData.uCleanAlpha.value = cleanAlphaVal;
+          }
+          weaponMeshes.push(wm);
+        }
         if (animType) animList.push({ type: animType, target: inst.root, phase: Math.random() * 6.28 });
       };
     })(sp.weaponId, slot, sp.anim || null);
@@ -385,7 +397,16 @@ export function attachMonsterWeapon3D(scene, species, targetH, fitScale) {
   return {
     weaponMeshes: weaponMeshes,
     animList: animList,
-    primaryTrail: primaryTrail
+    primaryTrail: primaryTrail,
+    setCleanAlpha: function (v) {
+      cleanAlphaVal = v;
+      for (let j = 0; j < weaponMeshes.length; j++) {
+        const wm = weaponMeshes[j];
+        if (wm && wm.material && wm.material.userData && wm.material.userData.uCleanAlpha) {
+          wm.material.userData.uCleanAlpha.value = v;
+        }
+      }
+    }
   };
 }
 

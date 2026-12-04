@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v316';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v316';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v316';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v316';
+import { makeRig, tickPose } from './glbpose.js?v=v317';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v317';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v317';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v317';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -22,7 +22,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v316', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v317', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -45,17 +45,24 @@ const BOSS_WEAPON_FX = {
 };
 const _impactWp = new THREE.Vector3();
 const _inkOutlineCache = {};
-function getInkOutlineMat(thickness) {
-  const key = thickness.toFixed(4);
+function getInkOutlineMat(thickness, cleanMask) {
+  const key = thickness.toFixed(4) + (cleanMask ? '-clean' : '');
   if (_inkOutlineCache[key]) return _inkOutlineCache[key];
   const m = new THREE.MeshBasicMaterial({ color: 0x222634, side: THREE.BackSide });
   m.userData._sharedOutlineMat = true;
+  m.userData._hullThickness = thickness;
   m.customProgramCacheKey = function () { return 'hades-ink-outline-' + key; };
   m.onBeforeCompile = function (shader) {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\ntransformed += normalize(objectNormal) * ' + key + ';'
+      '#include <begin_vertex>\ntransformed += normalize(objectNormal) * ' + thickness.toFixed(4) + ';'
     );
+    if (cleanMask) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        '#include <dithering_fragment>\nif (gl_FragColor.a >= 0.999) gl_FragColor.a = 0.5;'
+      );
+    }
   };
   _inkOutlineCache[key] = m;
   return m;
@@ -179,8 +186,10 @@ export function makeBossGlb(height, species) {
         if (mat && mat.dispose) mat.dispose();
         const inkMat = new THREE.MeshBasicMaterial({ map: texMap, color: 0xffffff });
         const rimPow = bossSp ? 0.24 : 0.16;
-        inkMat.customProgramCacheKey = function () { return bossSp ? 'boss-hades-ink-v194' : 'mob-hades-ink-v194'; };
+        inkMat.userData.uCleanAlpha = { value: 1.0 };
+        inkMat.customProgramCacheKey = function () { return bossSp ? 'boss-hades-ink-v317' : 'mob-hades-ink-v317'; };
         inkMat.onBeforeCompile = function (shader) {
+          shader.uniforms.uCleanAlpha = inkMat.userData.uCleanAlpha;
           shader.vertexShader = shader.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
             .replace('#include <project_vertex>',
@@ -198,7 +207,7 @@ export function makeBossGlb(height, species) {
               'vCelViewPos = -mvPosition.xyz;'
             );
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
+            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
             .replace('#include <dithering_fragment>',
               'vec3 _n = normalize(vCelNormal);\n' +
               'vec3 _v = normalize(vCelViewPos);\n' +
@@ -224,7 +233,8 @@ export function makeBossGlb(height, species) {
               'float _rim = smoothstep(0.68, 0.86, 1.0 - _nv) * smoothstep(0.0, 0.40, dot(_n, normalize(vec3(-0.75, 0.55, 0.35))));\n' +
               '_out = mix(_out, vec3(0.92, 0.94, 0.98), _rim * ' + rimPow.toFixed(2) + ');\n' +
               'gl_FragColor.rgb = min(_out, vec3(0.99));\n' +
-              '#include <dithering_fragment>'
+              '#include <dithering_fragment>\n' +
+              'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
             );
         };
         mat = inkMat;
@@ -349,6 +359,23 @@ export function makeBossGlb(height, species) {
 
 export function hookBossGlb(G, H) {
   const base = new THREE.Color();
+  const cleanBoss = isBossSp(G.species);
+  if (cleanBoss) {
+    (G.bodyMeshes || []).forEach(function (mesh) {
+      const m = mesh && mesh.material;
+      if (m && m.userData && m.userData.uCleanAlpha) m.userData.uCleanAlpha.value = 0.5;
+    });
+    (G.outlineMeshes || []).forEach(function (om) {
+      const m = om && om.material;
+      if (m && m.userData && m.userData._sharedOutlineMat) {
+        const cleanMat = getInkOutlineMat(m.userData._hullThickness || 0.009, true);
+        om.material = cleanMat;
+        if (G.mats) { const gi = G.mats.indexOf(m); if (gi >= 0) G.mats[gi] = cleanMat; }
+        if (H && H.mats) { const hi = H.mats.indexOf(m); if (hi >= 0) H.mats[hi] = cleanMat; }
+      }
+    });
+    if (G.weaponFx && G.weaponFx.setCleanAlpha) G.weaponFx.setCleanAlpha(0.5);
+  }
   (G.bodyMeshes || []).forEach(function (mesh) {
     const m = mesh.material;
     const col = m.color.clone();

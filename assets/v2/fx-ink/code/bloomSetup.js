@@ -83,6 +83,15 @@ export function setupBloom(renderer, scene, camera, { quality = 'high', override
     composer.addPass(new RenderPass(scene, camera));
     if (P) {
       bloom = new UnrealBloomPass(new THREE.Vector2(size.x * P.res * 2, size.y * P.res * 2), P.strength, P.radius, P.threshold);
+      if (bloom.blendMaterial) {
+        bloom.blendMaterial.blending = THREE.CustomBlending;
+        bloom.blendMaterial.blendEquation = THREE.AddEquation;
+        bloom.blendMaterial.blendSrc = THREE.SrcAlphaFactor;
+        bloom.blendMaterial.blendDst = THREE.OneFactor;
+        bloom.blendMaterial.blendEquationAlpha = THREE.AddEquation;
+        bloom.blendMaterial.blendSrcAlpha = THREE.ZeroFactor;
+        bloom.blendMaterial.blendDstAlpha = THREE.OneFactor;
+      }
       const base = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => base(Math.max(2, w * P.res * 2), Math.max(2, h * P.res * 2));   // UnrealBloomPass halves internally
       composer.addPass(bloom);
     }

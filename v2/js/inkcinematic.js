@@ -22,26 +22,28 @@ void main(){
   float r = length(d);
   vec2 wob = vec2(vnoise(vUv * uRes / 90.0), vnoise(vUv * uRes / 90.0 + 7.0)) - 0.5;
   vec2 uv = vUv + wob * uBleed * smoothstep(0.25, 0.95, r);
+  vec4 src4 = texture2D(tDiffuse, uv);
+  float cleanMask = 1.0 - smoothstep(0.58, 0.82, src4.a);
   vec3 src;
   if (uChroma > 0.0005) {
     vec2 dir = normalize(vUv - 0.5 + vec2(1e-5)) * uChroma * smoothstep(0.14, 0.88, r);
     src = vec3(
       texture2D(tDiffuse, clamp(uv + dir, 0.0, 1.0)).r,
-      texture2D(tDiffuse, uv).g,
+      src4.g,
       texture2D(tDiffuse, clamp(uv - dir, 0.0, 1.0)).b
     );
   } else {
-    src = texture2D(tDiffuse, uv).rgb;
+    src = src4.rgb;
   }
-  src *= uExposure;
-  vec3 toned = aces(src);
+  vec3 toned = aces(src * uExposure);
   /* 먹 비네트: 가장자리로 갈수록 먹이 스민다 */
   float vig = smoothstep(0.32, 1.02, r + (vnoise(vUv * 5.0 + 3.0) - 0.5) * 0.2);
   toned = mix(toned, vec3(0.010, 0.016, 0.020), vig * uVignette);
   /* 한지 알갱이 */
   float g = h21(floor(vUv * uRes)) - 0.5;
   toned *= 1.0 + g * uGrain;
-  gl_FragColor = vec4(max(toned, 0.0), 1.0);
+  vec3 finalCol = mix(toned, src4.rgb, cleanMask);
+  gl_FragColor = vec4(max(finalCol, 0.0), 1.0);
 }`;
 
 let _activeCinematic = null;
