@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v337';
+import { createDashController } from './dashController.js?v=v338';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1214,7 +1214,11 @@ function drawEnemyBars(ctx) {
     const el = z.frozen > 0 ? 'ice' : z.burn > 0 ? 'fire' : z.poison > 0 ? 'poison' : null;
     if (!el || rt.dist(z, rt.S.hero) > R) return;
     const c = rt.FX_COLORS[el], zh = (z.obj && z.obj.userData && z.obj.userData.worldH) || 2.4;
-    if (el === 'ice' && z.obj && z.obj.userData && z.obj.userData.iceCage && z.obj.userData.iceCage.visible) return;
+    if (z.obj && z.obj.userData) {
+      if (el === 'ice' && z.obj.userData.iceCage && z.obj.userData.iceCage.visible) return;
+      if (el === 'fire' && z.obj.userData.fireVfx && z.obj.userData.fireVfx.visible) return;
+      if (el === 'poison' && z.obj.userData.poisonVfx && z.obj.userData.poisonVfx.visible) return;
+    }
     if (el === 'ice') {
       const foot = rt.projectXZ(z.x,z.z,0);
       const head = rt.projectXZ(z.x,z.z,zh);

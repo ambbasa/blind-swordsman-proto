@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v337';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v337';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v337';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v338';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v338';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v338';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v337';
+import { createLevelUpUi } from './levelUpUi.js?v=v338';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -25,6 +25,15 @@ export function createCombatEngine(rt) {
       for (let i = 0; i < list.length; i++) map[list[i].id] = list[i].tier;
       rt.S._schoolCache = map;
       rt.S._schoolStamp = stamp;
+      let bestId = null, bestTier = 0, bestTot = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].tier > bestTier || (list[i].tier === bestTier && list[i].total > bestTot)) {
+          bestTier = list[i].tier; bestTot = list[i].total; bestId = list[i].id;
+        }
+      }
+      if (rt.art && rt.art.setHeroSchoolAura && rt.three && rt.three.heroSpr) {
+        rt.art.setHeroSchoolAura(rt.three.heroSpr, bestId, bestTier);
+      }
     }
     return rt.S._schoolCache[id] || 0;
   }
@@ -1477,7 +1486,9 @@ function addStrokeHitstop(rec, sec) {
 function startDying(obj) {
   rt.three.dying = rt.three.dying || [];
   if (obj.userData && obj.userData.iceCage) obj.userData.iceCage.visible = false;
-  if (obj.userData && obj.userData.m3d) obj.userData.m3d.iceOn = false;
+  if (obj.userData && obj.userData.fireVfx) obj.userData.fireVfx.visible = false;
+  if (obj.userData && obj.userData.poisonVfx) obj.userData.poisonVfx.visible = false;
+  if (obj.userData && obj.userData.m3d) { obj.userData.m3d.iceOn = false; obj.userData.m3d.fireOn = false; obj.userData.m3d.poisonOn = false; }
   if (obj.userData && obj.userData.tele) obj.userData.tele.visible = false;
   const mats = [];
   obj.traverse(function (o) {
@@ -1524,7 +1535,13 @@ function stepDying(dt) {
 }
 function killZombie(z, rec, cause) {
   if (!z || !z.alive) return;
+  const _wasFrozenKill = (z.frozen || 0) > 0 || (z.chillIceT || 0) > 0;
   z.alive = false;
+  if (_wasFrozenKill && rt.three) {
+    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 28 : 16, { color: 0xb8f6ff, speed: 8.2 });
+    if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: z.isBoss ? 4.8 : 2.6, colorHex: 0x86ecff, coreHex: 0xf4feff, dur: 0.30 });
+    if (rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze();
+  }
   if (z.isBoss && rt.S) {
     rt.endBossSide(z);
     rt.endShrink(false);

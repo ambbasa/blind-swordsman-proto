@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v337';
+} from './glbhero.js?v=v338';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v337';
+} from './hd2dSprite.js?v=v338';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -470,6 +470,9 @@ function syncLights(H, group) {
 export function tick(group, kind, state, dt, vx, vz) {
   const H = group && group.userData && group.userData.hero3d;
   if (!H) return false;
+  if (H.schoolTier > 0 && group.userData.schoolAura && group.userData.schoolAura.visible) {
+    group.userData.schoolAura.rotation.y += (dt || 0.016) * (H.schoolSpeed || 2.4);
+  }
   if (!(dt > 0)) dt = 1 / 60;
   if (dt > 0.1) dt = 0.1;
   const st = state || 'idle';
@@ -945,6 +948,76 @@ export function applyHeroCloak3D(group, cloak, forgeLv) {
 }
 
 export function setCamera(c) { HERO_CAM = c; }
+
+
+/* v338 Phase 5-1: 주인공 4대 검술 유파 각성 3D 오라 (섬광·화염·빙결·묵영 — 몬스터 얼음 감옥과 완전 분리) */
+const SCHOOL_AURA_COLORS = {
+  flash:  { ring: 0x5be8d2, accent: 0xc8fff4, speed: 3.4 },
+  flame:  { ring: 0xff7042, accent: 0xffd26a, speed: 2.8 },
+  frost:  { ring: 0x9ceeff, accent: 0xe8fbff, speed: 1.8 },
+  shadow: { ring: 0xb67aff, accent: 0x4a246e, speed: 2.2 }
+};
+let _heroAuraGeo = null;
+function getHeroAuraGeo() {
+  if (_heroAuraGeo) return _heroAuraGeo;
+  const ringGeo = new THREE.RingGeometry(0.72, 0.90, 28);
+  ringGeo.rotateX(-Math.PI / 2);
+  const shardGeo = new THREE.ConeGeometry(0.11, 0.34, 4);
+  shardGeo.rotateX(Math.PI / 2);
+  _heroAuraGeo = { ringGeo, shardGeo };
+  return _heroAuraGeo;
+}
+export function setSchoolAura(group, schoolId, tier) {
+  const H = group && group.userData && group.userData.hero3d;
+  if (!H) return;
+  const t = tier | 0;
+  const cfg = schoolId && SCHOOL_AURA_COLORS[schoolId];
+  if (!cfg || t <= 0) {
+    H.schoolTier = 0;
+    if (group.userData.schoolAura) group.userData.schoolAura.visible = false;
+    return;
+  }
+  let aura = group.userData.schoolAura;
+  if (!aura) {
+    const G = getHeroAuraGeo();
+    aura = new THREE.Group();
+    aura.name = 'heroSchoolAura3d';
+    const rMat = new THREE.MeshBasicMaterial({
+      color: cfg.ring, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const sMat = new THREE.MeshBasicMaterial({
+      color: cfg.accent, transparent: true, opacity: 0.65,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const ring = new THREE.Mesh(G.ringGeo, rMat);
+    ring.position.y = 0.08;
+    ring.renderOrder = 4;
+    aura.add(ring);
+    const shards = [];
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const sh = new THREE.Mesh(G.shardGeo, sMat);
+      sh.position.set(Math.cos(a) * 0.96, 0.26, Math.sin(a) * 0.96);
+      sh.rotation.y = -a + Math.PI / 2;
+      sh.renderOrder = 5;
+      aura.add(sh);
+      shards.push(sh);
+    }
+    aura.userData = { rMat, sMat, shards };
+    group.add(aura);
+    group.userData.schoolAura = aura;
+  }
+  aura.userData.rMat.color.setHex(cfg.ring);
+  aura.userData.sMat.color.setHex(cfg.accent);
+  aura.userData.rMat.opacity = t >= 2 ? 0.56 : 0.34;
+  aura.userData.sMat.opacity = t >= 2 ? 0.78 : 0.48;
+  const sc = t >= 2 ? 1.16 : 0.94;
+  aura.scale.set(sc, 1, sc);
+  aura.visible = true;
+  H.schoolTier = t;
+  H.schoolSpeed = cfg.speed * (t >= 2 ? 1.45 : 1.0);
+}
 
 export function applySwordTrail(group, swordHex, coreHex, hotHex) {
   const H = group && group.userData && group.userData.h3d;

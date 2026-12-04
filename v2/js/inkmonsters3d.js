@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v337';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v337';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v338';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v338';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,7 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v337';
+import { INK3D } from './inkhero3d.js?v=v338';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -507,6 +507,20 @@ export function tick(group, kind, state, dt, vx, vz) {
       cage.scale.set(bs.x, bs.y, bs.z);
     }
   }
+  if (H.fireOn && group.userData && group.userData.fireVfx) {
+    const fv = group.userData.fireVfx;
+    const bs = fv.userData.baseScale || { x: 1, y: 1.8, z: 1 };
+    fv.rotation.y += dt * 4.2;
+    const pulse = 0.92 + 0.14 * Math.sin(H.t * 14.0);
+    fv.scale.set(bs.x * pulse, bs.y * (0.94 + 0.12 * Math.cos(H.t * 11.0)), bs.z * pulse);
+  }
+  if (H.poisonOn && group.userData && group.userData.poisonVfx) {
+    const pv = group.userData.poisonVfx;
+    const bs = pv.userData.baseScale || { x: 1, y: 1.6, z: 1 };
+    pv.rotation.y -= dt * 1.9;
+    const bob = 0.96 + 0.08 * Math.sin(H.t * 5.2);
+    pv.scale.set(bs.x * bob, bs.y * (0.95 + 0.10 * Math.cos(H.t * 4.1)), bs.z * bob);
+  }
 
   /* 이동 속도는 놓인 위치의 차분에서 잰다(게임은 방향만 준다). */
   const gx = group.position.x, gz = group.position.z;
@@ -779,6 +793,135 @@ export function setIceCage(group, on) {
   } else if (group.userData.iceCage) {
     group.userData.iceCage.visible = false;
     H.iceAnim = 0;
+  }
+}
+
+
+/* v338 Phase 5-1: 몬스터 크기 연동 3D 화염 소용돌이 & 3D 독무 기둥 (Zero-GC, sharedMat 보호) */
+let _fireAssets = null;
+function getFireVfxAssets() {
+  if (_fireAssets) return _fireAssets;
+  const tongueGeo = new THREE.ConeGeometry(0.24, 0.92, 5, 3, true);
+  tongueGeo.translate(0, 0.46, 0);
+  const ringGeo = new THREE.RingGeometry(0.46, 0.76, 16);
+  ringGeo.rotateX(-Math.PI / 2);
+  const outerMat = new THREE.MeshBasicMaterial({
+    color: 0xff6a24, transparent: true, opacity: 0.70,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: 0xffd666, transparent: true, opacity: 0.58,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  outerMat.userData = { sharedMat: true };
+  coreMat.userData = { sharedMat: true };
+  _fireAssets = { tongueGeo, ringGeo, outerMat, coreMat };
+  return _fireAssets;
+}
+
+let _poisonAssets = null;
+function getPoisonVfxAssets() {
+  if (_poisonAssets) return _poisonAssets;
+  const colGeo = new THREE.CylinderGeometry(0.62, 0.74, 0.85, 8, 2, true);
+  colGeo.translate(0, 0.425, 0);
+  const orbGeo = new THREE.IcosahedronGeometry(0.13, 0);
+  const colMat = new THREE.MeshBasicMaterial({
+    color: 0x9b4dff, transparent: true, opacity: 0.42,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const orbMat = new THREE.MeshBasicMaterial({
+    color: 0x62f282, transparent: true, opacity: 0.68,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  colMat.userData = { sharedMat: true };
+  orbMat.userData = { sharedMat: true };
+  _poisonAssets = { colGeo, orbGeo, colMat, orbMat };
+  return _poisonAssets;
+}
+
+function monsterVfxDims(group, H) {
+  const wh = (group.userData && group.userData.worldH) || (H && H.species === 'boss' ? 3.8 : 2.1);
+  const sc = (H && H.scale) || 1;
+  const sp = (H && H.species) || '';
+  const radBase = sp === 'boss' ? 2.05 : (sp === 'heavy' || sp === 'brute' || sp === 'stone' ? 1.55 : (sp === 'imp' ? 0.92 : 1.22));
+  return { r: Math.max(0.85, radBase * sc), h: Math.max(1.45, wh * 1.12) };
+}
+
+function ensureFireVfx(group, H) {
+  if (group.userData.fireVfx) return group.userData.fireVfx;
+  const A = getFireVfxAssets();
+  const g = new THREE.Group();
+  g.name = 'fireVfx3d';
+  const baseRing = new THREE.Mesh(A.ringGeo, A.outerMat);
+  baseRing.position.y = 0.05;
+  baseRing.renderOrder = 5;
+  g.add(baseRing);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const t = new THREE.Mesh(A.tongueGeo, i % 2 === 0 ? A.outerMat : A.coreMat);
+    t.position.set(Math.cos(a) * 0.48, 0.04, Math.sin(a) * 0.48);
+    t.rotation.y = -a;
+    t.rotation.z = -0.22;
+    t.scale.set(0.85 + (i % 2) * 0.25, 0.8 + (i % 3) * 0.18, 0.85 + (i % 2) * 0.25);
+    t.renderOrder = 6;
+    g.add(t);
+  }
+  const d = monsterVfxDims(group, H);
+  g.userData.baseScale = { x: d.r * 0.95, y: d.h * 0.88, z: d.r * 0.95 };
+  g.scale.set(g.userData.baseScale.x, g.userData.baseScale.y, g.userData.baseScale.z);
+  g.visible = false;
+  group.add(g);
+  group.userData.fireVfx = g;
+  return g;
+}
+
+function ensurePoisonVfx(group, H) {
+  if (group.userData.poisonVfx) return group.userData.poisonVfx;
+  const A = getPoisonVfxAssets();
+  const g = new THREE.Group();
+  g.name = 'poisonVfx3d';
+  const col = new THREE.Mesh(A.colGeo, A.colMat);
+  col.renderOrder = 5;
+  g.add(col);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    const o = new THREE.Mesh(A.orbGeo, A.orbMat);
+    o.position.set(Math.cos(a) * 0.56, 0.2 + i * 0.18, Math.sin(a) * 0.56);
+    o.renderOrder = 6;
+    g.add(o);
+  }
+  const d = monsterVfxDims(group, H);
+  g.userData.baseScale = { x: d.r * 0.92, y: d.h * 0.82, z: d.r * 0.92 };
+  g.scale.set(g.userData.baseScale.x, g.userData.baseScale.y, g.userData.baseScale.z);
+  g.visible = false;
+  group.add(g);
+  group.userData.poisonVfx = g;
+  return g;
+}
+
+export function setStatusVfx(group, elem) {
+  const H = group && group.userData && group.userData.m3d;
+  if (!H) return;
+  setIceCage(group, elem === 'ice');
+  const fireOn = elem === 'fire';
+  const poisonOn = elem === 'poison';
+  if (fireOn !== !!H.fireOn) {
+    H.fireOn = fireOn;
+    if (fireOn) {
+      const A = getFireVfxAssets(); A.outerMat.opacity = 0.70; A.coreMat.opacity = 0.58;
+      ensureFireVfx(group, H).visible = true;
+    } else if (group.userData.fireVfx) {
+      group.userData.fireVfx.visible = false;
+    }
+  }
+  if (poisonOn !== !!H.poisonOn) {
+    H.poisonOn = poisonOn;
+    if (poisonOn) {
+      const A = getPoisonVfxAssets(); A.colMat.opacity = 0.42; A.orbMat.opacity = 0.68;
+      ensurePoisonVfx(group, H).visible = true;
+    } else if (group.userData.poisonVfx) {
+      group.userData.poisonVfx.visible = false;
+    }
   }
 }
 
