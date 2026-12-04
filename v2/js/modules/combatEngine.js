@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v349';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v349';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v349';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v350';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v350';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v350';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v349';
+import { createLevelUpUi } from './levelUpUi.js?v=v350';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -343,7 +343,8 @@ function castCleave(rec) {
     return rec;
   }
   rt.S.charge = 0;
-  rt.S.cleaveCd = rt.CFG.cleaveCd || 8.0;
+  const _swCdSub = (rt.swordFx && rt.save && rt.swordFx(rt.save).cleaveCdSub) || 0;
+  rt.S.cleaveCd = Math.max(4.5, (rt.CFG.cleaveCd || 8.0) - _swCdSub);
   rt.S.cleaveCount = (rt.S.cleaveCount || 0) + 1;
   rt.S.cleaveFx = 0.6;
   rt.S.cleaveCutT = 0.26;
@@ -527,7 +528,8 @@ function applyPath(from, to, rec, skip) {
   }
   const shHint = (rec && (rec.shape || rec.type)) || (rt.S && rt.S.lastStroke) || null;
   const stStyle = (rt.SHAPE_STYLE && shHint && rt.SHAPE_STYLE[shHint]) || null;
-  const r = rt.pathR() * ((stStyle && stStyle.widthMul) || 1.0);
+  const _swW = (rt.swordFx && rt.save && rt.swordFx(rt.save).widthMul) || 1.0;
+  const r = rt.pathR() * ((stStyle && stStyle.widthMul) || 1.0) * _swW;
   /* v348: 일섬은 일반 잡몹 투사체만 베어 소멸 (보스 투사체·금빛 부적 반사는 패링 전용) */
   if (rt.S && rt.S.shots && rt.S.shots.length) {
     let slicedN = 0;
@@ -826,10 +828,13 @@ function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
   if (amount > 0) {
     amount *= schoolDmgMul(why, false) * ((rt.S && rt.S.altarDmgMul) || 1);
+    const _swFx = (rt.swordFx && rt.save) ? rt.swordFx(rt.save) : null;
+    if (_swFx && _swFx.combo10Mul && rt.S && (rt.S.combo || 0) >= 10 && why === 'slash') amount *= (1 + _swFx.combo10Mul);
     if (rt.S && (rt.S.parryRiposteT || 0) > 0 && (why === 'slash' || why === 'bang')) {
-      amount *= 1.65;
+      const ripMul = 1.65 + ((_swFx && _swFx.riposteAdd) || 0);
+      amount *= ripMul;
       rt.S.parryRiposteT = 0;
-      if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '반격 일섬!', 'crit');
+      if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '반격 일섬 ×' + ripMul.toFixed(2) + '!', 'crit');
     }
   }
   const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
@@ -1104,7 +1109,8 @@ function applyElement(z, elem, rec) {
       hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec);
       if (!z.alive) return;
     }
-    z.frozen = rt.elemIceDur() * schoolFreezeMul();
+    const _swIce = (rt.swordFx && rt.save && rt.swordFx(rt.save).iceDurAdd) || 0;
+    z.frozen = (rt.elemIceDur() + _swIce) * schoolFreezeMul();
     z.burn = 0;
     if (rec) rec.statuses = (rec.statuses || []).concat([{ id: z.id, ice: true }]);
     tintZombie(z);

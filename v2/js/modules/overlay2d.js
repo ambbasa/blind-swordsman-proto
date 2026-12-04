@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v349';
+import { createDashController } from './dashController.js?v=v350';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1430,15 +1430,19 @@ function drawSchoolHudBadges(ctx, r) {
       active.push({ label: m.label, color: m.color, tier: t });
     }
   }
+  if (rt.S && (rt.S.parryRiposteT || 0) > 0) {
+    if (!active) active = [];
+    active.unshift({ label: '반격 일섬 ' + rt.S.parryRiposteT.toFixed(1) + '초', color: '#ffd86b', tier: 2, raw: true });
+  }
   if (!active || !active.length) return;
   ctx.save();
   ctx.font = '800 11px system-ui, -apple-system, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  let x = 14, y = Math.min(136, Math.max(96, r.height * 0.14));
+  let x = 14, y = Math.min(148, Math.max(114, r.height * 0.155));
   for (let i = 0; i < active.length; i++) {
     const a = active[i];
-    const txt = a.label + (a.tier >= 2 ? ' 각성' : ' 입문');
+    const txt = a.raw ? a.label : (a.label + (a.tier >= 2 ? ' 각성' : ' 입문'));
     const tw = ctx.measureText(txt).width + 16;
     ctx.fillStyle = 'rgba(12,11,16,0.78)';
     ctx.strokeStyle = a.color;
