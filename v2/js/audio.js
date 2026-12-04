@@ -117,7 +117,7 @@ export function createAudio() {
     if (!AC) return null;
     ctx = new AC();
     for (const name of ['silk', 'wood', 'blade']) loadSample(ctx, name, 'ink-edition');
-    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish']) loadSample(ctx, sfx, 'audio');
+    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish', 'sfx_ice_shatter', 'sfx_fire_burst', 'sfx_boss_slam', 'sfx_hero_hurt', 'sfx_reward_open']) loadSample(ctx, sfx, 'audio');
     /* 버스가 마스터·리미터·방을 모두 들고 있다. master 는 버스의 마스터 게인 별칭. */
     bus = createAudioBus(ctx, { maxVoices: 8, rate: 30, burst: 9, duck: 0.42, room: 0.6, wet: 0.22 });
     busInfo = bus;
@@ -463,7 +463,8 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.95, 0.26); if (!V) return;
+    const V = voice(0.95, 0.34); if (!V) return;
+    if (sample('sfx_ice_shatter', V, t0, 0.96 + Math.random() * 0.10, 0.72)) return;
     tone(t0, 2180, 0.14, 0.08, 'triangle', V, 1480);
     tone(t0 + 0.015, 3260, 0.12, 0.055, 'sine', V, 2640);
     tone(t0 + 0.032, 4180, 0.09, 0.038, 'sine', V, 3520);
@@ -498,7 +499,8 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.95, 0.42); if (!V) return;
+    const V = voice(0.95, 0.52); if (!V) return;
+    if (sample('sfx_reward_open', V, t0, 1.0, 0.74)) return;
     const notes = [523.25, 659.25, 783.99, 1046.5];
     for (let i = 0; i < notes.length; i++) {
       tone(t0 + i * 0.055, notes[i], 0.22, 0.065, 'sine', V, notes[i] * 1.005);
@@ -629,6 +631,15 @@ export function createAudio() {
     tone(t0 + 0.05, 110, 1.2, 0.11, 'sawtooth', V, 82);
   }
 
+  function fireBurst() {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const V = voice(0.95, 0.38); if (!V) return;
+    if (sample('sfx_fire_burst', V, t0, 0.95 + Math.random() * 0.12, 0.70)) return;
+    tone(t0, 110, 0.22, 0.24, 'sine', V, 42);
+    noise(t0, 0.22, 'lowpass', 720, 0.7, 0.24, V);
+  }
   function bossSlam() {
     if (quiet) return;
     const c = resume(); if (!c) return;
@@ -976,6 +987,7 @@ export function createAudio() {
       noise(t0 + 0.01, 0.09, 'bandpass', 1650, 1.8, 0.10, V);
     },
     iceFreeze: iceFreeze,
+    fireBurst: fireBurst,
     teleCue: teleCue,
     uiClick: uiClick,
     rewardOpen: rewardOpen,

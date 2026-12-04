@@ -201,3 +201,5 @@ for (const bId of ['dokkaebi', 'gumiho', 'jeoseung', 'imugi']) {
 for (const [k, scId] of [['dash', 'flash'], ['fire', 'flame'], ['ice', 'frost'], ['poison', 'shadow']]) {
   assert.equal(schoolOfUpgrade(k).id, scId);
 }
+
+audio.fireBurst();

@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v345';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v345';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v345';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v346';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v346';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v346';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v345';
+import { createLevelUpUi } from './levelUpUi.js?v=v346';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -831,7 +831,7 @@ function autoShare() {
 }
 function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
-  if (amount > 0) amount *= schoolDmgMul(why, false);
+  if (amount > 0) amount *= schoolDmgMul(why, false) * ((rt.S && rt.S.altarDmgMul) || 1);
   const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
   if (bladeHit && z.inkVulnT > 0 && z.inkVuln > 0) amount *= 1 + z.inkVuln;
   if (z.isBoss) {
@@ -1095,6 +1095,7 @@ function applyElement(z, elem, rec) {
     else if (z.poison > 0) explodeZombie(z, rec);
     else {
       // The burning body and rising embers carry the hit without an icon.
+      if (rt.audio && rt.audio.fireBurst) rt.audio.fireBurst();
       hurtZombie(z, rt.fireImpact(rt.elemLv('fire')), 'fire-impact', rec);
     }
   } else if (elem === 'ice') {

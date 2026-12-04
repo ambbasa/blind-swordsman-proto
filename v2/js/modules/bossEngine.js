@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v345';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v345';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v345';
-import { createBossOverlay } from './bossOverlay.js?v=v345';
-import { createBossProjectiles } from './bossProjectiles.js?v=v345';
+import { createTrial, advanceTrial } from './actTrials.js?v=v346';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v346';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v346';
+import { createBossOverlay } from './bossOverlay.js?v=v346';
+import { createBossProjectiles } from './bossProjectiles.js?v=v346';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -459,7 +459,7 @@ function enemyAtkScale() {
 }
 function calcHeroDamage(n) {
   const scaled = Math.max(1, Math.round((n || 10) * enemyAtkScale()));
-  const base = rt.modeDmg(scaled) + relicDmgAdd();
+  const base = Math.round((rt.modeDmg(scaled) + relicDmgAdd()) * ((rt.S && rt.S.altarTakenMul) || 1));
   const vSt = (rt.S && (rt.S.vulnStacks || 0) > 0 && (rt.S.vulnT || 0) > 0) ? rt.S.vulnStacks : 0;
   const vMul = vSt >= 3 ? 2.30 : (vSt === 2 ? 1.75 : (vSt === 1 ? 1.35 : 1.0));
   const enr = (rt.S && rt.S.boss && rt.S.boss.enrageStacks) ? (1 + 0.15 * rt.S.boss.enrageStacks) : 1.0;
@@ -533,10 +533,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v345',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v345',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v345',
-  4: 'assets/portraits/portrait_imugi.webp?v=v345'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v346',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v346',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v346',
+  4: 'assets/portraits/portrait_imugi.webp?v=v346'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -544,7 +544,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v345' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v346' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

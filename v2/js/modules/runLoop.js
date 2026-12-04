@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v345';
+import { animateResultOverlay } from './uiMotion.js?v=v346';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v345" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v346" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v345" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v346" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -311,6 +311,48 @@ function separateCrowd(dt) {
     }
   }
 }
+
+/* v346: 전투 중 하이리스크 2택 기연 — 수묵 제단 */
+const ALTAR_PAIRS = [
+  {
+    a: { tag: '수라의 맹약', name: '피의 검기', desc: '이번 판 공격력 +35% · 대신 받는 피해 +25%', apply: function () { rt.S.altarDmgMul = (rt.S.altarDmgMul || 1) * 1.35; rt.S.altarTakenMul = (rt.S.altarTakenMul || 1) * 1.25; rt.toast('수라의 맹약 체결 — 공격력 +35% · 받는 피해 +25%'); } },
+    b: { tag: '심안의 가호', name: '고요한 숨결', desc: '최대 체력 +40 · 즉시 체력 45% 회복', apply: function () { rt.S.runHp = (rt.S.runHp || 0) + 40; rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + Math.round(rt.maxHp() * 0.45)); rt.renderHud(); rt.toast('심안의 가호 — 최대 체력 +40 · 회복 완료'); } }
+  },
+  {
+    a: { tag: '혈월의 광기', name: '생명 연소', desc: '이번 판 공격력 +45% · 현재 체력 25% 소모', apply: function () { rt.S.altarDmgMul = (rt.S.altarDmgMul || 1) * 1.45; rt.S.hp = Math.max(1, Math.round((rt.S.hp || 1) * 0.75)); rt.renderHud(); rt.toast('혈월의 광기 — 공격력 +45% · 체력 25% 소모'); } },
+    b: { tag: '비취의 수호', name: '완전한 기운', desc: '참 필살기 게이지 100% 즉시 충전 · 체력 20% 회복', apply: function () { rt.S.charge = rt.CFG.cleaveCharge || 100; rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + Math.round(rt.maxHp() * 0.20)); rt.renderHud(); rt.toast('비취의 수호 — 참 게이지 100% 충전!'); } }
+  },
+  {
+    a: { tag: '탐욕의 저주', name: '황금의 대가', desc: '이번 판 엽전 획득 +60% · 적 이동속도 +15%', apply: function () { rt.S.altarCoinMul = (rt.S.altarCoinMul || 1) * 1.60; rt.S.altarSpdMul = (rt.S.altarSpdMul || 1) * 1.15; rt.toast('탐욕의 저주 — 엽전 +60% · 적 속도 +15%'); } },
+    b: { tag: '검기의 깨달음', name: '즉시 각성', desc: '지금 바로 보너스 각성 카드 +1회 선택', apply: function () { rt.S._charmLv = (rt.S._charmLv || 0) + 1; setTimeout(function () { if (rt.S && rt.S.playing && !rt.S.paused && rt.openLevelUp) rt.openLevelUp(); }, 120); } }
+  }
+];
+function openInkAltar() {
+  const ov = $('ov-altar');
+  if (!ov || !rt.S || rt.S.paused) return;
+  const pair = ALTAR_PAIRS[Math.floor(Math.random() * ALTAR_PAIRS.length)];
+  rt.S.paused = 'altar';
+  if ($('altarTagA')) $('altarTagA').textContent = pair.a.tag;
+  if ($('altarNameA')) $('altarNameA').textContent = pair.a.name;
+  if ($('altarDescA')) $('altarDescA').textContent = pair.a.desc;
+  if ($('altarTagB')) $('altarTagB').textContent = pair.b.tag;
+  if ($('altarNameB')) $('altarNameB').textContent = pair.b.name;
+  if ($('altarDescB')) $('altarDescB').textContent = pair.b.desc;
+  const closeAltar = function (choice, isCurse) {
+    ov.classList.remove('show');
+    if (rt.S && rt.S.paused === 'altar') rt.S.paused = false;
+    if (choice && choice.apply) choice.apply();
+    if (isCurse && rt.audio && rt.audio.bossSlam) rt.audio.bossSlam();
+    else if (choice && rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
+    else if (rt.audio && rt.audio.uiClick) rt.audio.uiClick(false);
+  };
+  if ($('btnAltarA')) $('btnAltarA').onclick = function () { closeAltar(pair.a, true); };
+  if ($('btnAltarB')) $('btnAltarB').onclick = function () { closeAltar(pair.b, false); };
+  if ($('btnAltarSkip')) $('btnAltarSkip').onclick = function () { closeAltar(null, false); };
+  ov.classList.add('show');
+  if (rt.audio && rt.audio.gong) rt.audio.gong();
+}
+
 function step(dt) {
   if (!rt.S || !rt.S.playing || rt.S.paused) return;
   if (rt.S.boss?.alive && !rt.S.boss.hp) {
@@ -510,6 +552,11 @@ function step(dt) {
   /* v2.0 전장 금지 기물(저주 혈석) 주기 소환 및 수명 갱신 */
   stepCursedWards(dt);
   const goalPos = (rt.S.goal && rt.S.goal.id === 'guard' && rt.S.goal.pos) ? rt.S.goal.pos : null;
+  if (rt.S.playing && !rt.S.tutorial && !rt.S.sandbox && !rt.S.bossOnly && !(rt.S.boss && rt.S.boss.alive) && !rt.S.paused && !rt.S._inkAltarShown && (rt.S.elapsed || 0) >= 46) {
+    rt.S._inkAltarShown = true;
+    openInkAltar();
+    return;
+  }
   if (rt.S.playing && !rt.S.tutorial && !rt.S.sandbox && !rt.S.bossOnly && !(rt.S.boss && rt.S.boss.alive) && !rt.S._goldGoblinSpawned && (rt.S.elapsed || 0) >= 22 && rt.spawnZombie && rt.S.hero) {
     rt.S._goldGoblinSpawned = true;
     const ga = Math.random() * Math.PI * 2;
