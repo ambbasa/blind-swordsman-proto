@@ -65,9 +65,10 @@ export function renderCodexView(opts) {
 
   if (bonusEl) {
     bonusEl.innerHTML =
-      '달성도 ' + totalPct + '% · 귀물 ' + counts.mon + '/8 · 보스 ' + counts.boss + '/' + STAGES.length +
-      ' · 진화 ' + counts.evo + '/' + evoSlots + ' · 패턴 ' + counts.pat + '/' + patSlots +
-      '<br>묶음 보너스: 엽전 +' + bonusPct + '%';
+      '<div class="codex-summary-bar">' +
+        '<span>달성도 <b>' + totalPct + '%</b></span>' +
+        '<span>보유 보너스 <b>엽전 +' + bonusPct + '%</b></span>' +
+      '</div>';
   }
 
   if (milestonesEl) {

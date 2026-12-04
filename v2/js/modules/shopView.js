@@ -43,9 +43,9 @@ export function renderShopOverview(opts) {
   } = opts;
 
   const coinsEl = elById('shopCoins');
-  if (coinsEl) coinsEl.textContent = save.coins || 0;
+  if (coinsEl) coinsEl.textContent = (save.coins || 0).toLocaleString();
   const inkEl = elById('shopInk');
-  if (inkEl) inkEl.textContent = save.ink || 0;
+  if (inkEl) inkEl.textContent = (save.ink || 0).toLocaleString();
 
   const pwEl = elById('shopPower');
   if (pwEl) {
@@ -54,7 +54,7 @@ export function renderShopOverview(opts) {
     const ratio = myPw / Math.max(1, recPw);
     const cls = ratio >= 1.05 ? 'ok' : (ratio >= 0.85 ? 'warn' : 'hard');
     const tag = ratio >= 1.05 ? '여유' : (ratio >= 0.85 ? '적정' : '도전');
-    pwEl.innerHTML = '<span>현재 전투력 <b>' + myPw + '</b> · ' + curStage + '장 권장 <b>' + recPw + '</b></span><span class="pw-badge ' + cls + '">' + tag + '</span>';
+    pwEl.innerHTML = '<span>전투력 <b>' + myPw.toLocaleString() + '</b> · 권장 <b>' + recPw.toLocaleString() + '</b></span><span class="pw-badge ' + cls + '">' + tag + '</span>';
   }
 
   if (renderTab) {
@@ -98,7 +98,7 @@ export function renderShopOverview(opts) {
   if (rBtn) {
     const spent = statTotalSpent(save, cfg);
     rBtn.disabled = spent <= 0;
-    rBtn.textContent = spent > 0 ? ('기량 초기화 (엽전 +' + spent + ' 전액 환불)') : '기량 초기화 (투자된 엽전 없음)';
+    rBtn.textContent = spent > 0 ? ('기량 초기화 (+' + spent.toLocaleString() + ' 엽전 환불)') : '기량 초기화';
   }
 }
 
@@ -125,7 +125,7 @@ export function renderShopTabView(opts) {
       b.classList.toggle('on', b.getAttribute('data-tab') === activeTab);
     });
   }
-  if (noteEl) noteEl.textContent = getShopTabNote(activeTab);
+  if (noteEl) { const _nt = activeTab === 'stat' ? '' : getShopTabNote(activeTab); noteEl.textContent = _nt; noteEl.hidden = !_nt; }
   if (statListEl) statListEl.hidden = activeTab !== 'stat';
   if (!bodyEl) return;
   bodyEl.hidden = activeTab === 'stat';
@@ -148,7 +148,7 @@ export function renderShopTabView(opts) {
       let actions = '';
       if (!owned) {
         actions = '<button type="button" class="btn mini" data-act="buy-sword" data-id="' + s.id + '"' + (canBuy ? '' : ' disabled') + '>' +
-          (open ? (s.price + '엽전 제작') : (s.unlock + '장 클리어 도면')) + '</button>';
+          (open ? (s.price.toLocaleString() + '엽전 제작') : (s.unlock + '장 해금')) + '</button>';
       } else {
         actions = '<button type="button" class="btn mini' + (eq ? ' primary' : '') + '" data-act="equip-sword" data-id="' + s.id + '">' + (eq ? '장착 중' : '장착') + '</button>';
         if (fc) {
@@ -159,7 +159,7 @@ export function renderShopTabView(opts) {
       }
       rows.push('<div class="meta-card' + (owned ? ' owned' : '') + (eq ? ' equipped' : '') + (open ? '' : ' locked') + '">' +
         '<div class="meta-art">' + getSwordSvg(s.id) + '</div>' +
-        '<div class="meta-info"><div class="meta-top"><b>' + s.name + pips + '</b><span class="meta-price">' + (owned ? (flv > 0 ? '+' + flv + '강' : '보유') : (open ? s.price + '엽전' : '잠김')) + '</span></div>' +
+        '<div class="meta-info"><div class="meta-top"><b>' + s.name + pips + '</b><span class="meta-price">' + (owned ? (flv > 0 ? '+' + flv + '강' : '보유') : (open ? s.price.toLocaleString() + '엽전' : '잠김')) + '</span></div>' +
         '<div class="meta-desc">' + s.desc + '</div><div class="meta-actions">' + actions + '</div></div></div>');
     });
   } else if (activeTab === 'relic') {
@@ -174,10 +174,10 @@ export function renderShopTabView(opts) {
       const mx = r.mutex ? '<span class="mutex-tag">상호배타</span>' : '';
       const actBtn = owned
         ? '<button type="button" class="btn mini' + (eq ? ' primary' : '') + '" data-act="equip-relic" data-id="' + r.id + '">' + (eq ? '장착 해제' : '장착') + '</button>'
-        : '<button type="button" class="btn mini" data-act="buy-relic" data-id="' + r.id + '"' + (can ? '' : ' disabled') + '>' + (open ? (r.price + '엽전 구매') : (r.unlock + '장 클리어 해금')) + '</button>';
+        : '<button type="button" class="btn mini" data-act="buy-relic" data-id="' + r.id + '"' + (can ? '' : ' disabled') + '>' + (open ? (r.price.toLocaleString() + '엽전 구매') : (r.unlock + '장 해금')) + '</button>';
       rows.push('<div class="meta-card' + (owned ? ' owned' : '') + (eq ? ' equipped' : '') + (open ? '' : ' locked') + '">' +
         '<div class="meta-art">' + getRelicSvg(r.id) + '</div>' +
-        '<div class="meta-info"><div class="meta-top"><b>' + r.name + mx + '</b><span class="meta-price">' + (owned ? (eq ? '장착됨' : '보유') : (open ? r.price + '엽전' : '잠김')) + '</span></div>' +
+        '<div class="meta-info"><div class="meta-top"><b>' + r.name + mx + '</b><span class="meta-price">' + (owned ? (eq ? '장착됨' : '보유') : (open ? r.price.toLocaleString() + '엽전' : '잠김')) + '</span></div>' +
         '<div class="meta-desc">' + r.desc + '</div><div class="meta-actions">' + actBtn + '</div></div></div>');
     });
   }
