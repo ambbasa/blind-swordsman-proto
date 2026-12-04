@@ -782,7 +782,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v357').then(async ({loadPropModel}) =>
+    this.propAssets = import('./glbprops.js?v=v358').then(async ({loadPropModel}) =>
       new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
         [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
@@ -2220,12 +2220,16 @@ export class BossFx {
     ctx.restore();
   }
 
-  /* 기모으기(kiai): 3D 바닥 만다라(주인공 아래) + 2D 12갈래 소용돌이 + 수렴 패링 고리 + '지금 탭!' 주인공 링 */
+  /* v358: 기모으기(kiai) 수묵 이중 먹선 소용돌이 + 백열 금빛 수렴 링 (예고 문법 100% 통일) */
   drawKiaiVortex(ctx, project, bx, bz, f, open, t, heroPos) {
     const u = clamp(f, 0, 1);
+    const easeU = 1 - Math.pow(1 - u, 2);
     const center = project(bx, bz, 1.0);
     ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
+    /* 1) 12갈래 수묵 먹선 + 금빛 기운 소용돌이 */
     for (let i = 0; i < 12; i++) {
       const a0 = (i / 12) * Math.PI * 2 + t * 2.8;
       const rad0 = (3.6 - 1.9 * u) * (0.8 + 0.25 * (i % 3));
@@ -2233,31 +2237,46 @@ export class BossFx {
       const p0 = project(bx + Math.cos(a0) * rad0, bz + Math.sin(a0) * rad0, 0.25 + (i % 3) * 0.35);
       const p1 = project(bx + Math.cos(a0 + 0.45) * rad1, bz + Math.sin(a0 + 0.45) * rad1, 0.9);
       ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo((p0.x + center.x) * 0.5, (p0.y + center.y) * 0.5 - 12, p1.x, p1.y);
+      ctx.strokeStyle = 'rgba(12,8,10,0.62)';
+      ctx.lineWidth = open ? 5.2 : 3.8;
+      ctx.stroke();
       ctx.strokeStyle = open
-        ? 'rgba(255,232,126,' + (0.65 + 0.35 * Math.sin(t * 24 + i)).toFixed(3) + ')'
-        : (i % 2 ? 'rgba(232,188,78,0.55)' : 'rgba(20,14,12,0.58)');
-      ctx.lineWidth = open ? 3.0 : 2.0;
+        ? 'rgba(255,240,152,' + (0.72 + 0.28 * Math.sin(t * 24 + i)).toFixed(3) + ')'
+        : (i % 2 ? 'rgba(242,198,92,0.78)' : 'rgba(196,142,58,0.62)');
+      ctx.lineWidth = open ? 2.4 : 1.7;
       ctx.stroke();
     }
 
-    /* 안쪽 고정 금빛 패링 타겟 링 + 수렴하는 바깥 링 */
-    groundPoly(ctx, project, bx, bz, 1.35, 36, 0);
-    ctx.strokeStyle = open ? 'rgba(255,244,172,0.98)' : 'rgba(232,192,74,0.65)';
-    ctx.lineWidth = open ? 2.0 : 1.3;
+    /* 2) 안쪽 고정 금빛 패링 타겟 링 (이중 먹선 + 백열 코어) */
+    groundPoly(ctx, project, bx, bz, 1.35, 38, 0);
+    ctx.fillStyle = open ? 'rgba(255,224,126,0.16)' : 'rgba(218,162,56,0.08)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(12,8,10,0.74)';
+    ctx.lineWidth = open ? 6.0 : 4.6;
+    ctx.stroke();
+    ctx.strokeStyle = open ? '#fff6c8' : 'rgba(242,198,84,0.86)';
+    ctx.lineWidth = open ? 2.8 : 2.0;
     ctx.stroke();
 
-    groundPoly(ctx, project, bx, bz, Math.max(1.35, 3.6 - 2.25 * u), 36, t);
-    ctx.strokeStyle = open ? '#ffffff' : 'rgba(255,212,118,0.88)';
-    ctx.lineWidth = open ? 1.6 : 1.2;
+    /* 3) 바깥에서 타겟 링으로 수렴하는 백열 타이밍 고리 */
+    groundPoly(ctx, project, bx, bz, Math.max(1.35, 3.6 - 2.25 * easeU), 38, t * 0.8);
+    ctx.strokeStyle = 'rgba(12,8,10,0.58)';
+    ctx.lineWidth = open ? 5.2 : 3.8;
+    ctx.stroke();
+    ctx.strokeStyle = open ? '#ffffff' : 'rgba(255,222,138,0.92)';
+    ctx.lineWidth = open ? 2.6 : 1.9;
     ctx.stroke();
 
-    /* 패링 창이 열린 순간 — 주인공 주위에도 금빛 공명 링 + '지금 탭!' 즉시 표시 */
+    /* 4) 패링 창 개방 — 주인공 주위 이중 먹선 금빛 공명 링 + 즉시 지시 */
     if (open && heroPos) {
       const hp = project(heroPos.x, heroPos.z, 1.6);
       const pulse = 0.5 + 0.5 * Math.sin(t * 28);
-      groundPoly(ctx, project, heroPos.x, heroPos.z, 1.65 + 0.25 * pulse, 32, t * 2);
-      ctx.strokeStyle = 'rgba(255,232,118,' + (0.7 + 0.3 * pulse).toFixed(3) + ')';
-      ctx.lineWidth = 4.2;
+      groundPoly(ctx, project, heroPos.x, heroPos.z, 1.65 + 0.25 * pulse, 34, t * 2);
+      ctx.strokeStyle = 'rgba(12,8,10,0.74)';
+      ctx.lineWidth = 7.0;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,238,144,' + (0.76 + 0.24 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = 3.2;
       ctx.stroke();
 
       drawOutlinedLabel(ctx, '파훼 · 지금 탭!', hp.x, hp.y - 26, '#ffe580', '700 18px "InkSerif", serif', 5, 'rgba(14,10,8,0.92)', 'middle');

@@ -189,7 +189,7 @@ export function createFloorLayer(opts) {
   if (!floorReady()) return { group: group, materials: materials, layout: function () {}, dispose: function () { group.removeFromParent(); }, ready: false };
 
   const bright = knob('floorBright', 1.0);
-  const act = stageId <= 4 ? 1 : (stageId <= 8 ? 2 : (stageId <= 12 ? 3 : 4));
+  const act = Math.max(1, Math.min(4, Math.ceil(stageId / 3)));
   /* v357: 1~4막별 종이 톤 + 물리 반사 거칠기 분화 (빗물 젖은 돌 / 이끼 대숲 / 잿빛 혈월 / 심연 흑요석) */
   const TINT = {
     1: [0.97, 0.965, 0.91],

@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v357';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v357';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v357';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v358';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v358';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v358';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v357';
+import { createLevelUpUi } from './levelUpUi.js?v=v358';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -851,6 +851,12 @@ function hurtZombie(z, amount, why, rec) {
       const ripMul = 1.65 + ((_swFx && _swFx.riposteAdd) || 0);
       amount *= ripMul;
       rt.S.parryRiposteT = 0;
+      rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.24);
+      addHitstop(0.075);
+      addCamPunch(4.2);
+      if (rt.haptic) rt.haptic([18, 12, 34]);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 20, { color: 0xffe488, speed: 9.2 });
+      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.45, r1: 3.8, colorHex: 0xffd86b, coreHex: 0xffffff, dur: 0.28 });
       if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '반격 일섬 ×' + ripMul.toFixed(2) + '!', 'crit');
     }
   }
