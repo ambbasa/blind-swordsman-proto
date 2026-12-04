@@ -66,7 +66,7 @@ export const CFG = {
   /* 선입력 버퍼 */
   inputBufMs: 200,
   /* 참(斬) 필살기 */
-  cleaveCharge: 100, cleaveR: 12, cleaveDmgMul: 3, cleaveBossDmg: 60, cleaveGainKill: 7, cleaveRefundPerKill: 2, cleaveGainWave: 15, cleaveGainBoss: 10,
+  cleaveCharge: 100, cleaveR: 12, cleaveDmgMul: 3, cleaveBossDmg: 60, cleaveGainKill: 3.0, cleaveRefundPerKill: 0, cleaveCd: 8.0, cleaveGainWave: 15, cleaveGainBoss: 10,
   /* 자석 수집 */
   magnetR: 2.2, magnetDur: 0.18, magnetStep: 0.6, magnetMax: 3.8,
   /* 포위 웨이브 */

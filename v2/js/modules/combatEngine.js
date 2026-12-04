@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v348';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v348';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v348';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v349';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v349';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v349';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v348';
+import { createLevelUpUi } from './levelUpUi.js?v=v349';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -330,6 +330,12 @@ function castCleave(rec) {
   rec.type = 'circle';
   rec.hits = rec.hits || [];
   rec.targets = rec.targets || [];
+  if ((rt.S.cleaveCd || 0) > 0) {
+    rt.toast('참 재정비 중 — ' + rt.S.cleaveCd.toFixed(1) + '초');
+    rt.showJudge('재정비 ' + Math.ceil(rt.S.cleaveCd) + '초');
+    rec.cleave = false;
+    return rec;
+  }
   if ((rt.S.charge || 0) < max) {
     rt.toast('참의 기운이 모자랍니다 — ' + Math.floor(rt.S.charge || 0) + '/' + max);
     rt.showJudge('기운 ' + Math.floor(rt.S.charge || 0));
@@ -337,6 +343,7 @@ function castCleave(rec) {
     return rec;
   }
   rt.S.charge = 0;
+  rt.S.cleaveCd = rt.CFG.cleaveCd || 8.0;
   rt.S.cleaveCount = (rt.S.cleaveCount || 0) + 1;
   rt.S.cleaveFx = 0.6;
   rt.S.cleaveCutT = 0.26;
@@ -1167,6 +1174,7 @@ function tintZombie(z) {
 }
 function tickStatuses(dt) {
   if (rt.S && rt.S.parryRiposteT > 0) rt.S.parryRiposteT = Math.max(0, rt.S.parryRiposteT - dt);
+  if (rt.S && rt.S.cleaveCd > 0) rt.S.cleaveCd = Math.max(0, rt.S.cleaveCd - dt);
   (rt.S.clouds || []).forEach(function (c) {
     c.t -= dt;
     const period = c.kind === 'fire' ? (rt.CFG.burnPeriod || 0.75) : (rt.CFG.poisonPeriod || 1);
@@ -1869,7 +1877,7 @@ function addCharge(n) {
   if (!rt.S) return;
   const max = rt.CFG.cleaveCharge || 100;
   const before = rt.S.charge || 0;
-  const mul = 1 + 0.25 * (rt.S.chargeLv || 0);
+  const mul = 1 + 0.12 * (rt.S.chargeLv || 0);
   rt.S.charge = Math.min(max, before + n * mul);
   if (before < max && rt.S.charge >= max) { rt.showJudge('참 준비'); if (rt.audio) rt.audio.bell(0, 'bolt'); }
 }
