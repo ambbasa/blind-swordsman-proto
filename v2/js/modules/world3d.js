@@ -1,7 +1,21 @@
+import { getActTheme3D } from './actTheme3d.js';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
   const $ = rt.$;
+  /* v333: 1~4막 테마(actTheme3d.js)를 실제 3D 라이트 리그에 동기화해 막별 색온도·실루엣 분리 강화 */
+  function syncActLighting(stageNo) {
+    const w = rt.three;
+    if (!w) return;
+    const baseSt = ((Math.max(1, (stageNo | 0) || 1) - 1) % 16) + 1;
+    const actNo = Math.max(1, Math.min(4, Math.ceil(baseSt / 4)));
+    const th = getActTheme3D(actNo);
+    if (!th) return;
+    if (w.moon && w.moon.color) w.moon.color.setHex(th.keyHex);
+    if (w.fill && w.fill.color) w.fill.color.setHex(th.fillHex);
+    if (w.rim && w.rim.color) w.rim.color.setHex(th.rimHex);
+    if (w.amb && w.amb.color) w.amb.color.setHex(th.ambHex);
+  }
 function switchMap(id, stageNo) {
   if (!rt.art || !rt.three) return Promise.resolve(null);
   const want = (id && rt.art.atlas && rt.art.atlas.maps && rt.art.atlas.maps[id]) ? id : 'map1';
@@ -23,6 +37,7 @@ function switchMap(id, stageNo) {
       setupChunkWorld(_baseSt, m.id);
       rt.perfMark('switchMap.chunks', performance.now() - _t1, { stage: _baseSt, map: m.id });
       if (rt.S) { rt.S.mapId = m.id; rt.S.mapStage = st; }
+      syncActLighting(_baseSt);
       rt.applyFxinkAtmo(m.id);
       /* v2.31 윤회 맵(17장+): 원 스테이지 테마·지형·소품은 그대로 유지하고 안개 색감만 윤회 회차별로 미세하게 시프트 */
       if (_cycle >= 1 && rt.three.scene && rt.three.scene.fog && rt.three.scene.fog.color && rt.three.scene.fog.color.lerp) {
@@ -105,7 +120,9 @@ async function makeWorld() {
      texel 이 작아졌으므로, 반경을 키워 부드러운 페넘브라를 얻는다(stock 청크 그대로 = 버전 안전). */
   renderer.shadowMap.type = rt.THREE.PCFShadowMap;
   renderer.outputColorSpace = rt.THREE.SRGBColorSpace;
-  renderer.toneMapping = rt.THREE.NoToneMapping;
+  /* v333 Phase 2-1: ACESFilmic 톤매핑으로 하이라이트 클리핑 제거 및 수묵·금속·직물 계조 극대화 */
+  renderer.toneMapping = rt.THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
   /* 셰이더마다 오류 로그를 동기로 읽으면 컴파일이 끝날 때까지 프레임이 멈춘다 — ?debug 때만 검사. */
   try { renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug'); } catch (e) {}
   const clear = rt.nightColor();
@@ -120,12 +137,12 @@ async function makeWorld() {
   camera.position.set(rt.CFG.camOff.x, rt.CFG.camOff.y, rt.CFG.camOff.z);
   camera.lookAt(0, rt.CFG.camLookY, 0);
 
-  const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.42);
+  /* v333 Phase 2-1: 3점 조형 라이팅(주광·보조광·상시 림라이트) + 막별 색온도 동기화 */
+  const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.34);
   scene.add(amb);
-  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), rt.IS_MOBILE ? 0.52 : 0.44);
+  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), rt.IS_MOBILE ? 0.50 : 0.46);
   scene.add(hemi);
-  /* v0.97 전투 3D 입체감 강화: 주광(달빛)·보조광·후면 림라이트를 로비 3D 톤에 맞춰 조율 */
-  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 0.90);
+  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 1.12);
   moon.position.set(-18, 28, 10);
   moon.castShadow = true;
   const initShadowSz = rt.IS_MOBILE ? (rt.fxQ === 'high' ? 1024 : 512) : (rt.fxQ === 'high' ? 2048 : 1024);
@@ -134,20 +151,20 @@ async function makeWorld() {
   moon.shadow.camera.left = -30; moon.shadow.camera.right = 30;
   moon.shadow.camera.top = 30; moon.shadow.camera.bottom = -30;
   moon.shadow.camera.near = 1; moon.shadow.camera.far = 90;
-  moon.shadow.bias = -0.0008;
-  moon.shadow.normalBias = 0.032;
-  moon.shadow.radius = 2.2;
+  moon.shadow.bias = -0.0007;
+  moon.shadow.normalBias = 0.030;
+  moon.shadow.radius = 2.6;
   moon.target.position.set(0, 0, 0);
   scene.add(moon);
   scene.add(moon.target);
-  /* 그림자 진 곳을 죽이지 않는 반대편 달빛(그림자 없음) — 먹 그림자가 검은 구멍이 되지 않게. */
-  const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), rt.IS_MOBILE ? 0 : 0.25);
+  /* 그림자 진 곳을 살리는 반대편 보조광(그림자 없음) — 모바일에서도 경량 활성 */
+  const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), rt.IS_MOBILE ? 0.24 : 0.32);
   fill.position.set(14, 12, -16);
-  if (!rt.IS_MOBILE) scene.add(fill);
-  /* v0.97 캐릭터·보스 윤곽을 어두운 수묵 바닥에서 또렷하게 분리하는 후면 림라이트 */
-  const rim = new rt.THREE.DirectionalLight(0xffebb8, rt.IS_MOBILE ? 0 : 0.22);
+  scene.add(fill);
+  /* 어두운 수묵 바닥에서 영웅·보스 실루엣을 선명히 분리하는 상시 후면 림라이트 */
+  const rim = new rt.THREE.DirectionalLight(0x7ef2dc, rt.IS_MOBILE ? 0.46 : 0.58);
   rim.position.set(-10, 14, -18);
-  if (!rt.IS_MOBILE) scene.add(rim);
+  scene.add(rim);
 
   const sky = new rt.THREE.Mesh(
     new rt.THREE.SphereGeometry(90, 24, 16),

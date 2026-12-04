@@ -130,6 +130,11 @@ function drawBossPat(ctx, r, hs) {
     const f = rt.clamp(z.stateT / Math.max(0.01, z.sweep.tele), 0, 1);
     rt.bossFx.drawSweepTele(ctx, rt.projectXZ, z.x, z.z, z.sweep.aimA, z.sweep.arc, z.sweep.range, f, t);
   }
+  /* v333 Phase 1-4: 보스 일반 근접 공격 바닥 부채꼴 예고(attack-tell 가독성 확보) */
+  if (z.state === 'melee' && z.melee && !z.melee.hit) {
+    const mf = rt.clamp(z.stateT / Math.max(0.01, z.melee.tell || 0.42), 0, 1);
+    rt.bossFx.drawSweepTele(ctx, rt.projectXZ, z.x, z.z, z.melee.aimA, (z.melee.halfArc || 1.45) * 2, z.melee.range || 5.8, mf, t);
+  }
   /* v1.02 신규 4대 기믹 최상위 시각 계층 렌더링 */
   if (z && z.alive) {
     const tt2 = rt.S.elapsed || 0;
