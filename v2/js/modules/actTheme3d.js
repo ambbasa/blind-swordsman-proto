@@ -89,7 +89,7 @@ export const ACT_THEMES_3D = Object.freeze({
 
 export function actFromStageId(stageId) {
   const s = Math.max(1, Number(stageId || 1));
-  return Math.max(1, Math.min(4, Math.ceil(s / 3)));
+  return Math.max(1, Math.min(4, Math.ceil(s / 4)));
 }
 
 export function getActTheme3D(actNo) {

@@ -52,7 +52,7 @@ assert.equal(cfg.dashDur, 0.24);
 assert.equal(cfg.bossSpeed, 1.85);
 assert.equal(cfg.coinPerKill, 4);
 assert.equal(cfg.bossCoin, 80);
-assert.equal(cfg.coinStep, 0.18);
+assert.equal(cfg.coinStep, 0.08);
 assert.equal(cfg.idlePerMin, 1);
 assert.equal(cfg.idleMaxHours, 6);
 assert.equal(BALANCE_V049.idleCoinMultCap, 2.0);
@@ -60,7 +60,8 @@ assert.equal(BALANCE_V049.idleCoinMultCap, 2.0);
 /* 2. 경제·방치 보상 검증 (실제 save.atkLv/hpLv/coinLv 스키마 호환) */
 const EIGHT_HOURS_MS = 8 * 3600 * 1000;
 assert.equal(computeIdleCoins(EIGHT_HOURS_MS, { coinLv: 0 }, cfg), 360);
-assert.equal(computeIdleCoins(EIGHT_HOURS_MS, { coinLv: 10 }, cfg), 720);
+assert.equal(computeIdleCoins(EIGHT_HOURS_MS, { coinLv: 10 }, cfg), 648);
+assert.equal(computeIdleCoins(EIGHT_HOURS_MS, { coinLv: 15 }, cfg), 720);
 assert.equal(computeIdleCoins(-1000, { coinLv: 5 }, cfg), 0);
 
 const save = { coins: 100, atkLv: 0, hpLv: 0, coinLv: 0, lastSeen: Date.now() };
@@ -390,9 +391,10 @@ import { ACT_THEMES_3D, actFromStageId, getActTheme3D, applyThemeToInkUniforms, 
 {
   assert.equal(Object.keys(ACT_THEMES_3D).length, 4);
   assert.equal(actFromStageId(1), 1);
-  assert.equal(actFromStageId(4), 2);
+  assert.equal(actFromStageId(4), 1);
+  assert.equal(actFromStageId(5), 2);
   assert.equal(actFromStageId(9), 3);
-  assert.equal(actFromStageId(12), 4);
+  assert.equal(actFromStageId(13), 4);
   const t3 = getActTheme3D(3);
   assert.equal(t3.uiAccent, '#f0957d');
   assert.equal(t3.slashCore, '#ff523b');

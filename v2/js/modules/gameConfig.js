@@ -43,7 +43,7 @@ export const CFG = {
     thrower: { hp: 30, speed: 0.78, r: 0.55, dmg: 10, xp: 2, coin: 2, hold: 4.6, throwRange: 10, throwCd: 2.9, shotSpeed: 7.2, tint: 0xd8b6ff },
     bomber: { hp: 24, speed: 1.34, r: 0.5, dmg: 10, xp: 2, coin: 2, fuseR: 2.0, fuse: 1.0, blastR: 2.7, blastDmg: 24, tint: 0xffc06a },
     /* 정예 원귀: 금테를 두른 느린 귀물. 처치하면 부적 상자(강화 3연속)를 떨어뜨린다. */
-    elite: { hp: 640, speed: 0.82, r: 1.05, dmg: 23, xp: 10, coin: 15 }
+    elite: { hp: 380, speed: 0.82, r: 1.05, dmg: 23, xp: 10, coin: 15 }
   },
   /* v0.23 투척 부적·보스 장판 */
   shotSpeed: 7.2, shotR: 0.42, shotDmg: 15, shotLife: 3.2,

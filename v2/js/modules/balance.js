@@ -23,7 +23,7 @@ export const BALANCE_V049 = Object.freeze({
   /* 액티브 전투 중심 경제 vs 방치 보상 균형 */
   coinPerKill: 4,      /* 2 → 4 (적 처치 체감 보상 2배) */
   bossCoin: 80,        /* 20 → 80 (보스 처치 체감 보상 4배) */
-  coinStep: 0.18,      /* 0.25 → 0.18 (후반 엽전 인플레 조절) */
+  coinStep: 0.08,      /* 0.25 → 0.18 (후반 엽전 인플레 조절) */
   idlePerMin: 1,       /* 4 → 1 (시간당 60엽전) */
   idleMaxHours: 6,     /* 8 → 6 (기본 최대 360엽전) */
   idleCoinMultCap: 2.0 /* 방치 보상에는 엽전 획득 배율 상한 ×2.0 적용 (최대 720엽전) */

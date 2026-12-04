@@ -75,10 +75,10 @@ export function pickRecommendedId(picks, S, upLvFn, elemLvFn) {
 
 /* v334 Phase 3-3: 4대 검술 유파 시너지 (2중첩 입문 / 4중첩 각성) */
 export const SCHOOL_SYNERGIES = Object.freeze([
-  { id: 'flash', name: '섬광 유파', accent: '#5be8d2', keys: ['dash', 'width', 'ring'], t2: '일섬 치명 +12%', t4: '일섬 치명 +25% · 연쇄 가속' },
-  { id: 'flame', name: '화염 유파', accent: '#ff7042', keys: ['fire', 'dmg', 'charge'], t2: '화염·위력 +12%', t4: '화염·위력 +24% · 폭염 증폭' },
-  { id: 'frost', name: '빙결 유파', accent: '#7ce8ff', keys: ['ice', 'parry', 'heal'], t2: '빙결 지속 +25%', t4: '빙결 지속 +50% · 파쇄 피해 +20%' },
-  { id: 'shadow', name: '묵영 유파', accent: '#c28bff', keys: ['poison', 'perfect'], t2: '배후·독 피해 +15%', t4: '배후·독 피해 +30% · 암영 폭발' }
+  { id: 'flash', name: '섬광 유파', accent: '#5be8d2', keys: ['dash', 'width', 'ring', 'bolt'], t2: '일섬 치명 +12%', t4: '일섬 치명 +25% · 연쇄 가속' },
+  { id: 'flame', name: '화염 유파', accent: '#ff7042', keys: ['fire', 'dmg', 'charge', 'echo'], t2: '화염·위력 +12%', t4: '화염·위력 +24% · 폭염 증폭' },
+  { id: 'frost', name: '빙결 유파', accent: '#7ce8ff', keys: ['ice', 'parry', 'heal', 'ward'], t2: '빙결 지속 +25%', t4: '빙결 지속 +50% · 파쇄 피해 +20%' },
+  { id: 'shadow', name: '묵영 유파', accent: '#c28bff', keys: ['poison', 'inkstep', 'counter'], t2: '배후·독 피해 +15%', t4: '배후·독 피해 +30% · 암영 폭발' }
 ]);
 
 export function schoolOfUpgrade(id) {

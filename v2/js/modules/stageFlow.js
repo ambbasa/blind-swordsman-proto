@@ -1325,41 +1325,58 @@ function breakJar(j) {
   spawnItem({ type: kind, x: j.x, z: j.z });
   /* §9.4 빈 항아리: 드롭이 두 배 */
   /* v0.98: 삭제된 구 유물(jar) 잔여 분기 정리 */
-  const jarKind = (rt.S.jarsBroken || 1) % 3;
-  if (jarKind === 1) {
-    /* 화약 항아리: 광역 화염 폭발 */
+  /* v359: 1~4막별 고유 환경 전술 기믹 항아리 */
+  const actNo = rt.actOf ? rt.actOf((rt.S && rt.S.stageNo) || 1) : 1;
+  if (actNo === 1) {
+    /* 1막 화로 항아리: 광역 화염 폭발 + 연소 */
     if (rt.audio && rt.audio.fireBurst) rt.audio.fireBurst();
-    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.6, colorHex: 0xff6a28, coreHex: 0xffe4a0, dur: 0.34 });
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.8, colorHex: 0xff6a28, coreHex: 0xffe4a0, dur: 0.34 });
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 18, { color: 0xff883c, speed: 7.5 });
     const fDmg = Math.max(14, Math.round((rt.dashDmg ? rt.dashDmg() : 16) * 1.15));
     (rt.S.zombies || []).forEach(function (z) {
-      if (!z || !z.alive || Math.hypot(z.x - j.x, z.z - j.z) > 4.6 + (z.r || 0.5)) return;
+      if (!z || !z.alive || Math.hypot(z.x - j.x, z.z - j.z) > 4.8 + (z.r || 0.5)) return;
       if (rt.hurtZombie) rt.hurtZombie(z, fDmg, 'fire-impact', rt.S.lastDash);
-      if (z.alive) { z.burn = Math.max(z.burn || 0, 2.5); if (rt.tintZombie) rt.tintZombie(z); }
+      if (z.alive) { z.burn = Math.max(z.burn || 0, 3.0); if (rt.tintZombie) rt.tintZombie(z); }
     });
-    rt.addCharge(4);
-    rt.showJudge('화약 항아리 폭발!');
-  } else if (jarKind === 2) {
-    /* 빙정 석등: 주변 적 빙결(보스는 둔화) */
+    rt.addCharge(5);
+    rt.showJudge('1막 화로 점화 · 광역 연소!');
+  } else if (actNo === 2) {
+    /* 2막 빙정 등불: 주변 적 빙결(보스 둔화) + 참 +6 */
     if (rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze();
-    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.6, colorHex: 0x7ce8ff, coreHex: 0xf4feff, dur: 0.34 });
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.8, colorHex: 0x7ce8ff, coreHex: 0xf4feff, dur: 0.34 });
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 16, { color: 0xb8f6ff, speed: 6.8 });
     (rt.S.zombies || []).forEach(function (z) {
-      if (!z || !z.alive || Math.hypot(z.x - j.x, z.z - j.z) > 4.6 + (z.r || 0.5)) return;
-      if (z.isBoss) { z.chilled = true; z.slowT = Math.max(z.slowT || 0, 2.6); }
-      else { z.frozen = Math.max(z.frozen || 0, 2.4); }
+      if (!z || !z.alive || Math.hypot(z.x - j.x, z.z - j.z) > 4.8 + (z.r || 0.5)) return;
+      if (z.isBoss) { z.chilled = true; z.slowT = Math.max(z.slowT || 0, 2.8); }
+      else { z.frozen = Math.max(z.frozen || 0, 2.6); }
       if (rt.tintZombie) rt.tintZombie(z);
     });
-    rt.addCharge(4);
-    rt.showJudge('빙정 석등 파쇄!');
-  } else {
-    /* 금빛 향로: 체력 12% 회복 + 참 +6 */
+    rt.addCharge(6);
+    rt.showJudge('2막 빙정 등불 · 광역 빙결!');
+  } else if (actNo === 3) {
+    /* 3막 혈석 향로: 즉시 반격 일섬 충전 + 참 +12 */
     if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 14, { color: 0xffe488, speed: 5.5 });
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.4, r1: 4.4, colorHex: 0xff5a42, coreHex: 0xffe4a8, dur: 0.34 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 18, { color: 0xff8052, speed: 7.0 });
+    rt.S.parryRiposteT = Math.max(rt.S.parryRiposteT || 0, 4.0);
+    rt.addCharge(12);
+    rt.showJudge('3막 혈석 공명 · 반격 일섬 충전!');
+  } else {
+    /* 4막 심연 묵단지: 광역 충격파 강넉백 + 체력 12% 회복 */
+    if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(j.x, j.z, { r0: 0.5, r1: 5.4, colorHex: 0xb084ff, coreHex: 0xf4edff, dur: 0.38 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 20, { color: 0xc8a4ff, speed: 8.0 });
+    (rt.S.zombies || []).forEach(function (z) {
+      if (!z || !z.alive) return;
+      const d = Math.hypot(z.x - j.x, z.z - j.z);
+      if (d > 5.4 + (z.r || 0.5)) return;
+      if (!z.isBoss && d > 0.01) { z.x += ((z.x - j.x) / d) * 2.4; z.z += ((z.z - j.z) / d) * 2.4; z.stun = Math.max(z.stun || 0, 0.8); }
+      else if (z.isBoss && rt.bossPoise) rt.bossPoise(z, 0.8);
+    });
     rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + Math.round(rt.maxHp() * 0.12));
     rt.renderHud();
-    rt.addCharge(6);
-    rt.showJudge('향로 기운 — 체력 회복!');
+    rt.addCharge(8);
+    rt.showJudge('4막 심연 파동 · 충격파 & 회복!');
   }
   return true;
 }

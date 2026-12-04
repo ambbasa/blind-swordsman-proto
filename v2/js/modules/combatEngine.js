@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v358';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v358';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v358';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v359';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v359';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v359';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v358';
+import { createLevelUpUi } from './levelUpUi.js?v=v359';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -668,15 +668,16 @@ function applyPath(from, to, rec, skip) {
     const inRing = rt.S && rt.S.hero && rt.dist(z, rt.S.hero) <= rt.ringR() * 1.05;
     if (rt.S) rt.S.lastTargetInRing = !!inRing;
     const needleMul = (rt.relicOn(rt.save, 'needle') && inRing) ? 1.15 : 1;
-    /* v0.98 묵은 방울: 방울 0.8초 내 일섬 시 피해 +12% */
-    const bellBonus = (rt.relicOn(rt.save, 'oldbell') && z.bellMarkedAt != null && (nowEl - z.bellMarkedAt) <= 0.8) ? 1.12 : 1;
+    /* v359 묵은 방울: 5콤보 이상 또는 방울 0.8초 내 일섬 시 피해 +12% */
+    const bellBonus = (rt.relicOn(rt.save, 'oldbell') && (((rt.S && rt.S.combo) || 0) >= 5 || (z.bellMarkedAt != null && (nowEl - z.bellMarkedAt) <= 0.8))) ? 1.12 : 1;
     const hitDmg = dmg * needleMul * bellBonus * Math.pow(effFalloff, k);
+    const _hadRiposte = !!(rt.S && (rt.S.parryRiposteT || 0) > 0);
     hurtZombie(z, hitDmg, 'slash', rec);
-    /* v0.98 여음 청: 방울이 울린 혼령을 1초 안에 베면 근처 같은 무늬 적에게 공명 피해 */
-    if (rt.relicOn(rt.save, 'echo_bell') && z.bellMarkedAt != null && (nowEl - z.bellMarkedAt) <= 1.0 && z.shape) {
+    /* v359 여음 청: 반격 일섬 또는 3연쇄+(k>=2) 명중 시 주변 3.8m 적에게 40% 공명 피해 */
+    if (rt.relicOn(rt.save, 'echo_bell') && (_hadRiposte || k >= 2 || (z.bellMarkedAt != null && (nowEl - z.bellMarkedAt) <= 1.0))) {
       (rt.S.zombies || []).forEach(function (o) {
-        if (!o.alive || o === z || o.isClone || o.shape !== z.shape) return;
-        if (rt.dist(o, z) <= 5.5) hurtZombie(o, hitDmg * 0.45, 'reson', rec);
+        if (!o.alive || o === z || o.isClone) return;
+        if (rt.dist(o, z) <= 3.8) hurtZombie(o, hitDmg * 0.40, 'reson', rec);
       });
     }
     /* v1.30 뇌전 연쇄(Z) 기본 2체 + 뇌전검 추가 연쇄 */
@@ -1660,6 +1661,11 @@ function killZombie(z, rec, cause) {
   } else if (_wasPoisonKill && rt.three) {
     if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 24 : 14, { color: 0xa45eff, speed: 5.8 });
     if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 4.2 : 2.2, colorHex: 0x7c38e8, coreHex: 0x9effc8, dur: 0.32 });
+  }
+  if (z.kind === 'elite' && !z.isBoss && rt.save) {
+    rt.save.ink = (rt.save.ink || 0) + 1;
+    if (rt.persist) rt.persist();
+    if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '+1 먹묵', 'crit');
   }
   if (z.isBoss && rt.S) {
     rt.endBossSide(z);

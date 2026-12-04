@@ -54,13 +54,13 @@ export function swordFinisherOf(save) {
 
 /* 유물 10종 (시작 1칸 · 8장 클리어 시 2칸 해금 · 영구 보유 및 자유 교체 · 획고↔만획 상호 배타) */
 export const RELICS = [
-  { id: 'oldbell',    name: '묵은 방울',   price: 400,  unlock: 2,  rarity: '희귀', desc: '원 밖 화살표 0.5초 조기 표시 + 방울 0.8초 내 일섬 시 피해 +12%.' },
+  { id: 'oldbell',    name: '묵은 방울',   price: 400,  unlock: 2,  rarity: '희귀', desc: '원 밖 위험 방향 0.5초 조기 표시 + 5콤보 이상 일섬 시 피해 +12%.' },
   { id: 'mirror',     name: '청동 거울',   price: 400,  unlock: 3,  rarity: '희귀', desc: '판당 첫 피격을 1회 완전히 막아냅니다.' },
   { id: 'needle',     name: '안개 바늘',   price: 600,  unlock: 5,  rarity: '희귀', desc: '심안 반경 −10%, 대신 원 안의 모든 일섬 피해 +15%.' },
   { id: 'sheath',     name: '금실 칼집',   price: 650,  unlock: 5,  rarity: '영웅', desc: '모든 보스 패링·간발 회피 판정 창 +0.12초, 성공 시 강인도 추가 −0.8.' },
-  { id: 'echo_bell',  name: '여음 청',     price: 750,  unlock: 6,  rarity: '영웅', desc: '방울이 울린 혼령을 1초 안에 베면 근처 같은 무늬 적에게 공명 피해.' },
+  { id: 'echo_bell',  name: '여음 청',     price: 750,  unlock: 6,  rarity: '영웅', desc: '반격 일섬 또는 3연쇄 이상 명중 시 주변 3.8m 적에게 40% 공명 피해.' },
   { id: 'blood',      name: '혈월 부적',   price: 750,  unlock: 7,  rarity: '영웅', desc: '체력이 절반 아래일 때 일섬 피해 +25%.' },
-  { id: 'tower',      name: '거꾸로 된 탑', price: 850,  unlock: 8,  rarity: '영웅', desc: '보스 무늬 수 −1, 대신 받는 피해 +10 (고위험 속공 빌드).' },
+  { id: 'tower',      name: '거꾸로 된 탑', price: 850,  unlock: 8,  rarity: '영웅', desc: '보스 자세(강인도) 피해 +25% · 봉인 무늬 −1, 대신 받는 피해 +10 (고위험 속공).' },
   { id: 'eye',        name: '세 번째 눈',  price: 900,  unlock: 10, rarity: '영웅', desc: '모든 보스 예고 방울 간격 −20%, 빈틈 노출 시간 +0.25초.' },
   { id: 'mono_seal',  name: '획고 인장',   price: 1000, unlock: 11, rarity: '전설', mutex: 'multi_seal', desc: '직선(1단) 일섬 연속 명중 시 피해 +10% 중첩 (최대 +30%). 만획 인장과 동시 장착 불가.' },
   { id: 'multi_seal', name: '만획 인장',   price: 1100, unlock: 14, rarity: '전설', mutex: 'mono_seal',  desc: '꺾기(2단+) 또는 단수 전환 일섬 3연속 시 일섬 폭 +15% · 콤보 유지 +0.4초. 획고 인장과 동시 장착 불가.' }
@@ -189,6 +189,7 @@ export function swordFx(save) {
   const base = Object.assign({}, sw.fx || {});
   const flv = swordForgeLv(save, sw.id);
   if (flv <= 0) return base;
+  if (sw.id === 'muk') { base.riposteAdd = +((base.riposteAdd || 0.15) + flv * 0.12).toFixed(2); base.inkShockMul = +(1 + flv * 0.20).toFixed(2); }
   if (base.frostField) base.frostField = +(base.frostField + flv * 0.2).toFixed(2);
   if (base.emberSave) { base.emberSave = flv >= 3 ? 2 : 1; base.emberMul = +(base.emberMul + flv * 0.10).toFixed(2); }
   if (base.bellDashMul) { base.bellDashMul = +(base.bellDashMul + flv * 0.08).toFixed(2); base.bellCharge = (base.bellCharge || 3) + flv; }

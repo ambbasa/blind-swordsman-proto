@@ -1,7 +1,7 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
-import { schoolOfUpgrade, computeSchoolSynergies } from './runUpgrades.js?v=v358';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v358';
+import { schoolOfUpgrade, computeSchoolSynergies } from './runUpgrades.js?v=v359';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v359';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -28,7 +28,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v358';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v359';
 }
 
 function highlightNumbers(str) {
@@ -160,9 +160,23 @@ export function createLevelUpUi(deps) {
       else kEl.textContent = '심안 각성 · Lv ' + rt.S.level;
     }
 
+    if (rt.S.rerolls == null) rt.S.rerolls = 2;
     const boxEl = $('levelChoices');
     const detailEl = $('levelDetail');
     const confirmBtn = $('btnLevelConfirm');
+    const rerollBtn = $('btnLevelReroll');
+    if (rerollBtn) {
+      rerollBtn.disabled = rt.S.rerolls <= 0;
+      rerollBtn.textContent = '다시 뽑기 (' + Math.max(0, rt.S.rerolls) + ')';
+      rerollBtn.onclick = function () {
+        if (pickedLock || rt.S.rerolls <= 0) return;
+        rt.S.rerolls -= 1;
+        rt.S.paused = false;
+        rt.S.levelUps = Math.max(0, (rt.S.levelUps || 1) - 1);
+        if (rt.audio && rt.audio.uiClick) rt.audio.uiClick(true);
+        openLevelUp();
+      };
+    }
     boxEl.innerHTML = '';
     const orbBtns = [];
     let selectedIdx = 0;

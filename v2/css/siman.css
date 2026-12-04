@@ -3155,9 +3155,24 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .eb-part.ok { color: #78f0a8; font-weight: 700; }
 .eb-plus { color: rgba(255, 255, 255, 0.48); margin: 0 2px; }
 .eb-evo-name { color: #ffd874; }
-.eb-confirm-btn {
-  width: 100%;
+.eb-act-row {
+  display: flex;
+  gap: 8px;
   margin-top: 10px;
+}
+.eb-reroll-btn {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 224, 152, 0.42);
+  background: rgba(24, 20, 18, 0.92);
+  color: #f4e4c2;
+  font: 700 12.5px/1.2 "InkSerif", serif;
+  white-space: nowrap;
+}
+.eb-reroll-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+.eb-confirm-btn {
+  flex: 1 1 auto;
   padding: 10px 14px;
   border-radius: 4px;
   border: 1px solid var(--orb-accent, #e8b84b);
