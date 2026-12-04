@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v324';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v324';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v324';
-import { createBossOverlay } from './bossOverlay.js?v=v324';
-import { createBossProjectiles } from './bossProjectiles.js?v=v324';
+import { createTrial, advanceTrial } from './actTrials.js?v=v325';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v325';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v325';
+import { createBossOverlay } from './bossOverlay.js?v=v325';
+import { createBossProjectiles } from './bossProjectiles.js?v=v325';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -186,7 +186,7 @@ function stepBoss(z, dt) {
       }
     } else z.gapRangAt = null;
     const _hdAtk = rt.S.hero ? rt.dist(z, rt.S.hero) : 99;
-    const _atkRange = Math.max(4.6, (z.r || 1.25) + 3.3);
+    const _atkRange = Math.max(4.2, (z.r || 1.25) + 2.9);
     const _minWalk = z.firstWalk ? 0.35 : 0.25;
     const _inAtkRange = !(z.stun > 0) && _hdAtk <= _atkRange && z.stateT >= _minWalk;
     if (_inAtkRange && (z._meleeStreak || 0) < 2) {
@@ -203,8 +203,8 @@ function stepBoss(z, dt) {
         tell: 0.34,
         dur: 0.80,
         hit: false,
-        range: Math.max(4.4, (z.r || 1.25) + 3.1),
-        halfArc: 1.18,
+        range: _atkRange + 0.85,
+        halfArc: 1.22,
         dmg: Math.round((rt.CFG.bossDmg || 25) * 0.72)
       };
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
@@ -247,12 +247,11 @@ function stepBoss(z, dt) {
         let diff = hAng - m.aimA;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        if (hd <= m.range && Math.abs(diff) <= m.halfArc && (rt.S.hitIframe || 0) <= 0 && (rt.S.iframe || 0) <= 0) {
-          if (!mirrorSave('boss-melee')) {
+        if (hd <= m.range && Math.abs(diff) <= m.halfArc && (rt.S.hitIframe || 0) <= 0.05 && (rt.S.iframe || 0) <= 0.05) {
+          if (heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false })) {
             const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 1.8, z: rt.S.hero.z + Math.sin(m.aimA) * 1.8 });
             rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
             if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
-            heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false });
           }
         }
       }
@@ -504,10 +503,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v324',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v324',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v324',
-  4: 'assets/portraits/portrait_imugi.webp?v=v324'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v325',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v325',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v325',
+  4: 'assets/portraits/portrait_imugi.webp?v=v325'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -515,7 +514,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v324' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v325' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
