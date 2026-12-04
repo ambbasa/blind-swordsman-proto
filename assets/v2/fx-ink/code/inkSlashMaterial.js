@@ -79,23 +79,58 @@ export function createInkSlashMaterial(opt = {}) {
   });
 }
 
+const SLASH_POOL_CAP = 10;
+const _slashPool = [];
+let _sharedSlashPlane = null;
+
+function acquireSlashSlot(sharedGeometry) {
+  for (let i = 0; i < _slashPool.length; i++) {
+    if (!_slashPool[i].inUse) {
+      _slashPool[i].inUse = true;
+      return _slashPool[i];
+    }
+  }
+  if (_slashPool.length < SLASH_POOL_CAP) {
+    if (!_sharedSlashPlane) _sharedSlashPlane = new THREE.PlaneGeometry(1, 1);
+    const geo = sharedGeometry || _sharedSlashPlane;
+    const material = createInkSlashMaterial({ elem: null, aspect: 4, coreGain: 1.6, seed: 1 });
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.renderOrder = 5;
+    mesh.frustumCulled = false;
+    const slot = { inUse: true, mesh, material };
+    _slashPool.push(slot);
+    return slot;
+  }
+  const oldest = _slashPool[0];
+  oldest.inUse = true;
+  return oldest;
+}
+
 /** Ground slash from `from` to `to` ({x,z}). Returns { mesh, material, update(dt) -> stillAlive, dispose(), setElem(e) }.
- *  Orientation: rotation (-PI/2, 0, atan2(dx, dz)) -> local +Y points back to `from` (press end). (game.js makeSlash uses -atan2(dx,dz): mirrored on diagonals.) */
-export function createInkSlash({ from, to, width = 2.6, elem = null, life = 0.55, y = 0.05, coreGain, seed, sharedGeometry } = {}) {
+ *  Zero-GC 10-slot pool reuses shared PlaneGeometry and ShaderMaterials across rapid slashes. */
+export function createInkSlash({ from, to, width = 2.6, elem = null, color, life = 0.55, y = 0.05, coreGain, seed, sharedGeometry } = {}) {
   const dx = to.x - from.x, dz = to.z - from.z, len = Math.max(0.2, Math.hypot(dx, dz));
-  const geo = sharedGeometry || new THREE.PlaneGeometry(1, 1);
-  const material = createInkSlashMaterial({ elem, aspect: len / width, coreGain, seed });
-  const mesh = new THREE.Mesh(geo, material);
+  const slot = acquireSlashSlot(sharedGeometry);
+  const { mesh, material } = slot;
+  const u = material.uniforms;
+  const k = elemKey(elem);
+  u.uTime.value = 0;
+  u.uProgress.value = 0;
+  u.uSeed.value = seed != null ? seed : Math.random() * 100;
+  u.uCoreGain.value = coreGain != null ? coreGain : 1.6;
+  u.uAspect.value = len / Math.max(0.2, width);
+  u.uCoreColor.value.set(color || ELEM_COLORS[k]);
+  u.uHot.value.set(ELEM_HOT[k]);
   mesh.scale.set(width, len, 1);
   mesh.rotation.set(-Math.PI / 2, 0, Math.atan2(dx, dz));
   mesh.position.set((from.x + to.x) / 2, y, (from.z + to.z) / 2);
-  mesh.renderOrder = 5; mesh.frustumCulled = false;
+  mesh.visible = true;
   let t = 0;
   return {
     mesh, material,
-    update(dt) { t += dt; material.uniforms.uTime.value += dt; material.uniforms.uProgress.value = Math.min(1, t / life); return t < life; },
-    setElem(e) { const k = elemKey(e); material.uniforms.uCoreColor.value.set(ELEM_COLORS[k]); material.uniforms.uHot.value.set(ELEM_HOT[k]); },
-    dispose() { material.dispose(); if (!sharedGeometry) geo.dispose(); },
+    update(dt) { t += dt; u.uTime.value += dt; u.uProgress.value = Math.min(1, t / life); return t < life; },
+    setElem(e) { const ek = elemKey(e); u.uCoreColor.value.set(ELEM_COLORS[ek]); u.uHot.value.set(ELEM_HOT[ek]); },
+    dispose() { mesh.visible = false; slot.inUse = false; },
   };
 }
 

@@ -113,20 +113,13 @@ function applyFxinkAtmo(mapId) {
   root.dataset.q = q;
 }
 
-function punchAtmoRing(cx, cy, ringR, wave) {
-  const root = $('fxinkAtmo');
-  if (!root) return;
-  if (!(wave > 0.02) || !(ringR > 0)) {
-    if (rt._atmoMask !== '') { root.style.webkitMaskImage = ''; root.style.maskImage = ''; rt._atmoMask = ''; }
-    return;
+function punchAtmoRing() {
+  /* v320: 풀스크린 CSS mask-image 매 프레임 래스터화 제거 (일섬 직후 컴포지터 끊김 방지, 3D 소나 링 유지) */
+  if (rt._atmoMask) {
+    const root = $('fxinkAtmo');
+    if (root) { root.style.webkitMaskImage = ''; root.style.maskImage = ''; }
+    rt._atmoMask = '';
   }
-  const inner = Math.max(0, ringR - 22);
-  const outer = ringR + 22;
-  const img = 'radial-gradient(circle at ' + cx + 'px ' + cy + 'px,#fff 0,#fff ' + inner + 'px,transparent ' + inner + 'px,transparent ' + outer + 'px,#fff ' + outer + 'px)';
-  if (img === rt._atmoMask) return;
-  rt._atmoMask = img;
-  root.style.webkitMaskImage = img;
-  root.style.maskImage = img;
 }
 /* Mind's-eye fog: everything inside the ring is clear; outside lies dark fog. The edge is soft and
    broken by drifting mist so it reads as fog, not a line. */
@@ -297,6 +290,7 @@ function loop(ts) {
   if (rt.S && rt.S.hitstop > 0) {
     rt.S.hitstop -= raw;
     if (rt.S.hitstop < 0) rt.S.hitstop = 0;
+    if (rt.S.dash) rt.stepDash(dt * 0.28);
   } else {
     if (rt.S && rt.S.playing && !rt.S.paused) rt.step(dt);
     rt.stepDash(dt);

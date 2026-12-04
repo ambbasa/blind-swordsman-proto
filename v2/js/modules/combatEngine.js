@@ -1,7 +1,7 @@
-import { signatureCut, signatureInput } from './signatureRites.js?v=v319';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v319';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v320';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v320';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v319';
+import { createLevelUpUi } from './levelUpUi.js?v=v320';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1246,13 +1246,26 @@ function makeSlash(from, to, shape) {
   }
   rt.fxinkStat.slashes++;
   if (elemNow === 'fire' && rt.art.trailTex) {
-    if (!rt._sharedFireTrailGeo) rt._sharedFireTrailGeo = new rt.THREE.PlaneGeometry(1, 1);
-    const trail = new rt.THREE.Mesh(rt._sharedFireTrailGeo, rt.trailMaterial());
+    if (!rt._fireTrailPool) {
+      rt._sharedFireTrailGeo = new rt.THREE.PlaneGeometry(1, 1);
+      rt._fireTrailPool = [];
+      rt._fireTrailCur = 0;
+      for (let fi = 0; fi < 8; fi++) {
+        const tm = new rt.THREE.Mesh(rt._sharedFireTrailGeo, rt.trailMaterial());
+        tm.visible = false;
+        rt.three.scene.add(tm);
+        rt._fireTrailPool.push(tm);
+      }
+    }
+    const trail = rt._fireTrailPool[rt._fireTrailCur % rt._fireTrailPool.length];
+    rt._fireTrailCur = (rt._fireTrailCur + 1) % rt._fireTrailPool.length;
+    if (trail.parent !== rt.three.scene) rt.three.scene.add(trail);
     trail.scale.set(rt.pathR() * 2.2, len, 1);
     trail.rotation.set(-Math.PI / 2, 0, yaw);
     trail.position.set((from.x + to.x) / 2, 0.06, (from.z + to.z) / 2);
-    rt.three.scene.add(trail);
-    rt.three.fx.push({ mesh: trail, life: 1.2, max: 1.2 });
+    if (trail.material) trail.material.opacity = 0.85;
+    trail.visible = true;
+    rt.three.fx.push({ mesh: trail, life: 1.2, max: 1.2, pooled: true });
   }
   return s.mesh;
 }

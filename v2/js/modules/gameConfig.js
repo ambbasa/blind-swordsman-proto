@@ -120,9 +120,9 @@ export const CFG = {
   jarDropWeights: { herb: 0.4, magnet: 0.3, bang: 0.3 }, herbHeal: 30, bangR: 15,
   landBounce: 0.28, landBounceT: 0.16, landRippleDur: 0.45,
   landIframe: 0.25, landShockR: 1.6, landPush: 1.2, landStun: 0.3, landPast: 1.0,
-  hitstopKill: 0.06, hitstopKillMax: 0.12, hitHitstop: 0.08, hitKnock: 0.6,
+  hitstopKill: 0.030, hitstopKillMax: 0.048, hitHitstop: 0.06, hitKnock: 0.6,
   /* v0.29 §3.1 타격감: 일반 명중에 히트스톱을 넣고, 파훼는 더 길게, 칼 튕길 때는 짧은 쇳소리. */
-  hitstopHit: 0.035, hitstopHitCap: 0.06, hitstopBreak: 0.10, hitstopBounce: 0.03, killSplatScale: 1.4,
+  hitstopHit: 0.020, hitstopHitCap: 0.032, hitstopBreak: 0.065, hitstopBounce: 0.02, killSplatScale: 1.4,
   /* v0.29 §4.1 기물 역공: 보스 예고 중 기물로 일섬하면 기물이 먹궤적이 되어 날아가 보스를 1.0초 경직시킨다. */
   reflectStun: 1.0, reflectCharge: 12, reflectPoise: 1,
   /* v0.29 §4.2 빈틈 고리: 걷는 보스 발밑에 1.6초마다 차오르는 고리. 다 차기 전에 그은 획은 0.5초까지 선입력한다. */
