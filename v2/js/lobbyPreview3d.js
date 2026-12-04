@@ -1,13 +1,15 @@
-/* v2/js/lobbyPreview3d.js — v0.85 로비·치장 화면 실시간 3D 주인공 미리보기 (M2M_Idle + 터치 회전 + 도포/검 강화 반영) */
+/* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v340';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v340';
-import { tickWeaponFx3D } from './weapons3d.js?v=v340';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v341';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v341';
+import { tickWeaponFx3D } from './weapons3d.js?v=v341';
+import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
 let scene = null;
 let camera = null;
 let hero = null;
+let envTex = null;
 let rafId = 0;
 let active = false;
 let yaw = 0.28;
@@ -16,12 +18,141 @@ let lastX = 0;
 let lastT = 0;
 let pendingCloak = null;
 let pendingForge = 0;
-
 let pendingSwordHex = null;
 let lobbyT = 0;
-let skyRays = [];
-let emberPts = null;
-let emberVel = null;
+let mistMat = null;
+let leaves = [];
+
+function bindStudioEnv(root, tex) {
+  if (!root || !tex) return;
+  root.traverse(function (o) {
+    if (!o.isMesh || !o.material) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (let i = 0; i < ms.length; i++) {
+      const m = ms[i];
+      if (!m || (!m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial)) continue;
+      if (!m.envMap) {
+        m.envMap = tex;
+        m.envMapIntensity = m.metalness > 0.5 ? 1.35 : 0.72;
+        m.needsUpdate = true;
+      }
+    }
+  });
+}
+
+function makeContactShadowTex() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 6, 64, 64, 60);
+  gr.addColorStop(0.0, 'rgba(4,4,7,0.78)');
+  gr.addColorStop(0.45, 'rgba(4,4,7,0.38)');
+  gr.addColorStop(0.80, 'rgba(4,4,7,0.08)');
+  gr.addColorStop(1.0, 'rgba(4,4,7,0.0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeCurvedLeafGeo() {
+  const geo = new THREE.PlaneGeometry(0.11, 0.22, 2, 4);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    const yn = (y + 0.11) / 0.22; // 0..1
+    const pinch = Math.sin(yn * Math.PI);
+    const camber = Math.sin(yn * Math.PI) * 0.026 - Math.abs(x) * 0.18;
+    pos.setXYZ(i, x * (0.18 + 0.92 * pinch), y, camber);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildStudioStage(sc, tex) {
+  /* 1) 저채도 먹석 원형 좌대 + 은은한 청동 테두리(캐릭터 접지감 확보) */
+  const plinthGeo = new THREE.CylinderGeometry(1.02, 1.16, 0.12, 40);
+  const plinthMat = new THREE.MeshStandardMaterial({
+    color: 0x17181d, roughness: 0.76, metalness: 0.18, envMap: tex, envMapIntensity: 0.75
+  });
+  const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+  plinth.position.y = -0.065;
+  sc.add(plinth);
+
+  const trimGeo = new THREE.TorusGeometry(1.03, 0.012, 8, 48);
+  trimGeo.rotateX(Math.PI / 2);
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: 0x8e7954, roughness: 0.34, metalness: 0.88, envMap: tex, envMapIntensity: 1.25
+  });
+  const trim = new THREE.Mesh(trimGeo, trimMat);
+  trim.position.y = -0.004;
+  sc.add(trim);
+
+  /* 2) 발밑 부드러운 가우시안 접지 그림자 */
+  const shGeo = new THREE.PlaneGeometry(1.75, 1.75);
+  shGeo.rotateX(-Math.PI / 2);
+  const shMat = new THREE.MeshBasicMaterial({
+    map: makeContactShadowTex(), transparent: true, depthWrite: false, opacity: 0.92
+  });
+  const sh = new THREE.Mesh(shGeo, shMat);
+  sh.position.y = 0.004;
+  sh.renderOrder = 1;
+  sc.add(sh);
+
+  /* 3) 경계선이 전혀 없는 GLSL 가우시안 수묵 후광 안개 (실루엣 분리용) */
+  mistMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { uT: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: [
+      'varying vec2 vUv; uniform float uT;',
+      'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+      '  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }',
+      'void main(){',
+      '  vec2 d = (vUv - vec2(0.5, 0.48)) * vec2(1.9, 1.55);',
+      '  float r2 = dot(d, d);',
+      '  float halo = exp(-r2 * 4.4);',
+      '  float w = 0.55 * noise(vUv * 3.4 + vec2(uT * 0.08, -uT * 0.05)) + 0.45 * noise(vUv * 6.8 - vec2(uT * 0.06, 0.0));',
+      '  float a = halo * (0.20 + 0.14 * w) * smoothstep(1.0, 0.28, r2);',
+      '  vec3 col = mix(vec3(0.14, 0.24, 0.28), vec3(0.86, 0.78, 0.62), halo * 0.62);',
+      '  gl_FragColor = vec4(col, a);',
+      '}'
+    ].join('\n')
+  });
+  const mist = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), mistMat);
+  mist.position.set(0, 1.25, -1.65);
+  mist.renderOrder = 0;
+  sc.add(mist);
+
+  /* 4) 실제 곡면 3D 낙엽 7매 (3d-falling-leaves 기반 독립 텀블 + 연동 횡이동) */
+  const lGeo = makeCurvedLeafGeo();
+  const lColors = [0x9e3628, 0xc25432, 0xb88642, 0x7c2c24];
+  leaves = [];
+  for (let i = 0; i < 7; i++) {
+    const lm = new THREE.MeshStandardMaterial({
+      color: lColors[i % lColors.length], roughness: 0.62, metalness: 0.05,
+      side: THREE.DoubleSide, envMap: tex, envMapIntensity: 0.6
+    });
+    const m = new THREE.Mesh(lGeo, lm);
+    const l = {
+      mesh: m,
+      x: (Math.random() - 0.5) * 3.0,
+      y: 0.2 + Math.random() * 2.5,
+      z: (i < 2 ? 0.85 : -0.75) + (Math.random() - 0.5) * 0.6,
+      vy: 0.22 + Math.random() * 0.14,
+      omega: 1.5 + Math.random() * 1.4,
+      slip: 0.28 + Math.random() * 0.20,
+      phase: Math.random() * Math.PI * 2,
+      spinY: (Math.random() - 0.5) * 1.8
+    };
+    m.position.set(l.x, l.y, l.z);
+    sc.add(m);
+    leaves.push(l);
+  }
+}
 
 function triggerLobbyFlourish() {
   if (!hero || !hero.actions) return;
@@ -43,6 +174,7 @@ function triggerLobbyFlourish() {
     }
   } catch (_) {}
 }
+
 export function syncLobby3dStyle(cloakProf, forgeLv, swordHex) {
   pendingCloak = cloakProf || pendingCloak;
   if (forgeLv != null) pendingForge = forgeLv;
@@ -50,6 +182,7 @@ export function syncLobby3dStyle(cloakProf, forgeLv, swordHex) {
   const changed = !!(hero && (cloakProf || swordHex !== undefined));
   if (hero && pendingCloak) applyHeroGlbCloak(hero, pendingCloak, pendingForge);
   if (hero && pendingSwordHex !== undefined) applyHeroGlbSwordTrail(hero, pendingSwordHex, null, null);
+  if (hero && envTex) bindStudioEnv(hero.fit, envTex);
   if (changed) triggerLobbyFlourish();
 }
 
@@ -68,58 +201,28 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.10;
+    renderer.toneMappingExposure = 1.06;
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
-    camera.position.set(0, 1.36, 5.25);
-    camera.lookAt(0, 1.16, 0);
+    envTex = getMetalStudioEnv(renderer);
+    if (envTex) scene.environment = envTex;
 
-    const amb = new THREE.AmbientLight(0xfff4e4, 0.56);
-    scene.add(amb);
-    const key = new THREE.DirectionalLight(0xfff0d8, 1.55);
-    key.position.set(2.5, 4.2, 3.2);
+    camera = new THREE.PerspectiveCamera(31, 1, 0.1, 30);
+    camera.position.set(0, 1.32, 5.25);
+    camera.lookAt(0, 1.12, 0);
+
+    /* 스튜디오 3점 인물 라이팅: 따뜻한 주광 + 차가운 월광 필 + 은백 림라이트 */
+    scene.add(new THREE.AmbientLight(0x2b303a, 0.42));
+    const key = new THREE.DirectionalLight(0xfff1dc, 1.65);
+    key.position.set(2.4, 3.8, 3.0);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x7ef2dc, 0.78);
-    rim.position.set(-2.6, 2.5, -2.4);
+    const fill = new THREE.DirectionalLight(0x7c98b8, 0.44);
+    fill.position.set(-3.0, 2.0, 1.5);
+    scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xe6eef8, 1.12);
+    rim.position.set(-1.2, 2.6, -3.2);
     scene.add(rim);
 
-    /* v340 Phase 6-2: 로비 상공 사선 빛줄기(3d-sky-rays) + 부유 금빛 불티 */
-    const rayGeo = new THREE.PlaneGeometry(1.15, 5.8);
-    skyRays = [];
-    for (let ri = 0; ri < 3; ri++) {
-      const rm = new THREE.MeshBasicMaterial({
-        color: ri === 1 ? 0x7ef2dc : 0xffe4b0,
-        transparent: true,
-        opacity: ri === 1 ? 0.055 : 0.075,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const ray = new THREE.Mesh(rayGeo, rm);
-      ray.position.set(-1.1 + ri * 1.15, 1.85, -1.55 - ri * 0.25);
-      ray.rotation.z = -0.34;
-      ray.userData = { baseOp: rm.opacity, phase: ri * 2.1 };
-      scene.add(ray);
-      skyRays.push(ray);
-    }
-    const eN = 18;
-    const ePos = new Float32Array(eN * 3);
-    emberVel = new Float32Array(eN * 2);
-    for (let ei = 0; ei < eN; ei++) {
-      ePos[ei * 3] = (Math.random() - 0.5) * 3.4;
-      ePos[ei * 3 + 1] = Math.random() * 2.8;
-      ePos[ei * 3 + 2] = (Math.random() - 0.5) * 2.0 - 0.3;
-      emberVel[ei * 2] = 0.22 + Math.random() * 0.28;
-      emberVel[ei * 2 + 1] = (Math.random() - 0.5) * 0.35;
-    }
-    const eGeo = new THREE.BufferGeometry();
-    eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
-    const eMat = new THREE.PointsMaterial({
-      color: 0xffd680, size: 0.065, transparent: true, opacity: 0.72,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    emberPts = new THREE.Points(eGeo, eMat);
-    scene.add(emberPts);
+    buildStudioStage(scene, envTex);
 
     canvas.addEventListener('pointerdown', function (e) {
       dragging = true; lastX = e.clientX;
@@ -153,6 +256,7 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
       scene.add(hero.fit);
     }
     if (pendingCloak) applyHeroGlbCloak(hero, pendingCloak, pendingForge);
+    if (envTex) bindStudioEnv(hero.fit, envTex);
     resize();
     lastT = performance.now();
     if (!rafId) {
@@ -161,30 +265,26 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
         const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
         lastT = now;
         lobbyT += dt;
-        if (!dragging) yaw += dt * 0.32;
+        if (!dragging) yaw += dt * 0.24;
         if (hero) {
           hero.fit.rotation.y = yaw;
           hero.mixer.update(dt);
           if (hero.weaponFx) tickWeaponFx3D(hero.weaponFx, dt);
         }
-        camera.position.y = 1.36 + Math.sin(lobbyT * 1.15) * 0.032;
-        camera.lookAt(0, 1.16, 0);
-        for (let ri = 0; ri < skyRays.length; ri++) {
-          const ray = skyRays[ri];
-          ray.material.opacity = ray.userData.baseOp * (0.78 + 0.28 * Math.sin(lobbyT * 0.9 + ray.userData.phase));
-        }
-        if (emberPts && emberVel) {
-          const attr = emberPts.geometry.attributes.position;
-          const arr = attr.array;
-          for (let ei = 0; ei < attr.count; ei++) {
-            arr[ei * 3 + 1] += emberVel[ei * 2] * dt;
-            arr[ei * 3] += Math.sin(lobbyT * 1.4 + ei) * 0.14 * dt + emberVel[ei * 2 + 1] * dt * 0.25;
-            if (arr[ei * 3 + 1] > 2.95) {
-              arr[ei * 3 + 1] = 0.05;
-              arr[ei * 3] = (Math.random() - 0.5) * 3.2;
-            }
+        camera.position.y = 1.32 + Math.sin(lobbyT * 0.95) * 0.024;
+        camera.lookAt(0, 1.12, 0);
+        if (mistMat) mistMat.uniforms.uT.value = lobbyT;
+        for (let i = 0; i < leaves.length; i++) {
+          const l = leaves[i];
+          l.y -= l.vy * dt;
+          const ang = lobbyT * l.omega + l.phase;
+          const drift = -(l.slip / l.omega) * Math.cos(ang);
+          l.mesh.position.set(l.x + drift, l.y, l.z);
+          l.mesh.rotation.set(Math.sin(ang) * 0.85, lobbyT * l.spinY + l.phase, Math.cos(ang * 0.7) * 0.65);
+          if (l.y < -0.15) {
+            l.y = 2.75 + Math.random() * 0.35;
+            l.x = (Math.random() - 0.5) * 3.0;
           }
-          attr.needsUpdate = true;
         }
         renderer.render(scene, camera);
         rafId = requestAnimationFrame(loop);
