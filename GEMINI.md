@@ -2,6 +2,11 @@
 
 Antigravity / Gemini-specific operating rules paired with `AGENTS.md`.
 
+## Global Mandatory Rule: Installed Skills First (No Reinventing From Scratch)
+- **Before implementing ANY user request**, ALWAYS check the installed skills catalog first (via `lookup_skills`) as well as existing proven project assets/mocap (`M2M_*`, SOMA, git history).
+- If an installed skill or existing asset covers the request in whole or in part, **remodel and adapt it to 심안: 묵검** instead of writing custom logic, animations, shaders, or VFX from scratch.
+- Only author brand-new implementation from scratch after confirming no installed skill or existing project asset applies.
+
 ## Team Seat Casting (Balanced Default — Speed + Quality + Quota)
 - **Coordinator / Planner / Architect**: **Gemini 4 Neon (`Medium` default; `High` for multi-system architecture)** — reads the repo, writes scoped briefs (`owns` / `must not touch` / `done`), resolves blockers, merges, and runs final `bump_version.py`.
 - **Execution Workers**: **Gemini 4 Hydrogen (`Medium` default; `Low` / `flash` for docs, tests, or simple scripts)** — lean **2-track** default (3 only when domains are truly disjoint), isolated `workspace: "share"` when editing in parallel; waiting workers on the swarm board burn zero tokens.

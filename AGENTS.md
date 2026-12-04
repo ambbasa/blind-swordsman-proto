@@ -45,12 +45,12 @@ Pick the lightest pattern that fits the task:
   `v2/index.html`, `v2/sw.js`, `v2/js/game.js`, `AGENTS.md`, `GEMINI.md`.
 
 ## Standing Technical Contracts (Non-Negotiable)
-1. **Zero runtime CJK hanja (`[\u4E00-\u9FFF]`) and zero OS color emojis** in `v2/js/` executable strings (comments excluded).
-2. **Cache-busting query string**: Every new ES module import or GLB asset URL in `v2/js/` MUST include `?v=vXXX` so `scripts/bump_version.py` auto-bumps it.
-3. **3D Hero GLB Contract (`v2/assets/models/hero.glb`)**: Single `Hero_Body` mesh, `hand_r` weapon bone, 66 bones, 8 `M2M_*` clips (`Idle/Walk/Slash/Slash2/Slash3/Dodge/Block/Hit`), <=24k tris, <=2.5MB WebP.
-4. **3D Memory Safety**: Cached shared weapon geometries MUST set `userData.sharedGeom = true`; dynamic meshes/materials swapped in viewers MUST call `.dispose()`. Avoid per-frame `.filter()` allocations in hot loops.
-5. **Windows PowerShell 5.1**: Do not chain commands with `&&`; use `; if ($LASTEXITCODE -eq 0) { ... }`.
-6. **Reuse Installed Skills & Proven Assets First**: Before writing custom procedural logic, animations, shaders, or pipelines from scratch, ALWAYS check and reuse already-implemented installed skills (`game-dev-combat-animation`, `attack-tell`, `boss-design`, `3d-cloth-material`, `lightning-energy-skill-vfx`, `threejs-aaa-graphics-builder`, `blender-skills`), proven mocap/M2M libraries, or vetted open-source tools first; only author custom code where no proven skill or asset covers the requirement.
+1. **Skill-First Remodeling (MANDATORY GLOBAL RULE — Check Installed Skills Before Building Anything New)**: For EVERY user request (combat, animation, boss/mob AI, shaders, materials, VFX, performance, 3D modeling/rigging, UI, refactoring, debugging), **NEVER build from scratch first**. ALWAYS inspect the installed skills catalog (`game-dev-combat-animation`, `game-dev-combat-skill-polish`, `attack-tell`, `boss-design`, `parry-guard`, `poise-stagger`, `game-feel`, `game-perf`, `threejs-aaa-graphics-builder`, `threejs-debug-profiler`, `threejs-shaders`, `lightning-energy-skill-vfx`, `3d-cloth-material`, `3d-metal-material`, `3d-wood-material`, `3d-paper-material`, `3d-kasumidera-ultra-realism`, `3d-falling-leaves`, `3d-sky-rays`, `relight-painted-surfaces`, `refactor`, `blender-skills`, etc.) and existing proven project assets/mocap (`M2M_*`, SOMA, git history) FIRST; if a matching skill or asset exists, load it and **remodel/adapt it to fit 심안: 묵검** rather than authoring custom code from scratch. Only write brand-new code when no installed skill or existing asset covers the requirement.
+2. **Zero runtime CJK hanja (`[\u4E00-\u9FFF]`) and zero OS color emojis** in `v2/js/` executable strings (comments excluded).
+3. **Cache-busting query string**: Every new ES module import or GLB asset URL in `v2/js/` MUST include `?v=vXXX` so `scripts/bump_version.py` auto-bumps it.
+4. **3D Hero GLB Contract (`v2/assets/models/hero.glb`)**: Single `Hero_Body` mesh, `hand_r` weapon bone, 66 bones, 8 `M2M_*` clips (`Idle/Walk/Slash/Slash2/Slash3/Dodge/Block/Hit`), <=24k tris, <=2.5MB WebP.
+5. **3D Memory Safety**: Cached shared weapon geometries MUST set `userData.sharedGeom = true`; dynamic meshes/materials swapped in viewers MUST call `.dispose()`. Avoid per-frame `.filter()` allocations in hot loops.
+6. **Windows PowerShell 5.1**: Do not chain commands with `&&`; use `; if ($LASTEXITCODE -eq 0) { ... }`.
 
 ## Done Means
 - Every modified JS file passes `node --check` and relevant unit tests pass (`modules.test.mjs`, etc.).
