@@ -845,7 +845,7 @@ import { actCoinMul } from '../../v2/js/modules/economy.js';
     assert.ok(BOSS_QUOTES[a] && BOSS_QUOTES[a].enter && BOSS_QUOTES[a].seal, `Act ${a} has boss enter/seal quotes`);
     actMonsterPreloadKeys(a).forEach((k) => deployedSet.add(k));
   }
-  assert.equal(deployedSet.size, 15, 'All 15 Eastern monsters are assigned across Acts 1-4');
+  assert.equal(deployedSet.size, 16, 'All 12 act-exclusive mobs + 4 bosses are assigned across Acts 1-4');
 
   // 2) Every pattern in PAT_CODE has a short first-encounter hint
   PAT_CODE.forEach((p) => {

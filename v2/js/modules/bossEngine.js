@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v361';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v361';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v361';
-import { createBossOverlay } from './bossOverlay.js?v=v361';
-import { createBossProjectiles } from './bossProjectiles.js?v=v361';
+import { createTrial, advanceTrial } from './actTrials.js?v=v362';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v362';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v362';
+import { createBossOverlay } from './bossOverlay.js?v=v362';
+import { createBossProjectiles } from './bossProjectiles.js?v=v362';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -457,6 +457,9 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
         z._samjoko2nd = true;
         z.windT = 0.22;
         z._dashUx = null; z._dashUz = null;
+      } else if (z.dashPhase <= 0 && z.artKey === 'imugi_kin') {
+        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: 2.8, colorHex: 0x42ffd4, coreHex: 0xd8fff8, dur: 0.28 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0x62f5dc, speed: 6.0 });
       }
       return true;
     }
@@ -634,10 +637,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v361',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v361',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v361',
-  4: 'assets/portraits/portrait_imugi.webp?v=v361'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v362',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v362',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v362',
+  4: 'assets/portraits/portrait_imugi.webp?v=v362'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -645,7 +648,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v361' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v362' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

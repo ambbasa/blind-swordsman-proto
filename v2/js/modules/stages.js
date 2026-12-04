@@ -146,44 +146,45 @@ export const BOSS_QUOTES = Object.freeze({
 
 /* v1.76: 신규 동양 몬스터 15종 막별 생태계 분리 매핑 (전 15종 실전 배치) */
 export const ACT_MONSTER_ROSTER = Object.freeze({
+  /* v362: 1~4막 각 3종 완전 분리 배치 (중복 0 · 4막 이무기 권속은 imugi_king_boss 축소 재활용) */
   1: Object.freeze({
     imp: 'baekgol_skeleton',
     brute: 'bulgasari_charger',
     charger: 'bulgasari_charger',
     thrower: 'gwibul_bomber',
     bomber: 'gwibul_bomber',
-    stone: 'jangseung_stone',
-    elite: 'jangseung_stone',
+    stone: 'bulgasari_charger',
+    elite: 'bulgasari_charger',
     boss: 'dokkaebi_boss'
   }),
   2: Object.freeze({
     imp: 'changgui_zombie',
     brute: 'jangsanbeom',
     charger: 'samjoko',
-    thrower: 'cheonyeo_ghost',
-    bomber: 'gwibul_bomber',
-    stone: 'jangseung_stone',
-    elite: 'cheonyeo_ghost',
+    thrower: 'samjoko',
+    bomber: 'changgui_zombie',
+    stone: 'jangsanbeom',
+    elite: 'jangsanbeom',
     boss: 'gumiho_boss'
   }),
   3: Object.freeze({
     imp: 'dalgyalgwishin',
-    brute: 'bulgasari_charger',
-    charger: 'bulgasari_charger',
-    thrower: 'mudang_wraith',
-    bomber: 'gwibul_bomber',
-    stone: 'jangseung_stone',
+    brute: 'mudang_wraith',
+    charger: 'dalgyalgwishin',
+    thrower: 'cheonyeo_ghost',
+    bomber: 'cheonyeo_ghost',
+    stone: 'mudang_wraith',
     elite: 'mudang_wraith',
     boss: 'jeoseung_boss'
   }),
   4: Object.freeze({
     imp: 'susal_ghost',
-    brute: 'jangsanbeom',
-    charger: 'samjoko',
-    thrower: 'mudang_wraith',
-    bomber: 'gwibul_bomber',
+    brute: 'jangseung_stone',
+    charger: 'imugi_kin',
+    thrower: 'imugi_kin',
+    bomber: 'susal_ghost',
     stone: 'jangseung_stone',
-    elite: 'jangsanbeom',
+    elite: 'imugi_kin',
     boss: 'imugi_king_boss'
   })
 });
