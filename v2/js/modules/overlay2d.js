@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v338';
+import { createDashController } from './dashController.js?v=v339';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -829,6 +829,67 @@ function drawV31(ctx, r, hs, t) {
     }
     ctx.restore();
   }
+  /* v339 Phase 5-2: 참(Cleave) 발동 시 전체화면 대각선 먹붓 일섬 컷인 (WCAG 안전 · 한글 캘리그래피) */
+  if (rt.S && rt.S.cleaveCutT > 0) {
+    const dtC = Math.min(0.05, rt.frameDt || 0.016);
+    rt.S.cleaveCutT = Math.max(0, rt.S.cleaveCutT - dtC);
+    if (rt.S.cleaveCutT <= 0 && rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
+    const prog = 1 - rt.clamp(rt.S.cleaveCutT / 0.26, 0, 1);
+    const fade = prog < 0.25 ? (prog / 0.25) : (1 - (prog - 0.25) / 0.75);
+    const reduced = !!(rt.a11yShake && rt.a11yShake()) || !!(rt.reducedMotion && rt.reducedMotion());
+    ctx.save();
+    ctx.fillStyle = 'rgba(8,7,11,' + ((reduced ? 0.28 : 0.52) * fade).toFixed(3) + ')';
+    ctx.fillRect(0, 0, r.width, r.height);
+    const cx = r.width * 0.5, cy = r.height * 0.48;
+    const span = Math.hypot(r.width, r.height) * 0.62;
+    const ang = rt.S.cleaveCutAngle || -0.34;
+    const whip = Math.min(1, prog / 0.30);
+    const thick = (reduced ? 18 : 34) * fade * (1 - prog * 0.45);
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    /* 외곽 먹붓 번짐 + 금홍 테두리 + 백열 코어 칼날 */
+    ctx.beginPath();
+    ctx.moveTo(-span, 0);
+    ctx.quadraticCurveTo(0, -thick * 1.45, -span + span * 2 * whip, 0);
+    ctx.quadraticCurveTo(0, thick * 1.45, -span, 0);
+    ctx.fillStyle = 'rgba(18,14,22,' + (0.85 * fade).toFixed(3) + ')';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-span * 0.96, 0);
+    ctx.quadraticCurveTo(0, -thick * 0.72, -span * 0.96 + span * 1.92 * whip, 0);
+    ctx.quadraticCurveTo(0, thick * 0.72, -span * 0.96, 0);
+    ctx.fillStyle = 'rgba(255,196,92,' + (0.88 * fade).toFixed(3) + ')';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-span * 0.92, 0);
+    ctx.quadraticCurveTo(0, -thick * 0.28, -span * 0.92 + span * 1.84 * whip, 0);
+    ctx.quadraticCurveTo(0, thick * 0.28, -span * 0.92, 0);
+    ctx.fillStyle = 'rgba(255,253,242,' + (0.96 * fade).toFixed(3) + ')';
+    ctx.fill();
+    /* 먹물 비산 방울 */
+    if (!reduced) {
+      ctx.fillStyle = 'rgba(255,220,130,' + (0.72 * fade).toFixed(3) + ')';
+      for (let di = 0; di < 10; di++) {
+        const dx = (-0.75 + di * 0.165) * span * whip;
+        const dy = ((di % 2 === 0 ? 1 : -1) * (16 + (di * 13) % 34)) * (0.5 + prog * 0.9);
+        ctx.beginPath();
+        ctx.arc(dx, dy, Math.max(1.5, (4.5 - prog * 2.5)), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    /* 중앙 한글 낙관 컷인 텍스트 */
+    ctx.save();
+    ctx.font = '900 ' + Math.round(Math.min(44, r.width * 0.095)) + 'px "Noto Serif KR", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(255,196,92,0.85)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = 'rgba(255,248,230,' + (0.94 * fade).toFixed(3) + ')';
+    ctx.fillText('일섬 · 참', cx, cy - 38 * (1 - fade));
+    ctx.restore();
+  }
+
   const wpp = rt.worldPerCss();
   /* v1.38 절제된 카툰 방사형 화염/청독 장판 (최대 8개, 겹침 과다 억제) */
   if (rt.S.clouds && rt.S.clouds.length) {

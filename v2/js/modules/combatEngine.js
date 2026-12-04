@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v338';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v338';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v338';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v339';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v339';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v339';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v338';
+import { createLevelUpUi } from './levelUpUi.js?v=v339';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -331,6 +331,11 @@ function castCleave(rec) {
   rt.S.charge = 0;
   rt.S.cleaveCount = (rt.S.cleaveCount || 0) + 1;
   rt.S.cleaveFx = 0.6;
+  rt.S.cleaveCutT = 0.26;
+  rt.S.cleaveCutAngle = ((rt.S.cleaveCount % 2) === 0 ? 0.32 : -0.34);
+  addCamPunch(4.8);
+  triggerSafeImpactFrame(0.08);
+  if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
   const R = rt.CFG.cleaveR || 12;
   const dmg = rt.dashDmg() * (rt.CFG.cleaveDmgMul || 3);
   const hitIds = [];
@@ -892,7 +897,13 @@ function hurtZombie(z, amount, why, rec) {
       if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, (isWeak ? 0.05 : 0.035) + (isCombo3 ? 0.02 : 0) + (tactic.backstab ? 0.018 : 0)); }
       if (rt.audio) { if (isCasting && why === 'slash' && !tactic.backstab && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || tactic.backstab || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0); }
       addShake((isWeak ? 0.34 : 0.18) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
-      if (isCombo3 || isWeak || tactic.backstab) addCamPunch(isCombo3 ? 3.2 : 2.2);
+      if (isCombo3 || isWeak || tactic.backstab) addCamPunch(isCombo3 ? 3.4 : 2.2);
+      if (isCombo3 && rt.three) {
+        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.7, r1: 4.8, colorHex: 0xffd26a, coreHex: 0xfffdf2, dur: 0.34 });
+        if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 18, { color: 0xffe08a, speed: 8.0 });
+        triggerGroundCrackHeat(z.x, z.z, 3.6, 0xffc864);
+        triggerSafeImpactFrame(0.065);
+      }
     }
     const d = inkDir(rec, z);
     if ((isCombo3 || isWeak || tactic.backstab) && rt.S && !rt.a11yShake()) {
