@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v346';
+import { animateResultOverlay } from './uiMotion.js?v=v347';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v346" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v347" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v346" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v347" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -162,26 +162,29 @@ function endRun(win, msg) {
     }
   }
   const hpPct = Math.round((rt.S.hp / Math.max(1, rt.maxHp())) * 100);
-  $('resultStats').innerHTML = [
-    ['기예 점수·등급', (rt.S.styleScore || 0).toLocaleString() + ' (' + (rt.styleGradeOf ? rt.styleGradeOf(rt.S.styleScore || 0).label : '병') + ')'],
-    ['처치', (rt.S.kills || 0) + '기'],
-    ['최대 콤보', (rt.S.comboMax || 0)],
-    ['패링 · 일섬 반사', ((rt.S.parryOkN || 0) + (rt.S.deflectN || 0)) + '회'],
-    ['활성 유파', (function () {
-      const sc = rt.S && rt.S._schoolCache;
-      if (!sc) return '없음';
-      const names = { flash: '섬광', flame: '화염', frost: '빙결', shadow: '묵영' };
-      const out = [];
-      for (const k in names) if (sc[k] >= 2) out.push(names[k] + ' 각성'); else if (sc[k] === 1) out.push(names[k] + ' 입문');
-      return out.length ? out.join(' · ') : '없음';
-    })()],
-    ['획득 엽전', '+' + coinsGain],
-    ['획득 먹묵', '+' + (rt.S.inkGain || 0)],
-    ['부순 항아리', (rt.S.jarsBroken || 0) + '개'],
-    ['남은 체력', Math.max(0, hpPct) + '%']
+  const _sc = rt.S && rt.S._schoolCache;
+  const _scMeta = [
+    { k: 'flash', n: '섬광', c: '#5be8d2' },
+    { k: 'flame', n: '화염', c: '#ff7042' },
+    { k: 'frost', n: '빙결', c: '#7ce8ff' },
+    { k: 'shadow', n: '묵영', c: '#c28bff' }
+  ];
+  const _scChips = [];
+  if (_sc) {
+    for (let si = 0; si < _scMeta.length; si++) {
+      const m = _scMeta[si], t = _sc[m.k] || 0;
+      if (t > 0) _scChips.push('<span class="rs-chip" style="border-color:' + m.c + ';color:' + (t >= 2 ? '#fff6dc' : m.c) + '">' + m.n + (t >= 2 ? ' 각성' : ' 입문') + '</span>');
+    }
+  }
+  const _kpiRows = [
+    ['처치', (rt.S.kills || 0).toLocaleString() + '기'],
+    ['최대 콤보', (rt.S.comboMax || 0) + '연타'],
+    ['엽전', '+' + coinsGain.toLocaleString()],
+    ['먹묵', '+' + (rt.S.inkGain || 0).toLocaleString()]
   ].map(function (r) {
     return '<li><span>' + r[0] + '</span><b>' + r[1] + '</b></li>';
   }).join('');
+  $('resultStats').innerHTML = _kpiRows + (_scChips.length ? ('<li class="result-schools-row">' + _scChips.join('') + '</li>') : '');
   let note = '';
   if (rt.S.challenge) {
     const c = rt.challengeOf(rt.S.challenge);
@@ -190,7 +193,11 @@ function endRun(win, msg) {
     else if (c) note = c.name + ' — 무늬 ' + (rt.S.trialPool || []).map(function (k) { return rt.SHAPE_MARK[k] || k; }).join(' ');
   } else if (rt.S.missions && rt.S.missions.length === 3 && rt.evalRunMissions) {
     const mev = rt.evalRunMissions(rt.S.missions, rt.S, rt.maxHp());
-    note = '판별 임무 (' + mev.doneCount + '/3): ' + mev.items.map(function (it) { return (it.done ? '[완료] ' : '[미달] ') + it.label + ' (' + it.prog + ')'; }).join(' · ');
+    if (mev.doneCount >= 3) note = '판별 임무 3/3 모두 완료';
+    else {
+      const rem = mev.items.filter(function (it) { return !it.done; }).map(function (it) { return it.label + ' (' + it.prog + ')'; });
+      note = '판별 임무 ' + mev.doneCount + '/3 · 남은 목표: ' + rem.join(' · ');
+    }
   } else if (win && stars < 3 && stars < rt.starCap()) {
     const lack = [];
     if (rt.S.hp / Math.max(1, rt.maxHp()) < 0.5 && (rt.S.hits || 0) > (rt.CFG.star2Hits || 3)) lack.push('체력 50% 이상 또는 피격 3회 이하(지금 ' + (rt.S.hits || 0) + '회)');

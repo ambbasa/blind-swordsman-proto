@@ -3865,3 +3865,19 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .altar-bless .altar-tag { background: rgba(91,232,210,0.16); color: #7ef5e2; border: 1px solid rgba(91,232,210,0.45); }
 .altar-choice:active { transform: scale(0.97); }
 .altar-skip { opacity: 0.78; margin-top: 2px; }
+
+/* v347: 결과 화면 깔끔한 2x2 핵심 지표 + 유파 칩 행 */
+.result-stats { gap: 8px 18px; margin: 6px 0 12px; }
+.result-stats li { padding: 6px 2px; white-space: nowrap; }
+.result-stats b { font-variant-numeric: tabular-nums; font-size: 16px; }
+.result-stats li.result-schools-row {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  border-bottom: none; padding: 6px 0 2px; white-space: normal;
+}
+.rs-chip {
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid rgba(217,180,90,.45); background: rgba(16,14,20,.78);
+  letter-spacing: .02em;
+}
+.result-next { margin: 2px 0 10px; font-size: 12px; color: rgba(235,212,158,.88); }
