@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v327';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v327';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v327';
-import { createBossOverlay } from './bossOverlay.js?v=v327';
-import { createBossProjectiles } from './bossProjectiles.js?v=v327';
+import { createTrial, advanceTrial } from './actTrials.js?v=v328';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v328';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v328';
+import { createBossOverlay } from './bossOverlay.js?v=v328';
+import { createBossProjectiles } from './bossProjectiles.js?v=v328';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -256,10 +256,17 @@ function stepBoss(z, dt) {
           }
           if (escapingMelee) {
             bossJustDodge(z);
-          } else if (heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false })) {
-            const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 0.7, z: rt.S.hero.z + Math.sin(m.aimA) * 0.7 });
-            rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
-            if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+          } else {
+            const hpBefore = rt.S.hp;
+            const hurtOk = heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false, pierceWard: true });
+            if (hurtOk) {
+              const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 0.7, z: rt.S.hero.z + Math.sin(m.aimA) * 0.7 });
+              rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
+              if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
+            }
+            if (rt.developerMode && window.console && console.info) {
+              console.info('[심안][boss:melee] dist=' + hd.toFixed(2) + ' range=' + m.range.toFixed(2) + ' hurt=' + hurtOk + ' hp=' + hpBefore + '->' + rt.S.hp);
+            }
           }
         }
       }
@@ -511,10 +518,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v327',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v327',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v327',
-  4: 'assets/portraits/portrait_imugi.webp?v=v327'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v328',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v328',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v328',
+  4: 'assets/portraits/portrait_imugi.webp?v=v328'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -522,7 +529,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v327' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v328' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1578,7 +1585,7 @@ function heroHurtForce(n, why, opts) {
   const rawCalc = calcHeroDamage(dmg);
   dmg = rt.absorbWardDamage ? rt.absorbWardDamage(rawCalc) : rawCalc;
   /* v280: 호신 결계(ward)가 있더라도 보스 기믹 실패 시 최소 25% 관통 피해 적용 */
-  if (isBossGimmick && rawCalc > 0) dmg = Math.max(dmg, 1, Math.round(rawCalc * 0.25));
+  if ((isBossGimmick || opts.pierceWard) && rawCalc > 0) dmg = Math.max(dmg, 1, Math.round(rawCalc * 0.25));
   if (dmg <= 0) { rt.S.iframe = 0.28; rt.S.hitIframe = 0.28; rt.renderHud(); return true; }
   noteHit();
   rt.S.hp -= dmg;
