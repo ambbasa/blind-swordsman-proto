@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v326';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v326';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v326';
-import { createBossOverlay } from './bossOverlay.js?v=v326';
-import { createBossProjectiles } from './bossProjectiles.js?v=v326';
+import { createTrial, advanceTrial } from './actTrials.js?v=v327';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v327';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v327';
+import { createBossOverlay } from './bossOverlay.js?v=v327';
+import { createBossProjectiles } from './bossProjectiles.js?v=v327';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -210,15 +210,16 @@ function stepBoss(z, dt) {
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
       return true;
     }
+    const _closingForMelee = _hdAtk <= 7.5 && (z._meleeStreak || 0) === 0 && z.stateT < 4.0;
     if (pats) {
-      if (_inAtkRange || z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT))) {
+      if (_inAtkRange || (!_closingForMelee && z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT)))) {
         z._meleeStreak = 0;
         nextBossPattern(z);
         return true;
       }
       return false;
     }
-    if (_inAtkRange || z.stateT > walkT) {
+    if (_inAtkRange || (!_closingForMelee && z.stateT > walkT)) {
       z._meleeStreak = 0;
       z.state = 'telegraph'; z.stateT = 0;
       z.aim = { x: rt.S.hero.x, z: rt.S.hero.z };
@@ -234,13 +235,10 @@ function stepBoss(z, dt) {
     if (!m) { z.state = 'walk'; z.stateT = 0; return true; }
     if (!m.hit && z.stateT >= m.tell) {
       m.hit = true;
-      const sx = z.x + Math.cos(m.aimA) * 1.4;
-      const sz = z.z + Math.sin(m.aimA) * 1.4;
-      const ex = z.x + Math.cos(m.aimA) * m.range;
-      const ez = z.z + Math.sin(m.aimA) * m.range;
-      if (rt.audio && rt.audio.slash) rt.audio.slash(0.75, 0);
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sx, sz, 10, { color: 0xffc86a, speed: 6.2 });
-      if (rt.makeBossSlash) rt.makeBossSlash({ x: sx, z: sz }, { x: ex, z: ez }, { width: 1.9, height: 0.65 });
+      const sx = z.x + Math.cos(m.aimA) * 1.6;
+      const sz = z.z + Math.sin(m.aimA) * 1.6;
+      if (rt.audio && rt.audio.slash) rt.audio.slash(0.70, 0);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sx, sz, 10, { color: 0xffd27a, speed: 5.8 });
       if (rt.S.hero) {
         const hd = rt.dist(z, rt.S.hero);
         const hAng = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
@@ -259,7 +257,7 @@ function stepBoss(z, dt) {
           if (escapingMelee) {
             bossJustDodge(z);
           } else if (heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false })) {
-            const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 1.8, z: rt.S.hero.z + Math.sin(m.aimA) * 1.8 });
+            const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 0.7, z: rt.S.hero.z + Math.sin(m.aimA) * 0.7 });
             rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
             if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
           }
@@ -513,10 +511,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v326',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v326',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v326',
-  4: 'assets/portraits/portrait_imugi.webp?v=v326'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v327',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v327',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v327',
+  4: 'assets/portraits/portrait_imugi.webp?v=v327'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -524,7 +522,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v326' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v327' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
