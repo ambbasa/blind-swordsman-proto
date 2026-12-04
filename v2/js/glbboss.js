@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v317';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v317';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v317';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v317';
+import { makeRig, tickPose } from './glbpose.js?v=v318';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v318';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v318';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v318';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -22,7 +22,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v317', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v318', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -359,23 +359,21 @@ export function makeBossGlb(height, species) {
 
 export function hookBossGlb(G, H) {
   const base = new THREE.Color();
-  const cleanBoss = isBossSp(G.species);
-  if (cleanBoss) {
-    (G.bodyMeshes || []).forEach(function (mesh) {
-      const m = mesh && mesh.material;
-      if (m && m.userData && m.userData.uCleanAlpha) m.userData.uCleanAlpha.value = 0.5;
-    });
-    (G.outlineMeshes || []).forEach(function (om) {
-      const m = om && om.material;
-      if (m && m.userData && m.userData._sharedOutlineMat) {
-        const cleanMat = getInkOutlineMat(m.userData._hullThickness || 0.009, true);
-        om.material = cleanMat;
-        if (G.mats) { const gi = G.mats.indexOf(m); if (gi >= 0) G.mats[gi] = cleanMat; }
-        if (H && H.mats) { const hi = H.mats.indexOf(m); if (hi >= 0) H.mats[hi] = cleanMat; }
-      }
-    });
-    if (G.weaponFx && G.weaponFx.setCleanAlpha) G.weaponFx.setCleanAlpha(0.5);
-  }
+  const defHullThick = isBossSp(G.species) ? 0.009 : 0.0065;
+  (G.bodyMeshes || []).forEach(function (mesh) {
+    const m = mesh && mesh.material;
+    if (m && m.userData && m.userData.uCleanAlpha) m.userData.uCleanAlpha.value = 0.5;
+  });
+  (G.outlineMeshes || []).forEach(function (om) {
+    const m = om && om.material;
+    if (m && m.userData && m.userData._sharedOutlineMat) {
+      const cleanMat = getInkOutlineMat(m.userData._hullThickness || defHullThick, true);
+      om.material = cleanMat;
+      if (G.mats) { const gi = G.mats.indexOf(m); if (gi >= 0) G.mats[gi] = cleanMat; }
+      if (H && H.mats) { const hi = H.mats.indexOf(m); if (hi >= 0) H.mats[hi] = cleanMat; }
+    }
+  });
+  if (G.weaponFx && G.weaponFx.setCleanAlpha) G.weaponFx.setCleanAlpha(0.5);
   (G.bodyMeshes || []).forEach(function (mesh) {
     const m = mesh.material;
     const col = m.color.clone();
