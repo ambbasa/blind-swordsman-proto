@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v350';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v350';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v350';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v351';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v351';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v351';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v350';
+import { createLevelUpUi } from './levelUpUi.js?v=v351';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -106,6 +106,15 @@ function incomingParryThreat(maxWin) {
     const t = timeToContact(hx - b.x, hz - b.z, (b.chargeDir?.x || 0) * sp, (b.chargeDir?.z || 0) * sp, (b.r || 1.1) + 0.7);
     if (t <= W && t < bestT) { best = { kind: 'boss', z: b, t: t }; bestT = t; }
   }
+  /* v351 Track A-2 (parry-guard): 보스 일반 근접 공격 타격 직전 패링 창 판정 */
+  if (b && b.alive && b.state === 'melee' && b.melee && !b.melee.hit && !b.hidden) {
+    const rem = (b.melee.tell || 0.42) - (b.stateT || 0);
+    const dM = Math.hypot(hx - b.x, hz - b.z);
+    if (rem <= W + 0.06 && rem >= -0.04 && dM <= (b.melee.range || 5.8) + 0.8 && Math.max(0, rem) < bestT) {
+      best = { kind: 'boss-melee', z: b, t: Math.max(0, rem) };
+      bestT = Math.max(0, rem);
+    }
+  }
   return best;
 }
 function preciseTarget() {
@@ -191,6 +200,14 @@ function preciseParry(prec, rec) {
     b.pat = b.pat || null;
     const sheathAdd = rt.relicOn(rt.save, 'sheath') ? 0.8 : 0;
     rt.bossPoise(b, (isJust ? 2 : 1) + sheathAdd);
+  } else if (prec.kind === 'boss-melee' && prec.z && prec.z.alive) {
+    const b = prec.z;
+    if (b.melee) b.melee.hit = true;
+    b.flinchT = Math.max(b.flinchT || 0, 0.28);
+    const sheathAdd = rt.relicOn(rt.save, 'sheath') ? 0.6 : 0;
+    rt.bossPoise(b, (isJust ? 1.5 : 1.0) + sheathAdd);
+    hurtZombie(b, Math.round(dmg * 0.65), 'parry', rec);
+    rt.showJudge(isJust ? '완벽 패링! 강인도 파쇄!' : '근접 막아냈다!');
   }
   /* §5.3 칼집 반격: 정확한 패링 성공 시 가장 가까운 혼령으로 자동 일섬 1회. */
   if (isJust && upLv('counter') > 0) sheathCounter();
