@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v339';
+import { createDashController } from './dashController.js?v=v340';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -487,6 +487,7 @@ function drawOverlays(ctx, r, hs) {
   }
   rt.inkFx.draw(ctx, rt.projectXZ, rt.S.hero, r, rt.frameDt);
   rt.bossFx.draw(ctx, rt.projectXZ, rt.frameDt);
+  drawSchoolHudBadges(ctx, r);
   drawFloaters(ctx, rt.frameDt);
   drawBossFinishBanner(ctx);
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.drawImpactFrame(ctx, r.width, r.height, rt.frameDt);
@@ -1388,6 +1389,52 @@ function spawnFloater(x, z, text, kind) {
   f.dur = k === 'score' ? 0.85 : (k === 'weak' || k === 'backstab' || k === 'wallslam' || k === 'dual' ? 0.80 : 0.58);
   f.ox = ((_floaterNext % 5) - 2) * 7;
 }
+
+/* v340 Phase 6-1: 전투 중 활성 유파 시너지 미니 배지 HUD (좌상단 안전 영역) */
+const SCHOOL_HUD_META = [
+  { id: 'flash',  label: '섬광', color: '#5be8d2' },
+  { id: 'flame',  label: '화염', color: '#ff7042' },
+  { id: 'frost',  label: '빙결', color: '#7ce8ff' },
+  { id: 'shadow', label: '묵영', color: '#c28bff' }
+];
+function drawSchoolHudBadges(ctx, r) {
+  const sc = rt.S && rt.S._schoolCache;
+  if (!sc || !rt.S.playing || rt.S.paused) return;
+  let active = null;
+  for (let i = 0; i < SCHOOL_HUD_META.length; i++) {
+    const m = SCHOOL_HUD_META[i];
+    const t = sc[m.id] || 0;
+    if (t > 0) {
+      if (!active) active = [];
+      active.push({ label: m.label, color: m.color, tier: t });
+    }
+  }
+  if (!active || !active.length) return;
+  ctx.save();
+  ctx.font = '800 11px system-ui, -apple-system, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  let x = 14, y = Math.min(136, Math.max(96, r.height * 0.14));
+  for (let i = 0; i < active.length; i++) {
+    const a = active[i];
+    const txt = a.label + (a.tier >= 2 ? ' 각성' : ' 입문');
+    const tw = ctx.measureText(txt).width + 16;
+    ctx.fillStyle = 'rgba(12,11,16,0.78)';
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = a.tier >= 2 ? 1.8 : 1.1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y - 11, tw, 22, 11);
+    else ctx.rect(x, y - 11, tw, 22);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = a.tier >= 2 ? '#fff8df' : a.color;
+    ctx.fillText(txt, x + 8, y + 0.5);
+    x += tw + 6;
+    if (x > r.width * 0.72) { x = 14; y += 26; }
+  }
+  ctx.restore();
+}
+
 function drawFloaters(ctx, dt) {
   const stepDt = Math.min(0.05, dt || 0.016);
   let any = false;
@@ -1407,14 +1454,17 @@ function drawFloaters(ctx, dt) {
     const rise = (1 - Math.pow(1 - u, 2)) * (f.kind === 'score' ? 38 : (isTactic ? 34 : 26));
     const alpha = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
     const sc = u < 0.14 ? (0.75 + (u / 0.14) * 0.48) : (1.23 - Math.min(0.23, (u - 0.14) * 0.42));
-    const px = f.kind === 'weak' ? 20
-      : (f.kind === 'backstab' || f.kind === 'wallslam' ? 18
-        : (f.kind === 'dual' || f.kind === 'crit' ? 17
+    const isBig = f.kind === 'weak' || f.kind === 'backstab' || f.kind === 'wallslam' || f.kind === 'crit';
+    const px = f.kind === 'weak' ? 22
+      : (f.kind === 'backstab' || f.kind === 'wallslam' ? 19
+        : (f.kind === 'dual' || f.kind === 'crit' ? 18
           : (f.kind === 'score' ? 16 : 13)));
     ctx.globalAlpha = alpha;
-    ctx.font = '800 ' + Math.round(px * sc) + 'px system-ui, -apple-system, sans-serif';
-    ctx.lineWidth = isTactic || f.kind === 'weak' ? 3.8 : 3.2;
-    ctx.strokeStyle = 'rgba(10, 9, 12, 0.90)';
+    ctx.font = (isBig ? '900 ' : '800 ') + Math.round(px * sc) + 'px system-ui, -apple-system, sans-serif';
+    ctx.lineWidth = isBig ? 4.2 : 3.0;
+    ctx.strokeStyle = 'rgba(10, 9, 12, 0.92)';
+    ctx.shadowColor = f.kind === 'weak' ? 'rgba(255,96,64,0.8)' : (isBig ? 'rgba(255,214,110,0.65)' : 'transparent');
+    ctx.shadowBlur = isBig ? 10 : 0;
     ctx.fillStyle = f.kind === 'weak' ? '#ff644c'
       : (f.kind === 'backstab' ? '#ffe27a'
         : (f.kind === 'wallslam' ? '#ff9e42'

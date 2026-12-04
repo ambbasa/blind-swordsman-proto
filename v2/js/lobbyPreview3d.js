@@ -1,8 +1,8 @@
 /* v2/js/lobbyPreview3d.js — v0.85 로비·치장 화면 실시간 3D 주인공 미리보기 (M2M_Idle + 터치 회전 + 도포/검 강화 반영) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v339';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v339';
-import { tickWeaponFx3D } from './weapons3d.js?v=v339';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v340';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v340';
+import { tickWeaponFx3D } from './weapons3d.js?v=v340';
 
 let renderer = null;
 let scene = null;
@@ -18,12 +18,39 @@ let pendingCloak = null;
 let pendingForge = 0;
 
 let pendingSwordHex = null;
+let lobbyT = 0;
+let skyRays = [];
+let emberPts = null;
+let emberVel = null;
+
+function triggerLobbyFlourish() {
+  if (!hero || !hero.actions) return;
+  const act = hero.actions.slash || hero.actions.attack || hero.actions.dash;
+  const idle = hero.actions.idle;
+  if (!act || act === idle) return;
+  try {
+    act.reset();
+    act.setLoop(THREE.LoopOnce, 1);
+    act.clampWhenFinished = false;
+    act.fadeIn(0.08).play();
+    if (idle) {
+      const dur = (act.getClip && act.getClip().duration) || 0.55;
+      setTimeout(function () {
+        if (hero && hero.actions && hero.actions.idle) {
+          hero.actions.idle.reset().fadeIn(0.22).play();
+        }
+      }, Math.max(250, Math.round(dur * 850)));
+    }
+  } catch (_) {}
+}
 export function syncLobby3dStyle(cloakProf, forgeLv, swordHex) {
   pendingCloak = cloakProf || pendingCloak;
   if (forgeLv != null) pendingForge = forgeLv;
   if (swordHex !== undefined) pendingSwordHex = swordHex;
+  const changed = !!(hero && (cloakProf || swordHex !== undefined));
   if (hero && pendingCloak) applyHeroGlbCloak(hero, pendingCloak, pendingForge);
   if (hero && pendingSwordHex !== undefined) applyHeroGlbSwordTrail(hero, pendingSwordHex, null, null);
+  if (changed) triggerLobbyFlourish();
 }
 
 export function stopLobby3d() {
@@ -40,19 +67,59 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
     renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.10;
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
     camera.position.set(0, 1.36, 5.25);
     camera.lookAt(0, 1.16, 0);
 
-    const amb = new THREE.AmbientLight(0xfff4e4, 0.72);
+    const amb = new THREE.AmbientLight(0xfff4e4, 0.56);
     scene.add(amb);
-    const key = new THREE.DirectionalLight(0xfff0d8, 1.35);
-    key.position.set(2.5, 4.0, 3.2);
+    const key = new THREE.DirectionalLight(0xfff0d8, 1.55);
+    key.position.set(2.5, 4.2, 3.2);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0xb8d4e8, 0.45);
-    rim.position.set(-2.5, 2.2, -2.5);
+    const rim = new THREE.DirectionalLight(0x7ef2dc, 0.78);
+    rim.position.set(-2.6, 2.5, -2.4);
     scene.add(rim);
+
+    /* v340 Phase 6-2: 로비 상공 사선 빛줄기(3d-sky-rays) + 부유 금빛 불티 */
+    const rayGeo = new THREE.PlaneGeometry(1.15, 5.8);
+    skyRays = [];
+    for (let ri = 0; ri < 3; ri++) {
+      const rm = new THREE.MeshBasicMaterial({
+        color: ri === 1 ? 0x7ef2dc : 0xffe4b0,
+        transparent: true,
+        opacity: ri === 1 ? 0.055 : 0.075,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const ray = new THREE.Mesh(rayGeo, rm);
+      ray.position.set(-1.1 + ri * 1.15, 1.85, -1.55 - ri * 0.25);
+      ray.rotation.z = -0.34;
+      ray.userData = { baseOp: rm.opacity, phase: ri * 2.1 };
+      scene.add(ray);
+      skyRays.push(ray);
+    }
+    const eN = 18;
+    const ePos = new Float32Array(eN * 3);
+    emberVel = new Float32Array(eN * 2);
+    for (let ei = 0; ei < eN; ei++) {
+      ePos[ei * 3] = (Math.random() - 0.5) * 3.4;
+      ePos[ei * 3 + 1] = Math.random() * 2.8;
+      ePos[ei * 3 + 2] = (Math.random() - 0.5) * 2.0 - 0.3;
+      emberVel[ei * 2] = 0.22 + Math.random() * 0.28;
+      emberVel[ei * 2 + 1] = (Math.random() - 0.5) * 0.35;
+    }
+    const eGeo = new THREE.BufferGeometry();
+    eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+    const eMat = new THREE.PointsMaterial({
+      color: 0xffd680, size: 0.065, transparent: true, opacity: 0.72,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    emberPts = new THREE.Points(eGeo, eMat);
+    scene.add(emberPts);
 
     canvas.addEventListener('pointerdown', function (e) {
       dragging = true; lastX = e.clientX;
@@ -93,10 +160,31 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
         if (!active) { rafId = 0; return; }
         const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
         lastT = now;
+        lobbyT += dt;
         if (!dragging) yaw += dt * 0.32;
         if (hero) {
           hero.fit.rotation.y = yaw;
           hero.mixer.update(dt);
+          if (hero.weaponFx) tickWeaponFx3D(hero.weaponFx, dt);
+        }
+        camera.position.y = 1.36 + Math.sin(lobbyT * 1.15) * 0.032;
+        camera.lookAt(0, 1.16, 0);
+        for (let ri = 0; ri < skyRays.length; ri++) {
+          const ray = skyRays[ri];
+          ray.material.opacity = ray.userData.baseOp * (0.78 + 0.28 * Math.sin(lobbyT * 0.9 + ray.userData.phase));
+        }
+        if (emberPts && emberVel) {
+          const attr = emberPts.geometry.attributes.position;
+          const arr = attr.array;
+          for (let ei = 0; ei < attr.count; ei++) {
+            arr[ei * 3 + 1] += emberVel[ei * 2] * dt;
+            arr[ei * 3] += Math.sin(lobbyT * 1.4 + ei) * 0.14 * dt + emberVel[ei * 2 + 1] * dt * 0.25;
+            if (arr[ei * 3 + 1] > 2.95) {
+              arr[ei * 3 + 1] = 0.05;
+              arr[ei * 3] = (Math.random() - 0.5) * 3.2;
+            }
+          }
+          attr.needsUpdate = true;
         }
         renderer.render(scene, camera);
         rafId = requestAnimationFrame(loop);
