@@ -179,6 +179,22 @@ function generateLightningTree(from, to, opts) {
       subdivideBolt(o2[0], o2[1], o2[2], o2[0] + Math.cos(a2) * l2, Math.max(0.05, o2[1] - 0.15), o2[2] + Math.sin(a2) * l2, 1, jag * 1.4, forkPairs, maxPairs);
     }
   }
+  /* v355 lightning-energy-skill-vfx: 지면 낙뢰 시 바닥 균열을 따라 기어가는 방사형 크롤링 번개(3~4갈래) */
+  if ((to.y == null ? 0.15 : to.y) <= 0.85) {
+    const crawlN = Math.min(4, Math.max(2, Math.floor(2 + len * 0.35)));
+    for (let c = 0; c < crawlN; c++) {
+      const ca = (c / crawlN) * Math.PI * 2 + Math.random() * 1.1;
+      const cl = 0.75 + Math.random() * 1.35;
+      const gx = to.x + Math.cos(ca) * cl;
+      const gz = to.z + Math.sin(ca) * cl;
+      const cPts = subdivideBolt(to.x, 0.07, to.z, gx, 0.05, gz, 2, 0.22, forkPairs, maxPairs);
+      if (cPts.length >= 3 && Math.random() < 0.65) {
+        const mid = cPts[Math.floor(cPts.length * 0.55)];
+        const ca2 = ca + (Math.random() < 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.45);
+        subdivideBolt(mid[0], 0.06, mid[2], mid[0] + Math.cos(ca2) * (cl * 0.45), 0.04, mid[2] + Math.sin(ca2) * (cl * 0.45), 1, 0.16, forkPairs, maxPairs);
+      }
+    }
+  }
   return { trunkPairs, forkPairs };
 }
 

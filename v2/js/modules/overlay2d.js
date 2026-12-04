@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v354';
+import { createDashController } from './dashController.js?v=v355';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -78,6 +78,30 @@ function glowSprite(key, stops, size) {
   _glowSprites[key] = c;
   return c;
 }
+/* v355 game-perf: 화염/독 장판 그라디언트 사전 베이킹 캐시 (프레임당 createRadialGradient 할당 제거) */
+let _cloudFireTex = null, _cloudPoisonTex = null;
+function getCloudTex(isFire) {
+  if (isFire && _cloudFireTex) return _cloudFireTex;
+  if (!isFire && _cloudPoisonTex) return _cloudPoisonTex;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 3, 32, 32, 31);
+  if (isFire) {
+    gr.addColorStop(0, 'rgba(255,112,56,0.28)');
+    gr.addColorStop(0.55, 'rgba(196,42,30,0.16)');
+    gr.addColorStop(1, 'rgba(196,42,30,0)');
+  } else {
+    gr.addColorStop(0, 'rgba(72,226,184,0.22)');
+    gr.addColorStop(0.6, 'rgba(32,126,112,0.12)');
+    gr.addColorStop(1, 'rgba(20,76,72,0)');
+  }
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  if (isFire) _cloudFireTex = c; else _cloudPoisonTex = c;
+  return c;
+}
+
 function drawGlow(ctx, img, x, y, rx, ry, alpha) {
   if (!(alpha > 0) || !(rx > 0) || !(ry > 0)) return;
   const a = ctx.globalAlpha;
@@ -903,20 +927,8 @@ function drawV31(ctx, r, hs, t) {
       const fade = rt.clamp(cl.t / 0.5, 0, 1);
       const cp = rt.projectXZ(cl.x, cl.z, 0.04);
       const rad = Math.max(14, (cl.r || 1.6) * wpp * 0.72);
-      const gr = ctx.createRadialGradient(cp.x, cp.y, rad * 0.08, cp.x, cp.y, rad);
-      if (cl.kind === 'fire') {
-        gr.addColorStop(0, 'rgba(255,112,56,' + (0.28 * fade).toFixed(3) + ')');
-        gr.addColorStop(0.55, 'rgba(196,42,30,' + (0.16 * fade).toFixed(3) + ')');
-        gr.addColorStop(1, 'rgba(196,42,30,0)');
-      } else {
-        gr.addColorStop(0, 'rgba(72,226,184,' + (0.22 * fade).toFixed(3) + ')');
-        gr.addColorStop(0.6, 'rgba(32,126,112,' + (0.12 * fade).toFixed(3) + ')');
-        gr.addColorStop(1, 'rgba(20,76,72,0)');
-      }
-      ctx.fillStyle = gr;
-      ctx.beginPath();
-      ctx.ellipse(cp.x, cp.y, rad, rad * 0.68, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const tex = getCloudTex(cl.kind === 'fire');
+      if (tex) drawGlow(ctx, tex, cp.x, cp.y, rad, rad * 0.68, fade);
     }
     ctx.restore();
   }
