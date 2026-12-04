@@ -782,7 +782,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v356').then(async ({loadPropModel}) =>
+    this.propAssets = import('./glbprops.js?v=v357').then(async ({loadPropModel}) =>
       new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
         [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
@@ -2012,32 +2012,63 @@ export class BossFx {
     ctx.restore();
   }
 
-  /* 내려찍기 예고: 고대비 진홍 위험 원 + 선명한 경계선 + 0->100% 팽창 타이밍 링 */
+  /* v357: 내려찍기 수묵 이중 먹선 + 8방 지반 균열 눈금 + 백열 팽창 링 */
   drawSlamTele(ctx, project, x, z, R, f, t) {
     const u = clamp(f, 0, 1);
     const urgent = u >= 0.78;
+    const easeU = 1 - Math.pow(1 - u, 2);
     ctx.save();
-    /* 1) 외곽 고정 위험 원 (정확한 피격 경계) */
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    /* 1) 은은한 진홍 수묵 농담 바닥 (지반 질감 가독성 유지) */
     groundPoly(ctx, project, x, z, R, 42, 0);
     ctx.fillStyle = urgent
-      ? 'rgba(245,56,42,' + (0.34 + 0.12 * Math.sin(t * 32)).toFixed(3) + ')'
-      : 'rgba(220,44,34,' + (0.20 + 0.14 * u).toFixed(3) + ')';
+      ? 'rgba(228,46,38,' + (0.20 + 0.08 * Math.sin(t * 28)).toFixed(3) + ')'
+      : 'rgba(156,24,28,' + (0.10 + 0.10 * u).toFixed(3) + ')';
     ctx.fill();
-    ctx.strokeStyle = urgent ? '#fff0b8' : '#ff4838';
-    ctx.lineWidth = urgent ? 3.8 : 3.0;
+
+    /* 2) 수묵 이중 먹선 외곽 경계 (진한 먹테 + 주홍/백금 날빛) */
+    ctx.strokeStyle = 'rgba(12,8,10,0.74)';
+    ctx.lineWidth = urgent ? 6.6 : 5.0;
+    ctx.stroke();
+    ctx.strokeStyle = urgent ? '#ffeab8' : 'rgba(255,78,56,0.92)';
+    ctx.lineWidth = urgent ? 2.8 : 2.1;
     ctx.stroke();
 
-    /* 2) 0 -> R 팽창 타이밍 원 (끝에 닿으면 내려찍기 폭발!) */
-    groundPoly(ctx, project, x, z, Math.max(0.22, R * u), 36, -t * 0.4);
-    ctx.fillStyle = urgent ? 'rgba(255,220,152,0.34)' : 'rgba(255,124,78,0.26)';
+    /* 3) 8방 방사형 균열 붓끝 눈금 (타격 범위 정밀 인지) */
+    const tickIn = R * (0.80 - 0.06 * u);
+    const tickOut = R * 1.05;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2;
+      const p0 = project(x + Math.cos(a) * tickIn, z + Math.sin(a) * tickIn, 0.06);
+      const p1 = project(x + Math.cos(a) * tickOut, z + Math.sin(a) * tickOut, 0.06);
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+    }
+    ctx.strokeStyle = 'rgba(12,8,10,0.62)';
+    ctx.lineWidth = 3.6;
+    ctx.stroke();
+    ctx.strokeStyle = urgent ? 'rgba(255,244,200,0.92)' : 'rgba(255,112,82,0.78)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    /* 4) 0 -> R 백열 타이밍 링 (외곽 먹선에 닿는 순간 충격파 폭발) */
+    const rNow = Math.max(0.24, R * easeU);
+    groundPoly(ctx, project, x, z, rNow, 38, -t * 0.35);
+    ctx.fillStyle = urgent ? 'rgba(255,224,158,0.16)' : 'rgba(255,118,74,0.11)';
     ctx.fill();
-    ctx.strokeStyle = '#fff2c2';
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = 'rgba(14,8,10,0.52)';
+    ctx.lineWidth = urgent ? 5.6 : 4.2;
+    ctx.stroke();
+    ctx.strokeStyle = urgent ? '#fff9dc' : 'rgba(255,212,146,0.92)';
+    ctx.lineWidth = urgent ? 3.0 : 2.2;
     ctx.stroke();
     ctx.restore();
   }
 
-  /* 돌진/흉내 예고: 고대비 진홍 돌진 레인 + 선명한 좌우 경계선 + 전진 타이밍 바 */
+  /* v357: 돌진 수묵 이중 레일 + 전진 호선 파두 + 갈필 꺾쇠 화살 */
   drawChargeTele(ctx, project, bx, bz, ax, az, f, t) {
     const dx = ax - bx, dz = az - bz, L = Math.hypot(dx, dz) || 1;
     const ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
@@ -2045,6 +2076,7 @@ export class BossFx {
     const hw = 1.05;
     const u = clamp(f, 0, 1);
     const urgent = u >= 0.78;
+    const easeU = 1 - Math.pow(1 - u, 2);
 
     const c0 = project(bx + nx * hw * 0.85, bz + nz * hw * 0.85, 0.05);
     const c1 = project(bx - nx * hw * 0.85, bz - nz * hw * 0.85, 0.05);
@@ -2052,37 +2084,57 @@ export class BossFx {
     const c3 = project(bx + ux * len + nx * hw * 1.1, bz + uz * len + nz * hw * 1.1, 0.05);
 
     ctx.save();
-    /* 1) 고정 위험 레인 + 선명한 진홍 경계선 */
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    /* 1) 은은한 진홍 수묵 레인 농담 */
     ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y); ctx.closePath();
-    ctx.fillStyle = urgent ? 'rgba(245,56,42,0.34)' : ('rgba(220,42,32,' + (0.18 + 0.14 * u).toFixed(3) + ')');
+    ctx.fillStyle = urgent ? 'rgba(228,48,38,0.20)' : ('rgba(156,24,28,' + (0.10 + 0.10 * u).toFixed(3) + ')');
     ctx.fill();
-    ctx.strokeStyle = urgent ? '#fff0b8' : '#ff4a38';
-    ctx.lineWidth = urgent ? 3.4 : 2.6;
+
+    /* 2) 좌우 개방형 수묵 이중 레일 (사각형 박스 느낌 제거) */
+    ctx.beginPath();
+    ctx.moveTo(c0.x, c0.y); ctx.lineTo(c3.x, c3.y);
+    ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y);
+    ctx.strokeStyle = 'rgba(12,8,10,0.74)';
+    ctx.lineWidth = urgent ? 6.2 : 4.8;
+    ctx.stroke();
+    ctx.strokeStyle = urgent ? '#ffeab8' : 'rgba(255,80,58,0.90)';
+    ctx.lineWidth = urgent ? 2.6 : 2.0;
     ctx.stroke();
 
-    /* 2) 전진 채움 바 (끝에 도달하면 돌진 발사!) */
-    const fillL = len * u;
-    const f2 = project(bx + ux * fillL - nx * hw * (0.85 + 0.25 * u), bz + uz * fillL - nz * hw * (0.85 + 0.25 * u), 0.06);
-    const f3 = project(bx + ux * fillL + nx * hw * (0.85 + 0.25 * u), bz + uz * fillL + nz * hw * (0.85 + 0.25 * u), 0.06);
-    ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y); ctx.lineTo(f2.x, f2.y); ctx.lineTo(f3.x, f3.y); ctx.closePath();
-    ctx.fillStyle = urgent ? 'rgba(255,212,138,0.46)' : 'rgba(255,96,62,0.34)';
+    /* 3) 전진 쇄도 파두 (끝에 도달하면 돌진 발사) */
+    const fillL = len * easeU;
+    const fw = hw * (0.85 + 0.25 * easeU);
+    const f2 = project(bx + ux * fillL - nx * fw, bz + uz * fillL - nz * fw, 0.06);
+    const f3 = project(bx + ux * fillL + nx * fw, bz + uz * fillL + nz * fw, 0.06);
+    const fMid = project(bx + ux * (fillL + 0.72), bz + uz * (fillL + 0.72), 0.07);
+
+    ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y); ctx.lineTo(f2.x, f2.y); ctx.quadraticCurveTo(fMid.x, fMid.y, f3.x, f3.y); ctx.closePath();
+    ctx.fillStyle = urgent ? 'rgba(255,212,138,0.22)' : 'rgba(255,96,62,0.16)';
     ctx.fill();
 
-    /* 선단 백금 타이밍 선 */
-    ctx.beginPath(); ctx.moveTo(f2.x, f2.y); ctx.lineTo(f3.x, f3.y);
+    /* 선단 백금 호선 타이밍 날빛 */
+    ctx.beginPath(); ctx.moveTo(f2.x, f2.y); ctx.quadraticCurveTo(fMid.x, fMid.y, f3.x, f3.y);
+    ctx.strokeStyle = 'rgba(12,8,10,0.60)';
+    ctx.lineWidth = urgent ? 6.2 : 4.6;
+    ctx.stroke();
     ctx.strokeStyle = '#fff8d4';
-    ctx.lineWidth = urgent ? 4.4 : 3.0;
+    ctx.lineWidth = urgent ? 3.2 : 2.3;
     ctx.stroke();
 
-    /* 방향 화살 3개 */
+    /* 4) 갈필 꺾쇠 방향 화살 3개 (이중 먹선 + 금빛 날) */
     for (let k = 0; k < 3; k++) {
       const s = ((t * 2.4 + k / 3) % 1) * len;
-      const tip = project(bx + ux * (s + 0.65), bz + uz * (s + 0.65), 0.06);
-      const lft = project(bx + ux * s + nx * 0.56, bz + uz * s + nz * 0.56, 0.06);
-      const rgt = project(bx + ux * s - nx * 0.56, bz + uz * s - nz * 0.56, 0.06);
+      const tip = project(bx + ux * (s + 0.78), bz + uz * (s + 0.78), 0.07);
+      const lft = project(bx + ux * s + nx * 0.60, bz + uz * s + nz * 0.60, 0.07);
+      const rgt = project(bx + ux * s - nx * 0.60, bz + uz * s - nz * 0.60, 0.07);
       ctx.beginPath(); ctx.moveTo(lft.x, lft.y); ctx.lineTo(tip.x, tip.y); ctx.lineTo(rgt.x, rgt.y);
-      ctx.strokeStyle = urgent ? '#fff8d4' : 'rgba(255,232,168,0.92)';
-      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = 'rgba(12,8,10,0.62)';
+      ctx.lineWidth = 4.6;
+      ctx.stroke();
+      ctx.strokeStyle = urgent ? '#fff8d4' : 'rgba(255,226,158,0.90)';
+      ctx.lineWidth = 2.1;
       ctx.stroke();
     }
     ctx.restore();

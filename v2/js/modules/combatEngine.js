@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v356';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v356';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v356';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v357';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v357';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v357';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v356';
+import { createLevelUpUi } from './levelUpUi.js?v=v357';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1612,6 +1612,8 @@ function stepDying(dt) {
 function killZombie(z, rec, cause) {
   if (!z || !z.alive) return;
   const _wasFrozenKill = (z.frozen || 0) > 0 || (z.chillIceT || 0) > 0;
+  const _wasBurnKill = !_wasFrozenKill && ((z.burn || 0) > 0 || cause === 'burn' || cause === 'fire');
+  const _wasPoisonKill = !_wasFrozenKill && !_wasBurnKill && ((z.poison || 0) > 0 || cause === 'poison');
   z.alive = false;
   if (rt.S) {
     const _nowK = rt.S.elapsed || 0;
@@ -1645,6 +1647,13 @@ function killZombie(z, rec, cause) {
     if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 28 : 16, { color: 0xb8f6ff, speed: 8.2 });
     if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: z.isBoss ? 4.8 : 2.6, colorHex: 0x86ecff, coreHex: 0xf4feff, dur: 0.30 });
     if (rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze();
+  } else if (_wasBurnKill && rt.three) {
+    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 26 : 14, { color: 0xff8c38, speed: 7.4 });
+    if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 4.4 : 2.3, colorHex: 0xff5a22, coreHex: 0xffe6a8, dur: 0.28 });
+    if (rt.audio && rt.audio.fireBurst) rt.audio.fireBurst();
+  } else if (_wasPoisonKill && rt.three) {
+    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 24 : 14, { color: 0xa45eff, speed: 5.8 });
+    if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 4.2 : 2.2, colorHex: 0x7c38e8, coreHex: 0x9effc8, dur: 0.32 });
   }
   if (z.isBoss && rt.S) {
     rt.endBossSide(z);

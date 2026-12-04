@@ -189,16 +189,27 @@ export function createFloorLayer(opts) {
   if (!floorReady()) return { group: group, materials: materials, layout: function () {}, dispose: function () { group.removeFromParent(); }, ready: false };
 
   const bright = knob('floorBright', 1.0);
-  const act = stageId <= 4 ? 1 : (stageId <= 8 ? 2 : 3);
-  /* 막별 종이 톤 — 1막 따뜻한 황토, 2막 안개 낀 회청, 3막 핏빛 도는 갈색. */
-  const TINT = { 1: [1.0, 0.955, 0.865], 2: [0.955, 0.975, 1.0], 3: [1.0, 0.9, 0.84] }[act];
+  const act = stageId <= 4 ? 1 : (stageId <= 8 ? 2 : (stageId <= 12 ? 3 : 4));
+  /* v357: 1~4막별 종이 톤 + 물리 반사 거칠기 분화 (빗물 젖은 돌 / 이끼 대숲 / 잿빛 혈월 / 심연 흑요석) */
+  const TINT = {
+    1: [0.97, 0.965, 0.91],
+    2: [0.94, 0.985, 0.98],
+    3: [1.0, 0.90, 0.84],
+    4: [0.86, 0.88, 0.98]
+  }[act];
+  const ACT_SURF = {
+    1: { pathR: 0.68, pathM: 0.06, paveR: 0.56, paveM: 0.14, waterR: 0.16, waterM: 0.22 },
+    2: { pathR: 0.80, pathM: 0.02, paveR: 0.68, paveM: 0.08, waterR: 0.20, waterM: 0.16 },
+    3: { pathR: 0.92, pathM: 0.00, paveR: 0.84, paveM: 0.04, waterR: 0.26, waterM: 0.12 },
+    4: { pathR: 0.52, pathM: 0.16, paveR: 0.42, paveM: 0.24, waterR: 0.12, waterM: 0.28 }
+  }[act];
   /* TINT 는 '화면에서 보는 색'(sRGB) — three 의 작업 공간(linear)으로 바꿔 넣는다. */
   const tcol = function (k) { return new THREE.Color().setRGB(TINT[0] * k, TINT[1] * k, TINT[2] * k, THREE.SRGBColorSpace); };
   const srgb = function (r, g, b) { return new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace); };
 
   /* ---------- 1) 바탕 흙(길 밑) · 물길 · 다진 길 띠 ---------- */
   const waterMat = new THREE.MeshStandardMaterial({
-    map: tex.water, color: tcol(0.66), roughness: 0.24, metalness: 0.14,
+    map: tex.water, color: tcol(0.66), roughness: ACT_SURF.waterR, metalness: ACT_SURF.waterM,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.95
   });
   waterMat.userData.cardProfile = 'ground';
@@ -210,7 +221,7 @@ export function createFloorLayer(opts) {
   group.add(waterMesh);
 
   const pathMat = softEdgeU(new THREE.MeshStandardMaterial({
-    map: tex.earth, color: tcol(0.80), roughness: 0.96, metalness: 0.0, transparent: true, depthWrite: false
+    map: tex.earth, color: tcol(0.80), roughness: ACT_SURF.pathR, metalness: ACT_SURF.pathM, transparent: true, depthWrite: false
   }), 0.10, 0.10);
   pathMat.userData.cardProfile = 'ground';
   materials.push(pathMat);
@@ -272,7 +283,7 @@ export function createFloorLayer(opts) {
   for (let i = 0; i < PAVE_N; i++) {
     if (!tex['pave' + i]) continue;
     const m = new THREE.MeshStandardMaterial({
-      map: tex['pave' + i], roughness: 0.74, metalness: 0.08,
+      map: tex['pave' + i], roughness: ACT_SURF.paveR, metalness: ACT_SURF.paveM,
       transparent: true, alphaTest: 0.42, depthWrite: true, color: tcol(0.52)
     });
     m.userData.inkGround = true;
