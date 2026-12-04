@@ -50,6 +50,7 @@ Pick the lightest pattern that fits the task:
 3. **3D Hero GLB Contract (`v2/assets/models/hero.glb`)**: Single `Hero_Body` mesh, `hand_r` weapon bone, 66 bones, 8 `M2M_*` clips (`Idle/Walk/Slash/Slash2/Slash3/Dodge/Block/Hit`), <=24k tris, <=2.5MB WebP.
 4. **3D Memory Safety**: Cached shared weapon geometries MUST set `userData.sharedGeom = true`; dynamic meshes/materials swapped in viewers MUST call `.dispose()`. Avoid per-frame `.filter()` allocations in hot loops.
 5. **Windows PowerShell 5.1**: Do not chain commands with `&&`; use `; if ($LASTEXITCODE -eq 0) { ... }`.
+6. **Reuse Installed Skills & Proven Assets First**: Before writing custom procedural logic, animations, shaders, or pipelines from scratch, ALWAYS check and reuse already-implemented installed skills (`game-dev-combat-animation`, `attack-tell`, `boss-design`, `3d-cloth-material`, `lightning-energy-skill-vfx`, `threejs-aaa-graphics-builder`, `blender-skills`), proven mocap/M2M libraries, or vetted open-source tools first; only author custom code where no proven skill or asset covers the requirement.
 
 ## Done Means
 - Every modified JS file passes `node --check` and relevant unit tests pass (`modules.test.mjs`, etc.).

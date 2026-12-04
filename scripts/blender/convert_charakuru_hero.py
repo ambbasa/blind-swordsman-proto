@@ -150,6 +150,9 @@ def parse_args():
     )
     p.add_argument('--bake-cavity', type=float, default=0.22, help='Micro-shading (cavity/AO/normal relief) strength baked into BaseColor (0.0..1.0, default: 0.22)')
     p.add_argument('--face-blend', type=float, default=0.35, help='Front-face/blindfold detail blend weight from head_mv/mv_dir in hybrid mode (0.0..1.0, default: 0.35)')
+    p.add_argument('--sharp-angle', type=float, default=42.0, help='Smooth-by-Angle sharp bevel threshold in degrees (0 disables, default: 42.0)')
+    p.add_argument('--normal-map-size', type=int, default=1024, help='True pre-decimate high-to-low tangent normal map size baked before A->T lift (0 disables, default: 1024)')
+    p.add_argument('--edge-highlight', type=float, default=0.35, help='Curvature convex ridge highlight strength on non-skin dark robes/armor (default: 0.35)')
     p.add_argument('--blender-skills-dir', default='', help='Optional path to cloned EL4CTEO/blender-skills repo for 4-hook QA checks')
     p.add_argument('--render-qa-dir', default='', help='Optional output dir for 7-panel QA renders (Idle 4-view + Walk + Slash + Neck closeup)')
     p.add_argument('--donor', default='v2/assets/models/hero.glb', help='Existing hero.glb donor (66 bones + 8 M2M anims)')
@@ -435,6 +438,13 @@ def clean_floating_islands(mesh_obj, min_ratio=0.008, min_verts=48, max_gap=0.03
         if idx_w is not None and w_is_bad.get(idx_w, False) and dist <= 1.2e-3:
             to_del.append(v)
 
+    if to_del and len(to_del) > len(bm.verts) * 0.25:
+        print(
+            f'[HeroPipeline:CleanIslands] Safety guard: skipped deleting {len(to_del)}/{len(bm.verts)} verts (>25%)'
+        )
+        bm.free()
+        return 0
+
     if to_del:
         bmesh.ops.delete(bm, geom=to_del, context='VERTS')
         bm.to_mesh(mesh_obj.data)
@@ -676,23 +686,36 @@ def stitch_head_and_body(head_obj, body_obj, donor_min, donor_height, neck_z_rat
         ref_body.matrix_world = body_obj.matrix_world.copy()
         bpy.context.scene.collection.objects.link(ref_body)
 
-    # 5) Join + 4.2mm 수밀 Voxel Remesh (내부 교차면·Z-파이팅 100% 제거, 얼굴·머리카락 디테일 보존!)
+    # 5) Clean tiny fragments, balance high-poly Tripo part budgets, and join non-destructively (preserve UVs & thin clothes)
+    keep_largest_mesh_island(body_obj, min_ratio=0.02)
+    for part_obj, cap in ((head_obj, 25000), (body_obj, 45000)):
+        poly_cnt = len(part_obj.data.polygons)
+        if poly_cnt > cap:
+            bpy.ops.object.select_all(action='DESELECT')
+            part_obj.select_set(True)
+            bpy.context.view_layer.objects.active = part_obj
+            dmod = part_obj.modifiers.new(name='PreJoinDecimate', type='DECIMATE')
+            dmod.decimate_type = 'COLLAPSE'
+            dmod.ratio = cap / float(poly_cnt)
+            bpy.ops.object.modifier_apply(modifier=dmod.name)
+
     bpy.ops.object.select_all(action='DESELECT')
     body_obj.select_set(True)
     head_obj.select_set(True)
     bpy.context.view_layer.objects.active = body_obj
     bpy.ops.object.join()
-    try:
-        rmod = body_obj.modifiers.new(name='WatertightRemesh', type='REMESH')
-        rmod.mode = 'VOXEL'
-        rmod.voxel_size = 0.0042
-        rmod.use_smooth_shade = True
-        bpy.ops.object.modifier_apply(modifier=rmod.name)
-        print(f'[HeroPipeline:Stitch] Watertight Voxel Remesh (4.2mm) succeeded: {len(body_obj.data.polygons)} polys')
-    except Exception as e:
-        print(f'[HeroPipeline:Stitch] Voxel Remesh fallback ({e})')
+    print(f'[HeroPipeline:Stitch] Non-destructive 2-part join succeeded: {len(body_obj.data.polygons)} polys')
 
-    keep_largest_mesh_island(body_obj, min_ratio=0.05)
+    bm_weld = bmesh.new()
+    bm_weld.from_mesh(body_obj.data)
+    before_v = len(bm_weld.verts)
+    bmesh.ops.remove_doubles(bm_weld, verts=bm_weld.verts, dist=2e-4)
+    bm_weld.to_mesh(body_obj.data)
+    body_obj.data.update()
+    bm_weld.free()
+    print(f'[HeroPipeline:Stitch] Welded glTF seam duplicates: {before_v} -> {len(body_obj.data.vertices)} verts')
+
+    keep_largest_mesh_island(body_obj, min_ratio=0.012)
 
     # 6) 쇄골·목 경계 부드러운 최종 블렌딩 (12회)
     seam_vg = body_obj.vertex_groups.new(name='_neck_seam_tmp')
@@ -1325,6 +1348,7 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
     stall_count = 0
     for rnd in range(1, max_rounds + 1):
         bad_counts = {}
+        bad_edge_pairs = set()
         worst_edge = 0.0
         for act in clips:
             arm_obj.animation_data.action = act
@@ -1344,10 +1368,13 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
                     if d > worst_edge:
                         worst_edge = d
                     rl = rest_len.get((a, b), rest_len.get((b, a), 0.05))
-                    # Spike if deformed edge > edge_thresh AND stretched >= 2.2x rest length
-                    if d > edge_thresh and d > rl * 3.0:
+                    # Spike if deformed edge > edge_thresh AND stretched >= 3.0x rest length,
+                    # OR any single edge stretches beyond 0.28m (PoseQA fails above 0.35m).
+                    if (d > edge_thresh and d > rl * 3.0) or d > 0.28:
                         bad_counts[a] = bad_counts.get(a, 0) + 1
                         bad_counts[b] = bad_counts.get(b, 0) + 1
+                    if (d > max(0.22, edge_thresh) and d > rl * 3.0) or d > 0.28:
+                        bad_edge_pairs.add((min(a, b), max(a, b)))
                 eval_obj.to_mesh_clear()
 
         if not bad_counts:
@@ -1358,6 +1385,35 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
         if stall_key == prev_stall_key:
             stall_count += 1
             if stall_count >= 2:
+                severed = 0
+                if bad_edge_pairs:
+                    bm_s = bmesh.new()
+                    bm_s.from_mesh(me)
+                    bm_s.faces.ensure_lookup_table()
+                    bad_faces = [
+                        f for f in bm_s.faces
+                        if any((min(e.verts[0].index, e.verts[1].index), max(e.verts[0].index, e.verts[1].index)) in bad_edge_pairs for e in f.edges)
+                    ]
+                    if 0 < len(bad_faces) <= 40:
+                        bmesh.ops.delete(bm_s, geom=bad_faces, context='FACES')
+                        bm_s.to_mesh(me)
+                        me.update()
+                        severed = len(bad_faces)
+                        print(f'[HeroPipeline:SpikeHealer] Round {rnd}: severed {severed} stubborn stretched bridge faces (worst_edge={worst_edge:.4f}m)')
+                    bm_s.free()
+                    if severed > 0:
+                        clean_floating_islands(mesh_obj, min_ratio=0.008, min_verts=48, max_gap=0.035)
+                if severed > 0 and rnd < max_rounds:
+                    adj = {v.index: [] for v in me.vertices}
+                    rest_len = {}
+                    for e in me.edges:
+                        a, b = e.vertices[0], e.vertices[1]
+                        adj[a].append(b)
+                        adj[b].append(a)
+                        rest_len[(a, b)] = (me.vertices[a].co - me.vertices[b].co).length
+                    prev_stall_key = None
+                    stall_count = 0
+                    continue
                 print(f'[HeroPipeline:SpikeHealer] Round {rnd}: stalled at {len(bad_counts)} verts (worst_edge={worst_edge:.4f}m); stopping early')
                 break
         else:
@@ -1372,14 +1428,27 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
         for v in me.vertices:
             snap[v.index] = {g.group: g.weight for g in v.groups if g.weight > 1e-6}
 
+        forbidden_outer_arm_gidxs = {
+            vg.index for vg in mesh_obj.vertex_groups
+            if vg.name in {
+                'pelvis', 'spine_01', 'spine_02', 'spine_03',
+                'thigh_l', 'calf_l', 'foot_l', 'ball_l',
+                'thigh_r', 'calf_r', 'foot_r', 'ball_r',
+            }
+        }
+
         for vi in bad_set:
             clean_nbrs = [n for n in adj[vi] if n not in bad_set]
             nbrs = clean_nbrs if clean_nbrs else adj[vi]
             if not nbrs:
                 continue
+            vco = me.vertices[vi].co
+            is_outer_arm = (abs(vco.x) > 0.26 and vco.z > 1.20)
             acc = {}
             for n in nbrs:
                 for gidx, w in snap[n].items():
+                    if is_outer_arm and gidx in forbidden_outer_arm_gidxs:
+                        continue
                     acc[gidx] = acc.get(gidx, 0.0) + w
             if not acc:
                 continue
@@ -1561,23 +1630,100 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     if not is_apose:
         print(f'[HeroPipeline:PoseLift] Native 90-deg T-pose detected (W/H={aspect:.2f}); skipping A->T lift!')
         if not already_weighted:
-            bpy.ops.object.select_all(action='DESELECT')
-            hero_mesh.select_set(True)
-            donor_arm.select_set(True)
-            bpy.context.view_layer.objects.active = donor_arm
+            saved_deform = {}
+            for b in donor_arm.data.bones:
+                bl = b.name.lower()
+                if bl == 'root' or 'leaf' in bl or any(bl.startswith(p) for p in FINGER_BONE_PREFIXES):
+                    saved_deform[b.name] = b.use_deform
+                    b.use_deform = False
             try:
-                bpy.ops.object.parent_set(type='ARMATURE_AUTO')
-                print('[HeroPipeline:PoseLift] Direct T-pose Bone-Heat (ARMATURE_AUTO) skinning succeeded')
-            except Exception as e:
-                print(f'[HeroPipeline:PoseLift] T-pose ARMATURE_AUTO fallback ({e}) -> ARMATURE_ENVELOPE')
-                bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')
-            for mod in list(hero_mesh.modifiers):
-                if mod.type == 'ARMATURE':
-                    hero_mesh.modifiers.remove(mod)
-            bpy.ops.object.select_all(action='DESELECT')
-            hero_mesh.select_set(True)
-            bpy.context.view_layer.objects.active = hero_mesh
-            bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+                bpy.ops.object.select_all(action='DESELECT')
+                hero_mesh.select_set(True)
+                donor_arm.select_set(True)
+                bpy.context.view_layer.objects.active = donor_arm
+                try:
+                    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+                    print('[HeroPipeline:PoseLift] Direct T-pose Bone-Heat (ARMATURE_AUTO) attempted')
+                except Exception as e:
+                    print(f'[HeroPipeline:PoseLift] Direct T-pose ARMATURE_AUTO exception ({e})')
+
+                total_v = max(1, len(hero_mesh.data.vertices))
+                weighted_v = sum(1 for v in hero_mesh.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+                if (weighted_v / float(total_v)) < 0.85:
+                    print(f'[HeroPipeline:PoseLift] Direct T-pose Bone-Heat weighted only {weighted_v}/{total_v}; running 14mm watertight voxel proxy')
+                    for mod in list(hero_mesh.modifiers):
+                        if mod.type == 'ARMATURE':
+                            hero_mesh.modifiers.remove(mod)
+                    bpy.ops.object.select_all(action='DESELECT')
+                    hero_mesh.select_set(True)
+                    bpy.context.view_layer.objects.active = hero_mesh
+                    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+                    hero_mesh.vertex_groups.clear()
+
+                    proxy_data = hero_mesh.data.copy()
+                    proxy_obj = bpy.data.objects.new('_BoneHeat_T_Proxy', proxy_data)
+                    bpy.context.scene.collection.objects.link(proxy_obj)
+                    proxy_obj.matrix_world = hero_mesh.matrix_world.copy()
+                    try:
+                        pmod = proxy_obj.modifiers.new(name='HeatVoxel', type='REMESH')
+                        pmod.mode = 'VOXEL'
+                        pmod.voxel_size = 0.014
+                        bpy.ops.object.select_all(action='DESELECT')
+                        proxy_obj.select_set(True)
+                        bpy.context.view_layer.objects.active = proxy_obj
+                        bpy.ops.object.modifier_apply(modifier=pmod.name)
+
+                        bpy.ops.object.select_all(action='DESELECT')
+                        proxy_obj.select_set(True)
+                        donor_arm.select_set(True)
+                        bpy.context.view_layer.objects.active = donor_arm
+                        bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+
+                        p_tot = max(1, len(proxy_obj.data.vertices))
+                        p_weighted = sum(1 for v in proxy_obj.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+                        print(f'[HeroPipeline:PoseLift] Watertight T-pose proxy weighted {p_weighted}/{p_tot} verts')
+                        if (p_weighted / float(p_tot)) >= 0.85:
+                            dt_p = hero_mesh.modifiers.new(name='ProxyHeatTransfer', type='DATA_TRANSFER')
+                            dt_p.object = proxy_obj
+                            dt_p.use_vert_data = True
+                            dt_p.data_types_verts = {'VGROUP_WEIGHTS'}
+                            dt_p.vert_mapping = 'NEAREST'
+                            dt_p.mix_mode = 'REPLACE'
+                            bpy.ops.object.select_all(action='DESELECT')
+                            hero_mesh.select_set(True)
+                            bpy.context.view_layer.objects.active = hero_mesh
+                            bpy.ops.object.datalayout_transfer(modifier=dt_p.name)
+                            bpy.ops.object.modifier_apply(modifier=dt_p.name)
+                    except Exception as pe:
+                        print(f'[HeroPipeline:PoseLift] T-pose watertight proxy failed ({pe})')
+                    finally:
+                        bpy.data.objects.remove(proxy_obj, do_unlink=True)
+                        if proxy_data.users == 0:
+                            bpy.data.meshes.remove(proxy_data)
+
+                    weighted_v = sum(1 for v in hero_mesh.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+                    if (weighted_v / float(total_v)) < 0.85:
+                        print('[HeroPipeline:PoseLift] Falling back to ARMATURE_ENVELOPE for T-pose mesh')
+                        bpy.ops.object.select_all(action='DESELECT')
+                        hero_mesh.select_set(True)
+                        donor_arm.select_set(True)
+                        bpy.context.view_layer.objects.active = donor_arm
+                        bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')
+                        weighted_v = sum(1 for v in hero_mesh.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+
+                print(f'[HeroPipeline:PoseLift] T-pose skinning coverage: {weighted_v}/{total_v} ({100.0 * weighted_v / float(total_v):.1f}%)')
+                for mod in list(hero_mesh.modifiers):
+                    if mod.type == 'ARMATURE':
+                        hero_mesh.modifiers.remove(mod)
+                bpy.ops.object.select_all(action='DESELECT')
+                hero_mesh.select_set(True)
+                bpy.context.view_layer.objects.active = hero_mesh
+                bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+            finally:
+                for bname, prev_flag in saved_deform.items():
+                    b = donor_arm.data.bones.get(bname)
+                    if b is not None:
+                        b.use_deform = prev_flag
         head_vg = hero_mesh.vertex_groups.get('head')
         if head_vg:
             jaw_z = neck_z + 0.085
@@ -1873,6 +2019,24 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                     print(f'[HeroPipeline:PoseLift] Restored {side_lbl} upper-arm Z thickness: {thick_z:.3f}m -> {thick_z*boost:.3f}m')
 
     bmin2, bmax2 = world_bbox([hero_mesh])
+    cur_x_span = bmax2.x - bmin2.x
+    cur_y_span = max(1e-4, bmax2.z - bmin2.z)
+    if (cur_x_span / cur_y_span) > 1.08:
+        cx = 0.5 * (bmin2.x + bmax2.x)
+        cur_half = cur_x_span * 0.5
+        target_half = cur_y_span * 1.04 * 0.5
+        shoulder_x = 0.22
+        if cur_half > shoulder_x + 0.05:
+            k = (target_half - shoulder_x) / (cur_half - shoulder_x)
+            for v in hero_mesh.data.vertices:
+                dx = v.co.x - cx
+                if abs(dx) > shoulder_x:
+                    sgn = 1.0 if dx >= 0.0 else -1.0
+                    v.co.x = cx + sgn * (shoulder_x + (abs(dx) - shoulder_x) * k)
+            hero_mesh.data.update()
+            bpy.context.view_layer.update()
+            bmin2, bmax2 = world_bbox([hero_mesh])
+            print(f'[HeroPipeline:PoseLift] Clamped T-pose wingspan outside shoulders: ratio={(bmax2.x - bmin2.x) / max(1e-4, bmax2.z - bmin2.z):.3f}')
     print(f'[HeroPipeline:PoseLift] Lifted to T-pose: X-span={bmax2.x - bmin2.x:.3f}m, Y-span={bmax2.z - bmin2.z:.3f}m')
     return True
 
@@ -2064,6 +2228,95 @@ def _assign_single_hero_material(mesh_obj, img, roughness=0.94):
     mat.use_backface_culling = False
 
 
+def apply_smooth_with_bevel_normals(mesh_obj, sharp_angle_deg=42.0):
+    """Smooth organic surfaces while keeping crisp angle-based bevel creases (>= sharp_angle_deg)."""
+    bpy.ops.object.select_all(action='DESELECT')
+    mesh_obj.select_set(True)
+    bpy.context.view_layer.objects.active = mesh_obj
+    for p in mesh_obj.data.polygons:
+        p.use_smooth = True
+    if sharp_angle_deg <= 0.0:
+        return
+    angle_rad = math.radians(sharp_angle_deg)
+    try:
+        bpy.ops.object.shade_smooth_by_angle(angle=angle_rad, keep_sharp_edges=True)
+        print(f'[HeroPipeline:Normals] Applied Smooth-by-Angle ({sharp_angle_deg:.0f} deg) crisp bevel normals')
+    except Exception:
+        bm = bmesh.new()
+        bm.from_mesh(mesh_obj.data)
+        bm.edges.ensure_lookup_table()
+        for e in bm.edges:
+            if len(e.link_faces) == 2 and e.calc_face_angle(0.0) >= angle_rad:
+                e.smooth = False
+        bm.to_mesh(mesh_obj.data)
+        mesh_obj.data.update()
+        bm.free()
+        print(f'[HeroPipeline:Normals] Marked sharp bevel edges >= {sharp_angle_deg:.0f} deg via bmesh')
+
+
+def bake_true_highpoly_normal_map(low_obj, high_obj, norm_size=1024, samples=16, strength=0.85):
+    """Bake pre-decimate high-poly surface detail onto low_obj UV as a 1K Tangent-Space Normal Map."""
+    if norm_size <= 0 or high_obj is None or not low_obj.data.materials or not low_obj.data.uv_layers:
+        return None
+    mat = low_obj.data.materials[0]
+    if hasattr(mat, 'use_nodes'):
+        mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+    if bsdf is None:
+        return None
+
+    # Use continuous smooth shading on low_obj while ray-casting so bevel corners don't leave seam gaps
+    bpy.ops.object.select_all(action='DESELECT')
+    low_obj.select_set(True)
+    bpy.context.view_layer.objects.active = low_obj
+    bpy.ops.object.shade_smooth()
+
+    norm_img = bpy.data.images.new('Hero_Z_Normal_Baked', width=int(norm_size), height=int(norm_size), alpha=False)
+    norm_img.colorspace_settings.name = 'Non-Color'
+
+    bake_tex = nt.nodes.new('ShaderNodeTexImage')
+    bake_tex.name = 'Hero_Normal_Tex'
+    bake_tex.image = norm_img
+    bake_tex.interpolation = 'Linear'
+    for n in nt.nodes:
+        n.select = False
+    bake_tex.select = True
+    nt.nodes.active = bake_tex
+
+    sc = bpy.context.scene
+    prev_engine = sc.render.engine
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = int(samples)
+    sc.render.bake.use_selected_to_active = True
+    sc.render.bake.cage_extrusion = 0.018
+    sc.render.bake.max_ray_distance = 0.05
+    sc.render.bake.margin = 8
+    sc.render.bake.normal_space = 'TANGENT'
+
+    high_obj.hide_render = False
+    bpy.ops.object.select_all(action='DESELECT')
+    high_obj.select_set(True)
+    low_obj.select_set(True)
+    bpy.context.view_layer.objects.active = low_obj
+    bpy.ops.object.bake(type='NORMAL')
+    norm_img.pack()
+
+    nm_node = nt.nodes.new('ShaderNodeNormalMap')
+    nm_node.space = 'TANGENT'
+    nm_node.inputs['Strength'].default_value = float(strength)
+    nt.links.new(bake_tex.outputs['Color'], nm_node.inputs['Color'])
+    nt.links.new(nm_node.outputs['Normal'], bsdf.inputs['Normal'])
+    sc.render.engine = prev_engine
+
+    print(
+        f'[HeroPipeline:NormalBake] Baked true {len(high_obj.data.polygons):,} -> '
+        f'{len(low_obj.data.polygons):,} {norm_size}px tangent normal map'
+    )
+    return norm_img
+
+
 def compute_vertex_ao_and_cavity(mesh_obj):
     """
     정점 단위 빠른 BVH 앰비언트 오클루전(12-ray Fibonacci) + 이산 곡률(Cavity/Ridge) 계산.
@@ -2130,7 +2383,7 @@ def compute_vertex_ao_and_cavity(mesh_obj):
     return np.clip(0.55 * ao_vals + 0.45 * cav_vals, 0.65, 1.12).astype(np.float32)
 
 
-def _apply_micro_shading_and_skin_safety(rgb_f32, tri_mask, wx_map, wy_map, wz_map, shade_map, normal_relief_map, cavity_strength, cx, neck_z):
+def _apply_micro_shading_and_skin_safety(rgb_f32, tri_mask, wx_map, wy_map, wz_map, shade_map, normal_relief_map, cavity_strength, cx, neck_z, edge_highlight=0.35):
     """
     BaseColor에 미세음영(Cavity/AO + NormalMap 릴리프)을 적용하고,
     glbhero.js의 uCloakTint 피부색 보호 공식(R>=1.07G, G>=1.12B in linear)에 맞춰
@@ -2154,6 +2407,15 @@ def _apply_micro_shading_and_skin_safety(rgb_f32, tri_mask, wx_map, wy_map, wz_m
         # Protect warm skin from muddy crevice darkening
         factor = np.where(is_warm_skin, np.maximum(factor, 0.89), np.clip(factor, 0.62, 1.18))
         out[tri_mask] = np.clip(out[tri_mask] * factor[tri_mask, None], 0.0, 255.0)
+
+    if edge_highlight > 1e-4:
+        non_skin = tri_mask & (~is_warm_skin)
+        if non_skin.any():
+            ridge = np.clip((shade_map - 1.02) / 0.10, 0.0, 1.0) * float(edge_highlight)
+            dark_w = np.clip((125.0 - luma_srgb) / 95.0, 0.15, 1.0)
+            lift = ridge * dark_w * 26.0
+            tint = np.array([0.95, 0.98, 1.04], dtype=np.float32)
+            out[non_skin] = np.clip(out[non_skin] + lift[non_skin, None] * tint[None, :], 0.0, 255.0)
 
     # uCloakTint skin-tone warmth & brightness safety guard (keeps linear R >= 1.07*G, G >= 1.12*B)
     r2 = out[:, :, 0]
@@ -2352,6 +2614,7 @@ def bake_tripo_hybrid_texture(
     ref_head=None,
     ref_body=None,
     ref_single=None,
+    edge_highlight=0.35,
 ):
     """
     Free Tripo Web GLB 전용 텍스처 충실도 & 하이브리드 베이커:
@@ -2376,7 +2639,7 @@ def bake_tripo_hybrid_texture(
         # Ensure clean Smart UV on remeshed / multi-material / re-atlased Hero_Body
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(84.0), island_margin=0.015)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.002)
         bpy.ops.object.mode_set(mode='OBJECT')
 
     me = mesh_obj.data
@@ -2385,7 +2648,7 @@ def bake_tripo_hybrid_texture(
         print('[HeroPipeline:TripoTex] No UV layer found; creating fallback Smart UV')
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(84.0), island_margin=0.015)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.002)
         bpy.ops.object.mode_set(mode='OBJECT')
         me.calc_loop_triangles()
 
@@ -2612,7 +2875,7 @@ def bake_tripo_hybrid_texture(
 
     rgb_buf = _apply_micro_shading_and_skin_safety(
         rgb_buf, tri_mask, wx_map, wy_map, wz_map, shade_map, normal_relief_map,
-        cavity_strength=cavity_strength, cx=cx, neck_z=neck_z,
+        cavity_strength=cavity_strength, cx=cx, neck_z=neck_z, edge_highlight=edge_highlight,
     )
 
     rgb_u8 = np.clip(rgb_buf, 0.0, 255.0).astype(np.uint8)
@@ -2627,7 +2890,7 @@ def bake_tripo_hybrid_texture(
     )
 
 
-def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='', neck_z=1.36, cavity_strength=0.18):
+def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='', neck_z=1.36, cavity_strength=0.18, edge_highlight=0.35):
     """
     4면도 RGBA(front/back/left/right.png)를 Hero_Body UV에 선명하게 투영 베이킹.
     v296 핵심 수정 + v3.2 미세음영(Cavity/AO) 베이킹 내장:
@@ -2656,7 +2919,7 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
     if not mesh_obj.data.uv_layers:
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(84.0), island_margin=0.015)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.002)
         bpy.ops.object.mode_set(mode='OBJECT')
 
     # Mesh bounds & alpha bboxes
@@ -2705,7 +2968,7 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
     me.calc_loop_triangles()
     uv_layer = me.uv_layers.active.data
     verts = me.vertices
-    vert_shade = compute_vertex_ao_and_cavity(mesh_obj) if cavity_strength > 1e-4 else np.ones(len(verts), dtype=np.float32)
+    vert_shade = compute_vertex_ao_and_cavity(mesh_obj) if (cavity_strength > 1e-4 or edge_highlight > 1e-4) else np.ones(len(verts), dtype=np.float32)
 
     rgb_buf = np.zeros((tex_size, tex_size, 3), dtype=np.float32)
     w_buf = np.zeros((tex_size, tex_size), dtype=np.float32)
@@ -2902,10 +3165,10 @@ def bake_4view_projection_texture(mesh_obj, mv_dir, tex_size=2048, head_mv_dir='
             ) / 5.0
             rgb_u8[blind] = np.clip(blur[blind], 0, 255).astype(np.uint8)
 
-    if cavity_strength > 1e-4:
+    if cavity_strength > 1e-4 or edge_highlight > 1e-4:
         rgb_f = _apply_micro_shading_and_skin_safety(
             rgb_u8.astype(np.float32), tri_mask, wx_map, wy_map, wz_map,
-            shade_map, np.zeros_like(shade_map), cavity_strength=cavity_strength, cx=cx, neck_z=neck_z,
+            shade_map, np.zeros_like(shade_map), cavity_strength=cavity_strength, cx=cx, neck_z=neck_z, edge_highlight=edge_highlight,
         )
         rgb_u8 = np.clip(rgb_f, 0.0, 255.0).astype(np.uint8)
 
@@ -3573,12 +3836,32 @@ def main():
         )
     else:
         neck_z = detect_neck_z(hero_mesh, neck_z)
+        bm_sw = bmesh.new()
+        bm_sw.from_mesh(hero_mesh.data)
+        before_sv = len(bm_sw.verts)
+        bmesh.ops.remove_doubles(bm_sw, verts=bm_sw.verts, dist=2e-4)
+        bm_sw.to_mesh(hero_mesh.data)
+        hero_mesh.data.update()
+        bm_sw.free()
+        print(f'[HeroPipeline] Welded single-mesh UV-seam duplicates: {before_sv} -> {len(hero_mesh.data.vertices)} verts (UV loops preserved)')
         if want_tripo_tex and (not _has_clean_single_uv(hero_mesh)) and _mesh_has_source_color_or_texture(hero_mesh):
             ref_single = bpy.data.objects.new('_Tripo_Ref_Single', hero_mesh.data.copy())
             ref_single.matrix_world = hero_mesh.matrix_world.copy()
             bpy.context.scene.collection.objects.link(ref_single)
 
-    # 5. UV/Seam 보존 폴리곤 예산 제어 & 스무스 셰이딩
+    # 5. UV/Seam 보존 폴리곤 예산 제어 & 스무스 셰이딩 (원본 65k 하이폴리 스냅샷 보존)
+    hero_mesh.data.calc_loop_triangles()
+    hp_bake_obj = None
+    if args.normal_map_size > 0 and len(hero_mesh.data.loop_triangles) > args.max_tris:
+        hp_bake_obj = bpy.data.objects.new('_Hero_TrueHighPoly_Bake', hero_mesh.data.copy())
+        hp_bake_obj.matrix_world = hero_mesh.matrix_world.copy()
+        hp_bake_obj.vertex_groups.clear()
+        bpy.context.scene.collection.objects.link(hp_bake_obj)
+        bpy.ops.object.select_all(action='DESELECT')
+        hp_bake_obj.select_set(True)
+        bpy.context.view_layer.objects.active = hp_bake_obj
+        bpy.ops.object.shade_smooth()
+
     decimate_if_needed(hero_mesh, args.max_tris)
     clean_floating_islands(hero_mesh)
     bpy.ops.object.select_all(action='DESELECT')
@@ -3592,7 +3875,7 @@ def main():
     if args.texture_mode == 'project_4mv' and has_mv:
         bake_4view_projection_texture(
             hero_mesh, args.mv_dir, tex_size=args.tex_size,
-            head_mv_dir=args.head_mv_dir, neck_z=neck_z, cavity_strength=args.bake_cavity,
+            head_mv_dir=args.head_mv_dir, neck_z=neck_z, cavity_strength=args.bake_cavity, edge_highlight=args.edge_highlight,
         )
     elif want_tripo_tex and has_source_tex:
         bake_tripo_hybrid_texture(
@@ -3607,12 +3890,13 @@ def main():
             ref_head=ref_head,
             ref_body=ref_body,
             ref_single=ref_single,
+            edge_highlight=args.edge_highlight,
         )
     elif has_mv:
         print('[HeroPipeline:Tex] No source Tripo texture found; falling back to 4-view projection')
         bake_4view_projection_texture(
             hero_mesh, args.mv_dir, tex_size=args.tex_size,
-            head_mv_dir=args.head_mv_dir, neck_z=neck_z, cavity_strength=args.bake_cavity,
+            head_mv_dir=args.head_mv_dir, neck_z=neck_z, cavity_strength=args.bake_cavity, edge_highlight=args.edge_highlight,
         )
     else:
         optimize_materials_and_textures(hero_mesh, args.tex_size)
@@ -3624,6 +3908,19 @@ def main():
             bpy.data.objects.remove(ref_o, do_unlink=True)
             if ref_me and ref_me.users == 0:
                 bpy.data.meshes.remove(ref_me)
+
+    # 6b. True pre-decimate 65k->17.5k Tangent Normal Map bake + Smooth-by-Angle 42 deg bevel normals
+    norm_baked_img = None
+    if hp_bake_obj is not None:
+        norm_baked_img = bake_true_highpoly_normal_map(
+            hero_mesh, hp_bake_obj, norm_size=args.normal_map_size, samples=16, strength=0.85,
+        )
+        hp_me = hp_bake_obj.data
+        bpy.data.objects.remove(hp_bake_obj, do_unlink=True)
+        if hp_me and hp_me.users == 0:
+            bpy.data.meshes.remove(hp_me)
+        hp_bake_obj = None
+    apply_smooth_with_bevel_normals(hero_mesh, sharp_angle_deg=args.sharp_angle)
 
     # 7. 버텍스 그룹 리매핑 / A->T 포즈 리프트 스키닝 / 관절 웨이트 폴리싱 + 영구 찢어짐 가드
     lifted = False
@@ -3679,8 +3976,40 @@ def main():
     kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.14, max_rounds=10)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=False)
     smooth_joint_weights(hero_mesh, donor_bone_names, neck_z=neck_z, iterations=4, alpha=0.40)
+    forbidden_arm_bleed = {
+        'pelvis', 'spine_01', 'spine_02', 'spine_03',
+        'thigh_l', 'calf_l', 'foot_l', 'ball_l',
+        'thigh_r', 'calf_r', 'foot_r', 'ball_r',
+    }
+    vg_by_idx = {vg.index: vg for vg in hero_mesh.vertex_groups}
+    vg_by_name = {vg.name: vg for vg in hero_mesh.vertex_groups}
+    bleed_fixed = 0
+    for v in hero_mesh.data.vertices:
+        if abs(v.co.x) > 0.26 and v.co.z > 1.20:
+            bad_gs = [g for g in v.groups if vg_by_idx[g.group].name in forbidden_arm_bleed and g.weight > 1e-4]
+            if bad_gs:
+                kept = {g.group: g.weight for g in v.groups if vg_by_idx[g.group].name not in forbidden_arm_bleed and g.weight > 1e-4}
+                rem = sum(g.weight for g in bad_gs)
+                for g in bad_gs:
+                    vg_by_idx[g.group].remove([v.index])
+                if not kept:
+                    side = 'l' if v.co.x >= 0.0 else 'r'
+                    fallback_name = f'upperarm_{side}' if abs(v.co.x) < 0.48 else f'lowerarm_{side}'
+                    fvg = vg_by_name.get(fallback_name) or hero_mesh.vertex_groups.new(name=fallback_name)
+                    vg_by_name[fallback_name] = fvg
+                    vg_by_idx[fvg.index] = fvg
+                    kept[fvg.index] = rem
+                tot = sum(kept.values())
+                if tot > 1e-6:
+                    for gidx, w in kept.items():
+                        vg_by_idx[gidx].add([v.index], w / tot, 'REPLACE')
+                bleed_fixed += 1
+    if bleed_fixed:
+        print(f'[HeroPipeline:AntiTear] Stripped outer-arm bleed only on {bleed_fixed} verts (armpit preserved)')
+    kill_pose_spikes_all_clips(hero_mesh, donor_arm, edge_thresh=0.19, max_rounds=6)
     verify_pose_deformation(hero_mesh, donor_arm)
     run_bx_weight_symmetry_audit(hero_mesh, donor_arm)
+    apply_smooth_with_bevel_normals(hero_mesh, sharp_angle_deg=args.sharp_angle)
     run_blender_skills_qa(hero_mesh, donor_arm, args.blender_skills_dir, recalc_normals=args.recalc_normals)
     if args.render_qa_dir:
         render_qa_views(hero_mesh, donor_arm, args.render_qa_dir, neck_z=neck_z)
@@ -3716,6 +4045,11 @@ def main():
     _run_export(args.webp_quality)
     if os.path.getsize(out_abs) > 2.45 * 1024 * 1024:
         print(f'[HeroPipeline:WebP] Output {os.path.getsize(out_abs)/1048576:.2f}MB > 2.45MB; retrying quality=72')
+        _run_export(72)
+    if os.path.getsize(out_abs) > 2.48 * 1024 * 1024 and norm_baked_img is not None:
+        print(f'[HeroPipeline:WebP] Output {os.path.getsize(out_abs)/1048576:.2f}MB > 2.48MB; downscaling normal map -> 512px')
+        norm_baked_img.scale(512, 512)
+        norm_baked_img.pack()
         _run_export(72)
     if os.path.getsize(out_abs) > 2.48 * 1024 * 1024:
         print(f'[HeroPipeline:WebP] Output {os.path.getsize(out_abs)/1048576:.2f}MB > 2.48MB; downscaling texture -> 1536px')

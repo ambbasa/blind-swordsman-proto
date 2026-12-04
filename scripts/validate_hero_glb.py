@@ -389,6 +389,13 @@ RUNTIME_EMISSIVE_INTENSITY = 0.14
 RUNTIME_SKIN_LUM_MIN = 0.18
 
 
+def _tex_image_source(tex):
+    src = tex.get('source')
+    if src is None:
+        src = tex.get('extensions', {}).get('EXT_texture_webp', {}).get('source')
+    return 0 if src is None else int(src)
+
+
 def inspect_skin_tone_safety(gltf, images, face_uvs, has_separate_head):
     """
     Audit BaseColor pixels in the upper head/face region against glbhero.js:121-123,161-167
@@ -408,7 +415,7 @@ def inspect_skin_tone_safety(gltf, images, face_uvs, has_separate_head):
     if mats:
         bc_tex = mats[0].get('pbrMetallicRoughness', {}).get('baseColorTexture')
         if bc_tex and 0 <= bc_tex.get('index', -1) < len(texs):
-            img_idx = texs[bc_tex['index']].get('source', 0)
+            img_idx = _tex_image_source(texs[bc_tex['index']])
     if not images or img_idx >= len(images) or not images[img_idx]['raw']:
         return 'WARN', 'no embedded BaseColor bytes for skin-tone audit', True
 
@@ -636,8 +643,16 @@ def validate_glb(glb_path, max_tris=24000, max_mb=2.5, strict=False):
     parsed_imgs = extract_embedded_images(gltf, bin_data)
     base_w, base_h, base_kb = 0, 0, 0.0
     if parsed_imgs:
-        base_w, base_h = parsed_imgs[0]['width'], parsed_imgs[0]['height']
-        base_kb = len(parsed_imgs[0]['raw']) / 1024.0
+        bc_img_idx = 0
+        texs = gltf.get('textures', [])
+        if mats:
+            bc_tex = mats[0].get('pbrMetallicRoughness', {}).get('baseColorTexture')
+            if bc_tex and 0 <= bc_tex.get('index', -1) < len(texs):
+                bc_img_idx = _tex_image_source(texs[bc_tex['index']])
+        if not (0 <= bc_img_idx < len(parsed_imgs)):
+            bc_img_idx = 0
+        base_w, base_h = parsed_imgs[bc_img_idx]['width'], parsed_imgs[bc_img_idx]['height']
+        base_kb = len(parsed_imgs[bc_img_idx]['raw']) / 1024.0
     res_hard_fail = (base_w == 0 or base_h == 0 or min(base_w, base_h) < 512)
     res_ok = (1024 <= min(base_w, base_h) and max(base_w, base_h) <= 2048 and base_kb <= 1800.0)
     check(

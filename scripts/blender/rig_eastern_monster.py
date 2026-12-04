@@ -49,6 +49,12 @@ except Exception as _imp_err:
     configure_matte_painterly_material = None
     project_4view_onto_mesh = None
 
+try:
+    from bake_hero_normal_map import apply_curvature_edge_highlight
+except Exception as _curv_err:
+    print(f"[WARN] Could not import Curvature highlight helper: {_curv_err}", flush=True)
+    apply_curvature_edge_highlight = None
+
 HEAD_LOCK_KEYS = {
     "dokkaebi_boss",
     "imugi_king_boss",
@@ -77,6 +83,7 @@ def parse_args():
     p.add_argument("--tex-size", type=int, default=1024)
     p.add_argument("--sharp-angle", type=float, default=42.0)
     p.add_argument("--pigment-clean", type=float, default=0.35)
+    p.add_argument("--edge-highlight", type=float, default=0.30, help="Curvature convex-ridge highlight strength on BaseColor")
     p.add_argument("--no-normal-bake", action="store_true")
     p.add_argument("--no-project", action="store_true")
     p.add_argument("--force-project", action="store_true", help="Force 4-view projection even on non-humanoid/multi-tail models")
@@ -342,6 +349,15 @@ def import_and_prepare_mesh(args):
             clean_pigment_planes(body, strength=args.pigment_clean, sigma_color=0.11)
         except Exception as exc:
             print(f"  [WARN] Pigment cleanup skipped ({exc})")
+
+    if args.edge_highlight > 0.0 and apply_curvature_edge_highlight is not None and body.data.materials:
+        try:
+            mat0 = body.data.materials[0]
+            bsdf0 = next((n for n in mat0.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if (mat0 and mat0.use_nodes) else None
+            if bsdf0 is not None:
+                apply_curvature_edge_highlight(body, bsdf0, strength=args.edge_highlight)
+        except Exception as exc:
+            print(f"  [WARN] Curvature edge highlight skipped ({exc})")
 
     # 3) Clean tangent-space Normal Map bake from high-poly to decimated low-poly
     if high_obj is not None:

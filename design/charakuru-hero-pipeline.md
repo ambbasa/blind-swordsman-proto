@@ -59,7 +59,27 @@
 4. **Step 3**: GLB 2개 업로드(또는 Google Drive `/MyDrive/blind-swordsman-hero/tripo_inputs/` 캐시) → 자동 프리플라이트 검수(트라이앵글/바운딩/텍스처)
 5. **Step 4~5**: Blender 5.3 변환 + `validate_hero_glb.py --json` 12-Gate+ Scorecard 확인 + 7패널 QA 스트립 검수 + `hero_final.glb` 다운로드
 
-### 4.2 로컬 CLI 직접 실행
+### 4.2 Windows 로컬 PC 원클릭 실행 (Colab T4 대안 — RTX 3070 + Blender 5.3)
+Colab T4 런타임 연결이 어려울 때 개인 PC에서 Colab v3.2와 1:1 동일 파이프라인을 실행합니다.
+
+```powershell
+# A) 무료 Tripo Web 2분할 (권장 · 0원)
+.\scripts\run_hero_3d_local.ps1 -PrepOnly              # 1) build/hero_local/split/tripo_ready/ 무헤일로 매트 생성
+# -> studio.tripo3d.ai Multi-View(Front/Left/Back/Right)에서 hero_head.glb, hero_body.glb 저장
+#    위치: build/hero_local/tripo_inputs/hero_head.glb, hero_body.glb
+.\scripts\run_hero_3d_local.ps1                        # 2) Blender 5.3 변환 + 7패널 QA + 12-Gate+ JSON 검증
+
+# B) 무료 Tripo Web 전신 1파트 (tripo_inputs/hero_full.glb)
+.\scripts\run_hero_3d_local.ps1 -Source tripo_web_full
+
+# C) 100% 오프라인 로컬 GPU (Hunyuan3D-2mv -> Blender 5.3)
+.\scripts\run_hero_3d_local.ps1 -Source hunyuan2mv
+
+# D) 12-Gate+ 통과 후 게임 모델(v2/assets/models/hero.glb) 배포
+.\scripts\run_hero_3d_local.ps1 -Deploy
+```
+
+### 4.3 로컬 CLI 수동 실행 (세부 플래그 참고)
 ```bash
 # 1) 4면도 -> Charakuru 8면 + Tripo 무헤일로 매트 키트 생성
 python3 scripts/split_mv_head_body.py \
