@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v344';
+import { createDashController } from './dashController.js?v=v345';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1304,6 +1304,27 @@ function drawEnemyBars(ctx) {
       const p = rt.projectXZ(z.x + Math.cos(i * 2.1) * (z.r || 0.6) * 0.8, z.z + Math.sin(i * 2.1) * (z.r || 0.6) * 0.8, zh * (0.15 + 0.5 * u));
       drawElementMote(ctx,el,p.x,p.y,u,c);
     }
+    ctx.restore();
+  });
+  rt.S.zombies.forEach(function (z) {
+    if (!z.alive || !z.goldenGoblin) return;
+    const gp = rt.projectXZ(z.x, z.z, 2.2);
+    if (!gp.ok) return;
+    ctx.save();
+    ctx.font = '800 12px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lbl = '황금 도깨비 ' + Math.max(0, z.fleeT || 0).toFixed(1) + '초';
+    const lw = ctx.measureText(lbl).width + 14;
+    ctx.fillStyle = 'rgba(32,22,8,0.86)';
+    ctx.strokeStyle = '#ffd85c';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(gp.x - lw * 0.5, gp.y - 11, lw, 22, 11);
+    else ctx.rect(gp.x - lw * 0.5, gp.y - 11, lw, 22);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff3b8';
+    ctx.fillText(lbl, gp.x, gp.y + 0.5);
     ctx.restore();
   });
   rt.S.zombies.forEach(function (z) {

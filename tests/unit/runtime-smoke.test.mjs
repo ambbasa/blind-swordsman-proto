@@ -182,3 +182,22 @@ audio.multiKill(3);
 audio.multiKill(5);
 audio.phaseShift(2);
 audio.phaseShift(3);
+
+// 4) Phase 8-2: 4-Act bosses smoke (dokkaebi, gumiho, jeoseung, imugi) + all 4 schools
+for (const bId of ['dokkaebi', 'gumiho', 'jeoseung', 'imugi']) {
+  rt.S.hp = 150;
+  rt.S.hitIframe = 0;
+  rt.S.hero = { x: 0, z: 0 };
+  rt.S.stage = { boss: { id: bId, name: bId } };
+  const tb = {
+    isBoss: true, alive: true, x: 1.5, z: 0, r: 1.2, hp: 500, maxHp: 500,
+    state: 'melee', stateT: 0.45,
+    melee: { tell: 0.42, dur: 0.86, aimA: Math.PI, range: 3.4, halfArc: 1.15, dmg: 18, hit: false }
+  };
+  be.stepBoss(tb, 0.016);
+  assert.equal(tb.melee.hit, true, `${bId} melee must hit`);
+  assert.equal(rt.S.hp, 132, `${bId} melee must deal 18 dmg`);
+}
+for (const [k, scId] of [['dash', 'flash'], ['fire', 'flame'], ['ice', 'frost'], ['poison', 'shadow']]) {
+  assert.equal(schoolOfUpgrade(k).id, scId);
+}

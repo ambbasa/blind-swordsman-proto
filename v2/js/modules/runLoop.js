@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v344';
+import { animateResultOverlay } from './uiMotion.js?v=v345';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v344" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v345" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v344" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v345" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -166,6 +166,15 @@ function endRun(win, msg) {
     ['기예 점수·등급', (rt.S.styleScore || 0).toLocaleString() + ' (' + (rt.styleGradeOf ? rt.styleGradeOf(rt.S.styleScore || 0).label : '병') + ')'],
     ['처치', (rt.S.kills || 0) + '기'],
     ['최대 콤보', (rt.S.comboMax || 0)],
+    ['패링 · 일섬 반사', ((rt.S.parryOkN || 0) + (rt.S.deflectN || 0)) + '회'],
+    ['활성 유파', (function () {
+      const sc = rt.S && rt.S._schoolCache;
+      if (!sc) return '없음';
+      const names = { flash: '섬광', flame: '화염', frost: '빙결', shadow: '묵영' };
+      const out = [];
+      for (const k in names) if (sc[k] >= 2) out.push(names[k] + ' 각성'); else if (sc[k] === 1) out.push(names[k] + ' 입문');
+      return out.length ? out.join(' · ') : '없음';
+    })()],
     ['획득 엽전', '+' + coinsGain],
     ['획득 먹묵', '+' + (rt.S.inkGain || 0)],
     ['부순 항아리', (rt.S.jarsBroken || 0) + '개'],
@@ -501,6 +510,20 @@ function step(dt) {
   /* v2.0 전장 금지 기물(저주 혈석) 주기 소환 및 수명 갱신 */
   stepCursedWards(dt);
   const goalPos = (rt.S.goal && rt.S.goal.id === 'guard' && rt.S.goal.pos) ? rt.S.goal.pos : null;
+  if (rt.S.playing && !rt.S.tutorial && !rt.S.sandbox && !rt.S.bossOnly && !(rt.S.boss && rt.S.boss.alive) && !rt.S._goldGoblinSpawned && (rt.S.elapsed || 0) >= 22 && rt.spawnZombie && rt.S.hero) {
+    rt.S._goldGoblinSpawned = true;
+    const ga = Math.random() * Math.PI * 2;
+    const gp = rt.clipBound({ x: rt.S.hero.x + Math.cos(ga) * 7.5, z: rt.S.hero.z + Math.sin(ga) * 7.5 });
+    const gz = rt.spawnZombie('imp', gp.x, gp.z);
+    if (gz) {
+      gz.goldenGoblin = true;
+      gz.fleeT = 10.5;
+      gz.hp = gz.maxHp = Math.max(40, Math.round((rt.dashDmg ? rt.dashDmg() : 18) * 2.6));
+      if (gz.obj && rt.art && rt.art.setAuraColor) rt.art.setAuraColor(gz.obj, 0xffd84d, 0.92);
+      if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
+      rt.toast('황금 도깨비 출현! 10초 안에 처치하면 대량 엽전 · 각성 +1!');
+    }
+  }
   rt.S.zombies.forEach(function (z) {
     if (!z.alive) return;
     if (z.isClone || z.isPillar || z.isTotem) {
@@ -537,6 +560,33 @@ function step(dt) {
     }
     const prevX = z.x, prevZ = z.z;
     const bossHandled = z.isBoss ? ((frozen && !z.inkRite && !z.trial) || rt.stepBoss(z, dt)) : (rt.qa.noMove ? false : rt.stepEnemySpecial(z, dt, d, frozen, zsp));
+    if (z.goldenGoblin && z.alive) {
+      z.fleeT = (z.fleeT || 0) - dt;
+      if (z.fleeT <= 0) {
+        z.alive = false;
+        if (z.obj && rt.three) {
+          if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xffe070, speed: 5.5 });
+          if (rt.art && rt.art.disposeChar) rt.art.disposeChar(z.obj);
+          rt.three.scene.remove(z.obj);
+          z.obj = null;
+        }
+        rt.toast('황금 도깨비가 도망쳤습니다!');
+        return;
+      }
+      if (!frozen && rt.S.hero) {
+        const fx = z.x - rt.S.hero.x, fz = z.z - rt.S.hero.z, fd = Math.hypot(fx, fz) || 1;
+        const fleeSp = (rt.CFG.heroSp || 4.8) * 0.92;
+        const np = rt.clipBound({ x: z.x + (fx / fd) * fleeSp * dt, z: z.z + (fz / fd) * fleeSp * dt });
+        z.x = np.x; z.z = np.z;
+        if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
+      }
+      z._goldSparkT = (z._goldSparkT || 0) + dt;
+      if (z._goldSparkT >= 0.14 && rt.three && rt.three.vfx3d) {
+        z._goldSparkT = 0;
+        rt.three.vfx3d.spawnSparks(z.x, z.z, 2, { color: 0xffe478, speed: 2.2 });
+      }
+      return;
+    }
     if (!rt.qa.noMove && !frozen && !bossHandled && !(z.eliteAttr === 'rush' && (z.rushState === 'tele' || z.rushState === 'charge')) && !(z.flinchT > 0 && !z.isBoss)) {
       const kd = rt.CFG.zombieTypes[z.type] || rt.CFG.zombieTypes.imp;
       /* The boss speeds up the farther it is outside the ring, so a dashing hero cannot outrun it. */

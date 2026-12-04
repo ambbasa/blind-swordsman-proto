@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v344';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v344';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v344';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v345';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v345';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v345';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v344';
+import { createLevelUpUi } from './levelUpUi.js?v=v345';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -547,6 +547,7 @@ function applyPath(from, to, rec, skip) {
       addShake(0.36);
       addCamPunch(2.6);
       addCharge(10 * deflectedN);
+      rt.S.deflectN = (rt.S.deflectN || 0) + deflectedN;
       rt.S.styleScore = (rt.S.styleScore || 0) + 55 * deflectedN;
     }
   }
@@ -1600,6 +1601,19 @@ function killZombie(z, rec, cause) {
       rt.S._lastComboCue = _cb;
       if (rt.audio && rt.audio.comboMilestone) rt.audio.comboMilestone(_cb);
     }
+  }
+  if (z.goldenGoblin && rt.S) {
+    const gCoins = 180 + (rt.S.stageNo || 1) * 22;
+    rt.S.coinsGain = (rt.S.coinsGain || 0) + gCoins;
+    rt.S.inkGain = (rt.S.inkGain || 0) + 20;
+    rt.S._charmLv = (rt.S._charmLv || 0) + 1;
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 26, { color: 0xffe478, speed: 8.8 });
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 4.5, colorHex: 0xffd250, coreHex: 0xfffef0, dur: 0.38 });
+    if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
+    addCamPunch(3.4);
+    if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '+' + gCoins + ' 엽전!', 'crit');
+    rt.toast('황금 도깨비 처치! +' + gCoins + ' 엽전 · 보너스 각성 +1');
+    setTimeout(function () { if (rt.S && rt.S.playing && !rt.S.paused) openLevelUp(); }, 280);
   }
   if (_wasFrozenKill && rt.three) {
     if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 28 : 16, { color: 0xb8f6ff, speed: 8.2 });
