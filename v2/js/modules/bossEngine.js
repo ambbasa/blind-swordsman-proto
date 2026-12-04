@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v328';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v328';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v328';
-import { createBossOverlay } from './bossOverlay.js?v=v328';
-import { createBossProjectiles } from './bossProjectiles.js?v=v328';
+import { createTrial, advanceTrial } from './actTrials.js?v=v329';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v329';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v329';
+import { createBossOverlay } from './bossOverlay.js?v=v329';
+import { createBossProjectiles } from './bossProjectiles.js?v=v329';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -203,8 +203,8 @@ function stepBoss(z, dt) {
         tell: 0.34,
         dur: 0.80,
         hit: false,
-        range: Math.max(5.2, _atkRange + 1.0),
-        halfArc: 1.30,
+        range: Math.max(5.8, _atkRange + 1.6),
+        halfArc: 1.45,
         dmg: Math.round((rt.CFG.bossDmg || 25) * 0.72)
       };
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
@@ -245,6 +245,8 @@ function stepBoss(z, dt) {
         let diff = hAng - m.aimA;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
+        let outcome = 'miss';
+        const hpBefore = rt.S.hp;
         if (hd <= m.range && Math.abs(diff) <= m.halfArc) {
           let escapingMelee = false;
           if ((rt.S._bossDashSpamN || 0) < 3 && rt.S.dash && rt.S.dash.to) {
@@ -255,19 +257,20 @@ function stepBoss(z, dt) {
             escapingMelee = td > m.range || Math.abs(tda) > m.halfArc;
           }
           if (escapingMelee) {
+            outcome = 'dodge';
             bossJustDodge(z);
           } else {
-            const hpBefore = rt.S.hp;
             const hurtOk = heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false, pierceWard: true });
+            outcome = hurtOk ? 'hit' : ('blocked(hitIf=' + (rt.S.hitIframe || 0).toFixed(2) + ')');
             if (hurtOk) {
               const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 0.7, z: rt.S.hero.z + Math.sin(m.aimA) * 0.7 });
               rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
               if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
             }
-            if (rt.developerMode && window.console && console.info) {
-              console.info('[심안][boss:melee] dist=' + hd.toFixed(2) + ' range=' + m.range.toFixed(2) + ' hurt=' + hurtOk + ' hp=' + hpBefore + '->' + rt.S.hp);
-            }
           }
+        }
+        if (rt.developerMode && typeof console !== 'undefined' && console.info) {
+          console.info('[심안][boss:melee] ' + outcome + ' dist=' + hd.toFixed(2) + '/' + m.range.toFixed(2) + ' ang=' + Math.abs(diff).toFixed(2) + '/' + m.halfArc.toFixed(2) + ' hp=' + hpBefore + '->' + rt.S.hp);
         }
       }
     }
@@ -518,10 +521,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v328',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v328',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v328',
-  4: 'assets/portraits/portrait_imugi.webp?v=v328'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v329',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v329',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v329',
+  4: 'assets/portraits/portrait_imugi.webp?v=v329'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -529,7 +532,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v328' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v329' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
