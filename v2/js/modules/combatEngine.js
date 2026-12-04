@@ -1,7 +1,8 @@
-import { signatureCut, signatureInput } from './signatureRites.js?v=v334';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v334';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v335';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v335';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v335';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v334';
+import { createLevelUpUi } from './levelUpUi.js?v=v335';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -14,6 +15,31 @@ export function createCombatEngine(rt) {
     const fx = rt.art.playFx(rt.three.scene, name, x, z, size);
     if (fx && rt.three.fx) rt.three.fx.push(fx);
     return fx;
+  }
+  function schoolTier(id) {
+    if (!rt.S) return 0;
+    const list = computeSchoolSynergies(upLv, rt.elemLv);
+    for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i].tier;
+    return 0;
+  }
+  function schoolDmgMul(why, isBackstab) {
+    let mul = 1;
+    const fl = schoolTier('flame');
+    if (fl === 1) mul *= 1.12; else if (fl >= 2) mul *= 1.24;
+    if (why === 'slash' || why === 'bang') {
+      const sh = schoolTier('flash');
+      if (sh === 1) mul *= 1.12; else if (sh >= 2) mul *= 1.25;
+    }
+    if (why === 'shatter' && schoolTier('frost') >= 2) mul *= 1.20;
+    if (why === 'poison' || why === 'poison-burst' || isBackstab) {
+      const sd = schoolTier('shadow');
+      if (sd === 1) mul *= 1.15; else if (sd >= 2) mul *= 1.30;
+    }
+    return mul;
+  }
+  function schoolFreezeMul() {
+    const fr = schoolTier('frost');
+    return fr >= 2 ? 1.50 : (fr === 1 ? 1.25 : 1.0);
   }
   function addShake(val) {
     if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, val);
@@ -746,6 +772,7 @@ function autoShare() {
 }
 function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
+  if (amount > 0) amount *= schoolDmgMul(why, false);
   const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
   if (bladeHit && z.inkVulnT > 0 && z.inkVuln > 0) amount *= 1 + z.inkVuln;
   if (z.isBoss) {
@@ -993,7 +1020,7 @@ function blocksBossStatus(z) {
 function applyElement(z, elem, rec) {
   if (!z.alive || !elem) return;
   if (blocksBossStatus(z)) return;
-  if(z.isBoss && elem==='ice'){ z.chilled=true; hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec); return; }
+  if(z.isBoss && elem==='ice'){ const wasC = (z.chillIceT || 0) > 0; z.chilled=true; z.chillIceT = Math.max(z.chillIceT || 0, 2.2 * schoolFreezeMul()); tintZombie(z); if (!wasC && rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze(); hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec); return; }
   /* v0.41: 원소 스킬 시트 — 붙은 자리에서 그 원소가 종이 컷으로 터진다. */
   if (rt.three && rt.three.paper) rt.three.paper.elem(elem, z.x, z.z, { size: 1.6, ringR: 1.8 });
   /* v0.43: 같은 순간 바닥에 흔적이 남는다 — 궤적·터짐·흔적이 한 프레임에 맞물린다. */
@@ -1011,7 +1038,7 @@ function applyElement(z, elem, rec) {
       hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec);
       if (!z.alive) return;
     }
-    z.frozen = rt.elemIceDur();
+    z.frozen = rt.elemIceDur() * schoolFreezeMul();
     z.burn = 0;
     if (rec) rec.statuses = (rec.statuses || []).concat([{ id: z.id, ice: true }]);
     tintZombie(z);
@@ -1076,7 +1103,7 @@ function explodeZombie(z, rec) {
 }
 function tintZombie(z) {
   if (!z || !z.obj) return;
-  const elem = !z.alive ? null : (z.frozen > 0 ? 'ice' : z.burn > 0 ? 'fire' : z.poison > 0 ? 'poison' : z.slowT > 0 ? 'slow' : null);
+  const elem = !z.alive ? null : ((z.frozen > 0 || (z.chillIceT || 0) > 0) ? 'ice' : z.burn > 0 ? 'fire' : z.poison > 0 ? 'poison' : z.slowT > 0 ? 'slow' : null);
   if (rt.art.setStatus) rt.art.setStatus(z.obj, elem);
 }
 function tickStatuses(dt) {
@@ -1126,6 +1153,7 @@ function tickStatuses(dt) {
     if (z.slowT > 0) { z.slowT -= dt; if (z.slowT < 0) z.slowT = 0; if (z.slowT <= 0) z.inkSlow = 0; }
     if (z.stun > 0) { z.stun -= dt; if (z.stun < 0) z.stun = 0; }
     if (z.rimFlash > 0) z.rimFlash = Math.max(0, z.rimFlash - dt);
+    if (z.chillIceT > 0) { z.chillIceT = Math.max(0, z.chillIceT - dt); if (z.chillIceT <= 0) z.chilled = false; }
     if (z.frozen > 0) {
       if (z.freezeAt == null) z.freezeAt = rt.S.elapsed;
       z.frozen -= dt;
@@ -1802,7 +1830,7 @@ function frostLanding(at) {
   rt.S.zombies.forEach(function (z) {
     if (!z.alive) return;
     if (rt.dist(z, at) > R + z.r) return;
-    if(z.isBoss) z.chilled=true; else z.frozen = Math.max(z.frozen || 0, rt.elemIceDur());
+    const _fDur = rt.elemIceDur() * schoolFreezeMul(); if(z.isBoss) { z.chilled=true; z.chillIceT = Math.max(z.chillIceT || 0, 2.2 * schoolFreezeMul()); } else z.frozen = Math.max(z.frozen || 0, _fDur); if (rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze();
     z.burn = 0;
     tintZombie(z);
     hurtZombie(z, 3, 'frost', rt.S.lastDash);
@@ -1876,7 +1904,7 @@ function frostNovaAt(z, rec) {
     if (!o.alive || o === z) return;
     if (rt.dist(o, z) <= 3) {
       hurtZombie(o, 4, 'frost', rec);
-      if (o.alive) { o.slowT = Math.max(o.slowT || 0, rt.CFG.iceSlowDur || 2); tintZombie(o); }
+      if (o.alive) { o.slowT = Math.max(o.slowT || 0, rt.CFG.iceSlowDur || 2); if (o.isBoss) { o.chilled = true; o.chillIceT = Math.max(o.chillIceT || 0, 1.8 * schoolFreezeMul()); } else { o.frozen = Math.max(o.frozen || 0, 1.4 * schoolFreezeMul()); } tintZombie(o); }
     }
   });
 }

@@ -1,6 +1,7 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v334';
+import { schoolOfUpgrade, computeSchoolSynergies } from './runUpgrades.js?v=v335';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v335';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -27,7 +28,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v334';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v335';
 }
 
 function highlightNumbers(str) {
@@ -200,9 +201,20 @@ export function createLevelUpUi(deps) {
       if (nxtD) nxtD.innerHTML = highlightNumbers(upDescAt(u, nextLv));
       if (evoRow) {
         const recs = recipesForUpgrade(u.id);
-        if (recs.length) {
+        const sc = schoolOfUpgrade(u.id);
+        let scHtml = '';
+        if (sc) {
+          const allSyn = computeSchoolSynergies(upLv, rt.elemLv);
+          const curSyn = allSyn.find(function (x) { return x.id === sc.id; });
+          const curN = curSyn ? curSyn.total : 0;
+          const nextN = curN + 1;
+          const nextTag = nextN >= 4 ? ('각성 달성! ' + sc.t4) : (nextN >= 2 ? ('입문 활성 · ' + sc.t2) : (nextN + '/2 입문까지 1단계'));
+          scHtml = '<div class="eb-evo-item"><span class="eb-evo-badge" style="border-color:' + sc.accent + ';color:' + sc.accent + '">' + sc.name + ' ' + curN + '→' + nextN + '/4</span> <strong class="eb-evo-name">' + nextTag + '</strong></div>';
+        }
+        const rows = (scHtml ? [scHtml] : []).concat(recs.slice(0, 2));
+        if (rows.length) {
           evoRow.hidden = false;
-          evoRow.innerHTML = recs.slice(0, 2).join('');
+          evoRow.innerHTML = rows.join('');
         } else {
           evoRow.hidden = true;
           evoRow.innerHTML = '';

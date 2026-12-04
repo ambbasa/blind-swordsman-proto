@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v334';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v334';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v335';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v335';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,7 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v334';
+import { INK3D } from './inkhero3d.js?v=v335';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -265,7 +265,7 @@ export function build(species, opt) {
     px: 0, pz: 0, first: true, t: Math.random() * 4, phase: Math.random() * 6.28,
     tint: [1, 1, 1], rimCol: new THREE.Color(1.0, 0.93, 0.80), rimOp: 0.18,
     cloth: {}, freeze: false, acc: 0, idleT: Math.random() * 3, opacity: 1, lights: null,
-    slice: (LIVE % 3), h: C.h
+    slice: (LIVE % 3), h: C.h, scale: sc
   };
   /* 외곽선·테는 개체마다 따로 흐른다(정예 금테·예고 붉은 테가 한 마리만 바뀌어야 한다). */
   hookMesh(mesh, H);
@@ -690,13 +690,13 @@ function getIceCageAssets() {
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xc2f6ff,
     emissive: 0x1a6888,
-    emissiveIntensity: 0.44,
+    emissiveIntensity: 0.56,
     roughness: 0.12,
     metalness: 0.08,
     clearcoat: 1.0,
     clearcoatRoughness: 0.08,
     transparent: true,
-    opacity: 0.54,
+    opacity: 0.62,
     flatShading: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -707,7 +707,7 @@ function getIceCageAssets() {
   const edgeMat = new THREE.LineBasicMaterial({
     color: 0xe6fbff,
     transparent: true,
-    opacity: 0.52,
+    opacity: 0.72,
     depthWrite: false
   });
   _iceAssets = { coreGeo, edgeGeo, shardGeo, mat, edgeMat };
@@ -737,9 +737,10 @@ function ensureIceCage(group, H) {
   }
   const wh = (group.userData && group.userData.worldH) || (H && H.species === 'boss' ? 3.8 : 2.1);
   const sc = (H && H.scale) || 1;
-  const isWide = H && (H.species === 'boss' || H.species === 'brute' || H.species === 'stone');
-  const radScale = Math.max(0.72, (isWide ? 1.18 : 0.86) * sc);
-  const hScale = Math.max(1.25, wh * 1.06);
+  const sp = (H && H.species) || '';
+  const radBase = sp === 'boss' ? 2.05 : (sp === 'heavy' || sp === 'brute' || sp === 'stone' ? 1.55 : (sp === 'imp' ? 0.92 : 1.22));
+  const radScale = Math.max(0.85, radBase * sc);
+  const hScale = Math.max(1.45, wh * 1.16);
   cage.userData.baseScale = { x: radScale, y: hScale, z: radScale };
   cage.scale.set(radScale, hScale, radScale);
   cage.visible = false;
