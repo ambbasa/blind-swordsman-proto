@@ -238,7 +238,7 @@ function fillHp() {
 /* v0.31 §5.5 판 안 경험치 곡선: 7 + 4(lv-1) + 0.6(lv-1)^2 — 첫 3레벨은 빠르고 8레벨 이후는 느리다. */
 function xpNeed(lv) {
   const n = Math.max(1, lv | 0) - 1;
-  return Math.round(4 + 4 * n + 0.6 * n * n);
+  return Math.round(6 + 6.5 * n + 1.35 * n * n);
 }
 function setHudText(el, value) {
   const text = String(value);

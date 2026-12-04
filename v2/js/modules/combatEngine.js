@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v347';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v347';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v347';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v348';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v348';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v348';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v347';
+import { createLevelUpUi } from './levelUpUi.js?v=v348';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -140,7 +140,9 @@ function preciseParry(prec, rec) {
   rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, isJust ? 0.30 : 0.2);
   addHitstop(isJust ? 0.11 : 0.08);
   rt.addSlow(isJust ? 0.24 : (rt.CFG.preciseSlow || 0.2), isJust ? 0.30 : 0.35);
-  addCharge(isJust ? ((rt.CFG.preciseCharge || 10) + 6) : (rt.CFG.preciseCharge || 10));
+  addCharge(isJust ? ((rt.CFG.preciseCharge || 10) + 16) : ((rt.CFG.preciseCharge || 10) + 8));
+  rt.S.parryRiposteT = 4.0;
+  if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, isJust ? '완벽 패링! 일섬 ×1.65' : '패링 반격! ×1.65', 'crit');
   rt.haptic(isJust ? [24, 18, 42] : [16, 26, 32]);
   triggerHeroBlockPose();
   if (rec) rec.parry = { precise: prec.kind, just: isJust, t: +(prec.t || 0).toFixed(3), dmg: dmg };
@@ -259,6 +261,12 @@ function doParry(rec) {
   const refl = rt.reflectGoldShots(R);
   if (refl) {
     rt.S.goldReflectN = (rt.S.goldReflectN || 0) + refl;
+    rt.S.deflectN = (rt.S.deflectN || 0) + refl;
+    rt.S.parryRiposteT = 4.0;
+    addCharge(14 * refl);
+    addCamPunch(3.4);
+    if (rt.audio && rt.audio.deflect) rt.audio.deflect();
+    if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '패링 반사! 일섬 ×1.65', 'crit');
     rt.tcount('goldReflect', refl);
     rt.telemetry.event('reflect', { gold: refl, n: rt.S.goldReflectN });
   }
@@ -513,42 +521,20 @@ function applyPath(from, to, rec, skip) {
   const shHint = (rec && (rec.shape || rec.type)) || (rt.S && rt.S.lastStroke) || null;
   const stStyle = (rt.SHAPE_STYLE && shHint && rt.SHAPE_STYLE[shHint]) || null;
   const r = rt.pathR() * ((stStyle && stStyle.widthMul) || 1.0);
-  /* v342 Phase 7: 일섬 경로로 날아오는 적·보스 투사체를 베어 반사 */
+  /* v348: 일섬은 일반 잡몹 투사체만 베어 소멸 (보스 투사체·금빛 부적 반사는 패링 전용) */
   if (rt.S && rt.S.shots && rt.S.shots.length) {
-    let deflectedN = 0;
+    let slicedN = 0;
     for (let si = 0; si < rt.S.shots.length; si++) {
       const sh = rt.S.shots[si];
-      if (!sh || sh.reflect) continue;
-      if (rt.segDist(sh.x, sh.z, from.x, from.z, to.x, to.z) > r + 0.75) continue;
-      sh.reflect = true;
-      sh.t = 0;
-      if (!sh.backTo || !sh.backTo.alive) {
-        let bestZ = (rt.S.boss && rt.S.boss.alive) ? rt.S.boss : null;
-        if (!bestZ) {
-          let bestD = 999;
-          for (let zi = 0; zi < rt.S.zombies.length; zi++) {
-            const cand = rt.S.zombies[zi];
-            if (!cand || !cand.alive) continue;
-            const cd = Math.hypot(cand.x - sh.x, cand.z - sh.z);
-            if (cd < bestD) { bestD = cd; bestZ = cand; }
-          }
-        }
-        sh.backTo = bestZ;
-      }
-      deflectedN++;
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 14, { color: 0xffe488, speed: 7.8 });
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(sh.x, sh.z, { r0: 0.3, r1: 2.2, colorHex: 0xffe27a, coreHex: 0xfffef2, dur: 0.22 });
-      if (rt.spawnFloater) rt.spawnFloater(sh.x, sh.z, '일섬 반사!', 'crit');
+      if (!sh || sh.reflect || sh.gold || sh.isWave || (rt.S.boss && rt.S.boss.alive && !sh.backTo)) continue;
+      if (rt.segDist(sh.x, sh.z, from.x, from.z, to.x, to.z) > r + 0.55) continue;
+      sh.t = (sh.life || 5) + 1;
+      slicedN++;
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 7, { color: 0xaef5e2, speed: 5.2 });
     }
-    if (deflectedN > 0) {
-      if (rt.audio && rt.audio.deflect) rt.audio.deflect();
-      if (rt.haptic) rt.haptic([18, 12, 28]);
-      addHitstop(0.045);
-      addShake(0.36);
-      addCamPunch(2.6);
-      addCharge(10 * deflectedN);
-      rt.S.deflectN = (rt.S.deflectN || 0) + deflectedN;
-      rt.S.styleScore = (rt.S.styleScore || 0) + 55 * deflectedN;
+    if (slicedN > 0) {
+      addCharge(4 * slicedN);
+      rt.S.styleScore = (rt.S.styleScore || 0) + 20 * slicedN;
     }
   }
 
@@ -831,7 +817,14 @@ function autoShare() {
 }
 function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
-  if (amount > 0) amount *= schoolDmgMul(why, false) * ((rt.S && rt.S.altarDmgMul) || 1);
+  if (amount > 0) {
+    amount *= schoolDmgMul(why, false) * ((rt.S && rt.S.altarDmgMul) || 1);
+    if (rt.S && (rt.S.parryRiposteT || 0) > 0 && (why === 'slash' || why === 'bang')) {
+      amount *= 1.65;
+      rt.S.parryRiposteT = 0;
+      if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '반격 일섬!', 'crit');
+    }
+  }
   const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
   if (bladeHit && z.inkVulnT > 0 && z.inkVuln > 0) amount *= 1 + z.inkVuln;
   if (z.isBoss) {
@@ -1085,7 +1078,7 @@ function blocksBossStatus(z) {
 function applyElement(z, elem, rec) {
   if (!z.alive || !elem) return;
   if (blocksBossStatus(z)) return;
-  if(z.isBoss && elem==='ice'){ const wasC = (z.chillIceT || 0) > 0; z.chilled=true; z.chillIceT = Math.max(z.chillIceT || 0, 2.2 * schoolFreezeMul()); tintZombie(z); if (!wasC && rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze(); hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec); return; }
+  if(z.isBoss && elem==='ice'){ z.chilled=true; z.slowT = Math.max(z.slowT || 0, 3.0 * schoolFreezeMul()); z.frozen = 0; z.chillIceT = 0; tintZombie(z); hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec); return; }
   /* v0.41: 원소 스킬 시트 — 붙은 자리에서 그 원소가 종이 컷으로 터진다. */
   if (rt.three && rt.three.paper) rt.three.paper.elem(elem, z.x, z.z, { size: 1.6, ringR: 1.8 });
   /* v0.43: 같은 순간 바닥에 흔적이 남는다 — 궤적·터짐·흔적이 한 프레임에 맞물린다. */
@@ -1169,10 +1162,11 @@ function explodeZombie(z, rec) {
 }
 function tintZombie(z) {
   if (!z || !z.obj) return;
-  const elem = !z.alive ? null : ((z.frozen > 0 || (z.chillIceT || 0) > 0) ? 'ice' : z.burn > 0 ? 'fire' : z.poison > 0 ? 'poison' : z.slowT > 0 ? 'slow' : null);
+  const elem = !z.alive ? null : ((!z.isBoss && z.frozen > 0) ? 'ice' : z.burn > 0 ? 'fire' : z.poison > 0 ? 'poison' : (z.slowT > 0 || (z.isBoss && z.chilled)) ? 'slow' : null);
   if (rt.art.setStatus) rt.art.setStatus(z.obj, elem);
 }
 function tickStatuses(dt) {
+  if (rt.S && rt.S.parryRiposteT > 0) rt.S.parryRiposteT = Math.max(0, rt.S.parryRiposteT - dt);
   (rt.S.clouds || []).forEach(function (c) {
     c.t -= dt;
     const period = c.kind === 'fire' ? (rt.CFG.burnPeriod || 0.75) : (rt.CFG.poisonPeriod || 1);
@@ -1938,7 +1932,7 @@ function frostLanding(at) {
   rt.S.zombies.forEach(function (z) {
     if (!z.alive) return;
     if (rt.dist(z, at) > R + z.r) return;
-    const _fDur = rt.elemIceDur() * schoolFreezeMul(); if(z.isBoss) { z.chilled=true; z.chillIceT = Math.max(z.chillIceT || 0, 2.2 * schoolFreezeMul()); } else z.frozen = Math.max(z.frozen || 0, _fDur); if (rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze();
+    const _fDur = rt.elemIceDur() * schoolFreezeMul(); if(z.isBoss) { z.chilled=true; z.slowT = Math.max(z.slowT || 0, 3.0 * schoolFreezeMul()); z.frozen = 0; z.chillIceT = 0; } else { z.frozen = Math.max(z.frozen || 0, _fDur); if (rt.audio && rt.audio.iceFreeze) rt.audio.iceFreeze(); }
     z.burn = 0;
     tintZombie(z);
     hurtZombie(z, 3, 'frost', rt.S.lastDash);
@@ -2012,7 +2006,7 @@ function frostNovaAt(z, rec) {
     if (!o.alive || o === z) return;
     if (rt.dist(o, z) <= 3) {
       hurtZombie(o, 4, 'frost', rec);
-      if (o.alive) { o.slowT = Math.max(o.slowT || 0, rt.CFG.iceSlowDur || 2); if (o.isBoss) { o.chilled = true; o.chillIceT = Math.max(o.chillIceT || 0, 1.8 * schoolFreezeMul()); } else { o.frozen = Math.max(o.frozen || 0, 1.4 * schoolFreezeMul()); } tintZombie(o); }
+      if (o.alive) { o.slowT = Math.max(o.slowT || 0, (rt.CFG.iceSlowDur || 2) * schoolFreezeMul()); if (o.isBoss) { o.chilled = true; o.frozen = 0; o.chillIceT = 0; } else { o.frozen = Math.max(o.frozen || 0, 1.4 * schoolFreezeMul()); } tintZombie(o); }
     }
   });
 }

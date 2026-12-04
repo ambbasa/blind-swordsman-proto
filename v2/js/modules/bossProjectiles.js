@@ -307,14 +307,9 @@ export function createBossProjectiles(deps) {
       if (reached) {
         const bossSpamming = !!(rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 2 && !sh.gold);
         const canDashSlice = !!(rt.S.dash && !sh.isWave && !bossSpamming);
-        if (canDashSlice) {
-          sh.reflect = true;
-          sh.t = 0;
-          if (rt.audio && rt.audio.deflect) rt.audio.deflect();
-          if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 12, { color: 0xffe488, speed: 6.8 });
-          if (rt.spawnFloater) rt.spawnFloater(sh.x, sh.z, '일섬 반사!', 'crit');
-          list[w++] = sh;
-          continue;
+        if (canDashSlice && !sh.gold && !(rt.S.boss && rt.S.boss.alive && !sh.backTo)) {
+          rt.inkFx.burst(sh.x, sh.z, rt.FX_COLORS.jade, { r1: 24, n: 5, dur: 0.28 });
+          if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 8, { color: sh.sparkHex || 0x8ef5d4, speed: 5.5 });
         } else if (sh.isWave || bossSpamming) {
           hurtForce(sh.dmg || rt.CFG.shotDmg || 18, sh.isWave ? rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).waveHit : (sh.hitMsg || '원거리 공격에 맞았습니다.'), { vuln: !!sh.isWave });
         } else if ((rt.S.iframe || 0) <= 0) {

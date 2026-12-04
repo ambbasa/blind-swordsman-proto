@@ -802,7 +802,9 @@ function spawnBoss(opts) {
   e.poise = e.poiseMax;
   const _bTbl = [756,936,1152,1440,1728,2016,2340,2736,3120,3540,4020,4560,5100,5700,6360,7080];
   const _stId = (rt.S.stage && rt.S.stage.id) || 1;
-  e.maxHp = opts.hp ?? (_stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09))));
+  const _baseBossHp = _stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09)));
+  const _bossLvMul = 1 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.16;
+  e.maxHp = opts.hp ?? Math.round(_baseBossHp * _bossLvMul);
   e.hp=e.maxHp; rt.S.autoDmg=0; rt.S.manualDmg=0;
   const vis = e.shape;
   /* §4.5 보스 개성: 장마다 외형 변주(머리 장신구·장기 4종, 무기 3종, 크기 0.9~1.15배) */
@@ -1203,7 +1205,7 @@ function spawnZombie(opts) {
   const grow = 1 + (rt.CFG.hpGrowth || 0) * rt.clamp(rt.S.elapsed / rt.runLimit(), 0, 1);
   const e = {
     id: ++rt.S._id, kind: 'zombie', type: type, x: p.x, z: p.z, r: def.r, alive: true,
-    hp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.18) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 3.7))), maxHp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.18) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 3.7))),
+    hp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (1 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.14) * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.18) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 3.7))), maxHp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (1 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.14) * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.18) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 3.7))),
     frozen: 0, burn: 0, burnTick: 0, poison: 0, poisonT: 0, poisonTick: 0, stun: 0,
     marked: false, shape: null, isBoss: false, elite: type === 'elite'
   };
