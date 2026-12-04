@@ -182,12 +182,12 @@ assert.equal(formatStageTime(300), '5:00');
 assert.ok(actNameOf(5).includes('1윤회'));
 assert.equal(Object.keys(ARENA_LAYOUTS).length, 3, '3 arena layouts defined');
 assert.equal(stageOf(1).arenaLayout.kind, 'open');
-assert.equal(stageOf(2).arenaLayout.kind, 'corridor');
+assert.equal(stageOf(2).arenaLayout.kind, 'open');
 assert.equal(stageOf(9).arenaLayout.kind, 'altar');
 assert.equal(stageOf(10).arenaLayout.kind, 'open');
-assert.equal(stageOf(13).arenaLayout.kind, 'corridor');
+assert.equal(stageOf(13).arenaLayout.kind, 'open');
 assert.equal(stageOf(14).arenaLayout.kind, 'open');
-assert.equal(stageOf(18).arenaLayout.kind, 'corridor', 'infinite stage 18 gets corridor');
+assert.equal(stageOf(18).arenaLayout.kind, 'open', 'infinite stage 18 uses open arena');
 assert.equal(stageOf(25).arenaLayout.kind, 'altar', 'infinite stage 25 gets altar');
 assert.equal(arenaLayoutOf(25).grazePts, 260, 'altar boosts graze bonus');
 STAGES.forEach((st, i) => {

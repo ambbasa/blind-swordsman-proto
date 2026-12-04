@@ -41,7 +41,7 @@ export function arenaLayoutOf(stageOrId) {
   const id = Math.max(1, (typeof stageOrId === 'object' ? (stageOrId && stageOrId.id) : stageOrId) | 0);
   /* v2.32 이름·테마 기반 지형 레이아웃: 회랑(2 성문 · 11 성채 · 13 회랑), 제단(9 혈석 제단 · 15 검은 누각), 나머지(강·숲·결전) 개방 광장 */
   const baseId = ((id - 1) % 16) + 1;
-  if (baseId === 2 || baseId === 11 || baseId === 13) return ARENA_LAYOUTS.corridor;
+  /* v343: 직사각형 회랑 벽 제한(2 성문 · 11 혈월 성채 · 13 무간의 회랑) 제거 — 전 구간 개방형 전투 공간 */
   if (baseId === 9 || baseId === 15) return ARENA_LAYOUTS.altar;
   return ARENA_LAYOUTS.open;
 }
