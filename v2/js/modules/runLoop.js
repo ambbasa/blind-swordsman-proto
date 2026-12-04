@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v331';
+import { animateResultOverlay } from './uiMotion.js?v=v332';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v331" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v332" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v331" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v332" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -902,7 +902,7 @@ function stepDash(dt) {
    돌진 시작·착지에서 화면이 튀었다. 이제 ① dt 와 무관한 계수 ② 돌진 방향으로 살짝 앞을 보는 시선
    ③ 무대 밖 허공을 비추지 않는 경계 패딩(초점 클램프)을 함께 쓴다. */
 function camLerpK(tau, dt) { return 1 - Math.exp(-Math.max(0, dt) / Math.max(0.0001, tau)); }
-function updateCam(dt) {
+function updateCam(dt, realDt) {
   if (!rt.three) return;
   if (rt.QA_CAM) {
     rt.three.camera.position.set(rt.QA_CAM.x, rt.QA_CAM.y, rt.QA_CAM.z);
@@ -958,9 +958,10 @@ function updateCam(dt) {
   if (!rt.S.focus) rt.S.focus = { x: rt.S.cam.x, z: rt.S.cam.z };
   rt.S.focus.x += (rt.S.cam.x - rt.S.focus.x) * camLerpK(0.17, dt);
   rt.S.focus.z += (rt.S.cam.z - rt.S.focus.z) * camLerpK(0.17, dt);
+  const rdt = (realDt != null && realDt > 0) ? realDt : dt;
   let sx = 0, sy = 0, sz = 0;
   if (rt.S.recoil && rt.S.recoil.t > 0) {
-    rt.S.recoil.t -= dt;
+    rt.S.recoil.t -= rdt;
     const u = Math.max(0, rt.S.recoil.t / (rt.S.recoil.dur || 0.12));
     const a = (rt.S.recoil.amp || 0.12) * u;
     sx += (rt.S.recoil.x || 0) * a;
@@ -968,9 +969,10 @@ function updateCam(dt) {
     if (rt.S.recoil.t <= 0) rt.S.recoil = null;
   }
   if (rt.S.shake > 0) {
-    /* v0.60 game-feel: 트라우마 제곱 + 비배수 사인 합으로 매끄러운 시네마틱 흔들림(랜덤 노이즈 진동 제거) */
-    rt.S.shake = Math.max(0, rt.S.shake - dt * 1.45);
-    rt.S._shakePhase = (rt.S._shakePhase || 0) + dt * 32.0;
+    /* v332 game-feel: 히트스톱·슬로우 중에도 실시간(rdt) 감쇄 + 트라우마 제곱 사인 합 */
+    rt.S.shake = Math.max(0, rt.S.shake - rdt * 1.45);
+    if (rt.S.shake <= 0.001) rt.S.shake = 0;
+    rt.S._shakePhase = (rt.S._shakePhase || 0) + rdt * 32.0;
     const trauma = Math.min(1.0, rt.S.shake);
     const a = trauma * trauma * 1.15 * (rt.a11yShake() ? 0.25 : 1);
     const ph = rt.S._shakePhase;

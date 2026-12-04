@@ -1,7 +1,7 @@
-import { signatureCut, signatureInput } from './signatureRites.js?v=v331';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v331';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v332';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v332';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v331';
+import { createLevelUpUi } from './levelUpUi.js?v=v332';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -17,6 +17,16 @@ export function createCombatEngine(rt) {
   }
   function addShake(val) {
     if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, val);
+  }
+  function addCamPunch(val) {
+    if (rt.S && val > 0) rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, val));
+  }
+  function triggerSafeImpactFrame(dur) {
+    if (!rt.S || (rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion())) return;
+    const now = rt.S.elapsed || 0;
+    if (now - (rt.S._lastFlashT || -9) < 0.34) return;
+    rt.S._lastFlashT = now;
+    rt.S.impactFrameT = Math.max(rt.S.impactFrameT || 0, dur);
   }
   function isRegularMob(z) {
     return !!(z && z.alive && !z.isBoss && !z.isClone && !z.isPillar && !z.isTotem);
@@ -85,6 +95,7 @@ function preciseParry(prec, rec) {
   rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
   if (isJust) rt.S.justParryN = (rt.S.justParryN || 0) + 1;
   addShake(isJust ? 0.62 : 0.5);
+  addCamPunch(isJust ? 4.0 : 2.4);
   rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, isJust ? 0.30 : 0.2);
   addHitstop(isJust ? 0.11 : 0.08);
   rt.addSlow(isJust ? 0.24 : (rt.CFG.preciseSlow || 0.2), isJust ? 0.30 : 0.35);
@@ -98,7 +109,7 @@ function preciseParry(prec, rec) {
   rt.inkFx.ring(isJust ? 4.4 : 3.4, isJust ? rt.FX_COLORS.jade : rt.FX_COLORS.gold, 0.55);
   if (isJust && (!rt.a11yShake() && !rt.reducedMotion())) {
     rt.S.justParryInvertT = 0.14;
-    rt.S.impactFrameT = 0.085;
+    triggerSafeImpactFrame(0.085);
   }
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, isJust ? 26 : 18, { color: isJust ? 0x98ffe2 : 0xffd26a, speed: isJust ? 8.4 : 7.0 });
@@ -604,7 +615,7 @@ function applyPath(from, to, rec, skip) {
       if (!rt.a11yShake() && !rt.reducedMotion()) {
         rt.S.camZoomT = Math.max(rt.S.camZoomT || 0, 0.28);
         rt.S.camZoomAmt = Math.max(rt.S.camZoomAmt || 0, 3.8);
-        rt.S.impactFrameT = Math.max(rt.S.impactFrameT || 0, 0.065);
+        triggerSafeImpactFrame(0.065);
       }
       addCharge(12);
       rt.showJudge('일섬다살! ' + hit.length + '연');
@@ -839,8 +850,12 @@ function hurtZombie(z, amount, why, rec) {
       if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, (isWeak ? 0.05 : 0.035) + (isCombo3 ? 0.02 : 0) + (tactic.backstab ? 0.018 : 0)); }
       if (rt.audio) { if (isCasting && why === 'slash' && !tactic.backstab && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || tactic.backstab || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0); }
       addShake((isWeak ? 0.34 : 0.18) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
+      if (isCombo3 || isWeak || tactic.backstab) addCamPunch(isCombo3 ? 3.2 : 2.2);
     }
     const d = inkDir(rec, z);
+    if ((isCombo3 || isWeak || tactic.backstab) && rt.S && !rt.a11yShake()) {
+      rt.S.recoil = { x: d.x, z: d.z, amp: isCombo3 ? 0.28 : 0.18, t: 0.11, dur: 0.11 };
+    }
     if (rt.three && rt.three.ink) { rt.three.ink.hit(z.x, z.z, d.x, d.z); rt.fxinkStat.hits++; }
     if (rt.three && rt.three.paper) rt.three.paper.hit(z.x, 1.5, z.z, { size: isWeak ? 1.7 : 1.25 });
     /* v1.98: 보스 데미지는 바로 위 bossFx.spawnDamageNumber 1곳에서만 표시(이중 겹침 제거) */

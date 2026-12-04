@@ -225,6 +225,12 @@ function loop(ts) {
         const zf = Math.min(1, rt.S.camZoomT / 0.35);
         targetFov -= (rt.S.camZoomAmt || 0) * zf;
       }
+      if (rt.S.camPunch > 0.01) {
+        const punchScale = (rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion()) ? 0.25 : 1;
+        targetFov -= Math.min(5.5, rt.S.camPunch) * punchScale;
+        rt.S.camPunch *= Math.exp(-14.0 * raw);
+        if (rt.S.camPunch <= 0.02) rt.S.camPunch = 0;
+      }
       if (Math.abs(rt.three.camera.fov - targetFov) > 0.04) {
         rt.three.camera.fov += (targetFov - rt.three.camera.fov) * Math.min(1, raw * 7.5);
         rt.three.camera.updateProjectionMatrix();
@@ -295,7 +301,7 @@ function loop(ts) {
     if (rt.S && rt.S.playing && !rt.S.paused) rt.step(dt);
     rt.stepDash(dt);
   }
-  rt.updateCam(dt);
+  rt.updateCam(dt, raw);
   if (rt.three) {
     /* v0.22 무한 청크: 영웅이 청크를 넘으면 3×3 창을 밀고 새 청크를 세운다. */
     if (rt.three.chunks) rt.three.chunks.update(raw, ts * 0.001, rt.S ? rt.S.hero.x : 0, rt.S ? rt.S.hero.z : 0);

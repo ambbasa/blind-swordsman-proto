@@ -155,5 +155,7 @@ const boss = {
 be.stepBoss(boss, 0.016);
 assert.equal(boss.melee.hit, true, 'boss melee should mark hit=true');
 assert.equal(rt.S.hp, 132, `boss melee must deal 18 dmg through real audio.slash (got hp=${rt.S.hp})`);
+assert.ok((rt.S.camPunch || 0) >= 2.0, `boss melee hurt should trigger camPunch (got ${rt.S.camPunch})`);
+assert.ok((rt.S.shake || 0) >= 0.5, `boss melee hurt should trigger shake (got ${rt.S.shake})`);
 
 console.log(`RUNTIME SMOKE GATE PASSED (audio=${audioCalls} calls, boss melee hp 150->${rt.S.hp})`);

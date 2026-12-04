@@ -64,7 +64,7 @@
 ### Phase 1. Vertical Slice 기반 잠금 (1막 완성)
 - [x] **1-1. 상용화 기획서 문서화 & 무료 스킬 기준 통합** (`docs/COMMERCIALIZATION_PLAN.md`)
 - [x] **1-2. 실런타임 스모크 테스트 게이트 구축** (`tests/unit/runtime-smoke.test.mjs` + `scripts/bump_version.py` 연동)
-- [ ] **1-3. `game-feel` 3티어 피드백 리모델링** (트라우마² 사인파 카메라 셰이크, 히트스톱 실시간 감쇄/중첩 안전, 줌 펀치, 햅틱, 접근성 토글)
+- [x] **1-3. `game-feel` 3티어 피드백 리모델링** (트라우마² 사인파 카메라 셰이크, 히트스톱 실시간 감쇄/중첩 안전, 줌 펀치, 햅틱, 접근성 토글)
 - [ ] **1-4. 1막 도깨비전 전투 가독성·모션·타격 싱크 폴리싱** (`game-dev-combat-skill-polish` 기준)
 
 ### Phase 2. 비주얼 & 오디오 통합 폴리싱

@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v331';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v331';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v331';
-import { createBossOverlay } from './bossOverlay.js?v=v331';
-import { createBossProjectiles } from './bossProjectiles.js?v=v331';
+import { createTrial, advanceTrial } from './actTrials.js?v=v332';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v332';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v332';
+import { createBossOverlay } from './bossOverlay.js?v=v332';
+import { createBossProjectiles } from './bossProjectiles.js?v=v332';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -15,6 +15,17 @@ export function createBossEngine(rt) {
   }
   function addGoldEdge(val) {
     if (rt.S) rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, val);
+  }
+  function addCamPunch(val) {
+    if (rt.S && val > 0) rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, val));
+  }
+  function triggerSafeImpactFrame(dur) {
+    if (!rt.S || (rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion())) return;
+    const now = rt.S.elapsed || 0;
+    /* WCAG 2.3.1: 초당 3회 이하 플래시 상한(최소 0.34초 간격) */
+    if (now - (rt.S._lastFlashT || -9) < 0.34) return;
+    rt.S._lastFlashT = now;
+    rt.S.impactFrameT = Math.max(rt.S.impactFrameT || 0, dur);
   }
   function removeSceneObj(obj) {
     if (obj && rt.three && rt.three.scene) rt.three.scene.remove(obj);
@@ -521,10 +532,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v331',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v331',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v331',
-  4: 'assets/portraits/portrait_imugi.webp?v=v331'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v332',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v332',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v332',
+  4: 'assets/portraits/portrait_imugi.webp?v=v332'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -532,7 +543,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v331' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v332' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1185,6 +1196,8 @@ function rhythmTap() {
     if (rt.art && rt.art.heroBlock && rt.three && rt.three.hero) rt.art.heroBlock(rt.three.hero);
     playAudio('justParry');
     rt.haptic([20, 14, 34]);
+    addShake(0.42);
+    addCamPunch(3.2);
     rt.addHitstop(0.065);
     rt.addCharge(8);
     rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
@@ -1598,6 +1611,8 @@ function heroHurtForce(n, why, opts) {
   rt.S.hitIframe = rt.CFG.iframeMs / 1000;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
   addShake(0.8);
+  addCamPunch(2.6);
+  if (rt.haptic) rt.haptic([24, 18, 36]);
   if (rt.three && rt.three.heroSpr && rt.art.kickChar) rt.art.kickChar(rt.three.heroSpr, 1);
   const app = $('app');
   if (app) app.classList.add('hurt');
@@ -1659,7 +1674,7 @@ function bossGroggy(z) {
     rt.triggerGroundCrackHeat(z.x, z.z, 5.5, 0xffd26a);
   }
   playAudio('bossBreak');
-  if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.085;
+  triggerSafeImpactFrame(0.085);
   rt.telemetry.event('boss_poise_break', { stage: rt.S.stageNo, seq: z.poiseBreakSeq || 1, phase: z.phase || 1 });
 }
 /** Ends whatever side pieces a pattern left out: clones, the fog veil, a chant, a kiai. */
@@ -2063,7 +2078,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
     rt.triggerGroundCrackHeat(z.x, z.z, pfx.swirlR, pCol);
   }
   playAudio('gong');
-  if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.impactFrameT = 0.075;
+  triggerSafeImpactFrame(0.075);
   const _bqPhase = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
   const _phaseLine = (nextPhase === 2 && _bqPhase && _bqPhase.phase2) ? _bqPhase.phase2 : cutMsg;
   const _didPhaseCinema = rt.startPhaseCut ? rt.startPhaseCut(z, nextPhase, cutTitle, _phaseLine) : false;
