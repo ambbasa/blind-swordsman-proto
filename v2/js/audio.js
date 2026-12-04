@@ -327,6 +327,7 @@ export function createAudio() {
     const stepShift = step === 3 ? 2.2 : (step === 2 ? 1.0 : 0);
     const cShift = Math.min(8, Math.max(0, combo || 0)) * 0.25 + stepShift;
     const k = Math.pow(2, ((lenRatio == null ? 1 : clamp01(lenRatio) * 2) + cShift) / 12);
+    const power = isFin ? 1.25 : (lenRatio == null ? 1 : lenRatio);
     if (isFin) {
       tone(t0, 128, 0.18, 0.16, 'sine', V, 54);
       tone(t0 + 0.01, 2480 * k, 0.12, 0.055, 'triangle', V, 1620 * k);
