@@ -117,7 +117,7 @@ export function createAudio() {
     if (!AC) return null;
     ctx = new AC();
     for (const name of ['silk', 'wood', 'blade']) loadSample(ctx, name, 'ink-edition');
-    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish', 'sfx_ice_shatter', 'sfx_fire_burst', 'sfx_boss_slam', 'sfx_hero_hurt', 'sfx_reward_open']) loadSample(ctx, sfx, 'audio');
+    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish', 'sfx_ice_shatter', 'sfx_fire_burst', 'sfx_boss_slam', 'sfx_hero_hurt', 'sfx_reward_open', 'sfx_poison_pop', 'sfx_break_cue', 'sfx_deflect', 'sfx_explode', 'sfx_wall_slam', 'sfx_combo_chime']) loadSample(ctx, sfx, 'audio');
     /* 버스가 마스터·리미터·방을 모두 들고 있다. master 는 버스의 마스터 게인 별칭. */
     bus = createAudioBus(ctx, { maxVoices: 8, rate: 30, burst: 9, duck: 0.42, room: 0.6, wet: 0.22 });
     busInfo = bus;
@@ -396,6 +396,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(1.0, 0.34); if (!V) return;
+    if (sample('sfx_wall_slam', V, t0, 0.96 + Math.random() * 0.08, 0.72)) return;
     tone(t0, 82, 0.26, 0.38, 'sine', V, 30);
     tone(t0, 148, 0.18, 0.20, 'triangle', V, 46);
     noise(t0, 0.16, 'lowpass', 620, 0.7, 0.28, V);
@@ -519,6 +520,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const v = voice(0.85, 0.18); if (!v) return;
     const t = c.currentTime;
+    if (sample('sfx_deflect', v, t, 0.96 + Math.random() * 0.10, 0.70)) return;
     tone(t, 1420, 0.12, 0.12, 'triangle', v, 860);
     tone(t, 2680, 0.10, 0.06, 'sine', v, 2120);
     noise(t, 0.04, 'highpass', 3000, 1.1, 0.11, v);
@@ -528,6 +530,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const v = voice(1.0, 0.45); if (!v) return;
     const t = c.currentTime;
+    if (sample('sfx_break_cue', v, t, 0.96 + Math.random() * 0.08, 0.72)) return;
     tone(t, 118, 0.20, 0.24, 'sine', v, 52);
     noise(t, 0.09, 'bandpass', 1250, 0.75, 0.24, v);
     tone(t + 0.03, 587, 0.28, 0.12, 'triangle', v, 392);
@@ -538,6 +541,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(1.0, 0.44); if (!V) return;
+    if (sample('sfx_explode', V, t0, 0.95 + Math.random() * 0.10, 0.76)) return;
     tone(t0, 68, 0.36, 0.40, 'sine', V, 28);
     tone(t0, 136, 0.24, 0.16, 'triangle', V, 46);
     noise(t0, 0.30, 'lowpass', 720, 0.55, 0.28, V);
@@ -652,6 +656,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(0.82, 0.26); if (!V) return;
+    if (sample('sfx_poison_pop', V, t0, 0.94 + Math.random() * 0.14, 0.68)) return;
     tone(t0, 240, 0.14, 0.14, 'sine', V, 520);
     tone(t0 + 0.025, 420, 0.12, 0.08, 'triangle', V, 280);
     noise(t0, 0.14, 'bandpass', 1800, 1.8, 0.12, V);

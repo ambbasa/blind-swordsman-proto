@@ -94,6 +94,19 @@ export function renderShopOverview(opts) {
   label(elById('buyPoise'), byId('poise'), '보스 자세 깎기 효율 +' + Math.round(poiseBonus() * 100) + '%');
   label(elById('buyCoin'), byId('coin'), '전투 엽전 획득 ×' + Math.min(2.5, 1 + (save.coinLv || 0) * 0.08).toFixed(2));
 
+  const inkBtn = elById('btnBuyInk');
+  if (inkBtn) {
+    const canInk = (save.coins || 0) >= 350;
+    inkBtn.disabled = !canInk;
+    inkBtn.classList.add('stat-card-v76');
+    inkBtn.innerHTML =
+      '<div class="stat-ico">' + (STAT_ICONS.coin || '') + '</div>' +
+      '<div class="stat-main">' +
+        '<div class="stat-head"><b>먹묵 교환</b><span class="stat-lv">보유 ' + (save.ink || 0) + '</span></div>' +
+        '<div class="stat-desc">남는 엽전을 무구 벼림 재료 먹묵 +5로 교환합니다</div>' +
+      '</div>' +
+      '<span class="stat-pill' + (canInk ? ' can' : '') + '">350엽전</span>';
+  }
   const rBtn = elById('btnStatReset');
   if (rBtn) {
     const spent = statTotalSpent(save, cfg);

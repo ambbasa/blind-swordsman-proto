@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v364';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v364';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v364';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v365';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v365';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v365';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v364';
+import { createLevelUpUi } from './levelUpUi.js?v=v365';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1742,9 +1742,11 @@ function killZombie(z, rec, cause) {
     if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.3, r1: 1.9, colorHex: 0x3b2c68, coreHex: 0x8a78c8, dur: 0.45 });
   }
   if ((z.elite || z.type === 'elite') && !z.isBoss && rt.save) {
-    rt.save.ink = (rt.save.ink || 0) + 1;
+    const _role = rt.S && rt.S.stage && rt.S.stage.role;
+    const _inkDrop = _role === '정예 사냥' ? 2 : 1;
+    rt.save.ink = (rt.save.ink || 0) + _inkDrop;
     if (rt.persist) rt.persist();
-    if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '+1 먹묵', 'crit');
+    if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '+' + _inkDrop + ' 먹묵', 'crit');
   }
   if (z.isBoss && rt.S) {
     rt.endBossSide(z);
@@ -1900,7 +1902,8 @@ function grantKill(mul) {
   const actMul = (st && st.isInfinite)
     ? Math.max(1.75, st.rewardScale || 1.75)
     : (rt.actCoinMul ? rt.actCoinMul(rt.actOf((rt.S && rt.S.stageNo) || 1)) : 1);
-  const c = Math.round(rt.CFG.coinPerKill * (mul || 1) * actMul * rt.coinMult() * rt.modeCoin() * rt.terrainCoinMul());
+  const _roleCoin = (st && st.role === '쾌속 토벌') ? 1.15 : 1.0;
+  const c = Math.round(rt.CFG.coinPerKill * (mul || 1) * actMul * _roleCoin * rt.coinMult() * rt.modeCoin() * rt.terrainCoinMul());
   rt.save.coins += c; rt.persist();
 }
 /* Screen point (inside #app) of a HUD element, for pickups flying to it. */
@@ -1998,6 +2001,7 @@ function collectItem(it, rec) {
 }
 function addCharge(n) {
   if (!rt.S) return;
+  if (rt.S.stage && rt.S.stage.role === '포위 돌파') n *= 1.20;
   const max = rt.CFG.cleaveCharge || 100;
   const before = rt.S.charge || 0;
   const mul = 1 + 0.12 * (rt.S.chargeLv || 0);

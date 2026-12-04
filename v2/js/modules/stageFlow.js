@@ -1212,6 +1212,14 @@ function spawnZombie(opts) {
   const curAct = rt.actOf((rt.S && rt.S.stageNo) || 1);
   e.artKey = (rt.ACT_MONSTER_ROSTER && rt.ACT_MONSTER_ROSTER[curAct] && rt.ACT_MONSTER_ROSTER[curAct][type]) || type;
   e.obj = rt.addEntityVisual('zombie', type, { act: curAct, mobType: type });
+  if (e.artKey === 'imugi_kin' && e.obj) {
+    if (e.obj.scale) { e.obj.scale.x *= 0.88; e.obj.scale.y *= 0.92; e.obj.scale.z *= 1.08; }
+    if (e.obj.userData && e.obj.userData.rim && e.obj.userData.rim.material && e.obj.userData.rim.material.color) {
+      e.obj.userData.rim.material.color.setHex(0x42ffd4);
+      e.obj.userData.rim.material.opacity = 0.72;
+      e.obj.userData.rimHex = 0x42ffd4; e.obj.userData.rimOp = 0.72;
+    }
+  }
   rt.placeGroup(e.obj, e.x, e.z);
   /* v0.31 §3.2 강적 깨는 법: 장정=갑옷 1겹 · 돌덩이=금 2단계 · 정예=봉인 순서 3개. */
   if (type === 'brute') { e.armor = rt.CFG.bruteArmor || 1; e.armored = true; e.shapeOv = null; }
