@@ -79,6 +79,9 @@ def main():
         res = subprocess.run(["node", "tests/unit/modules.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res.stdout.strip().splitlines()[-5:]:
             print(" ", line)
+        res2 = subprocess.run(["node", "tests/unit/runtime-smoke.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
+        for line in res2.stdout.strip().splitlines()[-3:]:
+            print(" ", line)
 
 
 if __name__ == "__main__":

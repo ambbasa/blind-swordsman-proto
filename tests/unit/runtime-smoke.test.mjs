@@ -1,0 +1,159 @@
+/* tests/unit/runtime-smoke.test.mjs — 심안: 묵검 실런타임 결합 스모크 게이트 (Phase 1-2)
+ * 목적: 목업으로 가려졌던 실제 audio.js / bossEngine.js 런타임 ReferenceError·TypeError를 배포 전 원천 차단한다.
+ */
+import assert from 'node:assert/strict';
+
+function makeParam() {
+  return {
+    value: 0,
+    setValueAtTime() {},
+    linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime() {},
+    setTargetAtTime() {},
+    cancelScheduledValues() {}
+  };
+}
+function makeNode() {
+  return {
+    gain: makeParam(),
+    frequency: makeParam(),
+    Q: makeParam(),
+    playbackRate: makeParam(),
+    detune: makeParam(),
+    threshold: makeParam(),
+    knee: makeParam(),
+    ratio: makeParam(),
+    attack: makeParam(),
+    release: makeParam(),
+    pan: makeParam(),
+    type: 'sine',
+    buffer: null,
+    loop: false,
+    curve: null,
+    oversample: 'none',
+    connect() { return this; },
+    disconnect() {},
+    start() {},
+    stop() {},
+    onended: null
+  };
+}
+class MockAudioContext {
+  constructor() {
+    this.currentTime = 1.0;
+    this.state = 'running';
+    this.sampleRate = 44100;
+    this.destination = makeNode();
+  }
+  resume() { return Promise.resolve(); }
+  suspend() { return Promise.resolve(); }
+  createGain() { return makeNode(); }
+  createOscillator() { return makeNode(); }
+  createBiquadFilter() { return makeNode(); }
+  createBufferSource() { return makeNode(); }
+  createDynamicsCompressor() { return makeNode(); }
+  createConvolver() { return makeNode(); }
+  createWaveShaper() { return makeNode(); }
+  createStereoPanner() { return makeNode(); }
+  createBuffer(ch, len, sr) {
+    return {
+      numberOfChannels: ch,
+      length: len,
+      sampleRate: sr,
+      getChannelData() { return new Float32Array(len); }
+    };
+  }
+  decodeAudioData(_buf, ok) {
+    const b = this.createBuffer(1, 100, 44100);
+    if (ok) ok(b);
+    return Promise.resolve(b);
+  }
+}
+
+globalThis.window = globalThis;
+globalThis.AudioContext = MockAudioContext;
+globalThis.webkitAudioContext = MockAudioContext;
+globalThis.document = { addEventListener() {} };
+globalThis.fetch = () => Promise.resolve({ ok: false, arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) });
+
+// 1) Real audio.js unmuted full-surface smoke test (all exported functions)
+const { createAudio } = await import('../../v2/js/audio.js');
+const audio = createAudio();
+audio.setQuiet(false);
+audio.resume();
+
+let audioCalls = 0;
+for (const key of Object.keys(audio)) {
+  if (typeof audio[key] !== 'function' || key === 'setQuiet' || key === 'setLastPans') continue;
+  const cases = [[], [0.7, 0], [1.25], [0.55, 2, 3], [true, 5]];
+  for (const args of cases) {
+    audio[key](...args);
+    audioCalls++;
+  }
+}
+audio.setLastPans([{ x: 0, z: 0 }]);
+assert.ok(audioCalls > 150, `Expected >150 audio invocations, got ${audioCalls}`);
+
+// 2) Real audio.js + bossEngine.js melee hit E2E test (prevents audio.slash crash blocking hero damage)
+const { createBossEngine } = await import('../../v2/js/modules/bossEngine.js');
+const rt = {
+  developerMode: false,
+  audio,
+  bossTiming: () => ({ walkT: 1.0, teleT: 0.9, chargeSp: 11, chargeT: 0.6, stunT: 1.2 }),
+  S: {
+    playing: true,
+    hp: 150,
+    maxHp: 150,
+    hitIframe: 0,
+    hero: { x: 0, z: 0 },
+    zombies: [],
+    hazards: [],
+    time: 0,
+    stage: { boss: { id: 'dokkaebi', name: '도깨비' } }
+  },
+  dist: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
+  clipBound: (p) => p,
+  placeGroup: () => {},
+  three: { vfx3d: { spawnSparks: () => {} } },
+  $: () => null,
+  relicOn: () => false,
+  save: { a11y: {} },
+  modeDmg: (d) => d,
+  art: { kickChar: () => {} },
+  renderHud: () => {},
+  endRun: () => {},
+  spawnFloater: () => {},
+  CFG: { hitIframe: 0.28, iframeMs: 280, hurtVignette: 0.3 },
+  showJudge: () => {},
+  showBanner: () => {},
+  syncHud: () => {},
+  flashDamage: () => {},
+  onHeroHit: () => {},
+  endGame: () => {}
+};
+const be = createBossEngine(rt);
+const boss = {
+  isBoss: true,
+  alive: true,
+  x: 1.5,
+  z: 0,
+  r: 1.2,
+  hp: 500,
+  maxHp: 500,
+  state: 'melee',
+  stateT: 0.45,
+  melee: {
+    tell: 0.42,
+    dur: 0.78,
+    aimA: Math.PI,
+    range: 3.4,
+    halfArc: 1.15,
+    dmg: 18,
+    hit: false
+  }
+};
+be.stepBoss(boss, 0.016);
+assert.equal(boss.melee.hit, true, 'boss melee should mark hit=true');
+assert.equal(rt.S.hp, 132, `boss melee must deal 18 dmg through real audio.slash (got hp=${rt.S.hp})`);
+
+console.log(`RUNTIME SMOKE GATE PASSED (audio=${audioCalls} calls, boss melee hp 150->${rt.S.hp})`);
