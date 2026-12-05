@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v372';
+import { createDashController } from './dashController.js?v=v373';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1513,7 +1513,8 @@ function drawSchoolHudBadges(ctx, r) {
   ctx.font = '800 11px system-ui, -apple-system, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  let x = 14, y = Math.min(148, Math.max(114, r.height * 0.155));
+  /* v373: 좌하단 플레이어 상태 클러스터(#dashLabel 위)로 배치 — 상단 보스바·판정 문구와 겹침 0 */
+  let x = 12, y = Math.max(120, r.height - 112);
   for (let i = 0; i < active.length; i++) {
     const a = active[i];
     const txt = a.raw ? a.label : (a.label + (a.tier >= 2 ? ' 각성' : ' 입문'));
@@ -1529,7 +1530,7 @@ function drawSchoolHudBadges(ctx, r) {
     ctx.fillStyle = a.tier >= 2 ? '#fff8df' : a.color;
     ctx.fillText(txt, x + 8, y + 0.5);
     x += tw + 6;
-    if (x > r.width * 0.72) { x = 14; y += 26; }
+    if (x > r.width * 0.66) { x = 12; y -= 26; }
   }
   ctx.restore();
 }

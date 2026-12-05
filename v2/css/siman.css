@@ -3963,14 +3963,14 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* 1) 토스트: top+bottom 동시 충돌 완전 제거 -> 하단 엄지 위 고정 */
 #toast {
   top: auto !important;
-  bottom: calc(118px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
   max-width: min(88vw, 420px);
   white-space: normal;
   word-break: keep-all;
 }
 #app.boss-active #toast {
   top: auto !important;
-  bottom: calc(118px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 /* 2) 판정 문구: 보스전 시 아래로 안전 분리 + 좁은 폰 자동 줄바꿈 */
@@ -4078,3 +4078,18 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .vol-range { flex: 1; height: 22px; cursor: pointer; }
 .vol-range.bgm { accent-color: #e8b84b; }
 .vol-range.sfx { accent-color: #5be8d2; }
+
+
+/* ==================== v373 소형 모바일 가독성 하한(>=10.5px) · 자간 정돈 · 모달 스크롤 안전망 ==================== */
+.act-tab span, .act-tab i, .stage-chip .st, .stage-chip .tm, .mode-btn span, .codex-cell span {
+  font-size: 10.5px !important;
+  letter-spacing: 0.02em !important;
+}
+.result-kicker, #bossCard .bc-kicker {
+  letter-spacing: 0.14em !important;
+}
+.ov .card {
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
