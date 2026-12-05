@@ -10,6 +10,17 @@ export function createBossGimmickStep(rt, deps) {
   function playAudio(method) {
     if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
   }
+  function burstLight(x, z, color, intensity, duration, distance) {
+    if (rt.three && rt.three.lights) rt.three.lights.burst(x, 1.8, z, { color, intensity, duration: duration || 0.34, distance: distance || 18 });
+  }
+  function impactFrame(dur) {
+    if (rt.three && rt.three.vfx3d && rt.three.vfx3d.triggerImpactFrame && !(rt.a11yShake && rt.a11yShake()) && !(rt.reducedMotion && rt.reducedMotion())) {
+      rt.three.vfx3d.triggerImpactFrame({ dur: dur || 0.065, safe: !!(rt.a11yShake && rt.a11yShake()) });
+    }
+  }
+  function addBossShake(amt) {
+    if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, amt);
+  }
 
   /* v1.02 신규 기믹 1: 청록 도넛 안전지대 댄스 (2연속 In/Out) */
   function stepDonut(z, dt, P) {
@@ -20,8 +31,10 @@ export function createBossGimmickStep(rt, deps) {
       const hit = dn.safeInside ? (d > dn.innerR + 0.35) : (d <= dn.innerR - 0.35);
       if (rt.three) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0x4dd4ff, intensity: 6.5, duration: 0.34, distance: 16 });
-        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: dn.safeInside ? dn.innerR : 0.6, r1: dn.safeInside ? dn.outerR : dn.innerR, colorHex: 0xff4d3d, coreHex: 0x85f5d4, dur: 0.40 });
+        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: dn.safeInside ? dn.innerR : 0.6, r1: dn.safeInside ? dn.outerR : dn.innerR, colorHex: 0xff4d3d, coreHex: 0x85f5d4, dur: 0.42 });
+        if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 20, { color: 0x7ef5d4, speed: 8.2 });
       }
+      addBossShake(0.45);
       playAudio('bossSlam');
       z._strikeFxT = 0.28; z._strikeAnim = 'slam';
       if (hit) {
@@ -68,13 +81,19 @@ export function createBossGimmickStep(rt, deps) {
         rt.addCharge(15);
         bossPoise(z, 2.0);
         playAudio('justParry');
-        rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.48);
-        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(p.x, p.z, { r0: 0.5, r1: 4.0, colorHex: 0xf2b84b, coreHex: 0xfff8dc, dur: 0.36 });
+        burstLight(p.x, p.z, 0xf6c858, 6.2, 0.30, 14);
+        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(p.x, p.z, { r0: 0.5, r1: 4.2, colorHex: 0xf2b84b, coreHex: 0xfff8dc, dur: 0.38 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(p.x, p.z, 18, { color: 0xffe488, speed: 7.4 });
         notePatSeen('soak', 'clear');
         rt.showJudge('결계 흡수! 참 +15 · 강인도 -2');
       } else if (p.t >= p.dur) {
         p.done = true;
         playAudio('explode');
+        burstLight(p.x, p.z, 0xff4632, 8.0, 0.40, 18);
+        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnFlamePillar(p.x, p.z, { r: 2.6, dur: 0.72 });
+        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(p.x, p.z, { r: 3.4, glowHex: 0xff4632, dur: 1.4 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(p.x, p.z, 22, { color: 0xff7838, speed: 8.6 });
+        addBossShake(0.58);
         applyVulnStack('결계 기둥이 폭주했습니다.');
       } else {
         remain++;
@@ -100,6 +119,10 @@ export function createBossGimmickStep(rt, deps) {
         if (rh.ok >= 3) {
           notePatSeen('rhythm', 'parry');
           bossPoise(z, 3.0);
+          burstLight(z.x, z.z, 0xffd86b, 9.0, 0.42, 20);
+          if (rt.three && rt.three.vfx3d) {
+            rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.3, z: z.z }, { color: 0xffd86b, core: 0xfffef2, hold: 0.16, fade: 0.24, sparks: 24 });
+          }
           if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.justParryInvertT = 0.14;
           rt.showJudge('삼연파훼 — 대경직!');
         }
@@ -121,7 +144,12 @@ export function createBossGimmickStep(rt, deps) {
       z.openUntil = Math.max(z.openUntil || 0, rt.S.elapsed + 1.8);
       bossPoise(z, 1.5);
       playAudio('justParry');
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 20, { color: 0x85f5d4, speed: 7.5 });
+      burstLight(rt.S.hero.x, rt.S.hero.z, 0x7ef5d4, 7.2, 0.34, 16);
+      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: 4.5, colorHex: 0x62f2c8, coreHex: 0xf4fffc, dur: 0.34 });
+      if (rt.three && rt.three.vfx3d) {
+        rt.three.vfx3d.spawnLightning({ x: z.x, y: 1.1, z: z.z }, { x: rt.S.hero.x, y: 1.0, z: rt.S.hero.z }, { color: 0x85f5d4, core: 0xffffff, hold: 0.14, fade: 0.20, sparks: 22 });
+      }
+      impactFrame(0.055);
       notePatSeen('tether', 'break');
       rt.showJudge('사슬 절단 — 빈틈 노출!');
       if (z.state === 'tether') { z.state = 'stun'; z.stateT = 0; z.stunT = 1.6; }
@@ -135,6 +163,12 @@ export function createBossGimmickStep(rt, deps) {
     if (z.stateT >= z.tether.dur) {
       clearZoneSpirits('tether');
       z.tether = null;
+      burstLight(z.x, z.z, 0xe83248, 7.5, 0.36, 18);
+      if (rt.three && rt.three.vfx3d) {
+        rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.0, r1: 5.5, accentHex: 0xe83248, dur: 0.42 });
+        rt.three.vfx3d.spawnSparks(z.x, z.z, 20, { color: 0xff5a50, speed: 8.2 });
+      }
+      addBossShake(0.52);
       applyVulnStack('혈사슬을 끊지 못했습니다.');
       z.state = 'walk'; z.stateT = 0;
     }
@@ -149,6 +183,15 @@ export function createBossGimmickStep(rt, deps) {
       const diff = Math.abs(Math.atan2(Math.sin(ha - z.gaze.aimA), Math.cos(ha - z.gaze.aimA)));
       clearZoneSpirits('gaze');
       z._strikeFxT = 0.28; z._strikeAnim = 'strike';
+      burstLight(z.x + Math.cos(z.gaze.aimA) * 2.2, z.z + Math.sin(z.gaze.aimA) * 2.2, 0xff3244, 7.6, 0.34, 18);
+      if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
+        for (let gi = -1; gi <= 1; gi++) {
+          const ga = z.gaze.aimA + gi * 0.44;
+          rt.three.shaderFx3d.spawnDryBrushSlash(z.x, z.z, z.x + Math.cos(ga) * 8.4, z.z + Math.sin(ga) * 8.4, { kind: 'boss', dur: 0.36 });
+        }
+      }
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x + Math.cos(z.gaze.aimA) * 3.0, z.z + Math.sin(z.gaze.aimA) * 3.0, 20, { color: 0xff5248, speed: 8.8 });
+      addBossShake(0.42);
       if (diff <= 0.96 && rt.dist(z, rt.S.hero) <= 8.3) {
         applyVulnStack('보스의 붉은 시선에 걸렸습니다.');
       } else {
@@ -177,8 +220,13 @@ export function createBossGimmickStep(rt, deps) {
       if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff4d3d, intensity: 6.5, duration: 0.3, distance: 16 });
       for (let slice = pz.oddDanger ? 1 : 0; slice < 6; slice += 2) {
         const a = pz.baseA + (slice + 0.5) * Math.PI / 3;
-        rt.three?.vfx3d?.spawnInkTrail?.(z, { x: z.x + 8*Math.cos(a), z: z.z + 8*Math.sin(a) }, 5);
+        const ex = z.x + 8.6 * Math.cos(a), ez = z.z + 8.6 * Math.sin(a);
+        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
+          rt.three.shaderFx3d.spawnDryBrushSlash(z.x, z.z, ex, ez, { kind: 'boss', dur: 0.34 });
+        }
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x + 4.4 * Math.cos(a), z.z + 4.4 * Math.sin(a), 8, { color: 0xff6a44, speed: 7.8 });
       }
+      addBossShake(0.48);
       z._strikeFxT = 0.28; z._strikeAnim = 'strike';
       if (inDanger) {
         pz.failed = true;
@@ -306,9 +354,13 @@ export function createBossGimmickStep(rt, deps) {
         for (let k = 0; k < 2; k++) {
           const a = cs.baseAng + k * Math.PI / 2;
           const dx = Math.cos(a)*cs.len, dz = Math.sin(a)*cs.len;
-          rt.three.shaderFx3d.spawnDryBrushSlash?.(z.x-dx,z.z-dz,z.x+dx,z.z+dz,{kind:'boss',dur:0.34});
+          rt.three.shaderFx3d.spawnDryBrushSlash?.(z.x-dx,z.z-dz,z.x+dx,z.z+dz,{kind:'boss',dur:0.38});
         }
+        if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: 4.2, glowHex: 0xff4238, dur: 1.2 });
       }
+      burstLight(z.x, z.z, 0xff4238, 7.8, 0.34, 20);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 22, { color: 0xff7844, speed: 9.0 });
+      addBossShake(0.50);
       playAudio('bossSlam');
       z._strikeFxT = 0.25; z._strikeAnim = 'sweep';
       if (hit) {
@@ -342,11 +394,13 @@ export function createBossGimmickStep(rt, deps) {
     const mt = z.meteor;
     if (z.stateT >= mt.dur) {
       const d = Math.hypot(rt.S.hero.x - mt.x, rt.S.hero.z - mt.z);
+      burstLight(mt.x, mt.z, 0xff5a2c, 7.2, 0.34, 16);
       if (rt.three && rt.three.shaderFx3d) {
-        rt.three.shaderFx3d.spawnShockwave(mt.x, mt.z, { r0: 0.4, r1: mt.r, colorHex: 0xff6232, coreHex: 0xffe494, dur: 0.35 });
-
+        rt.three.shaderFx3d.spawnShockwave(mt.x, mt.z, { r0: 0.4, r1: mt.r, colorHex: 0xff6232, coreHex: 0xffe494, dur: 0.36 });
       }
-      if (rt.inkFx) rt.inkFx.burst(mt.x, mt.z, rt.FX_COLORS.red || [240, 74, 52], { r1: 48, n: 10, dur: 0.35 });
+      if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnFlamePillar(mt.x, mt.z, { r: mt.r * 0.72, dur: 0.58 });
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(mt.x, mt.z, 18, { color: 0xff9244, speed: 8.2 });
+      addBossShake(0.42);
       /* v2.35 WoW 바닥 빼기(혈월 잔화): 2페이즈 이상 낙화 폭발 자리에 5.5초 잔류 장판 생성 */
       /* v277: 낙화 폭발 후 중복 무효 장판 생성 제거 */
       if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(mt.x, mt.z, { r: mt.r * 0.95, dur: 2.2, inkHex: 0x2a0c10, rimHex: 0xff5a38 });
@@ -385,13 +439,15 @@ export function createBossGimmickStep(rt, deps) {
       const hit = Math.abs(relX - safeCenterX) > (sd.bandW * 0.5 + 0.28);
       playAudio('bossSlam');
       z._strikeFxT = 0.25; z._strikeAnim = 'slam';
-      if (rt.three && rt.three.shaderFx3d) {
-        for (let band = 0; band < 3; band++) {
-          if (band === sd.safeBand) continue;
-          const x = sd.cx + (band-1)*sd.bandW;
-          rt.three.shaderFx3d.spawnGroundCrack?.(x,sd.cz,{r:sd.bandW*0.45,glowHex:0xff5a38,dur:0.65});
-        }
+      for (let band = 0; band < 3; band++) {
+        if (band === sd.safeBand) continue;
+        const bx = sd.cx + (band - 1) * sd.bandW;
+        burstLight(bx, sd.cz, 0xff4e32, 7.4, 0.36, 18);
+        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnGroundCrack?.(bx, sd.cz, { r: sd.bandW * 0.46, glowHex: 0xff5a38, dur: 0.95 });
+        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnFlamePillar(bx, sd.cz, { r: sd.bandW * 0.38, dur: 0.62 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(bx, sd.cz, 14, { color: 0xff8240, speed: 8.4 });
       }
+      addBossShake(0.52);
       if (hit) {
         sd.failed = true;
         applyVulnStack('삼재 파동에 휩쓸렸습니다.', 34);
@@ -434,7 +490,11 @@ export function createBossGimmickStep(rt, deps) {
         const heal = Math.round((z.maxHp || 1000) * 0.05);
         z.hp = Math.min(z.maxHp, z.hp + heal);
         applyVulnStack('보스가 원혼을 흡수해 폭발했습니다!', 36);
-        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 6.5, colorHex: 0xff3a48, coreHex: 0xffb8a0, dur: 0.35 });
+        burstLight(z.x, z.z, 0xff3a48, 8.2, 0.38, 20);
+        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 6.8, colorHex: 0xff3a48, coreHex: 0xffb8a0, dur: 0.38 });
+        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnBossBurst(z.x, z.z, { r: 6.2, dur: 0.55 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 22, { color: 0xff5a66, speed: 8.8 });
+        addBossShake(0.58);
         continue;
       }
       ob.x += (dx / d) * ob.spd * dt;
@@ -448,6 +508,8 @@ export function createBossGimmickStep(rt, deps) {
         rt.addCharge(16);
         z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
         playAudio('justParry');
+        burstLight(z.x, z.z, 0x7ef5d4, 7.5, 0.36, 18);
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.0, z: z.z }, { x: z.x, y: 0.3, z: z.z }, { color: 0x7ef5d4, core: 0xffffff, hold: 0.16, fade: 0.22, sparks: 20 });
         rt.showJudge('원혼 흡수 완전 차단! 3초 빈틈!');
       }
       z.soulOrbs = null;
@@ -474,11 +536,15 @@ export function createBossGimmickStep(rt, deps) {
       const d = rt.dist(z, rt.S.hero);
       playAudio('bossSlam');
       z._strikeFxT = 0.30; z._strikeAnim = 'slam';
+      burstLight(z.x, z.z, 0xe82c58, 9.2, 0.44, 22);
       if (rt.three && rt.three.shaderFx3d) {
-        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: vp.r * 1.15, colorHex: 0xd83254, coreHex: 0xffe09a, dur: 0.40 });
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: vp.r * 1.15, colorHex: 0xd83254, coreHex: 0xffe09a, dur: 0.42 });
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: vp.r * 0.95, glowHex: 0xff3b5c, dur: 1.65 });
         if (rt.three.vfxLab) rt.three.vfxLab.spawnBlackHole(z.x, z.z, { r: vp.r, dur: 0.85 });
       }
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 26, { color: 0xff5a7a, speed: 9.4 });
+      impactFrame(0.065);
+      addBossShake(0.75);
       if (d <= vp.r - 0.30) {
         applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.', 36);
       } else {
@@ -504,6 +570,16 @@ export function createBossGimmickStep(rt, deps) {
     if (z.stateT >= ls.warn) {
       const prog = rt.clamp((z.stateT - ls.warn) / Math.max(0.1, ls.sweepDur), 0, 1);
       ls.curA = ls.startA + ls.sweepArc * prog;
+      ls._fxT = (ls._fxT || 0) - dt;
+      if (ls._fxT <= 0) {
+        ls._fxT = 0.14;
+        const bx = z.x + Math.cos(ls.curA) * 11.5, bz = z.z + Math.sin(ls.curA) * 11.5;
+        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
+          rt.three.shaderFx3d.spawnDryBrushSlash(z.x, z.z, bx, bz, { kind: 'boss', dur: 0.22 });
+        }
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x + Math.cos(ls.curA) * 6.0, z.z + Math.sin(ls.curA) * 6.0, 6, { color: 0xff5842, speed: 7.4 });
+        burstLight(z.x + Math.cos(ls.curA) * 3.0, z.z + Math.sin(ls.curA) * 3.0, 0xff3c34, 5.2, 0.16, 15);
+      }
       if (rt.S.hero && !ls.failed && !rt.S.dash && ls.hitCd <= 0) {
         const hx = rt.S.hero.x - z.x, hz = rt.S.hero.z - z.z;
         const ca = Math.cos(ls.curA), sa = Math.sin(ls.curA);
@@ -550,11 +626,15 @@ export function createBossGimmickStep(rt, deps) {
       }
       playAudio('bossSlam');
       z._strikeFxT = 0.32; z._strikeAnim = 'slam';
+      burstLight(z.x, z.z, 0xff2c36, 10.5, 0.50, 26);
       if (rt.three && rt.three.shaderFx3d) {
-        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 14.0, colorHex: 0xff3438, coreHex: 0xffe49c, dur: 0.45 });
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 14.0, colorHex: 0xff3438, coreHex: 0xffe49c, dur: 0.48 });
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: 5.8, glowHex: 0xff4638, dur: 1.8 });
-        if (rt.three.vfxLab) rt.three.vfxLab.spawnBossBurst(z.x, z.z, { r: 12.0, dur: 0.65 });
+        if (rt.three.vfxLab) rt.three.vfxLab.spawnBossBurst(z.x, z.z, { r: 12.0, dur: 0.68 });
       }
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 32, { color: 0xff6a48, speed: 10.2 });
+      impactFrame(0.08);
+      addBossShake(0.85);
       if (!safe) {
         applyVulnStack('혈월 멸살에 직격되었습니다! (석비 뒤 엄폐 필요)', 42);
       } else {
@@ -562,7 +642,9 @@ export function createBossGimmickStep(rt, deps) {
         bossPoise(z, 1.8);
         rt.addCharge(15);
         z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
-        rt.inkFx.ring(4.2, rt.FX_COLORS.gold, 0.45);
+        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnBarrierPulse && rt.S.hero) {
+          rt.three.shaderFx3d.spawnBarrierPulse(rt.S.hero.x, rt.S.hero.z, { r: 3.2, dur: 0.45 });
+        }
         playAudio('justParry');
         rt.showJudge('석비 엄폐 성공! 3초 빈틈 노출!');
       }
@@ -582,6 +664,8 @@ export function createBossGimmickStep(rt, deps) {
       rt.addCharge(15);
       z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
       playAudio('justParry');
+      burstLight(z.x, z.z, 0x7ef5d4, 7.2, 0.34, 18);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.2, z: z.z }, { x: z.x, y: 0.3, z: z.z }, { color: 0x7ef5d4, core: 0xffffff, hold: 0.16, fade: 0.22, sparks: 20 });
       rt.showJudge('연쇄 낙뢰 차단! 3초 빈틈 노출!');
       z.chainStake = null;
       if (z.state === 'chainStake') { z.state = 'walk'; z.stateT = 0; }
@@ -590,8 +674,13 @@ export function createBossGimmickStep(rt, deps) {
     if (z.stateT >= cs.dur) {
       playAudio('bossSlam');
       const s0 = cs.stakes[0], s1 = cs.stakes[1];
-      if (rt.three && rt.three.vfx3d && s0 && s1) {
-        rt.three.vfx3d.spawnLightning({ x: s0.x, y: 1.4, z: s0.z }, { x: s1.x, y: 1.4, z: s1.z }, { color: 0xff4c38, core: 0xfffce8, hold: 0.2, fade: 0.24, sparks: 18 });
+      if (s0 && s1) {
+        const mx = (s0.x + s1.x) * 0.5, mz = (s0.z + s1.z) * 0.5;
+        burstLight(mx, mz, 0xff5a38, 8.8, 0.40, 22);
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: s0.x, y: 1.4, z: s0.z }, { x: s1.x, y: 1.4, z: s1.z }, { color: 0xff4c38, core: 0xfffce8, hold: 0.22, fade: 0.26, sparks: 24 });
+        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnThunderStrike(mx, mz, { r: 4.5, dur: 0.65 });
+        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(mx, mz, { r: 4.2, glowHex: 0xff5a38, dur: 1.4 });
+        addBossShake(0.65);
       }
       applyVulnStack('연쇄 낙뢰가 폭발했습니다!');
       z.chainStake = null;
