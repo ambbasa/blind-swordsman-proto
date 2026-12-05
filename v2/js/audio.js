@@ -108,9 +108,19 @@ export function createAudio() {
       bgmDuckGain.gain.linearRampToValueAtTime(bgmDuckFactor, t0 + 0.25);
     } catch (_) {}
   }
+  const _lastSampleAt = Object.create(null);
+  let _activeSfxVoices = 0;
+  const MAX_SFX_VOICES = 12;
   function sample(name, dest, time, rate, volume) {
     const buffer = samples.get(name);
     if (!buffer) return false;
+    /* v405: 동일 SFX 32ms 스로틀 + 동시 보이스 12개 상한 — 다중 처치 시 스피커 클리핑 방지 */
+    const nowT = typeof time === 'number' ? time : (ctx ? ctx.currentTime : 0);
+    const prevT = _lastSampleAt[name];
+    if (prevT != null && (nowT - prevT) >= 0 && (nowT - prevT) < 0.032) return false;
+    if (_activeSfxVoices >= MAX_SFX_VOICES && name !== 'sfx_combo_chime') return false;
+    _lastSampleAt[name] = nowT;
+    _activeSfxVoices++;
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = buffer;
     /* v395: 비음악 타격·검기 SFX 미세 피치(±5%)·볼륨(±4%) 무작위 변형 — 청각 피로 제거 */
@@ -120,7 +130,7 @@ export function createAudio() {
     source.playbackRate.value = Math.max(0.25, rate * pJitter);
     gain.gain.value = volume * vJitter;
     source.connect(gain); gain.connect(dest);
-    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    source.onended = () => { _activeSfxVoices = Math.max(0, _activeSfxVoices - 1); source.disconnect(); gain.disconnect(); };
     source.start(time);
     return true;
   }

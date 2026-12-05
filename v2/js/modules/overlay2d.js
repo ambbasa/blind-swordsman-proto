@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v404';
+import { createDashController } from './dashController.js?v=v405';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1291,16 +1291,26 @@ function drawHeroElement(ctx, t) {
   const fpBase = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.02);
   if (fpBase) {
     ctx.save();
-    /* 1) 발밑 접점 그림자: 캐릭터가 바닥에 단단히 접지된 시각적 무게감 */
-    const shR = 20;
-    const shG = ctx.createRadialGradient(fpBase.x, fpBase.y + 2, 2, fpBase.x, fpBase.y + 2, shR);
-    shG.addColorStop(0, 'rgba(4,5,10,0.48)');
-    shG.addColorStop(0.62, 'rgba(4,5,10,0.20)');
-    shG.addColorStop(1, 'rgba(4,5,10,0)');
-    ctx.fillStyle = shG;
-    ctx.beginPath();
-    ctx.ellipse(fpBase.x, fpBase.y + 2, shR, shR * 0.54, 0, 0, Math.PI * 2);
-    ctx.fill();
+    /* 1) v405: 발밑 접점 그림자 — 오프스크린 1회 사전 굽기(매 프레임 createRadialGradient 제거) */
+    if (!drawHeroElement._shSpr && typeof document !== 'undefined') {
+      const sc = document.createElement('canvas');
+      sc.width = 48; sc.height = 28;
+      const sx = sc.getContext('2d');
+      if (sx) {
+        sx.save();
+        sx.translate(24, 14);
+        sx.scale(1, 0.54);
+        const sg = sx.createRadialGradient(0, 0, 2, 0, 0, 22);
+        sg.addColorStop(0, 'rgba(4,5,10,0.48)');
+        sg.addColorStop(0.62, 'rgba(4,5,10,0.20)');
+        sg.addColorStop(1, 'rgba(4,5,10,0)');
+        sx.fillStyle = sg;
+        sx.beginPath(); sx.arc(0, 0, 22, 0, Math.PI * 2); sx.fill();
+        sx.restore();
+        drawHeroElement._shSpr = sc;
+      }
+    }
+    if (drawHeroElement._shSpr) ctx.drawImage(drawHeroElement._shSpr, fpBase.x - 24, fpBase.y - 12);
     /* 2) 디제틱 반격 일섬(4초) 잔여 시간 금빛 호 — 시선 이탈 없이 발밑에서 직관 인지 */
     const ripT = rt.S.parryRiposteT || 0;
     if (ripT > 0) {

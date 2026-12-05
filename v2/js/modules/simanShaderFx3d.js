@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v404';
+const FX_VER = '?v=v405';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`
@@ -401,7 +401,8 @@ export class SimanShaderFx3D {
     u.uGain.value = kind === 'lightning' ? 1.38 : 1.26;
     if (kind === 'slash' && opts.edgeHex != null && opts.edgeHex !== 0xffd26a) {
       /* 원소별 은은한 틴트 (화염/빙결/독) */
-      u.uTint.value.setHex(opts.edgeHex).lerp(new THREE.Color(0xffffff), 0.45);
+      if (!this._whiteCol) this._whiteCol = new THREE.Color(0xffffff);
+      u.uTint.value.setHex(opts.edgeHex).lerp(this._whiteCol, 0.45);
     } else {
       u.uTint.value.setHex(0xffffff);
     }
