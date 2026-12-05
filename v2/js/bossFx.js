@@ -630,13 +630,40 @@ export class BossFx {
       sealLinkPool.push(lb);
     }
 
-    /* v278: 4막 묵흔 결계·역류(inkRite) 복귀 안전지대 3D 비취 수호진 비컨 */
-    const riteRingGeo = new THREE.TorusGeometry(1.0, 0.042, 8, 48);
-    riteRingGeo.rotateX(Math.PI * 0.5);
-    const riteRingMat = new THREE.MeshBasicMaterial({
-      color: 0x68f5cc, transparent: true, opacity: 0.88,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
+    /* v401: 공용 GLSL 수묵-룬 링 셰이더 팩토리 (구식 단색 플라스틱 토러스 4종 전면 교체) */
+    const makeRuneRingMat = function (hexCol, tickCount, speed, thickness, baseOpacity) {
+      return new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color(hexCol) },
+          uOpacity: { value: baseOpacity != null ? baseOpacity : 0.88 },
+          uTicks: { value: tickCount || 8.0 },
+          uSpeed: { value: speed || 2.2 },
+          uThick: { value: thickness || 0.048 }
+        },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: [
+          'precision mediump float;',
+          'uniform float uTime; uniform vec3 uColor; uniform float uOpacity; uniform float uTicks; uniform float uSpeed; uniform float uThick;',
+          'varying vec2 vUv;',
+          'void main() {',
+          '  vec2 p = vUv * 2.0 - 1.0;',
+          '  float r = length(p);',
+          '  if (r > 1.0) discard;',
+          '  float ang = atan(p.y, p.x);',
+          '  float mainRing = exp(-pow((r - 0.86) / uThick, 2.0));',
+          '  float tickWave = 0.55 + 0.45 * sin(ang * uTicks + uTime * uSpeed);',
+          '  float innerTick = smoothstep(0.58, 0.95, sin(ang * uTicks - uTime * uSpeed * 1.2)) * exp(-pow((r - 0.72) / (uThick * 0.9), 2.0));',
+          '  float hotEdge = exp(-pow((r - 0.86) / (uThick * 0.35), 2.0)) * tickWave;',
+          '  float a = (mainRing * (0.45 + 0.55 * tickWave) + innerTick * 0.55) * uOpacity;',
+          '  vec3 col = mix(uColor, vec3(1.0, 0.98, 0.90), hotEdge * 0.48);',
+          '  gl_FragColor = vec4(col, clamp(a, 0.0, 0.96));',
+          '}'
+        ].join('\n')
+      });
+    };
+    const riteRingMat = makeRuneRingMat(0x68f5cc, 6.0, 2.4, 0.046, 0.88);
     const riteAnchor = new THREE.Group();
     const riteDecMat = new THREE.MeshBasicMaterial({
       map: jadeVortexTex, transparent: true, opacity: 0.65,
@@ -645,8 +672,8 @@ export class BossFx {
     const riteDec = new THREE.Mesh(geo, riteDecMat);
     riteDec.position.y = 0.056;
     riteDec.renderOrder = 3;
-    const riteRing = new THREE.Mesh(riteRingGeo, riteRingMat);
-    riteRing.position.y = 0.14;
+    const riteRing = new THREE.Mesh(geo, riteRingMat);
+    riteRing.position.y = 0.068;
     riteRing.renderOrder = 4;
     riteAnchor.add(riteDec, riteRing);
     riteAnchor.visible = false;
@@ -678,10 +705,7 @@ export class BossFx {
       depthWrite: false,
       side: THREE.DoubleSide
     });
-    const soakHaloMat = new THREE.MeshBasicMaterial({
-      color: 0xffdc78, transparent: true, opacity: 0.88,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
+    const soakHaloMat = makeRuneRingMat(0xffdc78, 8.0, -3.0, 0.052, 0.88);
     const soakPillarPool = [];
     for (let si = 0; si < 3; si++) {
       const sg = new THREE.Group();
@@ -695,7 +719,7 @@ export class BossFx {
       const dec = new THREE.Mesh(geo, decMat);
       dec.position.y = 0.057;
       dec.renderOrder = 3;
-      const halo = new THREE.Mesh(riteRingGeo, soakHaloMat);
+      const halo = new THREE.Mesh(geo, soakHaloMat);
       halo.position.y = 0.18;
       halo.renderOrder = 4;
       sg.add(colMesh, dec, halo);
@@ -715,12 +739,9 @@ export class BossFx {
     tetherBeam.frustumCulled = false;
     tetherBeam.renderOrder = 5;
     scene.add(tetherBeam);
-    const tetherRingMat = new THREE.MeshBasicMaterial({
-      color: 0xff6248, transparent: true, opacity: 0.65,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const tetherRing = new THREE.Mesh(riteRingGeo, tetherRingMat);
-    tetherRing.position.y = 0.11;
+    const tetherRingMat = makeRuneRingMat(0xff6248, 12.0, 2.2, 0.032, 0.72);
+    const tetherRing = new THREE.Mesh(geo, tetherRingMat);
+    tetherRing.position.y = 0.064;
     tetherRing.visible = false;
     tetherRing.frustumCulled = false;
     tetherRing.renderOrder = 4;
@@ -728,19 +749,13 @@ export class BossFx {
 
     /* v280: 삼연격(rhythm) 3D 수축 패링 토러스 링 + 목표 내측 링 */
     const rhythmGroup = new THREE.Group();
-    const rhythmOuterMat = new THREE.MeshBasicMaterial({
-      color: 0x52f5cc, transparent: true, opacity: 0.92,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const rhythmInnerMat = new THREE.MeshBasicMaterial({
-      color: 0xffe488, transparent: true, opacity: 0.78,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const rhythmOuter = new THREE.Mesh(riteRingGeo, rhythmOuterMat);
-    rhythmOuter.position.y = 0.16;
+    const rhythmOuterMat = makeRuneRingMat(0x52f5cc, 8.0, 4.0, 0.045, 0.94);
+    const rhythmInnerMat = makeRuneRingMat(0xffe488, 8.0, -2.5, 0.055, 0.82);
+    const rhythmOuter = new THREE.Mesh(geo, rhythmOuterMat);
+    rhythmOuter.position.y = 0.078;
     rhythmOuter.renderOrder = 5;
-    const rhythmInner = new THREE.Mesh(riteRingGeo, rhythmInnerMat);
-    rhythmInner.position.y = 0.13;
+    const rhythmInner = new THREE.Mesh(geo, rhythmInnerMat);
+    rhythmInner.position.y = 0.068;
     rhythmInner.scale.set(1.05, 1, 1.05);
     rhythmInner.renderOrder = 4;
     const rhythmDecMat = new THREE.MeshBasicMaterial({
@@ -846,14 +861,14 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v400').then(async ({loadPropModel}) =>
+    this.propAssets = import('./glbprops.js?v=v401').then(async ({loadPropModel}) =>
       new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
         [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
       bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool,
       cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam,
       sealNodePool, sealLinkPool, sealActiveMat, sealWaitMat,
-      riteAnchor, riteDec, riteRing,
+      riteAnchor, riteDec, riteRing, riteRingMat, soakHaloMat, rhythmInnerMat,
       soakPillarPool, soakColMat,
       tetherBeam, tetherBeamMat, tetherRing, tetherRingMat,
       rhythmGroup, rhythmOuter, rhythmOuterMat, rhythmInner, rhythmDec,
@@ -1353,8 +1368,8 @@ export class BossFx {
         g.riteAnchor.position.set(rite.first.x, 0, rite.first.z);
         g.riteDec.scale.set(r * pulse, 1, r * pulse);
         g.riteDec.rotation.y = nowT * 1.1;
-        g.riteRing.scale.set(r * pulse, 1, r * pulse);
-        g.riteRing.position.y = 0.14 + 0.05 * Math.sin(nowT * 4.0);
+        g.riteRing.scale.set(r * pulse * 2.0, 1, r * pulse * 2.0);
+        if (g.riteRingMat) g.riteRingMat.uniforms.uTime.value = nowT;
       }
     }
 
@@ -1377,8 +1392,9 @@ export class BossFx {
           slot.group.position.set(pk.x, 0, pk.z);
           slot.dec.scale.set(r * (1.05 + 0.1 * Math.sin(nowT * 6 + pi)), 1, r * (1.05 + 0.1 * Math.sin(nowT * 6 + pi)));
           slot.dec.rotation.y = nowT * 1.6 + pi;
-          slot.halo.scale.set(r, 1, r);
-          slot.halo.position.y = 0.18 + 0.35 * u;
+          slot.halo.scale.set(r * 2.1, 1, r * 2.1);
+          slot.halo.position.y = 0.072;
+          if (g.soakHaloMat) g.soakHaloMat.uniforms.uTime.value = nowT;
           slot.colMesh.scale.set(1.0 + 0.35 * u, 1.0, 1.0 + 0.35 * u);
           if (g.soakColMat) g.soakColMat.uniforms.uProg.value = u;
         }
@@ -1415,10 +1431,11 @@ export class BossFx {
         g.tetherBeam.scale.set(thick, thick, Math.max(0.2, dist));
         g.tetherBeam.rotation.y = Math.atan2(dx, dz);
         g.tetherBeamMat.color.setHex(ratio >= 0.82 ? 0xffe078 : 0xff4638);
-        g.tetherRing.position.set(boss.x, 0.11, boss.z);
-        g.tetherRing.scale.set(breakD, 1, breakD);
-        g.tetherRingMat.color.setHex(ratio >= 0.82 ? 0x56f5c8 : 0xff6248);
-        g.tetherRingMat.opacity = 0.55 + 0.30 * Math.sin(nowT * 7.0);
+        g.tetherRing.position.set(boss.x, 0.064, boss.z);
+        g.tetherRing.scale.set(breakD * 2.0, 1, breakD * 2.0);
+        g.tetherRingMat.uniforms.uTime.value = nowT;
+        g.tetherRingMat.uniforms.uColor.value.setHex(ratio >= 0.82 ? 0x56f5c8 : 0xff6248);
+        g.tetherRingMat.uniforms.uOpacity.value = 0.58 + 0.30 * Math.sin(nowT * 7.0);
       }
     }
 
@@ -1435,11 +1452,13 @@ export class BossFx {
         const nowT = t || 0;
         const curR = 1.05 + frac * 2.45;
         g.rhythmGroup.position.set(hero.x, 0, hero.z);
-        g.rhythmOuter.scale.set(curR, 1, curR);
-        g.rhythmOuter.position.y = sweet ? 0.20 : 0.15;
-        g.rhythmOuterMat.color.setHex(sweet ? 0xfff08a : 0x52f5cc);
-        g.rhythmOuterMat.opacity = sweet ? 0.98 : 0.82;
-        g.rhythmInner.scale.set(sweet ? 1.12 : 1.05, 1, sweet ? 1.12 : 1.05);
+        g.rhythmOuter.scale.set(curR * 2.0, 1, curR * 2.0);
+        g.rhythmOuter.position.y = sweet ? 0.082 : 0.075;
+        g.rhythmOuterMat.uniforms.uTime.value = nowT;
+        g.rhythmOuterMat.uniforms.uColor.value.setHex(sweet ? 0xfff08a : 0x52f5cc);
+        g.rhythmOuterMat.uniforms.uOpacity.value = sweet ? 0.98 : 0.84;
+        g.rhythmInner.scale.set((sweet ? 1.12 : 1.05) * 2.0, 1, (sweet ? 1.12 : 1.05) * 2.0);
+        if (g.rhythmInnerMat) g.rhythmInnerMat.uniforms.uTime.value = nowT;
         g.rhythmDec.scale.set(1.25, 1, 1.25);
         g.rhythmDec.rotation.y = nowT * 2.2;
       }
