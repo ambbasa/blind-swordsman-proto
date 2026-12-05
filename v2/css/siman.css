@@ -4093,3 +4093,77 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+
+/* ==================== v374 실기기 스크린샷 기반 HUD 정밀 정렬 ==================== */
+/* 1) 우상단 타이머 · 일시정지 · 콤보 겹침 완전 해소 */
+#hud #hudBtns {
+  top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+  right: 12px !important;
+}
+#hud #timer {
+  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+  right: 62px !important;
+}
+#hud #comboLabel {
+  top: calc(56px + env(safe-area-inset-top, 0px)) !important;
+  right: 12px !important;
+}
+#app.boss-active #comboLabel {
+  top: calc(108px + env(safe-area-inset-top, 0px)) !important;
+}
+
+/* 2) 우하단 엽전 · 스타일 등급을 좌하단 HP 바(bottom: 14px)에 바닥 정렬 */
+#hud #coinLabel {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 92px !important;
+}
+#hud #styleHud {
+  bottom: calc(42px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 92px !important;
+}
+
+/* 3) 참 불꽃 버튼: 수치를 불꽃 중앙 안에 넣고 하단 라인을 HP 바에 정렬 + 완충 시 비취색 이글이글 */
+#hud #btnCleave.cleave-flame-btn {
+  width: 74px !important;
+  height: 74px !important;
+  min-width: 74px !important;
+  min-height: 74px !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
+  justify-content: center !important;
+}
+#hud #chargeWrap.cleave-flame-wrap {
+  width: 74px !important;
+  height: 74px !important;
+}
+#hud #chargeText {
+  position: absolute !important;
+  inset: 0;
+  margin: 0 !important;
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.02em;
+  color: #0b1618 !important;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.85) !important;
+  z-index: 2;
+}
+#hud #btnCleave.full {
+  filter: drop-shadow(0 0 12px rgba(42, 245, 198, 0.92)) drop-shadow(0 0 22px rgba(24, 210, 168, 0.65));
+  animation: cleaveJadeBlaze 0.72s ease-in-out infinite alternate;
+}
+#hud #btnCleave.full #chargeText {
+  padding-top: 12px;
+  font-family: "InkBrush", "InkSerif", serif !important;
+  font-size: 25px !important;
+  color: #ffffff !important;
+  text-shadow: 0 0 10px rgba(42, 245, 198, 1), 0 2px 5px rgba(4, 26, 20, 0.96) !important;
+}
+@keyframes cleaveJadeBlaze {
+  0% { transform: scale(1.00); filter: drop-shadow(0 0 10px rgba(42, 245, 198, 0.85)); }
+  100% { transform: scale(1.07); filter: drop-shadow(0 0 18px rgba(72, 255, 214, 1.0)) drop-shadow(0 0 28px rgba(28, 220, 178, 0.75)); }
+}

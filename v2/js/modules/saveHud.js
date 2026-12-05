@@ -407,7 +407,7 @@ function renderCharge() {
   if (w) w.classList.toggle('full', full);
   if (btn) btn.classList.toggle('full', full);
 
-  if (t) setHudText(t, full ? '참!' : '참 ' + Math.floor(c));
+  if (t) setHudText(t, full ? '참' : String(Math.floor(c)));
   /* 게이지가 꽉 찬 순간, 매 판 최소 1회 불꽃 버튼 탭 안내를 띄운다. */
   if (full && rt.S && rt.S.playing && !rt.S.chargeReadyHint) {
     rt.S.chargeReadyHint = true;

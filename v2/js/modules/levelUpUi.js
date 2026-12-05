@@ -1,7 +1,7 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
-import { schoolOfUpgrade, computeSchoolSynergies } from './runUpgrades.js?v=v373';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v373';
+import { schoolOfUpgrade, computeSchoolSynergies } from './runUpgrades.js?v=v374';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v374';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -28,7 +28,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v373';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v374';
 }
 
 function highlightNumbers(str) {
