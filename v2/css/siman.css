@@ -4129,7 +4129,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   height: 74px !important;
   min-width: 74px !important;
   min-height: 74px !important;
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(2px + env(safe-area-inset-bottom, 0px)) !important;
   right: 12px !important;
   justify-content: center !important;
 }
@@ -4141,10 +4141,12 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   position: absolute !important;
   inset: 0;
   margin: 0 !important;
-  padding-top: 16px;
+  padding: 6px 4px 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
+  text-align: center;
   font-size: 16px !important;
   font-weight: 900 !important;
   letter-spacing: 0.02em;
@@ -4157,9 +4159,9 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   animation: cleaveJadeBlaze 0.72s ease-in-out infinite alternate;
 }
 #hud #btnCleave.full #chargeText {
-  padding-top: 12px;
+  padding: 4px 4px 0 0;
   font-family: "InkBrush", "InkSerif", serif !important;
-  font-size: 25px !important;
+  font-size: 24px !important;
   color: #ffffff !important;
   text-shadow: 0 0 10px rgba(42, 245, 198, 1), 0 2px 5px rgba(4, 26, 20, 0.96) !important;
 }
