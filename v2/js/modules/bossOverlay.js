@@ -280,7 +280,7 @@ function drawBossPat(ctx, r, hs) {
     const vpOut = rt.projectXZ(z.x, z.z + (z.vortexPull.r || 6.5) + 1.0, 0.25);
     if (vpOut.ok && _needPill('vortexPull')) drawWorldTag(ctx, vpOut.x, vpOut.y, '원 밖 탈출!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
   }
-  if (z.state === 'vortexPull' && z.vortexPull && !(rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex)) {
+  if (z.state === 'vortexPull' && z.vortexPull) {
     const vp = z.vortexPull;
     const f = rt.clamp(z.stateT / Math.max(0.01, vp.dur), 0, 1);
     const rx = vp.r * wpc, ry = rx * 0.58;

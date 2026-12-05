@@ -65,13 +65,13 @@ export function createBossGimmickStep(rt, deps) {
       p.t += dt;
       if (rt.dist(rt.S.hero, p) <= p.r + 0.5) {
         p.done = true;
-        rt.addCharge(25);
+        rt.addCharge(15);
         bossPoise(z, 2.0);
         playAudio('justParry');
         rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.48);
         if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(p.x, p.z, { r0: 0.5, r1: 4.0, colorHex: 0xf2b84b, coreHex: 0xfff8dc, dur: 0.36 });
         notePatSeen('soak', 'clear');
-        rt.showJudge('결계 흡수! 참 +25 · 강인도 -2');
+        rt.showJudge('결계 흡수! 참 +15 · 강인도 -2');
       } else if (p.t >= p.dur) {
         p.done = true;
         playAudio('explode');
@@ -394,7 +394,7 @@ export function createBossGimmickStep(rt, deps) {
       }
       if (hit) {
         sd.failed = true;
-        applyVulnStack('삼재 파동에 휩쓸렸습니다.', 44);
+        applyVulnStack('삼재 파동에 휩쓸렸습니다.', 34);
       } else {
         rt.addCharge(8);
         rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.35);
@@ -433,7 +433,7 @@ export function createBossGimmickStep(rt, deps) {
         so.absorbed += 1;
         const heal = Math.round((z.maxHp || 1000) * 0.05);
         z.hp = Math.min(z.maxHp, z.hp + heal);
-        applyVulnStack('보스가 원혼을 흡수해 폭발했습니다!', 48);
+        applyVulnStack('보스가 원혼을 흡수해 폭발했습니다!', 36);
         if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 6.5, colorHex: 0xff3a48, coreHex: 0xffb8a0, dur: 0.35 });
         continue;
       }
@@ -480,7 +480,7 @@ export function createBossGimmickStep(rt, deps) {
         if (rt.three.vfxLab) rt.three.vfxLab.spawnBlackHole(z.x, z.z, { r: vp.r, dur: 0.85 });
       }
       if (d <= vp.r - 0.30) {
-        applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.', 50);
+        applyVulnStack('흑월 흡인 대폭발에 휩쓸렸습니다.', 36);
       } else {
         notePatSeen('vortexPull', 'dodge');
         bossPoise(z, 1.5);
@@ -504,14 +504,14 @@ export function createBossGimmickStep(rt, deps) {
     if (z.stateT >= ls.warn) {
       const prog = rt.clamp((z.stateT - ls.warn) / Math.max(0.1, ls.sweepDur), 0, 1);
       ls.curA = ls.startA + ls.sweepArc * prog;
-      if (rt.S.hero && ls.hitCd <= 0) {
+      if (rt.S.hero && !ls.failed && !rt.S.dash && ls.hitCd <= 0) {
         const hx = rt.S.hero.x - z.x, hz = rt.S.hero.z - z.z;
         const ca = Math.cos(ls.curA), sa = Math.sin(ls.curA);
         const along = hx * ca + hz * sa;
         const perp = Math.abs(-sa * hx + ca * hz);
-        if (along >= 0.4 && along <= ls.len && perp <= ls.width * 0.86) {
+        if (along >= 0.4 && along <= ls.len && perp <= ls.width * 0.82) {
           ls.failed = true;
-          ls.hitCd = 0.65;
+          ls.hitCd = 1.0;
           applyVulnStack('선풍 검기 광선에 베였습니다.');
         }
       }
@@ -545,7 +545,7 @@ export function createBossGimmickStep(rt, deps) {
           const pl = lb.pillars[i];
           const pd = Math.hypot(pl.x - z.x, pl.z - z.z);
           const diff = Math.abs(Math.atan2(Math.sin(ha - pl.ang), Math.cos(ha - pl.ang)));
-          if (hd >= pd + 0.3 && diff <= 0.36) { safe = true; break; }
+          if (hd >= pd - 0.25 && diff <= 0.44) { safe = true; break; }
         }
       }
       playAudio('bossSlam');
@@ -556,7 +556,7 @@ export function createBossGimmickStep(rt, deps) {
         if (rt.three.vfxLab) rt.three.vfxLab.spawnBossBurst(z.x, z.z, { r: 12.0, dur: 0.65 });
       }
       if (!safe) {
-        applyVulnStack('혈월 멸살에 직격되었습니다! (석비 뒤 엄폐 필요)', 62);
+        applyVulnStack('혈월 멸살에 직격되었습니다! (석비 뒤 엄폐 필요)', 42);
       } else {
         notePatSeen('losBlast', 'dodge');
         bossPoise(z, 1.8);
