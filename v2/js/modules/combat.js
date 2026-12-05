@@ -39,7 +39,7 @@ export function computeDashDmg({
 }) {
   const base = Number(baseDashDmg ?? cfg.dashDmg ?? 2.5);
   const blood = bloodRelicActive ? 1.25 : 1;
-  const needle = needleRelicActive ? 1.15 : 1;
+  const needle = needleRelicActive ? 1.20 : 1;
   const mono = 1 + Math.min(3, Math.max(0, Number(monoSealStacks || 0))) * 0.10;
   return base * computeComboMul(combo, cfg) * (1 + computeAtkBonus(atkLv, cfg)) * blood * needle * mono;
 }

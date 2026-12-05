@@ -26,10 +26,10 @@ export const FORGE_COSTS = [
 /* 무구 8종 (장착 1자루 · 평타 공격력 대신 고유 전투 규칙 + 벼림 3단계로 고유 효과 강화) */
 export const SWORDS = [
   { id: 'muk',     name: '묵검',   price: 0,    unlock: 0,  rarity: '기본', desc: '기본 검. 3단+ 꺾기 착지 시 수묵 충격파(3.2m)와 0.3초 경직.', fx: { riposteAdd: 0.15, finisher: 'inkShock' } },
-  { id: 'seori',   name: '서릿검', price: 800,  unlock: 4,  rarity: '희귀', desc: '착지 서리권(감속 −40%). 3단+ 꺾기 피니시: 4.2m 서리 폭발·빙결.', fx: { frostField: 0.6, iceDurAdd: 0.5, finisher: 'frostBurst' } },
+  { id: 'seori',   name: '서릿검', price: 800,  unlock: 4,  rarity: '희귀', desc: '착지 서리권(−40%) · 빙결/둔화 적 일섬 +20%. 3단+ 피니시: 4.2m 서리 폭발.', fx: { frostField: 0.6, iceDurAdd: 0.5, frostBonusMul: 0.20, finisher: 'frostBurst' } },
   { id: 'hwa',     name: '화살검', price: 1200, unlock: 5,  rarity: '희귀', desc: '콤보 불씨 유지 + 피해 +30%. 3단+ 꺾기 피니시: 부채꼴 3발 화염 검기 사출.', fx: { emberSave: 1, emberMul: 0.30, combo10Mul: 0.15, finisher: 'fireFan' } },
-  { id: 'maeng',   name: '맹종검', price: 1200, unlock: 6,  rarity: '희귀', desc: '방울 직후 일섬 피해 +25% · 참 +3. 3단+ 꺾기 피니시: 4.6m 종성 공명파 · 참 +6.', fx: { bellDashMul: 0.25, bellCharge: 3, cleaveCdSub: 1.5, finisher: 'bellWave' } },
-  { id: 'cheong',  name: '청풍검', price: 1600, unlock: 8,  rarity: '영웅', desc: '일섬 무적 +0.15초 · 선입력 +0.2초. 3단+ 꺾기 피니시: 질풍 3발 검기 + 무적 +0.18초.', fx: { dashInvuln: 0.15, chainGrace: 0.20, widthMul: 1.15, finisher: 'galeFan' } },
+  { id: 'maeng',   name: '맹종검', price: 1200, unlock: 6,  rarity: '희귀', desc: '방울 직후 일섬 +25% · 참 피해 +25% · 쿨 −1.5초. 3단+ 피니시: 종성 공명파.', fx: { bellDashMul: 0.25, bellCharge: 3, cleaveCdSub: 1.5, cleaveMul: 0.25, finisher: 'bellWave' } },
+  { id: 'cheong',  name: '청풍검', price: 1600, unlock: 8,  rarity: '영웅', desc: '일섬 무적 +0.15초 · 선입력 +0.2초. 3단+ 꺾기 피니시: 질풍 3발 검기 + 무적 +0.18초.', fx: { dashInvuln: 0.16, chainGrace: 0.22, widthMul: 1.20, finisher: 'galeFan' } },
   { id: 'gwi',     name: '귀문검', price: 2000, unlock: 10, rarity: '영웅', desc: '보스 빈틈 피해 +20% · 참 +5. 3단+ 꺾기 피니시: 귀문 관통 참격 · 참 +8.', fx: { gapCharge: 5, gapDmgMul: 0.28, riposteAdd: 0.25, finisher: 'gateSlash' } },
   { id: 'thunder', name: '뇌전검', price: 2200, unlock: 11, rarity: '전설', desc: '3단+ 꺾기 강인도 +35% · 연쇄 전격. 3단+ 꺾기 피니시: 천뢰 낙하(강인도 −1.0).', fx: { boltPoiseMul: 0.35, boltChain: 2, finisher: 'skyBolt' } },
   { id: 'breaker', name: '파세검', price: 2600, unlock: 14, rarity: '전설', desc: '회피·반사 강인도 −1.5 · 붕괴 +0.8초. 3단+ 꺾기 피니시: 파세 대지 강타(강인도 −1.3 · 강넉백).', fx: { parryPoiseAdd: 1.5, groggyAdd: 0.8, riposteAdd: 0.35, finisher: 'earthSmash' } }
@@ -56,7 +56,7 @@ export function swordFinisherOf(save) {
 export const RELICS = [
   { id: 'oldbell',    name: '묵은 방울',   price: 400,  unlock: 2,  rarity: '희귀', desc: '원 밖 위험 방향 0.5초 조기 표시 + 5콤보 이상 일섬 시 피해 +12%.' },
   { id: 'mirror',     name: '청동 거울',   price: 400,  unlock: 3,  rarity: '희귀', desc: '판당 첫 피격을 1회 완전히 막아냅니다.' },
-  { id: 'needle',     name: '안개 바늘',   price: 600,  unlock: 5,  rarity: '희귀', desc: '심안 반경 −10%, 대신 원 안의 모든 일섬 피해 +15%.' },
+  { id: 'needle',     name: '안개 바늘',   price: 600,  unlock: 5,  rarity: '희귀', desc: '심안 반경 −6%, 대신 원 안의 모든 일섬 피해 +20%.' },
   { id: 'sheath',     name: '금실 칼집',   price: 650,  unlock: 5,  rarity: '영웅', desc: '모든 보스 패링·간발 회피 판정 창 +0.12초, 성공 시 강인도 추가 −0.8.' },
   { id: 'echo_bell',  name: '여음 청',     price: 750,  unlock: 6,  rarity: '영웅', desc: '반격 일섬 또는 3연쇄 이상 명중 시 주변 3.8m 적에게 40% 공명 피해.' },
   { id: 'blood',      name: '혈월 부적',   price: 750,  unlock: 7,  rarity: '영웅', desc: '체력이 절반 아래일 때 일섬 피해 +25%.' },

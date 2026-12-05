@@ -317,7 +317,7 @@ function ringR() {
       if (fz && fz.alive && fz.eliteAttr === 'fog') { fogMul = 0.78; break; }
     }
   }
-  return base * k * gk * sm * fogMul * (rt.relicOn(rt.save, 'needle') ? 0.9 : 1);
+  return base * k * gk * sm * fogMul * (rt.relicOn(rt.save, 'needle') ? 0.94 : 1);
 }
 function applyRingBoost() {
   if (!rt.S) return ringR();

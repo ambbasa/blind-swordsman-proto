@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v369';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v369';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v369';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v370';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v370';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v370';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v369';
+import { createLevelUpUi } from './levelUpUi.js?v=v370';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -677,9 +677,12 @@ function applyPath(from, to, rec, skip) {
       }
     }
   }
-  const hit = rt.S.zombies.filter(function (z) {
-    return z.alive && z !== skip && !z.isClone && rt.segDist(z.x, z.z, from.x, from.z, to.x, to.z) <= r + z.r;
-  });
+  const hit = rt.S._hitBuf || (rt.S._hitBuf = []);
+  hit.length = 0;
+  for (let _zi = 0; _zi < rt.S.zombies.length; _zi++) {
+    const z = rt.S.zombies[_zi];
+    if (z && z.alive && z !== skip && !z.isClone && rt.segDist(z.x, z.z, from.x, from.z, to.x, to.z) <= r + z.r) hit.push(z);
+  }
   /* Nearest along the cut takes full damage; each one after it a little less. */
   hit.sort(function (a, b) { return ((a.x - from.x) * dx + (a.z - from.z) * dz) / L2 - ((b.x - from.x) * dx + (b.z - from.z) * dz) / L2; });
   if (rt.S && hit.length > (rt.S.maxMultiHit || 0)) rt.S.maxMultiHit = hit.length;
@@ -693,10 +696,11 @@ function applyPath(from, to, rec, skip) {
     /* v0.98 안개 바늘: 1타 지연 버그 수정 — 타격 대상별 즉시 원 안 판정(+15%) */
     const inRing = rt.S && rt.S.hero && rt.dist(z, rt.S.hero) <= rt.ringR() * 1.05;
     if (rt.S) rt.S.lastTargetInRing = !!inRing;
-    const needleMul = (rt.relicOn(rt.save, 'needle') && inRing) ? 1.15 : 1;
+    const needleMul = (rt.relicOn(rt.save, 'needle') && inRing) ? 1.20 : 1;
     /* v359 묵은 방울: 5콤보 이상 또는 방울 0.8초 내 일섬 시 피해 +12% */
     const bellBonus = (rt.relicOn(rt.save, 'oldbell') && (((rt.S && rt.S.combo) || 0) >= 5 || (z.bellMarkedAt != null && (nowEl - z.bellMarkedAt) <= 0.8))) ? 1.12 : 1;
-    const hitDmg = dmg * needleMul * bellBonus * Math.pow(effFalloff, k);
+    const _frostBonus = (swordF.frostBonusMul && ((z.frozen || 0) > 0 || (z.slowT || 0) > 0 || z.chilled)) ? (1 + swordF.frostBonusMul) : 1;
+    const hitDmg = dmg * needleMul * bellBonus * _frostBonus * Math.pow(effFalloff, k);
     const _hadRiposte = !!(rt.S && (rt.S.parryRiposteT || 0) > 0);
     hurtZombie(z, hitDmg, 'slash', rec);
     /* v359 여음 청: 반격 일섬 또는 3연쇄+(k>=2) 명중 시 주변 3.8m 적에게 40% 공명 피해 */
@@ -2282,7 +2286,12 @@ function stepBolts(dt) {
     }
     const _bLv = Math.max(1, upLv('bolt') || 1);
     const dmg = (rt.CFG.boltCard.dmg || 28) + (rt.CFG.boltCard.dmgStep || 10) * (_bLv - 1);
-    const targets = rt.S.zombies.filter(z => z.alive && !z.hidden && !z.isClone && !z.isPillar && !z.isTotem && rt.dist(z,b) <= b.r + z.r);
+    const targets = rt.S._boltTargets || (rt.S._boltTargets = []);
+    targets.length = 0;
+    for (let _bi = 0; _bi < rt.S.zombies.length; _bi++) {
+      const z = rt.S.zombies[_bi];
+      if (z && z.alive && !z.hidden && !z.isClone && !z.isPillar && !z.isTotem && rt.dist(z, b) <= b.r + z.r) targets.push(z);
+    }
     const perTarget = Math.min(dmg,autoBudget()/Math.max(1,targets.length));
     if (perTarget < .001) return;
     targets.forEach(function (z) {

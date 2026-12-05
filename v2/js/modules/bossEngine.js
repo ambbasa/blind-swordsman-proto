@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v369';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v369';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v369';
-import { createBossOverlay } from './bossOverlay.js?v=v369';
-import { createBossProjectiles } from './bossProjectiles.js?v=v369';
+import { createTrial, advanceTrial } from './actTrials.js?v=v370';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v370';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v370';
+import { createBossOverlay } from './bossOverlay.js?v=v370';
+import { createBossProjectiles } from './bossProjectiles.js?v=v370';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -639,10 +639,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v369',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v369',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v369',
-  4: 'assets/portraits/portrait_imugi.webp?v=v369'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v370',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v370',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v370',
+  4: 'assets/portraits/portrait_imugi.webp?v=v370'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -650,7 +650,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v369' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v370' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

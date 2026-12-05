@@ -116,7 +116,7 @@ assert.equal(computeComboMul(25, cfg), 1.5);
 const dmg = computeDashDmg({ baseDashDmg: 2.5, combo: 10, atkLv: 5, bloodRelicActive: true, cfg });
 assert.ok(Math.abs(dmg - 5.6875) < 1e-9);
 const dmgNeedle = computeDashDmg({ baseDashDmg: 2.5, combo: 0, atkLv: 0, needleRelicActive: true, monoSealStacks: 2, cfg });
-assert.ok(Math.abs(dmgNeedle - 2.5 * 1.15 * 1.2) < 1e-9);
+assert.ok(Math.abs(dmgNeedle - 2.5 * 1.20 * 1.2) < 1e-9);
 
 /* 3b. v0.70 메타·무구8·유물10·치장8·자동환불·SVG 아트 검증 */
 assert.equal(SAVE_VERSION, 4);
