@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v408';
+import { createDashController } from './dashController.js?v=v409';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -962,24 +962,7 @@ function drawV31(ctx, r, hs, t) {
     }
     ctx.restore();
   }
-  /* v371: 보스 빈틈(openUntil)·그로기 극딜 타이밍 바닥 금빛 이중 먹선 링 */
-  if (rt.S.boss && rt.S.boss.alive && ((rt.S.boss.openUntil || 0) > (rt.S.elapsed || 0) || rt.S.boss.state === 'groggy')) {
-    const bz = rt.S.boss;
-    const bp = rt.projectXZ(bz.x, bz.z, 0.05);
-    const pulse = 0.5 + 0.5 * Math.sin((rt.S.elapsed || 0) * 16);
-    const rx = Math.max(28, (bz.r || 1.35) * wpp * (1.28 + 0.14 * pulse));
-    const ry = rx * 0.58;
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(12,8,10,0.72)';
-    ctx.lineWidth = 6.0;
-    ctx.stroke();
-    ctx.strokeStyle = bz.state === 'groggy' ? '#fff6c8' : 'rgba(255,216,104,0.92)';
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-    ctx.restore();
-  }
+  /* v409: 구식 2D 보스 금빛 타원 제거 — 3D bossFx.openRing GLSL 진법으로 일원화 */
   let shownMobHp = 0;
   rt.S.zombies.forEach(function (z) {
     if (!z.alive || z.isBoss) return;
@@ -1311,71 +1294,31 @@ function drawHeroElement(ctx, t) {
       }
     }
     if (drawHeroElement._shSpr) ctx.drawImage(drawHeroElement._shSpr, fpBase.x - 24, fpBase.y - 12);
-    /* 2) 디제틱 반격 일섬(4초) 잔여 시간 금빛 호 — 시선 이탈 없이 발밑에서 직관 인지 */
+    /* 2) v409: 영웅 발밑 2D 와이어 타원 제거 -> 은은한 방사형 반격/참 기운 + 상승 불씨 입자 */
     const ripT = rt.S.parryRiposteT || 0;
     if (ripT > 0) {
       const frac = Math.max(0, Math.min(1, ripT / 4.0));
-      const rrX = 31, rrY = rrX * 0.56;
-      const startA = -Math.PI * 0.5;
-      const endA = startA + Math.PI * 2 * frac;
-      ctx.strokeStyle = 'rgba(255,216,107,0.22)';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.ellipse(fpBase.x, fpBase.y, rrX, rrY, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,220,115,0.92)';
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.ellipse(fpBase.x, fpBase.y, rrX, rrY, 0, startA, endA);
-      ctx.stroke();
-      const tipX = fpBase.x + Math.cos(endA) * rrX;
-      const tipY = fpBase.y + Math.sin(endA) * rrY;
-      ctx.fillStyle = '#fff6d2';
-      ctx.beginPath();
-      ctx.arc(tipX, tipY, 2.6, 0, Math.PI * 2);
-      ctx.fill();
+      for (let i = 0; i < 4; i++) {
+        const u = (t * 1.3 + i * 0.25) % 1;
+        const a = i * 1.57 + t * 2.2;
+        const mp = rt.projectXZ(rt.S.hero.x + Math.cos(a) * 0.62, rt.S.hero.z + Math.sin(a) * 0.62, 0.15 + u * 1.35);
+        ctx.fillStyle = 'rgba(255,224,118,' + (Math.sin(Math.PI * u) * 0.85 * Math.max(0.35, frac)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(mp.x, mp.y, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
     }
     ctx.restore();
   }
-  /* v1.58 참(O) 준비 완료 발밑 3D 회전 시길 룬 + 상승 불씨 오라 */
   const maxC = (rt.CFG && rt.CFG.cleaveCharge) || 100;
   const curC = rt.S.charge || 0;
-  if (curC > 0 && curC < maxC && fpBase) {
-    /* v395: 참 게이지 충전 진행 미세 디제틱 호 */
-    const cf = curC / maxC;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(78,234,208,0.28)';
-    ctx.lineWidth = 1.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.ellipse(fpBase.x, fpBase.y, 23, 23 * 0.56, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * cf);
-    ctx.stroke();
-    ctx.restore();
-  }
   if (curC >= maxC) {
-    const fp = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.05);
-    const pulse = 1 + 0.06 * Math.sin(t * 5.2);
-    const rx = 25 * pulse, ry = rx * 0.56;
-    const rot = t * 1.1;
     ctx.save();
-    ctx.strokeStyle = 'rgba(78,234,208,0.68)';
-    ctx.lineWidth = 1.8;
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.ellipse(fp.x, fp.y, rx, ry, 0, rot + i * Math.PI * 0.5, rot + i * Math.PI * 0.5 + 0.92);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(245,206,104,0.62)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.ellipse(fp.x, fp.y, rx * 0.74, ry * 0.74, 0, 0, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 4; i++) {
-      const u = (t * 0.9 + i * 0.25) % 1;
-      const a = i * 1.57 + t * 0.8;
-      const mp = rt.projectXZ(rt.S.hero.x + Math.cos(a) * 0.72, rt.S.hero.z + Math.sin(a) * 0.72, 0.1 + u * 1.45);
-      ctx.fillStyle = (i % 2 === 0) ? 'rgba(245,206,104,' + (Math.sin(Math.PI * u) * 0.82).toFixed(3) + ')'
-        : 'rgba(78,234,208,' + (Math.sin(Math.PI * u) * 0.82).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(mp.x, mp.y, 1.9, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      const u = (t * 0.95 + i * 0.20) % 1;
+      const a = i * 1.256 + t * 1.1;
+      const mp = rt.projectXZ(rt.S.hero.x + Math.cos(a) * 0.70, rt.S.hero.z + Math.sin(a) * 0.70, 0.12 + u * 1.55);
+      ctx.fillStyle = (i % 2 === 0) ? 'rgba(245,206,104,' + (Math.sin(Math.PI * u) * 0.88).toFixed(3) + ')'
+        : 'rgba(78,234,208,' + (Math.sin(Math.PI * u) * 0.88).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(mp.x, mp.y, 2.1, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }

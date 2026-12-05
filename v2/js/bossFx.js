@@ -746,6 +746,14 @@ export class BossFx {
     tetherRing.frustumCulled = false;
     tetherRing.renderOrder = 4;
     scene.add(tetherRing);
+    /* v409: 흑월 흡인(vortexPull) 3D 바닥 GLSL 청옥 탈출 룬 경계 (2D 점선 타원 완전 대체) */
+    const vortexBoundMat = makeRuneRingMat(0x4ef5c8, 16.0, 2.8, 0.028, 0.86);
+    const vortexBoundRing = new THREE.Mesh(geo, vortexBoundMat);
+    vortexBoundRing.position.y = 0.066;
+    vortexBoundRing.visible = false;
+    vortexBoundRing.frustumCulled = false;
+    vortexBoundRing.renderOrder = 4;
+    scene.add(vortexBoundRing);
 
     /* v280: 삼연격(rhythm) 3D 수축 패링 토러스 링 + 목표 내측 링 */
     const rhythmGroup = new THREE.Group();
@@ -861,7 +869,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v408').then(async ({loadPropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v409').then(async ({loadPropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -930,7 +938,7 @@ export class BossFx {
       sealNodePool, sealLinkPool, sealActiveMat, sealWaitMat,
       riteAnchor, riteDec, riteRing, riteRingMat, soakHaloMat, rhythmInnerMat,
       soakPillarPool, soakColMat,
-      tetherBeam, tetherBeamMat, tetherRing, tetherRingMat,
+      tetherBeam, tetherBeamMat, tetherRing, tetherRingMat, vortexBoundRing, vortexBoundMat,
       rhythmGroup, rhythmOuter, rhythmOuterMat, rhythmInner, rhythmDec,
       openRing, openRingMat
     };
@@ -1498,6 +1506,18 @@ export class BossFx {
         g.tetherRingMat.uniforms.uOpacity.value = 0.58 + 0.30 * Math.sin(nowT * 7.0);
       }
     }
+    if (g.vortexBoundRing && g.vortexBoundMat) {
+      const showVp = !!(boss && boss.alive && boss.state === 'vortexPull' && boss.vortexPull);
+      g.vortexBoundRing.visible = showVp;
+      if (showVp) {
+        const vr = boss.vortexPull.r || 5.2;
+        const nowT = t || 0;
+        g.vortexBoundRing.position.set(boss.x, 0.066, boss.z);
+        g.vortexBoundRing.scale.set(vr * 2.0, 1, vr * 2.0);
+        g.vortexBoundMat.uniforms.uTime.value = nowT;
+        g.vortexBoundMat.uniforms.uOpacity.value = 0.65 + 0.28 * Math.sin(nowT * 8.0);
+      }
+    }
 
     /* 1.92) v280: 삼연격(rhythm) 3D 수축 패링 링 */
     if (g.rhythmGroup) {
@@ -1527,7 +1547,7 @@ export class BossFx {
     /* 1.93) v400: 보스 빈틈(openUntil) AAA 3D 수묵-금박 파훼 진법 업데이트 */
     if (g.openRing) {
       const nowT = t || 0;
-      const showOpen = !!(boss && boss.alive && !boss.hidden && boss.state !== 'groggy' && boss.state !== 'clones' && (boss.openUntil || 0) > nowT);
+      const showOpen = !!(boss && boss.alive && !boss.hidden && boss.state !== 'clones' && ((boss.openUntil || 0) > nowT || boss.state === 'groggy'));
       g.openRing.visible = showOpen;
       if (showOpen) {
         const rem = Math.max(0, boss.openUntil - nowT);
@@ -1665,6 +1685,7 @@ export class BossFx {
       if (this.ground3d.soakPillarPool) this.ground3d.soakPillarPool.forEach(function (s) { s.group.visible = false; });
       if (this.ground3d.tetherBeam) this.ground3d.tetherBeam.visible = false;
       if (this.ground3d.tetherRing) this.ground3d.tetherRing.visible = false;
+      if (this.ground3d.vortexBoundRing) this.ground3d.vortexBoundRing.visible = false;
       if (this.ground3d.rhythmGroup) this.ground3d.rhythmGroup.visible = false;
       if (this.ground3d.openRing) this.ground3d.openRing.visible = false;
       this.ground3d.hazardPool.forEach(function (m) { m.visible = false; });
@@ -2342,13 +2363,16 @@ export class BossFx {
       const p = project(bx + Math.cos(a) * R, bz + Math.sin(a) * R, 0.06);
       if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
     }
-    ctx.strokeStyle = 'rgba(12,8,10,0.72)';
-    ctx.lineWidth = urgent ? 6.5 : 5.0;
+    /* v409: 두꺼운 6.5px 만화 검정 테두리 제거 -> 부드러운 발광 외곽 오라 + 날카로운 검기 선 */
+    ctx.strokeStyle = isMelee
+      ? (urgent ? 'rgba(255,224,132,0.34)' : 'rgba(255,172,72,0.22)')
+      : (urgent ? 'rgba(255,108,76,0.38)' : 'rgba(220,52,44,0.22)');
+    ctx.lineWidth = urgent ? 7.0 : 5.0;
     ctx.stroke();
     ctx.strokeStyle = isMelee
-      ? (urgent ? '#fff4cc' : 'rgba(255,196,96,0.88)')
-      : (urgent ? '#ffe8b8' : 'rgba(255,82,58,0.90)');
-    ctx.lineWidth = urgent ? 2.8 : 2.1;
+      ? (urgent ? 'rgba(255,248,220,0.92)' : 'rgba(255,204,112,0.78)')
+      : (urgent ? 'rgba(255,232,188,0.92)' : 'rgba(255,96,68,0.82)');
+    ctx.lineWidth = urgent ? 2.0 : 1.5;
     ctx.stroke();
 
     /* 3) 안쪽에서 바깥 호로 뻗어나가는 백열 타이밍 초승달 호선 */

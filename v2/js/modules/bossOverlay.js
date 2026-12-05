@@ -285,23 +285,7 @@ function drawBossPat(ctx, r, hs) {
     const vpOut = rt.projectXZ(z.x, z.z + (z.vortexPull.r || 6.5) + 1.0, 0.25);
     if (vpOut.ok && _needPill('vortexPull')) drawWorldTag(ctx, vpOut.x, vpOut.y, '원 밖 탈출!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
   }
-  if (z.state === 'vortexPull' && z.vortexPull) {
-    /* v402: 3D 소용돌이 셰이더를 가리는 2D 단색 빨간 채우기 제거 -> 선명한 회전 청옥 점선 탈출 경계 + 진행 펄스 호 */
-    const vp = z.vortexPull;
-    const f = rt.clamp(z.stateT / Math.max(0.01, vp.dur), 0, 1);
-    const rx = vp.r * wpc, ry = rx * 0.58;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,76,104,' + (0.28 + 0.44 * f).toFixed(2) + ')';
-    ctx.lineWidth = 2.0;
-    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx * Math.max(0.15, f), ry * Math.max(0.15, f), 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(84,245,196,0.88)';
-    ctx.lineWidth = 2.4;
-    ctx.setLineDash([10, 7]);
-    ctx.lineDashOffset = -((t || 0) * 34);
-    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
+  /* v409: 흑월 흡인 2D 점선/실선 타원 완전 제거 — 3D bossFx.vortexBoundRing GLSL 룬 경계로 이전 */
   /* v278: 1~3막 시련(hunt/feint/seal) & 4막 묵흔 역류(inkRite) 바닥·입체 연출은 bossFx 3D GLSL/메시로 렌더 — 2D는 고대비 이름표만 표시 */
   const trial = z.trial;
   const rite = z.signature || (trial?.props && trial);
@@ -320,8 +304,8 @@ function drawBossPat(ctx, r, hs) {
       if (i === 0) ctx.moveTo(pt.x,pt.y); else ctx.lineTo(pt.x,pt.y);
     }
     ctx.closePath();
-    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,17,14,0.88)'; ctx.stroke();
-    ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke(); ctx.restore();
+    ctx.globalAlpha = 0.24; ctx.lineWidth = 5; ctx.strokeStyle = color; ctx.stroke();
+    ctx.globalAlpha = 0.86; ctx.lineWidth = 1.6; ctx.strokeStyle = color; ctx.stroke(); ctx.restore();
   }
   if (rite?.kind === 'lamps') {
     if (rite.beat < 2) footprint(rite.target,2.4,rite.beat ? '#ff694e' : '#ffbf89');
