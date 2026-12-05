@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v412';
+const FX_VER = '?v=v413';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`
@@ -155,6 +155,27 @@ void main() {
 }
 `;
 
+
+/* ---------- 4.5. Rust 16프레임(4x4) 물리 패스트레이싱 플립북 아틀라스 셰이더 (Zero-GC 1 Draw Call) ---------- */
+const FLIPBOOK_FRAG = /* glsl */`
+uniform sampler2D uMap;
+uniform float uFrame;
+uniform float uOpacity;
+uniform float uGain;
+varying vec2 vUv;
+
+void main() {
+  float idx = clamp(floor(uFrame), 0.0, 15.0);
+  float col = mod(idx, 4.0);
+  float row = 3.0 - floor(idx / 4.0);
+  vec2 cellUv = (vUv + vec2(col, row)) * 0.25;
+  vec4 tex = texture2D(uMap, cellUv);
+  float alpha = tex.a * uOpacity;
+  if (alpha < 0.02) discard;
+  gl_FragColor = vec4(tex.rgb * uGain, alpha);
+}
+`;
+
 function loadTex(loader, name) {
   const t = loader.load(FX_BASE + name + FX_VER);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -185,6 +206,8 @@ export class SimanShaderFx3D {
       bossVortex:  loadTex(loader, 'boss_blood_vortex.webp'),
       bossCrack:   loadTex(loader, 'boss_crimson_crack.webp'),
       ward:        loadTex(loader, 'ward_lotus.webp'),
+      impactFlip:  loadTex(loader, 'vfx_impact_flipbook.webp'),
+      inkFlip:     loadTex(loader, 'vfx_ink_burst_flipbook.webp'),
     };
 
     this._plane1 = new THREE.PlaneGeometry(1, 1);
@@ -266,7 +289,88 @@ export class SimanShaderFx3D {
     this.group.add(this._heroShield);
     this._heroPulse = 0;
 
+    /* 5) Rust 16프레임 패스트레이싱 플립북 Zero-GC 풀 (1 Draw Call / 이펙트) */
+    this._flipbooks = [];
+    const fbCount = isHigh ? 6 : 4;
+    for (let i = 0; i < fbCount; i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: SUMIE_VERT, fragmentShader: FLIPBOOK_FRAG,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+        uniforms: {
+          uMap: { value: this._tex.impactFlip },
+          uFrame: { value: 0 }, uOpacity: { value: 0.96 }, uGain: { value: 1.25 }
+        }
+      });
+      const mesh = new THREE.Mesh(this._plane2, mat);
+      mesh.visible = false; mesh.renderOrder = 11; mesh.frustumCulled = false;
+      this.group.add(mesh);
+      this._flipbooks.push({ active: false, age: 0, dur: 0.48, spin: 0, mesh, mat });
+    }
+
+    /* 6) Rust Forma 3D 커스텀 VFX 메쉬 풀 (지면 암반 파열 · 3D 갈래 뇌전 · 3D 곡면 검기) — 비동기 논블로킹 로드 */
+    this._vfxPools = { eruption: [], lightning: [], slashArc: [] };
+    this._disposed = false;
+    import('../glbprops.js' + FX_VER).then(async ({ loadPropModel }) => {
+      if (this._disposed) return;
+      const defs = [
+        ['eruption',  'forma_vfx_eruption.glb',  isHigh ? 4 : 2],
+        ['lightning', 'forma_vfx_lightning.glb', isHigh ? 4 : 2],
+        ['slashArc',  'forma_vfx_slash_arc.glb', isHigh ? 4 : 2],
+      ];
+      await Promise.all(defs.map(async ([key, file, count]) => {
+        try {
+          const tpl = await loadPropModel(file);
+          if (!tpl || this._disposed) return;
+          for (let i = 0; i < count; i++) {
+            const obj = tpl.clone(true);
+            obj.visible = false;
+            obj.traverse((c) => {
+              if (c.isMesh) { c.castShadow = false; c.receiveShadow = false; c.frustumCulled = false; }
+            });
+            this.group.add(obj);
+            this._vfxPools[key].push({ active: false, age: 0, dur: 0.55, baseScale: 1.0, obj });
+          }
+        } catch (_) {}
+      }));
+    }).catch(() => {});
+
     this._t = 0;
+  }
+
+  /** Rust 16프레임 패스트레이싱 플립북 스폰 (Zero-GC) */
+  spawnFlipbook(x, z, kind = 'impact', opts = {}) {
+    if (!this._flipbooks || !this._flipbooks.length) return;
+    let slot = this._flipbooks.find((s) => !s.active);
+    if (!slot) slot = this._flipbooks.reduce((a, b) => (a.age > b.age ? a : b));
+    slot.active = true;
+    slot.age = 0;
+    slot.dur = opts.dur || 0.46;
+    slot.spin = opts.spin != null ? opts.spin : (kind === 'ink' ? 1.2 : 0.35);
+    const r = opts.r || 2.6;
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.24, z);
+    slot.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    slot.mesh.scale.setScalar(r);
+    slot.mesh.visible = true;
+    slot.mat.uniforms.uMap.value = kind === 'ink' ? this._tex.inkFlip : this._tex.impactFlip;
+    slot.mat.uniforms.uFrame.value = 0;
+    slot.mat.uniforms.uOpacity.value = opts.opacity != null ? opts.opacity : 0.96;
+    slot.mat.uniforms.uGain.value = opts.gain != null ? opts.gain : 1.28;
+  }
+
+  /** Rust Forma 3D 커스텀 VFX 메쉬 스폰 (Zero-GC 풀 재사용) */
+  _spawnVfxMesh(poolKey, x, y, z, opts = {}) {
+    const pool = this._vfxPools && this._vfxPools[poolKey];
+    if (!pool || !pool.length) return;
+    let slot = pool.find((s) => !s.active);
+    if (!slot) slot = pool.reduce((a, b) => (a.age > b.age ? a : b));
+    slot.active = true;
+    slot.age = 0;
+    slot.dur = opts.dur || 0.45;
+    slot.baseScale = opts.scale != null ? opts.scale : 1.0;
+    slot.obj.position.set(x, y, z);
+    slot.obj.rotation.set(opts.rx || 0, opts.ry != null ? opts.ry : (Math.random() * Math.PI * 2), opts.rz || 0);
+    slot.obj.scale.setScalar(slot.baseScale);
+    slot.obj.visible = true;
   }
 
   _allocBurst() {
@@ -406,6 +510,11 @@ export class SimanShaderFx3D {
     } else {
       u.uTint.value.setHex(0xffffff);
     }
+    if (kind === 'lightning') {
+      this._spawnVfxMesh('lightning', x1, 0.05, z1, { dur: 0.28, scale: Math.min(1.5, Math.max(0.85, len * 0.22)) });
+    } else if (kind === 'slash') {
+      this._spawnVfxMesh('slashArc', (x0 + x1) * 0.5, 0.55, (z0 + z1) * 0.5, { dur: 0.24, scale: Math.min(1.35, Math.max(0.75, len * 0.26)), ry: -ang });
+    }
   }
 
   /** 수묵 독기·먹물 번짐 (청옥·자색 소용돌이) */
@@ -424,6 +533,7 @@ export class SimanShaderFx3D {
       opacity: 0.90,
       renderOrder: 5
     });
+    this.spawnFlipbook(x, z, isBossFire ? 'impact' : 'ink', { r: r * 1.05, dur: 0.44, y: 0.24 });
   }
 
   /** 회전참(@) 청옥 소용돌이 & 보스 흑월 흡인·혈월 멸살 진홍 소용돌이 */
@@ -458,6 +568,8 @@ export class SimanShaderFx3D {
       opacity: 0.96,
       renderOrder: 6
     });
+    this.spawnFlipbook(x, z, 'impact', { r: r * 1.12, dur: 0.48, y: 0.26 });
+    this._spawnVfxMesh('eruption', x, 0.0, z, { dur: 0.62, scale: Math.min(1.55, Math.max(0.78, r * 0.34)) });
   }
 
   /** 강물 착지 수묵 물결 파동 */
@@ -536,6 +648,52 @@ export class SimanShaderFx3D {
       if (s.spin) s.mesh.rotation.y += s.spin * d;
       s.mat.uniforms.uProgress.value = p;
     }
+
+    for (let i = 0; i < this._flipbooks.length; i++) {
+      const s = this._flipbooks[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.mesh.visible = false; continue; }
+      s.mat.uniforms.uFrame.value = Math.min(15, p * 16.0);
+      if (s.spin) s.mesh.rotation.y += s.spin * d;
+    }
+
+    const erupPool = this._vfxPools.eruption;
+    for (let i = 0; i < erupPool.length; i++) {
+      const s = erupPool[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.obj.visible = false; continue; }
+      const popY = p < 0.18 ? (0.15 + 0.85 * (p / 0.18)) : Math.max(0.02, 1.0 - Math.pow((p - 0.18) / 0.82, 1.8));
+      s.obj.scale.set(s.baseScale, s.baseScale * popY, s.baseScale);
+    }
+
+    const boltPool = this._vfxPools.lightning;
+    for (let i = 0; i < boltPool.length; i++) {
+      const s = boltPool[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.obj.visible = false; continue; }
+      const xz = s.baseScale * Math.max(0.08, 1.0 - p * 0.85);
+      s.obj.scale.set(xz, s.baseScale, xz);
+      s.obj.rotation.y += d * 12.0;
+    }
+
+    const arcPool = this._vfxPools.slashArc;
+    for (let i = 0; i < arcPool.length; i++) {
+      const s = arcPool[i];
+      if (!s.active) continue;
+      s.age += d;
+      const p = s.age / s.dur;
+      if (p >= 1) { s.active = false; s.obj.visible = false; continue; }
+      const grow = s.baseScale * (0.72 + 0.55 * p);
+      const thin = Math.max(0.05, 1.0 - p);
+      s.obj.scale.set(grow, thin, grow);
+      s.obj.rotation.y -= d * 5.2;
+    }
   }
 
   dispose() {
@@ -546,7 +704,9 @@ export class SimanShaderFx3D {
     this._heroShieldMat.dispose();
     this._dissolves.forEach((s) => s.mat.dispose());
     this._brushes.forEach((s) => s.mat.dispose());
+    this._disposed = true;
     this._bursts.forEach((s) => s.mat.dispose());
+    if (this._flipbooks) this._flipbooks.forEach((s) => s.mat.dispose());
     if (this.group.parent) this.group.parent.remove(this.group);
   }
 }
