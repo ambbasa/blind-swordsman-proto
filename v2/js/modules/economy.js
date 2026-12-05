@@ -27,7 +27,7 @@ export function statUpgradeCost(lv, cfg = {}) {
     return base * (safeLv + 1);
   }
   const base = Number(cfg.upgradeBase ?? 25);
-  return Math.round(base * (safeLv + 1) * Math.pow(1.11, safeLv));
+  return Math.round(base * (safeLv + 1) * Math.pow(1.09, safeLv));
 }
 
 export function statTotalSpent(lvOrSave, cfg = {}) {

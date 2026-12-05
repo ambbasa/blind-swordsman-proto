@@ -89,6 +89,15 @@ export function createAudio() {
     curBgmSrc = src; curBgmNode = g; curBgmKey = key;
     return true;
   }
+  let userBgmVol = 1.0, userSfxVol = 1.0;
+  function setBgmVol(v) {
+    userBgmVol = Math.max(0, Math.min(1, Number(v)));
+    if (bgmGain && ctx) bgmGain.gain.setTargetAtTime(0.26 * userBgmVol, ctx.currentTime, 0.04);
+  }
+  function setSfxVol(v) {
+    userSfxVol = Math.max(0, Math.min(1, Number(v)));
+    if (sfxGain && ctx) sfxGain.gain.setTargetAtTime(0.9 * userSfxVol, ctx.currentTime, 0.04);
+  }
   function setBgmDuck(factor) {
     bgmDuckFactor = Math.max(0.1, Math.min(1.0, Number(factor == null ? 1.0 : factor)));
     if (!ctx || !bgmDuckGain) return;
@@ -1043,6 +1052,8 @@ export function createAudio() {
     setBossMode: setBossMode,
     setLobbyMode: setLobbyMode,
     setBgmDuck: setBgmDuck,
+    setBgmVol: setBgmVol,
+    setSfxVol: setSfxVol,
     setAct: setAct,
     setBossPhase: setBossPhase,
     paperFold: paperFold,

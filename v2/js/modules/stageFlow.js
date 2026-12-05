@@ -90,6 +90,13 @@ function startReadyRun(opts) {
     modeOf: rt.modeOf
   });
   rt.terrainInit();
+  if (rt.save && rt.save.runBlessing && !opts.practice && !opts.sandbox) {
+    rt.save.runBlessing = false;
+    rt.S.rerolls = 4;
+    rt.S.charge = Math.max(rt.S.charge || 0, Math.round((rt.CFG.cleaveCharge || 100) * 0.5));
+    if (rt.persist) rt.persist();
+    if (rt.toast) rt.toast('출정 축복 발동! 리롤 +2 · 시작 참 50%');
+  }
   rt.S.runNo = opts.sandbox ? rt.SHAPE_UNLOCK.length : stageNo;
   rt.S.pool = opts.sandbox ? rt.SHAPE_UNLOCK.slice() : (st.shapes || rt.SHAPE_UNLOCK.slice()).slice();
   /* v1.32 판별 3종 임무 · 기예 점수 · 포위 러시 상태 초기화 */
@@ -826,8 +833,14 @@ function spawnBoss(opts) {
   if ($('app')) $('app').classList.add('boss-active');
   /* v0.50: 보스 등장 장단 전환 + 웅장한 등장이펙트·사운드 */
   if (rt.audio) {
-    if (rt.audio.setBossMode) rt.audio.setBossMode(true);
-    if (rt.audio.bossSpawn) rt.audio.bossSpawn();
+    /* v367: 보스 등장 직전 0.35초 정적 컷 후 포효·보스 BGM 전환 */
+    if (rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.0);
+    setTimeout(function () {
+      if (!rt.audio) return;
+      if (rt.audio.setBossMode) rt.audio.setBossMode(true);
+      if (rt.audio.bossSpawn) rt.audio.bossSpawn();
+      if (rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
+    }, 350);
   }
   rt.bossFx.triggerSmokeBurst(e.x, e.z, false);
   if (rt.three && rt.three.lights) rt.three.lights.burst(e.x, 1.8, e.z, { color: 0xe64532, intensity: 6.0, duration: 0.65 });
@@ -1289,6 +1302,22 @@ function spawnZombie(opts) {
     e.obj.userData.rimHex = def.tint; e.obj.userData.rimOp = 0.6;
   }
   rt.S.zombies.push(e);
+  if (!rt.S.tutorial && !rt.qa.noDelay && rt.toast && e.artKey) {
+    rt.S._spTipSeen = rt.S._spTipSeen || {};
+    if (!rt.S._spTipSeen[e.artKey]) {
+      const _spTips = {
+        bulgasari_charger: '불가사리: 정면 갑피가 단단합니다 — 꺾기로 등 뒤를 베면 1.45배!',
+        mudang_wraith: '무당 원귀: 아군에게 혈막을 겁니다 — 무당부터 먼저 처치하세요!',
+        gwibul_bomber: '귀불: 자폭 직전 제자리 탭 패링 시 적 무리로 튕겨 연쇄 폭파!',
+        jangseung_stone: '장승: 결계 파동 중 일섬으로 파쇄하면 주변 잡몹 기절!',
+        samjoko: '삼족오: V자로 2연속 급강하합니다 — 2타까지 피하거나 패링하세요!'
+      };
+      if (_spTips[e.artKey]) {
+        rt.S._spTipSeen[e.artKey] = true;
+        rt.toast(_spTips[e.artKey]);
+      }
+    }
+  }
   if (rt.qa.noDelay) snapSpiritsToTargets();
   else assignSpiritTargets();
   return e;
