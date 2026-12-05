@@ -1,0 +1,21 @@
+# 심안: 묵검 — 3막 나락의 봉인맥 부유 수정 (Forma v0.4.5)
+
+# 상하 대칭 8각 봉인 수정 (비취-자수정 발광 코어)
+lower_prism = cone(0.02, 0.28, 0.56, segs=6)
+  | align_z0(0.18)
+  | mat("seal_lower", color=(0.08, 0.42, 0.36), emissive=(0.24, 0.92, 0.76), roughness=0.16, metallic=0.30)
+
+upper_prism = cone(0.28, 0.02, 0.64, segs=6)
+  | on(lower_prism)
+  | mat("seal_upper", color=(0.18, 0.68, 0.58), emissive=(0.35, 0.98, 0.84), roughness=0.14, metallic=0.25)
+
+# 허리를 감싸는 고대 금박 봉인 띠 + 3방위 부유 쐐기
+gold_band = pipe(0.36, 0.27, 0.12, segs=6)
+  | move(0, 0, 0.68)
+  | mat("seal_gold", color=(0.94, 0.78, 0.38), emissive=(0.45, 0.34, 0.10), roughness=0.24, metallic=0.90)
+
+orbit_fins = box(0.08, 0.18, 0.42)
+  | bevel("all", 0.015, segs=1)
+  | move(0.42, 0, 0.74)
+  | radial(3, axis="z")
+  | mat("seal_fins", color=(0.86, 0.70, 0.32), emissive=(0.35, 0.25, 0.08), roughness=0.26, metallic=0.86)

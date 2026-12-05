@@ -861,8 +861,8 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v406').then(async ({loadPropModel}) => {
-      const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake'].map(async key => {
+    this.propAssets = import('./glbprops.js?v=v407').then(async ({loadPropModel}) => {
+      const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
       const map = new Map(entries);
@@ -893,6 +893,33 @@ export class BossFx {
           slot.group.add(m);
           if (slot.cry) slot.cry.visible = false;
           if (slot.inner) slot.inner.visible = false;
+        });
+      }
+      /* v407: 잔여 보스 기믹 3종(봉인 수정·원혼 구슬·결계 제단) Forma GLB 자동 마운트 */
+      const sealTpl = map.get('forma_seal_crystal');
+      if (sealTpl && sealNodePool) {
+        sealNodePool.forEach(function (slot) {
+          const m = sealTpl.clone(true);
+          m.scale.setScalar(1.0);
+          slot.group.add(m);
+          if (slot.cry) slot.cry.visible = false;
+        });
+      }
+      const orbTpl = map.get('forma_soul_orb');
+      if (orbTpl && soulOrbPool) {
+        soulOrbPool.forEach(function (slot) {
+          const m = orbTpl.clone(true);
+          m.scale.setScalar(0.95);
+          slot.group.add(m);
+          if (slot.orbGrp) slot.orbGrp.visible = false;
+        });
+      }
+      const altarTpl = map.get('forma_soak_altar');
+      if (altarTpl && soakPillarPool) {
+        soakPillarPool.forEach(function (slot) {
+          const m = altarTpl.clone(true);
+          m.scale.setScalar(1.0);
+          slot.group.add(m);
         });
       }
       return map;

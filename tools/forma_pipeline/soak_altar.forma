@@ -1,0 +1,23 @@
+# 심안: 묵검 — 호박빛 결계 기둥(soak) 3D 받침 제단 (Forma v0.4.5)
+
+base_ring = pipe(1.12, 0.72, 0.14, segs=8)
+  | align_z0(0)
+  | mat("altar_stone", color=(0.16, 0.14, 0.14), roughness=0.78, metallic=0.18)
+
+inner_plate = cyl(0.72, 0.08, segs=8)
+  | align_z0(0.02)
+  | mat("altar_core", color=(0.92, 0.64, 0.20), emissive=(0.85, 0.56, 0.16), roughness=0.28, metallic=0.55)
+
+# 4방위 청동 향로 기둥
+pillars = box(0.18, 0.18, 0.58)
+  | bevel("vertical", 0.025, segs=1)
+  | move(0.92, 0, 0.29)
+  | radial(4, axis="z")
+  | mat("altar_pillars", color=(0.24, 0.20, 0.18), roughness=0.65, metallic=0.35)
+
+# 4방위 상단 금박 등불 캡
+caps = cone(0.15, 0.04, 0.16, segs=4)
+  | rot(0, 0, 45)
+  | move(0.92, 0, 0.58)
+  | radial(4, axis="z")
+  | mat("altar_caps", color=(0.95, 0.78, 0.36), emissive=(0.55, 0.40, 0.10), roughness=0.24, metallic=0.88)

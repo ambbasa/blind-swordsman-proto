@@ -1,0 +1,26 @@
+# 심안: 묵검 — 2막 구미호 원혼 흡수 구슬 (Forma v0.4.5)
+
+# 내부 발광 홍옥 원혼 핵
+core_orb = sphere(0.32)
+  | move(0, 0, 0.85)
+  | mat("soul_core", color=(0.78, 0.08, 0.20), emissive=(1.0, 0.18, 0.30), roughness=0.14, metallic=0.20)
+
+# 교차하는 금박 여우불 자이로 고리 2개
+gyro_a = torus(0.46, 0.028)
+  | rot(55, 0, 0)
+  | move(0, 0, 0.85)
+  | mat("soul_gyro_a", color=(0.96, 0.82, 0.42), emissive=(0.55, 0.40, 0.12), roughness=0.22, metallic=0.90)
+
+gyro_b = torus(0.46, 0.028)
+  | rot(-55, 0, 60)
+  | move(0, 0, 0.85)
+  | mat("soul_gyro_b", color=(0.96, 0.82, 0.42), emissive=(0.55, 0.40, 0.12), roughness=0.22, metallic=0.90)
+
+# 상하 뾰족한 원혼 침 2기
+spike_top = cone(0.07, 0.01, 0.26, segs=5)
+  | move(0, 0, 1.18)
+  | mat("soul_spike_t", color=(0.95, 0.32, 0.42), emissive=(0.95, 0.25, 0.35), roughness=0.18, metallic=0.35)
+
+spike_bot = cone(0.01, 0.07, 0.26, segs=5)
+  | move(0, 0, 0.26)
+  | mat("soul_spike_b", color=(0.95, 0.32, 0.42), emissive=(0.95, 0.25, 0.35), roughness=0.18, metallic=0.35)
