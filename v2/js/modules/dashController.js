@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v403';
+import { checkForbiddenHit } from './freeSlash.js?v=v404';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -22,7 +22,6 @@ function ringSpiritBell(sp) {
         if (!o.alive || o === sp.target || o.isClone || o.isTotem || o.isPillar) return;
         if (rt.dist(o, sp.target) <= 3.8 + (o.r || 0.5)) rt.hurtZombie(o, aoeDmg, 'reson', rt.S && rt.S.lastDash);
       });
-      rt.inkFx.ring(3.6, rt.FX_COLORS.jade, 0.45);
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSwirl(sp.target.x, sp.target.z, { r0: 0.9, r1: 3.6, accentHex: 0x7ef5d4, dur: 0.34 });
     }
   }
@@ -859,7 +858,6 @@ function landingShock(at) {
   const seoriDur = rt.swordFx(rt.save).frostField || 0;
   if (seoriDur > 0 && at) {
     const fR = 1.8;
-    rt.inkFx.ring(fR, rt.FX_COLORS.ice || 0x8ad8ff, Math.min(0.8, seoriDur));
     (rt.S.zombies || []).forEach(function (z) {
       if (!z.alive || z.isClone) return;
       if (rt.dist(z, at) > fR + (z.r || 0.5)) return;

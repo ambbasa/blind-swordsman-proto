@@ -861,7 +861,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v403').then(async ({loadPropModel}) =>
+    this.propAssets = import('./glbprops.js?v=v404').then(async ({loadPropModel}) =>
       new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
         [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
@@ -1648,11 +1648,7 @@ export class BossFx {
   }
 
   triggerKiaiBurst(x, z, parried) {
-    this.events.push({
-      kind: 'wave', x, z, r: parried ? 5.8 : 8.8,
-      color: parried ? [246, 206, 92] : [224, 68, 48],
-      t: 0, dur: 0.68
-    });
+    /* v404: 3D spawnShockwave와 겹치던 2D wave 스프라이트 제거 -> 캘리그래피 텍스트만 선명하게 표시 */
     this.events.push({
       kind: 'kanji', text: parried ? '파훼' : '기합', x, z, y: 1.9,
       color: parried ? [255, 228, 122] : [238, 84, 60],
@@ -1667,7 +1663,7 @@ export class BossFx {
   }
 
   triggerGroggyBreak(x, z) {
-    this.events.push({ kind: 'wave', x, z, r: 5.5, color: [244, 204, 96], t: 0, dur: 0.74 });
+    /* v404: 3D spawnShockwave와 겹치던 2D wave 제거 */
     this.events.push({ kind: 'kanji', text: '붕괴', x, z, y: 2.1, color: [248, 212, 102], rim: [20, 14, 10], t: 0, dur: 0.84 });
   }
 
