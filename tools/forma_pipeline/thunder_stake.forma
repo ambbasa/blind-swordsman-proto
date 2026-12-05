@@ -1,0 +1,22 @@
+# 심안: 묵검 — 연쇄 낙뢰 번개 말뚝 (Forma v0.4.5)
+
+ground_collar = cyl(0.44, 0.16, segs=6)
+  | bevel("top_rim", 0.03, segs=2)
+  | align_z0(0)
+  | mat("iron_base", color=(0.14, 0.18, 0.24), roughness=0.55, metallic=0.72)
+
+spire_shaft = cone(0.24, 0.10, 1.38, segs=6)
+  | on(ground_collar)
+  | mat("thunder_core", color=(0.12, 0.45, 0.68), emissive=(0.24, 0.78, 1.0), roughness=0.20, metallic=0.45)
+
+spire_tip = cone(0.10, 0.01, 0.38, segs=6)
+  | on(spire_shaft)
+  | mat("thunder_tip", color=(0.72, 0.94, 1.0), emissive=(0.55, 0.90, 1.0), roughness=0.15, metallic=0.35)
+
+ring_low = torus(0.30, 0.035)
+  | move(0, 0, 0.52)
+  | mat("gold_coil_1", color=(0.95, 0.80, 0.38), emissive=(0.48, 0.36, 0.12), roughness=0.24, metallic=0.90)
+
+ring_high = torus(0.22, 0.030)
+  | move(0, 0, 1.04)
+  | mat("gold_coil_2", color=(0.95, 0.80, 0.38), emissive=(0.48, 0.36, 0.12), roughness=0.24, metallic=0.90)

@@ -1,0 +1,45 @@
+# 심안: 묵검 — 혈월 멸살 엄폐 석비 (Forma v0.4.5)
+# Z-up (Three.js glTF export automatically handles orientation; Y-up height ~2.5m)
+
+base_tier = box(1.32, 0.96, 0.24)
+  | bevel("top_rim", 0.05, segs=2)
+  | align_z0(0)
+  | mat("basalt_base", color=(0.14, 0.15, 0.18), roughness=0.82, metallic=0.10)
+
+plinth = box(1.06, 0.74, 0.22)
+  | bevel("vertical", 0.04, segs=2)
+  | on(base_tier)
+  | mat("basalt_mid", color=(0.18, 0.19, 0.23), roughness=0.76, metallic=0.12)
+
+# 메인 석비 몸체 + CSG 음각 신성 룬 홈
+_niche_f = box(0.24, 0.14, 1.38) | move(0, -0.26, 1.30)
+_niche_b = box(0.24, 0.14, 1.38) | move(0, 0.26, 1.30)
+body = box(0.88, 0.56, 1.72)
+  | bevel("vertical", 0.06, segs=2)
+  | on(plinth)
+  | cut(_niche_f)
+  | cut(_niche_b)
+  | mat("stele_stone", color=(0.20, 0.22, 0.27), roughness=0.72, metallic=0.15)
+
+# 홈 안에 박힌 발광 비취-금박 수호석 코어
+jade_core = box(0.14, 0.60, 1.24)
+  | bevel("all", 0.02, segs=1)
+  | move(0, 0, 1.30)
+  | mat("jade_ward", color=(0.22, 0.95, 0.72), emissive=(0.18, 0.92, 0.68), roughness=0.22, metallic=0.20)
+
+# 동양식 기와 지붕형 갓(비석 머릿돌)
+cap_low = box(1.16, 0.80, 0.16)
+  | bevel("outer_rim", 0.04, segs=2)
+  | on(body)
+  | mat("cap_stone", color=(0.16, 0.17, 0.21), roughness=0.75, metallic=0.14)
+
+cap_roof = cone(0.62, 0.18, 0.34, segs=4)
+  | rot(0, 0, 45)
+  | scale(1.25, 0.88, 1.0)
+  | on(cap_low)
+  | mat("cap_roof", color=(0.13, 0.14, 0.18), roughness=0.70, metallic=0.20)
+
+finial = sphere(0.11)
+  | scale(1.0, 1.0, 1.35)
+  | on(cap_roof)
+  | mat("gold_finial", color=(0.94, 0.78, 0.36), emissive=(0.45, 0.32, 0.10), roughness=0.25, metallic=0.88)

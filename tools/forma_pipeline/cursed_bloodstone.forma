@@ -1,0 +1,25 @@
+# 심안: 묵검 — 저주 혈석 진 기물 (Forma v0.4.5)
+
+pedestal = cyl(0.56, 0.18, segs=6)
+  | bevel("top_rim", 0.04, segs=2)
+  | align_z0(0)
+  | mat("obsidian_pedestal", color=(0.12, 0.08, 0.10), roughness=0.74, metallic=0.28)
+
+bronze_collar = pipe(0.46, 0.32, 0.10, segs=6)
+  | on(pedestal)
+  | mat("aged_bronze", color=(0.68, 0.48, 0.24), roughness=0.36, metallic=0.82)
+
+# 중앙 깎인 혈석 오벨리스크 (육각 뾰족 수정)
+crystal_lower = cone(0.28, 0.34, 0.78, segs=6)
+  | on(pedestal)
+  | mat("blood_crystal", color=(0.55, 0.06, 0.09), emissive=(0.88, 0.14, 0.12), roughness=0.18, metallic=0.35)
+
+crystal_tip = cone(0.34, 0.02, 0.62, segs=6)
+  | on(crystal_lower)
+  | mat("blood_crystal_tip", color=(0.75, 0.10, 0.12), emissive=(1.0, 0.24, 0.16), roughness=0.15, metallic=0.30)
+
+# 공중 부유 호위 혈석 파편 3기
+shards = cone(0.08, 0.01, 0.36, segs=5)
+  | move(0.48, 0, 0.72)
+  | radial(3, axis="z")
+  | mat("shard_glow", color=(0.82, 0.18, 0.16), emissive=(0.95, 0.28, 0.18), roughness=0.20, metallic=0.40)

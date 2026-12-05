@@ -556,7 +556,7 @@ export class BossFx {
       lg.visible = false;
       lg.frustumCulled = false;
       scene.add(lg);
-      losPillarPool.push({ group: lg, shPlane: shPlane });
+      losPillarPool.push({ group: lg, shPlane: shPlane, fallback: [body, cap, rune] });
     }
 
     const stakeCrystalGeo = new THREE.OctahedronGeometry(0.30, 0);
@@ -861,9 +861,42 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v405').then(async ({loadPropModel}) =>
-      new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
-        [key, await loadPropModel(key + '.glb')]))));
+    this.propAssets = import('./glbprops.js?v=v406').then(async ({loadPropModel}) => {
+      const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake'].map(async key => {
+        try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
+      }));
+      const map = new Map(entries);
+      /* v406: Forma v0.4.5 프로시저럴 3D GLB 에셋을 보스 기믹 풀(석비·혈석·번개말뚝)에 자동 마운트 */
+      const steleTpl = map.get('forma_los_stele');
+      if (steleTpl && losPillarPool) {
+        losPillarPool.forEach(function (slot) {
+          const m = steleTpl.clone(true);
+          m.scale.setScalar(0.95);
+          slot.group.add(m);
+          if (slot.fallback) slot.fallback.forEach(function (fb) { fb.visible = false; });
+        });
+      }
+      const stakeTpl = map.get('forma_thunder_stake');
+      if (stakeTpl && chainStakePool) {
+        chainStakePool.forEach(function (slot) {
+          const m = stakeTpl.clone(true);
+          m.scale.setScalar(1.0);
+          slot.group.add(m);
+          if (slot.cry) slot.cry.visible = false;
+        });
+      }
+      const bloodTpl = map.get('forma_bloodstone');
+      if (bloodTpl && cursedWardPool) {
+        cursedWardPool.forEach(function (slot) {
+          const m = bloodTpl.clone(true);
+          m.scale.setScalar(0.92);
+          slot.group.add(m);
+          if (slot.cry) slot.cry.visible = false;
+          if (slot.inner) slot.inner.visible = false;
+        });
+      }
+      return map;
+    });
     this.ground3d = {
       bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool,
       cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam,
