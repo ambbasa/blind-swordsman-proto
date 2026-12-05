@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v402';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v402';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v402';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v402';
+import { createCombatJuice } from './combatJuice.js?v=v403';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v403';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v403';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v403';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v402';
+import { createLevelUpUi } from './levelUpUi.js?v=v403';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -148,7 +148,6 @@ function preciseParry(prec, rec) {
   rt.telemetry.event('parry', { target: prec.kind, errMs: Math.round((prec.t || 0) * 1000), result: isJust ? 'just' : 'precise' });
   if (isJust && rt.audio && rt.audio.justParry) rt.audio.justParry();
   else if (rt.audio && rt.audio.parry) rt.audio.parry();
-  rt.inkFx.ring(isJust ? 4.4 : 3.4, isJust ? rt.FX_COLORS.jade : rt.FX_COLORS.gold, 0.55);
   if (isJust && (!rt.a11yShake() && !rt.reducedMotion())) {
     rt.S.justParryInvertT = 0.14;
     triggerSafeImpactFrame(0.085);
@@ -405,12 +404,10 @@ function castCleave(rec) {
   addHitstop(0.12);
   if (rt.audio) { rt.audio.explode(); rt.audio.bell(0, 'bolt'); }
   if (rt.three && rt.three.ink) rt.three.ink.hit(rt.S.hero.x + 0.5, rt.S.hero.z, 0, 1);
-  rt.inkFx.ring(R, rt.FX_COLORS.jade, 0.7);
   if (rt.three && rt.three.lights && rt.S.hero) rt.three.lights.burst(rt.S.hero.x, 2.2, rt.S.hero.z, { color: 0x4eead0, intensity: 5.8, duration: 0.38, distance: 18 });
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     if (rt.three.shaderFx3d) {
       rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.50 });
-      if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, glowHex: 0x4eead0, dur: 1.6 });
       if (rt.three.vfxLab) rt.three.vfxLab.spawnInkSlashBurst(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, noDisc: true });
     }
     rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 20, { color: 0xf5ce68, speed: 8.4 });
@@ -1773,7 +1770,6 @@ function killZombie(z, rec, cause) {
     }
     if (rt.three && rt.three.vfx3d) {
       rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.2, z: z.z }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 24 });
-      rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.6, r1: 5.8, accentHex: 0xf0c258, dur: 0.65 });
       rt.three.vfx3d.triggerImpactFrame({ dur: 0.09, safe: rt.a11yShake() });
       triggerGroundCrackHeat(z.x, z.z, 5.8, 0xffd26a);
     }
@@ -2049,12 +2045,10 @@ function frostLanding(at) {
   if (!rt.S || !at) return;
   const R = 4.2;
   spawnArtFx('ink-splat', at.x, at.z, 3.4);
-  rt.inkFx.ring(R, rt.FX_COLORS.ice, 0.55);
   if (rt.three) {
     if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0x8ce8ff, intensity: 6.2, duration: 0.34, distance: 15 });
     if (rt.three.vfxLab) rt.three.vfxLab.spawnFrostNova(at.x, at.z, { r: R, noDisc: true });
     if (rt.three.vfx3d) {
-      rt.three.vfx3d.spawnSwirl(at.x, at.z, { r0: 0.9, r1: R, accentHex: 0x96e4ff, dur: 0.44 });
       rt.three.vfx3d.spawnSparks(at.x, at.z, 20, { color: 0xb8f0ff, speed: 7.4 });
     }
     triggerGroundCrackHeat(at.x, at.z, R, 0x8ce8ff);
@@ -2082,11 +2076,9 @@ function fireLanding(at) {
       if (rt.three.lights) rt.three.lights.burst(at.x, 1.3, at.z, { color: 0xff6a28, intensity: 4.5, duration: 0.24, distance: 12 });
       if (rt.three.shaderFx3d) {
         rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.6, r1: R * 1.05, colorHex: 0xff6a28, coreHex: 0xffe4a0, dur: 0.30 });
-        if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(at.x, at.z, { r: R * 0.95, glowHex: 0xff622e, dur: 1.35, kind: 'fire' });
         if (rt.three.vfxLab) rt.three.vfxLab.spawnFlamePillar(at.x, at.z, { r: R * 0.85, dur: 0.46, noDisc: true });
       }
       if (rt.three.vfx3d) {
-        rt.three.vfx3d.spawnSwirl(at.x, at.z, { r0: 0.7, r1: R, accentHex: 0xff7038, dur: 0.30 });
         rt.three.vfx3d.spawnSparks(at.x, at.z, 12, { color: 0xff9842, speed: 7.2 });
       }
       triggerGroundCrackHeat(at.x, at.z, R * 1.1, 0xff6a28);

@@ -377,16 +377,11 @@ export function createBossProjectiles(deps) {
         rt.bossFx.triggerHazardBlast(h.x, h.z, h.r);
         if (rt.three) {
           if (rt.three.lights) rt.three.lights.burst(h.x, 1.4, h.z, { color: 0xff5a36, intensity: 6.0, duration: 0.30, distance: 14 });
-          if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(h.x, h.z, { r0: 0.5, r1: (h.r || 2.5) * 1.15, colorHex: 0xff5a36, coreHex: 0xffe8b0, dur: 0.36 });
           if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(h.x, h.z, 16, { color: 0xff8a3c, speed: 7.2 });
           rt.triggerGroundCrackHeat(h.x, h.z, (h.r || 2.5) * 1.2, 0xff5a36);
         }
         if (rt.audio) rt.audio.explode();
         if (rt.three && rt.three.lights) rt.three.lights.burst(h.x, 1.0, h.z, { color: 0xe64532, intensity: 4.5, duration: 0.35 });
-        if (rt.art && rt.art.playFx) {
-          const fx = rt.art.playFx(rt.three.scene, 'ink-splat', h.x, h.z, h.r);
-          if (fx) rt.three.fx.push(fx);
-        }
         rt.S.shake = Math.max(rt.S.shake || 0, 0.4);
         if (rt.S.hero && Math.hypot(rt.S.hero.x - h.x, rt.S.hero.z - h.z) <= h.r + 0.4) hurtForce(rt.CFG.hazardDmg || 20, '혈월의 장판에 닿았습니다.', { vuln: true });
         if (h.mesh) { releaseHazardMesh(h.mesh, h.mat); h.mesh = null; }

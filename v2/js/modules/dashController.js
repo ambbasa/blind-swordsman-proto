@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v402';
+import { checkForbiddenHit } from './freeSlash.js?v=v403';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -846,7 +846,6 @@ function landingShock(at) {
     rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.5, r1: R * 1.18, colorHex: 0x72e6ff, coreHex: 0xffffff, dur: 0.38 });
   }
   if (landDmg > 0 && at) {
-    rt.inkFx.ring(R, rt.FX_COLORS.violet || 0xc07eff, 0.42);
     if (rt.three && rt.three.shaderFx3d) {
       rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.45, r1: R * 1.18, colorHex: 0xc07eff, coreHex: 0xfff0ff, dur: 0.38 });
       if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(at.x, at.z, { r: R * 1.25, glowHex: 0xc07eff, dur: 1.35 });

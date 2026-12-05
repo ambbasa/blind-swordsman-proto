@@ -44,7 +44,6 @@ export function createBossGimmickStep(rt, deps) {
         notePatSeen('donut', 'dodge');
         rt.addCharge(10);
         rt.addHitstop(0.04);
-        rt.inkFx.ring(3.6, rt.FX_COLORS.gold, 0.45);
         playAudio('justParry');
         rt.showJudge(dn.step === 0 ? '첫 회피 · 다음 안전지대로!' : '두 번째 회피!');
       }
@@ -235,7 +234,6 @@ export function createBossGimmickStep(rt, deps) {
         notePatSeen('pizza', 'dodge');
         rt.addCharge(10);
         rt.addHitstop(0.04);
-        rt.inkFx.ring(3.6, rt.FX_COLORS.gold, 0.45);
         playAudio('justParry');
         rt.showJudge(pz.step === 0 ? '첫 회피 · 다음 안전지대로!' : '두 번째 회피!');
       }
@@ -369,7 +367,6 @@ export function createBossGimmickStep(rt, deps) {
       } else {
         notePatSeen('crossSlash', 'dodge');
         rt.addCharge(8);
-        rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.35);
         playAudio('justParry');
         rt.showJudge(cs.step === 0 ? '십자 회피! 대각선 주의!' : '대각선 회피!');
       }
@@ -453,7 +450,6 @@ export function createBossGimmickStep(rt, deps) {
         applyVulnStack('삼재 파동에 휩쓸렸습니다.', 34);
       } else {
         rt.addCharge(8);
-        rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.35);
         playAudio('justParry');
       }
       sd.step += 1;
@@ -552,7 +548,6 @@ export function createBossGimmickStep(rt, deps) {
         bossPoise(z, 1.5);
         rt.addCharge(12);
         z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
-        rt.inkFx.ring(3.8, rt.FX_COLORS.gold, 0.42);
         playAudio('justParry');
         rt.showJudge('흑월 흡인 탈출! 3초 빈틈 노출!');
       }

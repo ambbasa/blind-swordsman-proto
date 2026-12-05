@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v402';
-import { createTrial, advanceTrial } from './actTrials.js?v=v402';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v402';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v402';
-import { createBossOverlay } from './bossOverlay.js?v=v402';
-import { createBossProjectiles } from './bossProjectiles.js?v=v402';
+import { createCombatJuice } from './combatJuice.js?v=v403';
+import { createTrial, advanceTrial } from './actTrials.js?v=v403';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v403';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v403';
+import { createBossOverlay } from './bossOverlay.js?v=v403';
+import { createBossProjectiles } from './bossProjectiles.js?v=v403';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -111,7 +111,6 @@ function stepBoss(z, dt) {
         rt.addCharge(15);
         playAudio('gong');
         if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnSpiralWard(z.x, z.z, { r: 4.5, speed: 1.9 });
-        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.0, r1: 4.8, accentHex: 0xffe078, dur: 0.48 });
         if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 5.2, colorHex: 0xffe078, dur: 0.42 });
         rt.showJudge(t.name + ' 완파 · 3초 빈틈!');
       } else {
@@ -619,10 +618,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v402',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v402',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v402',
-  4: 'assets/portraits/portrait_imugi.webp?v=v402'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v403',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v403',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v403',
+  4: 'assets/portraits/portrait_imugi.webp?v=v403'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -630,7 +629,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v402' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v403' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1772,7 +1771,6 @@ function bossGroggy(z) {
   if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 7.4, colorHex: 0xffd258, coreHex: 0xfffdf0, dur: 0.56 });
   if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.2, z: z.z }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 22 });
-    rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.6, r1: 5.4, accentHex: 0xf0c258, dur: 0.52 });
     rt.three.vfx3d.triggerImpactFrame({ dur: 0.08, safe: rt.a11yShake() });
     rt.triggerGroundCrackHeat(z.x, z.z, 5.5, 0xffd26a);
   }
@@ -2192,7 +2190,6 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   }
   addShake(nextPhase === 3 ? 0.85 : 0.72);
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.07);
-  rt.inkFx.ring(nextPhase === 3 ? rt.arenaR() : pfx.swirlR, pfx.ringCss || (nextPhase === 3 ? rt.FX_COLORS.gold : rt.FX_COLORS.vermilion), 0.78);
   if (rt.three && rt.three.vfx3d) {
     const pCol = pfx.hex;
     const pCore = pfx.core || 0xfff8ee;
@@ -2204,7 +2201,6 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
       const bz = z.z + Math.sin(ang) * rad;
       rt.three.vfx3d.spawnLightning({ x: bx, y: 9.2, z: bz }, { x: bx, y: 0.2, z: bz }, { color: pCol, core: pCore, hold: 0.18, fade: 0.28, sparks: bi === 0 ? 24 : 12 });
     }
-    rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 1.8, r1: pfx.swirlR, accentHex: pCol, dur: 0.62 });
     rt.three.vfx3d.triggerImpactFrame({ dur: 0.085, safe: rt.a11yShake() });
     rt.triggerGroundCrackHeat(z.x, z.z, pfx.swirlR, pCol);
   }
