@@ -1,0 +1,29 @@
+# 심안: 묵검 — AAA 금강저 뇌전 말뚝 (Forma v0.4.5)
+anchor = cyl(0.50, 0.14, segs=8) | bevel("top_rim", 0.028, segs=2) | align_z0(0)
+  | mat("iron_base", color=(0.14, 0.16, 0.22), roughness=0.68, metallic=0.62)
+anchor_bolts = cyl(0.045, 0.10, segs=6) | move(0.38, 0, 0.14) | radial(8, axis="z")
+  | mat("gold", color=(0.82, 0.68, 0.30), roughness=0.28, metallic=0.90)
+
+# 중심 청백 뇌전 발광 코어 로드
+core_rod = cone(0.14, 0.035, 1.62, segs=8) | move(0, 0, 0.92)
+  | mat("elec_core", color=(0.56, 0.92, 1.0), emissive=(0.30, 0.88, 1.0), roughness=0.10, metallic=0.30)
+
+# 6방향 단조 철제 보강 날 (금강저 실루엣)
+iron_ribs = box(0.055, 0.16, 1.05) | bevel("all", 0.01, segs=1) | move(0, 0.15, 0.66) | radial(6, axis="z")
+  | mat("dark_steel", color=(0.16, 0.20, 0.28), roughness=0.38, metallic=0.86)
+
+# 3단 동금 테슬라/주술 코일 링
+coil1 = torus(0.28, 0.034) | move(0, 0, 0.44)
+  | mat("copper_gold", color=(0.90, 0.72, 0.28), emissive=(0.42, 0.30, 0.05), roughness=0.22, metallic=0.92)
+coil2 = torus(0.23, 0.030) | move(0, 0, 0.78)
+  | mat("copper_gold", color=(0.90, 0.72, 0.28), emissive=(0.48, 0.36, 0.08), roughness=0.22, metallic=0.92)
+coil3 = torus(0.18, 0.026) | move(0, 0, 1.12)
+  | mat("copper_gold", color=(0.94, 0.78, 0.34), emissive=(0.56, 0.44, 0.12), roughness=0.20, metallic=0.94)
+
+# 상단 4갈래 피뢰침 갈퀴 (금강저 왕관)
+prongs = cone(0.048, 0.008, 0.48, segs=4) | rot(30, 0, 0) | move(0, 0.16, 1.38) | radial(4, axis="z")
+  | mat("gold_bright", color=(0.95, 0.82, 0.38), roughness=0.20, metallic=0.94)
+
+# 꼭대기 뇌전 구슬
+crown_orb = sphere(0.095) | move(0, 0, 1.76)
+  | mat("spark_orb", color=(0.86, 0.98, 1.0), emissive=(0.68, 0.96, 1.0), roughness=0.08, metallic=0.20)

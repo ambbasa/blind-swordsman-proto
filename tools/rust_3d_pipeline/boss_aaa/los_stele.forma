@@ -1,0 +1,39 @@
+# 심안: 묵검 — AAA 사선 엄폐 비석 (Forma v0.4.5)
+base_low = box(0.96, 0.96, 0.14) | bevel("top_rim", 0.03, segs=2) | align_z0(0)
+  | mat("granite_dk", color=(0.14, 0.14, 0.16), roughness=0.88, metallic=0.05)
+
+base_mid = box(0.76, 0.76, 0.12) | bevel("top_rim", 0.025, segs=2) | on(base_low)
+  | mat("granite_md", color=(0.18, 0.18, 0.21), roughness=0.84, metallic=0.06)
+
+lotus_ring = cyl(0.38, 0.08, segs=8) | bevel("all", 0.015, segs=1) | on(base_mid)
+  | mat("bronze_old", color=(0.52, 0.42, 0.24), roughness=0.38, metallic=0.82)
+
+# 4각 수호 석주 + 금박 캡
+guard_pillars = cyl(0.065, 0.56, segs=6) | move(0.36, 0.36, 0.42) | mirror(x) | mirror(y)
+  | mat("granite_md", color=(0.18, 0.19, 0.22), roughness=0.85, metallic=0.06)
+guard_caps = sphere(0.055) | move(0.36, 0.36, 0.72) | mirror(x) | mirror(y)
+  | mat("gold", color=(0.82, 0.68, 0.34), roughness=0.25, metallic=0.90)
+
+# 비신 몸체 + 4면 부적 투각 홈(CSG cut)
+_slot_fb = box(0.16, 0.70, 0.78) | move(0, 0, 0.90)
+_slot_lr = box(0.70, 0.16, 0.78) | move(0, 0, 0.90)
+body = box(0.52, 0.52, 1.18) | bevel("all", 0.024, segs=2) | on(lotus_ring) | cut(_slot_fb) | cut(_slot_lr)
+  | mat("basalt", color=(0.12, 0.13, 0.16), roughness=0.76, metallic=0.14)
+
+# 내부 발광 비취 영혼석 기둥 + 금박 결계 띠
+jade_core = cyl(0.13, 1.02, segs=8) | move(0, 0, 0.88)
+  | mat("jade_em", color=(0.24, 0.95, 0.78), emissive=(0.18, 0.96, 0.76), roughness=0.12, metallic=0.25)
+waist_band = box(0.58, 0.58, 0.07) | bevel("all", 0.012, segs=1) | move(0, 0, 0.90)
+  | mat("gold", color=(0.78, 0.64, 0.32), roughness=0.28, metallic=0.88)
+
+# 2단 전통 기와 처마 지붕 + 연꽃 보주 상륜
+eave_lo = cone(0.66, 0.42, 0.18, segs=4) | rot(0, 0, 45) | on(body)
+  | mat("roof_tile", color=(0.15, 0.16, 0.20), roughness=0.72, metallic=0.18)
+eave_trim = box(0.68, 0.68, 0.045) | bevel("all", 0.01, segs=1) | move(0, 0, 1.56)
+  | mat("gold", color=(0.78, 0.64, 0.32), roughness=0.28, metallic=0.88)
+eave_hi = cone(0.46, 0.14, 0.20, segs=4) | rot(0, 0, 45) | on(eave_lo)
+  | mat("roof_tile2", color=(0.18, 0.19, 0.24), roughness=0.70, metallic=0.20)
+finial_base = cyl(0.11, 0.07, segs=8) | on(eave_hi)
+  | mat("gold", color=(0.86, 0.72, 0.36), roughness=0.24, metallic=0.92)
+finial_orb = sphere(0.095) | on(finial_base)
+  | mat("jade_orb", color=(0.35, 1.0, 0.85), emissive=(0.22, 0.98, 0.82), roughness=0.10, metallic=0.20)

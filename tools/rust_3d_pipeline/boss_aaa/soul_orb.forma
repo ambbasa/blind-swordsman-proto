@@ -1,0 +1,26 @@
+# 심안: 묵검 — AAA 혼천의 원혼 보주 (Forma v0.4.5)
+# 하단 창끝 받침(Finial)
+finial_tip = cone(0.11, 0.01, 0.36, segs=6) | rot(180, 0, 0) | move(0, 0, 0.20)
+  | mat("bronze_dk", color=(0.68, 0.52, 0.24), roughness=0.30, metallic=0.88)
+finial_collar = cyl(0.14, 0.07, segs=8) | bevel("all", 0.015, segs=1) | move(0, 0, 0.40)
+  | mat("gold", color=(0.86, 0.70, 0.32), roughness=0.24, metallic=0.92)
+
+# 중앙 펄싱 원혼 구슬 코어 + 어두운 먹빛 봉인 외피(4공 투각)
+soul_core = sphere(0.30) | move(0, 0, 0.92)
+  | mat("soul_em", color=(1.0, 0.28, 0.38), emissive=(0.98, 0.16, 0.34), roughness=0.10, metallic=0.18)
+
+# 3중 교차 혼천의 자이로 고리
+gyro1 = torus(0.46, 0.032) | rot(68, 18, 0) | move(0, 0, 0.92)
+  | mat("gold", color=(0.88, 0.72, 0.32), roughness=0.22, metallic=0.92)
+gyro2 = torus(0.41, 0.026) | rot(-58, 32, 0) | move(0, 0, 0.92)
+  | mat("bronze", color=(0.74, 0.56, 0.26), roughness=0.26, metallic=0.90)
+gyro3 = torus(0.36, 0.020) | rot(14, -72, 0) | move(0, 0, 0.92)
+  | mat("gold_lt", color=(0.94, 0.80, 0.42), emissive=(0.24, 0.14, 0.04), roughness=0.20, metallic=0.94)
+
+# 6개 궤도 원혼 구슬 위성
+sat_orbs = sphere(0.055) | move(0.46, 0, 0.92) | radial(6, axis="z")
+  | mat("wisp_sat", color=(0.95, 0.55, 0.98), emissive=(0.82, 0.26, 0.96), roughness=0.10, metallic=0.15)
+
+# 상단 왕관 침
+top_spike = cone(0.08, 0.01, 0.28, segs=6) | move(0, 0, 1.52)
+  | mat("gold", color=(0.86, 0.70, 0.32), roughness=0.24, metallic=0.92)

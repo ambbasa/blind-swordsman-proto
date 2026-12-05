@@ -1,0 +1,26 @@
+# 심안: 묵검 — AAA 조선 팔각 석등 (Forma v0.4.5)
+plinth = cyl(0.48, 0.12, segs=8) | bevel("top_rim", 0.025, segs=2) | align_z0(0)
+  | mat("granite", color=(0.24, 0.23, 0.22), roughness=0.88, metallic=0.04)
+lotus_lo = cone(0.38, 0.22, 0.14, segs=8) | on(plinth)
+  | mat("granite2", color=(0.28, 0.26, 0.25), roughness=0.85, metallic=0.05)
+
+shaft = cyl(0.14, 0.62, segs=8) | on(lotus_lo)
+  | mat("granite", color=(0.25, 0.24, 0.23), roughness=0.86, metallic=0.04)
+mid_table = cone(0.18, 0.36, 0.14, segs=8) | on(shaft)
+  | mat("granite2", color=(0.28, 0.26, 0.25), roughness=0.84, metallic=0.05)
+
+# 4방향 창문 투각 화사석 (CSG cut) + 내부 등불 불꽃
+_win_a = box(0.22, 0.72, 0.26) | move(0, 0, 1.24)
+_win_b = box(0.72, 0.22, 0.26) | move(0, 0, 1.24)
+fire_box = cyl(0.29, 0.42, segs=8) | on(mid_table) | cut(_win_a) | cut(_win_b)
+  | mat("granite_dk", color=(0.20, 0.19, 0.19), roughness=0.86, metallic=0.06)
+flame_core = cone(0.085, 0.01, 0.22, segs=8) | move(0, 0, 1.22)
+  | mat("flame", color=(1.0, 0.82, 0.38), emissive=(1.0, 0.68, 0.16), roughness=0.10, metallic=0.10)
+
+# 팔각 기와 옥개석 + 연꽃 보주
+roof_lo = cone(0.56, 0.22, 0.24, segs=8) | on(fire_box)
+  | mat("roof_stone", color=(0.22, 0.22, 0.24), roughness=0.82, metallic=0.08)
+roof_hi = cone(0.24, 0.08, 0.10, segs=8) | on(roof_lo)
+  | mat("roof_stone2", color=(0.26, 0.25, 0.26), roughness=0.80, metallic=0.08)
+finial = sphere(0.085) | on(roof_hi)
+  | mat("gold_stone", color=(0.74, 0.62, 0.36), roughness=0.35, metallic=0.72)
