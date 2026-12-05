@@ -4362,3 +4362,84 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   0% { transform: scale(1); box-shadow: 0 0 0 1px #ff5242, 0 0 8px rgba(255, 82, 66, 0.72); }
   100% { transform: scale(1.03); box-shadow: 0 0 0 1.5px #fff0b8, 0 0 18px rgba(255, 96, 72, 1); }
 }
+
+
+/* ==================== v381 DESIGN.md · a11y-debugging · modern-web-guidance · gemini-frontend-design 정밀 적용 ==================== */
+/* 1) a11y-debugging: 모바일 44~48px 터치 히트 영역 보장 */
+.util-btn,
+.chap-arrow,
+.shop-tabs button,
+.stat-mul-btn {
+  min-height: 44px !important;
+  min-width: 44px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.lobby-play-btn,
+.lobby-boss-btn,
+#ov-level .eb-reroll-btn,
+#ov-level .eb-confirm-btn {
+  min-height: 48px !important;
+}
+
+/* 2) a11y-debugging: WCAG AAA 명암비 보정 (어두운 옻칠 배경 위 보조 설명문 >= 9.5:1) */
+.shop-note,
+.pause-note,
+.ad-note,
+.stat-desc,
+.util-sub,
+.d-sub,
+.stage-note,
+.mode-note {
+  color: #d8ccb4 !important;
+}
+
+/* 3) a11y-debugging + gemini-frontend-design: 고대비 키보드 포커스 링 & 경쾌한 촉각 눌림 모션 */
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #f0c972 !important;
+  outline-offset: 2px !important;
+}
+.btn,
+.dock-btn,
+.util-btn,
+.chap-arrow,
+.stat-mul-btn,
+.eb-orb,
+.altar-choice {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease, border-color 160ms ease !important;
+}
+.btn:active:not(:disabled),
+.dock-btn:active,
+.util-btn:active,
+.chap-arrow:active,
+.stat-mul-btn:active,
+.altar-choice:active {
+  transform: scale(0.97) !important;
+}
+
+/* 4) modern-web-guidance: 모달 카드 부드러운 진입(180ms GPU 합성) & 스크롤 체이닝 방지 */
+.ov.show .card,
+.ov.show .eb-stage {
+  animation: modalRiseV381 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes modalRiseV381 {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.ov .card,
+.shop-list,
+.codex-body,
+.daily-body,
+.cosmetic-grid {
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov.show .card,
+  .ov.show .eb-stage,
+  #hpWrap.low-hp {
+    animation: none !important;
+  }
+}

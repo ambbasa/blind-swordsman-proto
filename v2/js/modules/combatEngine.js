@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v380';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v380';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v380';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v381';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v381';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v381';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v380';
+import { createLevelUpUi } from './levelUpUi.js?v=v381';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
