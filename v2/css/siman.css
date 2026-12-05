@@ -4443,3 +4443,204 @@ summary:focus-visible {
     animation: none !important;
   }
 }
+
+
+/* ==================== v382 DESIGN.md + gemini-frontend-design 로비 화면 전면 리디자인 ==================== */
+/* 1) 배경: 탁한 회갈색(#54504a) 제거 → DESIGN.md 조선 흑칠 먹빛(#07080d) + 은은한 먹안개·금옥 후광 */
+#ov-title.lobby-ov {
+  background:
+    radial-gradient(ellipse 76% 48% at 50% 42%, rgba(44, 52, 54, 0.42) 0%, rgba(16, 18, 24, 0.72) 52%, #07080d 100%),
+    linear-gradient(180deg, #0b0c12 0%, #07080d 100%) !important;
+  padding: max(8px, env(safe-area-inset-top, 8px)) 14px max(10px, env(safe-area-inset-bottom, 10px)) !important;
+}
+#ov-title .lobby-shell {
+  width: min(100%, 432px) !important;
+  max-height: 100% !important;
+  gap: 4px !important;
+}
+
+/* 2) 상단 바: 박스 중첩 제거, 엣지-투-엣지 클린 수묵 헤더 + tabular-nums 재화 */
+#ov-title .lobby-topbar {
+  padding: 2px 0 6px !important;
+  border-bottom: 1px solid rgba(232, 192, 104, 0.16);
+}
+#ov-title .lobby-res {
+  gap: 8px !important;
+}
+#ov-title .res-pill {
+  background: rgba(12, 14, 20, 0.72) !important;
+  border: 1px solid rgba(232, 192, 104, 0.28) !important;
+  border-radius: 4px !important;
+  padding: 5px 9px !important;
+  font-size: 13px !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+#ov-title .res-pill.ink-pill {
+  border-color: rgba(58, 220, 180, 0.34) !important;
+}
+#ov-title .util-btn {
+  background: transparent !important;
+  border: 1px solid rgba(232, 192, 104, 0.24) !important;
+  border-radius: 4px !important;
+  padding: 0 10px !important;
+  font-size: 12.5px !important;
+  color: #f4ecdc !important;
+  min-height: 44px !important;
+}
+#ov-title .util-btn:hover {
+  border-color: rgba(232, 192, 104, 0.62) !important;
+  background: rgba(232, 192, 104, 0.08) !important;
+}
+
+/* 3) 타이틀 마스트헤드: 테두리 카드 박스 완전 제거 → 낙관 + 대형 붓글씨 '심안' + 깔끔한 전투력 타이포 */
+#ov-title .lobby-hero-head {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 2px 2px !important;
+  gap: 12px !important;
+  align-items: center !important;
+}
+#ov-title .lobby-seal {
+  filter: drop-shadow(0 4px 12px rgba(181, 36, 27, 0.45));
+}
+#ov-title .lobby-title-txt h1#titleName {
+  font-family: "InkBrush", "InkSerif", serif !important;
+  font-size: clamp(34px, 9.5vw, 42px) !important;
+  line-height: 0.96 !important;
+  letter-spacing: -0.02em !important;
+  color: #f8f2e4 !important;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85) !important;
+}
+#ov-title .lobby-title-txt .tagline {
+  margin-top: 4px !important;
+  font-size: 13px !important;
+  color: #d8ccb4 !important;
+  letter-spacing: 0.06em !important;
+}
+#ov-title .lobby-power-pill {
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 1px solid rgba(232, 192, 104, 0.38) !important;
+  border-radius: 0 !important;
+  padding: 2px 2px 2px 12px !important;
+  font-size: 13px !important;
+  font-variant-numeric: tabular-nums;
+  color: #e8c068 !important;
+  letter-spacing: 0.02em;
+}
+
+/* 4) 중앙 영웅 스테이지: 검객 실루엣과 하단 컨트롤 사이 자연스러운 먹안개 연결 */
+#ov-title .lobby-hero-stage {
+  position: relative;
+  min-height: 150px !important;
+}
+#ov-title .lobby-hero-mist {
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 8, 13, 0.65) 68%, #07080d 100%) !important;
+}
+
+/* 5) 하단 엄지 존: 옻칠 현판 챕터 바 + 위계 분명한 출전/보스 CTA + 박스 중첩 없는 4탭 도크 */
+#ov-title .lobby-bottom {
+  gap: 10px !important;
+  padding-top: 2px !important;
+}
+#ov-title .lobby-chapter-bar {
+  gap: 6px !important;
+}
+#ov-title .chap-arrow {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-height: 54px !important;
+  border-radius: 4px !important;
+  background: rgba(16, 19, 26, 0.92) !important;
+  border: 1px solid rgba(232, 192, 104, 0.34) !important;
+  color: #e8c068 !important;
+}
+#ov-title .chap-center {
+  min-height: 54px !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, rgba(22, 25, 34, 0.94), rgba(12, 14, 20, 0.98)) !important;
+  border: 1px solid rgba(232, 192, 104, 0.44) !important;
+  box-shadow: inset 0 0 0 2px rgba(7, 8, 13, 0.85), 0 6px 18px rgba(0, 0, 0, 0.52) !important;
+  padding: 7px 10px !important;
+}
+#ov-title .chap-title-row strong {
+  font-size: 15px !important;
+  color: #f8f2e4 !important;
+  letter-spacing: 0.02em;
+}
+#ov-title .chap-mode-tag {
+  border-radius: 2px !important;
+  font-size: 10.5px !important;
+  padding: 1px 6px !important;
+  background: rgba(181, 36, 27, 0.32) !important;
+  border-color: rgba(255, 107, 90, 0.52) !important;
+}
+#ov-title .chap-sub-row {
+  font-size: 11.5px !important;
+  color: #d8ccb4 !important;
+}
+
+/* 출전 CTA(주) vs 보스 직행(보조) 확실한 시각 위계 */
+#ov-title .lobby-play-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) !important;
+  gap: 8px !important;
+}
+#ov-title .lobby-play-btn {
+  min-height: 54px !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #cb2e22 0%, #9b1c14 100%) !important;
+  border: 1.5px solid #e8c068 !important;
+  box-shadow: 0 8px 24px rgba(181, 36, 27, 0.48), inset 0 1px 0 rgba(255, 236, 196, 0.38) !important;
+  font-family: "InkBrush", "InkSerif", serif !important;
+  font-size: 24px !important;
+  letter-spacing: 0.16em !important;
+  color: #fff8eb !important;
+  margin: 0 !important;
+}
+#ov-title .lobby-boss-btn {
+  min-height: 54px !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, rgba(24, 26, 34, 0.95), rgba(14, 15, 20, 0.98)) !important;
+  border: 1px solid rgba(232, 192, 104, 0.48) !important;
+  color: #f4ecdc !important;
+  font-family: "InkSerif", serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  margin: 0 !important;
+}
+
+/* 4탭 하단 도크: 박스 안의 4개 박스(중첩 케이지) 제거 → 일체형 흑칠 바 + 상단 금선 인디케이터 */
+#ov-title .lobby-dock {
+  background: rgba(12, 14, 20, 0.96) !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(232, 192, 104, 0.34) !important;
+  border-radius: 6px !important;
+  padding: 2px 4px 4px !important;
+  gap: 2px !important;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.55) !important;
+}
+#ov-title .dock-btn {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 2px solid transparent !important;
+  border-radius: 2px !important;
+  min-height: 52px !important;
+  color: #c8bca4 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+#ov-title .dock-btn.active {
+  background: linear-gradient(180deg, rgba(232, 192, 104, 0.14), transparent 85%) !important;
+  border-top-color: #e8c068 !important;
+  color: #fff6e0 !important;
+  font-weight: 700 !important;
+}
+#ov-title .dock-btn.dock-cosmetic {
+  border: 0 !important;
+  border-top: 2px solid transparent !important;
+  color: #e4d4b4 !important;
+}
