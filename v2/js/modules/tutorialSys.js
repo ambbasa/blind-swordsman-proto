@@ -152,11 +152,29 @@ function clearTutZombies() {
   if (!rt.S || !rt.S.zombies) return;
   for (let i = rt.S.zombies.length - 1; i >= 0; i--) {
     const z = rt.S.zombies[i];
-    if (z && z.alive && !z.isBoss) {
+    if (z && !z.isBoss) {
       z.alive = false;
-      if (z.mesh && rt.three && rt.three.scene) rt.three.scene.remove(z.mesh);
+      if (z.obj) {
+        if (rt.art && rt.art.disposeChar) rt.art.disposeChar(z.obj);
+        if (rt.three && rt.three.scene) rt.three.scene.remove(z.obj);
+        z.obj = null;
+      }
+      if (z.mesh && rt.three && rt.three.scene) {
+        rt.three.scene.remove(z.mesh);
+        z.mesh = null;
+      }
       rt.S.zombies.splice(i, 1);
     }
+  }
+  if (rt.three && rt.three.dying && rt.three.dying.length) {
+    for (let i = rt.three.dying.length - 1; i >= 0; i--) {
+      const d = rt.three.dying[i];
+      if (d && d.obj) {
+        if (rt.art && rt.art.disposeChar) rt.art.disposeChar(d.obj);
+        if (rt.three.scene) rt.three.scene.remove(d.obj);
+      }
+    }
+    rt.three.dying.length = 0;
   }
 }
 
@@ -239,6 +257,7 @@ function endTutorial(reason) {
   if (!rt.S || !rt.S.tutorial) return false;
   const didFirst = !!rt.S.tutorial.first;
   const lastStep = rt.S.tutorial.step || 'slash';
+  if (reason === 'skip') clearTutZombies();
   rt.S.tutorial = null;
   rt.S.tutSlow = 1;
   rt.hideGuide();
