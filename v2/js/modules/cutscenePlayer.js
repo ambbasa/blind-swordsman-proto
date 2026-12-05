@@ -10,12 +10,12 @@
 import { getStoryCutscene } from './storyData.js';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v396',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v396',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v396',
-  4: 'assets/portraits/portrait_imugi.webp?v=v396'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v397',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v397',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v397',
+  4: 'assets/portraits/portrait_imugi.webp?v=v397'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v396';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v397';
 
 const CAM_DIRS = ['cam-zoom-in', 'cam-pan-right', 'cam-zoom-out', 'cam-pan-left'];
 
@@ -59,14 +59,14 @@ export function createCutscenePlayer(rt) {
 
   function startFxLoop(mood) {
     stopFxLoop();
-    if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
-    if ((rt.reducedMotion && rt.reducedMotion()) || (rt.qa && rt.qa.noDelay)) return;
+    if ((rt.reducedMotion && rt.reducedMotion()) || (rt.a11yShake && rt.a11yShake()) || (rt.qa && rt.qa.noDelay)) return;
     const cv = $('csFxCanvas');
     if (!cv) return;
+    const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     const w = Math.max(300, cv.clientWidth || window.innerWidth || 390);
     const h = Math.max(480, cv.clientHeight || window.innerHeight || 844);
-    cv.width = w;
-    cv.height = h;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
     const cfg = MOOD_FX[mood] || MOOD_FX.ash;
     for (let i = 0; i < fxPool.length; i++) {
       const p = fxPool[i];
@@ -80,6 +80,7 @@ export function createCutscenePlayer(rt) {
     }
     const ctx = cv.getContext('2d');
     if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fxLastTs = performance.now();
     function tick(ts) {
       if (!active) { fxRaf = 0; return; }
@@ -142,6 +143,7 @@ export function createCutscenePlayer(rt) {
   function closeCutscene(skipped) {
     clearTimers();
     stopFxLoop();
+    if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
     const cur = active;
     active = null;
     const ov = $('ov-cutscene');
@@ -172,7 +174,7 @@ export function createCutscenePlayer(rt) {
       void artCard.offsetWidth;
       artCard.classList.add(CAM_DIRS[idx % CAM_DIRS.length]);
     }
-    if (ov && sfx === 'gong' && !(rt.reducedMotion && rt.reducedMotion())) {
+    if (ov && sfx === 'gong' && !(rt.reducedMotion && rt.reducedMotion()) && !(rt.a11yShake && rt.a11yShake())) {
       ov.classList.remove('cs-shake', 'cs-flash');
       void ov.offsetWidth;
       ov.classList.add('cs-shake', 'cs-flash');
@@ -220,6 +222,8 @@ export function createCutscenePlayer(rt) {
       spEl.textContent = beat.speaker || '';
       spEl.hidden = !beat.speaker || beat.role === 'narration';
     }
+    const prevBtn = $('btnCsPrev');
+    if (prevBtn) prevBtn.disabled = idx <= 0;
     if (progEl) {
       progEl.textContent = (idx + 1) + ' / ' + scene.beats.length;
     }
@@ -240,11 +244,13 @@ export function createCutscenePlayer(rt) {
     if (instant) {
       txtEl.textContent = fullText;
       active.typing = false;
+      if (nextEl) nextEl.classList.add('typing-done');
       scheduleAutoAdvance();
       return;
     }
 
     active.typing = true;
+    if (nextEl) nextEl.classList.remove('typing-done');
     txtEl.textContent = '';
     let pos = 0;
     typeTimer = setInterval(function () {
@@ -255,6 +261,7 @@ export function createCutscenePlayer(rt) {
         active.typing = false;
         clearInterval(typeTimer);
         typeTimer = 0;
+        if (nextEl) nextEl.classList.add('typing-done');
         scheduleAutoAdvance();
       } else {
         txtEl.textContent = fullText.slice(0, pos);
@@ -269,6 +276,8 @@ export function createCutscenePlayer(rt) {
       const txtEl = $('csText');
       if (txtEl) txtEl.textContent = active.fullText || '';
       active.typing = false;
+      const nh = $('csNextHint');
+      if (nh) nh.classList.add('typing-done');
       scheduleAutoAdvance();
       return true;
     }
@@ -278,6 +287,13 @@ export function createCutscenePlayer(rt) {
     } else {
       renderBeat();
     }
+    return true;
+  }
+
+  function prevCutscene() {
+    if (!active || active.idx <= 0) return false;
+    active.idx -= 1;
+    renderBeat();
     return true;
   }
 
@@ -369,7 +385,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v396', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v397', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;
@@ -405,12 +421,14 @@ export function createCutscenePlayer(rt) {
 
   function bindCutsceneUi() {
     const ov = $('ov-cutscene');
+    const prevBtn = $('btnCsPrev');
     const skipBtn = $('btnCsSkip');
     const autoBtn = $('btnCsAuto');
     let lastTapAt = 0;
     function safeAdvance(e) {
       if (!active) return;
       if (e && e.target && (
+        e.target.id === 'btnCsPrev' || (e.target.closest && e.target.closest('#btnCsPrev')) ||
         e.target.id === 'btnCsSkip' || (e.target.closest && e.target.closest('#btnCsSkip')) ||
         e.target.id === 'btnCsAuto' || (e.target.closest && e.target.closest('#btnCsAuto'))
       )) return;
@@ -418,6 +436,13 @@ export function createCutscenePlayer(rt) {
       if (now - lastTapAt < 180) return;
       lastTapAt = now;
       advanceCutscene();
+    }
+    if (prevBtn && !prevBtn._boundCs) {
+      prevBtn._boundCs = true;
+      prevBtn.addEventListener('click', function (e) {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        prevCutscene();
+      });
     }
     if (autoBtn && !autoBtn._boundCs) {
       autoBtn._boundCs = true;
@@ -451,8 +476,15 @@ export function createCutscenePlayer(rt) {
     }
     document.addEventListener('keydown', function (e) {
       if (!active) return;
-      if (e.key === 'Escape') { skipCutscene(); }
-      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); advanceCutscene(); }
+      if (e.key === 'Escape') { skipCutscene(); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prevCutscene(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); advanceCutscene(); return; }
+      if (e.key === ' ' || e.key === 'Enter') {
+        const ae = document.activeElement;
+        if (ae && ae.tagName === 'BUTTON' && ae.closest && ae.closest('#ov-cutscene')) return;
+        e.preventDefault();
+        advanceCutscene();
+      }
     });
   }
 

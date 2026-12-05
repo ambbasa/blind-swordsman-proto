@@ -4816,3 +4816,149 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   50% { box-shadow: 0 0 0 10px rgba(78, 234, 208, 0), 0 0 32px rgba(255, 224, 130, 0.65); transform: scale(1.06); }
 }
 #btnCleave.tut-pulse { animation: tutBtnPulse 1.15s ease-in-out infinite; }
+
+/* ==================== v397 스토리 컷씬 UI 전면 개선 & 일러스트 원본 비율 자연 합성 ==================== */
+.cs-bar.top { height: calc(max(46px, 6.5vh) + env(safe-area-inset-top, 0px)); }
+.cs-bar.bot { height: calc(max(36px, 5vh) + env(safe-area-inset-bottom, 0px)); }
+.cs-top-bar {
+  padding: calc(max(10px, env(safe-area-inset-top, 0px))) 16px 8px;
+  gap: 10px;
+}
+.cs-top-left, .cs-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cs-prog {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .10em;
+  color: rgba(239, 228, 204, .82);
+}
+.cs-prev-btn, .cs-auto-btn, .cs-skip-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 180, 90, .38);
+  background: rgba(10, 11, 16, .82);
+  color: #f0e4cc;
+  font: 600 12.5px/1 "InkSerif", serif;
+  letter-spacing: .06em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .18s ease-out, border-color .18s ease-out, color .18s ease-out, transform .14s ease-out;
+}
+.cs-prev-btn { min-width: 64px; padding: 0 12px; }
+.cs-skip-btn { min-width: 76px; }
+.cs-prev-btn:hover:not(:disabled), .cs-auto-btn:hover, .cs-skip-btn:hover {
+  background: rgba(24, 22, 20, .92);
+  border-color: rgba(240, 208, 128, .68);
+  color: #fff6e0;
+}
+.cs-prev-btn:active:not(:disabled), .cs-auto-btn:active, .cs-skip-btn:active {
+  transform: scale(.96);
+}
+.cs-prev-btn:focus-visible, .cs-auto-btn:focus-visible, .cs-skip-btn:focus-visible {
+  outline: 2px solid #f4d482;
+  outline-offset: 2px;
+}
+.cs-prev-btn:disabled {
+  opacity: .32;
+  cursor: default;
+}
+.cs-auto-btn.on {
+  background: rgba(217, 174, 84, .24);
+  border-color: #f4d27e;
+  color: #fff4d2;
+  box-shadow: 0 0 14px rgba(244, 210, 126, .24);
+}
+
+/* 일러스트 원본 1:1(360x360) 비율 100% 보존 + 수묵 가장자리 자연 페더 합성 (테두리 박스 제거) */
+.cs-art-card {
+  width: min(360px, 78vw, 42vh);
+  aspect-ratio: 1 / 1;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+  -webkit-mask-image: radial-gradient(ellipse 76% 76% at 50% 48%, #000 54%, rgba(0, 0, 0, .62) 76%, transparent 98%);
+  mask-image: radial-gradient(ellipse 76% 76% at 50% 48%, #000 54%, rgba(0, 0, 0, .62) 76%, transparent 98%);
+}
+.cs-art-card::after {
+  background: radial-gradient(circle at 50% 46%, transparent 44%, rgba(7, 8, 13, .62) 100%);
+}
+.cs-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 초상화 원본 320:380 비율 100% 보존 + 하단 소프트 페더 마스크로 대화창 위 자연 안착 */
+.cs-portrait-wrap {
+  bottom: -10px;
+  width: min(184px, 40vw, 27vh);
+  aspect-ratio: 320 / 380;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .82));
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, rgba(0, 0, 0, .55) 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 72%, rgba(0, 0, 0, .55) 88%, transparent 100%);
+}
+.cs-portrait-wrap.side-left.show {
+  transform: translate(-102%, 0) scale(1);
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .82)) drop-shadow(0 0 10px rgba(235, 198, 108, .22));
+}
+.cs-portrait-wrap.side-right.show {
+  transform: translate(2%, 0) scale(1);
+  background: transparent;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .86)) drop-shadow(0 0 12px rgba(226, 74, 64, .28));
+}
+@media (max-width: 520px) {
+  .cs-portrait-wrap { width: min(156px, 38vw, 24vh); }
+  .cs-portrait-wrap.side-left.show { transform: translate(-84%, 0) scale(1); }
+  .cs-portrait-wrap.side-right.show { transform: translate(-16%, 0) scale(1); }
+}
+
+/* 대화창 옵시디언 톤 + 화자별 3px 포인트 바 + 하단 안전 영역 + 타이핑 완료 힌트 */
+.cs-dialog-box {
+  margin: 0 auto calc(max(20px, 3.5vh) + env(safe-area-inset-bottom, 0px));
+  padding: 16px 20px 14px 22px;
+  background: linear-gradient(180deg, rgba(12, 13, 18, .94), rgba(7, 8, 12, .98));
+  border: 1px solid rgba(217, 180, 90, .34);
+  border-left: 3px solid rgba(217, 180, 90, .65);
+  border-radius: 10px;
+}
+.cs-dialog-box.role-hero {
+  border-color: rgba(120, 232, 208, .38);
+  border-left-color: #62e8cb;
+}
+.cs-dialog-box.role-boss {
+  border-color: rgba(226, 74, 64, .48);
+  border-left-color: #e64d42;
+  background: linear-gradient(180deg, rgba(24, 10, 12, .95), rgba(11, 6, 8, .98));
+}
+.cs-dialog-box.role-narration {
+  border-color: rgba(190, 180, 162, .26);
+  border-left: 1px solid rgba(190, 180, 162, .26);
+  text-align: center;
+}
+.cs-next-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(242, 212, 140, .92);
+  opacity: 0;
+  transition: opacity .22s ease-out;
+  animation: none;
+}
+.cs-next-hint.typing-done {
+  opacity: 1;
+  animation: csPulse 1.6s ease-in-out infinite;
+}
+.ss-title, .ss-line {
+  word-break: keep-all;
+  text-wrap: balance;
+}
