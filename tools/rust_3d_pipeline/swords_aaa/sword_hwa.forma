@@ -1,0 +1,20 @@
+# 심안: 묵검 — AAA 곡도 hwa (Forma v0.4.5)
+pommel_cap = cyl(0.052, 0.065, segs=12) | bevel("all", 0.012, segs=2) | align_z0(0)
+  | mat("pommel", color=(0.76, 0.52, 0.22), roughness=0.28, metallic=0.88)
+
+hilt_core = cyl(0.034, 0.32, segs=12) | on(pommel_cap)
+  | mat("hilt", color=(0.10, 0.09, 0.10), roughness=0.85, metallic=0.10)
+
+wrap_rings = torus(0.038, 0.011) | move(0, 0, 0.09) | array(7, (0, 0, 0.040))
+  | mat("wrap", color=(0.18, 0.14, 0.15), roughness=0.78, metallic=0.15)
+
+_tsuba_cut = cyl(0.032, 0.08, segs=8) | move(0.078, 0, 0.40) | radial(4, axis="z")
+tsuba = cyl(0.135, 0.032, segs=24) | bevel("all", 0.008, segs=1) | on(hilt_core) | cut(_tsuba_cut)
+  | mat("tsuba", color=(0.76, 0.52, 0.22), roughness=0.26, metallic=0.90)
+
+habaki = box(0.128, 0.056, 0.075) | bevel("all", 0.010, segs=1) | on(tsuba)
+  | mat("habaki", color=(0.76, 0.52, 0.22), roughness=0.22, metallic=0.92)
+
+blade = extrude2d([(-0.052,0.000),(-0.052,0.107),(-0.050,0.213),(-0.045,0.320),(-0.037,0.427),(-0.027,0.533),(-0.015,0.640),(0.000,0.747),(0.018,0.853),(0.037,0.960),(0.070,1.067),(0.113,1.173),(0.157,1.280),(0.183,1.360),(0.164,1.280),(0.169,1.173),(0.175,1.067),(0.173,0.960),(0.156,0.853),(0.140,0.747),(0.126,0.640),(0.113,0.533),(0.101,0.427),(0.091,0.320),(0.083,0.213),(0.076,0.107),(0.072,0.000)], -0.018, 0.018) | rot(90, 0, 0) | move(0, 0, 0.44) | bevel("all", 0.006, segs=1)
+  | mat("blade", color=(0.22, 0.1, 0.08), emissive=(0.98, 0.36, 0.08), roughness=0.18, metallic=0.88)
+ember_core = box(0.043, 0.044, 0.84) | move(0.04, 0, 0.86) | mat("core", color=(1.0,0.68,0.22), emissive=(0.98, 0.36, 0.08), roughness=0.14, metallic=0.25)
