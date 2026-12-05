@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v395';
-import { createTrial, advanceTrial } from './actTrials.js?v=v395';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v395';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v395';
-import { createBossOverlay } from './bossOverlay.js?v=v395';
-import { createBossProjectiles } from './bossProjectiles.js?v=v395';
+import { createCombatJuice } from './combatJuice.js?v=v396';
+import { createTrial, advanceTrial } from './actTrials.js?v=v396';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v396';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v396';
+import { createBossOverlay } from './bossOverlay.js?v=v396';
+import { createBossProjectiles } from './bossProjectiles.js?v=v396';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -619,10 +619,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v395',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v395',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v395',
-  4: 'assets/portraits/portrait_imugi.webp?v=v395'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v396',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v396',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v396',
+  4: 'assets/portraits/portrait_imugi.webp?v=v396'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -630,7 +630,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v395' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v396' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1181,6 +1181,7 @@ function startSoulOrbs(z) {
   }
   z.soulOrbs = { orbs: orbs, total: cnt, cut: 0, absorbed: 0, dur: dur };
   bossCue(z, 'gold', 'soulOrbs');
+  if (rt.triggerGimmickHint) rt.triggerGimmickHint('soulOrbs');
 }
 /* v2.34 WoW 레이드 기믹 3 (3막 저승사자): 흑월 흡인 (특이점 끌어당김 + 중심 대폭발 탈출) */
 function startVortexPull(z) {
@@ -1189,6 +1190,7 @@ function startVortexPull(z) {
   z.vortexPull = { r: 5.2, pullSpd: 3.1, dur: dur };
   if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 5.2, dur: dur, colorHex: 0xd83254, safeHex: 0x3cf2aa });
   bossCue(z, 'red', 'vortexPull');
+  if (rt.triggerGimmickHint) rt.triggerGimmickHint('vortexPull');
 }
 /* v2.35 WoW 레이드 기믹 5 (3·4막 2페이즈): 혈월 멸살 (사피론/아즈샤라 기둥 뒤 엄폐) */
 function startLosBlast(z) {
@@ -1203,6 +1205,7 @@ function startLosBlast(z) {
   }
   z.losBlast = { pillars: pillars, dur: dur };
   bossCue(z, 'jade', 'losBlast');
+  if (rt.triggerGimmickHint) rt.triggerGimmickHint('losBlast');
 }
 /* v2.35 WoW 레이드 기믹 6 (2·4막): 연쇄 낙뢰 (번개 말뚝 2개 꺾기 절단) */
 function startChainStake(z) {
@@ -1225,12 +1228,14 @@ function startLaserSweep(z) {
   const dir = Math.random() < 0.5 ? 1 : -1;
   z.laserSweep = { warn: 0.80 * (z.teleMul || 1), sweepDur: 2.4, startA: baseA, curA: baseA, sweepArc: Math.PI * 1.25 * dir, len: 28.0, width: 1.55, hitCd: 0, failed: false };
   bossCue(z, 'red', 'laserSweep');
+  if (rt.triggerGimmickHint) rt.triggerGimmickHint('laserSweep');
 }
 /* v2.19 신규 보스 시그니처 1: 저주 혈석 진 — 보스 주변 3~4방에 저주 혈석 배치 (꺾어 파고들기 시험) */
 function startWardRing(z) {
   z.state = 'wardRing'; z.stateT = 0; z.pat = 'wardRing';
   const dur = 1.45 * (z.teleMul || 1);
   rt.S.cursedWards = rt.S.cursedWards || [];
+  if (rt.triggerGimmickHint) rt.triggerGimmickHint('cursedWards');
   const cnt = (rt.S.stageNo || 1) >= 12 ? 4 : 3;
   const rRing = 4.2;
   z.wardRing = { dur, count: cnt };
@@ -1319,6 +1324,7 @@ function startCharge(z) {
   z.dodged = false;
   bossHazards(z);
   bossCue(z, 'red', 'charge');
+  if (rt.onBossTutEvent) rt.onBossTutEvent('charge');
 }
 function startSlam(z, tele) {
   z.state = 'slamTele'; z.stateT = 0; z.leapY = 0; z._warnTicked = false;
@@ -1768,6 +1774,7 @@ function bossGroggy(z) {
   addShake(0.72);
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.085);
   rt.bossFx.triggerGroggyBreak(z.x, z.z);
+  if (rt.onBossTutEvent) rt.onBossTutEvent('groggy');
   if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 7.4, colorHex: 0xffd258, coreHex: 0xfffdf0, dur: 0.56 });
   if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.2, z: z.z }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 22 });
@@ -2368,7 +2375,7 @@ function maybeEnd() {
   if (!rt.S || rt.S.won || rt.S.lost || !rt.S.playing) return;
   if (rt.S.hp <= 0) { rt.endRun(false, rt.challengeOf(rt.S.challenge) ? rt.challengeOf(rt.S.challenge).name + '에서 쓰러졌습니다.' : '좀비에게 닿았습니다.'); return; }
   if (rt.S.challenge) { rt.challengeProgress(); return; }
-  if (rt.S.boss && !rt.S.boss.alive) { if ((rt.S.bossFinishT || 0) > 0) return; rt.endRun(true, '귀물을 베었습니다.'); }
+  if (rt.S.boss && !rt.S.boss.alive) { if ((rt.S.bossFinishT || 0) > 0) return; if (rt.onBossTutEvent) rt.onBossTutEvent('defeat'); rt.endRun(true, '귀물을 베었습니다.'); }
 }
   return { applySkin, bossCfg, calcHeroDamage, bossHasNewGimmick, bossMinions, bossPat, bossPatList, bossPhaseCheck, bossPoise, bossVisualOf, breakPillar, breakTotem, chantStroke, clashStroke, clearOrbitSpirits, cloneHeld, codexBoss, codexEvo, codexMon, dashAtBoss, drawBossPat, endBossSide, endShrink, goldShotMaterial, hazardGeo, hazardPool, heroHurt, heroHurtForce, kiaiTap, kiaiWin, makePillarObj, makeReflectMesh, makeTotemObj, maybeEnd, mirrorSave, noteHit, notePatSeen, popClone, reflectGoldShots, reflectReady, refreshBossGlyphs, releaseShotMesh, relicDmgAdd, revealBoss, rhythmTap, sealStroke, shotGeo, shotMaterial, shotPool, showBossCard, spawnHazard, spawnShot, startBossPattern, startSeal, stepBoss, stepBossSummons, stepEnemySpecial, stepHazards, stepReflects, stepShots, stepShrink, summonDodgeTarget, syncBossOrbitSpirits, totemPool, trailMaterial, veilStroke };
 }

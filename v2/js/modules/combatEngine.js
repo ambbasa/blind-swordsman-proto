@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v395';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v395';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v395';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v395';
+import { createCombatJuice } from './combatJuice.js?v=v396';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v396';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v396';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v396';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v395';
+import { createLevelUpUi } from './levelUpUi.js?v=v396';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -252,7 +252,7 @@ function sheathCounter() {
 function doParry(rec) {
   if (!rt.S || !rt.S.playing || rt.S.paused) return rec || null;
   /* §8.1 튜토리얼 3단계: 제자리 탭을 해 냈다(피해 없이 넉백만). */
-  if (rt.S.tutorial && rt.S.tutorial.on && rt.S.tutorial.tapSpawned) rt.S.tutorial.tapDone = true;
+  if (rt.S.tutorial && rt.S.tutorial.on && rt.S.tutorial.tapSpawned) { rt.S.tutorial.tapDone = true; if (rt.onTutEvent) rt.onTutEvent('parry'); }
   const r = rec || { type: 'tap', targets: [], hits: [] };
   r.type = 'tap';
   r.targets = r.targets || [];
@@ -373,6 +373,7 @@ function castCleave(rec) {
   rt.S.cleaveCd = Math.max(4.5, (rt.CFG.cleaveCd || 8.0) - _swCdSub);
   rt.S.cleaveCount = (rt.S.cleaveCount || 0) + 1;
   rt.S.cleaveFx = 0.6;
+  if (rt.S.tutorial && rt.S.tutorial.on && rt.onTutEvent) rt.onTutEvent('cleave');
   rt.S.cleaveCutT = 0.26;
   rt.S.cleaveCutAngle = ((rt.S.cleaveCount % 2) === 0 ? 0.32 : -0.34);
   addCamPunch(4.8);

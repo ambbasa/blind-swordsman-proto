@@ -185,23 +185,20 @@ function startReadyRun(opts) {
     rt.S.dashCount = Math.max(rt.S.dashCount || 1, 2);
     spawnBoss();
   } else if (!opts.sandbox) {
-    spawnOpening();
-    snapSpiritsToTargets();
+    const _willTut = !opts.bossOnly && (opts.replay || (stageNo === 1 && !rt.save.tutorialDone));
+    if (!_willTut) {
+      spawnOpening();
+      snapSpiritsToTargets();
+    }
   }
   rt.triggerSightWave();
   rt.hideGuide();
   const btnSkip = $('btnSkip');
   if (btnSkip) btnSkip.hidden = true;
-  /* §8.1: 1장 첫 진입(또는 타이틀 "수련" 다시 보기)에만 3단 몸통 튜토리얼. */
+  /* §8.1 v396: 1장 첫 진입(또는 '첫 검 입문' 재보기) 시 4단계 행동완료형 튜토리얼 */
   const wantTut = !opts.sandbox && !opts.bossOnly && (opts.replay || (stageNo === 1 && !rt.save.tutorialDone));
   if (wantTut) rt.startTutorial(!!opts.replay);
   if (rt.three) { rt.three.camera.position.set(rt.CFG.camOff.x, rt.CFG.camOff.y, rt.CFG.camOff.z); }
-  if (!opts.sandbox) {
-    if (wantTut) {
-      /* 튜토리얼은 화면당 6자 이내 문구만 — 설명창 없이 몸으로 익힌다. */
-      rt.showGuide('그어 보세요', 6);
-    }
-  }
   rt.syncHeroWeaponCosmetic();
   rt.telemetry.event('stage_start', { stage: opts.sandbox ? 0 : stageNo, mode: rt.S.mode, run: opts.sandbox ? 0 : (rt.save.runs || 0) + 1, sandbox: !!opts.sandbox, streak: rt.S.streak, help: rt.S.help.slice() });
   if (!opts.sandbox) {

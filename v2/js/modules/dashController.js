@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v395';
+import { checkForbiddenHit } from './freeSlash.js?v=v396';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -663,6 +663,14 @@ function landDash(d) {
   rt.onLand(d.to, d);
   const lesson = rt.S.aimLesson;
   const stroke = rt.S.lastDash;
+  if (rt.S.tutorial && rt.S.tutorial.on && rt.onTutEvent && stroke && !(rt.S.dashQueue && rt.S.dashQueue.length)) {
+    const slashIds = new Set((stroke.hits || []).filter(function (h) { return h && (h.why === 'slash' || h.why === 'free' || h.id != null); }).map(function (h) { return h.id; }));
+    if (slashIds.size >= 1) {
+      rt.onTutEvent('slash', { kills: slashIds.size });
+      if ((rt.S.parryRiposteT || 0) > 0) rt.onTutEvent('riposte', { kills: slashIds.size });
+    }
+    if (slashIds.size >= 2) rt.onTutEvent('chain', { kills: slashIds.size });
+  }
   if (lesson && stroke?.freeSlash && !rt.S.dashQueue?.length &&
       rt.S.elapsed <= lesson.until && stroke.hits.some(hit => hit.why === 'slash' && hit.id === lesson.target.id)) {
     const count = new Set(stroke.hits.filter(hit => hit.why === 'slash').map(hit => hit.id)).size;

@@ -723,7 +723,7 @@ export function createQaBridge(ctx) {
   tutorialInfo: function () {
     const T = ctx.S && ctx.S.tutorial;
     return {
-      on: !!(T && T.on), t: T ? +T.t.toFixed(2) : 0, first: !!(T && T.first), tapSpawned: !!(T && T.tapSpawned), tapDone: !!(T && T.tapDone),
+      on: !!(T && T.on), t: T ? +T.t.toFixed(2) : 0, step: T ? T.step : null, first: !!(T && T.first), tapSpawned: !!(T && T.tapSpawned), tapDone: !!(T && T.tapDone), bossTutDone: !!ctx.save.bossTutDone,
       slow: ctx.S ? +(ctx.S.tutSlow || 1).toFixed(2) : 1, done: !!ctx.save.tutorialDone,
       skipHidden: $('btnSkip') ? !!$('btnSkip').hidden : null, guide: ($('guide') && $('guide').classList.contains('show')) ? $('guide').textContent : ''
     };
@@ -735,7 +735,7 @@ export function createQaBridge(ctx) {
   },
   endRunProbe: function (win, msg) { if (!ctx.S) return null; ctx.endRun(!!win, msg || (win ? '귀물을 베었습니다.' : '귀물에게 닿았습니다.')); return this.resultUi(); },
   moments: function () { return Object.assign({}, ctx.save.moments || {}); },
-  resetMoments: function () { ctx.save.moments = {}; ctx.save.tutorialDone = 0; ctx.persist(); return ctx.save.moments; },
+  resetMoments: function () { ctx.save.moments = {}; ctx.save.tutorialDone = 0; ctx.save.bossTutDone = 0; ctx.persist(); return ctx.save.moments; },
   momentState: function () {
     return {
       newShape: ctx.S && ctx.S.newShape ? { shape: ctx.S.newShape.shape, guide: +(ctx.S.newShape.guide || 0).toFixed(2), need: ctx.S.newShape.need } : null,
