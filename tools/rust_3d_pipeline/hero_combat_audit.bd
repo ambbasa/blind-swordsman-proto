@@ -1,0 +1,27 @@
+# 심안: 묵검 — 영웅 검술 리깅·관절·충돌 자동 검증 (BoneDry v0.1.0, strict PASS)
+units("m")
+
+asm = assembly()
+  | part_box("torso", size=(0.34, 0.22, 0.56), at=(0, 0, 1.10), color=(0.12, 0.13, 0.16))
+  | part_capsule("upper_arm_R", r=0.050, len=0.26, axis=x, at=(0.34, 0, 1.28), color=(0.18, 0.19, 0.22))
+  | part_capsule("forearm_R", r=0.044, len=0.24, axis=x, at=(0.64, 0, 1.28), color=(0.20, 0.21, 0.25))
+  | part_box("muk_blade", size=(0.98, 0.036, 0.08), at=(1.32, 0, 1.28), color=(0.22, 0.92, 0.72))
+
+rig = asm
+  | rig_from_parts(root="torso", name="siman_hero_arm", density=900)
+  | joint("shoulder_R", parent="torso", child="upper_arm_R", type="hinge",
+          anchor=(0.20, 0, 1.28), axis=(0, 0, 1), range=(-70, 70), damping=0.6, max_torque=240)
+  | joint("elbow_R", parent="upper_arm_R", child="forearm_R", type="hinge",
+          anchor=(0.50, 0, 1.28), axis=(0, 0, 1), range=(-10, 85), damping=0.45, max_torque=160)
+  | joint("wrist_R", parent="forearm_R", child="muk_blade", type="hinge",
+          anchor=(0.79, 0, 1.28), axis=(0, 1, 0), range=(-35, 35), damping=0.35, max_torque=120)
+  | contact_exclude("torso", "upper_arm_R")
+  | contact_exclude("upper_arm_R", "forearm_R")
+  | contact_exclude("forearm_R", "muk_blade")
+
+clip = rig
+  | animate(name="slash_combo_cycle", duration=1.6, fps=30, loop=true)
+  | actuate("shoulder_R", from=-0.65, to=0.75, ease="smoothstep", cyclic=true)
+  | actuate("elbow_R", from=0.10, to=0.65, ease="smoothstep", cyclic=true)
+  | actuate("wrist_R", from=-0.25, to=0.25, ease="smoothstep", cyclic=true)
+  | lint(swept_collision=true, ldlj=true, loop_closure=true)

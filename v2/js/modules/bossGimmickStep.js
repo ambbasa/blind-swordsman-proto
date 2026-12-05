@@ -474,6 +474,7 @@ export function createBossGimmickStep(rt, deps) {
   function stepSoulOrbs(z, dt, P) {
     if (!z.soulOrbs) return null;
     const so = z.soulOrbs;
+    z.leapY = 0.28 + 0.12 * Math.sin((z.stateT || 0) * 5.2);
     let aliveN = 0;
     for (let i = 0; i < so.orbs.length; i++) {
       const ob = so.orbs[i];
@@ -508,6 +509,7 @@ export function createBossGimmickStep(rt, deps) {
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.0, z: z.z }, { x: z.x, y: 0.3, z: z.z }, { color: 0x7ef5d4, core: 0xffffff, hold: 0.16, fade: 0.22, sparks: 20 });
         rt.showJudge('원혼 흡수 완전 차단! 3초 빈틈!');
       }
+      z.leapY = 0;
       z.soulOrbs = null;
       if (z.state === 'soulOrbs') { z.state = 'walk'; z.stateT = 0; }
     }
@@ -518,6 +520,7 @@ export function createBossGimmickStep(rt, deps) {
   function stepVortexPull(z, dt, P) {
     if (!z.vortexPull) return null;
     const vp = z.vortexPull;
+    z.facing = (z.facing || 0) + dt * 4.8;
     if (rt.S.hero && !rt.S.dash) {
       const dx = z.x - rt.S.hero.x, dz = z.z - rt.S.hero.z;
       const d = Math.hypot(dx, dz) || 0.01;
@@ -565,6 +568,7 @@ export function createBossGimmickStep(rt, deps) {
     if (z.stateT >= ls.warn) {
       const prog = rt.clamp((z.stateT - ls.warn) / Math.max(0.1, ls.sweepDur), 0, 1);
       ls.curA = ls.startA + ls.sweepArc * prog;
+      z.facing = Math.atan2(Math.cos(ls.curA), Math.sin(ls.curA));
       ls._fxT = (ls._fxT || 0) - dt;
       if (ls._fxT <= 0) {
         ls._fxT = 0.14;
@@ -606,6 +610,8 @@ export function createBossGimmickStep(rt, deps) {
   function stepLosBlast(z, dt, P) {
     if (!z.losBlast) return null;
     const lb = z.losBlast;
+    const lbProg = rt.clamp((z.stateT || 0) / Math.max(0.1, lb.dur), 0, 1);
+    z.leapY = 0.72 * Math.sin(lbProg * Math.PI * 0.5);
     if (z.stateT >= lb.dur) {
       let safe = false;
       if (rt.S.hero) {
@@ -643,6 +649,7 @@ export function createBossGimmickStep(rt, deps) {
         playAudio('justParry');
         rt.showJudge('석비 엄폐 성공! 3초 빈틈 노출!');
       }
+      z.leapY = 0;
       z.losBlast = null;
       if (z.state === 'losBlast') { z.state = 'walk'; z.stateT = 0; }
     }
