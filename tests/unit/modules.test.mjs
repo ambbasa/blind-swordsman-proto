@@ -147,7 +147,7 @@ assert.ok(computeCombatPower(oldV3) > 0 && stageRecommendedPower(8) > stageRecom
 assert.ok(getSwordSvg('thunder').includes('sword_thunder.webp'));
 assert.ok(getRelicSvg('sheath').includes('relic_sheath.webp'));
 assert.ok(getCosmeticSvg('cloak', 'gilded_eclipse').includes('cloak_gilded_eclipse.webp'));
-assert.ok(getCosmeticSvg('trail', 'gold_leaf').includes('trail_gold_leaf.webp'));
+assert.ok(getCosmeticSvg('trail', 'gold_leaf').includes('trail-svg') && getCosmeticSvg('trail', 'samsara_abyss').includes('#42ffd4'));
 
 /* 4. 3막 12장 스테이지 무결성 검증 */
 assert.equal(STAGES.length, 16);

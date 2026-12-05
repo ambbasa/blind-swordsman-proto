@@ -252,7 +252,7 @@ export function renderCosmeticView(opts) {
     else if (it.eventOnly) foot = '<span class="state-lock">7일 출석 무료</span><span>수련표</span>';
     else foot = '<span class="' + (coins >= it.price ? 'state-buy' : 'state-lock') + '">' + it.price + '엽전</span><span>' + (coins >= it.price ? '즉시 구매' : '엽전 부족') + '</span>';
     return '<button type="button" class="cos-tile rar-' + rc + (eq ? ' equipped' : '') + '" data-ckind="' + cosTab + '" data-cid="' + it.id + '">' +
-      '<div class="cos-art">' + getCosmeticSvg(cosTab, it.id) + '</div>' +
+      '<div class="cos-art' + (cosTab === 'trail' ? ' trail-art' : ' cloak-art') + '">' + getCosmeticSvg(cosTab, it.id) + '</div>' +
       '<span class="cos-rar ' + rc + '">' + it.rarity + '</span>' +
       '<div class="cos-name">' + it.name + '</div>' +
       '<div class="cos-desc">' + it.desc + '</div>' +

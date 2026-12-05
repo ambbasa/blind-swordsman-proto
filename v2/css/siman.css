@@ -4898,3 +4898,149 @@ summary:focus-visible {
     gap: 6px !important;
   }
 }
+
+
+/* ==================== v387 실기기 5종 스크린샷 전면 개선 (설정 플로팅 · 치장 도포/검기 · 도감 3D · 결과창) ==================== */
+/* 1) 로비 설정(#titleA11y): 로비 화면을 밀어내지 않도록 상단 바 아래 플로팅 드롭다운으로 전환 */
+#ov-title .lobby-shell { position: relative !important; }
+#ov-title #titleA11y.lobby-a11y-pop {
+  position: absolute !important;
+  top: 52px !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 45 !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  padding: 12px !important;
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, rgba(16, 19, 28, 0.98), rgba(9, 11, 16, 0.99)) !important;
+  border: 1px solid rgba(232, 192, 104, 0.56) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.92), inset 0 0 0 2px rgba(7, 8, 13, 0.85) !important;
+  box-sizing: border-box !important;
+}
+#ov-title #titleA11y[hidden] { display: none !important; }
+#ov-title #titleA11y .lobby-vol-box {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 0 4px !important;
+  padding: 10px !important;
+}
+
+/* 2) 치장(#ov-cosmetic): 검기 카드 텍스트/푸터 삐져나옴 완전 제거 + 도포 4:3 얼굴 잘림 방지 */
+#ov-cosmetic .cosmetic-grid {
+  align-items: stretch !important;
+}
+#ov-cosmetic .cos-tile {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  border-radius: 6px !important;
+  padding: 8px !important;
+}
+#ov-cosmetic .cos-art {
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  border-radius: 4px !important;
+  overflow: hidden !important;
+  margin-bottom: 7px !important;
+  border: 1px solid rgba(232, 192, 104, 0.26) !important;
+  background: #0a0b10 !important;
+}
+#ov-cosmetic .cos-art.cloak-art {
+  aspect-ratio: 4 / 3 !important;
+  height: auto !important;
+}
+#ov-cosmetic .cos-art.trail-art {
+  aspect-ratio: 2 / 1 !important;
+  height: auto !important;
+}
+#ov-cosmetic .cos-art .art-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 15% !important;
+  display: block !important;
+}
+#ov-cosmetic .cos-art .trail-svg {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+#ov-cosmetic .cos-desc {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  margin: 4px 0 8px !important;
+  font-size: 11px !important;
+  line-height: 1.42 !important;
+  color: #d8ccb4 !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+}
+#ov-cosmetic .cos-foot {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin-top: auto !important;
+  padding-top: 6px !important;
+  font-size: 11px !important;
+}
+
+/* 3) 도감(#ov-codex): 촌스러운 타원 마일스톤 → 각진 흑칠 금선 바 + 3D 뷰어 상단 배치 */
+#ov-codex .codex-milestones {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  margin-bottom: 8px !important;
+}
+#ov-codex .codex-ms-btn {
+  border-radius: 4px !important;
+  min-height: 44px !important;
+  padding: 5px 4px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  background: rgba(14, 17, 24, 0.92) !important;
+  border: 1px solid rgba(232, 192, 104, 0.26) !important;
+}
+#ov-codex .codex-ms-btn.ready {
+  background: linear-gradient(180deg, rgba(232, 192, 104, 0.24), rgba(74, 52, 18, 0.88)) !important;
+  border-color: #e8c068 !important;
+  color: #fff6dc !important;
+}
+#ov-codex .codex-3d-stage {
+  position: relative !important;
+  height: 205px !important;
+  margin-bottom: 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(232, 192, 104, 0.30) !important;
+  background: radial-gradient(ellipse at 50% 45%, rgba(36, 40, 48, 0.55), #090b10 85%) !important;
+}
+#ov-codex .codex-3d-anim-btn {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  z-index: 4 !important;
+  min-height: 36px !important;
+  padding: 4px 10px !important;
+  border-radius: 4px !important;
+  background: rgba(12, 14, 20, 0.88) !important;
+  border: 1px solid rgba(232, 192, 104, 0.45) !important;
+  color: #f4ecdc !important;
+  font-size: 11.5px !important;
+}
+#ov-codex .codex-3d-grid {
+  gap: 5px !important;
+}
+#ov-codex .codex-sp-btn {
+  border-radius: 4px !important;
+  min-height: 36px !important;
+  font-size: 11.5px !important;
+}

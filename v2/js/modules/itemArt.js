@@ -43,7 +43,7 @@ const TRAIL_FILES = Object.freeze({
 });
 
 function imgTag(fileKey, alt) {
-  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v386" alt="' + (alt || '') + '" decoding="async">';
+  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v387" alt="' + (alt || '') + '" decoding="async">';
 }
 
 export function getSwordSvg(id) {
@@ -54,9 +54,50 @@ export function getRelicSvg(id) {
   return imgTag(RELIC_FILES[id] || RELIC_FILES.oldbell, id || 'relic');
 }
 
+const TRAIL_PALETTES = Object.freeze({
+  ink:             { bg1: '#0b0c12', bg2: '#1a1917', outer: '#6a6258', core: '#f4e8d2', hot: '#fffaf0', spark: '#e8c068' },
+  jade_bamboo:     { bg1: '#071412', bg2: '#102c26', outer: '#1a8f6e', core: '#62f0bc', hot: '#e2fff4', spark: '#8ef5d8' },
+  crimson_moon:    { bg1: '#160709', bg2: '#2d0c10', outer: '#b81f1a', core: '#ff4c3b', hot: '#ffd4ae', spark: '#ff9666' },
+  gold_leaf:       { bg1: '#141008', bg2: '#2a200d', outer: '#b88218', core: '#ffcf54', hot: '#fff9d6', spark: '#ffe68c' },
+  samsara_lotus:   { bg1: '#14120d', bg2: '#282218', outer: '#d6ae58', core: '#fff0c8', hot: '#ffffff', spark: '#ffd872' },
+  samsara_crimson: { bg1: '#18060c', bg2: '#340b18', outer: '#c4183c', core: '#ff3b52', hot: '#ffd2b2', spark: '#ff7088' },
+  samsara_abyss:   { bg1: '#061418', bg2: '#0c2c30', outer: '#149a8c', core: '#42ffd4', hot: '#e4fffb', spark: '#7ef8e4' }
+});
+
+function buildTrailSvg(id) {
+  const c = TRAIL_PALETTES[id] || TRAIL_PALETTES.ink;
+  const gid = 'tg_' + (id || 'ink').replace(/[^a-z0-9_]/gi, '');
+  return (
+    '<svg class="trail-svg" viewBox="0 0 240 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<defs>' +
+        '<linearGradient id="' + gid + '_bg" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="' + c.bg1 + '"/>' +
+          '<stop offset="100%" stop-color="' + c.bg2 + '"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="' + gid + '_arc" x1="0" y1="1" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="' + c.outer + '" stop-opacity="0"/>' +
+          '<stop offset="28%" stop-color="' + c.outer + '" stop-opacity="0.88"/>' +
+          '<stop offset="68%" stop-color="' + c.core + '" stop-opacity="1"/>' +
+          '<stop offset="100%" stop-color="' + c.hot + '" stop-opacity="0.96"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<rect width="240" height="112" fill="url(#' + gid + '_bg)"/>' +
+      '<path d="M14 96 Q 92 78, 224 18 Q 148 58, 16 104 Z" fill="' + c.outer + '" opacity="0.34"/>' +
+      '<path d="M18 92 Q 104 66, 226 16 Q 134 56, 22 98 Z" fill="url(#' + gid + '_arc)"/>' +
+      '<path d="M36 86 Q 116 58, 224 17 Q 132 52, 40 90 Z" fill="' + c.hot + '" opacity="0.92"/>' +
+      '<path d="M46 98 Q 124 76, 206 36" fill="none" stroke="' + c.core + '" stroke-width="1.6" stroke-linecap="round" opacity="0.58"/>' +
+      '<circle cx="192" cy="26" r="2.6" fill="' + c.hot + '"/>' +
+      '<circle cx="158" cy="48" r="2.0" fill="' + c.spark + '" opacity="0.9"/>' +
+      '<circle cx="122" cy="64" r="1.6" fill="' + c.spark + '" opacity="0.8"/>' +
+      '<circle cx="208" cy="34" r="1.5" fill="' + c.spark + '" opacity="0.85"/>' +
+      '<circle cx="84" cy="78" r="1.4" fill="' + c.core + '" opacity="0.7"/>' +
+    '</svg>'
+  );
+}
+
 export function getCosmeticSvg(kind, id) {
   if (kind === 'trail') {
-    return imgTag(TRAIL_FILES[id] || TRAIL_FILES.ink, id || 'trail');
+    return buildTrailSvg(id);
   }
   return imgTag(CLOAK_FILES[id] || CLOAK_FILES.ink, id || 'cloak');
 }

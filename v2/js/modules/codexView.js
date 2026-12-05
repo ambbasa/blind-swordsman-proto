@@ -101,18 +101,15 @@ export function renderCodexView(opts) {
   if (ctab === '3d') {
     out.push(
       '<div class="codex-group codex-3d-wrap">' +
-      '<div class="codex-3d-head">' +
-      '<h3>3D 도감 뷰어</h3>' +
+      '<div class="codex-3d-stage">' +
+      '<canvas id="codex3dCanvas"></canvas>' +
       '<button type="button" id="codexAnimBtn" class="codex-3d-anim-btn">모션 재생</button>' +
+      '<div class="codex-3d-hint">좌우 드래그로 회전</div>' +
       '</div>' +
       '<div class="codex-3d-grid">' +
       CODEX_SPECIES.map(function (it, idx) {
         return '<button type="button" class="codex-sp-btn' + (idx === 0 ? ' on' : '') + '" data-sp="' + it[0] + '">' + it[1] + '</button>';
       }).join('') +
-      '</div>' +
-      '<div class="codex-3d-stage">' +
-      '<canvas id="codex3dCanvas"></canvas>' +
-      '<div class="codex-3d-hint">좌우 드래그로 360도 회전</div>' +
       '</div></div>'
     );
   } else if (ctab === 'story') {

@@ -1,8 +1,8 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v386';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v386';
-import { tickWeaponFx3D } from './weapons3d.js?v=v386';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v387';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v387';
+import { tickWeaponFx3D } from './weapons3d.js?v=v387';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -415,7 +415,7 @@ export function startCodex3d(canvas, species) {
     if (!cModel) return false;
     cRoot = cModel.fit || cModel.root;
     cAnimIdx = 0;
-    cYaw = 0.35;
+    cYaw = sp === 'hero' ? (Math.PI + 0.28) : 0.35;
     cScene.add(cRoot);
     cLastT = performance.now();
     if (!cRaf) {
