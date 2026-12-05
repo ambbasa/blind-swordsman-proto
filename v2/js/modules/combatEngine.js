@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v391';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v391';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v391';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v391';
+import { createCombatJuice } from './combatJuice.js?v=v392';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v392';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v392';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v392';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v391';
+import { createLevelUpUi } from './levelUpUi.js?v=v392';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -640,7 +640,7 @@ function applyPath(from, to, rec, skip) {
       const isBentFree = !!(rec && rec.freeSlash && (rec.freeSegCount || 1) >= 2);
       const isDiff = !!(rt.S.prevSealShape && rt.S.prevSealShape !== sealKey);
       rt.S.multiSealStreak = (isBentFree || isDiff) ? Math.min(3, prevMulti + 1) : 1;
-      if (prevMulti < 3 && rt.S.multiSealStreak >= 3 && rt.showJudge) rt.showJudge('만획 인장 각성 · 일섬 폭 +15%');
+      if (prevMulti < 3 && rt.S.multiSealStreak >= 3 && rt.showJudge) rt.showJudge('만획 인장 각성 · 피해 +18% · 폭 +15%');
     } else {
       rt.S.multiSealStreak = 0;
     }
@@ -652,7 +652,9 @@ function applyPath(from, to, rec, skip) {
   const maengMul = (swordF.bellDashMul && rt.S && rt.S.lastBellT != null && (nowEl - rt.S.lastBellT) <= 0.8) ? (1 + swordF.bellDashMul) : 1;
   /* v0.98 화살검(emberMul): 불씨 유지 후 다음 일섬 피해 증가 */
   const emberMul = (rt.S && rt.S.emberBuffMul > 1) ? (function () { const m = rt.S.emberBuffMul; rt.S.emberBuffMul = 1; return m; })() : 1;
-  const mul = (perfect ? ((rt.CFG.perfectDmgMul || 1.5) + (rt.CFG.perfectStep || 0.15) * Math.max(0, pLv - 1)) : 1) * maengMul * emberMul;
+  const multiSealMul = (rt.relicOn(rt.save, 'multi_seal') && (rt.S.multiSealStreak || 0) >= 3) ? 1.18 : 1;
+  const cheongMul = (swordF.chainDmgMul && rec && (rec.chained || (rec.freeSegCount || 1) >= 2)) ? (1 + swordF.chainDmgMul) : 1;
+  const mul = (perfect ? ((rt.CFG.perfectDmgMul || 1.5) + (rt.CFG.perfectStep || 0.15) * Math.max(0, pLv - 1)) : 1) * maengMul * emberMul * multiSealMul * cheongMul;
   const dmg = rt.dashDmg() * mul * ((rec && rec.dmgMul) || 1);
   if (perfect && rec) { rec.perfect = true; rt.showJudge('정확한 획'); }
   const dx = to.x - from.x, dz = to.z - from.z, L2 = dx * dx + dz * dz || 1;

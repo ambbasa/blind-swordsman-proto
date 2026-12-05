@@ -14,6 +14,7 @@ import {
 import {
   getShopTabNote,
   statUpgradeCost,
+  statMaxLvFor,
   statTotalSpent,
   computeCombatPower,
   stageRecommendedPower,
@@ -66,11 +67,12 @@ export function renderShopOverview(opts) {
     const lv = save[def.key] || 0;
     const open = statUnlocked(def);
     const mul = (typeof window !== 'undefined' && window._simanBuyMul) ? (window._simanBuyMul | 0) : 1;
-    const max = lv >= def.maxLv;
+    const effMax = statMaxLvFor(def, save, cfg);
+    const max = lv >= effMax;
     const c1 = statUpgradeCost(lv, cfg);
     let stepN = 0, totalC = 0;
     if (open && !max) {
-      const capN = mul >= 50 ? (def.maxLv - lv) : Math.min(mul, def.maxLv - lv);
+      const capN = mul >= 50 ? (effMax - lv) : Math.min(mul, effMax - lv);
       let rem = save.coins || 0;
       for (let k = 0; k < capN; k++) {
         const ck = statUpgradeCost(lv + k, cfg);
@@ -79,7 +81,7 @@ export function renderShopOverview(opts) {
       }
     }
     const dispC = stepN > 0 ? totalC : c1;
-    const pct = Math.min(100, Math.round((lv / Math.max(1, def.maxLv)) * 100));
+    const pct = Math.min(100, Math.round((lv / Math.max(1, effMax)) * 100));
     const can = open && !max && (save.coins || 0) >= c1;
     btn.disabled = !can;
     btn.classList.toggle('locked', !open);
@@ -93,7 +95,7 @@ export function renderShopOverview(opts) {
     btn.innerHTML =
       '<div class="stat-ico">' + (STAT_ICONS[def.id] || '') + '</div>' +
       '<div class="stat-main">' +
-        '<div class="stat-head"><b>' + def.name + '</b><span class="stat-lv">Lv ' + lv + '/' + def.maxLv + '</span></div>' +
+        '<div class="stat-head"><b>' + def.name + '</b><span class="stat-lv">Lv ' + lv + '/' + effMax + '</span></div>' +
         '<div class="stat-bar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="stat-desc">' + desc + '</div>' +
       '</div>' +

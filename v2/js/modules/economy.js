@@ -100,11 +100,21 @@ export function computeIdleCoins(elapsedMs, saveObj = {}, cfg = {}) {
   return Math.floor((clampedMs / 60000) * perMin * mult);
 }
 
+/** 윤회 진입(16장 돌파) 시 기량 초월 상한(공력·체력 30 / 빈틈·파세 15) */
+export function statMaxLvFor(def, saveObj, cfg = {}) {
+  const base = Number((def && def.maxLv) ?? cfg.maxLv ?? 20);
+  const samsara = !!(saveObj && ((saveObj.maxStage || 1) >= 17 || (saveObj.stage || 1) >= 17 || (saveObj.stars && saveObj.stars[16])));
+  if (!samsara || !def) return base;
+  if (def.id === 'atk' || def.id === 'hp') return Math.max(base, 30);
+  if (def.id === 'gap' || def.id === 'poise') return Math.max(base, 15);
+  return base;
+}
+
 /** 5축 스탯 구매 */
 export function purchaseStatUpgrade(saveObj, stat, cfg = {}) {
   const def = STAT_DEFS.find((d) => d.id === stat);
   if (!def || !saveObj) return { ok: false, reason: 'invalid_stat' };
-  const maxLv = Number(def.maxLv ?? cfg.maxLv ?? 20);
+  const maxLv = statMaxLvFor(def, saveObj, cfg);
   const lv = Math.max(0, Number(saveObj[def.key] || 0));
   if (lv >= maxLv) return { ok: false, reason: 'max_level', lv };
   const cost = statUpgradeCost(lv, cfg);
