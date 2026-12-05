@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v370';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v370';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v370';
-import { createBossOverlay } from './bossOverlay.js?v=v370';
-import { createBossProjectiles } from './bossProjectiles.js?v=v370';
+import { createTrial, advanceTrial } from './actTrials.js?v=v371';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v371';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v371';
+import { createBossOverlay } from './bossOverlay.js?v=v371';
+import { createBossProjectiles } from './bossProjectiles.js?v=v371';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -224,7 +224,11 @@ function stepBoss(z, dt) {
     }
     const _closingForMelee = _hdAtk <= 7.5 && (z._meleeStreak || 0) === 0 && z.stateT < 4.0;
     if (pats) {
-      if (_inAtkRange || (!_closingForMelee && z.stateT > (z.firstWalk && B.openingWalk != null ? B.openingWalk : (bossPat().walk || walkT)))) {
+      const _wAct = (rt.actOf && rt.S && rt.S.stageNo) ? rt.actOf(rt.S.stageNo) : 1;
+      const _actWalk = [2.4, 2.0, 1.7, 1.45][Math.max(0, Math.min(3, _wAct - 1))];
+      const _phMul = z.phase3 ? 0.78 : (z.phase2 ? 0.85 : 1.0);
+      const _effWalk = (z.firstWalk && B.openingWalk != null) ? B.openingWalk : Math.min(bossPat().walk || walkT, _actWalk * _phMul);
+      if (_inAtkRange || (!_closingForMelee && z.stateT > _effWalk)) {
         z._meleeStreak = 0;
         nextBossPattern(z);
         return true;
@@ -639,10 +643,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v370',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v370',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v370',
-  4: 'assets/portraits/portrait_imugi.webp?v=v370'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v371',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v371',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v371',
+  4: 'assets/portraits/portrait_imugi.webp?v=v371'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -650,7 +654,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v370' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v371' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -2334,7 +2338,17 @@ function bossPhaseCheck(z) {
   const hasP3 = !!(B.phase3 || (rt.S.stageNo || 1) >= 12);
   if (!z.phase2 && ratio <= 0.605) {
     triggerPhaseCut(z, 2, 1.15);
+    if (z.obj && z.obj.userData && z.obj.userData.rim && z.obj.userData.rim.material && z.obj.userData.rim.material.color) {
+      z.obj.userData.rim.material.color.setHex(0xff4a38);
+      z.obj.userData.rim.material.opacity = 0.82;
+      z.obj.userData.rimHex = 0xff4a38; z.obj.userData.rimOp = 0.82;
+    }
   } else if (hasP3 && !z.phase3 && ratio <= 0.305) {
+    if (z.obj && z.obj.userData && z.obj.userData.rim && z.obj.userData.rim.material && z.obj.userData.rim.material.color) {
+      z.obj.userData.rim.material.color.setHex(0xd858ff);
+      z.obj.userData.rim.material.opacity = 0.90;
+      z.obj.userData.rimHex = 0xd858ff; z.obj.userData.rimOp = 0.90;
+    }
     rt.S.phaseTele = rt.CFG.phase3Tele || 0.9;
     if (rt.S.arena && B.phase3) {
       rt.S.arena.r0 = rt.S.arena.r0 || rt.S.arena.r;

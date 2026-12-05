@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v370';
+import { createDashController } from './dashController.js?v=v371';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -916,9 +916,11 @@ function drawV31(ctx, r, hs, t) {
     ctx.font = '900 ' + Math.round(Math.min(44, r.width * 0.095)) + 'px "Noto Serif KR", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(255,196,92,0.85)';
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = 'rgba(255,248,230,' + (0.94 * fade).toFixed(3) + ')';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(12,8,10,' + (0.86 * fade).toFixed(3) + ')';
+    ctx.lineWidth = 7;
+    ctx.strokeText('일섬 · 참', cx, cy - 38 * (1 - fade));
+    ctx.fillStyle = 'rgba(255,244,210,' + (0.96 * fade).toFixed(3) + ')';
     ctx.fillText('일섬 · 참', cx, cy - 38 * (1 - fade));
     ctx.restore();
   }
@@ -960,6 +962,24 @@ function drawV31(ctx, r, hs, t) {
     }
     ctx.restore();
   }
+  /* v371: 보스 빈틈(openUntil)·그로기 극딜 타이밍 바닥 금빛 이중 먹선 링 */
+  if (rt.S.boss && rt.S.boss.alive && ((rt.S.boss.openUntil || 0) > (rt.S.elapsed || 0) || rt.S.boss.state === 'groggy')) {
+    const bz = rt.S.boss;
+    const bp = rt.projectXZ(bz.x, bz.z, 0.05);
+    const pulse = 0.5 + 0.5 * Math.sin((rt.S.elapsed || 0) * 16);
+    const rx = Math.max(28, (bz.r || 1.35) * wpp * (1.28 + 0.14 * pulse));
+    const ry = rx * 0.58;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(12,8,10,0.72)';
+    ctx.lineWidth = 6.0;
+    ctx.stroke();
+    ctx.strokeStyle = bz.state === 'groggy' ? '#fff6c8' : 'rgba(255,216,104,0.92)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
+  }
   let shownMobHp = 0;
   rt.S.zombies.forEach(function (z) {
     if (!z.alive || z.isBoss) return;
@@ -987,6 +1007,20 @@ function drawV31(ctx, r, hs, t) {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = col;
       ctx.fillText(tagMap[z.eliteAttr] || '정예', ax, ay + 14);
+      ctx.restore();
+    } else if (!z.elite && ((z.windT || 0) > 0 || (z.dashPhase || 0) > 0) && rt.isOnScreen && !rt.isOnScreen(z, 12)) {
+      /* v371: 화면 밖 돌진 준비/돌진 중 적 진홍 경고 화살표 */
+      const m = 20;
+      const ax = rt.clamp(p.x, m, r.width - m), ay = rt.clamp(p.y, m + 56, r.height - m - 28);
+      const ang = Math.atan2(p.y - ay, p.x - ax);
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#ff4838';
+      ctx.strokeStyle = 'rgba(10,8,6,0.9)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -5.5); ctx.lineTo(-3, 0); ctx.lineTo(-6, 5.5); ctx.closePath();
+      ctx.fill(); ctx.stroke();
       ctx.restore();
     }
     if (z.obj && !z.obj.visible) return;
