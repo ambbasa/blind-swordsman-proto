@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v375';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v375';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v375';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v375';
+import { makeRig, tickPose } from './glbpose.js?v=v376';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v376';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v376';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v376';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v375', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v376', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -39,7 +39,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v375', e);
+    console.warn('[심안] hero.glb?v=v376', e);
     pending = null;
     return null;
   });

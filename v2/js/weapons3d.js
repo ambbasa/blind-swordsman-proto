@@ -5,16 +5,16 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v375', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v375', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v375', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v375', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v375', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v375', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v375', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v375', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v375', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v375', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v376', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v376', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v376', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v376', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v376', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v376', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v376', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v376', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v376', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v376', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -524,7 +524,7 @@ export function createCleaveFlameHud3D() {
         mat.map.minFilter = THREE.LinearMipmapLinearFilter;
         mat.map.magFilter = THREE.LinearFilter;
       }
-      mat.customProgramCacheKey = function () { return 'cleave-hud-flame-v374'; };
+      mat.customProgramCacheKey = function () { return 'cleave-hud-flame-v376'; };
       mat.onBeforeCompile = function (shader) {
         shader.uniforms.uChargePct = uniforms.uChargePct;
         shader.uniforms.uTime = uniforms.uTime;
@@ -553,12 +553,12 @@ export function createCleaveFlameHud3D() {
             'shaded = mix(shaded, vec3(0.94, 0.97, 1.0), hardRim * 0.36);\n' +
             'vec3 fullRgb = mix(shaded, texC * 1.48, coreGlow);\n' +
             'float lick = 0.5 + 0.5 * sin(uTime * 13.0 - vLocalY * 11.0) * cos(uTime * 9.0 + vLocalY * 7.0);\n' +
-            'vec3 jadeOuter = vec3(0.14, 0.94, 0.74);\n' +
-            'vec3 jadeCore  = vec3(0.82, 1.00, 0.95);\n' +
-            'vec3 jadeBlaze = mix(jadeOuter, jadeCore, clamp(coreGlow * 0.65 + lick * 0.35, 0.0, 1.0));\n' +
-            'float blaze = 1.0 + uFull * (0.34 + 0.26 * lick);\n' +
-            'fullRgb = mix(fullRgb, jadeBlaze * blaze, uFull * 0.92);\n' +
-            'fullRgb = min(fullRgb, vec3(1.42));\n' +
+            'vec3 jadeOuter = vec3(0.02, 0.68, 0.46);\n' +
+            'vec3 jadeCore  = vec3(0.18, 0.94, 0.72);\n' +
+            'vec3 jadeBlaze = mix(jadeOuter, jadeCore, clamp(coreGlow * 0.55 + lick * 0.45, 0.0, 1.0));\n' +
+            'float blaze = 0.92 + uFull * (0.18 + 0.16 * lick);\n' +
+            'fullRgb = mix(fullRgb, jadeBlaze * blaze, uFull * 0.96);\n' +
+            'fullRgb = min(fullRgb, vec3(1.02));\n' +
             'float hNorm = clamp((vLocalY - uYMin) / max(0.0001, uYMax - uYMin), 0.0, 1.0);\n' +
             'float wave = sin(vLocalY * 14.0 + uTime * 5.2) * 0.025;\n' +
             'float fillMask = 1.0 - smoothstep(uChargePct - 0.055, uChargePct + 0.055, hNorm + wave);\n' +
@@ -611,7 +611,7 @@ export function createCleaveFlameHud3D() {
     uniforms.uFull.value = isFull ? 1.0 : 0.0;
 
     flamePivot.rotation.y += dt * (isFull ? 2.1 : 0.65);
-    flamePivot.position.y = Math.sin(phase * 1.2) * (isFull ? 0.055 : 0.025) + 0.04;
+    flamePivot.position.y = Math.sin(phase * 1.2) * (isFull ? 0.042 : 0.02) - 0.06;
     if (isFull) {
       const sx = 1.04 + 0.10 * Math.sin(phase * 2.2);
       const sy = 1.06 + 0.14 * Math.cos(phase * 1.9);
@@ -642,9 +642,9 @@ export function createCleaveFlameHud3D() {
 
     renderer.getSize(_fullSize);
     const vpW = Math.max(1, rectCache.width);
-    const vpH = Math.max(1, rectCache.height - 14);
+    const vpH = Math.max(1, rectCache.height);
     const vpX = rectCache.left;
-    const vpY = _fullSize.y - rectCache.bottom + 14;
+    const vpY = _fullSize.y - rectCache.bottom;
     hudCam.aspect = vpW / vpH;
     hudCam.updateProjectionMatrix();
 

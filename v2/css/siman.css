@@ -4169,3 +4169,74 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   0% { transform: scale(1.00); filter: drop-shadow(0 0 10px rgba(42, 245, 198, 0.85)); }
   100% { transform: scale(1.07); filter: drop-shadow(0 0 18px rgba(72, 255, 214, 1.0)) drop-shadow(0 0 28px rgba(28, 220, 178, 0.75)); }
 }
+
+
+/* ==================== v376 불꽃 WebGL 뷰포트 정밀 정렬 · 레벨업 모달 가로 넘침 수정 · 모달 중 안내 숨김 ==================== */
+/* 1) 모달(.ov.show) 열려 있을 때 상단 안내문(#guide) · 토스트(#toast) 완전 숨김 */
+#app:has(.ov.show) #guide,
+#app.overlay-open #guide,
+#app:has(.ov.show) #toast,
+#app.overlay-open #toast {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* 2) 레벨업 모달(#ov-level): .btn의 width:100% 상속으로 버튼이 카드 밖으로 튀어나가며 모달이 좌측으로 쏠리는 현상 완전 차단 */
+#ov-level.eb-level-ov {
+  overflow-x: hidden !important;
+  justify-content: center !important;
+  padding: max(12px, env(safe-area-inset-top, 12px)) 10px max(12px, env(safe-area-inset-bottom, 12px)) !important;
+}
+#ov-level .eb-stage {
+  width: min(408px, calc(100vw - 20px)) !important;
+  max-width: calc(100vw - 20px) !important;
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+}
+#ov-level .eb-orb-row {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  gap: clamp(8px, 2.6vw, 14px) !important;
+}
+#ov-level .eb-crest {
+  width: clamp(84px, 26vw, 104px) !important;
+  height: clamp(132px, 40vw, 160px) !important;
+}
+#ov-level .eb-detail,
+#ov-level .eb-owned-bar {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+#ov-level .eb-act-row {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin-top: 10px !important;
+}
+#ov-level .eb-act-row .btn,
+#ov-level .eb-reroll-btn,
+#ov-level .eb-confirm-btn {
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* 3) 참 3D 불꽃 버튼 바닥 정렬(HP 바 bottom:14px 맞춤) + 숫자·'참' 불꽃 정중앙 배치 */
+#hud #btnCleave.cleave-flame-btn {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
+}
+#hud #chargeText {
+  padding: 6px 0 0 0 !important;
+}
+#hud #btnCleave.full #chargeText {
+  padding: 4px 0 0 0 !important;
+  color: #f4fffb !important;
+  text-shadow: 0 0 8px rgba(24, 218, 168, 0.95), 0 2px 5px rgba(3, 24, 18, 0.98) !important;
+}
