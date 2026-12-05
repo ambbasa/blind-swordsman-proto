@@ -4934,8 +4934,7 @@ summary:focus-visible {
 }
 #ov-cosmetic .cos-tile {
   height: auto !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
@@ -4953,12 +4952,12 @@ summary:focus-visible {
   background: #0a0b10 !important;
 }
 #ov-cosmetic .cos-art.cloak-art {
-  aspect-ratio: 4 / 3 !important;
-  height: auto !important;
+  aspect-ratio: auto !important;
+  height: 116px !important;
 }
 #ov-cosmetic .cos-art.trail-art {
-  aspect-ratio: 2 / 1 !important;
-  height: auto !important;
+  aspect-ratio: auto !important;
+  height: 76px !important;
 }
 #ov-cosmetic .cos-art .art-img {
   width: 100% !important;
@@ -4973,11 +4972,12 @@ summary:focus-visible {
   display: block !important;
 }
 #ov-cosmetic .cos-desc {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
+  flex: 1 0 auto !important;
+  height: auto !important;
+  overflow: visible !important;
   margin: 4px 0 8px !important;
   font-size: 11px !important;
-  line-height: 1.42 !important;
+  line-height: 1.44 !important;
   color: #d8ccb4 !important;
   word-break: keep-all !important;
   overflow-wrap: break-word !important;
@@ -5043,4 +5043,47 @@ summary:focus-visible {
   border-radius: 4px !important;
   min-height: 36px !important;
   font-size: 11.5px !important;
+}
+
+
+/* ==================== v388 전 메뉴 일관성 마감 (치장 카드 완전 안정화 · 공용 배지/탭 각진 옻칠 통일) ==================== */
+#ov-cosmetic .cosmetic-grid {
+  grid-auto-rows: auto !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+}
+#ov-cosmetic .cos-rar {
+  border-radius: 2px !important;
+  margin-bottom: 5px !important;
+}
+#ov-shop .res-pill,
+#ov-cosmetic .res-pill,
+#ov-daily .res-pill,
+#ov-codex .codex-summary-bar {
+  border-radius: 4px !important;
+  background: rgba(12, 14, 20, 0.88) !important;
+  border: 1px solid rgba(232, 192, 104, 0.30) !important;
+  font-variant-numeric: tabular-nums;
+}
+#ov-codex .codex-tabs {
+  background: rgba(8, 10, 14, 0.92) !important;
+  border: 1px solid rgba(232, 192, 104, 0.26) !important;
+  border-radius: 4px !important;
+  padding: 3px !important;
+  gap: 3px !important;
+  margin-bottom: 10px !important;
+}
+#ov-codex .codex-tabs button {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 3px !important;
+  color: #c8bca4 !important;
+  font-weight: 600 !important;
+}
+#ov-codex .codex-tabs button.on {
+  background: linear-gradient(180deg, rgba(232, 192, 104, 0.22), rgba(232, 192, 104, 0.08)) !important;
+  border-bottom-color: #e8c068 !important;
+  color: #fff6e0 !important;
+  font-weight: 700 !important;
 }

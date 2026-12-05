@@ -43,7 +43,7 @@ const TRAIL_FILES = Object.freeze({
 });
 
 function imgTag(fileKey, alt) {
-  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v387" alt="' + (alt || '') + '" decoding="async">';
+  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v388" alt="' + (alt || '') + '" decoding="async">';
 }
 
 export function getSwordSvg(id) {
@@ -82,15 +82,17 @@ function buildTrailSvg(id) {
         '</linearGradient>' +
       '</defs>' +
       '<rect width="240" height="112" fill="url(#' + gid + '_bg)"/>' +
-      '<path d="M14 96 Q 92 78, 224 18 Q 148 58, 16 104 Z" fill="' + c.outer + '" opacity="0.34"/>' +
-      '<path d="M18 92 Q 104 66, 226 16 Q 134 56, 22 98 Z" fill="url(#' + gid + '_arc)"/>' +
-      '<path d="M36 86 Q 116 58, 224 17 Q 132 52, 40 90 Z" fill="' + c.hot + '" opacity="0.92"/>' +
-      '<path d="M46 98 Q 124 76, 206 36" fill="none" stroke="' + c.core + '" stroke-width="1.6" stroke-linecap="round" opacity="0.58"/>' +
-      '<circle cx="192" cy="26" r="2.6" fill="' + c.hot + '"/>' +
-      '<circle cx="158" cy="48" r="2.0" fill="' + c.spark + '" opacity="0.9"/>' +
-      '<circle cx="122" cy="64" r="1.6" fill="' + c.spark + '" opacity="0.8"/>' +
-      '<circle cx="208" cy="34" r="1.5" fill="' + c.spark + '" opacity="0.85"/>' +
-      '<circle cx="84" cy="78" r="1.4" fill="' + c.core + '" opacity="0.7"/>' +
+      '<ellipse cx="126" cy="58" rx="96" ry="38" fill="' + c.outer + '" opacity="0.16"/>' +
+      '<path d="M16 98 C 66 28, 154 12, 226 24 C 162 28, 86 52, 26 104 Z" fill="' + c.outer + '" opacity="0.52"/>' +
+      '<path d="M22 92 C 74 34, 152 16, 224 22 C 156 32, 86 56, 30 96 Z" fill="url(#' + gid + '_arc)"/>' +
+      '<path d="M48 76 C 98 34, 158 20, 220 22 C 158 30, 102 48, 54 80 Z" fill="' + c.hot + '" opacity="0.94"/>' +
+      '<path d="M12 84 C 68 48, 138 42, 204 54" fill="none" stroke="' + c.core + '" stroke-width="2" stroke-linecap="round" opacity="0.45"/>' +
+      '<circle cx="198" cy="18" r="3.0" fill="' + c.hot + '"/>' +
+      '<circle cx="164" cy="38" r="2.2" fill="' + c.spark + '" opacity="0.92"/>' +
+      '<circle cx="118" cy="26" r="1.8" fill="' + c.spark + '" opacity="0.84"/>' +
+      '<circle cx="86" cy="64" r="2.0" fill="' + c.core + '" opacity="0.78"/>' +
+      '<circle cx="212" cy="34" r="1.6" fill="' + c.spark + '" opacity="0.88"/>' +
+      '<circle cx="52" cy="48" r="1.4" fill="' + c.spark + '" opacity="0.65"/>' +
     '</svg>'
   );
 }

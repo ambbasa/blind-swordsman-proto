@@ -251,17 +251,21 @@ export function renderCosmeticView(opts) {
     else if (it.samsaraStage) foot = '<span class="state-lock">' + it.samsaraStage + '장 돌파</span><span>윤회 보상</span>';
     else if (it.eventOnly) foot = '<span class="state-lock">7일 출석 무료</span><span>수련표</span>';
     else foot = '<span class="' + (coins >= it.price ? 'state-buy' : 'state-lock') + '">' + it.price + '엽전</span><span>' + (coins >= it.price ? '즉시 구매' : '엽전 부족') + '</span>';
-    return '<button type="button" class="cos-tile rar-' + rc + (eq ? ' equipped' : '') + '" data-ckind="' + cosTab + '" data-cid="' + it.id + '">' +
+    return '<div role="button" tabindex="0" class="cos-tile rar-' + rc + (eq ? ' equipped' : '') + '" data-ckind="' + cosTab + '" data-cid="' + it.id + '">' +
       '<div class="cos-art' + (cosTab === 'trail' ? ' trail-art' : ' cloak-art') + '">' + getCosmeticSvg(cosTab, it.id) + '</div>' +
       '<span class="cos-rar ' + rc + '">' + it.rarity + '</span>' +
       '<div class="cos-name">' + it.name + '</div>' +
       '<div class="cos-desc">' + it.desc + '</div>' +
-      '<div class="cos-foot">' + foot + '</div></button>';
+      '<div class="cos-foot">' + foot + '</div></div>';
   }).join('');
 
-  Array.prototype.forEach.call(gridEl.querySelectorAll('button[data-cid]'), function (b) {
-    b.addEventListener('click', function () {
+  Array.prototype.forEach.call(gridEl.querySelectorAll('[data-cid]'), function (b) {
+    const fire = function () {
       if (onBuyCosmetic) onBuyCosmetic(b.getAttribute('data-ckind'), b.getAttribute('data-cid'));
+    };
+    b.addEventListener('click', fire);
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fire(); }
     });
   });
 }

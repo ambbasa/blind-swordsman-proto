@@ -48,6 +48,11 @@ assert.ok(!html.includes('화면 흔들림:'), 'Legacy wrapping label `화면 �
 assert.ok(!missionsJs.includes('V 도약 찍기'), 'Legacy unachievable `V 도약 찍기` still in runMissions.js');
 assert.ok(!missionsJs.includes('참(O)'), 'Legacy `참(O)` label still in runMissions.js');
 
+// 7) Self-learned regression guards: no <button class="cos-tile"> Blink SVG collapse, no min-height:0 on .cos-desc
+const shopViewJs = fs.readFileSync('v2/js/modules/shopView.js', 'utf8');
+assert.ok(!/<button[^>]*class="cos-tile/.test(shopViewJs), 'cos-tile must use <div role="button"> to prevent Blink button-flex collapse');
+assert.ok(!/\.cos-desc\s*\{[^}]*min-height:\s*0/.test(css), '.cos-desc must never set min-height: 0 (causes text-footer overlap)');
+
 console.log(
   `UI/UX AUDIT PASSED: ${fontMatches.length} font rules (>=10.5px), ${ovMatches.length} ARIA overlays, ${btnMatches.length} typed buttons, 0 transition:all, DESIGN.md tokens verified.`
 );
