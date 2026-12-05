@@ -1,3 +1,21 @@
+/* ===== DESIGN.md Single Source of Truth Tokens (v385) ===== */
+:root {
+  color-scheme: dark;
+  --ds-ink-void: #07080d;
+  --ds-lacquer: #10131a;
+  --ds-paper: #f4ecdc;
+  --ds-paper-muted: #d8ccb4;
+  --ds-gold: #e8c068;
+  --ds-vermilion: #b5241b;
+  --ds-jade: #3adcb4;
+  --ds-danger: #ff6b5a;
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 6px;
+  --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-tap-min: 44px;
+  --ds-tap-cta: 48px;
+}
+
 /* v2/css/siman.css — 심안: 묵검 v1.56 통합 스타일시트 (@layer 캐스케이드 구조화) */
 @layer base, theme, oriental, screens, polish, hud, levelup, states;
 
@@ -359,8 +377,8 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
   color: var(--paper-dim); font-family: "InkSerif", serif;
 }
 .act-tab b { display: block; font: 700 11px/1.2 "InkSerif", serif; letter-spacing: .04em; color: var(--paper-dim); }
-.act-tab span { display: block; margin-top: 1px; font-size: 9px; letter-spacing: .02em; opacity: .8; }
-.act-tab i { display: block; margin-top: 2px; font-style: normal; font-size: 9px; color: var(--gold); opacity: .8; }
+.act-tab span { display: block; margin-top: 1px; font-size: 10.5px; letter-spacing: .02em; opacity: .8; }
+.act-tab i { display: block; margin-top: 2px; font-style: normal; font-size: 10.5px; color: var(--gold); opacity: .8; }
 .act-tab.on { background: rgba(200,40,30,.16); box-shadow: inset 0 0 0 1px var(--gold); }
 .act-tab.on b { color: var(--gold); }
 .act-tab.lock { opacity: .35; }
@@ -368,7 +386,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 .stage-chip {
   position: relative; padding: 7px 2px 5px; border: 0; cursor: pointer;
   background: rgba(239,228,204,.04); box-shadow: inset 0 0 0 1px rgba(239,228,204,.16);
-  color: var(--paper-dim); font-family: "InkSerif", serif; font-size: 10px; line-height: 1.2;
+  color: var(--paper-dim); font-family: "InkSerif", serif; font-size: 10.5px; line-height: 1.2;
   letter-spacing: 0; word-break: keep-all;
 }
 .stage-chip b { display: block; margin-bottom: 3px; font: 700 12px/1 "InkSerif", serif; letter-spacing: .06em; color: var(--paper); }
@@ -376,9 +394,9 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 .stage-chip.on b { color: var(--gold); }
 .stage-chip { min-height: 58px; }
 .stage-chip.lock { opacity: .38; }
-.stage-chip .st { display: block; margin-top: 3px; font-size: 9px; letter-spacing: 1px; color: var(--gold); }
+.stage-chip .st { display: block; margin-top: 3px; font-size: 10.5px; letter-spacing: 1px; color: var(--gold); }
 .stage-chip .st i { font-style: normal; opacity: .25; }
-.stage-chip .tm { display: block; margin-top: 1px; font-size: 8px; letter-spacing: 0; color: var(--paper-dim); opacity: .55; }
+.stage-chip .tm { display: block; margin-top: 1px; font-size: 10.5px; letter-spacing: 0; color: var(--paper-dim); opacity: .55; }
 
 /* (v1.54: legacy v0.23 up-card rules removed; superseded by .eb-level-ov) */
 .stage-note { margin: 0 0 10px; font-size: 11px; line-height: 1.4; color: var(--paper-dim); min-height: 1.4em; }
@@ -435,7 +453,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 }
 #bossCard[hidden] { display: none; }
 #bossCard.show { opacity: 1; animation: bossCardIn 1.2s ease-out both; }
-#bossCard .bc-kicker { margin: 0 0 2px; font-family: "InkSerif", serif; font-size: 10px; letter-spacing: .42em; color: var(--gold); }
+#bossCard .bc-kicker { margin: 0 0 2px; font-family: "InkSerif", serif; font-size: 10.5px; letter-spacing: .42em; color: var(--gold); }
 #bossCard h3 {
   margin: 0; font: 400 40px/1.1 "InkBrush", serif; letter-spacing: .06em; color: #f6efdd;
   text-shadow: 0 0 22px rgba(0,0,0,.95), 0 0 34px rgba(200,40,30,.45);
@@ -495,7 +513,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 #hpWrap { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 3px; overflow: hidden; }
 #hpPips { display: flex; flex-wrap: nowrap; gap: 3px; overflow: hidden; }
 #hpPips i { flex: 0 0 auto; width: 9px; height: 12px; }
-#hpMore { flex: 0 0 auto; font-size: 10px; letter-spacing: .02em; opacity: .8; color: var(--paper-dim); white-space: nowrap; }
+#hpMore { flex: 0 0 auto; font-size: 10.5px; letter-spacing: .02em; opacity: .8; color: var(--paper-dim); white-space: nowrap; }
 #chargeWrap { flex: 0 0 46px; }
 #chargeText {
   flex: 0 0 auto; min-width: 3.6em; text-align: left;
@@ -561,7 +579,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
   #hud { padding: calc(3px + env(safe-area-inset-top, 0px)) 8px 8px; }
   #hud .hud-row { min-height: 15px; font-size: 11.5px; }
   #hud .row-dash { min-height: 12px; }
-  #dashLabel { font-size: 10px; }
+  #dashLabel { font-size: 10.5px; }
   #hud .row-top #timer { font-size: 26px; }
   #hpPips i { width: 8px; height: 10px; }
   #hudBtns { bottom: calc(6px + env(safe-area-inset-bottom, 0px)); right: 6px; }
@@ -577,7 +595,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
   box-shadow: inset 0 0 0 1px rgba(217,180,90,.22);
 }
 .mode-btn b { display: block; font: 700 13px/1.2 "InkSerif", serif; color: var(--paper); letter-spacing: .06em; }
-.mode-btn span { display: block; margin-top: 2px; font-size: 9px; letter-spacing: .02em; opacity: .7; }
+.mode-btn span { display: block; margin-top: 2px; font-size: 10.5px; letter-spacing: .02em; opacity: .7; }
 .mode-btn.on { background: rgba(200,40,30,.2); box-shadow: inset 0 0 0 1px var(--gold), 0 0 12px rgba(200,40,30,.28); }
 .mode-btn.on b { color: var(--gold); }
 .mode-btn.lock { opacity: .35; }
@@ -662,7 +680,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
   border-radius: 4px; background: rgba(239,228,204,.03); text-align: center;
 }
 .codex-cell b { display: block; font-size: 11px; line-height: 1.25; color: var(--paper); }
-.codex-cell span { display: block; font-size: 9.5px; line-height: 1.3; color: var(--paper-dim); margin-top: 2px; }
+.codex-cell span { display: block; font-size: 10.5px; line-height: 1.3; color: var(--paper-dim); margin-top: 2px; }
 .codex-cell.on { border-color: rgba(217,180,90,.6); background: rgba(217,180,90,.08); }
 .codex-cell.unknown b { color: rgba(239,228,204,.28); }
 .codex-cell.unknown span { color: transparent; }
@@ -699,7 +717,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
   font: 700 11px/1.25 "InkSerif", serif; color: var(--paper);
 }
 .challenge-row .btn b { font: 400 15px/1.1 "InkBrush", serif; color: var(--gold); }
-.challenge-row .btn span { font-size: 9.5px; color: var(--paper-dim); line-height: 1.25; }
+.challenge-row .btn span { font-size: 10.5px; color: var(--paper-dim); line-height: 1.25; }
 .challenge-row .btn.locked { opacity: .5; }
 .challenge-row .btn.locked b { color: var(--paper-dim); }
 /* v0.33: 탭 전환 시 숨김은 display 규칙보다 우선해야 한다 */
@@ -1535,7 +1553,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 .forge-pips i.on { background: #f2c45a; box-shadow: 0 0 6px rgba(242, 196, 90, 0.85); }
 .mutex-tag {
-  display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px;
+  display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: 4px;
   background: rgba(188, 62, 54, 0.28); color: #ffb4aa; border: 1px solid rgba(212, 86, 76, 0.45);
   margin-left: 5px; vertical-align: middle;
 }
@@ -1580,7 +1598,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   border: 1px solid rgba(255, 240, 210, 0.2); background: #0e0c0b; margin-bottom: 7px;
 }
 .cos-rar {
-  display: inline-block; align-self: flex-start; font-size: 10px; font-weight: 700;
+  display: inline-block; align-self: flex-start; font-size: 10.5px; font-weight: 700;
   padding: 1px 7px; border-radius: 999px; margin-bottom: 4px;
 }
 .cos-rar.common { background: rgba(160, 150, 136, 0.26); color: #d8cfc0; }
@@ -1906,7 +1924,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   font-size: 14px; line-height: 1.2; color: #fff6e4; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .chap-mode-tag {
-  font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
   background: rgba(168, 38, 28, 0.36); border: 1px solid rgba(240, 140, 112, 0.55); color: #ffd4c4;
   flex-shrink: 0;
 }
@@ -2419,9 +2437,9 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .result-mastery-bar .rm-cell {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
 }
-.result-mastery-bar .rm-lbl { font-size: 10px; color: var(--ivory-dim); }
+.result-mastery-bar .rm-lbl { font-size: 10.5px; color: var(--ivory-dim); }
 .result-mastery-bar strong { font-size: 13px; color: var(--ivory); font-variant-numeric: tabular-nums; }
-.result-mastery-bar .rm-sub { font-style: normal; font-size: 9.5px; color: var(--jade-light); }
+.result-mastery-bar .rm-sub { font-style: normal; font-size: 10.5px; color: var(--jade-light); }
 .result-mastery-bar .rm-grade {
   font-family: var(--font-display); font-size: 17px; line-height: 1.1;
   padding: 1px 8px; border-radius: 2px;
@@ -2551,7 +2569,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   white-space: nowrap;
 }
 .codex-milestones .codex-ms-btn b { font-size: 11px; color: var(--chapter-accent); }
-.codex-milestones .codex-ms-btn span { font-size: 10px; color: var(--ivory-dim); }
+.codex-milestones .codex-ms-btn span { font-size: 10.5px; color: var(--ivory-dim); }
 /* 3) 로비 청각 배지 1줄 슬림화 & 설정 팝오버 레이어 보장 */
 .siman-audio-pill {
   padding: 2px 10px;
@@ -3149,7 +3167,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   background: rgba(255, 215, 102, 0.22);
   border: 1px solid rgba(255, 215, 102, 0.65);
   color: #ffd874;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 .eb-part.ok { color: #78f0a8; font-weight: 700; }
@@ -3872,7 +3890,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .altar-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .altar-choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 6px; padding: 13px 12px; border-radius: 12px; background: rgba(24,20,28,0.88); color: #f6efe4; cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
 .altar-choice strong { font-size: 14px; line-height: 1.25; }
-.altar-tag { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: 0.06em; }
+.altar-tag { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: 0.06em; }
 .altar-desc { font-size: 11.5px; line-height: 1.45; color: rgba(240,234,224,0.84); }
 .altar-curse { border: 1.5px solid rgba(235,92,72,0.72); box-shadow: inset 0 0 18px rgba(180,36,28,0.18); }
 .altar-curse .altar-tag { background: rgba(220,68,54,0.22); color: #ff8e7a; border: 1px solid rgba(235,92,72,0.5); }
@@ -4837,4 +4855,46 @@ summary:focus-visible {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 6px !important;
   width: 100%;
+}
+
+
+/* ==================== v385 4단계 파이프라인 마무리 (모던 스크롤·성능·360px 협소 화면 완전 방어) ==================== */
+/* 1) modern-web-guidance: 얇은 흑칠·금선 커스텀 스크롤바 & 리스트 content-visibility 성능 최적화 */
+.ov .card,
+.shop-list,
+.codex-body,
+.daily-body,
+.cosmetic-grid {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 192, 104, 0.42) transparent;
+}
+.codex-cell,
+.daily-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
+}
+
+/* 2) a11y-debugging: 모든 모달 버튼 44px 터치 영역 & 한글 어절 줄바꿈 보장 */
+.ov .card button,
+.ov .card .btn.mini,
+.ov .card .btn.small {
+  min-height: var(--ds-tap-min, 44px);
+  word-break: keep-all;
+}
+
+/* 3) 360px 소형 모바일 협소 화면 전용 안전망 (결과창 보조 버튼·레벨업 비교·단련 유틸 카드) */
+@media (max-width: 374px) {
+  #ov-result .result-sub-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  #ov-level .eb-compare {
+    grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) !important;
+  }
+  #ov-level .eb-box {
+    padding: 7px 7px 8px !important;
+  }
+  #ov-shop .shop-util-grid {
+    gap: 6px !important;
+  }
 }

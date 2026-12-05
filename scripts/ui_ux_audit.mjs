@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+/**
+ * scripts/ui_ux_audit.mjs
+ * Automated DESIGN.md + a11y-debugging + gemini-frontend-design + modern-web-guidance gate.
+ * Run before every release: `node scripts/ui_ux_audit.mjs`
+ */
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const css = fs.readFileSync('v2/css/siman.css', 'utf8');
+const html = fs.readFileSync('v2/index.html', 'utf8');
+const missionsJs = fs.readFileSync('v2/js/modules/runMissions.js', 'utf8');
+
+// 1) DESIGN.md Single Source of Truth tokens + color-scheme: dark
+assert.ok(css.includes('--ds-ink-void:'), 'Missing DESIGN.md :root tokens');
+assert.ok(css.includes('color-scheme: dark;'), 'Missing color-scheme: dark');
+assert.ok(css.includes('prefers-reduced-motion: reduce'), 'Missing prefers-reduced-motion guardrail');
+
+// 2) Zero font-size < 10.5px anywhere in siman.css
+const fontMatches = [...css.matchAll(/font-size:\s*([0-9.]+)px/g)];
+const tinyFonts = fontMatches.map((m) => parseFloat(m[1])).filter((v) => v < 10.5);
+assert.equal(tinyFonts.length, 0, `Found font-size < 10.5px: ${tinyFonts.join(', ')}`);
+
+// 3) Zero `transition: all` (gemini-frontend-design rule)
+const transAll = [...css.matchAll(/transition:\s*all\b/g)];
+assert.equal(transAll.length, 0, 'Found forbidden `transition: all` in siman.css');
+
+// 4) All modal overlays in v2/index.html have ARIA dialog/region semantics
+const ovMatches = [...html.matchAll(/<div id="(ov-[^"]+)"([^>]*)>/g)];
+assert.ok(ovMatches.length >= 13, 'Expected >= 13 overlays');
+for (const [, id, attrs] of ovMatches) {
+  assert.ok(/role="/.test(attrs), `Overlay #${id} missing ARIA role`);
+  assert.ok(/aria-label="/.test(attrs), `Overlay #${id} missing aria-label`);
+  if (id !== 'ov-title') {
+    assert.ok(/aria-modal="true"/.test(attrs), `Dialog #${id} missing aria-modal="true"`);
+  }
+}
+
+// 5) All buttons in v2/index.html have explicit type=
+const btnMatches = [...html.matchAll(/<button\b([^>]*)>/g)];
+for (const [, attrs] of btnMatches) {
+  assert.ok(/type="/.test(attrs), `Button missing type attribute: <button${attrs}>`);
+}
+
+// 6) Zero legacy broken strings in UI/missions
+assert.ok(!html.includes('색약 팔레트:'), 'Legacy wrapping label `색약 팔레트:` still in index.html');
+assert.ok(!html.includes('화면 흔들림:'), 'Legacy wrapping label `화면 흔들림:` still in index.html');
+assert.ok(!missionsJs.includes('V 도약 찍기'), 'Legacy unachievable `V 도약 찍기` still in runMissions.js');
+assert.ok(!missionsJs.includes('참(O)'), 'Legacy `참(O)` label still in runMissions.js');
+
+console.log(
+  `UI/UX AUDIT PASSED: ${fontMatches.length} font rules (>=10.5px), ${ovMatches.length} ARIA overlays, ${btnMatches.length} typed buttons, 0 transition:all, DESIGN.md tokens verified.`
+);
