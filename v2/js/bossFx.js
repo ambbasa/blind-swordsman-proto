@@ -782,7 +782,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v379').then(async ({loadPropModel}) =>
+    this.propAssets = import('./glbprops.js?v=v380').then(async ({loadPropModel}) =>
       new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
         [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
@@ -2537,16 +2537,21 @@ export class BossFx {
 
   /* v277: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
   drawShots(ctx, project, shots, t, heroPos) {
-    if (!shots || !shots.length) return;
-    ctx.save();
+    if (!shots || !shots.length || !heroPos) return;
+    const near = [];
     for (let i = 0; i < shots.length; i++) {
       const sh = shots[i];
       if (!sh || !sh.gold || sh.reflect) continue;
-      const head = project(sh.x, sh.z, 0.92);
-      /* v277: 투사체 주변 원형 테두리 제거 */
-      if (heroPos && Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z) < 5.8) {
-        drawOutlinedLabel(ctx, '탭!', head.x, head.y - 24, '#ffe580', '700 12px "InkSerif", serif', 3, 'rgba(16,12,8,0.9)', 'middle');
-      }
+      const d = Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z);
+      if (d < 5.8) near.push({ sh: sh, d: d });
+    }
+    if (!near.length) return;
+    near.sort(function (a, b) { return a.d - b.d; });
+    const lim = Math.min(2, near.length);
+    ctx.save();
+    for (let i = 0; i < lim; i++) {
+      const head = project(near[i].sh.x, near[i].sh.z, 0.92);
+      drawOutlinedLabel(ctx, '탭!', head.x, head.y - 24, '#ffe580', '700 12px "InkSerif", serif', 3, 'rgba(16,12,8,0.9)', 'middle');
     }
     ctx.restore();
   }

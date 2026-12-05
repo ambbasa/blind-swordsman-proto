@@ -4260,3 +4260,105 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   color: #f6fffc !important;
   text-shadow: 0 0 6px rgba(8, 56, 48, 0.95), 0 2px 4px rgba(2, 18, 16, 0.98) !important;
 }
+
+
+/* ==================== v380 1·2차 UI/UX 심층 개편 (판정 줄바꿈 · 일시정지 빌드뷰 · 배율 강화 · 레드닷 · 저체력 경고) ==================== */
+/* 1) #judgeFlash 모바일 반응형 줄바꿈 (좌우 잘림 완전 차단) */
+#judgeFlash {
+  width: min(92vw, 420px) !important;
+  max-width: 92vw !important;
+  white-space: normal !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+  font-size: clamp(14px, 4vw, 20px) !important;
+  line-height: 1.32 !important;
+  padding: 6px 14px !important;
+}
+
+/* 2) 일시정지(#ov-pause) 현재 빌드·임무 3종 요약 패널 */
+.pause-build {
+  margin: 8px 0 10px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: rgba(10, 12, 16, 0.82);
+  border: 1px solid rgba(217, 180, 90, 0.28);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pb-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e8c678;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.pb-mrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #e6dcc8;
+}
+.pb-mrow.done { color: #7ef0c4; }
+.pb-mrow b { font-size: 11px; white-space: nowrap; opacity: 0.9; }
+.pb-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.pb-chip {
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(217, 180, 90, 0.28);
+  color: #f0e4cc;
+}
+.pb-chip.elem {
+  border-color: rgba(110, 232, 204, 0.48);
+  color: #aef8e6;
+}
+
+/* 3) 로비 설정 볼륨 박스 & 도감 레드닷 */
+.lobby-vol-box { grid-column: 1 / -1; width: 100%; margin: 0 0 4px !important; }
+.util-btn { position: relative; }
+.badge-dot.util-dot { top: 3px; right: 3px; }
+
+/* 4) 단련 탭 ×1 / ×5 / 최대 배율 토글 바 */
+.stat-mul-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px 6px;
+}
+.stat-mul-lbl { font-size: 11.5px; color: #cfc3aa; letter-spacing: 0.04em; }
+.stat-mul-btns { display: flex; gap: 5px; }
+.stat-mul-btn {
+  min-width: 44px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(217, 180, 90, 0.32);
+  background: rgba(16, 14, 18, 0.85);
+  color: #d6cab2;
+  font: 700 12px/1 "InkSerif", serif;
+  cursor: pointer;
+}
+.stat-mul-btn.on {
+  background: rgba(196, 46, 36, 0.88);
+  border-color: #f2cf84;
+  color: #fff6e4;
+}
+
+/* 5) 저체력(30% 이하) HP 바 고대비 맥박 경고 (3·4막 붉은 배경 대응) */
+#hpWrap.low-hp {
+  border-color: #ffd884 !important;
+  box-shadow: 0 0 0 1px #ff5242, 0 0 14px rgba(255, 82, 66, 0.92) !important;
+  animation: hpLowPulse 0.65s ease-in-out infinite alternate;
+}
+#hpWrap.low-hp #hpMore { color: #ffe4a8 !important; font-weight: 800; }
+@keyframes hpLowPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 1px #ff5242, 0 0 8px rgba(255, 82, 66, 0.72); }
+  100% { transform: scale(1.03); box-shadow: 0 0 0 1.5px #fff0b8, 0 0 18px rgba(255, 96, 72, 1); }
+}

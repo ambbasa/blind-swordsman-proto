@@ -65,18 +65,31 @@ export function renderShopOverview(opts) {
     if (!btn || !def) return;
     const lv = save[def.key] || 0;
     const open = statUnlocked(def);
-    const c = statUpgradeCost(lv, cfg);
+    const mul = (typeof window !== 'undefined' && window._simanBuyMul) ? (window._simanBuyMul | 0) : 1;
     const max = lv >= def.maxLv;
+    const c1 = statUpgradeCost(lv, cfg);
+    let stepN = 0, totalC = 0;
+    if (open && !max) {
+      const capN = mul >= 50 ? (def.maxLv - lv) : Math.min(mul, def.maxLv - lv);
+      let rem = save.coins || 0;
+      for (let k = 0; k < capN; k++) {
+        const ck = statUpgradeCost(lv + k, cfg);
+        if (rem >= ck) { rem -= ck; totalC += ck; stepN++; }
+        else break;
+      }
+    }
+    const dispC = stepN > 0 ? totalC : c1;
     const pct = Math.min(100, Math.round((lv / Math.max(1, def.maxLv)) * 100));
-    const can = open && !max && (save.coins || 0) >= c;
+    const can = open && !max && (save.coins || 0) >= c1;
     btn.disabled = !can;
     btn.classList.toggle('locked', !open);
     btn.classList.toggle('maxed', max);
     btn.classList.add('stat-card-v76');
     const unlockN = def.unlockStage != null ? def.unlockStage : (def.unlock != null ? def.unlock : 1);
+    const stepTag = stepN > 1 ? ('+' + stepN + ' · ') : '';
     const pill = max ? '<span class="stat-pill maxed">최대</span>'
       : (!open ? '<span class="stat-pill lock">' + unlockN + '장 해금</span>'
-        : '<span class="stat-pill' + (can ? ' can' : '') + '">' + c.toLocaleString() + '엽전</span>');
+        : '<span class="stat-pill' + (can ? ' can' : '') + '">' + stepTag + dispC.toLocaleString() + '엽전</span>');
     btn.innerHTML =
       '<div class="stat-ico">' + (STAT_ICONS[def.id] || '') + '</div>' +
       '<div class="stat-main">' +

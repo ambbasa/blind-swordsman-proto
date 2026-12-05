@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v379';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v379';
+import { signatureInput } from './signatureRites.js?v=v380';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v380';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -398,10 +398,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v379',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v379',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v379',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v379'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v380',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v380',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v380',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v380'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
@@ -462,9 +462,18 @@ function refreshShop() {
 function buy(stat) {
   const def = rt.STAT_DEFS.filter(function (d) { return d.id === stat; })[0];
   if (def && !statUnlocked(def)) { rt.toast(def.unlockStage + '장에 도달하면 열립니다'); return false; }
-  const res = rt.purchaseStatUpgrade(rt.save, stat, rt.CFG);
-  if (!res.ok) return false;
+  const mul = (typeof window !== 'undefined' && window._simanBuyMul) ? (window._simanBuyMul | 0) : 1;
+  const tries = mul >= 50 ? 100 : Math.max(1, mul);
+  let bought = 0;
+  for (let i = 0; i < tries; i++) {
+    const res = rt.purchaseStatUpgrade(rt.save, stat, rt.CFG);
+    if (!res.ok) break;
+    bought++;
+  }
+  if (!bought) return false;
   rt.persist(); refreshShop(); rt.renderHud();
+  if (rt.updateRetentionBadge) rt.updateRetentionBadge();
+  if (bought > 1 && rt.toast) rt.toast((def ? def.name : stat) + ' +' + bought + ' 단련 완료!');
   return true;
 }
 function doResetStats() {

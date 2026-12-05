@@ -212,6 +212,8 @@ function fillHp() {
   const n = maxHp(), cur = rt.S ? rt.S.hp : n, wHp = (rt.S && rt.S.wardHp) ? Math.round(rt.S.wardHp) : 0;
   if (n === shownMaxHp && cur === shownHp && wHp === shownWardHp) return;
   shownMaxHp = n; shownHp = cur; shownWardHp = wHp;
+  const _hpW = $('hpWrap');
+  if (_hpW) _hpW.classList.toggle('low-hp', !!(rt.S && rt.S.playing && cur > 0 && (cur / Math.max(1, n)) <= 0.30));
   /* v2.30 상단/하단 HUD HP 바: #hpPips i 구형 피프 규칙과 충돌 방지를 위해 <span> 사용 + 지연 잔상 + 호신 결계 보호막 */
   const more = $('hpMore');
   if (n > 10) {
@@ -363,12 +365,47 @@ function setMuted(m) {
   rt.hudCtrl.syncMuteUi(!!m);
   return rt.save.muted;
 }
+function renderPauseBuild() {
+  const el = $('pauseBuild');
+  if (!el || !rt.S) return;
+  const parts = [];
+  if (rt.S.missions && rt.S.missions.length && rt.evalRunMissions) {
+    const mev = rt.evalRunMissions(rt.S.missions, rt.S, maxHp());
+    const mRows = mev.items.map(function (it) {
+      return '<div class="pb-mrow' + (it.done ? ' done' : '') + '"><span>' + (it.done ? '✓ ' : '· ') + it.label + '</span><b>' + it.prog + '</b></div>';
+    }).join('');
+    parts.push('<div class="pb-sec"><div class="pb-title">진행 임무 (' + mev.doneCount + '/' + mev.total + ')</div>' + mRows + '</div>');
+  }
+  const ups = [];
+  if (rt.S.upLv) {
+    for (const k in rt.S.upLv) {
+      if ((rt.S.upLv[k] || 0) > 0) {
+        const nm = (rt.cardNameOf ? rt.cardNameOf(k) : k);
+        ups.push('<span class="pb-chip">' + nm + ' Lv' + rt.S.upLv[k] + '</span>');
+      }
+    }
+  }
+  if (rt.S.elemLv) {
+    for (const ek in rt.S.elemLv) {
+      if ((rt.S.elemLv[ek] || 0) > 0) {
+        const enm = (rt.elemNameOf ? rt.elemNameOf(ek) : ek);
+        ups.push('<span class="pb-chip elem">' + enm + ' Lv' + rt.S.elemLv[ek] + '</span>');
+      }
+    }
+  }
+  if (ups.length) {
+    parts.push('<div class="pb-sec"><div class="pb-title">보유 각인 (' + ups.length + ')</div><div class="pb-chips">' + ups.join('') + '</div></div>');
+  }
+  if (parts.length) { el.innerHTML = parts.join(''); el.hidden = false; }
+  else { el.innerHTML = ''; el.hidden = true; }
+}
 function pauseRun() {
   if (!rt.S || !rt.S.playing || rt.S.paused) return false;
   rt.S.paused = 'manual';
   rt.setDrawingActive(false);
   if (rt.S.quick) { const q = rt.recommendedPick(); if (q) rt.pickQuick(q, true); else rt.closeQuickCards(); }
   hideGuide();
+  renderPauseBuild();
   showOv('ov-pause');
   if (rt.audio) rt.audio.stopBgm();
   return true;

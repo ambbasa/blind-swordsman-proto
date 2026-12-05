@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v379';
+import { createDashController } from './dashController.js?v=v380';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1472,17 +1472,23 @@ const { ringSpiritBell, triggerComboBurst, comboBreak, comboReward, scoreDash, t
 /* 제자리 탭 → 칼집 패링: 반경 2.4m 넉백·경직·0.5 피해. 성공 시 parry 사운드 + 히트스톱. */
 /* v1.32 제로-GC 수묵 플로팅 데미지 & 기예 점수 팝업 풀 */
 const _floaters = [];
-for (let _fi = 0; _fi < 28; _fi++) _floaters.push({ alive: false, x: 0, z: 0, text: '', kind: 'dmg', t: 0, dur: 0.65, ox: 0 });
+for (let _fi = 0; _fi < 28; _fi++) _floaters.push({ alive: false, x: 0, z: 0, text: '', kind: 'dmg', t: 0, dur: 0.65, ox: 0, oy: 0 });
 let _floaterNext = 0;
 function spawnFloater(x, z, text, kind) {
   if (!text) return;
+  let nearCount = 0;
+  for (let i = 0; i < _floaters.length; i++) {
+    const o = _floaters[i];
+    if (o.alive && o.t < 0.28 && Math.hypot(o.x - x, o.z - z) < 2.2) nearCount++;
+  }
   const f = _floaters[_floaterNext];
   _floaterNext = (_floaterNext + 1) % _floaters.length;
   f.alive = true; f.x = x; f.z = z; f.text = String(text); f.kind = kind || 'dmg';
   const k = kind || 'dmg';
   f.t = 0;
   f.dur = k === 'score' ? 0.85 : (k === 'weak' || k === 'backstab' || k === 'wallslam' || k === 'dual' ? 0.80 : 0.58);
-  f.ox = ((_floaterNext % 5) - 2) * 7;
+  f.ox = ((_floaterNext % 5) - 2) * 8;
+  f.oy = -(nearCount % 4) * 18;
 }
 
 /* v340 Phase 6-1: 전투 중 활성 유파 시너지 미니 배지 HUD (좌상단 안전 영역) */
@@ -1551,7 +1557,7 @@ function drawFloaters(ctx, dt) {
     const u = f.t / f.dur;
     const isTactic = f.kind === 'backstab' || f.kind === 'wallslam' || f.kind === 'dual';
     const p = rt.projectXZ(f.x, f.z, f.kind === 'score' ? 1.55 : (isTactic ? 1.38 : 1.15));
-    const rise = (1 - Math.pow(1 - u, 2)) * (f.kind === 'score' ? 38 : (isTactic ? 34 : 26));
+    const rise = (1 - Math.pow(1 - u, 2)) * (f.kind === 'score' ? 38 : (isTactic ? 34 : 26)) - (f.oy || 0);
     const alpha = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
     const sc = u < 0.14 ? (0.75 + (u / 0.14) * 0.48) : (1.23 - Math.min(0.23, (u - 0.14) * 0.42));
     const isBig = f.kind === 'weak' || f.kind === 'backstab' || f.kind === 'wallslam' || f.kind === 'crit';
