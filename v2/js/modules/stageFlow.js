@@ -1218,7 +1218,8 @@ function spawnZombie(opts) {
   const grow = 1 + (rt.CFG.hpGrowth || 0) * rt.clamp(rt.S.elapsed / rt.runLimit(), 0, 1);
   const e = {
     id: ++rt.S._id, kind: 'zombie', type: type, x: p.x, z: p.z, r: def.r, alive: true,
-    hp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (1 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.14) * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.18) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 3.7))), maxHp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (1 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.14) * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.18) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 3.7))),
+    hp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.14 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.08) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 2.4 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.10))),
+    maxHp: opts.hp != null ? opts.hp : Math.round(def.hp * grow * (((rt.S.stageNo || 1) <= 16) ? (1 + ((rt.S.stageNo || 1) - 1) * 0.14 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.08) : (((rt.S.stage && rt.S.stage.hpScale) || 1) * 2.4 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.10))),
     frozen: 0, burn: 0, burnTick: 0, poison: 0, poisonT: 0, poisonTick: 0, stun: 0,
     marked: false, shape: null, isBoss: false, elite: type === 'elite'
   };

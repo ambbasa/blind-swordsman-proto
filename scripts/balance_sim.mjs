@@ -35,14 +35,14 @@ for (const m of MILESTONES) {
   let runDmgAdd = 0;
   for (let i = 0; i < m.runDmgLv; i++) runDmgAdd += dmgSteps[i] || 4;
   const slashDmg = Math.round((cfg.dashDmg + runDmgAdd) * (1 + m.atkLv * cfg.atkStep));
-  const stageScale = m.stage <= 16 ? (1 + (m.stage - 1) * 0.18) : ((st.hpScale || 1) * 3.7);
-  const lvScale = 1 + Math.max(0, m.lv - 1) * 0.14;
-  const mobHp = (type) => Math.round(cfg.zombieTypes[type].hp * 1.09 * lvScale * stageScale);
+  const hpMul = m.stage <= 16 ? (1 + (m.stage - 1) * 0.14 + Math.max(0, m.lv - 1) * 0.08) : ((st.hpScale || 1) * 2.4 + Math.max(0, m.lv - 1) * 0.10);
+  const mobHp = (type) => Math.round(cfg.zombieTypes[type].hp * 1.09 * hpMul);
   const impHits = (mobHp('imp') / slashDmg).toFixed(1);
   const bruteHits = (mobHp('brute') / slashDmg).toFixed(1);
   const eliteHits = (mobHp('elite') / slashDmg).toFixed(1);
   const heroHp = cfg.hpBase + m.hpLv * cfg.hpStep;
-  const bossHit = cfg.bossDmg || 25;
+  const atkScale = m.stage <= 16 ? (1 + (m.stage - 1) * 0.08) : +(2.2 * Math.min(1.6, st.dmgScale || (1 + Math.floor((m.stage - 16) / 6) * 0.12))).toFixed(3);
+  const bossHit = Math.round((cfg.bossDmg || 25) * atkScale);
   const htd = (heroHp / bossHit).toFixed(1);
   const runCoins = Math.round((55 * cfg.coinPerKill + cfg.bossCoin) * actCoinMul(act) * (1 + m.coinLv * cfg.coinStep));
   console.log(
