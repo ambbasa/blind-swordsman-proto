@@ -3936,3 +3936,24 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* v356: 토스트와 판정 문구 수직 레이어 분리 (겹침 제거) */
 #toast { top: max(76px, 12.5%); }
 #judgeFlash { top: max(128px, 22.5%); }
+
+
+/* v369 threejs-game-ui-designer: 모바일 엄지 안전 영역 & 4막 흑요석 고대비 HUD 통일 */
+#hud {
+  padding-top: max(8px, env(safe-area-inset-top, 8px));
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
+}
+#hud #btnCleave.cleave-flame-btn {
+  min-width: 58px;
+  min-height: 58px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
+}
+#bossBar {
+  top: calc(48px + env(safe-area-inset-top, 0px));
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+}
+@media (max-width: 480px) {
+  #hud .hud-top-row { gap: 6px; }
+  #bossBar { max-width: calc(100vw - 32px); }
+}

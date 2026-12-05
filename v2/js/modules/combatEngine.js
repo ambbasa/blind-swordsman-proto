@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v368';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v368';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v368';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v369';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v369';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v369';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v368';
+import { createLevelUpUi } from './levelUpUi.js?v=v369';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -487,7 +487,13 @@ function fireWave(w) {
       const rad = Math.max(rr[0], R * 1.05) + Math.random() * Math.max(0.5, rr[1] - rr[0]);
       px = rt.S.hero.x + Math.cos(a) * rad; pz = rt.S.hero.z + Math.sin(a) * rad;
     }
-    const z = rt.spawnZombie({ x: px, z: pz, type: pickType() });
+    let chosenType = pickType();
+    if (form === 'rows') {
+      const rowFront = (i % 2 === 0);
+      if (rowFront && mix.brute && Math.random() < 0.45) chosenType = 'brute';
+      else if (!rowFront && mix.thrower && Math.random() < 0.50) chosenType = 'thrower';
+    }
+    const z = rt.spawnZombie({ x: px, z: pz, type: chosenType });
     if (z) rt.S.waveIds.push(z.id);
   }
   rt.telemetry.event('wave', { stage: rt.S.stageNo, form: form, n: total, t: w.t });
