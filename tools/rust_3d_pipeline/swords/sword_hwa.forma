@@ -1,0 +1,22 @@
+# 심안: 묵검 — hwa 검 (Forma v0.4.5)
+pommel = sphere(0.052) | scale(1.0, 0.88, 1.15) | align_z0(0)
+  | mat("pommel", color=(0.88, 0.64, 0.22), emissive=(0.45, 0.22, 0.04), roughness=0.26, metallic=0.88)
+
+grip = cyl(0.032, 0.30, segs=8) | on(pommel)
+  | mat("grip", color=(0.12, 0.10, 0.12), roughness=0.82, metallic=0.12)
+
+guard = box(0.28, 0.075, 0.055) | bevel("all", 0.014, segs=2) | on(grip)
+  | mat("guard", color=(0.88, 0.64, 0.22), emissive=(0.45, 0.22, 0.04), roughness=0.25, metallic=0.86)
+
+blade_body = box(0.150, 0.036, 1.061) | bevel("vertical", 0.014, segs=1) | on(guard)
+  | mat("blade_body", color=(0.24, 0.1, 0.08), emissive=(0.96, 0.34, 0.1), roughness=0.20, metallic=0.78)
+
+blade_tip = cone(0.078, 0.006, 0.326, segs=4) | rot(0, 0, 45) | scale(1.15, 0.42, 1.0) | on(blade_body)
+  | mat("blade_tip", color=(1.0, 0.52, 0.14), emissive=(0.96, 0.34, 0.1), roughness=0.16, metallic=0.82)
+
+fuller_core = box(0.042, 0.042, 0.870) | bevel("all", 0.005, segs=1) | move(0, 0, 0.910)
+  | mat("fuller_core", color=(1.0, 0.52, 0.14), emissive=(0.96, 0.34, 0.1), roughness=0.14, metallic=0.35)
+
+flame_teeth = cone(0.055, 0.008, 0.18, segs=4) | rot(0, 72, 0) | move(0.078, 0, 0.68) | array(4, (0, 0, 0.24))
+  | mat("flame_teeth", color=(1.0, 0.52, 0.14), emissive=(0.96, 0.34, 0.1), roughness=0.18, metallic=0.40)
+

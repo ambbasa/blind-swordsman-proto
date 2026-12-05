@@ -1,0 +1,24 @@
+# 심안: 묵검 — 전장 인터랙티브 한국식 석등 (Forma v0.4.5)
+base_oct = cyl(0.54, 0.18, segs=8) | bevel("top_rim", 0.035, segs=2) | align_z0(0)
+  | mat("lan_base", color=(0.18, 0.17, 0.16), roughness=0.84, metallic=0.08)
+
+shaft = cyl(0.20, 0.88, segs=8) | on(base_oct)
+  | mat("lan_shaft", color=(0.21, 0.20, 0.19), roughness=0.80, metallic=0.08)
+
+tray = cyl(0.46, 0.14, segs=8) | bevel("outer_rim", 0.03, segs=2) | on(shaft)
+  | mat("lan_tray", color=(0.19, 0.18, 0.17), roughness=0.82, metallic=0.10)
+
+# 화사석(등불 창) — CSG 십자 창문 뚫기
+_win_x = box(0.68, 0.24, 0.30) | move(0, 0, 1.40)
+_win_y = box(0.24, 0.68, 0.30) | move(0, 0, 1.40)
+chamber = cyl(0.32, 0.42, segs=8) | on(tray) | cut(_win_x) | cut(_win_y)
+  | mat("lan_chamber", color=(0.22, 0.20, 0.19), roughness=0.78, metallic=0.10)
+
+fire_core = sphere(0.14) | move(0, 0, 1.40)
+  | mat("lan_fire", color=(1.0, 0.78, 0.32), emissive=(1.0, 0.70, 0.22), roughness=0.15, metallic=0.10)
+
+roof = cone(0.62, 0.14, 0.36, segs=8) | on(chamber)
+  | mat("lan_roof", color=(0.15, 0.15, 0.16), roughness=0.76, metallic=0.14)
+
+finial = sphere(0.10) | scale(1.0, 1.0, 1.4) | on(roof)
+  | mat("lan_finial", color=(0.88, 0.72, 0.34), emissive=(0.35, 0.24, 0.06), roughness=0.28, metallic=0.85)

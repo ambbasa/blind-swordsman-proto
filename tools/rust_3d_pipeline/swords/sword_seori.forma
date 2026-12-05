@@ -1,0 +1,22 @@
+# 심안: 묵검 — seori 검 (Forma v0.4.5)
+pommel = sphere(0.052) | scale(1.0, 0.88, 1.15) | align_z0(0)
+  | mat("pommel", color=(0.78, 0.86, 0.94), emissive=(0.18, 0.34, 0.48), roughness=0.26, metallic=0.88)
+
+grip = cyl(0.032, 0.30, segs=8) | on(pommel)
+  | mat("grip", color=(0.12, 0.10, 0.12), roughness=0.82, metallic=0.12)
+
+guard = box(0.28, 0.075, 0.055) | bevel("all", 0.014, segs=2) | on(grip)
+  | mat("guard", color=(0.78, 0.86, 0.94), emissive=(0.18, 0.34, 0.48), roughness=0.25, metallic=0.86)
+
+blade_body = box(0.100, 0.036, 1.108) | bevel("vertical", 0.014, segs=1) | on(guard)
+  | mat("blade_body", color=(0.58, 0.88, 0.98), emissive=(0.28, 0.72, 0.96), roughness=0.20, metallic=0.78)
+
+blade_tip = cone(0.052, 0.006, 0.341, segs=4) | rot(0, 0, 45) | scale(1.15, 0.42, 1.0) | on(blade_body)
+  | mat("blade_tip", color=(0.82, 0.96, 1.0), emissive=(0.28, 0.72, 0.96), roughness=0.16, metallic=0.82)
+
+fuller_core = box(0.028, 0.042, 0.909) | bevel("all", 0.005, segs=1) | move(0, 0, 0.931)
+  | mat("fuller_core", color=(0.82, 0.96, 1.0), emissive=(0.28, 0.72, 0.96), roughness=0.14, metallic=0.35)
+
+ice_wings = cone(0.08, 0.01, 0.24, segs=4) | rot(0, 58, 0) | move(0.14, 0, 0.42) | mirror(x)
+  | mat("frost_wings", color=(0.82, 0.96, 1.0), emissive=(0.28, 0.72, 0.96), roughness=0.14, metallic=0.30)
+

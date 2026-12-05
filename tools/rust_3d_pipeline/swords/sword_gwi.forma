@@ -1,0 +1,22 @@
+# 심안: 묵검 — gwi 검 (Forma v0.4.5)
+pommel = sphere(0.052) | scale(1.0, 0.88, 1.15) | align_z0(0)
+  | mat("pommel", color=(0.36, 0.14, 0.46), emissive=(0.52, 0.18, 0.84), roughness=0.26, metallic=0.88)
+
+grip = cyl(0.032, 0.30, segs=8) | on(pommel)
+  | mat("grip", color=(0.12, 0.10, 0.12), roughness=0.82, metallic=0.12)
+
+guard = box(0.28, 0.075, 0.055) | bevel("all", 0.014, segs=2) | on(grip)
+  | mat("guard", color=(0.36, 0.14, 0.46), emissive=(0.52, 0.18, 0.84), roughness=0.25, metallic=0.86)
+
+blade_body = box(0.130, 0.036, 1.092) | bevel("vertical", 0.014, segs=1) | on(guard)
+  | mat("blade_body", color=(0.14, 0.08, 0.2), emissive=(0.62, 0.22, 0.96), roughness=0.20, metallic=0.78)
+
+blade_tip = cone(0.068, 0.006, 0.336, segs=4) | rot(0, 0, 45) | scale(1.15, 0.42, 1.0) | on(blade_body)
+  | mat("blade_tip", color=(0.84, 0.46, 1.0), emissive=(0.62, 0.22, 0.96), roughness=0.16, metallic=0.82)
+
+fuller_core = box(0.036, 0.042, 0.896) | bevel("all", 0.005, segs=1) | move(0, 0, 0.924)
+  | mat("fuller_core", color=(0.84, 0.46, 1.0), emissive=(0.62, 0.22, 0.96), roughness=0.14, metallic=0.35)
+
+soul_eye = sphere(0.068) | scale(1.0, 0.72, 1.25) | move(0, 0, 0.41)
+  | mat("soul_eye", color=(0.84, 0.46, 1.0), emissive=(0.62, 0.22, 0.96), roughness=0.12, metallic=0.20)
+

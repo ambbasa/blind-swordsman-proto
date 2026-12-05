@@ -1,0 +1,32 @@
+# 심안: 묵검 — 4막 보스 시그니처 기믹 풀바디 리깅·충돌 자동 검증 (BoneDry v0.1.0)
+units("m")
+
+asm = assembly()
+  | part_box("boss_pelvis", size=(0.56, 0.34, 0.30), at=(0, 0, 1.15), color=(0.14, 0.10, 0.12))
+  | part_box("boss_chest", size=(0.66, 0.38, 0.62), at=(0, 0, 1.66), color=(0.18, 0.12, 0.14))
+  | part_capsule("boss_arm_R", r=0.085, len=0.46, axis=x, at=(0.64, 0, 1.82), color=(0.24, 0.16, 0.18))
+  | part_capsule("boss_arm_L", r=0.085, len=0.46, axis=x, at=(-0.64, 0, 1.82), color=(0.24, 0.16, 0.18))
+  | part_box("boss_glaive", size=(1.65, 0.06, 0.12), at=(1.76, 0, 1.82), color=(0.88, 0.22, 0.18))
+
+rig = asm
+  | rig_from_parts(root="boss_pelvis", name="siman_boss_gimmick", density=950)
+  | joint("spine_yaw", parent="boss_pelvis", child="boss_chest", type="hinge",
+          anchor=(0, 0, 1.32), axis=(0, 0, 1), range=(-65, 65), damping=0.8, max_torque=450)
+  | joint("shoulder_R", parent="boss_chest", child="boss_arm_R", type="hinge",
+          anchor=(0.36, 0, 1.82), axis=(0, 0, 1), range=(-60, 60), damping=0.7, max_torque=380)
+  | joint("shoulder_L", parent="boss_chest", child="boss_arm_L", type="hinge",
+          anchor=(-0.36, 0, 1.82), axis=(0, 0, 1), range=(-60, 60), damping=0.7, max_torque=320)
+  | joint("glaive_grip", parent="boss_arm_R", child="boss_glaive", type="hinge",
+          anchor=(0.90, 0, 1.82), axis=(0, 1, 0), range=(-40, 40), damping=0.5, max_torque=280)
+  | contact_exclude("boss_pelvis", "boss_chest")
+  | contact_exclude("boss_chest", "boss_arm_R")
+  | contact_exclude("boss_chest", "boss_arm_L")
+  | contact_exclude("boss_arm_R", "boss_glaive")
+
+clip = rig
+  | animate(name="boss_laser_sweep_channel", duration=2.0, fps=30, loop=true)
+  | actuate("spine_yaw", from=-0.55, to=0.55, ease="smoothstep", cyclic=true)
+  | actuate("shoulder_R", from=-0.45, to=0.55, ease="smoothstep", cyclic=true)
+  | actuate("shoulder_L", from=0.35, to=-0.35, ease="smoothstep", cyclic=true)
+  | actuate("glaive_grip", from=-0.25, to=0.25, ease="smoothstep", cyclic=true)
+  | lint(swept_collision=true, ldlj=true, loop_closure=true)
