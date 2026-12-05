@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v371';
+import { animateResultOverlay } from './uiMotion.js?v=v372';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v371" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v372" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v371" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v372" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -190,7 +190,7 @@ function endRun(win, msg) {
     const c = rt.challengeOf(rt.S.challenge);
     if (c && rt.S.challenge === 'bossrush') note = '보스 러시 ' + (rt.S.bossIdx || 0) + '/' + rt.STAGES.length + ' · 최고 기록 ' + (rt.save.records.bossrush || 0);
     else if (c && rt.S.challenge === 'endless') note = '무한 심연 — 귀물 ' + (rt.S.endlessBossN || 0) + ' · 최고 기록 ' + (rt.save.records.endless || 0);
-    else if (c) note = c.name + ' — 무늬 ' + (rt.S.trialPool || []).map(function (k) { return rt.SHAPE_MARK[k] || k; }).join(' ');
+    else if (c) note = c.name + ' — 제약 ' + (rt.S.trialPool || []).map(function (k) { return rt.SHAPE_MARK[k] || k; }).join(' ');
   } else if (rt.S.missions && rt.S.missions.length === 3 && rt.evalRunMissions) {
     const mev = rt.evalRunMissions(rt.S.missions, rt.S, rt.maxHp());
     if (mev.doneCount >= 3) note = '판별 임무 3/3 모두 완료';

@@ -1,6 +1,6 @@
 /**
  * v2/js/modules/economy.js
- * 심안(SIMAN) v0.70 — 상점 3탭(상점·무구·유물) + 별도 치장 문구, 5축 완만 비용 곡선(1.11^lv),
+ * 심안(SIMAN) v0.70 — 성장 3탭(단련·무구·유물) + 별도 치장 문구, 5축 완만 비용 곡선(1.11^lv),
  * 전투력 계산, 스탯 전액 환불(초기화), 방치 보상 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, swordForgeLv } from '../meta.js';

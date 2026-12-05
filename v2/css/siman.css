@@ -3730,7 +3730,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   box-shadow: 0 0 12px rgba(168, 32, 24, .75);
 }
 .bcin-kicker {
-  font: 600 12px/1.2 "InkSerif", serif; letter-spacing: .34em; color: #f4d692;
+  font: 600 12px/1.2 "InkSerif", serif; letter-spacing: .14em; color: #f4d692;
   text-shadow: 0 1px 6px #000;
 }
 .bcin-name {
@@ -3844,7 +3844,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   background: linear-gradient(90deg, transparent, rgba(10, 9, 14, .80) 18%, rgba(10, 9, 14, .80) 82%, transparent);
 }
 .ss-kicker {
-  margin: 0 0 3px; font: 600 11px/1.2 "InkSerif", serif; letter-spacing: .34em; color: #f4d48c;
+  margin: 0 0 3px; font: 600 11px/1.2 "InkSerif", serif; letter-spacing: .14em; color: #f4d48c;
   text-shadow: 0 1px 4px #000;
 }
 .ss-title {
@@ -3957,3 +3957,124 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   #hud .hud-top-row { gap: 6px; }
   #bossBar { max-width: calc(100vw - 32px); }
 }
+
+
+/* ==================== v372 UI/UX 전수 교정 (겹침 0 · 줄바꿈 안전 · 2열 단련 보조 · 일시정지 볼륨) ==================== */
+/* 1) 토스트: top+bottom 동시 충돌 완전 제거 -> 하단 엄지 위 고정 */
+#toast {
+  top: auto !important;
+  bottom: calc(118px + env(safe-area-inset-bottom, 0px)) !important;
+  max-width: min(88vw, 420px);
+  white-space: normal;
+  word-break: keep-all;
+}
+#app.boss-active #toast {
+  top: auto !important;
+  bottom: calc(118px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* 2) 판정 문구: 보스전 시 아래로 안전 분리 + 좁은 폰 자동 줄바꿈 */
+#judgeFlash {
+  top: max(108px, 16%) !important;
+  bottom: auto !important;
+  white-space: normal !important;
+  word-break: keep-all;
+  max-width: min(88vw, 420px);
+  font-size: clamp(15px, 4.2vw, 22px) !important;
+  line-height: 1.3;
+}
+#app.boss-active #judgeFlash {
+  top: max(152px, 24%) !important;
+}
+
+/* 3) 보스전 상단 4중 충돌 해소: 보스전 중 좌상단 임무·부목표 숨김 + 콤보 우하단/여유 배치 */
+#app.boss-active #missionHud,
+#app.boss-active #goalLabel {
+  opacity: 0;
+  pointer-events: none;
+}
+#app.boss-active #comboLabel {
+  top: calc(106px + env(safe-area-inset-top, 0px));
+}
+#bossBar {
+  top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+}
+
+/* 4) 좌하단 XP바 <-> 레벨 <-> 일섬 수직 간격 확보 */
+#hud #xpWrap { bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+#hud #lvlLabel { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+#hud #dashLabel { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+
+/* 5) 성장(단련) 2열 컴팩트 보조 카드 (먹묵 교환 + 출정 축복) */
+.shop-util-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+.shop-util-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 9px 10px;
+  text-align: left;
+  border-radius: 8px;
+  background: rgba(18, 16, 22, 0.84);
+  border: 1px solid rgba(217, 180, 90, 0.28);
+}
+.shop-util-btn .util-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12.5px;
+  color: #f6ead4;
+}
+.shop-util-btn .util-sub {
+  font-size: 10.5px;
+  color: rgba(232, 220, 196, 0.74);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+/* 6) 레벨업 하단 리롤 + 확정 버튼 높이 44px 완벽 정렬 */
+.eb-act-row .eb-reroll-btn,
+.eb-act-row .eb-confirm-btn {
+  min-height: 44px;
+  margin-top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* 7) 결과 화면 2x2 KPI 좁은 폰 반응형 여백 */
+.result-stats li {
+  padding: 6px 4px;
+  font-size: clamp(11px, 3.1vw, 13px);
+}
+
+/* 8) 일시정지(쉼) 볼륨 슬라이더 박스 정돈 */
+.vol-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(14, 12, 16, 0.72);
+  border: 1px solid rgba(217, 180, 90, 0.22);
+}
+.vol-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #ede2cc;
+}
+.vol-line span { min-width: 42px; }
+.vol-range { flex: 1; height: 22px; cursor: pointer; }
+.vol-range.bgm { accent-color: #e8b84b; }
+.vol-range.sfx { accent-color: #5be8d2; }

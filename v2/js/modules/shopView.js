@@ -98,28 +98,18 @@ export function renderShopOverview(opts) {
   if (inkBtn) {
     const canInk = (save.coins || 0) >= 350;
     inkBtn.disabled = !canInk;
-    inkBtn.classList.add('stat-card-v76');
     inkBtn.innerHTML =
-      '<div class="stat-ico">' + (STAT_ICONS.coin || '') + '</div>' +
-      '<div class="stat-main">' +
-        '<div class="stat-head"><b>먹묵 교환</b><span class="stat-lv">보유 ' + (save.ink || 0) + '</span></div>' +
-        '<div class="stat-desc">남는 엽전을 무구 벼림 재료 먹묵 +5로 교환합니다</div>' +
-      '</div>' +
-      '<span class="stat-pill' + (canInk ? ' can' : '') + '">350엽전</span>';
+      '<div class="util-top"><b>먹묵 +5</b><span class="stat-pill' + (canInk ? ' can' : '') + '">350엽전</span></div>' +
+      '<div class="util-sub">보유 ' + (save.ink || 0) + ' · 무구 벼림 재료</div>';
   }
   const blessBtn = elById('btnBuyBless');
   if (blessBtn) {
     const active = !!save.runBlessing;
     const canB = !active && (save.coins || 0) >= 250;
     blessBtn.disabled = !canB;
-    blessBtn.classList.add('stat-card-v76');
     blessBtn.innerHTML =
-      '<div class="stat-ico">' + (STAT_ICONS.atk || '') + '</div>' +
-      '<div class="stat-main">' +
-        '<div class="stat-head"><b>출정 축복</b><span class="stat-lv">' + (active ? '적용 대기중' : '1판 소모') + '</span></div>' +
-        '<div class="stat-desc">다음 판 각성 리롤 +2회 · 시작 참 게이지 50%</div>' +
-      '</div>' +
-      '<span class="stat-pill' + (active ? ' maxed' : (canB ? ' can' : '')) + '">' + (active ? '준비됨' : '250엽전') + '</span>';
+      '<div class="util-top"><b>출정 축복</b><span class="stat-pill' + (active ? ' maxed' : (canB ? ' can' : '')) + '">' + (active ? '준비됨' : '250엽전') + '</span></div>' +
+      '<div class="util-sub">' + (active ? '다음 판 자동 발동' : '리롤 +2 · 시작 참 50%') + '</div>';
   }
   const rBtn = elById('btnStatReset');
   if (rBtn) {
