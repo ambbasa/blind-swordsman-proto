@@ -113,8 +113,12 @@ export function createAudio() {
     if (!buffer) return false;
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = buffer;
-    source.playbackRate.value = rate;
-    gain.gain.value = volume;
+    /* v395: 비음악 타격·검기 SFX 미세 피치(±5%)·볼륨(±4%) 무작위 변형 — 청각 피로 제거 */
+    const vary = (name === 'silk' || name === 'wood' || name === 'blade' || (name.indexOf('sfx_') === 0 && name !== 'sfx_combo_chime'));
+    const pJitter = vary ? (0.95 + Math.random() * 0.10) : 1.0;
+    const vJitter = vary ? (0.96 + Math.random() * 0.08) : 1.0;
+    source.playbackRate.value = Math.max(0.25, rate * pJitter);
+    gain.gain.value = volume * vJitter;
     source.connect(gain); gain.connect(dest);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start(time);

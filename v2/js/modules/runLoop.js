@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v394';
+import { animateResultOverlay } from './uiMotion.js?v=v395';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v394" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v395" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v394" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v395" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -1055,13 +1055,27 @@ function updateCam(dt, realDt) {
     rt.three.camera.lookAt(0, gy + 1.1, 0);
     return;
   }
-  /* 1단계 — 따라갈 목표: 영웅 + 돌진 방향 1.1m 앞 + 보스 쪽 2.6m */
+  /* 1단계 — v395 카메라 선행(Look-Ahead) + 지수 감쇠: 돌진 방향 1.45m / 영웅 시선·획 방향 0.65m 선행 */
   let tx = targetX, tz = targetZ;
-  if (rt.S.dash) {
-    const dx = rt.S.dash.to.x - rt.S.dash.from.x, dz = rt.S.dash.to.z - rt.S.dash.from.z;
-    const L = Math.hypot(dx, dz);
-    if (L > 1e-4) { tx += dx / L * 1.1; tz += dz / L * 1.1; }
+  const _reduceCam = (rt.a11yShake && rt.a11yShake());
+  if (!rt.S._camLead) rt.S._camLead = { x: 0, z: 0 };
+  let leadX = 0, leadZ = 0;
+  if (!_reduceCam) {
+    if (rt.S.dash) {
+      const dx = rt.S.dash.to.x - rt.S.dash.from.x, dz = rt.S.dash.to.z - rt.S.dash.from.z;
+      const L = Math.hypot(dx, dz);
+      if (L > 1e-4) { leadX = dx / L * 1.45; leadZ = dz / L * 1.45; }
+    } else if (rt.S.hero && rt.S.hero.facing != null) {
+      const fa = rt.S.hero.facing;
+      leadX = Math.sin(fa) * 0.55;
+      leadZ = Math.cos(fa) * 0.55;
+    }
   }
+  const leadK = camLerpK(0.14, dt);
+  rt.S._camLead.x += (leadX - rt.S._camLead.x) * leadK;
+  rt.S._camLead.z += (leadZ - rt.S._camLead.z) * leadK;
+  tx += rt.S._camLead.x;
+  tz += rt.S._camLead.z;
   const b = rt.S.boss;
   if (b && b.alive && !b.hidden && rt.arenaActive()) {
     const bx = b.x - targetX, bz = b.z - targetZ, bd = Math.hypot(bx, bz) || 1;

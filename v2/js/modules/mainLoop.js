@@ -244,16 +244,27 @@ function loop(ts) {
     rt.fps.samples.push(f);
     if (rt.fps.samples.length > 300) rt.fps.samples.shift();
     rt.fps.last = f;
-    /* v0.87 모바일 60fps 자동 화질 조절기 (Dynamic FPS Governor) */
+    /* v395: 양방향 동적 해상도(Bidirectional DRS) — 부하 시 하향(바닥 1.0), 안정 시 목표 DPR로 부드럽게 복원 */
     if ((rt._frameId % 120) === 0 && rt.S && rt.S.playing && rt.three && rt.three.renderer && rt.fps.samples.length >= 60) {
       let sum60 = 0;
       for (let fi = rt.fps.samples.length - 60; fi < rt.fps.samples.length; fi++) sum60 += rt.fps.samples[fi];
       const avg60 = sum60 / 60;
       const curDpr = rt.three.renderer.getPixelRatio ? rt.three.renderer.getPixelRatio() : 1;
-      if (avg60 < 42 && curDpr > 1.05) {
-        rt.three.renderer.setPixelRatio(Math.max(1.0, +(curDpr - 0.35).toFixed(2)));
+      if (rt._drsTargetDpr == null) rt._drsTargetDpr = curDpr;
+      if (avg60 < 44 && curDpr > 1.02) {
+        rt._drsStableCount = 0;
+        rt.three.renderer.setPixelRatio(Math.max(1.0, +(curDpr - 0.25).toFixed(2)));
       } else if (avg60 < 34 && rt.three.moon && rt.three.moon.castShadow) {
+        rt._drsStableCount = 0;
         rt.three.moon.castShadow = false;
+      } else if (avg60 >= 57 && curDpr < rt._drsTargetDpr - 0.04) {
+        rt._drsStableCount = (rt._drsStableCount || 0) + 1;
+        if (rt._drsStableCount >= 2) {
+          rt._drsStableCount = 0;
+          rt.three.renderer.setPixelRatio(Math.min(rt._drsTargetDpr, +(curDpr + 0.15).toFixed(2)));
+        }
+      } else {
+        rt._drsStableCount = 0;
       }
     }
   }

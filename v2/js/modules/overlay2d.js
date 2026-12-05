@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v394';
+import { createDashController } from './dashController.js?v=v395';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1283,9 +1283,63 @@ function drawElementMote(ctx, el, x, y, u, color) {
    (원 안/밖 대비는 3D 월드 먹안개가 자연스럽게 담당한다.) */
 function drawHeroElement(ctx, t) {
   if (!rt.S || !rt.S.hero) return;
+  /* v395: 접점 그림자(Contact Shadow) + 디제틱 반격 일섬 잔여 호 + 참 게이지 미세 호 */
+  const fpBase = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.02);
+  if (fpBase) {
+    ctx.save();
+    /* 1) 발밑 접점 그림자: 캐릭터가 바닥에 단단히 접지된 시각적 무게감 */
+    const shR = 20;
+    const shG = ctx.createRadialGradient(fpBase.x, fpBase.y + 2, 2, fpBase.x, fpBase.y + 2, shR);
+    shG.addColorStop(0, 'rgba(4,5,10,0.48)');
+    shG.addColorStop(0.62, 'rgba(4,5,10,0.20)');
+    shG.addColorStop(1, 'rgba(4,5,10,0)');
+    ctx.fillStyle = shG;
+    ctx.beginPath();
+    ctx.ellipse(fpBase.x, fpBase.y + 2, shR, shR * 0.54, 0, 0, Math.PI * 2);
+    ctx.fill();
+    /* 2) 디제틱 반격 일섬(4초) 잔여 시간 금빛 호 — 시선 이탈 없이 발밑에서 직관 인지 */
+    const ripT = rt.S.parryRiposteT || 0;
+    if (ripT > 0) {
+      const frac = Math.max(0, Math.min(1, ripT / 4.0));
+      const rrX = 31, rrY = rrX * 0.56;
+      const startA = -Math.PI * 0.5;
+      const endA = startA + Math.PI * 2 * frac;
+      ctx.strokeStyle = 'rgba(255,216,107,0.22)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.ellipse(fpBase.x, fpBase.y, rrX, rrY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,220,115,0.92)';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.ellipse(fpBase.x, fpBase.y, rrX, rrY, 0, startA, endA);
+      ctx.stroke();
+      const tipX = fpBase.x + Math.cos(endA) * rrX;
+      const tipY = fpBase.y + Math.sin(endA) * rrY;
+      ctx.fillStyle = '#fff6d2';
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   /* v1.58 참(O) 준비 완료 발밑 3D 회전 시길 룬 + 상승 불씨 오라 */
   const maxC = (rt.CFG && rt.CFG.cleaveCharge) || 100;
-  if ((rt.S.charge || 0) >= maxC) {
+  const curC = rt.S.charge || 0;
+  if (curC > 0 && curC < maxC && fpBase) {
+    /* v395: 참 게이지 충전 진행 미세 디제틱 호 */
+    const cf = curC / maxC;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(78,234,208,0.28)';
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.ellipse(fpBase.x, fpBase.y, 23, 23 * 0.56, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * cf);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (curC >= maxC) {
     const fp = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.05);
     const pulse = 1 + 0.06 * Math.sin(t * 5.2);
     const rx = 25 * pulse, ry = rx * 0.56;
