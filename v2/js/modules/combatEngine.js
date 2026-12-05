@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v399';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v399';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v399';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v399';
+import { createCombatJuice } from './combatJuice.js?v=v400';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v400';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v400';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v400';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v399';
+import { createLevelUpUi } from './levelUpUi.js?v=v400';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {

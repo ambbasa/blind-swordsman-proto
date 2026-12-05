@@ -71,11 +71,25 @@ console.log('PASS signature rites: swept collisions at 4 frame rates, lock, burn
 
 const { STAGES, stageOf } = await import('../../v2/js/modules/stages.js');
 const owned = new Set();
+const actSkills = new Map();
+const kit = boss => [...boss.patterns, ...(boss.phase2 || []), ...(boss.phase3 || [])];
 for (const stage of STAGES) {
-  const kit = boss => [...boss.patterns, ...(boss.phase2 || []), ...(boss.phase3 || [])];
-  for (const skill of kit(stage.boss)) {
-    assert.ok(!owned.has(skill), 'duplicate boss skill: ' + skill);
-    owned.add(skill);
+  const list = kit(stage.boss);
+  if (stage.id % 4 !== 0) {
+    for (const skill of list) {
+      assert.ok(!owned.has(skill), 'duplicate non-capstone boss skill: ' + skill);
+      owned.add(skill);
+      if (!actSkills.has(stage.act)) actSkills.set(stage.act, new Set());
+      actSkills.get(stage.act).add(skill);
+    }
+  } else {
+    /* v400: 각 막 결전 보스(4·8·12·16장)는 해당 막의 모든 스킬을 종합 시험으로 사용 */
+    const req = actSkills.get(stage.act) || new Set();
+    const capSet = new Set(list);
+    for (const skill of req) {
+      assert.ok(capSet.has(skill), `act ${stage.act} capstone missing act skill: ${skill}`);
+    }
+    assert.ok(capSet.size > req.size, `act ${stage.act} capstone needs its own signature skill`);
   }
-  assert.deepEqual(kit(stageOf(stage.id+16).boss), kit(stage.boss));
+  assert.deepEqual(kit(stageOf(stage.id + 16).boss), list);
 }

@@ -755,16 +755,80 @@ export class BossFx {
     rhythmGroup.frustumCulled = false;
     scene.add(rhythmGroup);
 
-    /* v280: 보스 3초 빈틈(openUntil) 3D 금빛 파훼 링 */
-    const openRingMat = new THREE.MeshBasicMaterial({
-      color: 0xffe078, transparent: true, opacity: 0.86,
+    /* v400: 보스 빈틈(openUntil) AAA 3D 수묵-금박 파훼 진법(카운트다운 셰이더 아크 + 역회전 만다라 + 상승 금빛 파편 4기) */
+    const openRing = new THREE.Group();
+    const openRingMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uFrac: { value: 1 },
+        uOpacity: { value: 0.9 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uFrac;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float r = length(p);
+          if (r > 1.0) discard;
+          float ang = atan(p.y, p.x); // -PI..PI
+          float normA = fract((ang + 1.5707963) / 6.2831853);
+          /* 1) 외곽 카운트다운 아크 (잔여 빈틈 시간 직관 표시) */
+          float outerBand = exp(-pow((r - 0.82) / 0.048, 2.0));
+          float inArc = step(normA, max(0.02, uFrac));
+          float tipGlow = exp(-pow(abs(normA - uFrac) / 0.045, 2.0)) * outerBand * 1.4;
+          /* 2) 역회전 8방위 파훼 눈금 룬 */
+          float ticks = smoothstep(0.65, 0.96, sin(ang * 8.0 - uTime * 2.6)) * exp(-pow((r - 0.66) / 0.055, 2.0));
+          /* 3) 내부 4갈래 균열 파동 + 부드러운 청옥-금빛 코어 광채 */
+          float innerRing = exp(-pow((r - 0.48) / 0.035, 2.0)) * (0.55 + 0.45 * sin(ang * 4.0 + uTime * 3.8));
+          float softPool = exp(-r * r * 3.6) * 0.28;
+          vec3 goldCol = vec3(1.0, 0.84, 0.42);
+          vec3 jadeCol = vec3(0.42, 0.96, 0.82);
+          vec3 hotCol  = vec3(1.0, 0.98, 0.88);
+          float alpha = (outerBand * (0.16 + 0.82 * inArc) + tipGlow + ticks * 0.65 + innerRing * 0.48 + softPool) * uOpacity;
+          vec3 col = mix(goldCol, jadeCol, innerRing * 0.55 + softPool * 0.8) + hotCol * tipGlow * 0.65;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+        }
+      `
+    });
+    const openSigilMesh = new THREE.Mesh(geo, openRingMat);
+    openSigilMesh.position.y = 0.065;
+    openSigilMesh.renderOrder = 4;
+    openRing.add(openSigilMesh);
+
+    const openMandalaMat = new THREE.MeshBasicMaterial({
+      map: jadeVortexTex, color: 0xffdc7a, transparent: true, opacity: 0.34,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const openMandalaMesh = new THREE.Mesh(geo, openMandalaMat);
+    openMandalaMesh.position.y = 0.058;
+    openMandalaMesh.renderOrder = 3;
+    openRing.add(openMandalaMesh);
+
+    const openMotes = [];
+    const moteGeo = new THREE.OctahedronGeometry(0.11, 0);
+    const moteMat = new THREE.MeshBasicMaterial({
+      color: 0xfff0b0, transparent: true, opacity: 0.85,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const openRing = new THREE.Mesh(riteRingGeo, openRingMat);
-    openRing.position.y = 0.14;
+    for (let mi = 0; mi < 4; mi++) {
+      const m = new THREE.Mesh(moteGeo, moteMat);
+      m.renderOrder = 5;
+      openRing.add(m);
+      openMotes.push(m);
+    }
+    openRing.userData = { sigil: openSigilMesh, mandala: openMandalaMesh, mandalaMat: openMandalaMat, motes: openMotes, moteMat: moteMat };
     openRing.visible = false;
     openRing.frustumCulled = false;
-    openRing.renderOrder = 4;
     scene.add(openRing);
 
     // Models share the scenery loader's geometry and textures. Only detach clones.
@@ -782,7 +846,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v399').then(async ({loadPropModel}) =>
+    this.propAssets = import('./glbprops.js?v=v400').then(async ({loadPropModel}) =>
       new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
         [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
@@ -1381,7 +1445,7 @@ export class BossFx {
       }
     }
 
-    /* 1.93) v280: 보스 3초 빈틈(openUntil) 3D 금빛 파훼 링 */
+    /* 1.93) v400: 보스 빈틈(openUntil) AAA 3D 수묵-금박 파훼 진법 업데이트 */
     if (g.openRing) {
       const nowT = t || 0;
       const showOpen = !!(boss && boss.alive && !boss.hidden && boss.state !== 'groggy' && boss.state !== 'clones' && (boss.openUntil || 0) > nowT);
@@ -1389,10 +1453,33 @@ export class BossFx {
       if (showOpen) {
         const rem = Math.max(0, boss.openUntil - nowT);
         const frac = clamp(rem / 3.0, 0, 1);
-        const r = Math.max(1.85, (boss.r || 1.6) * 1.45) * (0.94 + 0.08 * Math.sin(nowT * 10));
-        g.openRing.position.set(boss.x, 0.14, boss.z);
-        g.openRing.scale.set(r, 1, r);
-        g.openRingMat.opacity = 0.35 + 0.55 * frac;
+        const r = Math.max(2.35, (boss.r || 1.6) * 1.65) * (0.97 + 0.04 * Math.sin(nowT * 6));
+        g.openRing.position.set(boss.x, 0, boss.z);
+        const ud = g.openRing.userData;
+        if (ud && ud.sigil) {
+          ud.sigil.scale.set(r * 2.0, 1, r * 2.0);
+          g.openRingMat.uniforms.uTime.value = nowT;
+          g.openRingMat.uniforms.uFrac.value = frac;
+          g.openRingMat.uniforms.uOpacity.value = 0.38 + 0.56 * frac;
+        }
+        if (ud && ud.mandala) {
+          ud.mandala.scale.set(r * 1.65, 1, r * 1.65);
+          ud.mandala.rotation.y = -nowT * 1.35;
+          ud.mandalaMat.opacity = (0.14 + 0.24 * frac);
+        }
+        if (ud && ud.motes) {
+          ud.moteMat.opacity = 0.35 + 0.55 * frac;
+          for (let mi = 0; mi < ud.motes.length; mi++) {
+            const ph = (nowT * 0.85 + mi * 0.25) % 1;
+            const ang = nowT * 1.6 + mi * 1.5708;
+            const mr = r * (0.68 + 0.14 * Math.sin(ph * Math.PI));
+            const m = ud.motes[mi];
+            m.position.set(Math.cos(ang) * mr, 0.22 + ph * 1.85, Math.sin(ang) * mr);
+            m.rotation.set(nowT * 2.4, nowT * 3.1 + mi, 0);
+            const ms = Math.sin(ph * Math.PI) * 1.15;
+            m.scale.set(ms, ms * 1.6, ms);
+          }
+        }
       }
     }
 
