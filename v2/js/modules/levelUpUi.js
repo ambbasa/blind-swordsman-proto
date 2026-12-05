@@ -1,7 +1,7 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
-import { schoolOfUpgrade, computeSchoolSynergies } from './runUpgrades.js?v=v377';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v377';
+import { schoolOfUpgrade, computeSchoolSynergies } from './runUpgrades.js?v=v378';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v378';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -28,7 +28,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v377';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v378';
 }
 
 function highlightNumbers(str) {
@@ -45,7 +45,7 @@ export function createLevelUpUi(deps) {
     if (u.id === 'fire') return '일섬 명중 즉시 화염 폭발로 +' + rt.fireImpact(lv) + ' 추가 피해를 입힙니다.';
     if (u.id === 'poison') return '독 최대 ' + Math.round(elemScale(rt.CFG.poisonMax || 5, rt.CFG.poisonMaxStep || 1, lv)) + '중첩(보스 ' + (elemScale(rt.CFG.poisonMax, rt.CFG.poisonMaxStep, lv) - 2) + ') · 사망 시 반경 ' + fmt1(elemScale(rt.CFG.poisonCloudR || 2, rt.CFG.cloudRStep || 0.6, lv)) + 'm 독구름을 퍼뜨립니다.';
     if (u.id === 'perfect') return '획 정확도 ' + Math.round(((rt.CFG.perfectThresh || 0.8) - (rt.CFG.perfectThreshStep || 0.05) * (lv - 1)) * 100) + '% 이상이면 피해 ×' + fmt1((rt.CFG.perfectDmgMul || 1.5) + (rt.CFG.perfectStep || 0.15) * (lv - 1)) + ' 배.';
-    if (u.id === 'parry') return '패링 반경 ' + fmt1((rt.CFG.parryR || 2.4) + (rt.CFG.parryAwakenR || 0.45) * lv) + 'm · 충격파 +' + fmt1((rt.CFG.parryDmg || 0.5) + (rt.CFG.parryAwakenDmg || 0.4) * lv) + ' · 참 +' + Math.round((rt.CFG.parryAwakenCharge || 14) * lv) + '.';
+    if (u.id === 'parry') return '패링 반경 ' + fmt1((rt.CFG.parryR || 2.4) + (rt.CFG.parryAwakenR || 0.45) * lv) + 'm · 충격파 +' + fmt1((rt.CFG.parryDmg || 0.5) + (rt.CFG.parryAwakenDmg || 0.4) * lv) + ' · 참 +' + Math.round((rt.CFG.parryAwakenCharge || 7) * lv) + '.';
     if (u.id === 'dmg') {
       const baseD = rt.S.dashDmg;
       const st = (u.steps || [1])[Math.min((u.steps || [1]).length - 1, upLv('dmg'))];
@@ -60,7 +60,7 @@ export function createLevelUpUi(deps) {
       const val = lv > upLv('dash') ? Math.min(5, (rt.S.dashCount || 1) + 1) : Math.min(5, rt.S.dashCount || 1);
       return '한 번의 드래그로 최대 ' + val + '회까지 꺾으며 연쇄 일섬합니다.';
     }
-    if (u.id === 'charge') return '참 필살기 게이지 획득량이 +' + Math.round(12 * lv) + '% 증가합니다.';
+    if (u.id === 'charge') return '참 필살기 게이지 획득량이 +' + Math.round(10 * lv) + '% 증가합니다.';
     if (u.id === 'heal' && rt.S.healMaxN >= 3) return '체력 30% 회복 · 최대 체력 추가 없음.';
     if (u.id === 'heal') return '체력 30% 회복 · 최대 체력 +30 증가 (' + Math.min(3, (rt.S.healMaxN || 0) + (lv > upLv('heal') ? 1 : 0)) + '/3).';
     if (u.id === 'ward') { const W = rt.CFG.ward || {}; const idx = Math.min(2, Math.max(0, lv - 1)); return '호신 결계 ' + ((W.shield && W.shield[idx]) || 45) + ' 보호막 (' + ((W.dur && W.dur[idx]) || 5.5) + '초 유지 · 쿨 ' + ((W.cd && W.cd[idx]) || 12) + '초).'; }
@@ -221,9 +221,15 @@ export function createLevelUpUi(deps) {
           const allSyn = computeSchoolSynergies(upLv, rt.elemLv);
           const curSyn = allSyn.find(function (x) { return x.id === sc.id; });
           const curN = curSyn ? curSyn.total : 0;
+          const curDist = curSyn ? (curSyn.distinct || 0) : 0;
           const nextN = curN + 1;
-          const nextTag = nextN >= 4 ? ('각성 달성! ' + sc.t4) : (nextN >= 2 ? ('입문 활성 · ' + sc.t2) : (nextN + '/2 입문까지 1단계'));
-          scHtml = '<div class="eb-evo-item"><span class="eb-evo-badge" style="border-color:' + sc.accent + ';color:' + sc.accent + '">' + sc.name + ' ' + curN + '→' + nextN + '/4</span> <strong class="eb-evo-name">' + nextTag + '</strong></div>';
+          const nextDist = curDist + (lv > 0 ? 0 : 1);
+          const nextTag = (nextN >= 6 && nextDist >= 2)
+            ? ('각성 달성! ' + sc.t4)
+            : (nextN >= 6
+              ? '다른 유파 각인 1종 추가 시 각성'
+              : (nextN >= 3 ? ('입문 활성 · ' + sc.t2) : (nextN + '/3 입문까지 ' + (3 - nextN) + '단계')));
+          scHtml = '<div class="eb-evo-item"><span class="eb-evo-badge" style="border-color:' + sc.accent + ';color:' + sc.accent + '">' + sc.name + ' ' + curN + '→' + nextN + '/6</span> <strong class="eb-evo-name">' + nextTag + '</strong></div>';
         }
         const rows = (scHtml ? [scHtml] : []).concat(recs.slice(0, 2));
         if (rows.length) {

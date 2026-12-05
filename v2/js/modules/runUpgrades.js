@@ -73,7 +73,7 @@ export function pickRecommendedId(picks, S, upLvFn, elemLvFn) {
   return picks[Math.floor(Math.random() * picks.length)].id;
 }
 
-/* v334 Phase 3-3: 4대 검술 유파 시너지 (2중첩 입문 / 4중첩 각성) */
+/* v378 4대 검술 유파 시너지 (3중첩 입문 / 6중첩·2종 이상 각성) */
 export const SCHOOL_SYNERGIES = Object.freeze([
   { id: 'flash', name: '섬광 유파', accent: '#5be8d2', keys: ['dash', 'width', 'ring', 'bolt'], t2: '일섬 치명 +12%', t4: '일섬 치명 +25% · 연쇄 가속' },
   { id: 'flame', name: '화염 유파', accent: '#ff7042', keys: ['fire', 'dmg', 'charge', 'echo'], t2: '화염·위력 +12%', t4: '화염·위력 +24% · 폭염 증폭' },
@@ -92,8 +92,13 @@ export function computeSchoolSynergies(upLvFn, elemLvFn) {
   const lvOf = (k) => (isElemKey(k) ? (elemLvFn ? elemLvFn(k) : 0) : (upLvFn ? upLvFn(k) : 0)) || 0;
   return SCHOOL_SYNERGIES.map((sc) => {
     let total = 0;
-    for (let i = 0; i < sc.keys.length; i++) total += lvOf(sc.keys[i]);
-    const tier = total >= 4 ? 2 : (total >= 2 ? 1 : 0);
-    return { id: sc.id, name: sc.name, accent: sc.accent, total, tier, bonusText: tier === 2 ? sc.t4 : (tier === 1 ? sc.t2 : '') };
+    let distinct = 0;
+    for (let i = 0; i < sc.keys.length; i++) {
+      const lv = lvOf(sc.keys[i]);
+      if (lv > 0) distinct++;
+      total += lv;
+    }
+    const tier = (total >= 6 && distinct >= 2) ? 2 : (total >= 3 ? 1 : 0);
+    return { id: sc.id, name: sc.name, accent: sc.accent, total, distinct, tier, bonusText: tier === 2 ? sc.t4 : (tier === 1 ? sc.t2 : '') };
   });
 }

@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v377';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v377';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v377';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v378';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v378';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v378';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v377';
+import { createLevelUpUi } from './levelUpUi.js?v=v378';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -150,7 +150,7 @@ function preciseParry(prec, rec) {
   rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, isJust ? 0.30 : 0.2);
   addHitstop(isJust ? 0.11 : 0.08);
   rt.addSlow(isJust ? 0.24 : (rt.CFG.preciseSlow || 0.2), isJust ? 0.30 : 0.35);
-  addCharge(isJust ? ((rt.CFG.preciseCharge || 10) + 16) : ((rt.CFG.preciseCharge || 10) + 8));
+  addCharge(isJust ? ((rt.CFG.preciseCharge || 6) + 9) : ((rt.CFG.preciseCharge || 6) + 4));
   rt.S.parryRiposteT = 4.0;
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, isJust ? '완벽 패링! 일섬 ×1.65' : '패링 반격! ×1.65', 'crit');
   rt.haptic(isJust ? [24, 18, 42] : [16, 26, 32]);
@@ -300,7 +300,7 @@ function doParry(rec) {
     rt.S.goldReflectN = (rt.S.goldReflectN || 0) + refl;
     rt.S.deflectN = (rt.S.deflectN || 0) + refl;
     rt.S.parryRiposteT = 4.0;
-    addCharge(14 * refl);
+    addCharge(8 * refl);
     addCamPunch(3.4);
     if (rt.audio && rt.audio.deflect) rt.audio.deflect();
     if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '패링 반사! 일섬 ×1.65', 'crit');
@@ -316,7 +316,7 @@ function doParry(rec) {
     if (rushBonusR > 0) {
       z.rushState = 'idle'; z.rushCd = 3.8; z.rushT = 0;
       z.stun = Math.max(z.stun || 0, 2.0);
-      addCharge(12);
+      addCharge(8);
       rt.showJudge('돌진 받아치기! 대경직!');
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xffd86b, speed: 6.5 });
     }
@@ -344,7 +344,7 @@ function doParry(rec) {
     if (rt.audio) rt.audio.parry();
     addHitstop(rt.CFG.parryHitstop || 0.05);
     if (awaken > 0) {
-      addCharge((rt.CFG.parryAwakenCharge || 14) * awaken);
+      addCharge((rt.CFG.parryAwakenCharge || 7) * awaken);
       spawnArtFx('ink-splat', rt.S.hero.x, rt.S.hero.z, 2.4 + awaken * 0.5);
       addShake(0.45);
     }
@@ -585,7 +585,7 @@ function applyPath(from, to, rec, skip) {
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 7, { color: 0xaef5e2, speed: 5.2 });
     }
     if (slicedN > 0) {
-      addCharge(4 * slicedN);
+      addCharge(2 * slicedN);
       rt.S.styleScore = (rt.S.styleScore || 0) + 20 * slicedN;
     }
   }
@@ -745,12 +745,12 @@ function applyPath(from, to, rec, skip) {
         rt.S.camZoomAmt = Math.max(rt.S.camZoomAmt || 0, 3.8);
         triggerSafeImpactFrame(0.065);
       }
-      addCharge(12);
+      addCharge(6);
       rt.showJudge('일섬다살! ' + hit.length + '연');
     } else {
       addShake(0.42);
       if (hit.length >= 2) {
-        addCharge(4 * (hit.length - 1));
+        addCharge(2 * (hit.length - 1));
         rt.showJudge(hit.length === 2 ? '이연 관통!' : (hit.length + '연 관통!'));
       }
     }
@@ -1891,7 +1891,7 @@ function killZombie(z, rec, cause) {
     const ix = (rt.S.waveIds || []).indexOf(z.id);
     if (ix >= 0) {
       rt.S.waveIds.splice(ix, 1);
-      if (!rt.S.waveIds.length) { addCharge(rt.CFG.cleaveGainWave || 15); rt.showJudge('포위 격파!'); }
+      if (!rt.S.waveIds.length) { addCharge(rt.CFG.cleaveGainWave || 10); rt.showJudge('포위 격파!'); }
     }
   }
   rt.refreshSpirits();
@@ -1971,8 +1971,8 @@ function collectItem(it, rec) {
     }
     const chHeal = Math.max(20, Math.round(rt.maxHp() * 0.15));
     rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + chHeal);
-    addCharge(15);
-    rt.showJudge('부적 상자! 체력 +' + chHeal + ' · 참 +15');
+    addCharge(10);
+    rt.showJudge('부적 상자! 체력 +' + chHeal + ' · 참 +10');
     openLevelUp();
   } else if (it.kind === 'heal') {
     rt.S.hp = Math.min(rt.maxHp(), rt.S.hp + Math.max(35, Math.round(rt.maxHp() * 0.25)));
@@ -2008,7 +2008,7 @@ function addCharge(n) {
   if (rt.S.stage && rt.S.stage.role === '포위 돌파') n *= 1.20;
   const max = rt.CFG.cleaveCharge || 100;
   const before = rt.S.charge || 0;
-  const mul = 1 + 0.12 * (rt.S.chargeLv || 0);
+  const mul = 1 + 0.10 * (rt.S.chargeLv || 0);
   rt.S.charge = Math.min(max, before + n * mul);
   if (before < max && rt.S.charge >= max) { rt.showJudge('참 준비'); if (rt.audio) rt.audio.bell(0, 'bolt'); }
 }
@@ -2435,7 +2435,7 @@ function upDesc(u) {
   if (u.id === 'perfect') return '정확도 ' + Math.round(((rt.CFG.perfectThresh || 0.8) - (rt.CFG.perfectThreshStep || 0.05) * (next - 1)) * 100)
     + '% 이상이면 ×' + fmt1((rt.CFG.perfectDmgMul || 1.5) + (rt.CFG.perfectStep || 0.15) * (next - 1));
   if (u.id === 'parry') return '패링 반경 ' + fmt1((rt.CFG.parryR || 2.4) + (rt.CFG.parryAwakenR || 0.45) * next) + 'm · 충격파 '
-    + fmt1((rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * next) + ' · 참 +' + Math.round((rt.CFG.parryAwakenCharge || 14) * next);
+    + fmt1((rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * next) + ' · 참 +' + Math.round((rt.CFG.parryAwakenCharge || 7) * next);
   if (u.id === 'dmg') { const st = (u.steps || [1])[Math.min((u.steps || [1]).length - 1, upLv('dmg'))]; return '일섬 피해 ' + fmt1(rt.S.dashDmg) + ' → ' + fmt1(rt.S.dashDmg + st); }
   if (u.id === 'width') return '경로 폭 ' + fmt1(rt.S.pathR) + ' → ' + fmt1(rt.S.pathR + 0.55) + 'm';
   if (u.id === 'dash') return '연쇄 ' + rt.S.dashCount + ' → ' + Math.min(5, (rt.S.dashCount || 1) + 1) + '회';

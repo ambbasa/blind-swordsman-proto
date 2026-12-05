@@ -171,10 +171,16 @@ audio.rewardOpen();
 
 const { computeSchoolSynergies, schoolOfUpgrade } = await import('../../v2/js/modules/runUpgrades.js');
 assert.equal(schoolOfUpgrade('ice').id, 'frost');
-const syn = computeSchoolSynergies((k) => (k === 'parry' ? 2 : 0), (k) => (k === 'ice' ? 2 : 0));
-const frost = syn.find((x) => x.id === 'frost');
-assert.equal(frost.total, 4);
-assert.equal(frost.tier, 2);
+const syn1 = computeSchoolSynergies((k) => (k === 'parry' ? 2 : 0), (k) => (k === 'ice' ? 1 : 0));
+const frost1 = syn1.find((x) => x.id === 'frost');
+assert.equal(frost1.total, 3);
+assert.equal(frost1.tier, 1);
+const synMono = computeSchoolSynergies((k) => (k === 'parry' ? 6 : 0), () => 0);
+assert.equal(synMono.find((x) => x.id === 'frost').tier, 1);
+const syn2 = computeSchoolSynergies((k) => (k === 'parry' ? 3 : 0), (k) => (k === 'ice' ? 3 : 0));
+const frost2 = syn2.find((x) => x.id === 'frost');
+assert.equal(frost2.total, 6);
+assert.equal(frost2.tier, 2);
 
 audio.comboMilestone(10);
 audio.comboMilestone(25);
