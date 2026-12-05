@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v413';
+const FX_VER = '?v=v414';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`
@@ -208,6 +208,8 @@ export class SimanShaderFx3D {
       ward:        loadTex(loader, 'ward_lotus.webp'),
       impactFlip:  loadTex(loader, 'vfx_impact_flipbook.webp'),
       inkFlip:     loadTex(loader, 'vfx_ink_burst_flipbook.webp'),
+      frostFlip:   loadTex(loader, 'vfx_frost_shatter_flipbook.webp'),
+      bloodFlip:   loadTex(loader, 'vfx_blood_vortex_flipbook.webp'),
     };
 
     this._plane1 = new THREE.PlaneGeometry(1, 1);
@@ -334,7 +336,31 @@ export class SimanShaderFx3D {
       }));
     }).catch(() => {});
 
+    /* 7) Zero-GC 2-Light 동적 원소 포인트라이트 풀 (보로노이 바닥 노멀맵 실시간 반사·섬광, 그림자 미사용 60fps 안전) */
+    this._vfxLights = [];
+    for (let i = 0; i < 2; i++) {
+      const light = new THREE.PointLight(0xffaa44, 0, 10.5, 2.0);
+      light.visible = false;
+      this.group.add(light);
+      this._vfxLights.push({ active: false, age: 0, dur: 0.36, peak: 5.5, light });
+    }
+
     this._t = 0;
+  }
+
+  /** Zero-GC 동적 원소 광원 섬광 스폰 */
+  spawnLightFlash(x, z, colorHex, peak = 5.5, dur = 0.34, y = 1.15) {
+    if (!this._vfxLights || !this._vfxLights.length) return;
+    let slot = this._vfxLights.find((s) => !s.active);
+    if (!slot) slot = this._vfxLights.reduce((a, b) => (a.age > b.age ? a : b));
+    slot.active = true;
+    slot.age = 0;
+    slot.dur = dur;
+    slot.peak = peak;
+    slot.light.color.setHex(colorHex);
+    slot.light.position.set(x, y, z);
+    slot.light.intensity = peak;
+    slot.light.visible = true;
   }
 
   /** Rust 16프레임 패스트레이싱 플립북 스폰 (Zero-GC) */
@@ -351,7 +377,11 @@ export class SimanShaderFx3D {
     slot.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
     slot.mesh.scale.setScalar(r);
     slot.mesh.visible = true;
-    slot.mat.uniforms.uMap.value = kind === 'ink' ? this._tex.inkFlip : this._tex.impactFlip;
+    slot.mat.uniforms.uMap.value =
+      kind === 'ink'   ? this._tex.inkFlip :
+      kind === 'frost' ? this._tex.frostFlip :
+      kind === 'blood' ? this._tex.bloodFlip :
+      this._tex.impactFlip;
     slot.mat.uniforms.uFrame.value = 0;
     slot.mat.uniforms.uOpacity.value = opts.opacity != null ? opts.opacity : 0.96;
     slot.mat.uniforms.uGain.value = opts.gain != null ? opts.gain : 1.28;
@@ -512,6 +542,7 @@ export class SimanShaderFx3D {
     }
     if (kind === 'lightning') {
       this._spawnVfxMesh('lightning', x1, 0.05, z1, { dur: 0.28, scale: Math.min(1.5, Math.max(0.85, len * 0.22)) });
+      this.spawnLightFlash(x1, z1, 0x66e0ff, 6.8, 0.26, 1.4);
     } else if (kind === 'slash') {
       this._spawnVfxMesh('slashArc', (x0 + x1) * 0.5, 0.55, (z0 + z1) * 0.5, { dur: 0.24, scale: Math.min(1.35, Math.max(0.75, len * 0.26)), ry: -ang });
     }
@@ -533,7 +564,8 @@ export class SimanShaderFx3D {
       opacity: 0.90,
       renderOrder: 5
     });
-    this.spawnFlipbook(x, z, isBossFire ? 'impact' : 'ink', { r: r * 1.05, dur: 0.44, y: 0.24 });
+    this.spawnFlipbook(x, z, isBossFire ? 'impact' : 'ink', { r: r * 1.12, dur: 0.46, y: 0.24 });
+    this.spawnLightFlash(x, z, isBossFire ? 0xff6a28 : 0x38f0c8, 4.8, 0.32, 1.0);
   }
 
   /** 회전참(@) 청옥 소용돌이 & 보스 흑월 흡인·혈월 멸살 진홍 소용돌이 */
@@ -551,6 +583,8 @@ export class SimanShaderFx3D {
       opacity: 0.94,
       renderOrder: 6
     });
+    this.spawnFlipbook(x, z, isHeroJade ? 'ink' : 'blood', { r: r * 0.92, dur: 0.54, y: 0.26, spin: isHeroJade ? 1.6 : -1.8 });
+    this.spawnLightFlash(x, z, isHeroJade ? 0x38f0c8 : 0xe8244c, 5.4, 0.40, 1.1);
   }
 
   /** 수묵 화염 폭발 & 보스 대지 강타·혈월 잔화 지면 균열 */
@@ -570,6 +604,7 @@ export class SimanShaderFx3D {
     });
     this.spawnFlipbook(x, z, 'impact', { r: r * 1.12, dur: 0.48, y: 0.26 });
     this._spawnVfxMesh('eruption', x, 0.0, z, { dur: 0.62, scale: Math.min(1.55, Math.max(0.78, r * 0.34)) });
+    this.spawnLightFlash(x, z, 0xff7824, 6.4, 0.38, 1.2);
   }
 
   /** 강물 착지 수묵 물결 파동 */
@@ -603,6 +638,8 @@ export class SimanShaderFx3D {
       opacity: 0.95,
       renderOrder: 6
     });
+    this.spawnFlipbook(x, z, 'frost', { r: r * 1.05, dur: 0.48, y: 0.24, spin: 0.35 });
+    this.spawnLightFlash(x, z, 0x70d8ff, 5.2, 0.34, 1.0);
   }
 
   update(dt, camera) {
@@ -693,6 +730,17 @@ export class SimanShaderFx3D {
       const thin = Math.max(0.05, 1.0 - p);
       s.obj.scale.set(grow, thin, grow);
       s.obj.rotation.y -= d * 5.2;
+    }
+
+    if (this._vfxLights) {
+      for (let i = 0; i < this._vfxLights.length; i++) {
+        const s = this._vfxLights[i];
+        if (!s.active) continue;
+        s.age += d;
+        const p = s.age / s.dur;
+        if (p >= 1) { s.active = false; s.light.intensity = 0; s.light.visible = false; continue; }
+        s.light.intensity = s.peak * Math.pow(1 - p, 1.8);
+      }
     }
   }
 
