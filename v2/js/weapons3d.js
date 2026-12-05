@@ -5,16 +5,16 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v376', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v376', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v376', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v376', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v376', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v376', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v376', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v376', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v376', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v376', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v377', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v377', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v377', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v377', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v377', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v377', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v377', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v377', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v377', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v377', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -524,7 +524,7 @@ export function createCleaveFlameHud3D() {
         mat.map.minFilter = THREE.LinearMipmapLinearFilter;
         mat.map.magFilter = THREE.LinearFilter;
       }
-      mat.customProgramCacheKey = function () { return 'cleave-hud-flame-v376'; };
+      mat.customProgramCacheKey = function () { return 'cleave-hud-flame-v377'; };
       mat.onBeforeCompile = function (shader) {
         shader.uniforms.uChargePct = uniforms.uChargePct;
         shader.uniforms.uTime = uniforms.uTime;
@@ -552,14 +552,20 @@ export function createCleaveFlameHud3D() {
             'float hardRim = smoothstep(0.64 - fresFw, 0.64 + fresFw, fres);\n' +
             'shaded = mix(shaded, vec3(0.94, 0.97, 1.0), hardRim * 0.36);\n' +
             'vec3 fullRgb = mix(shaded, texC * 1.48, coreGlow);\n' +
-            'float lick = 0.5 + 0.5 * sin(uTime * 13.0 - vLocalY * 11.0) * cos(uTime * 9.0 + vLocalY * 7.0);\n' +
-            'vec3 jadeOuter = vec3(0.02, 0.68, 0.46);\n' +
-            'vec3 jadeCore  = vec3(0.18, 0.94, 0.72);\n' +
-            'vec3 jadeBlaze = mix(jadeOuter, jadeCore, clamp(coreGlow * 0.55 + lick * 0.45, 0.0, 1.0));\n' +
-            'float blaze = 0.92 + uFull * (0.18 + 0.16 * lick);\n' +
-            'fullRgb = mix(fullRgb, jadeBlaze * blaze, uFull * 0.96);\n' +
-            'fullRgb = min(fullRgb, vec3(1.02));\n' +
             'float hNorm = clamp((vLocalY - uYMin) / max(0.0001, uYMax - uYMin), 0.0, 1.0);\n' +
+            'float lick = 0.5 + 0.5 * sin(uTime * 12.0 - hNorm * 9.5) * cos(uTime * 7.5 + hNorm * 6.0);\n' +
+            'float texLuma = clamp(dot(texC, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);\n' +
+            'vec3 jadeBase = vec3(0.01, 0.16, 0.26);\n' +
+            'vec3 jadeMid  = vec3(0.03, 0.56, 0.44);\n' +
+            'vec3 jadeTip  = vec3(0.52, 0.98, 0.74);\n' +
+            'vec3 jadeGrad = mix(jadeBase, jadeMid, smoothstep(0.02, 0.52, hNorm));\n' +
+            'jadeGrad = mix(jadeGrad, jadeTip, smoothstep(0.48, 0.96, hNorm + (lick - 0.5) * 0.18));\n' +
+            'float centerHeat = pow(clamp(1.0 - fres, 0.0, 1.0), 1.65) * smoothstep(0.08, 0.42, hNorm) * (1.0 - smoothstep(0.68, 0.98, hNorm));\n' +
+            'jadeGrad = mix(jadeGrad, vec3(0.84, 1.00, 0.92), centerHeat * (0.58 + 0.18 * lick));\n' +
+            'jadeGrad *= mix(0.70, 1.12, toonBand * 0.65 + texLuma * 0.35);\n' +
+            'jadeGrad = mix(jadeGrad, vec3(0.04, 0.36, 0.44), hardRim * 0.48);\n' +
+            'fullRgb = mix(fullRgb, jadeGrad, uFull * 0.96);\n' +
+            'fullRgb = min(fullRgb, vec3(1.08));\n' +
             'float wave = sin(vLocalY * 14.0 + uTime * 5.2) * 0.025;\n' +
             'float fillMask = 1.0 - smoothstep(uChargePct - 0.055, uChargePct + 0.055, hNorm + wave);\n' +
             'vec3 ghostRgb = mix(vec3(0.32, 0.82, 1.0), vec3(0.88, 0.98, 1.0), hardRim);\n' +
