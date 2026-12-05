@@ -1,8 +1,8 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v385';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v385';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v385';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v386';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v386';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v386';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v385';
+import { createLevelUpUi } from './levelUpUi.js?v=v386';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -393,21 +393,20 @@ function castCleave(rec) {
   const dmg = rt.dashDmg() * (rt.CFG.cleaveDmgMul || 3);
   const hitIds = [];
   const iceCleave = !!rt.S.evo.iceCleave;
-  rt.S.zombies.slice().forEach(function (z) {
-    if (!z.alive) return;
-    if (rt.dist(z, rt.S.hero) > R + (z.r || 0.5)) return;
+  for (let _ci = 0, _clen = rt.S.zombies.length; _ci < _clen; _ci++) {
+    const z = rt.S.zombies[_ci];
+    if (!z || !z.alive) continue;
+    if (rt.dist(z, rt.S.hero) > R + (z.r || 0.5)) continue;
     hitIds.push(z.id);
-    if (z.isBoss) { hurtZombie(z,dmg,'cleave',rec); return; }
-    /* 참 피해는 항상 그대로 들어간다. 상태이상은 그 위에 얹히는 보너스다(예전에는 빙결·독 대상이
-       4·3 피해로 '대체'되어 진화를 띄울수록 참이 약해졌다). */
+    if (z.isBoss) { hurtZombie(z, dmg, 'cleave', rec); continue; }
     const wasFrozen = z.frozen > 0;
     const wasPoison = z.poison > 0;
     hurtZombie(z, dmg, 'cleave', rec);
-    if (!z.alive) { if (wasPoison) spreadElement(z, 'poison', rec); return; }
+    if (!z.alive) { if (wasPoison) spreadElement(z, 'poison', rec); continue; }
     if (wasFrozen) shatterZombie(z, rec);
     else if (wasPoison) explodeZombie(z, rec);
-    if (z.alive && iceCleave) { const wasF = (z.frozen || 0) > 0; z.frozen = Math.max(z.frozen || 0, rt.CFG.iceDur || 2.5); tintZombie(z); }
-  });
+    if (z.alive && iceCleave) { z.frozen = Math.max(z.frozen || 0, rt.CFG.iceDur || 2.5); tintZombie(z); }
+  }
   rec.cleaveHits = hitIds;
   rec.targets = hitIds;
   if (rt.three && rt.three.chunks) rt.three.chunks.jarsNear(rt.S.hero.x, rt.S.hero.z, R).forEach(rt.breakJar);
@@ -450,7 +449,7 @@ function fireWave(w) {
   rt.S.wavesFired = rt.S.wavesFired || [];
   rt.S.wavesFired.push(w.t);
   const R = rt.ringR();
-  const aliveN = (rt.S.zombies || []).filter(function (z) { return z && z.alive && !z.isBoss; }).length;
+  let aliveN = 0; for (let _ai = 0; _ai < (rt.S.zombies || []).length; _ai++) { const _az = rt.S.zombies[_ai]; if (_az && _az.alive && !_az.isBoss) aliveN++; }
   const hardCap = Math.min(34, Math.max(((rt.S.stage && rt.S.stage.spawn && rt.S.stage.spawn.max) || 26) + 4, 24));
   const total = Math.min(w.n || 10, Math.max(6, hardCap - aliveN));
   const rr = w.r || [9, 10];
@@ -759,10 +758,11 @@ function applyPath(from, to, rec, skip) {
       rt.S.zanshin.push({ x: zPts[zi].x, z: zPts[zi].z, t: tier === 3 ? 0.075 : 0.065, tier: tier, col: zCol, sfx: zi === 0 });
     }
   }
-  rt.S.items.slice().forEach(function (it) {
-    if (!it.alive) return;
+  for (let _ii = rt.S.items.length - 1; _ii >= 0; _ii--) {
+    const it = rt.S.items[_ii];
+    if (!it || !it.alive) continue;
     if (rt.segDist(it.x, it.z, from.x, from.z, to.x, to.z) <= r + it.r) collectItem(it, rec);
-  });
+  }
   /* 결을 지나간 자리의 묵항아리는 깨진다. */
   if (rt.three && rt.three.chunks) rt.three.chunks.jarsOnPath(from.x, from.z, to.x, to.z, r).forEach(rt.breakJar);
 }
@@ -2331,11 +2331,12 @@ function stepEchoes(dt) {
     if (Math.hypot(e.to.x - rt.S.hero.x, e.to.z - rt.S.hero.z) > rt.ringR() * 2.4) continue;
     rt.stampSkill('echo', e.to.x, e.to.z);
     const r = rt.pathR(), dmg = rt.dashDmg() * e.mul;
-    rt.S.zombies.slice().forEach(function (z) {
-      if (!z.alive || z.isClone || z.isPillar || z.isTotem) return;
-      if (rt.segDist(z.x, z.z, e.from.x, e.from.z, e.to.x, e.to.z) > r + z.r) return;
+    for (let _ei = 0, _elen = rt.S.zombies.length; _ei < _elen; _ei++) {
+      const z = rt.S.zombies[_ei];
+      if (!z || !z.alive || z.isClone || z.isPillar || z.isTotem) continue;
+      if (rt.segDist(z.x, z.z, e.from.x, e.from.z, e.to.x, e.to.z) > r + z.r) continue;
       hurtZombie(z, dmg, 'echo', e.stroke);
-    });
+    }
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnInkTrail(e.from, e.to, 3);
     rt.inkFx.burst(e.to.x, e.to.z, rt.FX_COLORS.jade, { r1: 26, n: 4, dur: 0.3 });
     if (e.stroke) e.stroke.echo = e.mul;
@@ -2507,7 +2508,7 @@ function openLevelUp() { return _levelUpUi.openLevelUp(); }
 const UPGRADE_FX = { dmg: 'vermilion', width: 'jade', dash: 'jade', ring: 'paper', charge: 'gold', heal: 'vermilion', perfect: 'gold', parry: 'paper', ice: 'ice', fire: 'fire', poison: 'poison', bell: 'gold', ward: 'gold', bolt: 'gold', echo: 'jade', reson: 'paper', counter: 'gold', inkstep: 'paper' };
 /* The chosen upgrade stamps over the hero, and the ones that change space show the change. */
 function upgradeFx(id) {
-  const def = RUN_UPGRADES.filter(function (u) { return u.id === id; })[0];
+  const def = RUN_UPGRADES.find(function (u) { return u.id === id; });
   const c = rt.FX_COLORS[UPGRADE_FX[id] || 'paper'];
   rt.inkFx.seal(((def && def.name) || id) + ' Lv' + ((rt.S.upLv && rt.S.upLv[id]) || 1), c);
   if (id === 'width') {
@@ -2532,7 +2533,7 @@ function pickUpgrade(id) {
 function applyUpgrade(id, auto) {
   if (!rt.S) return false;
   rt.S.upLv = rt.S.upLv || {};
-  const def = RUN_UPGRADES.filter(function (u) { return u.id === id; })[0];
+  const def = RUN_UPGRADES.find(function (u) { return u.id === id; });
   if (!def || (rt.S.upLv[id] || 0) >= (def.maxLv || 99)) return false;
   rt.S.upLv[id] = (rt.S.upLv[id] || 0) + 1;
   /* §13 데이터: 제시 3장·고른 카드·레벨 — 카드 선택률(밸런스)을 나중에 잴 수 있게. */
