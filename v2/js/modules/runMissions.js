@@ -1,6 +1,6 @@
 /* v2/js/modules/runMissions.js — 심안: 묵검 v379 판별 3종 임무(전 구간 스케일링) & 기예 점수 순수 모듈 */
 
-import { computeSchoolSynergies } from './runUpgrades.js?v=v392';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v393';
 
 export const STYLE_GRADES = Object.freeze([
   { min: 10000, label: '극', cls: 'g-s' },

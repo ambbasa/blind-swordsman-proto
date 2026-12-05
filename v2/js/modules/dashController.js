@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v392';
+import { checkForbiddenHit } from './freeSlash.js?v=v393';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -516,7 +516,7 @@ function startSeg() {
   /* v2.0 자유 꺾기 금지 기물 충돌 검사: 저주 혈석에 닿으면 그 지점에서 튕겨 연쇄 중단 */
   let forbiddenHit = null;
   if (tgt.freeSlash && rt.S.cursedWards && rt.S.cursedWards.length) {
-    forbiddenHit = checkForbiddenHit(from, raw, rt.S.cursedWards, rt.pathR());
+    forbiddenHit = checkForbiddenHit(from, raw, rt.S.cursedWards, Math.min(0.85, rt.pathR() * 0.62));
     if (forbiddenHit) {
       raw = { x: forbiddenHit.hitX, z: forbiddenHit.hitZ };
       to = { x: forbiddenHit.hitX, z: forbiddenHit.hitZ };
@@ -587,7 +587,7 @@ function resolveDash(d) {
     if (fh.ward) fh.ward.alive = false;
     if (fh.ward?.ring) fh.ward.ring.failed = true;
     rt.S.iframe = 0;
-    if (rt.heroHurtForce) rt.heroHurtForce(22, '저주 기물을 베었습니다.');
+    if (rt.heroHurtForce) rt.heroHurtForce(18, '저주 기물을 베었습니다.', { vuln: false });
     showJudge('저주 기물 피격!');
     rt.toast('붉은 저주 기물(✕)은 피해 꺾어 베세요');
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(fh.hitX, fh.hitZ, 16, { color: 0xff3b30, speed: 7.5 });

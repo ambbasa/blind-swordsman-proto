@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v392';
-import { createTrial, advanceTrial } from './actTrials.js?v=v392';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v392';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v392';
-import { createBossOverlay } from './bossOverlay.js?v=v392';
-import { createBossProjectiles } from './bossProjectiles.js?v=v392';
+import { createCombatJuice } from './combatJuice.js?v=v393';
+import { createTrial, advanceTrial } from './actTrials.js?v=v393';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v393';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v393';
+import { createBossOverlay } from './bossOverlay.js?v=v393';
+import { createBossProjectiles } from './bossProjectiles.js?v=v393';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -18,7 +18,7 @@ function stepBoss(z, dt) {
   z.state = z.state || 'walk';
   z.stateT = (z.stateT || 0) + dt;
   z.combatT = (z.combatT || 0) + dt;
-  const _wantEnr = z.combatT >= 60 ? Math.min(3, 1 + Math.floor((z.combatT - 60) / 20)) : 0;
+  const _wantEnr = z.combatT >= 90 ? Math.min(3, 1 + Math.floor((z.combatT - 90) / 25)) : 0;
   if (_wantEnr > (z.enrageStacks || 0)) {
     z.enrageStacks = _wantEnr;
     rt.showJudge('보스 광폭화 ' + _wantEnr + '중첩! (+' + (_wantEnr * 15) + '% 피해)');
@@ -262,7 +262,7 @@ function stepBoss(z, dt) {
             outcome = 'dodge';
             bossJustDodge(z);
           } else {
-            const hurtOk = heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false, pierceWard: true });
+            const hurtOk = heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false });
             outcome = hurtOk ? 'hit' : ('blocked(hitIf=' + (rt.S.hitIframe || 0).toFixed(2) + ')');
             if (hurtOk) {
               const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 0.7, z: rt.S.hero.z + Math.sin(m.aimA) * 0.7 });
@@ -547,7 +547,7 @@ function calcHeroDamage(n) {
   const scaled = Math.max(1, Math.round((n || 10) * enemyAtkScale()));
   const base = Math.round((rt.modeDmg(scaled) + relicDmgAdd()) * ((rt.S && rt.S.altarTakenMul) || 1));
   const vSt = (rt.S && (rt.S.vulnStacks || 0) > 0 && (rt.S.vulnT || 0) > 0) ? rt.S.vulnStacks : 0;
-  const vMul = vSt >= 3 ? 2.30 : (vSt === 2 ? 1.75 : (vSt === 1 ? 1.35 : 1.0));
+  const vMul = vSt >= 3 ? 1.75 : (vSt === 2 ? 1.45 : (vSt === 1 ? 1.20 : 1.0));
   const enr = (rt.S && rt.S.boss && rt.S.boss.enrageStacks) ? (1 + 0.15 * rt.S.boss.enrageStacks) : 1.0;
   return Math.max(1, Math.round(base * vMul * enr));
 }
@@ -619,10 +619,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v392',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v392',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v392',
-  4: 'assets/portraits/portrait_imugi.webp?v=v392'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v393',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v393',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v393',
+  4: 'assets/portraits/portrait_imugi.webp?v=v393'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -630,7 +630,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v392' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v393' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1002,10 +1002,11 @@ function startBossPattern(z, id) {
 function applyVulnStack(why, customDmg) {
   if (!rt.S) return;
   if (rt.S.boss && rt.S.boss.pat) rt.S.lastBossGimmick = rt.S.boss.pat;
+  heroHurtForce(customDmg != null ? customDmg : 30, why || '기믹에 피격되었습니다.', { fromVuln: true });
   rt.S.vulnStacks = Math.min(3, (rt.S.vulnStacks || 0) + 1);
   rt.S.vulnT = 10.0;
-  heroHurtForce(customDmg != null ? customDmg : 36, why || '기믹에 피격되었습니다.', { fromVuln: true });
-  rt.showJudge(rt.S.vulnStacks >= 3 ? '치명 취약 3중첩! (+130%)' : ('취약 중첩 ' + rt.S.vulnStacks + ' (10초)'));
+  if (rt.renderVulnBadge) rt.renderVulnBadge();
+  rt.showJudge(rt.S.vulnStacks >= 3 ? '취약 3중첩! (+75%)' : ('취약 중첩 ' + rt.S.vulnStacks + ' (10초)'));
 }
 /* v1.03 기믹 특정 구역 전용 혼령 생성 및 정리 (자유 이동이 없는 게임에서 이동 수단 100% 보장) */
 function clearZoneSpirits(tag) {
@@ -1746,7 +1747,19 @@ function bossPoise(z, n) {
 function bossGroggy(z) {
   endBossSide(z);
   rt.bumpDaily('q_poise', 1);
-  if (rt.S) rt.S.poiseBreaksN = (rt.S.poiseBreaksN || 0) + 1;
+  if (rt.S) {
+    rt.S.poiseBreaksN = (rt.S.poiseBreaksN || 0) + 1;
+    if ((rt.S.vulnStacks || 0) > 0) {
+      rt.S.vulnStacks = Math.max(0, rt.S.vulnStacks - 1);
+      if (rt.S.vulnStacks <= 0) rt.S.vulnT = 0;
+      if (rt.renderVulnBadge) rt.renderVulnBadge();
+    }
+    if (rt.maxHp) {
+      const recHp = Math.max(12, Math.round(rt.maxHp() * 0.08));
+      rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + recHp);
+      if (rt.renderHud) rt.renderHud();
+    }
+  }
   rt.haptic([28, 36, 52]);
   const gt = ((bossPat() && bossPat().groggyT) || 3.4) + (rt.swordFx(rt.save).groggyAdd || 0) + (rt.relicOn(rt.save, 'eye') ? 0.25 : 0);
   z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0;
