@@ -1,8 +1,9 @@
-import { computeSchoolSynergies } from './runUpgrades.js?v=v389';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v389';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v389';
+import { createCombatJuice } from './combatJuice.js?v=v390';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v390';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v390';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v390';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v389';
+import { createLevelUpUi } from './levelUpUi.js?v=v390';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -56,19 +57,7 @@ export function createCombatEngine(rt) {
     const fr = schoolTier('frost');
     return fr >= 2 ? 1.50 : (fr === 1 ? 1.25 : 1.0);
   }
-  function addShake(val) {
-    if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, val);
-  }
-  function addCamPunch(val) {
-    if (rt.S && val > 0) rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, val));
-  }
-  function triggerSafeImpactFrame(dur) {
-    if (!rt.S || (rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion())) return;
-    const now = rt.S.elapsed || 0;
-    if (now - (rt.S._lastFlashT || -9) < 0.34) return;
-    rt.S._lastFlashT = now;
-    rt.S.impactFrameT = Math.max(rt.S.impactFrameT || 0, dur);
-  }
+  const { addShake, addCamPunch, triggerSafeImpactFrame } = createCombatJuice(rt);
   function isRegularMob(z) {
     return !!(z && z.alive && !z.isBoss && !z.isClone && !z.isPillar && !z.isTotem);
   }

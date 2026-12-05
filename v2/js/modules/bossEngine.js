@@ -1,41 +1,14 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v389';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v389';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v389';
-import { createBossOverlay } from './bossOverlay.js?v=v389';
-import { createBossProjectiles } from './bossProjectiles.js?v=v389';
+import { createCombatJuice } from './combatJuice.js?v=v390';
+import { createTrial, advanceTrial } from './actTrials.js?v=v390';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v390';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v390';
+import { createBossOverlay } from './bossOverlay.js?v=v390';
+import { createBossProjectiles } from './bossProjectiles.js?v=v390';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
   const $ = rt.$;
-  function playAudio(method) {
-    if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
-  }
-  function addShake(val) {
-    if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, val);
-  }
-  function addGoldEdge(val) {
-    if (rt.S) rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, val);
-  }
-  function addCamPunch(val) {
-    if (rt.S && val > 0) rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, val));
-  }
-  function triggerSafeImpactFrame(dur) {
-    if (!rt.S || (rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion())) return;
-    const now = rt.S.elapsed || 0;
-    /* WCAG 2.3.1: 초당 3회 이하 플래시 상한(최소 0.34초 간격) */
-    if (now - (rt.S._lastFlashT || -9) < 0.34) return;
-    rt.S._lastFlashT = now;
-    rt.S.impactFrameT = Math.max(rt.S.impactFrameT || 0, dur);
-  }
-  function removeSceneObj(obj) {
-    if (!obj) return;
-    if (rt.art && rt.art.disposeChar) rt.art.disposeChar(obj);
-    if (rt.three && rt.three.scene) rt.three.scene.remove(obj);
-  }
-  function detachSceneObj(holder, key) {
-    const k = key || 'obj';
-    if (holder && holder[k]) { removeSceneObj(holder[k]); holder[k] = null; }
-  }
+  const { playAudio, addShake, addGoldEdge, addCamPunch, triggerSafeImpactFrame, removeSceneObj, detachSceneObj } = createCombatJuice(rt);
 function stepBoss(z, dt) {
   if (!z || !z.alive || !rt.S) return false;
   if ((z.slowT || 0) > 0) dt *= 0.72;
@@ -645,10 +618,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v389',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v389',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v389',
-  4: 'assets/portraits/portrait_imugi.webp?v=v389'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v390',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v390',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v390',
+  4: 'assets/portraits/portrait_imugi.webp?v=v390'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -656,7 +629,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v389' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v390' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

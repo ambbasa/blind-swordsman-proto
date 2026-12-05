@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v389';
+import { animateResultOverlay } from './uiMotion.js?v=v390';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v389" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v390" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v389" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v390" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -351,18 +351,12 @@ function openInkAltar() {
   if (rt.audio && rt.audio.gong) rt.audio.gong();
 }
 
-function step(dt) {
-  if (!rt.S || !rt.S.playing || rt.S.paused) return;
-  if (rt.S.boss?.alive && !rt.S.boss.hp) {
-    rt.stepBoss(rt.S.boss,dt);
-    if (rt.S.boss?.alive && rt.art.tickChar) rt.art.tickChar(rt.S.boss.obj,'boss','boss:'+rt.S.boss.state,dt,0,0);
-    return;
-  }
+function stepCoreTimers(dt) {
   rt.S.elapsed += dt;
   rt.S.noHitStreak = (rt.S.noHitStreak || 0) + dt;
   if (rt.S.noHitStreak > (rt.S.noHitStreakMax || 0)) rt.S.noHitStreakMax = rt.S.noHitStreak;
-  const _bossFreeze = !!(rt.S.boss && rt.S.boss.alive && rt.S.stage && rt.S.stage.bossFreezeTimer !== false);
-  if (!_bossFreeze) rt.S.timeLeft -= dt;
+  const bossFreeze = !!(rt.S.boss && rt.S.boss.alive && rt.S.stage && rt.S.stage.bossFreezeTimer !== false);
+  if (!bossFreeze) rt.S.timeLeft -= dt;
   if (rt.S.iframe > 0) rt.S.iframe -= dt;
   if (rt.S.hitIframe > 0) rt.S.hitIframe = Math.max(0, rt.S.hitIframe - dt);
   if (rt.S.rushT > 0) rt.S.rushT = Math.max(0, rt.S.rushT - dt);
@@ -384,6 +378,15 @@ function step(dt) {
   }
   if (rt.S.fogPulse > 0) rt.S.fogPulse = Math.max(0, rt.S.fogPulse - dt / 0.6);
   if (rt.S.comboGrace > 0) rt.S.comboGrace = Math.max(0, rt.S.comboGrace - dt);
+}
+function step(dt) {
+  if (!rt.S || !rt.S.playing || rt.S.paused) return;
+  if (rt.S.boss?.alive && !rt.S.boss.hp) {
+    rt.stepBoss(rt.S.boss,dt);
+    if (rt.S.boss?.alive && rt.art.tickChar) rt.art.tickChar(rt.S.boss.obj,'boss','boss:'+rt.S.boss.state,dt,0,0);
+    return;
+  }
+  stepCoreTimers(dt);
   if (rt.S.inputQueue) {
     const busy = !!rt.S.dash || (rt.S.dashQueue && rt.S.dashQueue.length) || !!(rt.S.terrain && rt.S.terrain.stumbleT > 0);
     rt.S.inputQueue.prune(rt.now(), busy);

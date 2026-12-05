@@ -1,3 +1,15 @@
+/* ==========================================================================
+   심안: 묵검 (Siman: Ink Blade) — Master Stylesheet (Single HTTP Request)
+   Index:
+     §1 DESIGN.md :root Tokens (color-scheme: dark, palette, tap targets)
+     §2 Base Layout, Canvas Layers & Legacy Foundation
+     §3 Combat HUD, Safe Areas, Boss Bar & Cleave 3D Flame
+     §4 Lobby (DESIGN.md Joseon Ink-Lacquer)
+     §5 Modals (Shop, Cosmetic, Daily, Codex, Stages, Result, Pause, Altar)
+     §6 Level-Up Medallion & Synergy UI (#ov-level)
+     §7 Story Cutscene & Boss Cinematic Splash
+     §8 DESIGN.md Unified Polish & 360px Mobile Guardrails
+   ========================================================================== */
 /* ===== DESIGN.md Single Source of Truth Tokens (v385) ===== */
 :root {
   color-scheme: dark;
