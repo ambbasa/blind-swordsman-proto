@@ -1,4 +1,6 @@
-/* v2/js/modules/runMissions.js — 심안: 묵검 v1.32 판별 3종 임무 & 기예 점수 순수 모듈 */
+/* v2/js/modules/runMissions.js — 심안: 묵검 v379 판별 3종 임무(전 구간 스케일링) & 기예 점수 순수 모듈 */
+
+import { computeSchoolSynergies } from './runUpgrades.js?v=v379';
 
 export const STYLE_GRADES = Object.freeze([
   { min: 10000, label: '극', cls: 'g-s' },
@@ -34,36 +36,48 @@ export function computeStyleKillPoints(info) {
 export function rollRunMissions(stage, seed) {
   const st = stage || {};
   const id = Math.max(1, (st.id | 0) || 1);
-  const shapes = Array.isArray(st.shapes) && st.shapes.length ? st.shapes : ['hline'];
+  const act = id >= 17 ? 5 : Math.ceil(id / 4);
   const r = (seed != null ? Math.abs(seed | 0) : Math.floor(Math.random() * 997));
 
-  /* 1) 생존 임무 */
+  /* 1) 생존 임무 — 막/윤회 구간별 스케일링 + 복구형 무피격 구간 포함 */
+  const hitMax = act >= 5 ? 8 : (act >= 3 ? 7 : (act === 2 ? 6 : 5));
+  const hpMin = act >= 3 ? 40 : (act === 2 ? 45 : 50);
+  const noHitSec = act === 1 ? 25 : 30;
   const slot1Pool = [
-    { id: 'maxHits', label: '피격 3회 이하', target: 3 },
-    { id: 'minHpPct', label: '체력 50% 이상 유지', target: 50 }
+    { id: 'maxHits', label: '피격 ' + hitMax + '회 이하', target: hitMax },
+    { id: 'minHpPct', label: '체력 ' + hpMin + '% 이상 유지', target: hpMin },
+    { id: 'noHitStreak', label: '연속 ' + noHitSec + '초 무피격', target: noHitSec }
   ];
   const m1 = slot1Pool[r % slot1Pool.length];
 
-  /* 2) 일섬·연쇄 기예 임무 */
-  const pierceNeed = id <= 2 ? 2 : 3;
-  const comboNeed = Math.min(24, Math.max(6, Math.round(((st.starCombo || 14) * 0.45))));
+  /* 2) 공격 기예 임무 — 관통·콤보·기예 등급 연동 */
+  const pierceNeed = act >= 3 ? 5 : (act === 2 ? 4 : 3);
+  const comboNeed = Math.min(20, Math.max(8, Math.round(((st.starCombo || 14) * 0.42))));
+  const styleNeed = act >= 3 ? 6000 : 3000;
+  const styleLbl = styleNeed >= 6000 ? '수' : '갑';
   const slot2Pool = [
     { id: 'multiHit', label: '일섬 ' + pierceNeed + '기 동시 관통', target: pierceNeed },
-    { id: 'combo', label: '최대 ' + comboNeed + '콤보 달성', target: comboNeed }
+    { id: 'combo', label: '최대 ' + comboNeed + '콤보 달성', target: comboNeed },
+    { id: 'styleScore', label: '기예 등급 ' + styleLbl + ' (' + styleNeed.toLocaleString() + ') 달성', target: styleNeed }
   ];
   const m2 = slot2Pool[Math.floor(r / 3) % slot2Pool.length];
 
-  /* 3) 스테이지 풀 맞춤형 전술/무늬 임무 */
-  const slot3Pool = [];
-  if (shapes.indexOf('vee') >= 0) slot3Pool.push({ id: 'shapeKill_vee', shape: 'vee', label: 'V 도약 찍기 3기 처치', target: 3 });
-  if (shapes.indexOf('bolt') >= 0) slot3Pool.push({ id: 'shapeKill_bolt', shape: 'bolt', label: 'Z 뇌전 연쇄 3기 처치', target: 3 });
-  if (shapes.indexOf('vline') >= 0) slot3Pool.push({ id: 'shapeKill_vline', shape: 'vline', label: 'ㅣ 직선 관통 3기 처치', target: 3 });
+  /* 3) 전술·핵심 메카닉 임무 — 구식 불가 제스처 제거 및 현재 전투 시스템 직결 */
+  const parryNeed = act >= 3 ? 3 : (act === 2 ? 2 : 1);
+  const cleaveNeed = act >= 3 ? 5 : (act === 2 ? 4 : 3);
+  const slot3Pool = [
+    { id: 'parry', label: '칼집 패링 ' + parryNeed + '회 성공', target: parryNeed },
+    { id: 'shapeKill_bolt', shape: 'bolt', label: '3단 꺾기 일섬으로 3기 처치', target: 3 },
+    { id: 'poiseBreak', label: '보스 자세 붕괴 1회', target: 1 }
+  ];
   if (id >= 2) {
-    slot3Pool.push({ id: 'parry', label: '칼집 패링 2회 성공', target: 2 });
-    slot3Pool.push({ id: 'cleaveKill', label: '참(O)으로 3기 이상 처치', target: 3 });
+    slot3Pool.push({ id: 'cleaveKill', label: '참 필살기로 ' + cleaveNeed + '기 처치', target: cleaveNeed });
   } else {
     slot3Pool.push({ id: 'kills', label: '귀물 15기 처치', target: 15 });
-    slot3Pool.push({ id: 'parry', label: '칼집 패링 1회 성공', target: 1 });
+  }
+  if (act >= 2) {
+    slot3Pool.push({ id: 'justParry', label: '완벽 패링 1회 성공', target: 1 });
+    slot3Pool.push({ id: 'schoolInit', label: '유파 입문(3중첩) 달성', target: 3 });
   }
   const m3 = slot3Pool[Math.floor(r / 7) % slot3Pool.length];
 
@@ -87,15 +101,38 @@ export function evalRunMissions(missions, S, maxHpVal) {
     } else if (m.id === 'minHpPct') {
       cur = Math.round(((S.hp || 0) / Math.max(1, maxHpVal || 1)) * 100);
       done = cur >= m.target;
+    } else if (m.id === 'noHitStreak') {
+      cur = Math.floor(S.noHitStreakMax || 0);
+      done = cur >= m.target;
     } else if (m.id === 'multiHit') {
       cur = S.maxMultiHit || 0;
       done = cur >= m.target;
     } else if (m.id === 'combo') {
       cur = S.comboMax || 0;
       done = cur >= m.target;
+    } else if (m.id === 'styleScore') {
+      cur = Math.floor(S.styleScore || 0);
+      done = cur >= m.target;
     } else if (m.id === 'parry') {
       cur = S.parryOkN || 0;
       done = cur >= m.target;
+    } else if (m.id === 'justParry') {
+      cur = S.justParryN || 0;
+      done = cur >= m.target;
+    } else if (m.id === 'poiseBreak') {
+      cur = S.poiseBreaksN || 0;
+      done = cur >= m.target;
+    } else if (m.id === 'schoolInit') {
+      const syn = computeSchoolSynergies(
+        function (k) { return (S.upLv && S.upLv[k]) || 0; },
+        function (k) { return (S.elemLv && S.elemLv[k]) || 0; }
+      );
+      let mx = 0;
+      for (let i = 0; i < syn.length; i++) {
+        if ((syn[i].total || 0) > mx) mx = syn[i].total || 0;
+      }
+      cur = Math.min(m.target, mx);
+      done = syn.some(function (x) { return x.tier >= 1; });
     } else if (m.id === 'cleaveKill') {
       cur = S.cleaveKills || 0;
       done = cur >= m.target;
@@ -109,7 +146,13 @@ export function evalRunMissions(missions, S, maxHpVal) {
     if (done) doneCount++;
     const prog = m.id === 'maxHits'
       ? (cur + '/' + m.target + '회')
-      : (m.id === 'minHpPct' ? (Math.max(0, cur) + '%') : (Math.min(cur, m.target) + '/' + m.target));
+      : (m.id === 'minHpPct'
+        ? (Math.max(0, cur) + '%')
+        : (m.id === 'noHitStreak'
+          ? (Math.min(cur, m.target) + '/' + m.target + '초')
+          : (m.id === 'styleScore'
+            ? (Math.min(cur, m.target).toLocaleString() + '/' + m.target.toLocaleString())
+            : (Math.min(cur, m.target) + '/' + m.target))));
     return { id: m.id, label: m.label, cur: cur, target: m.target, done: done, prog: prog };
   });
   return { items: items, doneCount: doneCount, total: items.length };

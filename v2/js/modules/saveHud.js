@@ -313,6 +313,16 @@ function renderHud() {
     if (!rt.S.tutorial?.on && rt.S.missions && rt.S.missions.length === 3 && rt.evalRunMissions) {
       const mev = rt.evalRunMissions(rt.S.missions, rt.S, maxHp());
       const isMaintain = function (x) { return x && (x.id === 'maxHits' || x.id === 'minHpPct'); };
+      const doneMap = rt.S._missionDoneToast || (rt.S._missionDoneToast = {});
+      for (let mi = 0; mi < mev.items.length; mi++) {
+        const mit = mev.items[mi];
+        if (mit && mit.done && !isMaintain(mit) && !doneMap[mit.id]) {
+          doneMap[mit.id] = 1;
+          rt.S.styleScore = (rt.S.styleScore || 0) + 600;
+          if (rt.toast) rt.toast('임무 달성 · ' + mit.label + ' (기예 +600)');
+          if (rt.audio && rt.audio.comboChime) rt.audio.comboChime();
+        }
+      }
       const nextTodo = mev.items.find(function (x) { return !x.done && !isMaintain(x); }) || mev.items.find(function (x) { return !x.done; });
       const todoTag = nextTodo ? (nextTodo.label + (isMaintain(nextTodo) ? ' (유지 실패)' : (' ' + nextTodo.prog))) : '';
       const mTxt = mev.doneCount >= 3 ? '임무 3/3 완료' : ('임무 ' + mev.doneCount + '/3 · ' + todoTag);

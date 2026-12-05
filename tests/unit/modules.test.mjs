@@ -740,7 +740,15 @@ import { createShopLogic } from '../../v2/js/modules/shopLogic.js';
   assert.equal(computeStyleKillPoints({ multiN: 3, why: 'cleave' }), 1100);
   assert.equal(styleGradeOf(0).label, '병');
   assert.equal(styleGradeOf(10500).label, '극');
-  const mockS = { hp: 12, hits: 1, maxMultiHit: 4, comboMax: 30, parryOkN: 3, cleaveKills: 5, shapeKills: { vee: 5, bolt: 5, vline: 5 }, missions: ms };
+  for (let si = 0; si < STAGES.length; si++) {
+    for (let sd = 0; sd < 30; sd++) {
+      for (const m of rollRunMissions(STAGES[si], sd)) {
+        assert.notEqual(m.id, 'shapeKill_vee', 'removed unachievable vee mission');
+        assert.notEqual(m.id, 'shapeKill_vline', 'removed trivial vline mission');
+      }
+    }
+  }
+  const mockS = { hp: 12, hits: 1, noHitStreakMax: 35, styleScore: 7000, maxMultiHit: 6, comboMax: 30, parryOkN: 3, justParryN: 2, poiseBreaksN: 1, upLv: { dash: 2, width: 1 }, elemLv: {}, cleaveKills: 5, shapeKills: { bolt: 5 }, missions: ms };
   assert.equal(evalRunMissions(ms, mockS, 14).doneCount, 3);
   assert.equal(computeStarsFor(true, mockS, {}, 14, 3), 3);
   console.log('v1.32 RUN_MISSIONS, STYLE_SCORE & 3-STAR TESTS PASSED');

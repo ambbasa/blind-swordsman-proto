@@ -1,8 +1,8 @@
-import { createTrial, advanceTrial } from './actTrials.js?v=v378';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v378';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v378';
-import { createBossOverlay } from './bossOverlay.js?v=v378';
-import { createBossProjectiles } from './bossProjectiles.js?v=v378';
+import { createTrial, advanceTrial } from './actTrials.js?v=v379';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v379';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v379';
+import { createBossOverlay } from './bossOverlay.js?v=v379';
+import { createBossProjectiles } from './bossProjectiles.js?v=v379';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -541,7 +541,7 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
   return false;
 }
 /* §7.4 별 2: 피해 횟수 — 맞은 횟수를 센다(피격 3회 이하면 별 2). */
-function noteHit() { if (rt.S) rt.S.hits = (rt.S.hits || 0) + 1; }
+function noteHit() { if (rt.S) { rt.S.hits = (rt.S.hits || 0) + 1; rt.S.noHitStreak = 0; } }
 /* §9.4 청동 거울: 판당 첫 피격 1회 무효. */
 function mirrorSave(why) {
   if (!rt.relicOn(rt.save, 'mirror') || !rt.S || rt.S.mirrorUsed) return false;
@@ -643,10 +643,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v378',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v378',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v378',
-  4: 'assets/portraits/portrait_imugi.webp?v=v378'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v379',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v379',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v379',
+  4: 'assets/portraits/portrait_imugi.webp?v=v379'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -654,7 +654,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v378' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v379' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

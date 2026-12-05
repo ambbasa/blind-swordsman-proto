@@ -105,6 +105,9 @@ function startReadyRun(opts) {
   rt.S.maxMultiHit = 0;
   rt.S.shapeKills = {};
   rt.S.cleaveKills = 0;
+  rt.S.noHitStreak = 0;
+  rt.S.noHitStreakMax = 0;
+  rt.S._missionDoneToast = {};
   rt.S.rushT = 0;
   rt.initGoal(st, opts);
   if (opts.challenge) rt.initChallenge(opts.challenge, stageNo);
