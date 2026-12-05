@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v383';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v384';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -105,6 +105,7 @@ function bindUi() {
   });
   if ($('btnTrainClose')) $('btnTrainClose').addEventListener('click', function () { rt.closeTrain(); });
   if ($('btnTrainTut')) $('btnTrainTut').addEventListener('click', function () { rt.closeTrain(); rt.startRun({ stage: 1, replay: true }); });
+  if ($('btnLobbyTut')) $('btnLobbyTut').addEventListener('click', function () { if ($('titleA11y')) $('titleA11y').hidden = true; rt.startRun({ stage: 1, replay: true }); });
   $('btnShopClose').addEventListener('click', function () {
     if (rt.S && (rt.S.won || rt.S.lost)) rt.showOv('ov-result');
     else rt.showOv('ov-title');

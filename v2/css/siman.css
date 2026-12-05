@@ -4819,3 +4819,22 @@ summary:focus-visible {
 #ov-altar .altar-choice {
   border-radius: 4px !important;
 }
+
+
+/* ==================== v384 일시정지·로비 설정 3버튼 1줄 정렬 & 백업/입문 3열 정리 ==================== */
+.a11y-row .btn.small {
+  white-space: nowrap !important;
+  font-size: 12px !important;
+  padding: 8px 4px !important;
+  min-height: 44px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#titleA11y .save-backup-row {
+  grid-column: 1 / -1;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100%;
+}

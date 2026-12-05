@@ -31,10 +31,10 @@ function setA11y(key, v) {
 }
 function syncA11yUi() {
   const cb = a11yCb(), sh = a11yShake();
-  [['btnCb', '색약 팔레트'], ['btnCb1', '색약 팔레트']].forEach(function (p) {
+  [['btnCb', '색약'], ['btnCb1', '색약']].forEach(function (p) {
     const b = $(p[0]); if (b) { b.textContent = p[1] + ': ' + (cb ? '켬' : '끔'); b.classList.toggle('on', cb); }
   });
-  [['btnShake', '화면 흔들림'], ['btnShake1', '화면 흔들림']].forEach(function (p) {
+  [['btnShake', '흔들림'], ['btnShake1', '흔들림']].forEach(function (p) {
     const b = $(p[0]); if (b) { b.textContent = p[1] + ': ' + (sh ? '줄임' : '켬'); b.classList.toggle('on', sh); }
   });
   const gfxMode = (rt.save.a11y && rt.save.a11y.gfx) || 'normal';
