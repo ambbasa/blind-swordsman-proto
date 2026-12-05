@@ -419,7 +419,7 @@ export class BossFx {
     wardCrystalGeo.scale(0.85, 1.85, 0.85);
     const wardInnerGeo = new THREE.OctahedronGeometry(0.18, 0);
     wardInnerGeo.scale(0.85, 1.8, 0.85);
-    const wardHaloGeo = new THREE.TorusGeometry(0.48, 0.036, 8, 24);
+    const wardHaloGeo = new THREE.TorusGeometry(0.50, 0.022, 12, 36);
     const wardShardGeo = new THREE.OctahedronGeometry(0.085, 0);
     const wardCrystalMat = new THREE.MeshStandardMaterial({
       color: 0x38080c, emissive: 0xd92420, emissiveIntensity: 1.45,
@@ -480,7 +480,7 @@ export class BossFx {
 
     /* v277: 구미호 원혼 흡수(soulOrbs) 3D 입체 원혼 구슬 + 3D 여우불 고리 + 보스 연결 광선 풀 */
     const soulOrbGeo = new THREE.IcosahedronGeometry(0.36, 1);
-    const soulOrbRingGeo = new THREE.TorusGeometry(0.56, 0.046, 8, 24);
+    const soulOrbRingGeo = new THREE.TorusGeometry(0.58, 0.024, 12, 36);
     const soulBeamGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 8);
     soulBeamGeo.rotateX(Math.PI * 0.5);
     const soulOrbMat = new THREE.MeshStandardMaterial({
@@ -861,7 +861,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v401').then(async ({loadPropModel}) =>
+    this.propAssets = import('./glbprops.js?v=v402').then(async ({loadPropModel}) =>
       new Map(await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame'].map(async key =>
         [key, await loadPropModel(key + '.glb')]))));
     this.ground3d = {
@@ -1688,9 +1688,9 @@ export class BossFx {
     const pulse = 0.5 + 0.5 * Math.sin((t || 0) * 26);
 
     const w = Math.min(372, r.width - 20);
-    const h = 54;
+    const h = 52;
     const x = (r.width - w) * 0.5;
-    const y = 124;
+    const y = 132;
 
     ctx.save();
     /* 배경 패널 (한지 먹프레임 + 반응 순간 밝은 금/주홍 맥동) */

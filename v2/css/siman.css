@@ -5058,3 +5058,22 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   word-break: keep-all;
   text-wrap: balance;
 }
+
+/* ==================== v402 인게임 HUD 겹침 해소 (#bossDevBar / #judgeFlash / #toast) ==================== */
+.boss-dev-bar {
+  bottom: calc(184px + env(safe-area-inset-bottom, 0px));
+  right: 10px;
+  gap: 5px;
+}
+#judgeFlash {
+  top: 25%;
+  max-width: 88vw;
+  font: 400 clamp(22px, 5.6vw, 34px)/1.12 "InkBrush", serif;
+  letter-spacing: .04em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+#app.boss-active #toast {
+  top: calc(190px + env(safe-area-inset-top, 0px));
+  font-size: 13px;
+}

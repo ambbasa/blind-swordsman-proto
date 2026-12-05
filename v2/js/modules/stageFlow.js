@@ -997,12 +997,25 @@ function makeArenaGroup(r) {
   group.name = 'boss-arena';
   /* v0.54.1: 보스 결계(붉은 장막 벽 wall + 바닥 홍기 띠 ring)는 그대로 살리고,
      거슬리던 안쪽 흰색 얇은 테두리 선(inner)만 제거한다. */
-  const ringGeo = new rt.THREE.RingGeometry(r - 0.55, r, 128, 1);
+  /* v402: 보스 결계 바닥 띠 + 수직 소프트 페이드 GLSL 장막 셰이더 (단색 플라스틱 원통 제거) */
+  const ringGeo = new rt.THREE.RingGeometry(r - 0.65, r, 128, 1);
   ringGeo.rotateX(-Math.PI / 2);
-  const ringMat = new rt.THREE.MeshBasicMaterial({
-    color: 0xe0522c, transparent: true, opacity: 0.42, blending: rt.THREE.AdditiveBlending,
-    depthWrite: false, side: rt.THREE.DoubleSide, fog: false
+  const ringMat = new rt.THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: rt.THREE.AdditiveBlending, side: rt.THREE.DoubleSide, fog: false,
+    uniforms: { uColor: { value: new rt.THREE.Color(0xe0522c) }, uOpacity: { value: 0.44 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: [
+      'precision mediump float;',
+      'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;',
+      'void main() {',
+      '  float edge = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y));',
+      '  float core = exp(-pow((vUv.y - 0.55) / 0.16, 2.0));',
+      '  vec3 col = mix(uColor, vec3(1.0, 0.88, 0.65), core * 0.45);',
+      '  gl_FragColor = vec4(col, (edge * 0.55 + core * 0.45) * uOpacity);',
+      '}'
+    ].join('\n')
   });
+  ringMat.color = ringMat.uniforms.uColor.value;
   const ring = new rt.THREE.Mesh(ringGeo, ringMat);
   ring.position.y = 0.06;
   ring.renderOrder = 4;
@@ -1017,14 +1030,27 @@ function makeArenaGroup(r) {
   inner.position.y = 0.07;
   inner.visible = false;
   group.add(inner);
-  /* 결계 벽: 바닥에서 솟아오르는 반투명 붉은 결계 장막 */
-  const wallGeo = new rt.THREE.CylinderGeometry(r, r, 2.8, 96, 1, true);
-  const wallMat = new rt.THREE.MeshBasicMaterial({
-    color: 0xe85a34, transparent: true, opacity: 0.22, blending: rt.THREE.AdditiveBlending,
-    depthWrite: false, side: rt.THREE.DoubleSide, fog: false
+  /* 결계 벽: 바닥에서 은은히 피어올라 상단으로 사라지는 수묵-화염 결계 장막 */
+  const wallGeo = new rt.THREE.CylinderGeometry(r, r, 2.2, 96, 1, true);
+  const wallMat = new rt.THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: rt.THREE.AdditiveBlending, side: rt.THREE.DoubleSide, fog: false,
+    uniforms: { uColor: { value: new rt.THREE.Color(0xe85a34) }, uOpacity: { value: 0.20 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: [
+      'precision mediump float;',
+      'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;',
+      'void main() {',
+      '  float vFade = smoothstep(0.0, 0.10, vUv.y) * (1.0 - smoothstep(0.24, 0.92, vUv.y));',
+      '  float ribs = 0.55 + 0.45 * sin(vUv.x * 100.53);',
+      '  float baseGlow = exp(-vUv.y * 5.2) * 0.65;',
+      '  vec3 col = mix(uColor, vec3(1.0, 0.82, 0.55), baseGlow * 0.5);',
+      '  gl_FragColor = vec4(col, clamp((vFade * ribs + baseGlow) * uOpacity, 0.0, 0.42));',
+      '}'
+    ].join('\n')
   });
+  wallMat.color = wallMat.uniforms.uColor.value;
   const wall = new rt.THREE.Mesh(wallGeo, wallMat);
-  wall.position.y = 1.4;
+  wall.position.y = 1.1;
   wall.renderOrder = 4;
   group.add(wall);
   const out = { group: group, ring: ring, inner: inner, wall: wall, ringMat: ringMat, innerMat: innerMat, wallMat: wallMat, t: 0, r: r };

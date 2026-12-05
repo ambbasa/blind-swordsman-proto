@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v401';
+import { createDashController } from './dashController.js?v=v402';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1193,16 +1193,20 @@ function drawV31(ctx, r, hs, t) {
       const br = Math.max(24, Math.min(44, 1.25 * wpp));
       ctx.save();
       if (w.hp > 0) {
+        /* v402: 단색 파란 2D 버블 제거 -> 부드러운 방사형 수호 결계 광채 + 발밑 회전 점선 카운트다운 호 */
         const tFrac = rt.clamp(w.t / Math.max(0.1, w.dur), 0, 1);
-        const pulse = 0.5 + 0.5 * Math.sin(t * 7.0);
-        ctx.fillStyle = w.manryun ? 'rgba(110,245,218,0.12)' : 'rgba(110,196,255,0.12)';
-        ctx.beginPath(); ctx.arc(hc.x, hc.y, br, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = w.manryun ? ('rgba(130,248,216,' + (0.65 + 0.25 * pulse).toFixed(2) + ')') : ('rgba(128,208,255,' + (0.65 + 0.25 * pulse).toFixed(2) + ')');
-        ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.arc(hc.x, hc.y, br, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,228,136,0.88)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.ellipse(hf.x, hf.y, br * 1.05, br * 0.56, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * tFrac); ctx.stroke();
+        const pulse = 0.5 + 0.5 * Math.sin(t * 6.0);
+        const wg = ctx.createRadialGradient(hc.x, hc.y, br * 0.25, hc.x, hc.y, br * 1.08);
+        wg.addColorStop(0, 'rgba(120,232,255,0)');
+        wg.addColorStop(0.74, w.manryun ? 'rgba(110,245,218,0.12)' : 'rgba(110,204,255,0.12)');
+        wg.addColorStop(0.95, w.manryun ? ('rgba(130,248,216,' + (0.38 + 0.16 * pulse).toFixed(2) + ')') : ('rgba(136,216,255,' + (0.38 + 0.16 * pulse).toFixed(2) + ')'));
+        wg.addColorStop(1, 'rgba(120,232,255,0)');
+        ctx.fillStyle = wg;
+        ctx.beginPath(); ctx.arc(hc.x, hc.y, br * 1.08, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,228,136,0.86)';
+        ctx.lineWidth = 2.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.ellipse(hf.x, hf.y, br * 1.04, br * 0.56, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * tFrac); ctx.stroke();
       } else if (w.cdT > 0) {
         const cFrac = rt.clamp(1 - w.cdT / Math.max(0.1, w.cd), 0, 1);
         ctx.strokeStyle = 'rgba(128,208,255,0.34)';

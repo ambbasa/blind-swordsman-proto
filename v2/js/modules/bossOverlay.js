@@ -231,8 +231,13 @@ function drawBossPat(ctx, r, hs) {
   if (z.state === 'shuffle' && z.shuffle) {
     const s = z.shuffle, gold = s.gold > 0;
     if (gold) {
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.lineDashOffset = -((t || 0) * 28);
       ctx.beginPath(); ctx.ellipse(bp.x, bp.y, 1.7 * wpc * 1.1, 1.0 * wpc * 1.1, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(232,192,74,0.90)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,220,118,0.86)'; ctx.lineWidth = 2.0; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = '700 13px "InkSerif", serif';
@@ -281,16 +286,21 @@ function drawBossPat(ctx, r, hs) {
     if (vpOut.ok && _needPill('vortexPull')) drawWorldTag(ctx, vpOut.x, vpOut.y, '원 밖 탈출!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
   }
   if (z.state === 'vortexPull' && z.vortexPull) {
+    /* v402: 3D 소용돌이 셰이더를 가리는 2D 단색 빨간 채우기 제거 -> 선명한 회전 청옥 점선 탈출 경계 + 진행 펄스 호 */
     const vp = z.vortexPull;
     const f = rt.clamp(z.stateT / Math.max(0.01, vp.dur), 0, 1);
     const rx = vp.r * wpc, ry = rx * 0.58;
-    ctx.fillStyle = 'rgba(220,32,68,0.26)';
-    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,72,96,' + (0.24 + 0.34 * f).toFixed(2) + ')';
-    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#3cf2aa';
-    ctx.lineWidth = 3.4;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,76,104,' + (0.28 + 0.44 * f).toFixed(2) + ')';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx * Math.max(0.15, f), ry * Math.max(0.15, f), 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(84,245,196,0.88)';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([10, 7]);
+    ctx.lineDashOffset = -((t || 0) * 34);
     ctx.beginPath(); ctx.ellipse(bp.x, bp.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
   }
   /* v278: 1~3막 시련(hunt/feint/seal) & 4막 묵흔 역류(inkRite) 바닥·입체 연출은 bossFx 3D GLSL/메시로 렌더 — 2D는 고대비 이름표만 표시 */
   const trial = z.trial;
