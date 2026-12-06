@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v432') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v433') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -6006,4 +6006,19 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
     padding: 8px 10px;
     gap: 6px;
   }
+}
+
+
+/* ==================== v433 레벨업 데스크톱 키보드 단축키 힌트 ==================== */
+.eb-key-hint {
+  display: none;
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #cfc5b0;
+  letter-spacing: 0.03em;
+}
+@media (hover: hover) and (pointer: fine) {
+  .eb-key-hint { display: block; }
 }

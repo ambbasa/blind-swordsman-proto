@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v432';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v433';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -328,6 +328,33 @@ function bindUi() {
         window.prompt('아래 백업 코드를 복사해 보관하세요:', code);
       }
     } catch (e) { rt.toast('백업 코드 생성에 실패했습니다.'); }
+  });
+  /* v433 레벨업(#ov-level: 1·2·3 선택 · R 리롤 · Enter 확정) & 제단(#ov-altar: 1·2 · Esc) 키보드 단축키 */
+  window.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const lvOv = $('ov-level');
+    if (lvOv && lvOv.classList.contains('on')) {
+      if (e.key === '1' || e.key === '2' || e.key === '3') {
+        const orbs = lvOv.querySelectorAll('#levelChoices button');
+        const idx = Number(e.key) - 1;
+        if (orbs[idx]) { e.preventDefault(); orbs[idx].click(); }
+      } else if (e.key === 'r' || e.key === 'R') {
+        const rb = $('btnLevelReroll');
+        if (rb && !rb.disabled) { e.preventDefault(); rb.click(); }
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const cb = $('btnLevelConfirm');
+        if (cb && !cb.disabled) { e.preventDefault(); cb.click(); }
+      }
+      return;
+    }
+    const alOv = $('ov-altar');
+    if (alOv && alOv.classList.contains('on')) {
+      if (e.key === '1') { const b = $('btnAltarA'); if (b) { e.preventDefault(); b.click(); } }
+      else if (e.key === '2') { const b = $('btnAltarB'); if (b) { e.preventDefault(); b.click(); } }
+      else if (e.key === 'Escape') { const b = $('btnAltarSkip'); if (b) { e.preventDefault(); b.click(); } }
+    }
   });
   /* v432 전 로비 모달 상단 X 닫기 & 외곽 백드롭 클릭 닫기 통일 */
   document.querySelectorAll('[data-ov-close]').forEach(function (btn) {

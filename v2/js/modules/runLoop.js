@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v432';
+import { animateResultOverlay } from './uiMotion.js?v=v433';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -151,7 +151,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v432" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v433" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -160,7 +160,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v432" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v433" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -248,7 +248,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v432" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v433" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -274,7 +274,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v432" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v433" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';
@@ -547,26 +547,35 @@ function step(dt) {
   if (srEl && rt.liveStyleRankOf) {
     const sLive = rt.S.styleLive || 0;
     if (sLive < 1) {
-      srEl.hidden = true;
+      if (!srEl.hidden) { srEl.hidden = true; srEl._tierKey = ''; srEl._pctKey = -1; srEl._dec = false; }
       rt.S._lastStyleTier = -1;
     } else {
       const sr = rt.liveStyleRankOf(sLive);
-      srEl.hidden = false;
-      srEl.setAttribute('data-tier', String(sr.tier));
-      srEl.classList.toggle('decaying', (rt.S.styleLiveIdle || 0) > 3.8);
-      srEl.style.setProperty('--sr-accent', sr.accent);
-      const stEl = $('srStamp');
-      const tiEl = $('srTitle');
-      const bfEl = $('srBuff');
-      const flEl = $('srFill');
-      if (stEl) stEl.textContent = sr.label;
-      if (tiEl) tiEl.textContent = sr.title;
-      if (bfEl) {
-        const cPct = Math.round((sr.chargeMul - 1) * 100);
-        const crPct = Math.round(sr.critAdd * 100);
-        bfEl.textContent = crPct > 0 ? ('참 +' + cPct + '% · 치명 +' + crPct + '%') : '기예 예열';
+      if (srEl.hidden) srEl.hidden = false;
+      const _isDec = (rt.S.styleLiveIdle || 0) > 3.8;
+      if (srEl._dec !== _isDec) { srEl._dec = _isDec; srEl.classList.toggle('decaying', _isDec); }
+      const _tKey = String(sr.tier);
+      if (srEl._tierKey !== _tKey) {
+        srEl._tierKey = _tKey;
+        srEl.setAttribute('data-tier', _tKey);
+        srEl.style.setProperty('--sr-accent', sr.accent);
+        const stEl = $('srStamp');
+        const tiEl = $('srTitle');
+        const bfEl = $('srBuff');
+        if (stEl) stEl.textContent = sr.label;
+        if (tiEl) tiEl.textContent = sr.title;
+        if (bfEl) {
+          const cPct = Math.round((sr.chargeMul - 1) * 100);
+          const crPct = Math.round(sr.critAdd * 100);
+          bfEl.textContent = crPct > 0 ? ('참 +' + cPct + '% · 치명 +' + crPct + '%') : '기예 예열';
+        }
       }
-      if (flEl) flEl.style.width = Math.round(sr.progress * 100) + '%';
+      const _pctInt = Math.round(sr.progress * 100);
+      if (srEl._pctKey !== _pctInt) {
+        srEl._pctKey = _pctInt;
+        const flEl = $('srFill');
+        if (flEl) flEl.style.width = _pctInt + '%';
+      }
       if (rt.S._lastStyleTier != null && sr.tier > rt.S._lastStyleTier && sr.tier >= 1) {
         srEl.classList.remove('pop');
         void srEl.offsetWidth;
@@ -582,8 +591,10 @@ function step(dt) {
     rt.audio.setCombatTension({ styleTier: _stT, hpRatio: _hpR, dt: dt });
     const _lhEl = $('lowHpVignette');
     if (_lhEl) {
-      _lhEl.classList.toggle('on', _hpR > 0 && _hpR <= 0.25);
-      _lhEl.classList.toggle('critical', _hpR > 0 && _hpR <= 0.12);
+      const _lOn = _hpR > 0 && _hpR <= 0.25;
+      const _lCr = _hpR > 0 && _hpR <= 0.12;
+      if (_lhEl._on !== _lOn) { _lhEl._on = _lOn; _lhEl.classList.toggle('on', _lOn); }
+      if (_lhEl._cr !== _lCr) { _lhEl._cr = _lCr; _lhEl.classList.toggle('critical', _lCr); }
     }
   }
   if ((rt.S._awakenCutinT || 0) > 0) {

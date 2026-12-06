@@ -319,13 +319,18 @@ function renderHud() {
     const _elFn = function (k) { return (rt.S.elemLv && rt.S.elemLv[k]) || 0; };
     const _activeS = rt.computeSchoolSynergies(_upFn, _elFn).filter(function (s) { return s.total >= 2; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 2);
     if (_activeS.length) {
-      _shEl.hidden = false;
-      _shEl.innerHTML = _activeS.map(function (s) {
-        const shortN = s.name.replace(' 유파', '');
-        return '<em class="sh-pill' + (s.tier >= 2 ? ' max' : '') + '" style="border-color:' + s.accent + ';color:' + s.accent + '">' + shortN + ' ' + (s.tier >= 2 ? '각성' : s.total) + '</em>';
-      }).join('');
-    } else {
+      const _shKey = _activeS.map(function (s) { return s.id + ':' + s.total + ':' + s.tier; }).join('|');
+      if (_shEl.hidden) _shEl.hidden = false;
+      if (_shEl._lastKey !== _shKey) {
+        _shEl._lastKey = _shKey;
+        _shEl.innerHTML = _activeS.map(function (s) {
+          const shortN = s.name.replace(' 유파', '');
+          return '<em class="sh-pill' + (s.tier >= 2 ? ' max' : '') + '" style="border-color:' + s.accent + ';color:' + s.accent + '">' + shortN + ' ' + (s.tier >= 2 ? '각성' : s.total) + '</em>';
+        }).join('');
+      }
+    } else if (!_shEl.hidden) {
       _shEl.hidden = true;
+      _shEl._lastKey = '';
     }
   }
   const mh = $('missionHud');
