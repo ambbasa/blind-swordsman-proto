@@ -88,7 +88,7 @@ function loadSave() {
 function migrateSave(o) {
   const META_KEYS = ['coins', 'ink', 'atkLv', 'hpLv', 'gapLv', 'poiseLv', 'coinLv', 'lastSeen', 'runs', 'stage', 'stars', 'bestScore', 'totemTip', 'muted',
     'mode', 'tutorialDone', 'bossTutDone', 'moments', 'a11y', 'streak', 'trainOffered', 'levelMode', 'codex',
-    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'daily', 'attend', 'train', 'records', 'challenge'];
+    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'runBlessing', 'daily', 'attend', 'train', 'records', 'challenge'];
   const from = o.version | 0;
   Object.keys(o).forEach(function (k) { if (o[k] != null) rt.save[k] = o[k]; });
   if (from < rt.SAVE_VERSION) {

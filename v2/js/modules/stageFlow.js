@@ -58,6 +58,7 @@ function startReadyRun(opts) {
   rt.closeQuickCards();
   const _sr0 = $('styleRankHud'); if (_sr0) { _sr0.hidden = true; _sr0.classList.remove('pop', 'decaying'); }
   const _ac0 = $('awakeningCutin'); if (_ac0) { _ac0.hidden = true; _ac0.classList.remove('show'); }
+  const _lh0 = $('lowHpVignette'); if (_lh0) _lh0.classList.remove('on', 'critical');
   clearEntities();
   playAudio('setBossMode', false);
   if (rt.audio && rt.audio.setCombatTension) rt.audio.setCombatTension({ styleTier: 0, hpRatio: 1, dt: 0 });

@@ -792,6 +792,20 @@ import { createShopLogic } from '../../v2/js/modules/shopLogic.js';
   assert.equal(computeStar3Info({ star3: { kind: 'poise', need: 2 } }, { poiseBreaksN: 1 }, {}).done, false);
   assert.equal(computeStar3Info({ star3: { kind: 'style', need: 72 } }, { stylePeak: 80 }, {}).done, true);
   assert.equal(computeStar3Info({ star3: { kind: 'cleave', need: 2 } }, { cleaveUsedN: 2 }, {}).done, true);
+  const { equipTitle, activeTitleOf } = await import('../../v2/js/modules/samsaraRanks.js');
+  const ts = { titles: ['윤회의 검객', '무극 토벌자'] };
+  assert.equal(activeTitleOf(ts), '무극 토벌자');
+  assert.equal(equipTitle(ts, '윤회의 검객'), true);
+  assert.equal(activeTitleOf(ts), '윤회의 검객');
+  assert.equal(equipTitle(ts, '미해금 칭호'), false);
+  const msSave = newSaveMeta();
+  msSave.codexTree = { flash_atk: 3 };
+  msSave.bossSeals = { act1: 2 };
+  msSave.bossRanks = { '4': { grade: 'S', bestSec: 55, bestHits: 0 } };
+  migrateMetaV4(msSave);
+  assert.equal(msSave.codexTree.flash_atk, 3);
+  assert.equal(msSave.bossSeals.act1, 2);
+  assert.equal(msSave.bossRanks['4'].grade, 'S');
   for (let si = 0; si < STAGES.length; si++) {
     for (let sd = 0; sd < 30; sd++) {
       for (const m of rollRunMissions(STAGES[si], sd)) {

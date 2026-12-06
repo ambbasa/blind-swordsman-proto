@@ -365,6 +365,10 @@ export function newSaveMeta() {
     codexClaimed: {},
     codexTree: {},
     bossSeals: {},
+    bossRanks: {},
+    titles: [],
+    equippedTitle: '',
+    samsaraRewards: {},
     daily: { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} },
     attend: { days: 0, lastDate: '' },
     codex: { mon: {}, boss: {}, evo: {}, pat: {} },
@@ -423,6 +427,10 @@ export function migrateMetaV4(save) {
   if (!save.codexClaimed) save.codexClaimed = {};
   if (!save.codexTree) save.codexTree = {};
   if (!save.bossSeals) save.bossSeals = {};
+  if (!save.bossRanks) save.bossRanks = {};
+  if (!Array.isArray(save.titles)) save.titles = [];
+  if (typeof save.equippedTitle !== 'string') save.equippedTitle = '';
+  if (!save.samsaraRewards) save.samsaraRewards = {};
   if (!save.daily) save.daily = { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} };
   if (!save.attend) save.attend = { days: 0, lastDate: '' };
   save.version = SAVE_VERSION;

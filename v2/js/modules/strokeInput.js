@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v430';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v430';
+import { signatureInput } from './signatureRites.js?v=v431';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v431';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -395,12 +395,18 @@ function syncLobbyStatus() {
   if ($('lobbyCoins')) $('lobbyCoins').textContent = (rt.save.coins || 0).toLocaleString();
   if ($('lobbyInk')) $('lobbyInk').textContent = rt.save.ink || 0;
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
+  const tbEl = $('lobbyTitleBadge');
+  if (tbEl && rt.activeTitleOf) {
+    const actT = rt.activeTitleOf(rt.save);
+    tbEl.textContent = actT ? ('✦ ' + actT) : '';
+    tbEl.hidden = !actT;
+  }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v430',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v430',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v430',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v430'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v431',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v431',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v431',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v431'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

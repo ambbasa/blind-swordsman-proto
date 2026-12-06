@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v430';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v431';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -344,6 +344,7 @@ function bindUi() {
       rt.refreshTitleHelp();
       try { rt.renderStageSelect(); } catch (_) {}
       try { rt.refreshShop(); } catch (_) {}
+      try { if (rt.syncLobbyStatus) rt.syncLobbyStatus(); } catch (_) {}
       try { rt.syncLobby3dStyle(rt.cloakOf(rt.save), rt.trailOf(rt.save)); } catch (_) {}
       rt.toast('기록을 복원했습니다.');
     } catch (e) { rt.toast('백업 코드를 읽을 수 없습니다.'); }

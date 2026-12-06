@@ -25,7 +25,7 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS } from './samsaraRanks.js?v=v430';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v431';
 
 export const STAT_ICONS = Object.freeze({
   atk: '<svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><path d="M21 5L7 19M17 5H21V9M6 16L12 22M5 23L8.5 19.5" fill="none" stroke="#ffd882" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -247,7 +247,7 @@ export function renderShopTabView(opts) {
       if (t > 0) sealGot++;
       const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
       return '<div class="boss-seal-card' + (t > 0 ? ' on' : '') + (t >= 3 ? ' max' : '') + '" style="--bs-accent:' + s.accent + '">' +
-        '<img src="assets/portraits/' + s.portrait + '.webp?v=v430" alt="' + s.bossName + '" width="40" height="40">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v431" alt="' + s.bossName + '" width="40" height="40">' +
         '<div class="bs-info"><div class="bs-top"><b>' + s.bossName + '</b><span class="bs-tier">' + rankLbl + '</span></div>' +
         '<div class="bs-desc">' + s.descOf(t) + '</div></div></div>';
     }).join('');
@@ -300,6 +300,28 @@ export function renderCosmeticView(opts) {
     });
   }
   if (!gridEl) return;
+  if (cosTab === 'title') {
+    const ownedT = Array.isArray(save.titles) ? save.titles : [];
+    const activeT = activeTitleOf(save);
+    gridEl.innerHTML = TITLE_CATALOG.map(function (t) {
+      const owned = ownedT.indexOf(t.id) >= 0;
+      const eq = owned && activeT === t.id;
+      const foot = eq ? '<span class="state-eq">착용 중</span><span>로비 낙관 표시</span>'
+        : (owned ? '<span class="state-own">보유 중</span><span>터치해 착용</span>' : '<span class="state-lock">미해금</span><span>업적 보상</span>');
+      return '<div role="button" tabindex="0" class="cos-tile rar-legend' + (eq ? ' equipped' : '') + '" data-ckind="title" data-cid="' + t.id + '">' +
+        '<div class="cos-title-seal" style="border-color:' + t.accent + ';color:' + t.accent + '">' + t.id + '</div>' +
+        '<span class="cos-rar legend">' + t.rarity + '</span>' +
+        '<div class="cos-name">' + t.id + '</div>' +
+        '<div class="cos-desc">' + t.desc + '</div>' +
+        '<div class="cos-foot">' + foot + '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(gridEl.querySelectorAll('[data-cid]'), function (b) {
+      const fire = function () { if (onBuyCosmetic) onBuyCosmetic('title', b.getAttribute('data-cid')); };
+      b.addEventListener('click', fire);
+      b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fire(); } });
+    });
+    return;
+  }
   const list = cosTab === 'trail' ? COSMETIC_TRAILS : COSMETIC_CLOAKS;
   const box = cosTab === 'trail' ? (save.trails || { owned: { ink: 1 }, equipped: 'ink' })
     : (save.cloaks || { owned: { ink: 1 }, equipped: 'ink' });

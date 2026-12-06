@@ -74,8 +74,25 @@ export function grantSamsaraMilestones(save, clearedStageNo) {
   return unlocked;
 }
 
+export const TITLE_CATALOG = Object.freeze([
+  Object.freeze({ id: '윤회의 검객',    rarity: '윤회', desc: '1윤회 결전(32장) 돌파 달성 칭호', accent: '#ffe69a' }),
+  Object.freeze({ id: '혈월의 심판자',  rarity: '윤회', desc: '2윤회 결전(48장) 돌파 달성 칭호', accent: '#ff7084' }),
+  Object.freeze({ id: '무극 심안검제',  rarity: '전설', desc: '3윤회 결전(64장) 돌파 달성 칭호', accent: '#52f0d4' }),
+  Object.freeze({ id: '무극 토벌자',    rarity: '전설', desc: '보스 러시 16보스 연속 완파 칭호', accent: '#ffd25a' })
+]);
+
+export function equipTitle(save, title) {
+  if (!save) return false;
+  if (!title) { save.equippedTitle = ''; return true; }
+  const owned = Array.isArray(save.titles) ? save.titles : [];
+  if (owned.indexOf(title) < 0) return false;
+  save.equippedTitle = title;
+  return true;
+}
+
 export function activeTitleOf(save) {
   if (!save || !Array.isArray(save.titles) || !save.titles.length) return '';
+  if (save.equippedTitle && save.titles.indexOf(save.equippedTitle) >= 0) return save.equippedTitle;
   return save.titles[save.titles.length - 1];
 }
 

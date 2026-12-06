@@ -70,6 +70,16 @@ function toggleRelic(id) {
   return true;
 }
 function buyCosmetic(kind, id) {
+  if (kind === 'title') {
+    const owned = Array.isArray(rt.save.titles) ? rt.save.titles : [];
+    if (owned.indexOf(id) < 0) { rt.toast('아직 해금되지 않은 칭호입니다'); return false; }
+    const next = (rt.activeTitleOf && rt.activeTitleOf(rt.save) === id) ? '' : id;
+    if (rt.equipTitle) rt.equipTitle(rt.save, next);
+    rt.persist(); renderCosmeticOverlay();
+    if (rt.syncLobbyStatus) rt.syncLobbyStatus();
+    rt.toast(next ? ('칭호 · 「' + next + '」 착용') : '칭호 착용 해제');
+    return true;
+  }
   const list = kind === 'trail' ? rt.COSMETIC_TRAILS : rt.COSMETIC_CLOAKS;
   const it = list.filter(function (x) { return x.id === id; })[0];
   if (!it) return false;
