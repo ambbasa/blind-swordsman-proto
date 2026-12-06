@@ -1796,7 +1796,7 @@ import { clamp as sharedClamp, clamp01 as sharedClamp01, lerp as sharedLerp } fr
 
 // Static empty catch {} ratchet gate across v2/js/ (prevents silent error swallowing regressions)
 {
-  const MAX_EMPTY_CATCHES = 101;
+  const MAX_EMPTY_CATCHES = 60;
   let emptyCatches = 0;
   function scanEmptyCatches(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -1811,6 +1811,41 @@ import { clamp as sharedClamp, clamp01 as sharedClamp01, lerp as sharedLerp } fr
   scanEmptyCatches(path.resolve('v2/js'));
   assert.ok(emptyCatches <= MAX_EMPTY_CATCHES, `Empty catch {} count regressed: ${emptyCatches} > ceiling ${MAX_EMPTY_CATCHES}`);
   console.log(`EMPTY CATCH RATCHET GATE PASSED (${emptyCatches} <= ${MAX_EMPTY_CATCHES})`);
+}
+
+// Audio mastering contract gate across v2/assets/audio/*.wav (true-peak headroom & punchy RMS consistency)
+{
+  const audioDir = path.resolve('v2/assets/audio');
+  const wavFiles = fs.readdirSync(audioDir).filter((f) => f.endsWith('.wav')).sort();
+  assert.ok(wavFiles.length >= 16, `Expected >=16 WAV SFX files, got ${wavFiles.length}`);
+  for (const fname of wavFiles) {
+    const buf = fs.readFileSync(path.join(audioDir, fname));
+    assert.equal(buf.toString('ascii', 0, 4), 'RIFF', `${fname}: invalid RIFF header`);
+    assert.equal(buf.toString('ascii', 8, 12), 'WAVE', `${fname}: invalid WAVE header`);
+    let off = 12, bitsPerSample = 16, dataOff = -1, dataLen = 0;
+    while (off + 8 <= buf.length) {
+      const id = buf.toString('ascii', off, off + 4);
+      const sz = buf.readUInt32LE(off + 4);
+      if (id === 'fmt ') bitsPerSample = buf.readUInt16LE(off + 22);
+      else if (id === 'data') { dataOff = off + 8; dataLen = sz; break; }
+      off += 8 + sz + (sz & 1);
+    }
+    assert.ok(dataOff > 0 && bitsPerSample === 16, `${fname}: expected 16-bit PCM data chunk`);
+    const nSamples = Math.floor(dataLen / 2);
+    let peak = 0, sumSq = 0;
+    for (let i = 0; i < nSamples; i++) {
+      const s = buf.readInt16LE(dataOff + i * 2) / 32768;
+      const a = Math.abs(s);
+      if (a > peak) peak = a;
+      sumSq += s * s;
+    }
+    const rms = Math.sqrt(sumSq / Math.max(1, nSamples));
+    const peakDb = 20 * Math.log10(Math.max(1e-9, peak));
+    const rmsDb = 20 * Math.log10(Math.max(1e-9, rms));
+    assert.ok(peakDb <= -1.0, `${fname}: peak ${peakDb.toFixed(2)} dBFS exceeds -1.0 dBFS ceiling`);
+    assert.ok(rmsDb >= -16.5 && rmsDb <= -10.5, `${fname}: RMS ${rmsDb.toFixed(2)} dB out of [-16.5, -10.5] dB`);
+  }
+  console.log(`AUDIO MASTERING GATE PASSED (${wavFiles.length} WAVs, peak <= -1.0 dBFS, RMS in [-16.5, -10.5] dB)`);
 }
 
 // Deterministic game-feel contract tests for createCombatJuice (additive trauma & directional recoil)

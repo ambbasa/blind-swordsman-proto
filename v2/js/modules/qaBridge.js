@@ -1,4 +1,5 @@
 /* v2/js/modules/qaBridge.js — 심안: 묵검 v1.26 QA/디버그 프로브 브리지 */
+import { devWarn } from './combatJuice.js?v=v439';
 
 export function createQaBridge(ctx) {
   const $ = ctx.$;
@@ -16,7 +17,7 @@ export function createQaBridge(ctx) {
     /* v0.30: 난이도·첫 경험 기록·연패도 초기화(새 세이브 검증용). */
     ctx.save.mode = 'jeongseok'; ctx.save.tutorialDone = 0; ctx.save.moments = {};
     ctx.save.streak = null; ctx.save.trainOffered = null;
-    try { localStorage.removeItem(ctx.SAVE_KEY); } catch (e) {}
+    try { localStorage.removeItem(ctx.SAVE_KEY); } catch (e) { devWarn('[qaBridge] resetSave removeItem', e); }
     ctx.persist(); ctx.renderHud(); ctx.refreshTitleHelp(); ctx.syncA11yUi();
   },
   setQa: function (o) { Object.keys(o || {}).forEach(function (k) { ctx.qa[k] = o[k]; }); if (ctx.audio) ctx.audio.setQuiet(ctx.qa.mute, ctx.qa.noDelay); },
@@ -44,7 +45,7 @@ export function createQaBridge(ctx) {
       try { obj = r.make(); } catch (e) { out.push({ label: r.label, err: String(e).slice(0, 40) }); return; }
       if (!obj) return;
       SC.add(obj);
-      try { R.compile(SC, CAM); } catch (e) {}
+      try { R.compile(SC, CAM); } catch (e) { devWarn('[qaBridge] compile', e); }
       const dp = R.info.programs.length - p0;
       SC.remove(obj);
       if (dp !== 0) out.push({ label: r.label, dp: dp });
@@ -488,10 +489,10 @@ export function createQaBridge(ctx) {
   /* v0.33 상세 프로브 */
   saveInfo: function () {
     let raw = null, bak = null;
-    try { raw = localStorage.getItem(ctx.SAVE_KEY); bak = localStorage.getItem(ctx.SAVE_KEY + '.bak'); } catch (e) {}
+    try { raw = localStorage.getItem(ctx.SAVE_KEY); bak = localStorage.getItem(ctx.SAVE_KEY + '.bak'); } catch (e) { devWarn('[qaBridge] saveInfo getItem', e); }
     return { version: ctx.save.version, rawLen: raw ? raw.length : 0, bakLen: bak ? bak.length : 0, keys: Object.keys(ctx.save).sort() };
   },
-  setSaveRaw: function (raw) { try { localStorage.setItem(ctx.SAVE_KEY, raw); } catch (e) {} return true; },
+  setSaveRaw: function (raw) { try { localStorage.setItem(ctx.SAVE_KEY, raw); } catch (e) { devWarn('[qaBridge] setSaveRaw', e); } return true; },
   reloadSave: function () { ctx.loadSave(); return this.saveInfo(); },
   relicProbe: function () {
     return { kiaiWin: ctx.bossPat().kiai ? +ctx.kiaiWin(ctx.bossPat().kiai).toFixed(2) : null, summonKeep: (((ctx.CFG.bossPat || {}).summon || {}).keep || 3) + (ctx.relicOn(ctx.save, 'totem') ? 1 : 0),
@@ -1057,7 +1058,7 @@ export function createQaBridge(ctx) {
     const prevAuto = r.info.autoReset;
     r.info.autoReset = false;
     r.info.reset();
-    try { r.render(ctx.three.scene, ctx.three.camera); } catch (e) {}
+    try { r.render(ctx.three.scene, ctx.three.camera); } catch (e) { devWarn('[qaBridge] render', e); }
     const out = { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs ? r.info.programs.length : null };
     r.info.autoReset = prevAuto;
     r.info.reset();

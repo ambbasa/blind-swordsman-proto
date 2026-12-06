@@ -1,6 +1,7 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v438';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v439';
+import { devWarn } from './combatJuice.js?v=v439';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -198,7 +199,7 @@ function bindUi() {
     ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-codex', 'ov-train'].forEach(function (id) {
       const el = $(id); if (el) el.classList.remove('show');
     });
-    try { rt.stopCodex3d(); } catch (_) {}
+    try { rt.stopCodex3d(); } catch (e) { devWarn('[uiBindings] stopCodex3d', e); }
     rt.showOv('ov-title');
   });
   document.querySelectorAll('[data-buy]').forEach(function (b) {
@@ -403,10 +404,10 @@ function bindUi() {
       rt.migrateMetaV4(rt.save);
       rt.persist();
       rt.refreshTitleHelp();
-      try { rt.renderStageSelect(); } catch (_) {}
-      try { rt.refreshShop(); } catch (_) {}
-      try { if (rt.syncLobbyStatus) rt.syncLobbyStatus(); } catch (_) {}
-      try { rt.syncLobby3dStyle(rt.cloakOf(rt.save), rt.trailOf(rt.save)); } catch (_) {}
+      try { rt.renderStageSelect(); } catch (e) { devWarn('[uiBindings] renderStageSelect', e); }
+      try { rt.refreshShop(); } catch (e) { devWarn('[uiBindings] refreshShop', e); }
+      try { if (rt.syncLobbyStatus) rt.syncLobbyStatus(); } catch (e) { devWarn('[uiBindings] syncLobbyStatus', e); }
+      try { rt.syncLobby3dStyle(rt.cloakOf(rt.save), rt.trailOf(rt.save)); } catch (e) { devWarn('[uiBindings] syncLobby3dStyle', e); }
       rt.toast('기록을 복원했습니다.');
     } catch (e) { rt.toast('백업 코드를 읽을 수 없습니다.'); }
   });

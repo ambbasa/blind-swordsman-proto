@@ -1,4 +1,5 @@
 /* v2/js/modules/uiMotion.js — v1.52 anime.js v4 기반 UI 모션(엠버 앤 블레이드풍 메달리온 각인 · 결과창 · 배너) */
+import { devWarn } from './combatJuice.js?v=v439';
 let _anime = null;
 let _animeLoading = null;
 
@@ -55,7 +56,7 @@ export function animateLevelCards(overlayEl, orbs) {
           ease: 'outCubic'
         });
       }
-    } catch (_) {}
+    } catch (e) { devWarn('[uiMotion] animateOverlay', e); }
   });
 }
 
@@ -103,7 +104,7 @@ export function animateOrbFocus(orbEl, detailEl) {
           ease: 'outQuad'
         });
       }
-    } catch (_) {}
+    } catch (e) { devWarn('[uiMotion] animateOrbFocus', e); }
   });
 }
 
@@ -185,7 +186,7 @@ export function animateResultOverlay(overlayEl, starsEl, statsEl) {
           });
         }
       }
-    } catch (_) {}
+    } catch (e) { devWarn('[uiMotion] animateResult', e); }
   });
 }
 
@@ -201,7 +202,7 @@ export function animateBannerIn(el) {
         duration: 260,
         ease: 'outQuint'
       });
-    } catch (_) {}
+    } catch (e) { devWarn('[uiMotion] animateBannerIn', e); }
   });
 }
 
@@ -215,6 +216,6 @@ export function pulseButton(el) {
         duration: 260,
         ease: 'outBack(1.8)'
       });
-    } catch (_) {}
+    } catch (e) { devWarn('[uiMotion] pulseButton', e); }
   });
 }
