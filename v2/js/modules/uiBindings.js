@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v414';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v415';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -134,17 +134,44 @@ function bindUi() {
   });
   if ($('btnDevFx')) $('btnDevFx').addEventListener('click', function () {
     const vl = rt.three && rt.three.vfxLab;
+    const sx = rt.three && rt.three.shaderFx3d;
+    const bfx = rt.bossFx;
     const h = rt.S && rt.S.hero;
-    if (!h || !vl) return;
-    /* v277: VFX.LAB 100% 원본 멀티레이어 프리셋 (파티클·3D 리본·셰이더 메시 전체) */
-    vl.spawnFlamePillar(h.x - 4.2, h.z + 2.8, { scale: 0.95, speed: 1.0 });
-    vl.spawnCrescentSlash(h.x, h.z + 0.2, { scale: 1.35, rotY: 0.35, speed: 0.85 });
-    vl.spawnBlackHole(h.x + 4.2, h.z - 2.4, { scale: 0.95, speed: 1.0 });
-    vl.spawnFrostNova(h.x + 4.2, h.z + 3.0, { scale: 0.9, speed: 1.0 });
-    vl.spawnToxicPlume(h.x - 4.2, h.z - 2.6, { scale: 0.95, speed: 1.0 });
-    vl.spawnThunderStrike(h.x, h.z - 4.6, { scale: 0.9, speed: 0.9 });
-    vl.spawnSpiralWard(h.x, h.z + 4.4, { scale: 0.85, speed: 1.0 });
-    if (rt.showJudge) rt.showJudge('VFX.LAB 100% 원본 이펙트 발동!');
+    if (!h || (!vl && !sx)) return;
+    const hx = h.x, hz = h.z;
+    /* v415: 신규 Rust 3D VFX(암반 파열·3D 뇌전·3D 곡면 검기) + 4종 16프레임 시네마틱 플립북 + 동적 광원 + VFX.LAB 전체 쇼케이스 */
+    if (sx) {
+      /* Wave 1 (0ms): 신규 Rust 3D VFX 메쉬 3종 + 4종 시네마틱 플립북 + 동적 원소 포인트라이트 */
+      sx.spawnGroundCrack(hx - 3.6, hz + 2.2, { r: 3.4, kind: 'fire', glowHex: 0xff622e });
+      sx.spawnDryBrushSlash(hx - 2.2, hz - 3.6, hx + 2.2, hz - 3.6, { kind: 'lightning', width: 2.2 });
+      sx.spawnDryBrushSlash(hx - 2.6, hz + 0.4, hx + 2.6, hz - 0.6, { kind: 'slash', width: 2.6, edgeHex: 0x38f0c8 });
+      sx.spawnInkBloom(hx + 3.6, hz - 2.2, { r: 2.8 });
+      sx.spawnFrostPlate(hx + 3.6, hz + 2.2, { r: 2.8 });
+      sx.spawnVortex(hx - 3.6, hz - 2.2, { r: 3.2, colorHex: 0xe8244c });
+      sx.spawnDissolve(hx, hz - 2.2, { scale: 1.15 });
+    }
+    if (bfx && bfx.spawnImpact3D) {
+      bfx.spawnImpact3D(hx, hz, 4.2, 1.1);
+    }
+    /* Wave 2 (420ms): 기존 VFX.LAB 7종 + 수묵 충격파·결계·보스 혈월 참격·물결 */
+    window.setTimeout(function () {
+      if (vl) {
+        vl.spawnFlamePillar(hx - 4.4, hz + 2.8, { scale: 0.95, speed: 1.0 });
+        vl.spawnCrescentSlash(hx, hz + 0.2, { scale: 1.35, rotY: 0.35, speed: 0.85 });
+        vl.spawnBlackHole(hx + 4.4, hz - 2.6, { scale: 0.95, speed: 1.0 });
+        vl.spawnFrostNova(hx + 4.4, hz + 3.0, { scale: 0.9, speed: 1.0 });
+        vl.spawnToxicPlume(hx - 4.4, hz - 2.6, { scale: 0.95, speed: 1.0 });
+        vl.spawnThunderStrike(hx, hz - 4.6, { scale: 0.9, speed: 0.9 });
+        vl.spawnSpiralWard(hx, hz + 4.4, { scale: 0.85, speed: 1.0 });
+      }
+      if (sx) {
+        sx.spawnDryBrushSlash(hx - 3.2, hz + 2.8, hx + 3.2, hz + 2.8, { kind: 'boss', width: 2.8 });
+        sx.spawnShockwave(hx, hz, { r: 4.5 });
+        sx.spawnBarrierPulse(hx, hz, { r: 3.4 });
+        sx.spawnWaterRipple(hx, hz + 3.8, { r: 3.0 });
+      }
+    }, 420);
+    if (rt.showJudge) rt.showJudge('전체 VFX 발동! (Rust 3D·플립북 4종·VFX.LAB)');
   });
   if ($('btnResultRetry')) $('btnResultRetry').addEventListener('click', function () {
     const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;
