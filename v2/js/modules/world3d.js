@@ -1,9 +1,54 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v437';
+import { devWarn } from './combatJuice.js?v=v438';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
   const $ = rt.$;
+  function createAtmosphericSkyMaterial(THREE, theme) {
+    const th = theme || getActTheme3D(1);
+    const md = th.moonDir || [-18, 28, 10];
+    return new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: {
+        uZenithCol: { value: new THREE.Color(th.skyZenithHex) },
+        uHorizonCol: { value: new THREE.Color(th.skyHorizonHex) },
+        uGroundCol: { value: new THREE.Color(th.hemiGroundHex) },
+        uMoonCol: { value: new THREE.Color(th.skyGlowHex) },
+        uMoonDir: { value: new THREE.Vector3(md[0], md[1], md[2]).normalize() }
+      },
+      vertexShader: [
+        'varying vec3 vWorldDir;',
+        'void main() {',
+        '  vWorldDir = normalize(position);',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uZenithCol;',
+        'uniform vec3 uHorizonCol;',
+        'uniform vec3 uGroundCol;',
+        'uniform vec3 uMoonCol;',
+        'uniform vec3 uMoonDir;',
+        'varying vec3 vWorldDir;',
+        'void main() {',
+        '  vec3 dir = normalize(vWorldDir);',
+        '  float h = dir.y;',
+        '  float gMix = smoothstep(-0.22, 0.02, h);',
+        '  float zMix = smoothstep(0.0, 0.58, h);',
+        '  vec3 baseCol = mix(uGroundCol, uHorizonCol, gMix);',
+        '  vec3 skyCol = mix(baseCol, uZenithCol, zMix);',
+        '  float mistBand = exp(-abs(h) * 7.5) * 0.22;',
+        '  skyCol = mix(skyCol, uHorizonCol * 1.25, mistBand);',
+        '  float mDot = max(dot(dir, normalize(uMoonDir)), 0.0);',
+        '  float glow = (pow(mDot, 9.0) * 0.22 + pow(mDot, 64.0) * 0.40) * smoothstep(-0.05, 0.12, h);',
+        '  skyCol += uMoonCol * glow;',
+        '  gl_FragColor = vec4(skyCol, 1.0);',
+        '}'
+      ].join('\n')
+    });
+  }
   /* v333: 1~4막 테마(actTheme3d.js)를 실제 3D 라이트 리그에 동기화해 막별 색온도·실루엣 분리 강화 */
   function syncActLighting(stageNo) {
     const w = rt.three;
@@ -16,6 +61,20 @@ export function createWorld3d(rt) {
     if (w.fill && w.fill.color) w.fill.color.setHex(th.fillHex);
     if (w.rim && w.rim.color) w.rim.color.setHex(th.rimHex);
     if (w.amb && w.amb.color) w.amb.color.setHex(th.ambHex);
+    if (w.hemi && w.hemi.groundColor && w.hemi.groundColor.setHex) w.hemi.groundColor.setHex(th.hemiGroundHex);
+    if (w.sky && w.sky.material && w.sky.material.uniforms) {
+      const su = w.sky.material.uniforms;
+      if (su.uZenithCol && su.uZenithCol.value) su.uZenithCol.value.setHex(th.skyZenithHex);
+      if (su.uHorizonCol && su.uHorizonCol.value) su.uHorizonCol.value.setHex(th.skyHorizonHex);
+      if (su.uGroundCol && su.uGroundCol.value) su.uGroundCol.value.setHex(th.hemiGroundHex);
+      if (su.uMoonCol && su.uMoonCol.value) su.uMoonCol.value.setHex(th.skyGlowHex);
+      if (su.uMoonDir && su.uMoonDir.value && th.moonDir) {
+        su.uMoonDir.value.set(th.moonDir[0], th.moonDir[1], th.moonDir[2]).normalize();
+      }
+    }
+    if (typeof w.setShadowDir === 'function' && th.moonDir) {
+      w.setShadowDir(th.moonDir[0], th.moonDir[1], th.moonDir[2]);
+    }
   }
 function switchMap(id, stageNo) {
   if (!rt.art || !rt.three) return Promise.resolve(null);
@@ -169,18 +228,21 @@ async function makeWorld() {
 
   const sky = new rt.THREE.Mesh(
     new rt.THREE.SphereGeometry(90, 24, 16),
-    new rt.THREE.MeshBasicMaterial({ color: clear, side: rt.THREE.BackSide })
+    createAtmosphericSkyMaterial(rt.THREE, getActTheme3D(1))
   );
   scene.add(sky);
 
   const map = await rt.art.applyMap(scene, 'map1', null, { stage: 1 });
-  /* v0.39: 무대 소품·원경 병풍·하늘을 같은 종이/안개 규칙으로 칠한다. */
+  /* v0.39: 무대 소품·원경 병풍을 같은 종이/안개 규칙으로 칠한다. */
   try { if (map && map.group) rt.paintCard(map.group, 'prop'); } catch (e) { devWarn('[world3d] paintCard init map', e); }
-  try { if (sky && sky.material) { sky.material.userData.cardProfile = 'backdrop'; rt.paintCard(sky.material, 'backdrop'); } } catch (e) { devWarn('[world3d] paintCard sky', e); }
   const world = {
     renderer: renderer, scene: scene, camera: camera, map: map, torches: [], fx: [], slashes: [],
     view: view, fxForced: rt.fxQForced, amb: amb, hemi: hemi, moon: moon, fill: fill, rim: rim, sky: sky, baseClear: clear,
-    dprCap: dprCap, dprNow: dprCap, atmo: new rt.StageAtmosphere(scene, 1)
+    dprCap: dprCap, dprNow: dprCap, atmo: new rt.StageAtmosphere(scene, 1),
+    setShadowDir: function (x, y, z) {
+      if (_shadowDir.set(x, y, z).lengthSq() > 1e-8) _shadowDir.normalize();
+      if (moon && moon.position) moon.position.set(x, y, z);
+    }
   };
   /* 점광원 풀은 재질 예열(prewarmInkSlash) 전에 만든다 — 조명 개수가 바뀌면 예열한 프로그램이 다시 링크된다.
      상시 visible(강도 0) 점광원은 모든 조명 재질의 프래그먼트 비용이므로, 품질이 high 가 아니면 2개만 만든다. */

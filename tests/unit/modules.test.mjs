@@ -421,16 +421,67 @@ import { ACT_THEMES_3D, actFromStageId, getActTheme3D, applyThemeToInkUniforms, 
   assert.equal(u.uRimCol.value.hex, 0xd8beff);
   assert.equal(u.uMistAmt.value, 0.34);
 
-  let arenaAct = 0, fxAct = 0;
+  for (let a = 1; a <= 4; a++) {
+    const th = getActTheme3D(a);
+    assert.equal(typeof th.skyZenithHex, 'number');
+    assert.equal(typeof th.skyHorizonHex, 'number');
+    assert.equal(typeof th.skyGlowHex, 'number');
+    assert.equal(typeof th.hemiGroundHex, 'number');
+    assert.ok(Array.isArray(th.moonDir) && th.moonDir.length === 3);
+  }
+
+  let arenaAct = 0, fxAct = 0, shadowDir = null;
+  const mkVec3 = () => ({
+    x: 0, y: 0, z: 0,
+    set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; },
+    normalize() {
+      const l = Math.hypot(this.x, this.y, this.z) || 1;
+      this.x /= l; this.y /= l; this.z /= l;
+      return this;
+    }
+  });
+  const skyUniforms = {
+    uZenithCol: { value: mkCol() },
+    uHorizonCol: { value: mkCol() },
+    uGroundCol: { value: mkCol() },
+    uMoonCol: { value: mkCol() },
+    uMoonDir: { value: mkVec3() },
+  };
+  const hemiMock = { color: mkCol(), groundColor: mkCol() };
+  const moonMock = { color: mkCol(), position: mkVec3() };
   syncSceneActTheme3D({
     actNo: 2,
     scene: { fog: { color: mkCol(), density: 0 }, background: mkCol() },
-    lights: { moon: { color: mkCol() }, fill: { color: mkCol() }, amb: { color: mkCol() }, hemi: { color: mkCol() } },
+    lights: {
+      moon: moonMock, fill: { color: mkCol() }, amb: { color: mkCol() }, hemi: hemiMock,
+      sky: { material: { uniforms: skyUniforms } },
+      setShadowDir: (x, y, z) => { shadowDir = [x, y, z]; },
+    },
     arena: { applyActTheme: (a) => { arenaAct = a; } },
     paperFx: { setActTheme: (a) => { fxAct = a; } },
   });
   assert.equal(arenaAct, 2);
   assert.equal(fxAct, 2);
+  assert.equal(hemiMock.groundColor.hex, getActTheme3D(2).hemiGroundHex);
+  assert.equal(skyUniforms.uZenithCol.value.hex, getActTheme3D(2).skyZenithHex);
+  assert.equal(skyUniforms.uHorizonCol.value.hex, getActTheme3D(2).skyHorizonHex);
+  assert.equal(skyUniforms.uGroundCol.value.hex, getActTheme3D(2).hemiGroundHex);
+  assert.equal(skyUniforms.uMoonCol.value.hex, getActTheme3D(2).skyGlowHex);
+  assert.deepEqual(shadowDir, [...getActTheme3D(2).moonDir]);
+
+  syncSceneActTheme3D({
+    actNo: 3,
+    scene: { fog: { color: mkCol(), density: 0 }, background: mkCol() },
+    lights: {
+      moon: moonMock, fill: { color: mkCol() }, amb: { color: mkCol() }, hemi: hemiMock,
+      sky: { material: { uniforms: skyUniforms } },
+      setShadowDir: (x, y, z) => { shadowDir = [x, y, z]; },
+    },
+  });
+  assert.equal(hemiMock.groundColor.hex, getActTheme3D(3).hemiGroundHex);
+  assert.equal(skyUniforms.uHorizonCol.value.hex, getActTheme3D(3).skyHorizonHex);
+  assert.equal(skyUniforms.uMoonCol.value.hex, getActTheme3D(3).skyGlowHex);
+  assert.deepEqual(shadowDir, [...getActTheme3D(3).moonDir]);
   console.log('v0.50 ACT_THEME_3D SYNC TESTS PASSED');
 }
 

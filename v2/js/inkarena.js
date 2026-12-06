@@ -19,8 +19,8 @@
 import * as THREE from 'three';
 import * as TEX from './inktex3d.js';
 import { SKIN_VERT } from './inkbody3d.js';
-import { INK3D } from './inkhero3d.js?v=v437';
-import { attachSlotModels } from './glbprops.js?v=v437';
+import { INK3D } from './inkhero3d.js?v=v438';
+import { attachSlotModels } from './glbprops.js?v=v438';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from './modules/stageScenery.js';
 import { actFromStageId, getActTheme3D, applyThemeToInkUniforms } from './modules/actTheme3d.js';
 import { mulberry } from './inkbake.js';
@@ -854,7 +854,16 @@ export function buildArena(opts) {
   const glowGeo = B.glow.length ? merge(B.glow) : null;
   let glowMesh = null;
   if (glowGeo) {
-    const gm = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff, fog: true, side: THREE.DoubleSide });
+    const gm = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      color: 0x181410,
+      emissive: 0xffffff,
+      emissiveIntensity: 1.45,
+      roughness: 0.36,
+      metalness: 0.0,
+      fog: true,
+      side: THREE.DoubleSide
+    });
     gm.userData.cardProfile = 'paper';
     glowMesh = new THREE.SkinnedMesh(glowGeo, gm);
     glowMesh.frustumCulled = false;
@@ -880,16 +889,19 @@ export function buildArena(opts) {
   function applyActTheme(actNo) {
     activeTheme = bodyMat ? applyThemeToInkUniforms(bodyMat.uniforms, actNo) : getActTheme3D(actNo);
     lanternBaseCol.setHex(activeTheme.lanternHex);
-    if (glowMesh && glowMesh.material && glowMesh.material.color) {
-      glowMesh.material.color.copy(lanternBaseCol);
+    if (glowMesh && glowMesh.material) {
+      const targetCol = glowMesh.material.emissive || glowMesh.material.color;
+      if (targetCol) targetCol.copy(lanternBaseCol);
     }
     return activeTheme;
   }
   function tickTheme(elapsedSec) {
-    if (!glowMesh || !glowMesh.material || !glowMesh.material.color) return;
+    if (!glowMesh || !glowMesh.material) return;
+    const targetCol = glowMesh.material.emissive || glowMesh.material.color;
+    if (!targetCol) return;
     const t = Number(elapsedSec || 0);
     const flicker = 1.0 + activeTheme.lanternPulse * (0.65 * Math.sin(t * 3.1) + 0.35 * Math.sin(t * 7.4));
-    glowMesh.material.color.copy(lanternBaseCol).multiplyScalar(flicker);
+    targetCol.copy(lanternBaseCol).multiplyScalar(flicker);
   }
   applyActTheme(actFromStageId(stageId));
   const glbProps = attachSlotModels(group, slots);
