@@ -3,8 +3,8 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v450';
-import { devWarn } from './modules/combatJuice.js?v=v450';
+import { clamp01 } from './modules/mathUtil.js?v=v451';
+import { devWarn } from './modules/combatJuice.js?v=v451';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -30,7 +30,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v451', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -144,7 +144,7 @@ export function createAudio() {
     if (!AC) return null;
     ctx = new AC();
     for (const name of ['silk', 'wood', 'blade']) loadSample(ctx, name, 'ink-edition');
-    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish', 'sfx_ice_shatter', 'sfx_fire_burst', 'sfx_boss_slam', 'sfx_hero_hurt', 'sfx_reward_open', 'sfx_poison_pop', 'sfx_break_cue', 'sfx_deflect', 'sfx_explode', 'sfx_wall_slam', 'sfx_combo_chime']) loadSample(ctx, sfx, 'audio');
+    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish', 'sfx_ice_shatter', 'sfx_fire_burst', 'sfx_boss_slam', 'sfx_hero_hurt', 'sfx_reward_open', 'sfx_poison_pop', 'sfx_break_cue', 'sfx_deflect', 'sfx_explode', 'sfx_wall_slam', 'sfx_combo_chime', 'sfx_hit_flesh', 'sfx_pickup_coin', 'sfx_ui_moktak', 'sfx_tele_warn']) loadSample(ctx, sfx, 'audio');
     /* 버스가 마스터·리미터·방을 모두 들고 있다. master 는 버스의 마스터 게인 별칭. */
     bus = createAudioBus(ctx, { maxVoices: 8, rate: 30, burst: 9, duck: 0.42, room: 0.6, wet: 0.22 });
     busInfo = bus;
@@ -331,81 +331,65 @@ export function createAudio() {
     tone(t0, 620, 0.08, 0.05, 'sine', V, 300);
   }
 
-  /* 자석 수집: 개수만큼 올라가는 청동 음계('딩딩딩'). */
+  /* 자석·엽전 수집: 조선 청동 엽전 짤랑임(sfx_pickup_coin) + 5음계 피치 스텝 */
   function pickup(n) {
-    if (quiet || !sfxCool('pickup', 0.045)) return;
+    if (quiet || !sfxCool('pickup', 0.05)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const cnt = Math.max(1, Math.min(8, n || 1));
-    const scale = [784, 880, 988, 1175, 1319, 1568, 1760, 1976];
-    const V = voice(0.55, cnt * 0.055 + 0.14); if (!V) return;
+    const cnt = Math.max(1, Math.min(5, n || 1));
+    const rates = [0.94, 1.02, 1.10, 1.18, 1.26];
+    const V = voice(0.62, cnt * 0.055 + 0.22); if (!V) return;
+    let played = false;
     for (let i = 0; i < cnt; i++) {
-      const tb = t0 + i * 0.055;
-      const f = scale[i % scale.length];
-      tone(tb, f, 0.12, 0.07, 'sine', V);
-      tone(tb, f * 2.01, 0.08, 0.03, 'sine', V);
+      if (sample('sfx_pickup_coin', V, t0 + i * 0.052, rates[i % rates.length], 0.56)) played = true;
     }
+    if (played) return;
+    tone(t0, 880, 0.10, 0.06, 'sine', V);
   }
 
   function drum() {
     if (quiet || !sfxCool('drum', 0.095)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.9, 0.3); if (!V) return;
+    const V = voice(0.95, 0.34); if (!V) return;
+    if (sample('sfx_hero_hurt', V, t0, 0.96 + Math.random() * 0.08, 0.74)) return;
     tone(t0, 72, 0.22, 0.38, 'sine', V, 36);
     noise(t0, 0.1, 'lowpass', 420, 0.7, 0.22, V);
   }
 
-  /* 칼날 층: 발도 쇳소리 + 칼바람 + 저음 풍압 (획 길이·연타 콤보에 맞춰 음높이 미세 상승). */
+  /* 칼날 층: 44.1kHz 단조 강철 일섬(sfx_slash_heavy) + 칼바람 (전자 신스 제거) */
   function slash(lenRatio, combo, step) {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const isFin = (step === 3);
-    const V = voice(isFin ? 1.15 : 1.0, isFin ? 0.24 : 0.18); if (!V) return;
-    const stepShift = step === 3 ? 2.2 : (step === 2 ? 1.0 : 0);
-    const cShift = Math.min(8, Math.max(0, combo || 0)) * 0.25 + stepShift;
-    const k = Math.pow(2, ((lenRatio == null ? 1 : clamp01(lenRatio) * 2) + cShift) / 12);
-    const power = isFin ? 1.25 : (lenRatio == null ? 1 : lenRatio);
-    if (isFin) {
-      tone(t0, 128, 0.18, 0.16, 'sine', V, 54);
-      tone(t0 + 0.01, 2480 * k, 0.12, 0.055, 'triangle', V, 1620 * k);
+    const V = voice(isFin ? 1.12 : 0.96, isFin ? 0.36 : 0.28); if (!V) return;
+    const stepShift = step === 3 ? 1.8 : (step === 2 ? 0.8 : 0);
+    const cShift = Math.min(8, Math.max(0, combo || 0)) * 0.22 + stepShift;
+    const rate = Math.max(0.84, Math.min(1.24, Math.pow(2, ((lenRatio == null ? 0.5 : clamp01(lenRatio) * 1.4) + cShift - 0.6) / 12)));
+    const ok = sample('sfx_slash_heavy', V, t0, isFin ? rate * 0.92 : rate, isFin ? 0.78 : 0.62);
+    if (ok) {
+      if (isFin) sample('sfx_backstab', V, t0 + 0.012, 0.92, 0.32);
+      return;
     }
-    const hasBlade = (power && power >= 1.15 && sample('sfx_slash_heavy', V, t0, Math.max(0.85, Math.min(1.2, k)), 0.56)) || sample('blade', V, t0, k, 0.42);
-    /* 맑은 발도 쇠울림 레이어 */
-    tone(t0, 1780 * k, 0.075, 0.055, 'triangle', V, 1120 * k);
-    tone(t0 + 0.005, 3120 * k, 0.055, 0.032, 'sine', V, 2340 * k);
-    /* 저음 칼바람 풍압 */
-    tone(t0, 210 * k, 0.11, 0.09, 'sine', V, 95);
-    if (!hasBlade) {
-      noise(t0, 0.11, 'highpass', 1800 * k, 0.8, 0.26, V);
-      noise(t0, 0.08, 'bandpass', 4200 * k, 2.4, 0.15, V);
-    } else {
-      noise(t0 + 0.01, 0.07, 'bandpass', 3600 * k, 1.8, 0.09, V);
-    }
+    noise(t0, 0.11, 'highpass', 1800 * rate, 0.8, 0.24, V);
+    tone(t0, 190 * rate, 0.10, 0.08, 'sine', V, 85);
   }
 
-  /* 살 층: 묵직한 타격 + 대나무 스냅 + 콤보 연동 5음계 편경(옥종) 공명음. */
+  /* 살·갑주 베임 층: 진검 타격(sfx_hit_flesh) + 강타 시 옥편경 여운 (나무도막·전자음 제거) */
   function hit(perfect, combo) {
-    if (quiet || !sfxCool('hit', 0.055)) return;
+    if (quiet || !sfxCool('hit', 0.052)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.0, 0.24); if (!V) return;
+    const V = voice(perfect ? 1.08 : 0.96, 0.28); if (!V) return;
     const comboCap = Math.min(12, Math.max(0, (combo | 0) || 0));
-    const pitchMul = 1 + comboCap * 0.025;
-    if (!sample('wood', V, t0, (perfect ? 1.14 : 0.96) * pitchMul, 0.58)) tone(t0, 92 * pitchMul, 0.16, 0.32, 'sine', V, 44);
-    tone(t0, 168 * pitchMul, 0.11, 0.14, 'triangle', V, 74 * pitchMul);
-    noise(t0, 0.085, 'lowpass', 950 * pitchMul, 0.65, 0.20, V);
-    /* 연타 콤보가 쌓이면 맑은 동양 편경(옥종) 5음계가 단계별로 상승 공명 */
-    const step = Math.max(0, Math.min(PENTA.length - 1, comboCap % PENTA.length));
-    if (perfect || comboCap >= 2) {
-      const f = PENTA[step] * 2 * (1 + Math.floor(comboCap / 5) * 0.08);
-      tone(t0 + 0.004, f, 0.14, perfect ? 0.065 : 0.04, 'sine', V, f * 0.995);
-      tone(t0 + 0.006, f * 2.74, 0.08, perfect ? 0.028 : 0.016, 'sine', V);
+    const pitchMul = 0.94 + comboCap * 0.018;
+    if (sample('sfx_hit_flesh', V, t0, (perfect ? 1.06 : 0.98) * pitchMul, perfect ? 0.78 : 0.64)) {
+      if (perfect) sample('sfx_combo_chime', V, t0 + 0.01, 1.04 + comboCap * 0.012, 0.24);
+      return;
     }
-    if (perfect) {
-      noise(t0, 0.05, 'bandpass', 3400, 2.0, 0.08, V);
-    }
+    tone(t0, 92 * pitchMul, 0.14, 0.26, 'sine', V, 44);
+    noise(t0, 0.08, 'lowpass', 950 * pitchMul, 0.65, 0.18, V);
   }
 
   /* [F1] 배후 일격: 날카로운 금속 고음 치명타 + 맑은 공명 */
@@ -460,42 +444,32 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.92, 0.44); if (!V) return;
+    const V = voice(0.92, 0.48); if (!V) return;
     const tier = combo >= 100 ? 3 : (combo >= 50 ? 2 : (combo >= 25 ? 1 : 0));
-    const mul = Math.pow(2, tier * 2 / 12);
-    const idxs = [0, 2, 4];
-    for (let i = 0; i < idxs.length; i++) {
-      const f = PENTA[idxs[i]] * 2 * mul;
-      tone(t0 + i * 0.048, f, 0.24, 0.068, 'sine', V, f * 1.004);
-      tone(t0 + i * 0.048 + 0.004, f * 2.74, 0.12, 0.024, 'triangle', V, f * 2.72);
-    }
+    const rate = Math.pow(2, tier * 1.5 / 12);
+    if (sample('sfx_combo_chime', V, t0, rate, 0.72)) return;
+    tone(t0, 880 * rate, 0.24, 0.068, 'sine', V);
   }
   function multiKill(count) {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const heavy = (count || 3) >= 5;
-    const V = voice(heavy ? 1.12 : 0.96, 0.48); if (!V) return;
-    tone(t0, heavy ? 68 : 82, 0.34, 0.32, 'sine', V, 32);
-    tone(t0 + 0.02, heavy ? 220 : 262, 0.36, 0.09, 'triangle', V, heavy ? 214 : 256);
-    noise(t0, 0.14, 'lowpass', 580, 0.85, 0.20, V);
+    const V = voice(heavy ? 1.12 : 0.96, 0.56); if (!V) return;
+    const ok = sample('sfx_hit_flesh', V, t0, heavy ? 0.78 : 0.88, 0.74);
+    if (heavy) sample('sfx_gong_finish', V, t0 + 0.02, 1.18, 0.36);
+    if (ok) return;
+    tone(t0, heavy ? 68 : 82, 0.30, 0.28, 'sine', V, 32);
   }
   function phaseShift(phase) {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.15, 0.72); if (!V) return;
-    const beats = [0, 0.11, 0.20];
-    for (let i = 0; i < beats.length; i++) {
-      const bt = t0 + beats[i];
-      tone(bt, 86 - i * 8, 0.14, 0.22 + i * 0.05, 'sine', V, 40);
-      noise(bt, 0.06, 'lowpass', 480, 0.8, 0.14, V);
-    }
-    const gT = t0 + 0.29;
-    const gf = phase >= 3 ? 132 : 156;
-    tone(gT, gf, 0.62, 0.24, 'sine', V, gf * 0.96);
-    tone(gT, gf * 2.02, 0.46, 0.09, 'triangle', V, gf * 1.98);
-    tone(gT + 0.01, gf * 3.17, 0.32, 0.04, 'sine', V, gf * 3.10);
+    const V = voice(1.15, 1.1); if (!V) return;
+    const ok1 = sample('sfx_boss_slam', V, t0, phase >= 3 ? 0.88 : 0.96, 0.62);
+    const ok2 = sample('sfx_gong_finish', V, t0 + 0.16, phase >= 3 ? 0.86 : 0.98, 0.72);
+    if (ok1 || ok2) return;
+    tone(t0, 76, 0.25, 0.28, 'sine', V, 36);
   }
 
   function iceFreeze() {
@@ -513,26 +487,19 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.82, 0.24); if (!V) return;
-    if (kind === 'parry') {
-      tone(t0, 1320, 0.16, 0.075, 'triangle', V, 1760);
-      tone(t0 + 0.02, 2640, 0.12, 0.035, 'sine', V, 2880);
-    } else if (kind === 'soak') {
-      tone(t0, 520, 0.20, 0.085, 'sine', V, 660);
-      tone(t0 + 0.02, 780, 0.16, 0.045, 'triangle', V, 880);
-    } else if (kind === 'safe') {
-      tone(t0, 880, 0.18, 0.065, 'sine', V, 1175);
-    } else {
-      tone(t0, 165, 0.18, 0.13, 'sawtooth', V, 118);
-      noise(t0, 0.11, 'bandpass', 680, 1.6, 0.12, V);
-    }
+    const V = voice(0.85, 0.36); if (!V) return;
+    if (kind === 'parry' && sample('sfx_deflect', V, t0, 1.08, 0.58)) return;
+    if ((kind === 'soak' || kind === 'safe') && sample('sfx_combo_chime', V, t0, kind === 'safe' ? 1.12 : 0.90, 0.52)) return;
+    if (sample('sfx_tele_warn', V, t0, 0.98, 0.66)) return;
+    noise(t0, 0.11, 'bandpass', 680, 1.6, 0.12, V);
   }
   function uiClick(heavy) {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(heavy ? 0.85 : 0.65, 0.10); if (!V) return;
-    tone(t0, heavy ? 620 : 940, 0.055, heavy ? 0.085 : 0.055, 'triangle', V, heavy ? 380 : 680);
+    const V = voice(heavy ? 0.85 : 0.68, 0.16); if (!V) return;
+    if (sample('sfx_ui_moktak', V, t0, heavy ? 0.84 : 1.06, heavy ? 0.70 : 0.52)) return;
+    tone(t0, heavy ? 620 : 940, 0.05, 0.05, 'triangle', V, heavy ? 380 : 680);
   }
   function rewardOpen() {
     if (quiet) return;
@@ -579,54 +546,41 @@ export function createAudio() {
     noise(t0 + 0.02, 0.20, 'bandpass', 1500, 1.2, 0.13, V);
   }
 
-  /* 칼집 패링: 6배음 쇠 맞부딪힘 + 묵직한 타격 + 맑은 공명 */
+  /* 칼집 패링: 44.1kHz 진검 격돌(sfx_parry_steel) */
   function parry() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.0, 0.34); if (!V) return;
-    sample('sfx_parry_steel', V, t0, 1.0, 0.62);
+    const V = voice(1.0, 0.62); if (!V) return;
+    if (sample('sfx_parry_steel', V, t0, 0.98 + Math.random() * 0.06, 0.80)) return;
     tone(t0, 115, 0.10, 0.20, 'sine', V, 58);
-    [980, 1520, 2240, 3190, 4420].forEach(function (f, i) {
-      tone(t0, f, 0.24 - i * 0.03, 0.095 / (i * 0.55 + 1), i < 2 ? 'triangle' : 'sine', V, f * 0.96);
-    });
     noise(t0, 0.055, 'highpass', 2800, 1.1, 0.18, V);
-    bell();
   }
 
-  /* v0.97 저스트 패링(완벽 막기): 예리한 칼날 격돌 + 맑은 옥종 공명 + 깊은 충격 저음 */
+  /* 저스트 패링(완벽 막기): 예리한 진검 격돌 + 맑은 옥편경 공명 */
   function justParry() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.0, 0.92); if (!V) return;
-    tone(t0, 96, 0.16, 0.30, 'sine', V, 40);
-    [1380, 2160, 3280, 4890].forEach(function (f, i) {
-      tone(t0, f, 0.22 - i * 0.025, 0.11 / (i * 0.5 + 1), i < 2 ? 'triangle' : 'sine', V, f * 0.97);
-    });
-    noise(t0, 0.048, 'highpass', 3200, 1.2, 0.22, V);
-    /* 옥종 공명 (D5 + D6 + A6 + 미세 맥놀이) */
-    tone(t0 + 0.015, 587.33, 0.85, 0.16, 'sine', V, 584.5);
-    tone(t0 + 0.018, 589.60, 0.80, 0.10, 'sine', V, 586.8);
-    tone(t0 + 0.022, 1174.66, 0.68, 0.095, 'sine', V, 1170.0);
-    tone(t0 + 0.026, 1762.00, 0.48, 0.052, 'triangle', V, 1756.0);
-    bell();
+    const V = voice(1.1, 0.85); if (!V) return;
+    const ok1 = sample('sfx_parry_steel', V, t0, 1.10, 0.86);
+    const ok2 = sample('sfx_combo_chime', V, t0 + 0.018, 1.00, 0.48);
+    if (ok1 || ok2) return;
+    tone(t0, 96, 0.16, 0.28, 'sine', V, 40);
+    tone(t0 + 0.015, 587.33, 0.65, 0.14, 'sine', V, 584.5);
   }
 
-  /* 한국 징(Jing): 7개 비정수 금속 배음 + 느린 맥놀이 + 장엄한 잔향 */
+  /* 한국 대징(大鉦): 물리 모달 합성 WAV(sfx_gong_finish) */
   function gong() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.0, 1.85); if (!V) return;
-    const f0 = 146.83; /* D3 — 깊고 웅장한 대징 */
+    const V = voice(1.0, 1.55); if (!V) return;
+    if (sample('sfx_gong_finish', V, t0, 0.98 + Math.random() * 0.04, 0.74)) return;
+    const f0 = 146.83;
     for (let i = 0; i < JING_PARTIALS.length; i++) {
-      const dur = 1.75 - i * 0.18;
-      tone(t0, f0 * JING_PARTIALS[i], dur, JING_GAINS[i], i % 2 ? 'triangle' : 'sine', V, f0 * JING_PARTIALS[i] * 0.985);
+      tone(t0, f0 * JING_PARTIALS[i], 1.6 - i * 0.16, JING_GAINS[i], 'sine', V, f0 * JING_PARTIALS[i] * 0.985);
     }
-    /* 징 특유의 느린 맥놀이(약간 어긋난 쌍배음) */
-    tone(t0 + 0.01, f0 * 1.012, 1.65, 0.14, 'sine', V, f0 * 0.995);
-    noise(t0, 0.06, 'bandpass', 880, 1.4, 0.15, V);
   }
 
   /* v0.50: ReferenceError(perfect) 수정 + 아쟁 상승 글리산도 + 심장박동 대북 기모으기 */
@@ -662,15 +616,11 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const _rv = voice(1.0, 1.0);
-    if (_rv) sample('sfx_boss_roar', _rv, t0, 1.0, 0.68);
-    const V = voice(1.0, 1.9); if (!V) return;
+    const V = voice(1.05, 1.55); if (!V) return;
+    const ok1 = sample('sfx_boss_roar', V, t0, 0.98, 0.78);
+    const ok2 = sample('sfx_gong_finish', V, t0 + 0.06, 0.92, 0.64);
+    if (ok1 || ok2) return;
     gong();
-    /* 장엄한 대북 3연타 + 낮은 아쟁 포효 */
-    tone(t0, 62, 0.45, 0.38, 'sine', V, 30);
-    tone(t0 + 0.22, 68, 0.35, 0.28, 'sine', V, 34);
-    tone(t0 + 0.42, 58, 0.65, 0.42, 'sine', V, 26);
-    tone(t0 + 0.05, 110, 1.2, 0.11, 'sawtooth', V, 82);
   }
 
   function fireBurst() {
@@ -696,53 +646,50 @@ export function createAudio() {
     if (quiet || !sfxCool('buffChant', 0.28)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.76, 0.34); if (!V) return;
-    tone(t0, 660, 0.22, 0.08, 'triangle', V, 880);
-    tone(t0 + 0.04, 990, 0.24, 0.055, 'sine', V, 1120);
+    const V = voice(0.76, 0.38); if (!V) return;
+    if (sample('sfx_combo_chime', V, t0, 0.86, 0.56)) return;
+    tone(t0, 660, 0.22, 0.07, 'sine', V, 880);
   }
   function bossSlam() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.0, 0.62); if (!V) return;
-    tone(t0, 64, 0.48, 0.46, 'sine', V, 24);
-    tone(t0, 138, 0.26, 0.20, 'triangle', V, 44);
-    noise(t0, 0.34, 'lowpass', 620, 0.55, 0.32, V);
-    noise(t0 + 0.015, 0.14, 'bandpass', 1900, 1.3, 0.15, V);
-    kkwaeng(t0, 0.9, V);
+    const V = voice(1.05, 0.76); if (!V) return;
+    if (sample('sfx_boss_slam', V, t0, 0.96 + Math.random() * 0.08, 0.84)) return;
+    tone(t0, 64, 0.44, 0.42, 'sine', V, 24);
+    noise(t0, 0.30, 'lowpass', 620, 0.55, 0.28, V);
   }
-
   function bossCharge() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.95, 0.42); if (!V) return;
-    kkwaeng(t0, 1.1, V);
-    noise(t0 + 0.02, 0.32, 'bandpass', 1450, 0.9, 0.22, V);
-    tone(t0, 280, 0.28, 0.14, 'sawtooth', V, 92);
+    const V = voice(0.95, 0.44); if (!V) return;
+    const ok1 = sample('sfx_tele_warn', V, t0, 0.90, 0.52);
+    const ok2 = sample('sfx_slash_heavy', V, t0 + 0.04, 0.78, 0.68);
+    if (ok1 || ok2) return;
+    noise(t0 + 0.02, 0.30, 'bandpass', 1450, 0.9, 0.22, V);
   }
-
   function bossVolley() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.9, 0.36); if (!V) return;
-    for (let i = 0; i < 4; i++) {
-      const tb = t0 + i * 0.045;
-      noise(tb, 0.07, 'highpass', 2400 + i * 350, 1.2, 0.12, V);
-      tone(tb, 980 + i * 180, 0.08, 0.055, 'triangle', V, 520);
+    const V = voice(0.9, 0.38); if (!V) return;
+    let played = false;
+    for (let i = 0; i < 3; i++) {
+      if (sample('sfx_deflect', V, t0 + i * 0.055, 1.18 + i * 0.08, 0.48)) played = true;
     }
+    if (played) return;
+    noise(t0, 0.07, 'highpass', 2400, 1.2, 0.12, V);
   }
-
   function bossBreak() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.0, 1.1); if (!V) return;
+    const V = voice(1.05, 1.35); if (!V) return;
+    const ok1 = sample('sfx_break_cue', V, t0, 0.94, 0.82);
+    const ok2 = sample('sfx_gong_finish', V, t0 + 0.06, 1.06, 0.62);
+    if (ok1 || ok2) return;
     gong();
-    [1174.66, 880, 659.25, 587.33].forEach(function (f, i) {
-      tone(t0 + i * 0.065, f, 0.36, 0.09, 'sine', V, f * 0.99);
-    });
   }
 
   /* ---------- 풍성한 한국 전통 BGM 편성 (대북·장구·꽹과리·가야금·대금·아쟁 드론) ---------- */
@@ -1100,20 +1047,17 @@ export function createAudio() {
       if (quiet) return;
       const c = resume(); if (!c) return;
       const t0 = c.currentTime;
-      const V = voice(0.95, 0.28); if (!V) return;
-      tone(t0, 175, 0.22, 0.16, 'sawtooth', V, 68);
-      tone(t0 + 0.02, 820, 0.16, 0.05, 'triangle', V, 410);
+      const V = voice(0.96, 0.42); if (!V) return;
+      if (sample('sfx_slash_heavy', V, t0, 0.74, 0.78)) return;
       noise(t0, 0.22, 'bandpass', 680, 1.4, 0.22, V);
     },
     heavySlam: function () {
       if (quiet) return;
       const c = resume(); if (!c) return;
       const t0 = c.currentTime;
-      const V = voice(1.0, 0.36); if (!V) return;
+      const V = voice(1.0, 0.68); if (!V) return;
+      if (sample('sfx_boss_slam', V, t0, 0.94, 0.78)) return;
       tone(t0, 88, 0.28, 0.34, 'sine', V, 32);
-      tone(t0, 145, 0.14, 0.16, 'triangle', V, 52);
-      noise(t0, 0.18, 'lowpass', 520, 0.8, 0.28, V);
-      noise(t0 + 0.01, 0.09, 'bandpass', 1650, 1.8, 0.10, V);
     },
     iceFreeze: iceFreeze,
     fireBurst: fireBurst,
