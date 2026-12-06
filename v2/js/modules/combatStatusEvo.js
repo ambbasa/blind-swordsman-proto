@@ -1,3 +1,4 @@
+import { evoDescOf } from './upgrades.js';
 /* v2/js/modules/combatStatusEvo.js — 심안: 묵검 v444 원소 상태이상·진화 각성·폭발 연출 모듈 */
 
 export function createCombatStatusEvo(deps) {
@@ -205,12 +206,13 @@ function checkEvolutions(ctx) {
     has[key] = true;
     rt.S.evolved.push(name);
     rt.codexEvo(key);
-    rt.toast('✦ 진화: ' + name);
+    const _eDesc = evoDescOf(key) || '진화 비기 개방';
+    rt.toast('✦ 진화: ' + name + ' — ' + _eDesc);
     rt.inkFx.evo(name, rt.FX_COLORS[rt.S.dashElem || 'gold'] || rt.FX_COLORS.gold);
     rt.S.slowT = Math.max(rt.S.slowT || 0, 0.5);
     if (rt.audio) rt.audio.bell(0, 'bolt');
     const _elAcc = { ice: '#7ce8ff', fire: '#ff7042', poison: '#7cf08a' }[rt.S.dashElem] || '#ffd25a';
-    triggerAwakeningCutin('비기 각성', name, '진화 비기 개방', _elAcc);
+    triggerAwakeningCutin('비기 각성', name, _eDesc, _elAcc);
   }
   /* 1) 빙결 참격(절대영도): 일섬·얼음 + 경로 폭 Lv2↑ → 착지점 광역 동결·분쇄 */
   const hasIce = el === 'ice' || rt.elemLv('ice') > 0;

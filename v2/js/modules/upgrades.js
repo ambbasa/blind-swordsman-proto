@@ -53,17 +53,21 @@ export const RUN_UPGRADES = Object.freeze([
 ]);
 
 export const EVO_RECIPES = Object.freeze([
-  { key: 'frostNova', name: '빙결 참격(절대영도)', a: ['ice'], b: 'width', bLv: 2 },
-  { key: 'fireTrail', name: '업화 연쇄', a: ['fire'], b: 'dash', bLv: 2 },
-  { key: 'poisonSpread', name: '만독 쇄도', a: ['poison'], b: 'charge', bLv: 2 },
-  { key: 'iceCleave', name: '빙참', a: ['ice'], b: 'charge', bLv: 2 },
-  { key: 'myriadBell', name: '만종', a: [], b: 'dash', bLv: 2, bell: true },
-  { key: 'manryun', name: '만륜', a: ['ward'], aLv: 3, b: 'ring', bLv: 3 },
-  { key: 'noebing', name: '뇌빙', a: ['bolt'], aLv: 3, b: 'ice', bLv: 1 },
-  { key: 'cheonjong', name: '천종', a: ['reson'], aLv: 3, b: 'dash', bLv: 2 },
-  { key: 'gwigeom', name: '귀검', a: ['counter'], aLv: 2, b: 'parry', bLv: 2 },
-  { key: 'steam', name: '증기 폭발', a: ['ice'], aLv: 1, b: 'fire', bLv: 1 }
+  { key: 'frostNova', name: '빙결 참격(절대영도)', a: ['ice'], b: 'width', bLv: 2, desc: '일섬 착지 시 반경 4.2m 광역 빙결·피해 + 빙결 적 처치 시 서리 폭발' },
+  { key: 'fireTrail', name: '업화 연쇄', a: ['fire'], b: 'dash', bLv: 2, desc: '일섬 착지 화염 폭발 + 베고 지나온 경로에 4초간 불길 장판 생성' },
+  { key: 'poisonSpread', name: '만독 쇄도', a: ['poison'], b: 'charge', bLv: 2, desc: '독 구름 범위 확대 + 독에 걸린 적 처치 시 주변 연쇄 독폭발·전염' },
+  { key: 'iceCleave', name: '빙참', a: ['ice'], b: 'charge', bLv: 2, desc: '참(필살기)에 맞고 살아남은 주변 적을 2.5초간 광역 빙결' },
+  { key: 'myriadBell', name: '만종', a: [], b: 'dash', bLv: 2, bell: true, desc: '방울 공명 지속시간 대폭 연장' },
+  { key: 'manryun', name: '만륜', a: ['ward'], aLv: 3, b: 'ring', bLv: 3, desc: '호신 결계 보호막 +35 증가 및 재사용 대기시간 18% 단축' },
+  { key: 'noebing', name: '뇌빙', a: ['bolt'], aLv: 3, b: 'ice', bLv: 1, desc: '진노의 벼락부적 적중 시 일반 적 1.5초 빙결 · 보스 오한 부여' },
+  { key: 'cheonjong', name: '천종', a: ['reson'], aLv: 3, b: 'dash', bLv: 2, desc: '방울 공명 피해 및 연쇄 반향 강화' },
+  { key: 'gwigeom', name: '귀검', a: ['counter'], aLv: 2, b: 'parry', bLv: 2, desc: '보스 공격 패링 시 일섬 85% 추가 절단 피해 + 보스 강인도 -1.0' },
+  { key: 'steam', name: '증기 폭발', a: ['ice'], aLv: 1, b: 'fire', bLv: 1, desc: '빙결된 적을 화염으로 깨뜨릴 때 반경 2m 주변 적에게 증기 추가 피해' }
 ]);
+export function evoDescOf(key) {
+  for (let i = 0; i < EVO_RECIPES.length; i++) if (EVO_RECIPES[i].key === key) return EVO_RECIPES[i].desc || '';
+  return '';
+}
 
 export const ARCHIVED_EVOLUTIONS = EVO_RECIPES.filter(r => ['cheonjong', 'myriadBell'].includes(r.key));
 export const REQUIRED_EVOLUTIONS = EVO_RECIPES.filter(r => !ARCHIVED_EVOLUTIONS.includes(r));
