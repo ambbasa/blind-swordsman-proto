@@ -694,6 +694,8 @@ def build_action(arm_obj, name, frames_data):
     start_f = frames_data[0][0]
     strip = track.strips.new(name, start_f, action)
     strip.name = name
+    if hasattr(strip, "action_slot") and getattr(action, "slots", None) and len(action.slots) > 0:
+        strip.action_slot = action.slots[0]
     arm_obj.animation_data.action = None
 
 
