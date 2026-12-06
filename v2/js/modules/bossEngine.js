@@ -1,9 +1,10 @@
-import { createCombatJuice } from './combatJuice.js?v=v442';
-import { createTrial, advanceTrial } from './actTrials.js?v=v442';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v442';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v442';
-import { createBossOverlay } from './bossOverlay.js?v=v442';
-import { createBossProjectiles } from './bossProjectiles.js?v=v442';
+import { createCombatJuice } from './combatJuice.js?v=v443';
+import { createTrial, advanceTrial } from './actTrials.js?v=v443';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v443';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v443';
+import { createBossOverlay } from './bossOverlay.js?v=v443';
+import { createBossProjectiles } from './bossProjectiles.js?v=v443';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v443';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -604,110 +605,11 @@ const CUE_LABEL = { red: '피하라', gold: '받아쳐라', jade: '그려라' };
 /* ---------- v0.32 §4.5 보스 개성 · §9.3 도감 대비 ----------
    장마다 머리 장신구・무기・크기가 다르고(3막 색조는 재질 틴트), 이름 카드는 1.2초. */
 /* §9.2 외형: 보스·기물의 윤곽광과 발광 색만 바꾼다(능력 없음). */
-function applySkin(obj) {
-  if (!obj || !obj.userData) return;
-  const sk = { rim: 0xF2E2C0, glow: [1.7, 0.22, 0.14] };
-  const rim = obj.userData.rim;
-  if (rim && rim.material && rim.material.color) { rim.material.color.setHex(sk.rim); obj.userData.rimHex = sk.rim; }
-  const glow = obj.userData.glow;
-  if (glow && glow.material && glow.material.color) glow.material.color.setRGB(sk.glow[0], sk.glow[1], sk.glow[2]);
-}
-function bossVisualOf(st) {
-  const v = (st && st.bossVisual) || {};
-  return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
-}
-const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v442',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v442',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v442',
-  4: 'assets/portraits/portrait_imugi.webp?v=v442'
-};
-let _bqTimer = 0;
-function showBattleQuote(role, actNo, speaker, text, ms) {
-  const el = $('battleQuote');
-  if (!el || !text) return;
-  const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
-  if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v442' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
-    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
-  }
-  if (nm) nm.textContent = speaker || '';
-  if (tx) tx.textContent = text;
-  el.classList.remove('role-boss', 'role-hero', 'show');
-  el.classList.add(role === 'hero' ? 'role-hero' : 'role-boss');
-  el.hidden = false;
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { el.classList.add('show'); });
-  else el.classList.add('show');
-  if (_bqTimer) clearTimeout(_bqTimer);
-  _bqTimer = setTimeout(function () {
-    el.classList.remove('show');
-    el.hidden = true;
-    _bqTimer = 0;
-  }, rt.qa.noDelay ? 200 : (ms || 2800));
-}
-let bossCardT = null;
-function showBossCard(st, customLine) {
-  const el = $('bossCard');
-  if (!el || !st) return;
-  const nm = $('bossCardName'), ln = $('bossCardLine');
-  const act = rt.actOf(st.id || 1);
-  const bq = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
-  const isActFinale = (st.id % 4) === 0;
-  if (nm) nm.textContent = st.bossName || (bq && bq.title) || '귀물';
-  if (ln) ln.textContent = customLine || ((isActFinale && bq && bq.enter) ? bq.enter : (st.bossLine || ''));
-  el.hidden = false; el.classList.add('show');
-  if (bossCardT) clearTimeout(bossCardT);
-  const ms = rt.qa.noDelay ? 200 : ((isActFinale || customLine) ? 1850 : 1200);
-  bossCardT = setTimeout(function () { el.classList.remove('show'); el.hidden = true; bossCardT = null; }, ms);
-  rt.telemetry.event('boss_card', { stage: rt.S && rt.S.stageNo, name: (nm && nm.textContent) || '' });
-}
-/* §9.3 도감 9칸(패턴) + 막 전용 3칸 — v0.49: v2/js/modules/bossCatalog.js 로 분리(오탈자 교정 포함). */
-/* 도감 기록: 보스 처치(상·하 공략 포함)와 패턴 받아치기 */
-/* §9.3 도감: 귀물 8칸 — 종류별로 처음 하나를 베면 도감에 오른다. */
-function codexMon(type) {
-  if (!type) return;
-  const slot = rt.MON_CODE.find(function (m) { return m.id === type; });
-  if (!slot) return;
-  rt.save.codex = rt.save.codex || {};
-  rt.save.codex.mon = rt.save.codex.mon || {};
-  if (rt.save.codex.mon[type]) return;
-  rt.save.codex.mon[type] = 1;
-  rt.persist();
-  rt.telemetry.event('codex', { kind: 'mon', id: type });
-  const n = rt.codexCounts(rt.save);
-  if (n.mon >= 8) rt.toast('도감 · 귀물 8칸을 채웠습니다 — 엽전 +5%');
-}
-function codexEvo(key) {
-  if (!key) return;
-  rt.save.codex = rt.save.codex || {};
-  rt.save.codex.evo = rt.save.codex.evo || {};
-  if (rt.save.codex.evo[key]) return;
-  rt.save.codex.evo[key] = 1;
-  rt.persist();
-  rt.telemetry.event('codex', { kind: 'evo', id: key });
-  const n = rt.codexCounts(rt.save);
-  if (n.evo >= rt.EVO_SLOTS) rt.toast('도감 · 진화 ' + rt.EVO_SLOTS + '칸을 채웠습니다 — 엽전 +5%');
-}
-function codexBoss(st) {
-  if (!st) return;
-  rt.save.codex = rt.save.codex || { boss: {}, pat: {} };
-  rt.save.codex.boss = rt.save.codex.boss || {};
-  const first = !rt.save.codex.boss[st.id];
-  rt.save.codex.boss[st.id] = {
-    name: st.bossName || '', line: st.bossLine || '',
-    guides: [(st.terrain && st.terrain.line) || '보스의 무늬를 차례로 베세요.', '빈틈 고리가 다 차는 순간이 절단 찬스입니다.'],
-    n: ((rt.save.codex.boss[st.id] && rt.save.codex.boss[st.id].n) || 0) + 1
-  };
-  rt.persist();
-  if (first) rt.telemetry.event('codex', { kind: 'boss', stage: st.id, name: st.bossName || '' });
-}
-function notePatSeen(id, how) {
-  if (!id) return;
-  rt.save.codex = rt.save.codex || { boss: {}, pat: {} };
-  rt.save.codex.pat = rt.save.codex.pat || {};
-  rt.save.codex.pat[id] = (rt.save.codex.pat[id] || 0) + 1;
-  rt.telemetry.event('pat_codex', { id: id, how: how || null, n: rt.save.codex.pat[id] });
-}
+const {
+  applySkin, bossVisualOf, showBattleQuote, showBossCard,
+  codexMon, codexEvo, codexBoss, notePatSeen
+} = createBossMetaHelper({ $, rt, playAudio });
+
 function bossPat() { return rt.CFG.bossPat || {}; }
 /* §9.4 금실 칼집: 기모으기 금빛 칸 +0.1초 */
 function kiaiWin(K) { return (K && K.win || 0) + (rt.relicOn(rt.save, 'sheath') ? 0.12 : 0); }

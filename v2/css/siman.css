@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v442') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v443') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3191,23 +3191,8 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   justify-content: space-between;
   padding: max(10px, env(safe-area-inset-top)) 16px 8px;
 }
-.cs-prog {
-  font-size: 12px;
-  letter-spacing: .12em;
-  color: rgba(239,228,204,.72);
-}
-.cs-skip-btn {
-  min-height: 44px;
-  min-width: 72px;
-  padding: 6px 14px;
-  border: 1px solid rgba(217,180,90,.42);
-  border-radius: 4px;
-  background: rgba(14,13,12,.78);
-  color: #efe4cc;
-  font: 600 13px/1 "InkSerif", serif;
-  letter-spacing: .06em;
-  cursor: pointer;
-}
+
+.cs-skip-btn { min-height: 44px; padding: 6px 14px; border: 1px solid rgba(217,180,90,.42); border-radius: 4px; background: rgba(14,13,12,.78); color: #efe4cc; font: 600 13px/1 "InkSerif", serif; letter-spacing: .06em; cursor: pointer; }
 .cs-skip-btn:active { transform: scale(.96); }
 .cs-head {
   position: relative;
@@ -3229,20 +3214,10 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   color: #fff6e2;
   text-shadow: 0 3px 16px rgba(0,0,0,.85);
 }
-.cs-dialog-box {
-  position: relative;
-  z-index: 5;
-  width: min(600px, 92%);
-  margin: 0 auto max(30px, 5.5vh);
-  padding: 16px 20px 14px;
-  background: linear-gradient(180deg, rgba(16,15,14,.94), rgba(9,8,9,.98));
-  border: 1px solid rgba(217,180,90,.42);
-  border-radius: 8px;
-  box-shadow: 0 14px 40px rgba(0,0,0,.78);
-}
-.cs-dialog-box.role-hero { border-color: rgba(235,198,108,.72); }
-.cs-dialog-box.role-boss { border-color: rgba(226,74,64,.82); background: linear-gradient(180deg, rgba(28,11,12,.94), rgba(14,7,8,.97)); }
-.cs-dialog-box.role-narration { border-color: rgba(190,180,162,.32); }
+.cs-dialog-box { position: relative; z-index: 5; width: min(600px, 92%); margin: 0 auto max(30px, 5.5vh); padding: 16px 20px 14px; background: linear-gradient(180deg, rgba(16,15,14,.94), rgba(9,8,9,.98)); border: 1px solid rgba(217,180,90,.42); box-shadow: 0 14px 40px rgba(0,0,0,.78); }
+
+.cs-dialog-box.role-boss { background: linear-gradient(180deg, rgba(28,11,12,.94), rgba(14,7,8,.97)); }
+
 .cs-speaker {
   display: inline-block;
   margin-bottom: 8px;
@@ -3268,14 +3243,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   color: #dfd4be;
   font-style: italic;
 }
-.cs-next-hint {
-  margin-top: 10px;
-  text-align: right;
-  font-size: 11px;
-  letter-spacing: .1em;
-  color: rgba(230,196,120,.78);
-  animation: csPulse 1.4s ease-in-out infinite;
-}
+.cs-next-hint { text-align: right; letter-spacing: .1em; animation: csPulse 1.4s ease-in-out infinite; }
 @keyframes csPulse {
   0%, 100% { opacity: .45; }
   50% { opacity: 1; }
@@ -3338,16 +3306,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   min-height: 0;
   pointer-events: none;
 }
-.cs-art-card {
-  position: relative;
-  width: min(320px, 72vw, 38vh);
-  aspect-ratio: 1 / 1;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(217, 180, 90, 0.36);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), inset 0 0 28px rgba(0, 0, 0, 0.55);
-  background: #0c0b0d;
-}
+.cs-art-card { position: relative; border: 1px solid rgba(217, 180, 90, 0.36); background: #0c0b0d; }
 .cs-art-card::after {
   content: "";
   position: absolute;
@@ -3355,52 +3314,16 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   background: radial-gradient(circle at 50% 45%, transparent 48%, rgba(6, 5, 7, 0.72) 100%);
   pointer-events: none;
 }
-.cs-art-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  animation: csDrift 16s ease-in-out infinite alternate;
-}
-.cs-portrait-wrap {
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  width: min(195px, 44vw, 28vh);
-  aspect-ratio: 320 / 380;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1.5px solid rgba(235, 198, 108, 0.65);
-  background: radial-gradient(ellipse at 50% 30%, rgba(36, 30, 24, 0.94), rgba(10, 9, 11, 0.96));
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.88);
-  pointer-events: none;
-  z-index: 4;
-  opacity: 0;
-  transform: translate(-50%, 16px) scale(0.94);
-  transition: opacity 0.26s ease, transform 0.26s ease;
-  will-change: transform, opacity;
-}
+.cs-art-img { display: block; animation: csDrift 16s ease-in-out infinite alternate; }
+.cs-portrait-wrap { position: absolute; left: 50%; overflow: hidden; border: 1.5px solid rgba(235, 198, 108, 0.65); background: radial-gradient(ellipse at 50% 30%, rgba(36, 30, 24, 0.94), rgba(10, 9, 11, 0.96)); pointer-events: none; z-index: 4; opacity: 0; transform: translate(-50%, 16px) scale(0.94); transition: opacity 0.26s ease, transform 0.26s ease; will-change: transform, opacity; }
 .cs-portrait-wrap.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
-.cs-portrait-wrap.side-left.show {
-  transform: translate(-95%, 0) scale(1);
-  border-color: rgba(235, 198, 108, 0.78);
-}
-.cs-portrait-wrap.side-right.show {
-  transform: translate(-5%, 0) scale(1);
-  border-color: rgba(226, 74, 64, 0.85);
-  background: radial-gradient(ellipse at 50% 30%, rgba(56, 16, 18, 0.94), rgba(12, 7, 9, 0.96));
-}
+.cs-portrait-wrap.side-left.show { border-color: rgba(235, 198, 108, 0.78); }
+.cs-portrait-wrap.side-right.show { border-color: rgba(226, 74, 64, 0.85); background: radial-gradient(ellipse at 50% 30%, rgba(56, 16, 18, 0.94), rgba(12, 7, 9, 0.96)); }
 @media (max-width: 520px) {
   .cs-portrait-wrap.side-left.show { transform: translate(-76%, 0) scale(1); }
   .cs-portrait-wrap.side-right.show { transform: translate(-24%, 0) scale(1); }
 }
-.cs-portrait {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-  display: block;
-}
+.cs-portrait { display: block; }
 .battle-quote {
   position: absolute;
   bottom: max(114px, 16%);
@@ -3478,8 +3401,8 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 #app.overlay-open :is(#battleQuote, #bossCard, #bossDevBar) { display:none; }
 
 /* Keep the boss introduction readable without covering the entire arena. */
-#bossCard { box-sizing: border-box; width: min(90%, 30rem); }
-#bossCard h3 { font-size: clamp(24px, 7vw, 38px); text-wrap: balance; }
+#bossCard { box-sizing: border-box; }
+#bossCard h3 { font-size: clamp(24px, 7vw, 38px); }
 
 /* ========== v278 모바일 390x844 최소 터치 영역(44x44px) 보장 ========== */
 #btnStagePrev, #btnStageNext { min-width: 44px; min-height: 44px; }
@@ -3523,30 +3446,16 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .boss-cinema.phase-out .bcin-top { transform: translateY(-100%); }
 .boss-cinema.phase-out .bcin-bot { transform: translateY(100%); }
 
-.bcin-splash {
-  position: absolute; left: 0; right: 0; top: 56%; transform: translateY(-50%);
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 18px 20px; pointer-events: none;
-  opacity: 0;
-}
+.bcin-splash { position: absolute; left: 0; right: 0; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px 20px; pointer-events: none; opacity: 0; }
 .boss-cinema.phase-splash .bcin-splash {
   opacity: 1;
   animation: bcinSplashIn .52s cubic-bezier(.16, 1, .3, 1) both;
 }
-.bcin-ribbon {
-  position: absolute; left: -6%; right: -6%; top: 50%; height: 84px;
-  transform: translateY(-50%) scaleX(0); transform-origin: left center;
-  background: linear-gradient(90deg, transparent 0%, rgba(10, 9, 14, .82) 18%, rgba(16, 12, 18, .92) 50%, rgba(10, 9, 14, .82) 82%, transparent 100%);
-  border-top: 1px solid rgba(246, 227, 191, .28);
-  border-bottom: 1px solid rgba(246, 227, 191, .28);
-  box-shadow: 0 0 38px var(--bc-glow);
-}
+.bcin-ribbon { position: absolute; left: -6%; right: -6%; transform-origin: left center; background: linear-gradient(90deg, transparent 0%, rgba(10, 9, 14, .82) 18%, rgba(16, 12, 18, .92) 50%, rgba(10, 9, 14, .82) 82%, transparent 100%); border-top: 1px solid rgba(246, 227, 191, .28); border-bottom: 1px solid rgba(246, 227, 191, .28); box-shadow: 0 0 38px var(--bc-glow); }
 .boss-cinema.phase-splash .bcin-ribbon {
   animation: bcinRibbonSlash .42s cubic-bezier(.16, 1, .3, 1) both;
 }
-.bcin-head {
-  position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
-}
+.bcin-head { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; }
 .bcin-stamp {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 2px 6px; border-radius: 3px;
@@ -3554,34 +3463,15 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   font: 700 11px/1.1 "InkSerif", serif; letter-spacing: .12em;
   box-shadow: 0 0 12px rgba(168, 32, 24, .75);
 }
-.bcin-kicker {
-  font: 600 12px/1.2 "InkSerif", serif; letter-spacing: .14em; color: #f4d692;
-  text-shadow: 0 1px 6px #000;
-}
-.bcin-name {
-  position: relative; z-index: 2; margin: 0;
-  font: 400 44px/1.08 "InkBrush", serif; letter-spacing: .08em; color: #fbf3e2;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, .98), 0 0 32px var(--bc-glow);
-}
-.bcin-rule {
-  position: relative; z-index: 2; width: 170px; height: 2px; margin-top: 8px;
-  background: linear-gradient(90deg, transparent, var(--bc-accent), #f8e5ba, var(--bc-accent), transparent);
-  transform: scaleX(0);
-}
+.bcin-kicker { font: 600 12px/1.2 "InkSerif", serif; color: #f4d692; text-shadow: 0 1px 6px #000; }
+.bcin-name { position: relative; z-index: 2; margin: 0; font: 400 44px/1.08 "InkBrush", serif; color: #fbf3e2; text-shadow: 0 2px 18px rgba(0, 0, 0, .98), 0 0 32px var(--bc-glow); }
+.bcin-rule { position: relative; z-index: 2; height: 2px; background: linear-gradient(90deg, transparent, var(--bc-accent), #f8e5ba, var(--bc-accent), transparent); transform: scaleX(0); }
 .boss-cinema.phase-splash .bcin-rule {
   animation: stageRule .48s .14s cubic-bezier(.22, 1, .36, 1) both;
 }
-.bcin-quote {
-  margin: 0; max-width: 92%; text-align: center;
-  font: 400 13.5px/1.45 "InkSerif", serif; letter-spacing: .03em; color: #f2e8d4;
-  text-shadow: 0 1px 4px #000;
-  opacity: 0; transition: opacity .35s .15s ease-out;
-}
+.bcin-quote { margin: 0; text-align: center; font: 400 13.5px/1.45 "InkSerif", serif; letter-spacing: .03em; color: #f2e8d4; text-shadow: 0 1px 4px #000; opacity: 0; transition: opacity .35s .15s ease-out; }
 .boss-cinema.phase-splash .bcin-quote { opacity: 1; }
-.bcin-skip {
-  font: 400 10.5px/1 "InkSerif", serif; letter-spacing: .16em;
-  color: rgba(239, 228, 204, .52);
-}
+.bcin-skip { font: 400 10.5px/1 "InkSerif", serif; }
 @keyframes bcinSplashIn {
   0% { opacity: 0; transform: translateY(-42%) scale(1.14); filter: blur(6px); }
   100% { opacity: 1; transform: translateY(-50%) scale(1); filter: blur(0); }
@@ -3619,9 +3509,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   color: rgba(244, 234, 214, .88); font: 600 12px/1 "InkSerif", serif; letter-spacing: .08em;
   cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease;
 }
-.cs-auto-btn.on {
-  background: rgba(217, 174, 84, .24); border-color: #f4d27e; color: #fff4d2;
-}
+.cs-auto-btn.on { background: rgba(217, 174, 84, .24); }
 .cs-art-card { overflow: hidden; }
 .cs-art-card .cs-art-img { will-change: transform; transform-origin: center center; }
 .cs-art-card.cam-zoom-in .cs-art-img { animation: csCamZoomIn 5.6s ease-out forwards; }
@@ -3722,11 +3610,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .result-next { margin: 2px 0 10px; font-size: 12px; color: rgba(235,212,158,.88); }
 
 /* v350 Phase 10: 전 화면 UI 미니멀 다이어트 · 노치 안전영역 · 고정폭 숫자 통일 */
-#hud {
-  padding-top: max(8px, env(safe-area-inset-top));
-  padding-left: max(12px, env(safe-area-inset-left));
-  padding-right: max(12px, env(safe-area-inset-right));
-}
+#hud { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
 .lobby-shell {
   padding-top: max(10px, env(safe-area-inset-top));
   padding-bottom: max(14px, env(safe-area-inset-bottom));
@@ -3758,19 +3642,11 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .codex-ms-btn { padding: 6px 4px; }
 
 /* v356: 토스트와 판정 문구 수직 레이어 분리 (겹침 제거) */
-#toast { top: max(76px, 12.5%); }
-#judgeFlash { top: max(128px, 22.5%); }
 
 /* v369 threejs-game-ui-designer: 모바일 엄지 안전 영역 & 4막 흑요석 고대비 HUD 통일 */
 #hud {
   padding-top: max(8px, env(safe-area-inset-top, 8px));
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
-}
-#hud #btnCleave.cleave-flame-btn {
-  min-width: 58px;
-  min-height: 58px;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  right: calc(16px + env(safe-area-inset-right, 0px));
 }
 
 /* ==================== v372 UI/UX 전수 교정 (겹침 0 · 줄바꿈 안전 · 2열 단련 보조 · 일시정지 볼륨) ==================== */
@@ -3788,15 +3664,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 
 /* 2) 판정 문구: 보스전 시 아래로 안전 분리 + 좁은 폰 자동 줄바꿈 */
-#judgeFlash {
-  top: max(108px, 16%) !important;
-  bottom: auto !important;
-  white-space: normal !important;
-  word-break: keep-all;
-  max-width: min(88vw, 420px);
-  font-size: clamp(15px, 4.2vw, 22px) !important;
-  line-height: 1.3;
-}
+#judgeFlash { top: max(108px, 16%) !important; bottom: auto !important; }
 #app.boss-active #judgeFlash {
   top: max(152px, 24%) !important;
 }
@@ -3805,9 +3673,6 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 #app.boss-active #missionHud, #app.boss-active #goalLabel {
   opacity: 0;
   pointer-events: none;
-}
-#app.boss-active #comboLabel {
-  top: calc(106px + env(safe-area-inset-top, 0px));
 }
 
 /* 4) 좌하단 XP바 <-> 레벨 <-> 일섬 수직 간격 확보 */
@@ -3931,47 +3796,17 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 
 /* 3) 참 불꽃 버튼: 수치를 불꽃 중앙 안에 넣고 하단 라인을 HP 바에 정렬 + 완충 시 비취색 이글이글 */
-#hud #btnCleave.cleave-flame-btn {
-  width: 74px !important;
-  height: 74px !important;
-  min-width: 74px !important;
-  min-height: 74px !important;
-  bottom: calc(2px + env(safe-area-inset-bottom, 0px)) !important;
-  right: 12px !important;
-  justify-content: center !important;
-}
+#hud #btnCleave.cleave-flame-btn { width: 74px !important; height: 74px !important; min-width: 74px !important; min-height: 74px !important; justify-content: center !important; }
 #hud #chargeWrap.cleave-flame-wrap {
   width: 74px !important;
   height: 74px !important;
 }
-#hud #chargeText {
-  position: absolute !important;
-  inset: 0;
-  margin: 0 !important;
-  padding: 6px 4px 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  text-align: center;
-  font-size: 16px !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.02em;
-  color: #0b1618 !important;
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.85) !important;
-  z-index: 2;
-}
+#hud #chargeText { position: absolute !important; inset: 0; margin: 0 !important; padding: 6px 4px 0 0; display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 16px !important; font-weight: 900 !important; color: #0b1618 !important; text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.85) !important; z-index: 2; }
 #hud #btnCleave.full {
   filter: drop-shadow(0 0 12px rgba(42, 245, 198, 0.92)) drop-shadow(0 0 22px rgba(24, 210, 168, 0.65));
   animation: cleaveJadeBlaze 0.72s ease-in-out infinite alternate;
 }
-#hud #btnCleave.full #chargeText {
-  padding: 4px 4px 0 0;
-  font-family: "InkBrush", "InkSerif", serif !important;
-  font-size: 24px !important;
-  color: #ffffff !important;
-  text-shadow: 0 0 10px rgba(42, 245, 198, 1), 0 2px 5px rgba(4, 26, 20, 0.96) !important;
-}
+#hud #btnCleave.full #chargeText { padding: 4px 4px 0 0; font-family: "InkBrush", "InkSerif", serif !important; font-size: 24px !important; }
 @keyframes cleaveJadeBlaze {
   0% { transform: scale(1.00); filter: drop-shadow(0 0 10px rgba(42, 245, 198, 0.85)); }
   100% { transform: scale(1.07); filter: drop-shadow(0 0 18px rgba(72, 255, 214, 1.0)) drop-shadow(0 0 28px rgba(28, 220, 178, 0.75)); }
@@ -4035,11 +3870,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 #hud #chargeText {
   padding: 6px 0 0 0 !important;
 }
-#hud #btnCleave.full #chargeText {
-  padding: 4px 0 0 0 !important;
-  color: #f4fffb !important;
-  text-shadow: 0 0 8px rgba(24, 218, 168, 0.95), 0 2px 5px rgba(3, 24, 18, 0.98) !important;
-}
+#hud #btnCleave.full #chargeText { padding: 4px 0 0 0 !important; }
 
 /* ==================== v377 참 글씨 min-width:3.6em 우측 쏠림 완전 제거 · 불꽃 정중앙 배치 ==================== */
 #hud #chargeText {
@@ -4655,9 +4486,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 
 /* 2) 치장(#ov-cosmetic): 검기 카드 텍스트/푸터 삐져나옴 완전 제거 + 도포 4:3 얼굴 잘림 방지 */
-#ov-cosmetic .cosmetic-grid {
-  align-items: stretch !important;
-}
+
 #ov-cosmetic .cos-tile {
   height: auto !important;
   overflow: visible !important;
@@ -5166,29 +4995,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   pointer-events: none;
 }
 
-
 /* ==================== v426 Phase 1: 실시간 기예 랭크 도장 HUD & 유파·비기 각성 시네마틱 컷인 ==================== */
-.style-rank-hud {
-  --sr-accent: #b8b2a4;
-  position: fixed;
-  top: calc(max(10px, env(safe-area-inset-top, 10px)) + 68px);
-  right: max(12px, env(safe-area-inset-right, 12px));
-  z-index: 26;
-  display: grid;
-  grid-template-columns: 38px 1fr;
-  grid-template-rows: auto 4px;
-  column-gap: 8px;
-  row-gap: 5px;
-  align-items: center;
-  min-width: 146px;
-  padding: 6px 10px 7px 7px;
-  background: linear-gradient(135deg, rgba(10, 11, 16, 0.86) 0%, rgba(18, 16, 22, 0.78) 100%);
-  border: 1px solid color-mix(in srgb, var(--sr-accent) 46%, rgba(255, 255, 255, 0.12));
-  border-radius: 5px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 0 12px color-mix(in srgb, var(--sr-accent) 14%, transparent);
-  pointer-events: none;
-  transform-origin: right center;
-}
+.style-rank-hud { --sr-accent: #b8b2a4; position: fixed; z-index: 26; display: grid; grid-template-columns: 38px 1fr; grid-template-rows: auto 4px; column-gap: 8px; row-gap: 5px; align-items: center; min-width: 146px; padding: 6px 10px 7px 7px; background: linear-gradient(135deg, rgba(10, 11, 16, 0.86) 0%, rgba(18, 16, 22, 0.78) 100%); border: 1px solid color-mix(in srgb, var(--sr-accent) 46%, rgba(255, 255, 255, 0.12)); border-radius: 5px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 0 12px color-mix(in srgb, var(--sr-accent) 14%, transparent); pointer-events: none; transform-origin: right center; }
 .style-rank-hud[hidden] { display: none; }
 .style-rank-hud.pop {
   animation: srRankPop 0.42s cubic-bezier(0.22, 1.32, 0.36, 1) both;
@@ -5324,7 +5132,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
     clip-path: inset(0 0% 0 0%);
   }
 }
-
 
 /* ==================== v427 Phase 2: 4대 유파 영구 비전서 · 검 초월 연성(Lv6~10) · 결과창 목표 진행 바 ==================== */
 .forge-pips i.tr {
@@ -5476,7 +5283,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-weight: 800;
 }
 .btn-claim-all[hidden] { display: none; }
-
 
 /* ==================== v428 Phase 3: 4대 막 보스 영구 인장 · 패배 복기 카드 ==================== */
 .boss-seals-grid {
@@ -5637,7 +5443,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   line-height: 1.3;
 }
 
-
 /* ==================== v429 AAA 완성도 폴리시: 기예 감쇠 텔레그래프 · 스테이지 3성/랭크 · 보스 잔여체력 · 탭 알림점 ==================== */
 .style-rank-hud.decaying {
   animation: srDecayPulse 0.72s ease-in-out infinite;
@@ -5722,7 +5527,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   .style-rank-hud.decaying { animation: none; }
 }
 
-
 /* ==================== v430 인게임 활성 유파 HUD 미니 뱃지 & 일시정지 빌드 시너지 인스펙터 ==================== */
 .pb-syn-row {
   --pb-acc: #ffd25a;
@@ -5757,7 +5561,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   color: #dcd2bc;
   font-variant-numeric: tabular-nums;
 }
-
 
 /* ==================== v431 세이브 무결성 · 칭호 낙관 · 도감 비주얼 · 저체력 비네트(A11y) · PC 단축키 ==================== */
 .low-hp-vignette {
@@ -5862,7 +5665,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .low-hp-vignette.on, .low-hp-vignette.critical { animation: none; opacity: 0.72; }
 }
-
 
 /* ==================== v432 전 메뉴 가독성·가시성·사용성(P0~P2) 일괄 고도화 ==================== */
 /* 1) 통일된 상단 우측 44x44 닫기(×) 버튼 */
@@ -5989,7 +5791,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   }
 }
 
-
 /* ==================== v433 레벨업 데스크톱 키보드 단축키 힌트 ==================== */
 .eb-key-hint {
   display: none;
@@ -6003,7 +5804,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 @media (hover: hover) and (pointer: fine) {
   .eb-key-hint { display: block; }
 }
-
 
 /* ==================== v440 실기기 UI 버그 3종 수정 + 안전 영역 정리 ==================== */
 .style-rank-hud {
