@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v426';
+import { animateResultOverlay } from './uiMotion.js?v=v427';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v426" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v427" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v426" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v427" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -233,6 +233,56 @@ function endRun(win, msg) {
     offerBox.hidden = !offer;
     if (offer) offerBox.textContent = '수련 모드로 한 판';
   }
+  /* v427 결과창 다음 해금 % 진행 바 + 오늘의 수련 원스톱 일괄 수령 */
+  function refreshResultGoalAndClaim() {
+    const goalBox = $('resultGoalBox');
+    if (goalBox && rt.computeNextGoalProgress) {
+      const gp = rt.computeNextGoalProgress(rt.save, rt.CFG);
+      if (gp) {
+        goalBox.hidden = false;
+        goalBox.classList.toggle('ready', !!gp.ready);
+        const lEl = $('rgLabel'), pEl = $('rgPct'), fEl = $('rgFill'), sEl = $('rgSub');
+        if (lEl) lEl.textContent = '다음 목표 · ' + gp.label;
+        if (pEl) pEl.textContent = gp.ready ? '해금 가능!' : (gp.pct + '%');
+        if (fEl) fEl.style.width = gp.pct + '%';
+        if (sEl) {
+          const inkTxt = gp.inkTarget ? (' · 먹묵 ' + (gp.inkCur || 0) + '/' + gp.inkTarget) : '';
+          sEl.textContent = gp.ready ? '성장 창에서 바로 강화할 수 있습니다' : ('엽전 ' + gp.cur.toLocaleString() + ' / ' + gp.target.toLocaleString() + inkTxt);
+        }
+      } else {
+        goalBox.hidden = true;
+      }
+    }
+    const claimBtn = $('btnResultClaimAll');
+    if (claimBtn && rt.DAILY_QUESTS && rt.claimDailyQuestReward && rt.save && rt.save.daily) {
+      const prog = rt.save.daily.prog || {};
+      const claimed = rt.save.daily.claimed || {};
+      const readyQs = rt.DAILY_QUESTS.filter(function (q) { return !claimed[q.id] && (prog[q.id] || 0) >= q.goal; });
+      if (readyQs.length > 0) {
+        let sumC = 0, sumI = 0;
+        readyQs.forEach(function (q) { sumC += (q.coins || 0); sumI += (q.ink || 0); });
+        claimBtn.hidden = false;
+        claimBtn.textContent = '✦ 수련 보상 ' + readyQs.length + '건 즉시 수령 (+' + sumC.toLocaleString() + '엽전 · 먹묵 +' + sumI + ')';
+        claimBtn.onclick = function () {
+          let gotC = 0, gotI = 0, cnt = 0;
+          const dk = rt.todayKey ? rt.todayKey() : (rt.save.daily && rt.save.daily.date) || '';
+          readyQs.forEach(function (q) {
+            const rw = rt.claimDailyQuestReward(rt.save, dk, q.id);
+            if (rw) { gotC += (rw.coins || 0); gotI += (rw.ink || 0); cnt++; }
+          });
+          if (cnt > 0) {
+            rt.persist(); rt.renderHud();
+            if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
+            rt.toast('수련 보상 ' + cnt + '건 수령! (+' + gotC.toLocaleString() + '엽전 · 먹묵 +' + gotI + ')');
+            refreshResultGoalAndClaim();
+          }
+        };
+      } else {
+        claimBtn.hidden = true;
+      }
+    }
+  }
+  refreshResultGoalAndClaim();
   /* v0.70 패배 화면 1탭 강화 추천 */
   const qBtn = $('btnResultUpgrade');
   if (qBtn) {

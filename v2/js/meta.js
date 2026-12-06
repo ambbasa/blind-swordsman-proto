@@ -16,12 +16,96 @@ export const STAT_DEFS = [
   { id: 'coin',  key: 'coinLv',  name: '재물운', maxLv: 15, step: 0.08, unlock: 3, unit: '%', desc: '전투 엽전 획득 +8%/레벨 (전투 상한 ×2.5)' }
 ];
 
-/* 무구 벼림 3단계 비용 (먹묵 + 엽전) */
+/* v427 무구 벼림(1~5단) + 초월 연성(6~10단) 비용 (먹묵 + 엽전) */
 export const FORGE_COSTS = [
-  { ink: 8,  coins: 200  },
-  { ink: 20, coins: 500  },
-  { ink: 40, coins: 1000 }
+  { ink: 8,   coins: 200,   transcend: false },
+  { ink: 20,  coins: 500,   transcend: false },
+  { ink: 40,  coins: 1000,  transcend: false },
+  { ink: 65,  coins: 1800,  transcend: false },
+  { ink: 95,  coins: 2800,  transcend: false },
+  { ink: 135, coins: 4500,  transcend: true  },
+  { ink: 185, coins: 7000,  transcend: true  },
+  { ink: 245, coins: 10500, transcend: true  },
+  { ink: 320, coins: 15000, transcend: true  },
+  { ink: 420, coins: 22000, transcend: true  }
 ];
+
+/* v427 4대 유파 영구 비전서 트리 (4유파 × 3노드 × Lv 0~5 = 60단계 장기 성장) */
+export const CODEX_TREE_SCHOOLS = Object.freeze([
+  {
+    id: 'flash', name: '섬광 비전서', accent: '#5be8d2',
+    nodes: [
+      { id: 'flash_atk',  name: '섬광 예리', maxLv: 5, step: 0.03,  unit: '%', desc: '일섬 기본 피해 +3%/단' },
+      { id: 'flash_crit', name: '극검 통찰', maxLv: 5, step: 0.02,  unit: '%', desc: '실시간 기예 치명타 +2%/단' },
+      { id: 'flash_chg',  name: '유성 순환', maxLv: 5, step: 0.04,  unit: '%', desc: '참 게이지 충전 +4%/단' }
+    ]
+  },
+  {
+    id: 'flame', name: '화염 비전서', accent: '#ff7042',
+    nodes: [
+      { id: 'flame_dmg',  name: '업화 강타', maxLv: 5, step: 0.03,  unit: '%', desc: '모든 공격 피해 +3%/단' },
+      { id: 'flame_boss', name: '화룡 파갑', maxLv: 5, step: 0.04,  unit: '%', desc: '보스 빈틈·그로기 피해 +4%/단' },
+      { id: 'flame_rip',  name: '역린 반격', maxLv: 5, step: 0.05,  unit: '%', desc: '패링 반격 일섬 피해 +5%/단' }
+    ]
+  },
+  {
+    id: 'frost', name: '빙결 비전서', accent: '#7ce8ff',
+    nodes: [
+      { id: 'frost_hp',    name: '만년설 호체', maxLv: 5, step: 18,    unit: '',  desc: '최대 체력 +18/단' },
+      { id: 'frost_poise', name: '빙벽 파세',   maxLv: 5, step: 0.04,  unit: '%', desc: '보스 자세(강인도) 타격 +4%/단' },
+      { id: 'frost_parry', name: '서리 칼집',   maxLv: 5, step: 0.05,  unit: '%', desc: '패링 충격파 피해 +5%/단' }
+    ]
+  },
+  {
+    id: 'shadow', name: '묵영 비전서', accent: '#c28bff',
+    nodes: [
+      { id: 'shadow_back',  name: '암영 배후', maxLv: 5, step: 0.05, unit: '%', desc: '배후·이중 타격 피해 +5%/단' },
+      { id: 'shadow_coin',  name: '흑시장 안목', maxLv: 5, step: 0.05, unit: '%', desc: '전투 엽전 획득 +5%/단' },
+      { id: 'shadow_style', name: '무극 기예', maxLv: 5, step: 0.06, unit: '%', desc: '실시간 기예 게이지 획득 +6%/단' }
+    ]
+  }
+]);
+
+export function codexNodeDef(nodeId) {
+  for (let i = 0; i < CODEX_TREE_SCHOOLS.length; i++) {
+    const ns = CODEX_TREE_SCHOOLS[i].nodes;
+    for (let j = 0; j < ns.length; j++) if (ns[j].id === nodeId) return ns[j];
+  }
+  return null;
+}
+
+export function codexNodeLv(save, nodeId) {
+  const ct = (save && save.codexTree) || {};
+  return Math.max(0, Math.min(5, Number(ct[nodeId] || 0)));
+}
+
+export function codexNodeCost(lv) {
+  const n = Math.max(0, Math.floor(Number(lv || 0)));
+  if (n >= 5) return null;
+  return {
+    coins: Math.round(300 * Math.pow(2.45, n)),
+    ink: Math.round(4 * Math.pow(2.1, n))
+  };
+}
+
+export function codexTreeBonuses(save) {
+  const lv = (id) => codexNodeLv(save, id);
+  const totalLv = CODEX_TREE_SCHOOLS.reduce((acc, sc) => acc + sc.nodes.reduce((s, n) => s + lv(n.id), 0), 0);
+  return {
+    dmgMul: 1 + (lv('flash_atk') + lv('flame_dmg')) * 0.03,
+    critAdd: lv('flash_crit') * 0.02,
+    chargeAdd: lv('flash_chg') * 0.04,
+    bossGapAdd: lv('flame_boss') * 0.04,
+    riposteAdd: lv('flame_rip') * 0.05,
+    hpAdd: lv('frost_hp') * 18,
+    poiseAdd: lv('frost_poise') * 0.04,
+    parryDmgAdd: lv('frost_parry') * 0.05,
+    backstabAdd: lv('shadow_back') * 0.05,
+    coinAdd: lv('shadow_coin') * 0.05,
+    styleAdd: lv('shadow_style') * 0.06,
+    totalLv
+  };
+}
 
 /* 무구 8종 (장착 1자루 · 평타 공격력 대신 고유 전투 규칙 + 벼림 3단계로 고유 효과 강화) */
 export const SWORDS = [
@@ -182,7 +266,7 @@ export function swordOf(save) {
 }
 export function swordForgeLv(save, swordId) {
   const id = swordId || equipOf(save, 'swords') || 'muk';
-  return Math.max(0, Math.min(3, Number((save && save.swords && save.swords.forge && save.swords.forge[id]) || 0)));
+  return Math.max(0, Math.min(10, Number((save && save.swords && save.swords.forge && save.swords.forge[id]) || 0)));
 }
 export function swordFx(save) {
   const sw = swordOf(save);
@@ -197,6 +281,10 @@ export function swordFx(save) {
   if (base.gapCharge) { base.gapCharge = base.gapCharge + flv * 3; base.gapDmgMul = +((base.gapDmgMul || 0.2) + flv * 0.05).toFixed(2); }
   if (base.boltPoiseMul) { base.boltPoiseMul = +(base.boltPoiseMul + flv * 0.10).toFixed(2); base.boltChain = (base.boltChain || 2) + (flv >= 2 ? 1 : 0); }
   if (base.parryPoiseAdd) { base.parryPoiseAdd = +(base.parryPoiseAdd + flv * 0.4).toFixed(2); base.groggyAdd = +((base.groggyAdd || 0.8) + flv * 0.25).toFixed(2); }
+  if (flv >= 6) {
+    base.transcendLv = flv - 5;
+    base.transcendDmgMul = +(1 + (flv - 5) * 0.06).toFixed(2);
+  }
   return base;
 }
 export function relicSlots(save) {
@@ -275,6 +363,7 @@ export function newSaveMeta() {
     trails: { owned: { ink: 1 }, equipped: 'ink' },
     starChests: {},
     codexClaimed: {},
+    codexTree: {},
     daily: { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} },
     attend: { days: 0, lastDate: '' },
     codex: { mon: {}, boss: {}, evo: {}, pat: {} },
@@ -331,6 +420,7 @@ export function migrateMetaV4(save) {
   if (!save.trails) save.trails = { owned: { ink: 1 }, equipped: 'ink' };
   if (!save.starChests) save.starChests = {};
   if (!save.codexClaimed) save.codexClaimed = {};
+  if (!save.codexTree) save.codexTree = {};
   if (!save.daily) save.daily = { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} };
   if (!save.attend) save.attend = { days: 0, lastDate: '' };
   save.version = SAVE_VERSION;

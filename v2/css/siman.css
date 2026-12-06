@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v426') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v427') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5324,3 +5324,155 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
     clip-path: inset(0 0% 0 0%);
   }
 }
+
+
+/* ==================== v427 Phase 2: 4대 유파 영구 비전서 · 검 초월 연성(Lv6~10) · 결과창 목표 진행 바 ==================== */
+.forge-pips i.tr {
+  background: rgba(255, 198, 92, 0.16);
+  border: 1px solid rgba(255, 206, 104, 0.38);
+}
+.forge-pips i.tr.on {
+  background: linear-gradient(135deg, #fff3c4 0%, #ffbe42 60%, #ff6c3c 100%);
+  box-shadow: 0 0 8px rgba(255, 196, 78, 0.72);
+}
+.meta-card.transcended {
+  border-color: rgba(255, 206, 102, 0.52);
+  box-shadow: 0 0 18px rgba(255, 194, 76, 0.14), inset 0 0 14px rgba(255, 204, 96, 0.08);
+}
+.meta-price.tr-max {
+  color: #ffd872;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(255, 210, 96, 0.45);
+}
+.btn.mini.btn-transcend:not(:disabled) {
+  background: linear-gradient(135deg, rgba(164, 94, 24, 0.88) 0%, rgba(226, 152, 42, 0.92) 100%);
+  border-color: rgba(255, 232, 152, 0.75);
+  color: #fffaf0;
+  font-weight: 800;
+}
+.codex-school-head {
+  --cs-accent: #ffd25a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 6px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--cs-accent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cs-accent) 16%, rgba(12, 14, 20, 0.85)) 0%, rgba(12, 14, 20, 0.4) 100%);
+  border-radius: 3px;
+}
+.codex-school-head strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--cs-accent);
+  letter-spacing: 0.04em;
+}
+.codex-school-head span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e6dcc6;
+  font-variant-numeric: tabular-nums;
+}
+.codex-node-card {
+  --cs-accent: #ffd25a;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  background: rgba(14, 15, 22, 0.82);
+  border: 1px solid color-mix(in srgb, var(--cs-accent) 28%, rgba(255, 255, 255, 0.08));
+  border-radius: 6px;
+}
+.codex-node-card.maxed {
+  border-color: color-mix(in srgb, var(--cs-accent) 62%, transparent);
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--cs-accent) 14%, transparent);
+}
+.codex-node-card .cn-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.codex-node-card .cn-top b {
+  font-size: 13.5px;
+  color: #f6eedf;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.codex-node-card .cn-cur {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cs-accent);
+  font-variant-numeric: tabular-nums;
+}
+.codex-node-card .cn-desc {
+  font-size: 12px;
+  color: #c8bfa8;
+}
+
+/* 결과창 다음 목표 진행 바 & 원스톱 수령 버튼 */
+.result-goal-box {
+  width: 100%;
+  margin: 8px 0 6px;
+  padding: 10px 12px;
+  background: rgba(12, 13, 19, 0.84);
+  border: 1px solid rgba(232, 192, 104, 0.30);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+}
+.result-goal-box[hidden] { display: none; }
+.result-goal-box.ready {
+  border-color: rgba(255, 214, 102, 0.72);
+  box-shadow: 0 0 14px rgba(255, 210, 96, 0.18);
+}
+.rg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rg-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f2e8d4;
+}
+.rg-pct {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffd66e;
+  font-variant-numeric: tabular-nums;
+}
+.rg-bar {
+  width: 100%;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.rg-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #52e8c8 0%, #ffd25a 100%);
+  box-shadow: 0 0 8px rgba(255, 210, 90, 0.5);
+  transition: width 0.35s ease-out;
+}
+.rg-sub {
+  font-size: 11.5px;
+  color: #c6bca6;
+  font-variant-numeric: tabular-nums;
+}
+.btn-claim-all {
+  width: 100%;
+  margin: 4px 0 6px;
+  background: linear-gradient(135deg, rgba(162, 104, 24, 0.92) 0%, rgba(224, 162, 48, 0.96) 100%);
+  border: 1px solid rgba(255, 236, 164, 0.78);
+  color: #fffaf0;
+  font-size: 13px;
+  font-weight: 800;
+}
+.btn-claim-all[hidden] { display: none; }

@@ -3,12 +3,13 @@
  * 심안(SIMAN) v0.70 — 성장 3탭(단련·무구·유물) + 별도 치장 문구, 5축 완만 비용 곡선(1.11^lv),
  * 전투력 계산, 스탯 전액 환불(초기화), 방치 보상 순수 계산 모듈.
  */
-import { STAT_DEFS, FORGE_COSTS, swordForgeLv } from '../meta.js';
+import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
 
 export const SHOP_TAB_NOTES = Object.freeze({
   stat: '엽전으로 5대 기량(공력·체력·빈틈·파세·재물운)을 단련합니다. 언제든 무료 초기화로 배분을 바꿀 수 있습니다.',
-  sword: '각 장을 처음 돌파해 도면을 열고, 고유 규칙을 지닌 무구를 제작·벼림(먹묵+엽전)합니다.',
+  sword: '각 장을 처음 돌파해 도면을 열고, 무구를 제작·벼림(1~5단) 및 초월 연성(6~10단 · 금빛 검기 진화)합니다.',
   relic: '전투 규칙을 바꾸는 유물입니다. 8장 클리어 시 유물 2칸이 열립니다. (획고↔만획 인장 동시 장착 불가)',
+  codex: '4대 검술 유파의 영구 비전서를 연마해 모든 판에 적용되는 기본 공격·체력·기예·파세 능력을 영구 강화합니다.',
   cosmetic: '능력치 변화가 전혀 없는 순수 수묵·금박 치장(주인공 3D 도포 · 검기 궤적)입니다.'
 });
 
@@ -68,8 +69,9 @@ export function computeCombatPower(saveObj = {}) {
   const gap = Math.max(0, Number(saveObj.gapLv || 0));
   const poise = Math.max(0, Number(saveObj.poiseLv || 0));
   const forge = swordForgeLv(saveObj);
-  const maxHp = 150 + hp * 20;
-  const val = 100 * (1 + atk * 0.05) * (maxHp / 150) * (1 + gap * 0.015 + poise * 0.018) * (1 + forge * 0.06);
+  const ct = codexTreeBonuses(saveObj);
+  const maxHp = 150 + hp * 20 + (ct.hpAdd || 0);
+  const val = 100 * (1 + atk * 0.05) * (ct.dmgMul || 1) * (maxHp / 150) * (1 + (gap * 0.015 + poise * 0.018) + (ct.bossGapAdd || 0) * 0.4 + (ct.poiseAdd || 0) * 0.4) * (1 + forge * 0.06);
   return Math.round(val);
 }
 
@@ -134,4 +136,93 @@ export function actCoinMul(actNo) {
 export function getIdleNotice(cfg = {}) {
   const maxHours = Number(cfg.idleMaxHours ?? 6);
   return '자리를 비운 동안 최대 ' + maxHours + '시간까지 엽전이 쌓입니다.';
+}
+
+
+/** v427 결과창 "다음 해금 % 진행 바" 계산 — 현재 보유 재화 대비 가장 가까운 다음 목표(무구·초월연성·비전서·기량) 반환 */
+export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
+  const coins = Math.max(0, Number(saveObj.coins || 0));
+  const ink = Math.max(0, Number(saveObj.ink || 0));
+  const stars = saveObj.stars || {};
+  const candidates = [];
+
+  /* 1) 도면이 열렸지만 미보유인 다음 무구 */
+  const ownedSwords = (saveObj.swords && saveObj.swords.owned) || {};
+  for (let i = 0; i < SWORDS.length; i++) {
+    const sw = SWORDS[i];
+    if (ownedSwords[sw.id] || sw.price <= 0) continue;
+    const unlocked = !sw.unlock || Number(stars[sw.unlock] || stars[String(sw.unlock)] || 0) > 0;
+    if (unlocked) {
+      const pct = Math.min(100, Math.round((coins / sw.price) * 100));
+      candidates.push({ label: sw.name + ' 제작', cur: coins, target: sw.price, unit: '엽전', pct, ready: coins >= sw.price, prio: 1 });
+      break;
+    }
+  }
+
+  /* 2) 장착 무구 다음 벼림/초월 연성 */
+  const eqId = (saveObj.swords && saveObj.swords.equipped) || 'muk';
+  const flv = swordForgeLv(saveObj, eqId);
+  const fc = forgeCostOf(flv);
+  if (fc) {
+    const cRatio = Math.min(1, coins / Math.max(1, fc.coins));
+    const iRatio = Math.min(1, ink / Math.max(1, fc.ink));
+    const pct = Math.min(100, Math.round(Math.min(cRatio, iRatio) * 100));
+    const sw = SWORDS.find((s) => s.id === eqId) || SWORDS[0];
+    const tag = fc.transcend ? (' 초월 +' + (flv + 1)) : (' 벼림 +' + (flv + 1));
+    candidates.push({
+      label: sw.name + tag,
+      cur: coins,
+      target: fc.coins,
+      inkCur: ink,
+      inkTarget: fc.ink,
+      unit: '엽전',
+      pct,
+      ready: coins >= fc.coins && ink >= fc.ink,
+      prio: 2
+    });
+  }
+
+  /* 3) 가장 저렴한 미완성 비전서 노드 */
+  let cheapNode = null;
+  for (let i = 0; i < CODEX_TREE_SCHOOLS.length; i++) {
+    const sc = CODEX_TREE_SCHOOLS[i];
+    for (let j = 0; j < sc.nodes.length; j++) {
+      const nd = sc.nodes[j];
+      const lv = codexNodeLv(saveObj, nd.id);
+      const cost = codexNodeCost(lv);
+      if (!cost) continue;
+      if (!cheapNode || cost.coins < cheapNode.cost.coins) {
+        cheapNode = { nd, lv, cost };
+      }
+    }
+  }
+  if (cheapNode) {
+    const cRatio = Math.min(1, coins / Math.max(1, cheapNode.cost.coins));
+    const iRatio = Math.min(1, ink / Math.max(1, cheapNode.cost.ink));
+    const pct = Math.min(100, Math.round(Math.min(cRatio, iRatio) * 100));
+    candidates.push({
+      label: '비전서 · ' + cheapNode.nd.name + ' Lv' + (cheapNode.lv + 1),
+      cur: coins,
+      target: cheapNode.cost.coins,
+      inkCur: ink,
+      inkTarget: cheapNode.cost.ink,
+      unit: '엽전',
+      pct,
+      ready: coins >= cheapNode.cost.coins && ink >= cheapNode.cost.ink,
+      prio: 3
+    });
+  }
+
+  /* 4) 기본 공력 단련 폴백 */
+  const atkDef = STAT_DEFS[0];
+  const atkLv = Math.max(0, Number(saveObj.atkLv || 0));
+  if (atkLv < statMaxLvFor(atkDef, saveObj, cfg)) {
+    const cost = statUpgradeCost(atkLv, cfg);
+    const pct = Math.min(100, Math.round((coins / Math.max(1, cost)) * 100));
+    candidates.push({ label: '공력 Lv' + (atkLv + 1) + ' 단련', cur: coins, target: cost, unit: '엽전', pct, ready: coins >= cost, prio: 4 });
+  }
+
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => (b.pct - a.pct) || (a.prio - b.prio));
+  return candidates[0];
 }

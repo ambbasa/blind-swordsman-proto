@@ -24,9 +24,9 @@ function forgeSword(id) {
   if (!rt.save.swords.owned[id]) return false;
   const lv = rt.swordForgeLv(rt.save, id);
   const fc = rt.forgeCostOf(lv);
-  if (!fc) { rt.toast('이미 최고 벼림(3단)입니다'); return false; }
+  if (!fc) { rt.toast('이미 초월 연성 최고 단계(10단)입니다'); return false; }
   if ((rt.save.coins || 0) < fc.coins || (rt.save.ink || 0) < fc.ink) {
-    rt.toast('재화가 부족합니다 (엽전 ' + fc.coins + ' · 먹묵 ' + fc.ink + ')');
+    rt.toast('재화가 부족합니다 (엽전 ' + fc.coins.toLocaleString() + ' · 먹묵 ' + fc.ink + ')');
     return false;
   }
   rt.save.coins -= fc.coins;
@@ -34,8 +34,10 @@ function forgeSword(id) {
   rt.save.swords.forge = rt.save.swords.forge || {};
   rt.save.swords.forge[id] = lv + 1;
   rt.persist(); rt.refreshShop(); rt.renderHud(); rt.syncHeroCosmetic3D();
+  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
   const sw = rt.SWORDS.filter(function (s) { return s.id === id; })[0];
-  rt.toast((sw ? sw.name : '무구') + ' 벼림 +' + (lv + 1) + ' 성공!');
+  const label = fc.transcend ? (' 초월 연성 +' + (lv + 1) + ' 달성!' + (lv + 1 === 6 ? ' 금빛 검기 각성!' : '')) : (' 벼림 +' + (lv + 1) + ' 성공!');
+  rt.toast((sw ? sw.name : '무구') + label);
   rt.telemetry.event('sword_forge', { id: id, lv: lv + 1, coins: fc.coins, ink: fc.ink });
   return true;
 }
@@ -110,7 +112,8 @@ function renderShopTab() {
     onEquipSword: equipSword,
     onForgeSword: forgeSword,
     onBuyRelic: buyRelic,
-    onToggleRelic: toggleRelic
+    onToggleRelic: toggleRelic,
+    onUpgradeCodex: upgradeCodexNode
   });
 }
 function renderCosmeticOverlay() {
@@ -127,5 +130,25 @@ function renderCosmeticOverlay() {
 
 /* ---------- v0.70 리텐션: 오늘의 수련 · 7일 출석 · 막별 별 상자 · 도감 마일스톤 ---------- */
 /* 리텐션 핵심 로직(출석·일일수련·막별 별상자·도감 마일스톤)은 modules/retention.js로 분리 */
-  return { buyCosmetic, buyRelic, buySword, equipCosmetic, equipSword, renderCosmeticOverlay, renderShopTab, toggleRelic };
+function upgradeCodexNode(nodeId) {
+  const def = rt.codexNodeDef ? rt.codexNodeDef(nodeId) : null;
+  if (!def) return false;
+  const lv = rt.codexNodeLv ? rt.codexNodeLv(rt.save, nodeId) : 0;
+  const cost = rt.codexNodeCost ? rt.codexNodeCost(lv) : null;
+  if (!cost) { rt.toast(def.name + ' 이미 최고 단계입니다'); return false; }
+  if ((rt.save.coins || 0) < cost.coins || (rt.save.ink || 0) < cost.ink) {
+    rt.toast('재화가 부족합니다 (엽전 ' + cost.coins.toLocaleString() + ' · 먹묵 ' + cost.ink + ')');
+    return false;
+  }
+  rt.save.coins -= cost.coins;
+  rt.save.ink -= cost.ink;
+  rt.save.codexTree = rt.save.codexTree || {};
+  rt.save.codexTree[nodeId] = lv + 1;
+  rt.persist(); rt.refreshShop(); rt.renderHud();
+  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
+  rt.toast('비전서 · ' + def.name + ' Lv ' + (lv + 1) + ' 연마 완료!');
+  rt.telemetry.event('codex_upgrade', { id: nodeId, lv: lv + 1, coins: cost.coins, ink: cost.ink });
+  return true;
+}
+  return { buyCosmetic, buyRelic, buySword, equipCosmetic, equipSword, renderCosmeticOverlay, renderShopTab, toggleRelic, upgradeCodexNode };
 }

@@ -12,6 +12,7 @@ import {
   computeCombatPower,
   stageRecommendedPower,
   forgeCostOf,
+  computeNextGoalProgress,
   computeIdleCoins,
   purchaseStatUpgrade,
   getIdleNotice
@@ -27,7 +28,7 @@ import {
 import {
   SAVE_VERSION, STAT_DEFS, SWORDS, RELICS, COSMETIC_CLOAKS, COSMETIC_TRAILS,
   DAILY_QUESTS, ATTENDANCE_REWARDS, STAR_CHESTS, CODEX_MILESTONES,
-  newSaveMeta, migrateMetaV4, relicSlots, swordFx, swordForgeLv, cloakOf, trailOf
+  newSaveMeta, migrateMetaV4, relicSlots, swordFx, swordForgeLv, cloakOf, trailOf, codexNodeCost, codexTreeBonuses
 } from '../../v2/js/meta.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from '../../v2/js/modules/itemArt.js';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from '../../v2/js/modules/stageScenery.js';
@@ -130,7 +131,19 @@ assert.equal(ATTENDANCE_REWARDS.length, 7);
 assert.equal(STAR_CHESTS.length, 3);
 assert.equal(CODEX_MILESTONES.length, 4);
 assert.ok(forgeCostOf(0).ink > 0 && forgeCostOf(0).coins > 0);
-assert.equal(forgeCostOf(3), null);
+assert.ok(forgeCostOf(3).coins > 0 && !forgeCostOf(3).transcend);
+assert.ok(forgeCostOf(5).transcend === true);
+assert.equal(forgeCostOf(10), null);
+{
+  const s = newSaveMeta();
+  s.coins = 600; s.ink = 10;
+  s.codexTree = { flash_atk: 2, frost_hp: 3, shadow_style: 2 };
+  const cb = codexTreeBonuses(s);
+  assert.ok(cb.dmgMul > 1.05 && cb.hpAdd === 54 && cb.styleAdd > 0.1 && cb.totalLv === 7);
+  assert.ok(codexNodeCost(0).coins === 300 && codexNodeCost(5) === null);
+  const gp = computeNextGoalProgress(s, {});
+  assert.ok(gp && gp.pct >= 0 && gp.pct <= 100 && typeof gp.label === 'string');
+}
 const oldV3 = {
   version: 3, coins: 100, stage: 8, stars: { 8: 2 },
   skins: { owned: { base: 1, crimson: 1 }, equipped: 'crimson' },

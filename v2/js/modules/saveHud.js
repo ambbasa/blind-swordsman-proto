@@ -6,7 +6,8 @@ function atkBonus() { return rt.computeAtkBonus(rt.save.atkLv, rt.CFG); }
 function gapBonus() { return rt.computeGapBonus(rt.save.gapLv); }
 function poiseBonus() { return rt.computePoiseBonus(rt.save.poiseLv); }
 function maxHp() {
-  return rt.computeMaxHp({ hpLv: rt.save.hpLv, runHp: (rt.S && rt.S.runHp) || 0, beadsRelicOn: false, cfg: rt.CFG });
+  const ctHp = (rt.codexTreeBonuses && rt.save) ? (rt.codexTreeBonuses(rt.save).hpAdd || 0) : 0;
+  return rt.computeMaxHp({ hpLv: rt.save.hpLv, runHp: ((rt.S && rt.S.runHp) || 0) + ctHp, beadsRelicOn: false, cfg: rt.CFG });
 }
 /* v0.70 엽전 배율 = 상점(심안) × 런 강화 × 도감 보너스 (안개 바늘은 링 안 피해 +15%로 이관) */
 function coinMult() {

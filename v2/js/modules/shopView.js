@@ -6,8 +6,12 @@ import {
   RELICS,
   COSMETIC_CLOAKS,
   COSMETIC_TRAILS,
+  CODEX_TREE_SCHOOLS,
   relicSlots,
   swordForgeLv,
+  codexNodeLv,
+  codexNodeCost,
+  codexTreeBonuses,
   cloakOf,
   trailOf
 } from '../meta.js';
@@ -148,7 +152,8 @@ export function renderShopTabView(opts) {
     onEquipSword,
     onForgeSword,
     onBuyRelic,
-    onToggleRelic
+    onToggleRelic,
+    onUpgradeCodex
   } = opts;
 
   const activeTab = shopTab === 'skin' ? 'stat' : shopTab;
@@ -176,7 +181,9 @@ export function renderShopTabView(opts) {
       const fc = owned ? forgeCostOf(flv) : null;
       const canBuy = !owned && open && coins >= s.price;
       const canForge = !!(owned && fc && coins >= fc.coins && ink >= fc.ink);
-      const pips = owned ? '<span class="forge-pips">' + [1, 2, 3].map(function (n) { return '<i class="' + (flv >= n ? 'on' : '') + '"></i>'; }).join('') + '</span>' : '';
+      const basePips = [1, 2, 3, 4, 5].map(function (n) { return '<i class="' + (flv >= n ? 'on' : '') + '"></i>'; }).join('');
+      const trPips = flv >= 5 ? [6, 7, 8, 9, 10].map(function (n) { return '<i class="tr' + (flv >= n ? ' on' : '') + '"></i>'; }).join('') : '';
+      const pips = owned ? '<span class="forge-pips">' + basePips + trPips + '</span>' : '';
       let actions = '';
       if (!owned) {
         actions = '<button type="button" class="btn mini" data-act="buy-sword" data-id="' + s.id + '"' + (canBuy ? '' : ' disabled') + '>' +
@@ -184,15 +191,20 @@ export function renderShopTabView(opts) {
       } else {
         actions = '<button type="button" class="btn mini' + (eq ? ' primary' : '') + '" data-act="equip-sword" data-id="' + s.id + '">' + (eq ? '장착 중' : '장착') + '</button>';
         if (fc) {
-          actions += '<button type="button" class="btn mini" data-act="forge-sword" data-id="' + s.id + '"' + (canForge ? '' : ' disabled') + '>벼림 +' + (flv + 1) + ' (' + fc.coins + '엽전·먹묵' + fc.ink + ')</button>';
+          const isTr = !!fc.transcend;
+          const btnCls = 'btn mini' + (isTr ? ' btn-transcend' : '');
+          const btnLbl = (isTr ? '초월 +' : '벼림 +') + (flv + 1) + ' (' + fc.coins.toLocaleString() + '엽전·먹묵' + fc.ink + ')';
+          actions += '<button type="button" class="' + btnCls + '" data-act="forge-sword" data-id="' + s.id + '"' + (canForge ? '' : ' disabled') + '>' + btnLbl + '</button>';
         } else {
-          actions += '<span class="meta-price">벼림 완료</span>';
+          actions += '<span class="meta-price tr-max">초월 극(10단)</span>';
         }
       }
-      rows.push('<div class="meta-card' + (owned ? ' owned' : '') + (eq ? ' equipped' : '') + (open ? '' : ' locked') + '">' +
+      const lvTag = owned ? (flv >= 6 ? ('초월 +' + flv) : (flv > 0 ? '+' + flv + '강' : '보유')) : (open ? s.price.toLocaleString() + '엽전' : '잠김');
+      const trDesc = flv >= 6 ? (' · 초월 피해 +' + ((flv - 5) * 6) + '% · 금빛 검기') : '';
+      rows.push('<div class="meta-card' + (owned ? ' owned' : '') + (eq ? ' equipped' : '') + (flv >= 6 ? ' transcended' : '') + (open ? '' : ' locked') + '">' +
         '<div class="meta-art">' + getSwordSvg(s.id) + '</div>' +
-        '<div class="meta-info"><div class="meta-top"><b>' + s.name + pips + '</b><span class="meta-price">' + (owned ? (flv > 0 ? '+' + flv + '강' : '보유') : (open ? s.price.toLocaleString() + '엽전' : '잠김')) + '</span></div>' +
-        '<div class="meta-desc">' + s.desc + '</div><div class="meta-actions">' + actions + '</div></div></div>');
+        '<div class="meta-info"><div class="meta-top"><b>' + s.name + pips + '</b><span class="meta-price' + (flv >= 6 ? ' tr-max' : '') + '">' + lvTag + '</span></div>' +
+        '<div class="meta-desc">' + s.desc + trDesc + '</div><div class="meta-actions">' + actions + '</div></div></div>');
     });
   } else if (activeTab === 'relic') {
     const slots = relicSlots(save);
@@ -212,6 +224,28 @@ export function renderShopTabView(opts) {
         '<div class="meta-info"><div class="meta-top"><b>' + r.name + mx + '</b><span class="meta-price">' + (owned ? (eq ? '장착됨' : '보유') : (open ? r.price.toLocaleString() + '엽전' : '잠김')) + '</span></div>' +
         '<div class="meta-desc">' + r.desc + '</div><div class="meta-actions">' + actBtn + '</div></div></div>');
     });
+  } else if (activeTab === 'codex') {
+    const tot = codexTreeBonuses(save).totalLv;
+    rows.push('<div class="slot-banner">영구 비전서 연마: <b>' + tot + ' / 60</b> · 모든 판에 영구 적용</div>');
+    CODEX_TREE_SCHOOLS.forEach(function (sc) {
+      let scLv = 0;
+      sc.nodes.forEach(function (nd) { scLv += codexNodeLv(save, nd.id); });
+      rows.push('<div class="codex-school-head" style="--cs-accent:' + sc.accent + '"><strong>' + sc.name + '</strong><span>' + scLv + ' / 15</span></div>');
+      sc.nodes.forEach(function (nd) {
+        const lv = codexNodeLv(save, nd.id);
+        const cost = codexNodeCost(lv);
+        const can = !!(cost && coins >= cost.coins && ink >= cost.ink);
+        const pips = '<span class="forge-pips">' + [1, 2, 3, 4, 5].map(function (n) { return '<i class="' + (lv >= n ? 'on' : '') + '"></i>'; }).join('') + '</span>';
+        const curBonus = nd.unit === '%' ? ('+' + Math.round(lv * nd.step * 100) + '%') : ('+' + (lv * nd.step));
+        const actBtn = cost
+          ? '<button type="button" class="btn mini' + (can ? ' primary' : '') + '" data-act="upgrade-codex" data-id="' + nd.id + '"' + (can ? '' : ' disabled') + '>연마 (' + cost.coins.toLocaleString() + '엽전·먹묵' + cost.ink + ')</button>'
+          : '<span class="meta-price tr-max">극의 달성</span>';
+        rows.push('<div class="codex-node-card' + (lv >= 5 ? ' maxed' : '') + '" style="--cs-accent:' + sc.accent + '">' +
+          '<div class="cn-top"><b>' + nd.name + pips + '</b><span class="cn-cur">' + (lv > 0 ? curBonus : '미연마') + '</span></div>' +
+          '<div class="cn-desc">' + nd.desc + '</div>' +
+          '<div class="meta-actions">' + actBtn + '</div></div>');
+      });
+    });
   }
 
   bodyEl.innerHTML = rows.join('');
@@ -223,6 +257,7 @@ export function renderShopTabView(opts) {
       else if (act === 'forge-sword' && onForgeSword) onForgeSword(id);
       else if (act === 'buy-relic' && onBuyRelic) onBuyRelic(id);
       else if (act === 'equip-relic' && onToggleRelic) onToggleRelic(id);
+      else if (act === 'upgrade-codex' && onUpgradeCodex) onUpgradeCodex(id);
     });
   });
 }

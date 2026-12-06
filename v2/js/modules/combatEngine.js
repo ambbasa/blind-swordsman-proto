@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v426';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v426';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v426';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v426';
+import { createCombatJuice } from './combatJuice.js?v=v427';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v427';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v427';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v427';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v426';
+import { createLevelUpUi } from './levelUpUi.js?v=v427';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -58,9 +58,13 @@ export function createCombatEngine(rt) {
     return fr >= 2 ? 1.50 : (fr === 1 ? 1.25 : 1.0);
   }
   const { addShake, addCamPunch, triggerSafeImpactFrame } = createCombatJuice(rt);
+  function codexB() {
+    return (rt.codexTreeBonuses && rt.save) ? rt.codexTreeBonuses(rt.save) : { dmgMul: 1, critAdd: 0, chargeAdd: 0, bossGapAdd: 0, riposteAdd: 0, hpAdd: 0, poiseAdd: 0, parryDmgAdd: 0, backstabAdd: 0, coinAdd: 0, styleAdd: 0 };
+  }
   function bumpLiveStyle(pts) {
     if (!rt.S || !(pts > 0)) return;
-    rt.S.styleLive = Math.min(145, (rt.S.styleLive || 0) + pts);
+    const mul = 1 + (codexB().styleAdd || 0);
+    rt.S.styleLive = Math.min(145, (rt.S.styleLive || 0) + pts * mul);
     rt.S.styleLiveIdle = 0;
   }
   function triggerAwakeningCutin(kicker, title, sub, accentHex) {
@@ -163,7 +167,7 @@ function preciseParry(prec, rec) {
   const awaken = upLv('parry');
   const isJust = (prec.t || 0) <= (rt.CFG.justParryWin || 0.18);
   const mul = (rt.CFG.preciseDmgMul || 2) * (isJust ? 1.35 : 1);
-  const dmg = ((rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * awaken) * mul;
+  const dmg = ((rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * awaken) * mul * (1 + (codexB().parryDmgAdd || 0));
   rt.S.parryCd = rt.CFG.parryCd || 0.45;
   rt.S.iframe = Math.max(rt.S.iframe || 0, isJust ? 0.55 : 0.45);
   rt.S.parryFlash = isJust ? 0.32 : 0.25;
@@ -901,12 +905,14 @@ function autoShare() {
 }
 function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
+  const _ctB = codexB();
   if (amount > 0) {
-    amount *= schoolDmgMul(why, false) * ((rt.S && rt.S.altarDmgMul) || 1);
+    amount *= schoolDmgMul(why, false) * ((rt.S && rt.S.altarDmgMul) || 1) * (_ctB.dmgMul || 1);
     const _swFx = (rt.swordFx && rt.save) ? rt.swordFx(rt.save) : null;
+    if (_swFx && _swFx.transcendDmgMul && (why === 'slash' || why === 'bang' || why === 'echo' || why === 'counter')) amount *= _swFx.transcendDmgMul;
     if (_swFx && _swFx.combo10Mul && rt.S && (rt.S.combo || 0) >= 10 && why === 'slash') amount *= (1 + _swFx.combo10Mul);
     if (rt.S && (rt.S.parryRiposteT || 0) > 0 && (why === 'slash' || why === 'bang')) {
-      const ripMul = 1.65 + ((_swFx && _swFx.riposteAdd) || 0);
+      const ripMul = 1.65 + ((_swFx && _swFx.riposteAdd) || 0) + (_ctB.riposteAdd || 0);
       amount *= ripMul;
       rt.S.parryRiposteT = 0;
       rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.24);
@@ -924,7 +930,8 @@ function hurtZombie(z, amount, why, rec) {
   const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
   if ((bladeHit || why === 'bang') && amount > 0 && rt.S && rt.liveStyleRankOf) {
     const _sr = rt.liveStyleRankOf(rt.S.styleLive || 0);
-    if (_sr && _sr.critAdd > 0 && Math.random() < _sr.critAdd) {
+    const _totCrit = ((_sr && _sr.critAdd) || 0) + (_ctB.critAdd || 0);
+    if (_totCrit > 0 && Math.random() < _totCrit) {
       amount *= 1.35;
       if (rt.S) rt.S._lastStyleCrit = true;
     } else if (rt.S) {
@@ -946,7 +953,7 @@ function hurtZombie(z, amount, why, rec) {
     const swordF = rt.swordFx(rt.save);
     const isWeak = (z.openUntil > nowT) || z.state === 'groggy';
     const isAuto = (why === 'bolt' || why === 'ward' || why === 'poison' || why === 'burn' || why === 'cloud' || why === 'ring' || why === 'inkstep');
-    const weakBoost = isWeak ? ((1 + rt.gapBonus()) * (1 + (swordF.gapDmgMul || 0))) : 1;
+    const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0)) * (1 + (swordF.gapDmgMul || 0))) : 1;
     /* v280: 보스 금강 호체(시전 중 0.12배 · 평상 0.32배 · 강인도 0.25배) vs 기믹 파훼 빈틈·그로기 극딜(2.35배) 대비 극대화 */
     const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy');
     const baseMul = isCasting ? 0.12 : 0.32;
@@ -1000,7 +1007,7 @@ function hurtZombie(z, amount, why, rec) {
       const sh = rec && (rec.shape || rec.type);
       let pDmg = why === 'bang' ? 3.5 : ((sh && sh !== 'hline' && sh !== 'vline') ? 1.1 : 0.65);
       if (isCombo3) pDmg *= 1.2;
-      pDmg *= (1 + rt.poiseBonus());
+      pDmg *= (1 + rt.poiseBonus() + (_ctB.poiseAdd || 0));
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);
       if (why !== 'bang' && why !== 'cleave' && why !== 'parry' && why !== 'counter') {
         const cap = 1.15;
@@ -1096,7 +1103,7 @@ function hurtZombie(z, amount, why, rec) {
     amount = Math.min(amount * (why === 'seal-step' || why === 'seal-wrong' ? 1 : 0.2), capDmg);
   }
   const mobTactic = (bladeHit && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: false, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
-  if (mobTactic.mul > 1) amount *= mobTactic.mul;
+  if (mobTactic.mul > 1) amount *= (mobTactic.mul + (_ctB.backstabAdd || 0));
   /* v360: 불가사리(bulgasari_charger) 정면 갑피 경감(0.75배) vs 배후 강타(1.45배) */
   if (bladeHit && z.artKey === 'bulgasari_charger') {
     if (mobTactic.backstab) {
@@ -1422,15 +1429,16 @@ function makeSlash(from, to, shape) {
   const flv = rt.swordForgeLv(rt.save);
   /* v0.71: 유료/전설 치장 검기 착용 시 원소 유무와 상관없이 화려한 전용 3D 검기 색조·광도·충격파가 즉시 발현 */
   const trailGainBoost = trId === 'gold_leaf' ? 1.55 : (trId === 'crimson_moon' ? 1.42 : (trId === 'jade_bamboo' ? 1.32 : 1.0));
-  const customCore = isCustomTrail ? tr.coreHex : undefined;
-  const customHot = isCustomTrail ? tr.hotHex : undefined;
-  const slashElem = isCustomTrail ? null : elemNow;
+  const isTranscend = flv >= 6;
+  const customCore = isCustomTrail ? tr.coreHex : (isTranscend ? 0xffd268 : undefined);
+  const customHot = isCustomTrail ? tr.hotHex : (isTranscend ? 0xfff6d4 : undefined);
+  const slashElem = (isCustomTrail || isTranscend) ? null : elemNow;
   const s = rt.createInkSlash({
     from: from, to: to,
-    width: rt.pathR() * (isCustomTrail ? 2.15 : 1.92) * wMul,
+    width: rt.pathR() * (isCustomTrail ? 2.15 : (isTranscend ? 2.10 : 1.92)) * wMul,
     elem: slashElem,
     color: customCore,
-    coreGain: Math.min(2.1, (q === 'off' ? 1.18 : 1.48) * trailGainBoost * (1 + flv * 0.09))
+    coreGain: Math.min(2.35, (q === 'off' ? 1.18 : 1.48) * trailGainBoost * (1 + Math.min(5, flv) * 0.08 + (isTranscend ? (flv - 5) * 0.06 : 0)))
   });
   if (customHot != null && s.material && s.material.uniforms && s.material.uniforms.uHot && s.material.uniforms.uHot.value) {
     s.material.uniforms.uHot.value.set(customHot);
@@ -2049,7 +2057,7 @@ function addCharge(n) {
   const max = rt.CFG.cleaveCharge || 100;
   const before = rt.S.charge || 0;
   const _srMul = rt.liveStyleRankOf ? (rt.liveStyleRankOf(rt.S.styleLive || 0).chargeMul || 1) : 1;
-  const mul = (1 + 0.10 * (rt.S.chargeLv || 0)) * _srMul;
+  const mul = (1 + 0.10 * (rt.S.chargeLv || 0) + (codexB().chargeAdd || 0)) * _srMul;
   rt.S.charge = Math.min(max, before + n * mul);
   if (before < max && rt.S.charge >= max) { rt.showJudge('참 준비'); if (rt.audio) rt.audio.bell(0, 'bolt'); }
 }
