@@ -1,7 +1,7 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v446';
-import { devWarn } from './combatJuice.js?v=v446';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v447';
+import { devWarn } from './combatJuice.js?v=v447';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -474,8 +474,14 @@ function bindUi() {
       rt.toast('기록을 복원했습니다.');
     } catch (e) { rt.toast('백업 코드를 읽을 수 없습니다.'); }
   });
+function releaseStuckDrag() {
+  if (rt.pointers) { rt.pointers.down = false; rt.pointers.id = null; }
+  if (rt.setDrawingActive) rt.setDrawingActive(false);
+  if (rt.clearInk) rt.clearInk();
+}
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) {
+    releaseStuckDrag();
     if (rt.S && rt.S.playing && !rt.S.paused) rt.pauseRun();
     else if (rt.audio) rt.audio.stopBgm();
     if (rt.audio && rt.audio.suspend) rt.audio.suspend();
@@ -483,7 +489,9 @@ document.addEventListener('visibilitychange', function () {
     rt.audio.resume();
   }
 });
+window.addEventListener('blur', releaseStuckDrag);
 window.addEventListener('pagehide', function () {
+  releaseStuckDrag();
   if (rt.S && rt.S.playing && !rt.S.paused) rt.pauseRun();
   else if (rt.audio) rt.audio.stopBgm();
   if (rt.audio && rt.audio.suspend) rt.audio.suspend();

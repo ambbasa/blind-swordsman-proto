@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v446';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v446';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v446';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v446';
+import { createCombatJuice } from './combatJuice.js?v=v447';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v447';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v447';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v447';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v446';
-import { createCombatSummons } from './combatSummons.js?v=v446';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v446';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v446';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v446';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v447';
+import { createCombatSummons } from './combatSummons.js?v=v447';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v447';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v447';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v447';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -729,7 +729,8 @@ function hurtZombie(z, amount, why, rec) {
     }
     if (why === 'slash' || why === 'bang') {
       rt.haptic(isCombo3 || isWeak || tactic.backstab ? 24 : 12);
-      if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, (isWeak ? 0.05 : 0.035) + (isCombo3 ? 0.02 : 0) + (tactic.backstab ? 0.018 : 0)); }
+      if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, (isCombo3 || isWeak) ? 0.105 : 0.075, (isCombo3 || isWeak) ? 0.11 : 0.07);
+      if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, (isWeak ? 0.04 : 0.028) + (isCombo3 ? 0.015 : 0) + (tactic.backstab ? 0.014 : 0)); }
       if (rt.audio) { if (isCasting && why === 'slash' && !tactic.backstab && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || tactic.backstab || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0); }
       addShake((isWeak ? 0.34 : 0.18) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
       if (isCombo3 || isWeak || tactic.backstab) addCamPunch(isCombo3 ? 3.4 : 2.2);
@@ -853,7 +854,8 @@ function hurtZombie(z, amount, why, rec) {
     if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + 50;
   }
   if (why === 'slash') {
-    if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, (rt.CFG.hitstopHit || 0.035) + (mobTactic.backstab ? 0.018 : 0)); }
+    if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, z.elite ? 0.08 : 0.06, z.elite ? 0.085 : 0.06);
+    if (rec && !rec.hitstopDone && (z.elite || mobTactic.backstab)) { rec.hitstopDone = true; addStrokeHitstop(rec, (z.elite ? 0.032 : 0.022) + (mobTactic.backstab ? 0.014 : 0)); }
     if (rt.audio) rt.audio.hit(!!(rec && rec.perfect) || mobTactic.backstab, rt.S ? (rt.S.combo || 0) : 0);
   }
   if (z.hp <= 0) {

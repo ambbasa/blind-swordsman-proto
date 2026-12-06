@@ -41,7 +41,7 @@ function getPropShadowMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v446', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v447', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -109,6 +109,11 @@ export function attachSlotModels(group, slots) {
       const targetScale = (slot.height || slot.spec.height) / asset.height;
       const holder = new THREE.Group();
       holder.name = 'scenery-' + slot.key;
+      const propH = slot.height || slot.spec.height || 0;
+      if (!isFloating && propH >= 2.2) {
+        const propR = Math.max(1.1, Math.max(asset.sizeX || 1, asset.sizeZ || 1) * targetScale * 0.45);
+        holder.userData._occluder = { x: slot.x, z: slot.z, h: propH, r: propR };
+      }
       holder.position.set(slot.x, isFloating ? 2.6 : 0, slot.z);
       holder.rotation.y = slot.yaw;
       holder.scale.setScalar(targetScale);

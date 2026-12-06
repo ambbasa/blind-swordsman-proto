@@ -365,16 +365,29 @@ const ITEM_FX = {
   coin: 'gold', xp: 'jade', heal: 'vermilion', herb: 'vermilion', dashplus: 'jade', ice: 'ice', fire: 'fire', poison: 'poison',
   bell: 'gold', charm: 'gold', magnet: 'gold', bang: 'fire'
 };
+const _hudPopAt = {};
+function pulseHudIcon(id) {
+  if (rt.reducedMotion && rt.reducedMotion()) return;
+  const now = rt.now ? rt.now() : Date.now();
+  if (_hudPopAt[id] && (now - _hudPopAt[id]) < 90) return;
+  _hudPopAt[id] = now;
+  setTimeout(function () {
+    const el = $(id);
+    if (!el) return;
+    el.classList.remove('hud-pop');
+    void el.offsetWidth;
+    el.classList.add('hud-pop');
+  }, 220);
+}
 /* Every pickup bursts in its colour; currency and spirit orbs fly to their HUD counter. */
 function pickupFx(it) {
   const c = rt.FX_COLORS[ITEM_FX[it.kind] || 'paper'];
-  if (it.kind === 'xp') { rt.inkFx.burst(it.x, it.z, c, { r1: 18, n: 0, dur: 0.3 }); rt.inkFx.fly(it.x, it.z, hudPoint('xpWrap'), c, 1); return; }
-  if (it.kind === 'coin') { rt.inkFx.burst(it.x, it.z, c, { r1: 26, n: 6 }); rt.inkFx.fly(it.x, it.z, hudPoint('coinLabel'), c, 4); return; }
+  if (it.kind === 'xp') { rt.inkFx.burst(it.x, it.z, c, { r1: 18, n: 0, dur: 0.3 }); rt.inkFx.fly(it.x, it.z, hudPoint('xpWrap'), c, 1); pulseHudIcon('xpWrap'); return; }
+  if (it.kind === 'coin') { rt.inkFx.burst(it.x, it.z, c, { r1: 26, n: 6 }); rt.inkFx.fly(it.x, it.z, hudPoint('coinLabel'), c, 4); pulseHudIcon('coinLabel'); return; }
   const big = it.kind === 'charm' || it.kind === 'bang' || it.kind === 'magnet' || it.kind === 'bell';
   rt.inkFx.burst(it.x, it.z, c, { r1: big ? 70 : 44, n: big ? 12 : 8, big: big, dur: big ? 0.7 : 0.5 });
-  if (it.kind === 'heal' || it.kind === 'herb') rt.inkFx.fly(it.x, it.z, hudPoint('hpWrap'), c, 3);
+  if (it.kind === 'heal' || it.kind === 'herb') { rt.inkFx.fly(it.x, it.z, hudPoint('hpWrap'), c, 3); pulseHudIcon('hpWrap'); }
   if (it.kind === 'ice' || it.kind === 'fire' || it.kind === 'poison') rt.inkFx.ring(1.6, c, 0.6);
-
 }
 function collectItem(it, rec) {
   pickupFx(it);

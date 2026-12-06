@@ -4,7 +4,7 @@
  */
 
 import { getStoryCutscene } from './storyData.js';
-import { clamp01 } from './mathUtil.js?v=v446';
+import { clamp01 } from './mathUtil.js?v=v447';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -73,6 +73,7 @@ export function createBossCinematic(rt) {
     const cur = state;
     state = null;
     hideOverlay();
+    if (rt.beginCamHandoff) rt.beginCamHandoff(skipped ? 0.45 : 0.28);
     if (rt.S && rt.S.paused === 'bossIntro') {
       rt.S.paused = null;
     }
