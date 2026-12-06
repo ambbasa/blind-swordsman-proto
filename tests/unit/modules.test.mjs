@@ -1394,6 +1394,39 @@ await import('./signature-rites.test.mjs');
   console.log('v294 PHASE E SAMSARA MILESTONES & BOSS RANK TESTS PASSED');
 }
 
+// GLSL mobile-GPU smoothstep(edge0, edge1, x) safety gate (edge0 < edge1 per GLSL ES §8.3)
+import { auditGlslSource, auditGlslDir, formatGlslViolations } from '../../scripts/glsl_audit.mjs';
+{
+  const lit = auditGlslSource('const s = `float a = smoothstep(1.0, 0.28, r2);`;', 'fixture.js');
+  assert.equal(lit.length, 1);
+  assert.equal(lit[0].rule, 'reversed-smoothstep-literal');
+  assert.match(lit[0].fix, /1\.0 - smoothstep\(0\.28, 1\.0, r2\)/);
+
+  const aff = auditGlslSource('const s = `float inside = smoothstep(edgeR + 0.04, edgeR - 0.12, r);`;', 'fixture.js');
+  assert.equal(aff.length, 1);
+  assert.equal(aff[0].rule, 'reversed-smoothstep-affine');
+
+  const deg = auditGlslSource('const s = `float w = smoothstep(max(0.0, uProg - 0.05), uProg, r);`;', 'fixture.js');
+  assert.equal(deg.length, 1);
+  assert.equal(deg[0].rule, 'degenerate-smoothstep-clamp');
+
+  const cat = auditGlslSource("'a *= smoothstep(1.0, ' + (1 - hi).toFixed(3) + ', vMapUv.x);'", 'fixture.js');
+  assert.equal(cat.length, 1);
+  assert.equal(cat[0].rule, 'reversed-smoothstep-concat');
+
+  const ok = auditGlslSource(
+    'const s = `float a = 1.0 - smoothstep(0.28, 1.0, r2); float b = smoothstep(uProg - 0.05, uProg, r);`;\n' +
+    'const c = THREE.MathUtils.smoothstep(x, 0, 1);',
+    'fixture.js'
+  );
+  assert.deepEqual(ok, []);
+
+  const { filesScanned, violations } = auditGlslDir(path.resolve('v2/js'));
+  assert.ok(filesScanned > 50, 'expected to scan all v2/js files');
+  assert.deepEqual(violations, [], 'GLSL smoothstep violations found:\n' + formatGlslViolations(violations));
+  console.log(`GLSL SMOOTHSTEP SAFETY GATE PASSED (${filesScanned} files, 0 violations)`);
+}
+
 // Static JS undeclared-identifier (no-undef) & _rt runtime contract gate
 import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJsViolations } from '../../scripts/js_static_audit.mjs';
 {

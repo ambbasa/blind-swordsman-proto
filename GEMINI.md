@@ -25,4 +25,4 @@ Relative task cost scales steeply (`low: 1x`, `medium: 2.5x`, `high: 5x`, `xhigh
 - Batch all independent tool calls (reads, searches, edits, checks) in parallel in one turn.
 - Filter verbose shell output to concise status/errors/tail lines only.
 - When a session spans multiple milestones, remind the user to run `/compact` before starting the next milestone.
-- Before committing any `v2/` change, run `node tests/unit/modules.test.mjs` and `node tests/unit/runtime-smoke.test.mjs` (enforces static `no-undef` / `_rt` contract audit and runtime smoke).
+- Before committing any `v2/` change, run `node tests/unit/modules.test.mjs` and `node tests/unit/runtime-smoke.test.mjs` (enforces GLSL smoothstep, JS `no-undef`/`_rt` audit, and runtime smoke).

@@ -116,7 +116,7 @@ function buildStudioStage(sc, tex) {
       '  float r2 = dot(d, d);',
       '  float halo = exp(-r2 * 4.4);',
       '  float w = 0.55 * noise(vUv * 3.4 + vec2(uT * 0.08, -uT * 0.05)) + 0.45 * noise(vUv * 6.8 - vec2(uT * 0.06, 0.0));',
-      '  float a = halo * (0.20 + 0.14 * w) * smoothstep(1.0, 0.28, r2);',
+      '  float a = halo * (0.20 + 0.14 * w) * (1.0 - smoothstep(0.28, 1.0, r2));',
       '  vec3 col = mix(vec3(0.14, 0.24, 0.28), vec3(0.86, 0.78, 0.62), halo * 0.62);',
       '  gl_FragColor = vec4(col, a);',
       '}'

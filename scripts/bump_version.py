@@ -76,6 +76,9 @@ def main():
         for f in js_files:
             subprocess.run(["node", "--check", str(f)], cwd=ROOT, check=True)
         print(f"[bump_version] node --check PASSED ({len(js_files)} files)")
+        res_glsl = subprocess.run(["node", "scripts/glsl_audit.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
+        for line in res_glsl.stdout.strip().splitlines()[-3:]:
+            print(" ", line)
         res_static = subprocess.run(["node", "scripts/js_static_audit.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res_static.stdout.strip().splitlines()[-3:]:
             print(" ", line)
