@@ -34,7 +34,7 @@ def main():
         raise SystemExit("Could not find siman-vXXX in v2/sw.js")
     old_ver = m.group(1)
 
-    targets = [V2 / "index.html", sw_path] + sorted((V2 / "js").rglob("*.js"))
+    targets = sorted(V2.glob("*.html")) + sorted((V2 / "css").rglob("*.css")) + [sw_path] + sorted((V2 / "js").rglob("*.js"))
     updated = []
     stale = []
     for path in targets:

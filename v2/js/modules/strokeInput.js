@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v421';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v421';
+import { signatureInput } from './signatureRites.js?v=v422';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v422';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -71,7 +71,6 @@ function paintInk(pts, fading, color) {
   ctx.closePath();
   /* v1.58 엠버 앤 블레이드 × 청묵 발광 붓획: 청묵 바탕 위에서 또렷한 이중 엠버 글로우 + 백옥 코어 */
   const strokeHex = color || '#4eead0';
-  /* v2.21: 모바일 120Hz 드래그 끊김 주범(shadowBlur) 완전 제거 — 2중 스트로크 외곽 글로우로 대체 */
   ctx.save();
   ctx.strokeStyle = hexRgba(strokeHex, 0.22 * a);
   ctx.lineWidth = 8.5;
@@ -398,10 +397,10 @@ function syncLobbyStatus() {
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v421',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v421',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v421',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v421'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v422',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v422',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v422',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v422'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

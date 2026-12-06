@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v421';
+import { createDashController } from './dashController.js?v=v422';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -968,7 +968,7 @@ function drawV31(ctx, r, hs, t) {
     if (!z.alive || z.isBoss) return;
     const zh = (z.obj && z.obj.userData && z.obj.userData.worldH) || 2.4;
     const p = rt.projectXZ(z.x, z.z, zh * 0.9);
-    /* v2.29 화면 밖 정예 방향 화살표(오프스크린 인디케이터, shadowBlur 금지) */
+    /* v2.29 화면 밖 정예 방향 화살표(오프스크린 인디케이터) */
     if (z.elite && rt.isOnScreen && !rt.isOnScreen(z, 18)) {
       const m = 24;
       const ax = rt.clamp(p.x, m, r.width - m), ay = rt.clamp(p.y, m + 56, r.height - m - 28);
@@ -1074,7 +1074,7 @@ function drawV31(ctx, r, hs, t) {
       }
       ctx.restore();
     }
-    /* v2.18: 정예 전용 특수 능력 시각화 (철갑 120° 방패 호 · 흑무 안개 고리 · 붉은 돌진 예고 · 특성 이름표, shadowBlur 금지) */
+    /* v2.18: 정예 전용 특수 능력 시각화 (철갑 120° 방패 호 · 흑무 안개 고리 · 붉은 돌진 예고 · 특성 이름표) */
     if (z.elite && !z.isBoss) {
       ctx.save();
       /* v277: 정예 바닥 이중 원형 링 제거 */
@@ -1167,7 +1167,7 @@ function drawV31(ctx, r, hs, t) {
     }
     ctx.restore();
   }
-  /* v2.30 호신 결계(배리어): 활성 시 청옥·금빛 먹선 보호막 링 + 잔여 시간 호, 쿨타임 중 옅은 충전 호 (shadowBlur 금지) */
+  /* v2.30 호신 결계(배리어): 활성 시 청옥·금빛 먹선 보호막 링 + 잔여 시간 호, 쿨타임 중 옅은 충전 호 */
   const w = rt.wardInfo();
   if (w && rt.S.hero && rt.projectXZ) {
     const hc = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.45);
@@ -1593,7 +1593,7 @@ function drawFloaters(ctx, dt) {
   ctx.restore();
 }
 
-/* v283 [F4]: 보스 격파 Hades 시그니처 피니시 컷 2D 수묵 붓획 띠 + 순한글 금박 참 인장 (Zero shadowBlur) */
+/* v283 [F4]: 보스 격파 Hades 시그니처 피니시 컷 2D 수묵 붓획 띠 + 순한글 금박 참 인장 */
 function drawBossFinishBanner(ctx) {
   if (!rt.S || !((rt.S.bossFinishT || 0) > 0)) return;
   const maxT = Math.max(0.1, rt.S.bossFinishMax || 0.85);
@@ -1860,7 +1860,7 @@ function drawFreePreview(ctx, t) {
     ctx.setLineDash([]);
   }
 
-  // 4) v2.16: 손가락 2D 궤적 위 실시간 꼭짓점 마커(금빛 마름모 + 순번) 및 연쇄 횟수 배지 (shadowBlur 금지)
+  // 4) v2.16: 손가락 2D 궤적 위 실시간 꼭짓점 마커(금빛 마름모 + 순번) 및 연쇄 횟수 배지
   const sv = plan.screenVertices;
   if (sv && sv.length >= 2) {
     // 꺾임 꼭짓점(중간 정점들): 금빛 마름모 + 순번

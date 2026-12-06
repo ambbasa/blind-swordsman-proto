@@ -1526,3 +1526,37 @@ import { auditVfxOverlapSource, auditVfxOverlapDir, formatVfxOverlapViolations }
   assert.deepEqual(violations, [], 'Duplicate VFX stack violations found:\n' + formatVfxOverlapViolations(violations));
   console.log(`VFX OVERLAP SAFETY GATE PASSED (${filesScanned} files, 0 violations)`);
 }
+
+// Static Canvas 2D shadowBlur ban release gate (replaces 8 manual warning comments; prevents d935f18-class mobile frame drops)
+import { auditCanvasPerfSource, auditCanvasPerfDir, formatCanvasPerfViolations } from '../../scripts/canvas_perf_audit.mjs';
+{
+  const bad = auditCanvasPerfSource('ctx.shadowBlur = 14;\nctx.fill();', 'fixture.js');
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].rule, 'no-canvas-shadowBlur');
+
+  const okZero = auditCanvasPerfSource('ctx.shadowBlur = 0;\n// ctx.shadowBlur = 12;', 'fixture.js');
+  assert.deepEqual(okZero, []);
+
+  const { filesScanned, violations } = auditCanvasPerfDir(path.resolve('v2/js'));
+  assert.ok(filesScanned > 50, 'expected to scan all v2/js files');
+  assert.deepEqual(violations, [], 'Canvas shadowBlur violations found:\n' + formatCanvasPerfViolations(violations));
+  console.log(`CANVAS SHADOWBLUR SAFETY GATE PASSED (${filesScanned} files, 0 violations)`);
+}
+
+// Static cache-busting ?v=vNNN consistency release gate (catches stale ?v=v277/?v=v0792 missed by bump_version.py)
+import { readCanonicalVersion, auditCacheVersionSource, auditCacheVersionDir, formatCacheVersionViolations } from '../../scripts/cache_version_audit.mjs';
+{
+  const bad = auditCacheVersionSource("background: url('a.webp?v=v277');", 'v422', 'fixture.css');
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].rule, 'stale-cache-version');
+
+  const ok = auditCacheVersionSource("import './a.js?v=v422';", 'v422', 'fixture.js');
+  assert.deepEqual(ok, []);
+
+  const ver = readCanonicalVersion(path.resolve('v2/sw.js'));
+  assert.ok(ver && /^v\d+$/.test(ver), 'expected canonical version in v2/sw.js');
+  const { filesScanned, violations } = auditCacheVersionDir(path.resolve('v2'), ver);
+  assert.ok(filesScanned > 50, 'expected to scan v2/');
+  assert.deepEqual(violations, [], 'Stale cache version violations found:\n' + formatCacheVersionViolations(violations));
+  console.log(`CACHE VERSION CONSISTENCY GATE PASSED (${filesScanned} files, ${ver}, 0 violations)`);
+}

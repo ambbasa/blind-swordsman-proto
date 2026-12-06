@@ -2,21 +2,21 @@
  * v2/js/modules/cutscenePlayer.js
  * 심안: 묵검 v284 — 상용급 2.5D 수묵 모션 코믹 컷씬 플레이어 (Tier 1) + 심리스 인게임 타이틀 배너 (Tier 2)
  * - Ken Burns 컷별 카메라 디렉션 + 공명 쉐이크/섬광
- * - 무드별 2.5D 전경 파티클 캔버스 (Zero-GC, Zero shadowBlur)
+ * - 무드별 2.5D 전경 파티클 캔버스 (Zero-GC)
  * - 자동 진행(AUTO) 토글 + 하단 진행 바 + 건너뛰기
  * - 일반 스테이지 비차단 심리스 타이틀 배너
  */
 
 import { getStoryCutscene } from './storyData.js';
-import { createPortraitRelight } from './portraitRelight.js?v=v421';
+import { createPortraitRelight } from './portraitRelight.js?v=v422';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v421',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v421',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v421',
-  4: 'assets/portraits/portrait_imugi.webp?v=v421'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v422',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v422',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v422',
+  4: 'assets/portraits/portrait_imugi.webp?v=v422'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v421';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v422';
 
 const CAM_DIRS = ['cam-zoom-in', 'cam-pan-right', 'cam-zoom-out', 'cam-pan-left'];
 
@@ -420,7 +420,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v421', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v422', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;
