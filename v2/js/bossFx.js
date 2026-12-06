@@ -14,7 +14,7 @@
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
 
-import { clamp } from './modules/mathUtil.js?v=v435';
+import { clamp } from './modules/mathUtil.js?v=v436';
 function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
 function groundPoly(ctx, project, cx, cz, R, segs, rot) {
@@ -869,7 +869,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v435').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v436').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -2248,6 +2248,28 @@ export class BossFx {
     ctx.strokeStyle = urgent ? '#fff9dc' : 'rgba(255,212,146,0.92)';
     ctx.lineWidth = urgent ? 3.0 : 2.2;
     ctx.stroke();
+
+    /* 5) attack-tell: 직전 경보(u>=0.78) 시 8방 내향 위험 갈매기 표식(색각·무음 환경 중복 채널) */
+    if (urgent) {
+      const tipR = R * (0.86 - 0.04 * Math.sin(t * 28));
+      const wingR = R * 1.12;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.2;
+        const tip = project(x + Math.cos(a) * tipR, z + Math.sin(a) * tipR, 0.10);
+        const wL = project(x + Math.cos(a - 0.09) * wingR, z + Math.sin(a - 0.09) * wingR, 0.10);
+        const wR = project(x + Math.cos(a + 0.09) * wingR, z + Math.sin(a + 0.09) * wingR, 0.10);
+        ctx.moveTo(wL.x, wL.y);
+        ctx.lineTo(tip.x, tip.y);
+        ctx.lineTo(wR.x, wR.y);
+      }
+      ctx.strokeStyle = 'rgba(12,8,10,0.84)';
+      ctx.lineWidth = 4.0;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff4cc';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -2452,6 +2474,30 @@ export class BossFx {
     ctx.strokeStyle = open ? '#ffffff' : 'rgba(255,222,138,0.92)';
     ctx.lineWidth = open ? 2.6 : 1.9;
     ctx.stroke();
+
+    if (open) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 28);
+      /* 3-b) 패링 스위트스팟 개방 4방 옥빛-금빛 락 노치 + 내향 섬광 호 */
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const ca = k * Math.PI * 0.5 + t * 0.8;
+        const nOut = project(bx + Math.cos(ca) * 1.62, bz + Math.sin(ca) * 1.62, 0.12);
+        const nIn = project(bx + Math.cos(ca) * 1.18, bz + Math.sin(ca) * 1.18, 0.12);
+        const sL = project(bx + Math.cos(ca - 0.14) * 1.66, bz + Math.sin(ca - 0.14) * 1.66, 0.12);
+        const sR = project(bx + Math.cos(ca + 0.14) * 1.66, bz + Math.sin(ca + 0.14) * 1.66, 0.12);
+        ctx.moveTo(nOut.x, nOut.y);
+        ctx.lineTo(nIn.x, nIn.y);
+        ctx.moveTo(sL.x, sL.y);
+        ctx.lineTo(nIn.x, nIn.y);
+        ctx.lineTo(sR.x, sR.y);
+      }
+      ctx.strokeStyle = 'rgba(10,14,16,0.85)';
+      ctx.lineWidth = 4.6;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(126,252,218,' + (0.82 + 0.18 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
 
     /* 4) 패링 창 개방 — 주인공 주위 이중 먹선 금빛 공명 링 + 즉시 지시 */
     if (open && heroPos) {

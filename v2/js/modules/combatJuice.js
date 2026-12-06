@@ -18,7 +18,17 @@ export function createCombatJuice(rt) {
   const playAudio = createPlayAudio(rt);
 
   function addShake(val) {
-    if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, val);
+    if (!rt.S || !(val > 0)) return;
+    const cur = rt.S.shake || 0;
+    rt.S.shake = Math.min(1.0, Math.max(cur, val) + Math.min(cur, val) * 0.35);
+  }
+
+  function addDirRecoil(dx, dz, amp, dur) {
+    if (!rt.S || (rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion())) return;
+    const len = Math.hypot(dx || 0, dz || 0);
+    if (len < 1e-4) return;
+    const d = dur > 0 ? dur : 0.14;
+    rt.S.recoil = { x: dx / len, z: dz / len, amp: amp || 0.2, t: d, dur: d };
   }
 
   function addGoldEdge(val) {
@@ -55,6 +65,7 @@ export function createCombatJuice(rt) {
   return {
     playAudio,
     addShake,
+    addDirRecoil,
     addGoldEdge,
     addCamPunch,
     triggerSafeImpactFrame,

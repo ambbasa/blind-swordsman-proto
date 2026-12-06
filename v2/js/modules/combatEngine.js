@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v435';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v435';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v435';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v435';
+import { createCombatJuice } from './combatJuice.js?v=v436';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v436';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v436';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v436';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v435';
+import { createLevelUpUi } from './levelUpUi.js?v=v436';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -69,7 +69,7 @@ export function createCombatEngine(rt) {
     const fr = schoolTier('frost');
     return fr >= 2 ? 1.50 : (fr === 1 ? 1.25 : 1.0);
   }
-  const { addShake, addCamPunch, triggerSafeImpactFrame } = createCombatJuice(rt);
+  const { addShake, addDirRecoil, addGoldEdge, addCamPunch, triggerSafeImpactFrame } = createCombatJuice(rt);
   function codexB() {
     const c = (rt.codexTreeBonuses && rt.save) ? rt.codexTreeBonuses(rt.save) : { dmgMul: 1, critAdd: 0, chargeAdd: 0, bossGapAdd: 0, riposteAdd: 0, hpAdd: 0, poiseAdd: 0, parryDmgAdd: 0, backstabAdd: 0, coinAdd: 0, styleAdd: 0 };
     const b = (rt.bossSealBonuses && rt.save) ? rt.bossSealBonuses(rt.save) : null;
@@ -204,8 +204,10 @@ function preciseParry(prec, rec) {
   if (rt.bumpDaily) rt.bumpDaily('q_parry', 1);
   if (isJust) rt.S.justParryN = (rt.S.justParryN || 0) + 1;
   addShake(isJust ? 0.62 : 0.5);
-  addCamPunch(isJust ? 4.0 : 2.4);
-  rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, isJust ? 0.30 : 0.2);
+  addCamPunch(isJust ? 3.8 : 2.2);
+  addGoldEdge(isJust ? 0.24 : 0.12);
+  const _ptgt = prec.z || prec.sh || rt.S.boss;
+  if (_ptgt && rt.S.hero) addDirRecoil(rt.S.hero.x - _ptgt.x, rt.S.hero.z - _ptgt.z, isJust ? 0.32 : 0.20, isJust ? 0.15 : 0.12);
   addHitstop(isJust ? 0.11 : 0.08);
   rt.addSlow(isJust ? 0.24 : (rt.CFG.preciseSlow || 0.2), isJust ? 0.30 : 0.35);
   addCharge(isJust ? ((rt.CFG.preciseCharge || 6) + 9) : ((rt.CFG.preciseCharge || 6) + 4));

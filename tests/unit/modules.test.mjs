@@ -1761,3 +1761,27 @@ import { clamp as sharedClamp, clamp01 as sharedClamp01, lerp as sharedLerp } fr
   assert.ok(emptyCatches <= MAX_EMPTY_CATCHES, `Empty catch {} count regressed: ${emptyCatches} > ceiling ${MAX_EMPTY_CATCHES}`);
   console.log(`EMPTY CATCH RATCHET GATE PASSED (${emptyCatches} <= ${MAX_EMPTY_CATCHES})`);
 }
+
+// Deterministic game-feel contract tests for createCombatJuice (additive trauma & directional recoil)
+import { createCombatJuice } from '../../v2/js/modules/combatJuice.js';
+{
+  const rtShake = { S: { shake: 0, recoil: null }, a11yShake: () => false, reducedMotion: () => false };
+  const j = createCombatJuice(rtShake);
+  j.addShake(0.5);
+  assert.equal(rtShake.S.shake, 0.5);
+  j.addShake(0.5);
+  assert.ok(rtShake.S.shake > 0.5 && rtShake.S.shake < 1.0, `Expected additive trauma in (0.5, 1.0), got ${rtShake.S.shake}`);
+  j.addShake(0.9);
+  assert.equal(rtShake.S.shake, 1.0);
+
+  j.addDirRecoil(3, 4, 0.25, 0.15);
+  assert.ok(rtShake.S.recoil && Math.abs(rtShake.S.recoil.x - 0.6) < 1e-6 && Math.abs(rtShake.S.recoil.z - 0.8) < 1e-6);
+  assert.equal(rtShake.S.recoil.amp, 0.25);
+  assert.equal(rtShake.S.recoil.dur, 0.15);
+
+  const rtA11y = { S: { shake: 0, recoil: null }, a11yShake: () => true, reducedMotion: () => false };
+  const jA11y = createCombatJuice(rtA11y);
+  jA11y.addDirRecoil(3, 4, 0.25, 0.15);
+  assert.equal(rtA11y.S.recoil, null, 'addDirRecoil must suppress recoil when a11yShake is enabled');
+  console.log('COMBAT JUICE CONTRACT TESTS PASSED');
+}

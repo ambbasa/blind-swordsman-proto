@@ -1,5 +1,5 @@
-import { animateResultOverlay } from './uiMotion.js?v=v435';
-import { createPlayAudio } from './combatJuice.js?v=v435';
+import { animateResultOverlay } from './uiMotion.js?v=v436';
+import { createPlayAudio } from './combatJuice.js?v=v436';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -150,7 +150,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v435" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v436" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -159,7 +159,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v435" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v436" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -247,7 +247,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v435" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v436" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -273,7 +273,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v435" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v436" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';
@@ -1307,11 +1307,12 @@ function updateCam(dt, realDt) {
   rt.S.focus.x += (rt.S.cam.x - rt.S.focus.x) * camLerpK(0.17, dt);
   rt.S.focus.z += (rt.S.cam.z - rt.S.focus.z) * camLerpK(0.17, dt);
   const rdt = (realDt != null && realDt > 0) ? realDt : dt;
-  let sx = 0, sy = 0, sz = 0;
+  let sx = 0, sy = 0, sz = 0, trauma = 0;
   if (rt.S.recoil && rt.S.recoil.t > 0) {
     rt.S.recoil.t -= rdt;
     const u = Math.max(0, rt.S.recoil.t / (rt.S.recoil.dur || 0.12));
-    const a = (rt.S.recoil.amp || 0.12) * u;
+    const eased = u * u * (1.25 - 0.25 * u);
+    const a = (rt.S.recoil.amp || 0.12) * eased;
     sx += (rt.S.recoil.x || 0) * a;
     sz += (rt.S.recoil.z || 0) * a;
     if (rt.S.recoil.t <= 0) rt.S.recoil = null;
@@ -1321,7 +1322,7 @@ function updateCam(dt, realDt) {
     rt.S.shake = Math.max(0, rt.S.shake - rdt * 1.45);
     if (rt.S.shake <= 0.001) rt.S.shake = 0;
     rt.S._shakePhase = (rt.S._shakePhase || 0) + rdt * 32.0;
-    const trauma = Math.min(1.0, rt.S.shake);
+    trauma = Math.min(1.0, rt.S.shake);
     const a = trauma * trauma * 1.15 * (rt.a11yShake() ? 0.25 : 1);
     const ph = rt.S._shakePhase;
     sx += Math.sin(ph * 1.7) * a;
@@ -1336,6 +1337,9 @@ function updateCam(dt, realDt) {
     rt.S.focus.z + rt.CFG.camOff.z * _zoomK + sz
   );
   rt.three.camera.lookAt(rt.S.focus.x, rt.CFG.camLookY, rt.S.focus.z);
+  if (trauma > 0 && rt.three.camera.rotation && !rt.a11yShake() && !rt.reducedMotion()) {
+    rt.three.camera.rotation.z += Math.sin((rt.S._shakePhase || 0) * 1.1) * trauma * trauma * 0.028;
+  }
 }
 
 

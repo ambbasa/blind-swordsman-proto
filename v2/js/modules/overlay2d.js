@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v435';
+import { createDashController } from './dashController.js?v=v436';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -826,39 +826,81 @@ function drawV31(ctx, r, hs, t) {
     rt.S.justParryInvertT = Math.max(0, rt.S.justParryInvertT - Math.min(0.05, rt.frameDt || 0.016));
     if (!rt.a11yShake() && !rt.reducedMotion()) {
       const jk = rt.clamp(rt.S.justParryInvertT / 0.14, 0, 1);
+      const prog = 1 - jk;
+      const cp = (rt.S.hero && rt.projectXZ) ? rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 1.0) : { x: r.width * 0.5, y: r.height * 0.48 };
       ctx.save();
       ctx.globalCompositeOperation = 'difference';
       ctx.fillStyle = 'rgba(245,240,226,' + (0.78 * jk).toFixed(3) + ')';
       ctx.fillRect(0, 0, r.width, r.height);
       ctx.restore();
       ctx.save();
-      const jcx = r.width * 0.5, jcy = r.height * 0.48, jrad = Math.hypot(jcx, jcy);
-      const jGrad = ctx.createRadialGradient(jcx, jcy, jrad * 0.05, jcx, jcy, jrad * 0.65);
-      jGrad.addColorStop(0, 'rgba(130,248,216,' + (0.32 * jk).toFixed(3) + ')');
-      jGrad.addColorStop(0.45, 'rgba(255,228,136,' + (0.16 * jk).toFixed(3) + ')');
+      const jrad = Math.hypot(r.width * 0.5, r.height * 0.5);
+      const jGrad = ctx.createRadialGradient(cp.x, cp.y, jrad * 0.04, cp.x, cp.y, jrad * 0.65);
+      jGrad.addColorStop(0, 'rgba(130,248,216,' + (0.34 * jk).toFixed(3) + ')');
+      jGrad.addColorStop(0.45, 'rgba(255,228,136,' + (0.18 * jk).toFixed(3) + ')');
       jGrad.addColorStop(1, 'rgba(10,10,12,0)');
       ctx.fillStyle = jGrad;
       ctx.fillRect(0, 0, r.width, r.height);
+      const r1 = 22 + prog * 118, r2 = 10 + prog * 76;
+      ctx.strokeStyle = 'rgba(130,252,216,' + (0.86 * jk).toFixed(3) + ')';
+      ctx.lineWidth = 3.2 * jk;
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, r1, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,232,148,' + (0.92 * jk).toFixed(3) + ')';
+      ctx.lineWidth = 2.0 * jk;
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, r2, 0, Math.PI * 2); ctx.stroke();
+      const glintR = 46 * (0.45 + 0.55 * jk);
+      ctx.translate(cp.x, cp.y);
+      ctx.rotate(prog * 0.45);
+      ctx.fillStyle = 'rgba(255,252,232,' + (0.94 * jk).toFixed(3) + ')';
+      ctx.beginPath();
+      for (let gi = 0; gi < 8; gi++) {
+        const ga = (gi * Math.PI) / 4;
+        const gr = (gi % 2 === 0) ? glintR : glintR * 0.14;
+        if (gi === 0) ctx.moveTo(Math.cos(ga) * gr, Math.sin(ga) * gr);
+        else ctx.lineTo(Math.cos(ga) * gr, Math.sin(ga) * gr);
+      }
+      ctx.closePath(); ctx.fill();
       ctx.restore();
     }
   }
-  /* v0.67 수묵 2톤 임팩트 프레임 + 먹물 집중선 (lightning-energy-skill-vfx · WCAG 안전 0.085초) */
+  /* v0.67 수묵 2톤 임팩트 프레임 + 테이퍼 먹붓 집중선 (lightning-energy-skill-vfx · WCAG 안전 0.085초) */
   if (rt.S && rt.S.impactFrameT > 0) {
     rt.S.impactFrameT = Math.max(0, rt.S.impactFrameT - Math.min(0.05, rt.frameDt || 0.016));
     const k = rt.clamp(rt.S.impactFrameT / 0.085, 0, 1);
+    const reduced = !!(rt.a11yShake && rt.a11yShake()) || !!(rt.reducedMotion && rt.reducedMotion());
     ctx.save();
-    ctx.fillStyle = 'rgba(242,235,218,' + (0.24 * k).toFixed(3) + ')';
-    ctx.fillRect(0, 0, r.width, r.height);
-    const icx = r.width * 0.5, icy = r.height * 0.48, rad = Math.hypot(icx, icy);
-    ctx.strokeStyle = 'rgba(14,12,15,' + (0.62 * k).toFixed(3) + ')';
-    for (let i = 0; i < 36; i++) {
-      const a = (i / 36) * Math.PI * 2 + (i % 3) * 0.03;
-      const r0 = rad * (0.34 + (i % 5) * 0.06);
-      ctx.lineWidth = (i % 3 === 0) ? 2.4 : 1.1;
-      ctx.beginPath();
-      ctx.moveTo(icx + Math.cos(a) * r0, icy + Math.sin(a) * r0);
-      ctx.lineTo(icx + Math.cos(a) * rad, icy + Math.sin(a) * rad);
-      ctx.stroke();
+    if (reduced) {
+      const vg = ctx.createRadialGradient(r.width * 0.5, r.height * 0.48, Math.min(r.width, r.height) * 0.25, r.width * 0.5, r.height * 0.48, Math.hypot(r.width, r.height) * 0.55);
+      vg.addColorStop(0, 'rgba(12,10,14,0)');
+      vg.addColorStop(1, 'rgba(12,10,14,' + (0.28 * k).toFixed(3) + ')');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, r.width, r.height);
+    } else {
+      ctx.fillStyle = 'rgba(242,235,218,' + (0.24 * k).toFixed(3) + ')';
+      ctx.fillRect(0, 0, r.width, r.height);
+      const icx = r.width * 0.5, icy = r.height * 0.48, rad = Math.hypot(icx, icy);
+      const vg = ctx.createRadialGradient(icx, icy, rad * 0.42, icx, icy, rad);
+      vg.addColorStop(0, 'rgba(12,10,14,0)');
+      vg.addColorStop(1, 'rgba(12,10,14,' + (0.44 * k).toFixed(3) + ')');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, r.width, r.height);
+      for (let i = 0; i < 42; i++) {
+        const a = (i / 42) * Math.PI * 2 + (i % 3) * 0.024;
+        const r0 = rad * (0.30 + (i % 5) * 0.055);
+        const da = (i % 3 === 0 ? 0.022 : 0.011) * (0.7 + 0.3 * k);
+        const c0 = Math.cos(a), s0 = Math.sin(a);
+        const cL = Math.cos(a - da), sL = Math.sin(a - da);
+        const cR = Math.cos(a + da), sR = Math.sin(a + da);
+        ctx.fillStyle = (i % 5 === 0)
+          ? ('rgba(255,214,122,' + (0.68 * k).toFixed(3) + ')')
+          : ('rgba(14,12,15,' + (0.68 * k).toFixed(3) + ')');
+        ctx.beginPath();
+        ctx.moveTo(icx + c0 * r0, icy + s0 * r0);
+        ctx.lineTo(icx + cL * rad, icy + sL * rad);
+        ctx.lineTo(icx + cR * rad, icy + sR * rad);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
     ctx.restore();
   }

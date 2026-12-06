@@ -1,14 +1,14 @@
-import { createCombatJuice } from './combatJuice.js?v=v435';
-import { createTrial, advanceTrial } from './actTrials.js?v=v435';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v435';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v435';
-import { createBossOverlay } from './bossOverlay.js?v=v435';
-import { createBossProjectiles } from './bossProjectiles.js?v=v435';
+import { createCombatJuice } from './combatJuice.js?v=v436';
+import { createTrial, advanceTrial } from './actTrials.js?v=v436';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v436';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v436';
+import { createBossOverlay } from './bossOverlay.js?v=v436';
+import { createBossProjectiles } from './bossProjectiles.js?v=v436';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
   const $ = rt.$;
-  const { playAudio, addShake, addGoldEdge, addCamPunch, triggerSafeImpactFrame, removeSceneObj, detachSceneObj } = createCombatJuice(rt);
+  const { playAudio, addShake, addDirRecoil, addGoldEdge, addCamPunch, triggerSafeImpactFrame, removeSceneObj, detachSceneObj } = createCombatJuice(rt);
 function stepBoss(z, dt) {
   if (!z || !z.alive || !rt.S) return false;
   if ((z.slowT || 0) > 0) dt *= 0.72;
@@ -617,10 +617,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v435',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v435',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v435',
-  4: 'assets/portraits/portrait_imugi.webp?v=v435'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v436',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v436',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v436',
+  4: 'assets/portraits/portrait_imugi.webp?v=v436'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -628,7 +628,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v435' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v436' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1768,6 +1768,10 @@ function bossGroggy(z) {
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 2.2; rt.S.camZoomAmt = 4.2; }
   z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + gt);
   addShake(0.72);
+  addCamPunch(4.4);
+  addGoldEdge(0.28);
+  triggerSafeImpactFrame(0.085);
+  if (rt.S && rt.S.hero) addDirRecoil(z.x - rt.S.hero.x, z.z - rt.S.hero.z, 0.36, 0.16);
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.11);
   if (rt.S) { rt.S.styleLive = Math.min(145, (rt.S.styleLive || 0) + 28); rt.S.styleLiveIdle = 0; }
   rt.bossFx.triggerGroggyBreak(z.x, z.z);

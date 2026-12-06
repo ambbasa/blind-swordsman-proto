@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v435';
+const FX_VER = '?v=v436';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`
@@ -544,6 +544,13 @@ export class SimanShaderFx3D {
       this.spawnLightFlash(x1, z1, 0x66e0ff, 6.8, 0.26, 1.4);
     } else if (kind === 'slash') {
       this._spawnVfxMesh('slashArc', (x0 + x1) * 0.5, 0.55, (z0 + z1) * 0.5, { dur: 0.24, scale: Math.min(1.35, Math.max(0.75, len * 0.26)), ry: -ang });
+      const rawLen = Math.hypot(dx, dz);
+      const backDist = Math.min(1.0, rawLen * 0.5);
+      const lx = rawLen > 1e-4 ? x1 - (dx / rawLen) * backDist : x1;
+      const lz = rawLen > 1e-4 ? z1 - (dz / rawLen) * backDist : z1;
+      this.spawnLightFlash(lx, lz, opts.edgeHex || 0xffc86a, 4.6, 0.20, 1.15);
+    } else if (kind === 'boss') {
+      this.spawnLightFlash(x1, z1, 0xff3e2e, 5.6, 0.24, 1.25);
     }
   }
 
