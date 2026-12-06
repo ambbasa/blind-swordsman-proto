@@ -9,6 +9,7 @@ import io
 import json
 import os
 import struct
+import sys
 import glob
 from PIL import Image
 
@@ -230,13 +231,26 @@ def optimize_glb(path):
     return orig_size, new_size
 
 
-def main():
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args:
+        targets = []
+        for raw in args:
+            p = os.path.abspath(raw)
+            if not os.path.isfile(p) or not p.lower().endswith(".glb"):
+                print(f"[optimize_glb_mobile] ERROR: Expected existing .glb file, got: {raw}", file=sys.stderr)
+                sys.exit(1)
+            targets.append(p)
+    else:
+        targets = sorted(glob.glob(os.path.join(MODELS_DIR, "*.glb")))
+
     tot_old = tot_new = 0
-    for p in sorted(glob.glob(os.path.join(MODELS_DIR, "*.glb"))):
+    for p in targets:
         o, n = optimize_glb(p)
         tot_old += o
         tot_new += n
-    print(f"TOTAL: {tot_old/1e6:.2f} MB -> {tot_new/1e6:.2f} MB (-{(1 - tot_new/tot_old)*100:.1f}%)")
+    if tot_old > 0:
+        print(f"TOTAL: {tot_old/1e6:.2f} MB -> {tot_new/1e6:.2f} MB (-{(1 - tot_new/tot_old)*100:.1f}%)")
 
 
 if __name__ == "__main__":

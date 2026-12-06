@@ -269,4 +269,32 @@ assert.match(glbheroSrc, /uCloakTint/);
 assert.match(glbheroSrc, /bodyMeshes\[0\]/);
 assert.match(glbheroSrc, /o\.name === 'hand_r'/);
 
-console.log('HERO PIPELINE QUALITY GATE TESTS PASSED (shipped hero.glb + 7 synthetic/runtime checks)');
+/* 4. Shipped 15 monster/boss GLBs non-static animation & WebP structural guard (Blender 5.3 action_slot guard) */
+const MONSTERS_DIR = path.join(ROOT, 'v2', 'assets', 'models', 'monsters');
+const monsterFiles = fs.readdirSync(MONSTERS_DIR).filter((f) => f.endsWith('.glb')).sort();
+assert.equal(monsterFiles.length, 15, `expected 15 monster GLBs, got ${monsterFiles.length}`);
+for (const fname of monsterFiles) {
+  const buf = fs.readFileSync(path.join(MONSTERS_DIR, fname));
+  assert.equal(buf.toString('ascii', 0, 4), 'glTF', `${fname} invalid GLB magic`);
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.toString('utf8', 20, 20 + jsonLen));
+  const anims = gltf.animations || [];
+  const accessors = gltf.accessors || [];
+  assert.ok(anims.length >= 1, `${fname} must contain animations`);
+  for (const anim of anims) {
+    const maxCount = Math.max(
+      0,
+      ...(anim.channels || []).map((ch) => {
+        const smp = (anim.samplers || [])[ch.sampler];
+        return smp ? (accessors[smp.input]?.count || 0) : 0;
+      })
+    );
+    assert.ok(maxCount >= 4, `${fname} clip "${anim.name}" appears frozen (max keyframes=${maxCount})`);
+  }
+  const imgs = gltf.images || [];
+  if (imgs.length > 0) {
+    assert.ok(imgs.every((im) => im.mimeType === 'image/webp'), `${fname} must use WebP embedded textures`);
+  }
+}
+
+console.log('HERO PIPELINE QUALITY GATE TESTS PASSED (shipped hero.glb + 15 monsters + 7 synthetic/runtime checks)');

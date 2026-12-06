@@ -2,8 +2,8 @@
 
 - **저장소**: `https://github.com/ambbasa/blind-swordsman-proto`
 - **라이브 데모**: `https://ambbasa.github.io/blind-swordsman-proto/v2/`
-- **최신 버전**: `v1.33` (2026-11-24 기준)
-- **기술 스택**: Vanilla JS ES Modules + Three.js r170 + Custom GLSL + Web Audio API (모바일 세로 웹/PWA, 100% 무료 로컬 파이프라인)
+- **최신 버전**: `v316` (`46a2960`, 2026-12-04 기준)
+- **기술 스택**: Vanilla JS ES Modules + Three.js r170 + Custom GLSL + Web Audio API (모바일 세로 웹/PWA, 100% 무료 로컬 + Blender 5.3 MCP 파이프라인)
 
 ## 1. 절대 원칙 (Standing Rules)
 1. **런타임 한자(`[\u4E00-\u9FFF]`) 및 OS 컬러 이모지 0건**: `v2/js/` 실행 문자열(주석 제외)에 한자·이모지를 절대 넣지 않는다.
@@ -14,9 +14,19 @@
 ## 2. 3D 캐릭터 제작 & 리깅 노하우 (시행착오 총정리)
 - **PC AI 생성 환경 (`RTX 3070 8GB`)**:
   - Python: `C:\Users\cheon\.gemini\tools\Hunyuan3D-2\.venv\Scripts\python.exe`
+  - Blender 5.3: `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` (MCP 프로토콜 17 연동 가능, `uvx mcp-for-blender install-addon`)
   - **반드시 `scripts/local_hunyuan3d.py` 사용** (`rembg` 자동 누끼 + `fp16` + 8GB VRAM 안전 관리).
   - **주의**: `Hunyuan3D-2mv` `fp16`이 `6.1 GB` VRAM을 점유하므로 크롬/영상 등 GPU 앱을 켠 채 돌리면 Windows 공유 RAM 스와핑으로 `0.5초/스텝 → 271초/스텝`으로 폭락한다. 브라우저를 잠시 닫고 실행한다.
   - `pymeshlab` 초반 `filter_embree.dll ... does not seem to be a Qt Plugin` 경고는 무해하므로 무시한다.
+- **`v316` 주인공 & 도깨비 보스 현재 상태 (`46a2960` 기준)**:
+  - **주인공 (`v2/assets/models/hero.glb`)**: `1.59 MB`, `17,489 tris`, `66 bones` (`hand_r`), `8 M2M_* clips`, `validate_hero_glb.py` **18 PASS / 0 FAIL**. Blender MCP에서 UV-심 버텍스 용접(`17,138 → 8,742`)·겨드랑이/옆구리/주머니 요철 완화·공격 팔 웨이트 수술(`27x → 6.9x`) 완료. 무수정 `v314` 백업은 `build/hero_local/backups/hero_v314.glb`. *(참고: 사용자 취향상 `glbhero.js`·`lobbyPreview3d.js`는 업그레이드 전 플랫/깔끔 톤 유지; 로컬 `Hunyuan3D-2mv` 메쉬는 사실상 상한에 도달했으며 추후 45° A-포즈 `design/character-concepts/ember-eastern-mv/apose45_4mv/` 기반 Tripo 3.0 HD/Quad 생성 시 `convert_charakuru_hero.py`로 리그 이식 가능.)*
+  - **도깨비 보스 (`v2/assets/models/monsters/dokkaebi_boss.glb`)**: `1.01 MB`, `15,000 tris`, `18 joints` (`hand_r`), `5 clips`. 50k 하이폴리(`build/eastern_monsters/raw/dokkaebi_boss.glb`)에서 `rig_eastern_monster.py --no-project --tris 15000 --sharp-angle 42.0 --edge-highlight 0.35`로 재빌드해 허리천 손자국 얼룩 제거·1K 노멀맵·Curvature 엣지 하이라이트 적용 + 정자세 호흡 `Idle`(`3.9°` 회전, 팔 비틀림 0)·SOMA 모캡 `Walk`·철퇴 전용 `Attack`·`Hit`·`Die` 탑재. 백업은 `build/eastern_monsters/backups/dokkaebi_boss_v315.glb`.
+- **Blender 5.3 & GLB 파이프라인 필수 함정 5가지 (반드시 숙지)**:
+  1. **Blender 5.3 Layered Action `action_slot` 미바인딩**: NLA 스트립(`tr.strips.new(...)`)만 만들면 `st.action_slot`이 `None`으로 남아 glTF 내보내기 시 **`count=2` 정지 키프레임**으로 구워진다. 반드시 `st.action_slot = act.slots[0]`을 지정하거나, Rest 동일 리그(`REST_HEAD_MAX_DIFF=0`)면 검증된 도너 아마추어에 메쉬를 직접 재부모화한다.
+  2. **좌우(`_l`/`_r`) X축 부호 반전**: M2M 66본 도너는 `upperarm_l`이 `+X`, `rig_eastern_monster.py` 18본 몬스터 리그는 `upperarm_l`이 `-X`이다. 리타게팅(`scripts/blender/retarget_m2m_to_monster.py`) 시 반드시 `(donor_ul_x * target_ul_x) < 0`이면 `swap_lr=True`로 교차 보정한다.
+  3. **`optimize_glb_mobile.py` CLI 인자 무시 함정**: `python scripts/blender/optimize_glb_mobile.py <파일>`로 실행하면 인자를 무시하고 `v2/assets/models/*.glb`(`hero.glb` 등)를 덮어쓴다. 단일 파일 최적화는 반드시 `python -c "import sys; sys.path.insert(0,'scripts/blender'); import optimize_glb_mobile as o; o.optimize_glb('<경로>')"`로 호출한다.
+  4. **라이브 Blender MCP (`localhost:9876`) 초기화**: `bpy.ops.wm.read_factory_settings()`는 MCP 연결을 끊으므로 절대 호출 금지(`bpy.data.objects.remove(..., do_unlink=True)` 사용). `bpy.ops.import_scene.gltf(...)`는 `VIEW_3D` `bpy.context.temp_override(window=win, area=area, region=reg)` 안에서 실행한다.
+  5. **ES 모듈 단일 인스턴스 규칙**: `metalStudioEnv.js`는 `glbboss.js`에서 `?v=` 없이 임포트되며 `modules.test.mjs`가 중복 쿼리 인스턴스를 차단하므로 모든 임포트 규칙을 통일 유지한다.
 - **주인공 마스터 파이프라인 (`scripts/blender/build_hero_master.py`)**:
   - 50k 폴리곤 → 15k 리토폴로지 + `1024×1024` Tangent-Space Normal Map 베이킹(`2048px` 컬러 텍스처 유지).
   - **허리띠 V자 꺾임 방지**: A→T 포즈 베이킹 전 몸통/허리 정점(`z < 1.24, abs(x) < 0.225`)에서 `upperarm_l/r` 웨이트 누수를 반드시 제거한다.
@@ -75,3 +85,12 @@
   - 강화 카드·진화 판정: `v2/js/modules/runUpgrades.js`
   - 코어 엔진 모듈화(`game.js` 13,847→1,365줄, -90.1%): `gameConfig.js`, `saveHud.js`, `world3d.js`, `tutorialSys.js`, `stageFlow.js`, `overlay2d.js`, `combatEngine.js`, `bossEngine.js`, `runLoop.js`, `strokeInput.js`, `uiBindings.js`, `mainLoop.js`, `shopLogic.js`, `qaBridge.js`
   - 통합 스타일시트: `v2/css/siman.css` (기존 5중 CSS 통합)
+
+## 6. 다음 세션 이어가기 로드맵 (`v316` 이후 추천 트랙)
+1. **트랙 A (추천): 나머지 몬스터·보스 14종 동일 파이프라인 일괄 업그레이드**
+   - 대상: `gumiho_boss`, `jeoseung_boss`, `imugi_king_boss`, `baekgol_skeleton`, `jangseung_stone`, `gwibul_bomber`, `susal_ghost`, `bulgasari_charger`, `changgui_zombie`, `cheonyeo_ghost`, `dalgyalgwishin`, `mudang_wraith`, `samjoko`, `jangsanbeom`.
+   - 방법: `build/eastern_monsters/raw/<key>.glb` + `rig_eastern_monster.py` (`--edge-highlight 0.30~0.35`, 1K 노멀맵, 42° Smooth-by-Angle, 측면 가려짐 있는 종은 `--no-project`) 적용 후 기존 SOMA/무기전용 모션 보존 + 정자세 `Idle` 필요 시 정리 + `optimize_glb(path)` 실행.
+2. **트랙 B (전투 체감 강화): 인게임 VFX · 타격감 · 보스 예고 폴리싱**
+   - `lightning-energy-skill-vfx`, `game-feel`, `attack-tell`, `boss-design` 스킬 재사용 기준으로 검기/일섬/보스 패턴 시각·청각 가독성 강화.
+3. **트랙 C (선택): 주인공 상위 베이스 메쉬 리마스터**
+   - `design/character-concepts/ember-eastern-mv/apose45_4mv/` 4면도로 Tripo 3.0 등 상위 3D 모델 생성 시 `scripts/blender/convert_charakuru_hero.py`로 66본·8 `M2M_*` 리그 이식 및 `validate_hero_glb.py` 검증.
