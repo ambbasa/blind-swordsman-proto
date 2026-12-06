@@ -10,7 +10,7 @@ ramp.needsUpdate = true;
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v420', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v421', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -55,6 +55,12 @@ function loadModel(file) {
 
 export function loadPropModel(file) {
   return loadModel(file);
+}
+
+export function clonePropModel(asset) {
+  if (!asset) return null;
+  const root = asset.scene || asset;
+  return typeof root.clone === 'function' ? root.clone(true) : null;
 }
 
 export function attachSlotModels(group, slots) {

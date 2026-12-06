@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { WF, paint as paintCard } from '../cardstock.js';
-import { loadPropModel } from '../glbprops.js?v=v420';
+import { loadPropModel, clonePropModel } from '../glbprops.js?v=v421';
 import {
   buildArchedBridge3D,
   buildCarvedLantern3D,
@@ -550,7 +550,7 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
       if (!asset || disposed) return;
       const holder = new THREE.Group();
       holder.scale.setScalar(targetHeight / asset.height);
-      const model = asset.scene.clone();
+      const model = clonePropModel(asset);
       model.position.sub(new THREE.Vector3(asset.center.x, asset.base, asset.center.z));
       holder.add(model);
       parent.add(holder);

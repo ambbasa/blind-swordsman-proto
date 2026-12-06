@@ -1461,3 +1461,68 @@ import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJs
   assert.deepEqual(violations, [], 'JS static audit violations found:\n' + formatJsViolations(violations));
   console.log(`JS STATIC AUDIT GATE PASSED (${filesScanned} files, ${definedKeyCount} _rt keys, 0 violations)`);
 }
+
+// Static loadPropModel() wrapper direct-.clone() release gate (prevents 483ba4a-class silent mount failures)
+import { auditPropModelSource, auditPropModelDir, formatPropModelViolations } from '../../scripts/prop_model_audit.mjs';
+{
+  const bad1 = auditPropModelSource('async function f() { const tpl = await loadPropModel("x.glb"); return tpl.clone(true); }', 'fixture.js');
+  assert.equal(bad1.length, 1);
+  assert.equal(bad1[0].rule, 'loadPropModel-direct-clone');
+
+  const bad2 = auditPropModelSource('loadPropModel("x.glb").then(a => a.clone());', 'fixture.js');
+  assert.equal(bad2.length, 1);
+
+  const ok = auditPropModelSource('async function f() { const tpl = await loadPropModel("x.glb"); return clonePropModel(tpl); }', 'fixture.js');
+  assert.deepEqual(ok, []);
+
+  const { filesScanned, violations } = auditPropModelDir(path.resolve('v2/js'));
+  assert.ok(filesScanned > 50, 'expected to scan all v2/js files');
+  assert.deepEqual(violations, [], 'propModel violations found:\n' + formatPropModelViolations(violations));
+  console.log(`PROP MODEL WRAPPER GATE PASSED (${filesScanned} files, 0 violations)`);
+}
+
+// Static CSS top-level selector position-clobber release gate (prevents b418df1-class portrait push-off regressions)
+import { auditCssPositionSource, auditCssDir, formatCssPositionViolations } from '../../scripts/css_position_audit.mjs';
+{
+  const bad = auditCssPositionSource('.cs-portrait-wrap { position: absolute; }\n.cs-portrait-wrap { position: relative; }', 'fixture.css');
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].rule, 'css-position-clobber');
+  assert.equal(bad[0].prevValue, 'absolute');
+  assert.equal(bad[0].value, 'relative');
+
+  const okMedia = auditCssPositionSource('.box { position: absolute; }\n@media (max-width: 520px) { .box { position: relative; } }', 'fixture.css');
+  assert.deepEqual(okMedia, []);
+
+  const okSame = auditCssPositionSource('.box { position: relative; }\n.box { position: relative; }', 'fixture.css');
+  assert.deepEqual(okSame, []);
+
+  const { filesScanned, violations } = auditCssDir(path.resolve('v2/css'));
+  assert.ok(filesScanned >= 1, 'expected to scan v2/css');
+  assert.deepEqual(violations, [], 'CSS position clobber violations found:\n' + formatCssPositionViolations(violations));
+  console.log(`CSS POSITION CLOBBER GATE PASSED (${filesScanned} file(s), 0 violations)`);
+}
+
+// Static duplicate combat VFX stack release gate (prevents 200499b/0d0599a/0e920c4/16a7eb4 vfxLab+shaderFx3d overlaps)
+import { auditVfxOverlapSource, auditVfxOverlapDir, formatVfxOverlapViolations } from '../../scripts/vfx_overlap_audit.mjs';
+{
+  const bad = auditVfxOverlapSource(
+    'rt.three.vfxLab.spawnFlamePillar(x, z);\nrt.three.shaderFx3d.spawnGroundCrack(x, z);',
+    'combatFixture.js'
+  );
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].rule, 'duplicate-vfx-stack');
+
+  const okDemo = auditVfxOverlapSource(
+    'vl.spawnFlamePillar(x, z);\nsx.spawnGroundCrack(x, z);',
+    'uiBindings.js'
+  );
+  assert.deepEqual(okDemo, []);
+
+  const okSingle = auditVfxOverlapSource('rt.three.shaderFx3d.spawnGroundCrack(x, z);', 'combatFixture.js');
+  assert.deepEqual(okSingle, []);
+
+  const { filesScanned, violations } = auditVfxOverlapDir(path.resolve('v2/js/modules'));
+  assert.ok(filesScanned > 30, 'expected to scan v2/js/modules');
+  assert.deepEqual(violations, [], 'Duplicate VFX stack violations found:\n' + formatVfxOverlapViolations(violations));
+  console.log(`VFX OVERLAP SAFETY GATE PASSED (${filesScanned} files, 0 violations)`);
+}

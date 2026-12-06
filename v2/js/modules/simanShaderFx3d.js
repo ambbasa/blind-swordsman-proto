@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v420';
+const FX_VER = '?v=v421';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`
@@ -311,7 +311,7 @@ export class SimanShaderFx3D {
     /* 6) Rust Forma 3D 커스텀 VFX 메쉬 풀 (지면 암반 파열 · 3D 갈래 뇌전 · 3D 곡면 검기) — 비동기 논블로킹 로드 */
     this._vfxPools = { eruption: [], lightning: [], slashArc: [] };
     this._disposed = false;
-    import('../glbprops.js' + FX_VER).then(async ({ loadPropModel }) => {
+    import('../glbprops.js' + FX_VER).then(async ({ loadPropModel, clonePropModel }) => {
       if (this._disposed) return;
       const defs = [
         ['eruption',  'forma_vfx_eruption.glb',  isHigh ? 4 : 2],
@@ -323,7 +323,7 @@ export class SimanShaderFx3D {
           const tpl = await loadPropModel(file);
           if (!tpl || this._disposed) return;
           for (let i = 0; i < count; i++) {
-            const obj = (tpl.scene || tpl).clone(true);
+            const obj = clonePropModel(tpl);
             obj.visible = false;
             obj.traverse((c) => {
               if (c.isMesh) { c.castShadow = false; c.receiveShadow = false; c.frustumCulled = false; }
