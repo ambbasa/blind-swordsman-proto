@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v453';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v453';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v453';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v453';
+import { makeRig, tickPose } from './glbpose.js?v=v454';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v454';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v454';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v454';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v453', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v454', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -39,7 +39,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v453', e);
+    console.warn('[심안] hero.glb?v=v454', e);
     pending = null;
     return null;
   });
@@ -118,11 +118,10 @@ export function makeHeroGlb(height) {
             phys.map.anisotropy = 4;
             phys.map.minFilter = THREE.LinearMipmapLinearFilter;
             phys.map.magFilter = THREE.LinearFilter;
-            phys.emissiveMap = phys.map;
-            phys.emissive = new THREE.Color(0xffffff);
-            phys.emissiveIntensity = 0.14;
           }
-          phys.customProgramCacheKey = function () { return 'hero-hades-ink-v190'; };
+          phys.emissive = new THREE.Color(0x000000);
+          phys.emissiveIntensity = 0.0;
+          phys.customProgramCacheKey = function () { return 'hero-ink-rim-v454'; };
           mat.dispose();
           targetMat = phys;
         } else {
@@ -136,18 +135,17 @@ export function makeHeroGlb(height) {
             targetMat.map.anisotropy = 4;
             targetMat.map.minFilter = THREE.LinearMipmapLinearFilter;
             targetMat.map.magFilter = THREE.LinearFilter;
-            targetMat.emissiveMap = targetMat.map;
-            targetMat.emissive = new THREE.Color(0xfff6ea);
-            targetMat.emissiveIntensity = 0.14;
           }
-          targetMat.customProgramCacheKey = function () { return 'hero-head-hades-ink-v190'; };
+          targetMat.emissive = new THREE.Color(0x000000);
+          targetMat.emissiveIntensity = 0.0;
+          targetMat.customProgramCacheKey = function () { return 'hero-head-ink-rim-v454'; };
         }
         mat = targetMat;
-        /* v1.63 엠버 앤 블레이드식 무선 + 2단 하드 툰 색면 + 순백 그래픽 하드 림라이트 */
+        /* v454: 하드 툰 셀·순백 코팅 제거 -> 몬스터와 동일한 기본 외형 + 얇은 수묵 림라이트(0.18) */
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
-        mat.userData.uToonRimCol = { value: new THREE.Color(isHead ? 0xffffff : 0xf2f8ff) };
-        mat.userData.uToonRimPow = { value: isHead ? 0.62 : 0.72 };
+        mat.userData.uToonRimCol = { value: new THREE.Color(0xffe8c8) };
+        mat.userData.uToonRimPow = { value: 0.18 };
         mat.onBeforeCompile = function (shader) {
           shader.uniforms.uCloakTint = mat.userData.uCloakTint;
           shader.uniforms.uCloakMix = mat.userData.uCloakMix;
@@ -156,14 +154,13 @@ export function makeHeroGlb(height) {
           shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nuniform vec3 uToonRimCol;\nuniform float uToonRimPow;\n" + shader.fragmentShader;
           if (!isHead) {
             shader.fragmentShader = shader.fragmentShader.replace(
-              "#include <emissivemap_fragment>",
-              "#include <emissivemap_fragment>\n" +
+              "#include <map_fragment>",
+              "#include <map_fragment>\n" +
               "if (uCloakMix > 0.001) {\n" +
-              "  float cLum = dot(totalEmissiveRadiance, vec3(0.299, 0.587, 0.114));\n" +
-              "  float isSkin = step(0.18, cLum) * step(totalEmissiveRadiance.g * 1.07, totalEmissiveRadiance.r) * step(totalEmissiveRadiance.b * 1.12, totalEmissiveRadiance.g);\n" +
+              "  float cLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n" +
+              "  float isSkin = step(0.18, cLum) * step(diffuseColor.g * 1.07, diffuseColor.r) * step(diffuseColor.b * 1.12, diffuseColor.g);\n" +
               "  float isCloth = (1.0 - isSkin) * smoothstep(0.03, 0.12, cLum);\n" +
-              "  vec3 tinted = mix(totalEmissiveRadiance, totalEmissiveRadiance * uCloakTint * 1.35 + uCloakTint * 0.14 * cLum, uCloakMix * isCloth);\n" +
-              "  totalEmissiveRadiance = tinted;\n" +
+              "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uCloakTint, uCloakMix * isCloth);\n" +
               "}"
             );
           }
@@ -171,21 +168,10 @@ export function makeHeroGlb(height) {
             "#include <dithering_fragment>",
             "vec3 vn = normalize(vNormal);\n" +
             "vec3 vv = normalize(vViewPosition);\n" +
-            "vec3 keyDir = normalize(vec3(0.26, 0.84, 0.52));\n" +
-            "float ndl = dot(vn, keyDir);\n" +
-            "float ndlFw = max(0.02, fwidth(ndl) * 1.2);\n" +
-            "float deepInk = smoothstep(-0.42 - ndlFw, -0.42 + ndlFw, ndl);\n" +
-            "float midLit  = smoothstep(-0.02 - ndlFw, -0.02 + ndlFw, ndl);\n" +
-            "vec3 midSh = vec3(0.64, 0.67, 0.80);\n" +
-            "vec3 celShade = mix(vec3(0.40, 0.43, 0.56), midSh, deepInk);\n" +
-            "celShade = mix(celShade, vec3(1.14, 1.11, 1.06), midLit);\n" +
-            "gl_FragColor.rgb *= celShade;\n" +
             "float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);\n" +
-            "float rimSide = smoothstep(-0.10, 0.35, dot(vn, normalize(vec3(-0.80, 0.50, 0.30))));\n" +
-            "float fresFw = max(0.04, fwidth(fres) * 1.50);\n" +
-            "float hardRim = smoothstep(0.62 - fresFw, 0.62 + fresFw, fres) * rimSide;\n" +
-            "gl_FragColor.rgb = mix(gl_FragColor.rgb, uToonRimCol, hardRim * uToonRimPow);\n" +
-            "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.98));\n" +
+            "float rimSide = smoothstep(-0.15, 0.45, dot(vn, normalize(vec3(-0.75, 0.55, 0.35))));\n" +
+            "float softRim = pow(fres, 2.6) * rimSide;\n" +
+            "gl_FragColor.rgb += uToonRimCol * softRim * uToonRimPow;\n" +
             "#include <dithering_fragment>"
           );
         };

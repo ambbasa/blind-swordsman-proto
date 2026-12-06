@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v453';
+} from './glbhero.js?v=v454';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v453';
+} from './hd2dSprite.js?v=v454';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -874,7 +874,7 @@ export function applyHeroCloak3D(group, cloak, forgeLv) {
       if (u.uFillCol && u.uFillCol.value && pal.fillCol != null) u.uFillCol.value.setHex(pal.fillCol).multiplyScalar(LIGHT.fill);
       if (u.uAmbCol && u.uAmbCol.value && pal.ambCol != null) u.uAmbCol.value.setHex(pal.ambCol).multiplyScalar(LIGHT.amb);
       if (u.uRimCol && u.uRimCol.value) u.uRimCol.value.setHex(prof.rimCol);
-      if (u.uRim) u.uRim.value = prof.rim + Math.min(5, flv) * 0.08 + (flv >= 6 ? 0.22 : 0);
+      if (u.uRim) u.uRim.value = prof.rim;
       if (u.uSpecAmt) u.uSpecAmt.value = prof.spec + Math.min(5, flv) * 0.04 + (flv >= 6 ? 0.12 : 0);
       if (u.uMistCol && u.uMistCol.value && pal.mistCol != null) u.uMistCol.value.setHex(pal.mistCol);
       if (u.uCloakTint && u.uCloakTint.value) u.uCloakTint.value.setHex(prof.tint);
