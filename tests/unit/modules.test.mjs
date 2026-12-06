@@ -1461,3 +1461,28 @@ import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJs
   assert.deepEqual(violations, [], 'JS static audit violations found:\n' + formatJsViolations(violations));
   console.log(`JS STATIC AUDIT GATE PASSED (${filesScanned} files, ${definedKeyCount} _rt keys, 0 violations)`);
 }
+
+// Static duplicate combat VFX stack release gate (prevents 200499b/0d0599a/0e920c4/16a7eb4 vfxLab+shaderFx3d overlaps)
+import { auditVfxOverlapSource, auditVfxOverlapDir, formatVfxOverlapViolations } from '../../scripts/vfx_overlap_audit.mjs';
+{
+  const bad = auditVfxOverlapSource(
+    'rt.three.vfxLab.spawnFlamePillar(x, z);\nrt.three.shaderFx3d.spawnGroundCrack(x, z);',
+    'combatFixture.js'
+  );
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].rule, 'duplicate-vfx-stack');
+
+  const okDemo = auditVfxOverlapSource(
+    'vl.spawnFlamePillar(x, z);\nsx.spawnGroundCrack(x, z);',
+    'uiBindings.js'
+  );
+  assert.deepEqual(okDemo, []);
+
+  const okSingle = auditVfxOverlapSource('rt.three.shaderFx3d.spawnGroundCrack(x, z);', 'combatFixture.js');
+  assert.deepEqual(okSingle, []);
+
+  const { filesScanned, violations } = auditVfxOverlapDir(path.resolve('v2/js/modules'));
+  assert.ok(filesScanned > 30, 'expected to scan v2/js/modules');
+  assert.deepEqual(violations, [], 'Duplicate VFX stack violations found:\n' + formatVfxOverlapViolations(violations));
+  console.log(`VFX OVERLAP SAFETY GATE PASSED (${filesScanned} files, 0 violations)`);
+}

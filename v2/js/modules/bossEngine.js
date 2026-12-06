@@ -98,7 +98,6 @@ function stepBoss(z, dt) {
         z.stateT = 0;
         playAudio('bell', 0, 'bolt');
         if (t.kind === 'feint' && t.beat === 1) {
-          if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnSpiralWard(z.x, z.z, { r: 4.4, speed: 2.3 });
           if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 4.6, colorHex: 0xffe082, dur: 0.32 });
         }
       }
@@ -110,7 +109,6 @@ function stepBoss(z, dt) {
         z.openUntil = rt.S.elapsed + 3;
         rt.addCharge(15);
         playAudio('gong');
-        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnSpiralWard(z.x, z.z, { r: 4.5, speed: 1.9 });
         if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 5.2, colorHex: 0xffe078, dur: 0.42 });
         rt.showJudge(t.name + ' 완파 · 3초 빈틈!');
       } else {
@@ -2287,10 +2285,6 @@ function stepInkRite(z) {
   if (!rt.S.playing) return true;
   if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(rite.target.x, rite.target.z,
     { r0: 0.3, r1: rite.radius, colorHex: returning ? 0x50dbbc : 0xf36649, dur: 0.36 });
-  if (rt.three && rt.three.vfxLab) {
-    if (returning) rt.three.vfxLab.spawnSpiralWard(rite.target.x, rite.target.z, { r: rite.radius * 1.15, speed: 1.8 });
-    else rt.three.vfxLab.spawnBossBurst(rite.target.x, rite.target.z, { r: rite.radius * 1.25, speed: 1.45, noDisc: true });
-  }
   if (returning) {
     z.inkRite = null;
     z.state = 'walk';

@@ -802,7 +802,7 @@ function triggerSwordChainFinisher(d) {
       rt.hurtZombie(tgt, dmg, 'sword-finisher', rec);
       if (fin.poise && tgt.isBoss && rt.bossPoise) rt.bossPoise(tgt, fin.poise);
       if (fin.kind === 'bolt') {
-        if (vl) vl.spawnThunderStrike(tgt.x, tgt.z, { scale: 0.78, speed: 1.25 });
+        if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, tgt.x, tgt.z, { width: 2.0, dur: 0.42, kind: 'lightning' });
         if (v3) v3.spawnLightning({ x: tgt.x, y: 7.5, z: tgt.z }, { x: tgt.x, y: 0.2, z: tgt.z }, { color: fin.col, core: 0xffffff, hold: 0.14, fade: 0.2, sparks: 14 });
       } else {
         if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, tgt.x, tgt.z, { width: 1.8, dur: 0.45, kind: 'slash' });
