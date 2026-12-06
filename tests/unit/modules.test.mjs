@@ -1461,3 +1461,24 @@ import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJs
   assert.deepEqual(violations, [], 'JS static audit violations found:\n' + formatJsViolations(violations));
   console.log(`JS STATIC AUDIT GATE PASSED (${filesScanned} files, ${definedKeyCount} _rt keys, 0 violations)`);
 }
+
+// Static CSS top-level selector position-clobber release gate (prevents b418df1-class portrait push-off regressions)
+import { auditCssPositionSource, auditCssDir, formatCssPositionViolations } from '../../scripts/css_position_audit.mjs';
+{
+  const bad = auditCssPositionSource('.cs-portrait-wrap { position: absolute; }\n.cs-portrait-wrap { position: relative; }', 'fixture.css');
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].rule, 'css-position-clobber');
+  assert.equal(bad[0].prevValue, 'absolute');
+  assert.equal(bad[0].value, 'relative');
+
+  const okMedia = auditCssPositionSource('.box { position: absolute; }\n@media (max-width: 520px) { .box { position: relative; } }', 'fixture.css');
+  assert.deepEqual(okMedia, []);
+
+  const okSame = auditCssPositionSource('.box { position: relative; }\n.box { position: relative; }', 'fixture.css');
+  assert.deepEqual(okSame, []);
+
+  const { filesScanned, violations } = auditCssDir(path.resolve('v2/css'));
+  assert.ok(filesScanned >= 1, 'expected to scan v2/css');
+  assert.deepEqual(violations, [], 'CSS position clobber violations found:\n' + formatCssPositionViolations(violations));
+  console.log(`CSS POSITION CLOBBER GATE PASSED (${filesScanned} file(s), 0 violations)`);
+}
