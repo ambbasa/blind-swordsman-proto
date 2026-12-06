@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v425';
-import { createTrial, advanceTrial } from './actTrials.js?v=v425';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v425';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v425';
-import { createBossOverlay } from './bossOverlay.js?v=v425';
-import { createBossProjectiles } from './bossProjectiles.js?v=v425';
+import { createCombatJuice } from './combatJuice.js?v=v426';
+import { createTrial, advanceTrial } from './actTrials.js?v=v426';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v426';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v426';
+import { createBossOverlay } from './bossOverlay.js?v=v426';
+import { createBossProjectiles } from './bossProjectiles.js?v=v426';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -556,6 +556,7 @@ function heroHurt(n, why) {
   const dmg = rt.absorbWardDamage ? rt.absorbWardDamage(calcHeroDamage(n)) : calcHeroDamage(n);
   if (dmg <= 0) { rt.S.iframe = 0.28; rt.renderHud(); return; }
   rt.S.hp -= dmg;
+  if (rt.S.styleLive > 0) rt.S.styleLive = Math.max(0, rt.S.styleLive * 0.65);
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why || '귀물에게 닿았습니다.';
   rt.S.iframe = rt.CFG.iframeMs / 1000;
@@ -616,10 +617,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v425',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v425',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v425',
-  4: 'assets/portraits/portrait_imugi.webp?v=v425'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v426',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v426',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v426',
+  4: 'assets/portraits/portrait_imugi.webp?v=v426'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -627,7 +628,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v425' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v426' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -1763,10 +1764,14 @@ function bossGroggy(z) {
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 2.2; rt.S.camZoomAmt = 4.2; }
   z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + gt);
   addShake(0.72);
-  rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.085);
+  rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.11);
+  if (rt.S) { rt.S.styleLive = Math.min(145, (rt.S.styleLive || 0) + 28); rt.S.styleLiveIdle = 0; }
   rt.bossFx.triggerGroggyBreak(z.x, z.z);
   if (rt.onBossTutEvent) rt.onBossTutEvent('groggy');
-  if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 7.4, colorHex: 0xffd258, coreHex: 0xfffdf0, dur: 0.56 });
+  if (rt.three && rt.three.shaderFx3d) {
+    rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 7.4, colorHex: 0xffd258, coreHex: 0xfffdf0, dur: 0.56 });
+    if (rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(z.x, z.z, 0xffd258, 8.0, 0.44, 1.5);
+  }
   if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.2, z: z.z }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 22 });
     rt.three.vfx3d.triggerImpactFrame({ dur: 0.08, safe: rt.a11yShake() });

@@ -600,7 +600,7 @@ import { STAT_ICONS } from '../../v2/js/modules/shopView.js';
 /* --- v1.24 수련장 컨트롤러·별점 계산 모듈 검증: trainView.js, starRating.js --- */
 import { TRAIN_SHAPES, SHAPE_LABEL, trainStatsOfSave } from '../../v2/js/modules/trainView.js';
 import { computeStar3Info, computeStarsFor } from '../../v2/js/modules/starRating.js';
-import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf } from '../../v2/js/modules/runMissions.js';
+import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf, liveStyleRankOf } from '../../v2/js/modules/runMissions.js';
 
 {
   assert.equal(TRAIN_SHAPES.length, 10);
@@ -752,6 +752,16 @@ import { createShopLogic } from '../../v2/js/modules/shopLogic.js';
   assert.equal(computeStyleKillPoints({ multiN: 3, why: 'cleave' }), 1100);
   assert.equal(styleGradeOf(0).label, '병');
   assert.equal(styleGradeOf(10500).label, '극');
+  const sr0 = liveStyleRankOf(0);
+  const sr2 = liveStyleRankOf(50);
+  const sr4 = liveStyleRankOf(120);
+  assert.equal(sr0.label, '병');
+  assert.equal(sr0.chargeMul, 1.0);
+  assert.equal(sr2.label, '갑');
+  assert.ok(sr2.chargeMul > 1.1 && sr2.critAdd > 0.1);
+  assert.equal(sr4.label, '극');
+  assert.equal(sr4.chargeMul, 1.4);
+  assert.equal(sr4.progress, 1);
   for (let si = 0; si < STAGES.length; si++) {
     for (let sd = 0; sd < 30; sd++) {
       for (const m of rollRunMissions(STAGES[si], sd)) {

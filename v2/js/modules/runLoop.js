@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v425';
+import { animateResultOverlay } from './uiMotion.js?v=v426';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -144,7 +144,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v425" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v426" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -153,7 +153,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v425" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v426" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -434,6 +434,53 @@ function step(dt) {
   if (rt.S.comboFlash > 0) {
     rt.S.comboFlash = Math.max(0, rt.S.comboFlash - dt);
     if (rt.S.comboFlash <= 0 && $('comboLabel')) $('comboLabel').classList.remove('tier');
+  }
+  /* v426 실시간 기예 랭크 감쇠(3.8초 유휴 후) + 상단 우측 수묵 도장 HUD 갱신 */
+  if ((rt.S.styleLive || 0) > 0) {
+    rt.S.styleLiveIdle = (rt.S.styleLiveIdle || 0) + dt;
+    if (rt.S.styleLiveIdle > 3.8) {
+      rt.S.styleLive = Math.max(0, rt.S.styleLive - dt * 11.5);
+    }
+  }
+  const srEl = $('styleRankHud');
+  if (srEl && rt.liveStyleRankOf) {
+    const sLive = rt.S.styleLive || 0;
+    if (sLive < 1) {
+      srEl.hidden = true;
+      rt.S._lastStyleTier = -1;
+    } else {
+      const sr = rt.liveStyleRankOf(sLive);
+      srEl.hidden = false;
+      srEl.setAttribute('data-tier', String(sr.tier));
+      srEl.style.setProperty('--sr-accent', sr.accent);
+      const stEl = $('srStamp');
+      const tiEl = $('srTitle');
+      const bfEl = $('srBuff');
+      const flEl = $('srFill');
+      if (stEl) stEl.textContent = sr.label;
+      if (tiEl) tiEl.textContent = sr.title;
+      if (bfEl) {
+        const cPct = Math.round((sr.chargeMul - 1) * 100);
+        const crPct = Math.round(sr.critAdd * 100);
+        bfEl.textContent = crPct > 0 ? ('참 +' + cPct + '% · 치명 +' + crPct + '%') : '기예 예열';
+      }
+      if (flEl) flEl.style.width = Math.round(sr.progress * 100) + '%';
+      if (rt.S._lastStyleTier != null && sr.tier > rt.S._lastStyleTier && sr.tier >= 1) {
+        srEl.classList.remove('pop');
+        void srEl.offsetWidth;
+        srEl.classList.add('pop');
+        if (sr.tier >= 2 && rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
+      }
+      rt.S._lastStyleTier = sr.tier;
+    }
+  }
+  if ((rt.S._awakenCutinT || 0) > 0) {
+    rt.S._awakenCutinT -= dt;
+    if (rt.S._awakenCutinT <= 0) {
+      rt.S._awakenCutinT = 0;
+      const acEl = $('awakeningCutin');
+      if (acEl) { acEl.classList.remove('show'); acEl.hidden = true; }
+    }
   }
   if (rt.S.tempElem && rt.S.tempElem.t > 0) {
     rt.S.tempElem.t -= dt;

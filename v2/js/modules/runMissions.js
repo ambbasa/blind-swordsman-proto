@@ -1,6 +1,6 @@
 /* v2/js/modules/runMissions.js — 심안: 묵검 v379 판별 3종 임무(전 구간 스케일링) & 기예 점수 순수 모듈 */
 
-import { computeSchoolSynergies } from './runUpgrades.js?v=v425';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v426';
 
 export const STYLE_GRADES = Object.freeze([
   { min: 10000, label: '극', cls: 'g-s' },
@@ -16,6 +16,41 @@ export function styleGradeOf(score) {
     if (s >= STYLE_GRADES[i].min) return STYLE_GRADES[i];
   }
   return STYLE_GRADES[STYLE_GRADES.length - 1];
+}
+
+/* v426 실시간 전투 기예 랭크 (병 → 을 → 갑 → 수 → 극) · 참 충전 & 치명타 실전 버프 */
+export const LIVE_STYLE_TIERS = Object.freeze([
+  { tier: 4, min: 108, nextMin: 145, label: '극', title: '검극',   cls: 'sr-ss', chargeMul: 1.40, critAdd: 0.30, accent: '#ff5c7a' },
+  { tier: 3, min: 72,  nextMin: 108, label: '수', title: '일섬신', cls: 'sr-s',  chargeMul: 1.28, critAdd: 0.20, accent: '#ff904c' },
+  { tier: 2, min: 42,  nextMin: 72,  label: '갑', title: '파죽',   cls: 'sr-a',  chargeMul: 1.16, critAdd: 0.12, accent: '#ffd25a' },
+  { tier: 1, min: 18,  nextMin: 42,  label: '을', title: '쾌검',   cls: 'sr-b',  chargeMul: 1.08, critAdd: 0.06, accent: '#6ae8d8' },
+  { tier: 0, min: 0,   nextMin: 18,  label: '병', title: '입문',   cls: 'sr-c',  chargeMul: 1.00, critAdd: 0.00, accent: '#b8b2a4' }
+]);
+
+export function liveStyleRankOf(score) {
+  const s = Math.max(0, Number(score) || 0);
+  for (let i = 0; i < LIVE_STYLE_TIERS.length; i++) {
+    const t = LIVE_STYLE_TIERS[i];
+    if (s >= t.min) {
+      const span = Math.max(1, t.nextMin - t.min);
+      const progress = t.tier >= 4 ? 1 : Math.min(1, Math.max(0, (s - t.min) / span));
+      return {
+        tier: t.tier,
+        min: t.min,
+        nextMin: t.nextMin,
+        label: t.label,
+        title: t.title,
+        cls: t.cls,
+        chargeMul: t.chargeMul,
+        critAdd: t.critAdd,
+        accent: t.accent,
+        score: s,
+        progress
+      };
+    }
+  }
+  const last = LIVE_STYLE_TIERS[LIVE_STYLE_TIERS.length - 1];
+  return { ...last, score: 0, progress: 0 };
 }
 
 export function computeStyleKillPoints(info) {

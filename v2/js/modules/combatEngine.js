@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v425';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v425';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v425';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v425';
+import { createCombatJuice } from './combatJuice.js?v=v426';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v426';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v426';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v426';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v425';
+import { createLevelUpUi } from './levelUpUi.js?v=v426';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -58,6 +58,42 @@ export function createCombatEngine(rt) {
     return fr >= 2 ? 1.50 : (fr === 1 ? 1.25 : 1.0);
   }
   const { addShake, addCamPunch, triggerSafeImpactFrame } = createCombatJuice(rt);
+  function bumpLiveStyle(pts) {
+    if (!rt.S || !(pts > 0)) return;
+    rt.S.styleLive = Math.min(145, (rt.S.styleLive || 0) + pts);
+    rt.S.styleLiveIdle = 0;
+  }
+  function triggerAwakeningCutin(kicker, title, sub, accentHex) {
+    if (!rt.S) return;
+    const acc = accentHex || '#ffd25a';
+    const el = (typeof document !== 'undefined') ? document.getElementById('awakeningCutin') : null;
+    if (el) {
+      const kEl = document.getElementById('acKicker');
+      const tEl = document.getElementById('acTitle');
+      const sEl = document.getElementById('acSub');
+      if (kEl) kEl.textContent = kicker || '각성';
+      if (tEl) tEl.textContent = title || '';
+      if (sEl) sEl.textContent = sub || '';
+      el.style.setProperty('--ac-accent', acc);
+      el.hidden = false;
+      el.classList.remove('show');
+      void el.offsetWidth;
+      el.classList.add('show');
+      rt.S._awakenCutinT = 1.75;
+    }
+    if (rt.addSlow) rt.addSlow(0.25, 0.34);
+    addShake(0.42);
+    if (rt.audio && rt.audio.gong) rt.audio.gong();
+    if (rt.three && rt.three.shaderFx3d && rt.S.hero) {
+      const hexNum = parseInt(String(acc).replace('#', ''), 16) || 0xffd25a;
+      if (rt.three.shaderFx3d.spawnShockwave) {
+        rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.7, r1: 5.8, colorHex: hexNum, coreHex: 0xfffdf2, dur: 0.52 });
+      }
+      if (rt.three.shaderFx3d.spawnLightFlash) {
+        rt.three.shaderFx3d.spawnLightFlash(rt.S.hero.x, rt.S.hero.z, hexNum, 7.6, 0.45, 1.45);
+      }
+    }
+  }
   function isRegularMob(z) {
     return !!(z && z.alive && !z.isBoss && !z.isClone && !z.isPillar && !z.isTotem);
   }
@@ -141,6 +177,7 @@ function preciseParry(prec, rec) {
   rt.addSlow(isJust ? 0.24 : (rt.CFG.preciseSlow || 0.2), isJust ? 0.30 : 0.35);
   addCharge(isJust ? ((rt.CFG.preciseCharge || 6) + 9) : ((rt.CFG.preciseCharge || 6) + 4));
   rt.S.parryRiposteT = 4.0;
+  bumpLiveStyle(isJust ? 26 : 16);
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, isJust ? '완벽 패링! 일섬 ×1.65' : '패링 반격! ×1.65', 'crit');
   rt.haptic(isJust ? [24, 18, 42] : [16, 26, 32]);
   triggerHeroBlockPose();
@@ -157,6 +194,7 @@ function preciseParry(prec, rec) {
     rt.three.vfx3d.triggerImpactFrame({ dur: isJust ? 0.085 : 0.065, safe: rt.a11yShake() });
     if (rt.three.shaderFx3d) {
       if (rt.three.shaderFx3d.spawnBarrierPulse) rt.three.shaderFx3d.spawnBarrierPulse(rt.S.hero.x, rt.S.hero.z, { r0: 0.95, r1: isJust ? 2.4 : 1.85, colorHex: isJust ? 0x52e8c8 : 0xf0c25a, rimHex: 0xffffff, dur: 0.42 });
+      if (isJust && rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(rt.S.hero.x, rt.S.hero.z, 0xffe27a, 7.2, 0.36, 1.35);
     }
   }
   if (prec.kind === 'charger' && prec.z && prec.z.alive) {
@@ -872,15 +910,27 @@ function hurtZombie(z, amount, why, rec) {
       amount *= ripMul;
       rt.S.parryRiposteT = 0;
       rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.24);
-      addHitstop(0.075);
-      addCamPunch(4.2);
+      addHitstop(0.11);
+      addCamPunch(4.4);
       if (rt.haptic) rt.haptic([18, 12, 34]);
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 20, { color: 0xffe488, speed: 9.2 });
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.45, r1: 3.8, colorHex: 0xffd86b, coreHex: 0xffffff, dur: 0.28 });
+      if (rt.three && rt.three.shaderFx3d) {
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.45, r1: 3.8, colorHex: 0xffd86b, coreHex: 0xffffff, dur: 0.28 });
+        if (rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(z.x, z.z, 0xffd86b, 6.8, 0.34, 1.25);
+      }
       if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '반격 일섬 ×' + ripMul.toFixed(2) + '!', 'crit');
     }
   }
   const bladeHit = why === 'slash' || why === 'echo' || why === 'counter';
+  if ((bladeHit || why === 'bang') && amount > 0 && rt.S && rt.liveStyleRankOf) {
+    const _sr = rt.liveStyleRankOf(rt.S.styleLive || 0);
+    if (_sr && _sr.critAdd > 0 && Math.random() < _sr.critAdd) {
+      amount *= 1.35;
+      if (rt.S) rt.S._lastStyleCrit = true;
+    } else if (rt.S) {
+      rt.S._lastStyleCrit = false;
+    }
+  }
   if (bladeHit && z.inkVulnT > 0 && z.inkVuln > 0) amount *= 1 + z.inkVuln;
   if (z.isBoss) {
     if (!z.hp || z.hidden || z.inkRite || z.trial) return;
@@ -973,6 +1023,7 @@ function hurtZombie(z, amount, why, rec) {
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xffe27a, speed: 7.4 });
       if (rt.audio && rt.audio.backstab) rt.audio.backstab();
       if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + 65;
+      bumpLiveStyle(6);
       if (rt.addHitstop) rt.addHitstop(0.018);
     }
     if (tactic.dual) {
@@ -1097,6 +1148,7 @@ function hurtZombie(z, amount, why, rec) {
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xffe27a, speed: 7.2 });
     if (rt.audio && rt.audio.backstab) rt.audio.backstab();
     if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + 65;
+    bumpLiveStyle(5);
     if (rt.addHitstop) rt.addHitstop(0.018);
   }
   if (mobTactic.dual) {
@@ -1833,6 +1885,7 @@ function killZombie(z, rec, cause) {
       });
       rt.S.styleScore = (rt.S.styleScore || 0) + kPts;
       const mCnt = (rec && rec._multiN) || 1;
+      bumpLiveStyle(z.isBoss ? 48 : (z.elite ? 18 : (mCnt >= 3 ? 13 : (mCnt === 2 ? 9 : 6))));
       const scoreTag = mCnt >= 2 ? ('+' + kPts + ' ×' + mCnt + '관통') : ('+' + kPts);
       if (rt.spawnFloater && kPts >= 180) rt.spawnFloater(z.x, z.z + 0.35, scoreTag, 'score');
     }
@@ -1850,7 +1903,7 @@ function killZombie(z, rec, cause) {
     rt.fxinkStat.kills++;
   }
   /* v364: 일반 잡몹 사망 drum 중복 제거 (타격음 + 원소/멀티킬 SFX로 명료화) */
-  if (rec && rec.hits && rec.hits.some(function (h) { return h.id === z.id && h.why === 'slash'; })) addStrokeHitstop(rec, rt.CFG.hitstopKill || 0.06);
+  if ((z.isBoss || z.elite) && rec && rec.hits && rec.hits.some(function (h) { return h.id === z.id && h.why === 'slash'; })) addStrokeHitstop(rec, rt.CFG.hitstopKill || 0.06);
   const kd = rt.CFG.zombieTypes[z.type] || rt.CFG.zombieTypes.imp;
   /* §6.1 5장 안개 띠: 원이 가장 넓은 순간(안개가 옅음)의 처치를 별 3 대안석으로 센다. */
   if (!z.isBoss && rt.S && rt.S.terrain && rt.S.terrain.kind === 'fog' && (rt.S.terrain.ringMul || 1) > 1.06) rt.tcount('fogWide');
@@ -1995,7 +2048,8 @@ function addCharge(n) {
   if (rt.S.stage && rt.S.stage.role === '포위 돌파') n *= 1.20;
   const max = rt.CFG.cleaveCharge || 100;
   const before = rt.S.charge || 0;
-  const mul = 1 + 0.10 * (rt.S.chargeLv || 0);
+  const _srMul = rt.liveStyleRankOf ? (rt.liveStyleRankOf(rt.S.styleLive || 0).chargeMul || 1) : 1;
+  const mul = (1 + 0.10 * (rt.S.chargeLv || 0)) * _srMul;
   rt.S.charge = Math.min(max, before + n * mul);
   if (before < max && rt.S.charge >= max) { rt.showJudge('참 준비'); if (rt.audio) rt.audio.bell(0, 'bolt'); }
 }
@@ -2017,6 +2071,8 @@ function checkEvolutions(ctx) {
     rt.inkFx.evo(name, rt.FX_COLORS[rt.S.dashElem || 'gold'] || rt.FX_COLORS.gold);
     rt.S.slowT = Math.max(rt.S.slowT || 0, 0.5);
     if (rt.audio) rt.audio.bell(0, 'bolt');
+    const _elAcc = { ice: '#7ce8ff', fire: '#ff7042', poison: '#7cf08a' }[rt.S.dashElem] || '#ffd25a';
+    triggerAwakeningCutin('비기 각성', name, '진화 비기 개방', _elAcc);
   }
   /* 1) 빙결 참격(절대영도): 일섬·얼음 + 경로 폭 Lv2↑ → 착지점 광역 동결·분쇄 */
   const hasIce = el === 'ice' || rt.elemLv('ice') > 0;
@@ -2556,6 +2612,16 @@ function applyUpgrade(id, auto) {
   upgradeFx(id);
   rt.renderHud();
   checkEvolutions();
+  rt.S._awakenShown = rt.S._awakenShown || {};
+  const _synList = computeSchoolSynergies(upLv, rt.elemLv);
+  for (let _si = 0; _si < _synList.length; _si++) {
+    const _sc = _synList[_si];
+    if (_sc.tier >= 2 && !rt.S._awakenShown[_sc.id]) {
+      rt.S._awakenShown[_sc.id] = true;
+      triggerAwakeningCutin('유파 각성', _sc.name, _sc.bonusText || '최종 시너지 개방', _sc.accent);
+      break;
+    }
+  }
   return true;
 }
 

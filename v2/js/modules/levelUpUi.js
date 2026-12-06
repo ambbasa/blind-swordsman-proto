@@ -1,7 +1,7 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
-import { schoolOfUpgrade, computeSchoolSynergies, evaluateRecommendation } from './runUpgrades.js?v=v425';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v425';
+import { schoolOfUpgrade, computeSchoolSynergies, evaluateRecommendation } from './runUpgrades.js?v=v426';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v426';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -28,7 +28,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v425';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v426';
 }
 
 function highlightNumbers(str) {
@@ -142,7 +142,23 @@ export function createLevelUpUi(deps) {
     rt.S.upLv = rt.S.upLv || {};
     rt.S.levelUps = (rt.S.levelUps || 0) + 1;
     if (rt.S.paused === 'levelup') { rt.S._pendingLv = (rt.S._pendingLv || 0) + 1; return; }
-    rt.S.levelPicks = rollPicks(3);
+    const _excl = Array.isArray(rt.S._rerollExclude) ? rt.S._rerollExclude : null;
+    rt.S._rerollExclude = null;
+    let _rolled = rollPicks(3);
+    if (_excl && _excl.length) {
+      let bestRoll = _rolled;
+      let bestOverlap = _rolled.filter(function (x) { return x && _excl.indexOf(x.id) >= 0; }).length;
+      for (let _try = 0; _try < 4 && bestOverlap > 0; _try++) {
+        const cand = rollPicks(3);
+        const ov = cand.filter(function (x) { return x && _excl.indexOf(x.id) >= 0; }).length;
+        if (ov < bestOverlap) {
+          bestRoll = cand;
+          bestOverlap = ov;
+        }
+      }
+      _rolled = bestRoll;
+    }
+    rt.S.levelPicks = _rolled;
     if (!rt.S.levelPicks.length) {
       rt.S._pendingLv = 0;
       rt.S._charmLv = 0;
@@ -171,6 +187,7 @@ export function createLevelUpUi(deps) {
       rerollBtn.onclick = function () {
         if (pickedLock || rt.S.rerolls <= 0) return;
         rt.S.rerolls -= 1;
+        rt.S._rerollExclude = (rt.S.levelPicks || []).map(function (x) { return x && x.id; }).filter(Boolean);
         rt.S.paused = false;
         rt.S.levelUps = Math.max(0, (rt.S.levelUps || 1) - 1);
         if (rt.audio && rt.audio.uiClick) rt.audio.uiClick(true);
