@@ -3,6 +3,7 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
+import { clamp01 } from './modules/mathUtil.js?v=v435';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -382,7 +383,6 @@ export function createAudio() {
       noise(t0 + 0.01, 0.07, 'bandpass', 3600 * k, 1.8, 0.09, V);
     }
   }
-  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
   /* 살 층: 묵직한 타격 + 대나무 스냅 + 콤보 연동 5음계 편경(옥종) 공명음. */
   function hit(perfect, combo) {

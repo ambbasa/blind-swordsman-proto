@@ -1,11 +1,21 @@
 /* v2/js/modules/combatJuice.js — 심안: 묵검 v390 공용 전투 타격감·씬 정리 헬퍼 모듈 */
 
-export function createCombatJuice(rt) {
-  function playAudio(method) {
+export function devWarn(tag, err) {
+  if (typeof location !== 'undefined' && /dev=1/.test(location.search) && typeof console !== 'undefined' && console.warn) {
+    console.warn(tag, err);
+  }
+}
+
+export function createPlayAudio(rt) {
+  return function playAudio(method) {
     if (rt.audio && rt.audio[method]) {
       rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
     }
-  }
+  };
+}
+
+export function createCombatJuice(rt) {
+  const playAudio = createPlayAudio(rt);
 
   function addShake(val) {
     if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, val);

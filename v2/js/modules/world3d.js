@@ -1,4 +1,5 @@
 import { getActTheme3D } from './actTheme3d.js';
+import { devWarn } from './combatJuice.js?v=v435';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -26,9 +27,9 @@ function switchMap(id, stageNo) {
       rt.three.map = m;
       rt.three.torches = [];
       /* v0.39: 장이 바뀌면 새 팔레트·새 종이 소품이 온다 — 같은 종이/안개 규칙으로 다시 칠한다. */
-      try { if (m && m.group) rt.paintCard(m.group, 'prop'); } catch (e) {}
+      try { if (m && m.group) rt.paintCard(m.group, 'prop'); } catch (e) { devWarn('[world3d] paintCard map', e); }
       if (rt.three.chunks && rt.three.chunks.arena && typeof rt.three.chunks.arena.tickTheme === 'function') rt.three.chunks.arena.tickTheme(performance.now() * 0.001);
-    if (rt.three.atmo) { try { rt.three.atmo.dispose(); } catch (e) {} }
+    if (rt.three.atmo) { try { rt.three.atmo.dispose(); } catch (e) { devWarn('[world3d] atmo dispose', e); } }
       const _stNum = Math.max(1, (st | 0) || 1);
       const _baseSt = ((_stNum - 1) % 16) + 1;
       const _cycle = Math.floor((_stNum - 1) / 16);
@@ -60,7 +61,7 @@ function switchMap(id, stageNo) {
 function setupChunkWorld(stageId, mapId) {
   if (!rt.three) return null;
   if (rt.three.chunks) {
-    try { rt.three.chunks.dispose(); } catch (e) {}
+    try { rt.three.chunks.dispose(); } catch (e) { devWarn('[world3d] chunks dispose', e); }
     rt.three.chunks = null;
   }
   try {
@@ -81,7 +82,7 @@ function setupChunkWorld(stageId, mapId) {
       const mats = rt.three.chunks && rt.three.chunks.materials;
       if (mats) mats.forEach(function (m) { rt.paintCard(m, 'prop'); });
       rt.paintCard(rt.three.chunks.group, 'prop');
-    } catch (e) {}
+    } catch (e) { devWarn('[world3d] paintCard chunks', e); }
     const _t0 = performance.now();
     rt.three.chunks.update(0, 0, (rt.S && rt.S.hero) ? rt.S.hero.x : 0, (rt.S && rt.S.hero) ? rt.S.hero.z : 0);
     rt.perfMark('chunkWorld.build', performance.now() - _t0, { stage: stageId || 1 });
@@ -96,7 +97,7 @@ let DPR_QUERY = 0;
 try {
   const q = parseFloat(new URLSearchParams(location.search).get('dpr'));
   if (q > 0) DPR_QUERY = Math.min(2.5, q);
-} catch (e) {}
+} catch (e) { devWarn('[world3d] parse dpr', e); }
 
 async function makeWorld() {
   const view = $('view');
@@ -124,7 +125,7 @@ async function makeWorld() {
   renderer.toneMapping = rt.THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   /* 셰이더마다 오류 로그를 동기로 읽으면 컴파일이 끝날 때까지 프레임이 멈춘다 — ?debug 때만 검사. */
-  try { renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug'); } catch (e) {}
+  try { renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug'); } catch (e) { devWarn('[world3d] debug query', e); }
   const clear = rt.nightColor();
   renderer.setClearColor(clear, 1);
   view.appendChild(renderer.domElement);
@@ -174,8 +175,8 @@ async function makeWorld() {
 
   const map = await rt.art.applyMap(scene, 'map1', null, { stage: 1 });
   /* v0.39: 무대 소품·원경 병풍·하늘을 같은 종이/안개 규칙으로 칠한다. */
-  try { if (map && map.group) rt.paintCard(map.group, 'prop'); } catch (e) {}
-  try { if (sky && sky.material) { sky.material.userData.cardProfile = 'backdrop'; rt.paintCard(sky.material, 'backdrop'); } } catch (e) {}
+  try { if (map && map.group) rt.paintCard(map.group, 'prop'); } catch (e) { devWarn('[world3d] paintCard init map', e); }
+  try { if (sky && sky.material) { sky.material.userData.cardProfile = 'backdrop'; rt.paintCard(sky.material, 'backdrop'); } } catch (e) { devWarn('[world3d] paintCard sky', e); }
   const world = {
     renderer: renderer, scene: scene, camera: camera, map: map, torches: [], fx: [], slashes: [],
     view: view, fxForced: rt.fxQForced, amb: amb, hemi: hemi, moon: moon, fill: fill, rim: rim, sky: sky, baseClear: clear,
@@ -216,7 +217,7 @@ async function makeWorld() {
   try {
     const wash = world.bloom && world.bloom.post && washOf(world.bloom.post);
     if (wash && wash.setFadeSource) wash.setFadeSource(camera, WF_POST);
-  } catch (e) {}
+  } catch (e) { devWarn('[world3d] wash setFadeSource', e); }
   try {
     world.ink = new rt.InkParticles(scene, { base: rt.FXINK_BASE, quality: rt.fxQ === 'high' ? 'high' : 'low' });
     /* v0.41: 종이 컷아웃 멀티프레임 이펙트(스킬·타격·부적·혼소멸) */
@@ -231,13 +232,13 @@ async function makeWorld() {
     /* 바닥 먹 데칼은 밝아진 2.5D 바닥에서 검은 사각형으로 읽혀 끈다. 튐·터짐은 유지. */
     if (world.ink.decals) world.ink.decals.mesh.visible = false;
   } catch (e) { world.ink = null; }
-  try { rt.prewarmInkSlash(renderer, scene, camera); } catch (e) {}
+  try { rt.prewarmInkSlash(renderer, scene, camera); } catch (e) { devWarn('[world3d] prewarmInkSlash', e); }
   try {
     renderer.domElement.addEventListener('webglcontextlost', function (e) {
       e.preventDefault();
       if (window.console && console.warn) console.warn('[심안] WebGL context lost — 복구를 기다립니다');
     }, false);
-  } catch (e) {}
+  } catch (e) { devWarn('[world3d] webglcontextlost bind', e); }
   world.ql = { level: 0, lowT: 0, highT: 0, cool: 0, lockAt: 99, lastUp: -99, t: 0 };
   rt.initOverlayShell();
   return world;
@@ -255,7 +256,7 @@ function wireFadeSource() {
     if (dp && w && w.camera) { dp.setCamera(w.camera); dp.setLevel(w.ql ? w.ql.level : 0); }
     const dc = depPassOf();
     if (dc && w && w.camera) dc.setCamera(w.camera);
-  } catch (e) {}
+  } catch (e) { devWarn('[world3d] wireFadeSource', e); }
 }
 /* v0.40: 포스트 체인에서 수묵 워시 패스를 찾는다(체인 앞에 깊이 캐시 패스가 들어와도 안전). */
 function washOf(post) {
@@ -375,7 +376,7 @@ function applyQuality(level) {
   /* 가장 낮은 두 단계에서는 후처리 안개 한 겸을 생략한다(재질 안개가 그대로 남아 룩은 유지된다). */
   rt.qaFadePostK = level >= 3 ? 0 : 1;
   /* v0.40 4단계: 틸트시프트 심도도 같은 레더에 매단다 — 3단계 이하(저사양)에서 자동으로 꺼진다. */
-  try { const dp = dofPassOf(); if (dp) dp.setLevel(level); } catch (e) {}
+  try { const dp = dofPassOf(); if (dp) dp.setLevel(level); } catch (e) { devWarn('[world3d] dof setLevel', e); }
   const bq = level < 2 ? rt.fxQualityFromUrl() : 'low';
   if (w.bloom && w.bloom.quality !== bq && bq !== 'off') {
     w.bloom.setQuality(bq);
@@ -411,7 +412,7 @@ function addEntityVisual(kind, shape, opt) {
   rt.three.scene.add(group);
   /* v0.39: 캐릭터 파츠는 그림(그림자 재질)이므로 안개를 면제하고 종이 결만 얇게 입힌다.
      혼령·보스는 조준 표적이라 더더욱 어둠에 잠기면 안 된다. */
-  try { if (group) rt.paintCard(group, kind === 'spirit' ? 'spirit' : kind === 'item' ? 'item' : 'figure'); } catch (e) {}
+  try { if (group) rt.paintCard(group, kind === 'spirit' ? 'spirit' : kind === 'item' ? 'item' : 'figure'); } catch (e) { devWarn('[world3d] paintCard entity', e); }
   return group;
 }
 /* 잔상(3D 뼈대 고스트)은 주인공의 지오메트리를 공유한다 — 지오메트리만 놓지 않고 재질만 놓아 준다. */
@@ -434,7 +435,7 @@ function disposeCharGeom(g) {
         }
       }
     });
-  } catch (e) {}
+  } catch (e) { devWarn('[world3d] disposeCharGeom', e); }
 }
 function groundYAt(x, z) {
   return (rt.three && rt.three.terrain3d && rt.three.terrain3d.getGroundY) ? rt.three.terrain3d.getGroundY(x, z) : 0;

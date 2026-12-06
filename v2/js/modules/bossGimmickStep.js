@@ -1,4 +1,5 @@
 /* v2/js/modules/bossGimmickStep.js — 보스 6대 기믹(도넛·소크·리듬·혈사슬·시선·피자) 및 횡참 스텝 핸들러 */
+import { createPlayAudio } from './combatJuice.js?v=v435';
 
 export function createBossGimmickStep(rt, deps) {
   const {
@@ -7,9 +8,7 @@ export function createBossGimmickStep(rt, deps) {
     bossPoise, spawnBossShot, spawnBossWave
   } = deps;
   const hurtForce = heroHurtForce || heroHurt;
-  function playAudio(method) {
-    if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
-  }
+  const playAudio = createPlayAudio(rt);
   function burstLight(x, z, color, intensity, duration, distance) {
     if (rt.three && rt.three.lights) rt.three.lights.burst(x, 1.8, z, { color, intensity, duration: duration || 0.34, distance: distance || 18 });
   }

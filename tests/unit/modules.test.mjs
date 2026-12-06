@@ -1650,30 +1650,45 @@ import { auditZombieCleanupSource, auditZombieCleanupDir, formatZombieCleanupVio
   console.log(`ZOMBIE 3D CLEANUP GATE PASSED (${filesScanned} files, 0 violations)`);
 }
 
-// Static single-source-of-truth clamp() helper gate (prevents 4x copy-pasted clamp helpers)
-import { clamp as sharedClamp, lerp as sharedLerp } from '../../v2/js/modules/mathUtil.js';
+// Static single-source-of-truth clamp() / clamp01() / playAudio() gate
+import { clamp as sharedClamp, clamp01 as sharedClamp01, lerp as sharedLerp } from '../../v2/js/modules/mathUtil.js';
 {
   assert.equal(sharedClamp(-5, 0, 10), 0);
   assert.equal(sharedClamp(15, 0, 10), 10);
   assert.equal(sharedClamp(4, 0, 10), 4);
+  assert.equal(sharedClamp01(-0.2), 0);
+  assert.equal(sharedClamp01(1.5), 1);
+  assert.equal(sharedClamp01(0.4), 0.4);
   assert.equal(sharedLerp(10, 20, 0.25), 12.5);
   const dupClampRe = /\b(?:function\s+clamp\s*\(|(?:const|let|var)\s+clamp\s*=)/;
+  const dupClamp01Re = /\b(?:function\s+clamp01\s*\(|(?:const|let|var)\s+clamp01\s*=)/;
+  const dupPlayAudioRe = /\bfunction\s+playAudio\s*\(/;
   const dupHits = [];
+  const dupClamp01Hits = [];
+  const dupPlayAudioHits = [];
   function scanClamp(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, e.name);
       if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'node_modules') scanClamp(full); }
-      else if (e.name.endsWith('.js') && !full.endsWith(path.join('modules', 'mathUtil.js'))) {
+      else if (e.name.endsWith('.js')) {
         const lines = fs.readFileSync(full, 'utf8').split('\n');
+        const isMathUtil = full.endsWith(path.join('modules', 'mathUtil.js'));
+        const isClassicGestures = full.endsWith(path.join('js', 'gestures.js'));
+        const isCombatJuice = full.endsWith(path.join('modules', 'combatJuice.js'));
         for (let i = 0; i < lines.length; i++) {
-          if (dupClampRe.test(lines[i])) dupHits.push(`${path.relative(process.cwd(), full)}:${i + 1}`);
+          const rel = `${path.relative(process.cwd(), full)}:${i + 1}`;
+          if (!isMathUtil && dupClampRe.test(lines[i])) dupHits.push(rel);
+          if (!isMathUtil && !isClassicGestures && dupClamp01Re.test(lines[i])) dupClamp01Hits.push(rel);
+          if (!isCombatJuice && dupPlayAudioRe.test(lines[i])) dupPlayAudioHits.push(rel);
         }
       }
     }
   }
   scanClamp(path.resolve('v2/js'));
   assert.deepEqual(dupHits, [], 'Duplicate clamp() definitions found (import from modules/mathUtil.js):\n' + dupHits.join('\n'));
-  console.log('SINGLE-SOURCE CLAMP GATE PASSED (0 duplicate clamp helpers)');
+  assert.deepEqual(dupClamp01Hits, [], 'Duplicate clamp01() definitions found (import from modules/mathUtil.js):\n' + dupClamp01Hits.join('\n'));
+  assert.deepEqual(dupPlayAudioHits, [], 'Duplicate playAudio() definitions found (use createPlayAudio from modules/combatJuice.js):\n' + dupPlayAudioHits.join('\n'));
+  console.log('SINGLE-SOURCE CLAMP GATE PASSED (0 duplicate clamp/clamp01/playAudio helpers)');
 }
 
 // Static inkpose3d parent group.scale.x invariant gate (replaces manual '부모는 절대 뒤집지 않는다' warning)
@@ -1683,4 +1698,66 @@ import { clamp as sharedClamp, lerp as sharedLerp } from '../../v2/js/modules/ma
   const badFlips = [...ipSrc.matchAll(/\bgroup\.scale\.x\s*=\s*([^;\n]+)/g)].map((m) => m[1].trim()).filter((v) => v !== '1');
   assert.deepEqual(badFlips, [], 'inkpose3d.js must never flip parent group.scale.x: ' + JSON.stringify(badFlips));
   console.log('INKPOSE PARENT FLIP INVARIANT GATE PASSED');
+}
+
+// Static hot-loop .filter() GC allocation gate across per-frame step*(dt)/tick*(dt) functions
+{
+  const hotFiles = [
+    'v2/js/modules/bossEngine.js',
+    'v2/js/modules/combatEngine.js',
+    'v2/js/modules/runLoop.js',
+    'v2/js/modules/mainLoop.js'
+  ].filter((f) => fs.existsSync(path.resolve(f)));
+  const hotFilterHits = [];
+  for (const rel of hotFiles) {
+    const lines = fs.readFileSync(path.resolve(rel), 'utf8').split('\n');
+    let inHotFn = false;
+    let fnName = '';
+    let depth = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!inHotFn) {
+        const m = line.match(/^\s*function\s+((?:step|tick)[A-Za-z0-9_]*)\s*\([^)]*\)\s*\{/);
+        if (m) {
+          inHotFn = true;
+          fnName = m[1];
+          depth = 0;
+        }
+      }
+      if (inHotFn) {
+        if (/\.filter\s*\(/.test(line)) {
+          hotFilterHits.push(`${rel}:${i + 1} (${fnName})`);
+        }
+        for (let c = 0; c < line.length; c++) {
+          if (line[c] === '{') depth++;
+          else if (line[c] === '}') depth--;
+        }
+        if (depth <= 0) {
+          inHotFn = false;
+          fnName = '';
+        }
+      }
+    }
+  }
+  assert.deepEqual(hotFilterHits, [], 'Hot-loop step/tick functions must not allocate via .filter():\n' + hotFilterHits.join('\n'));
+  console.log(`HOT-LOOP FILTER GATE PASSED (${hotFiles.length} core loop modules, 0 violations)`);
+}
+
+// Static empty catch {} ratchet gate across v2/js/ (prevents silent error swallowing regressions)
+{
+  const MAX_EMPTY_CATCHES = 101;
+  let emptyCatches = 0;
+  function scanEmptyCatches(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'node_modules') scanEmptyCatches(full); }
+      else if (e.name.endsWith('.js')) {
+        const matches = fs.readFileSync(full, 'utf8').match(/catch\s*(?:\([^)]*\))?\s*\{\s*\}/g);
+        if (matches) emptyCatches += matches.length;
+      }
+    }
+  }
+  scanEmptyCatches(path.resolve('v2/js'));
+  assert.ok(emptyCatches <= MAX_EMPTY_CATCHES, `Empty catch {} count regressed: ${emptyCatches} > ceiling ${MAX_EMPTY_CATCHES}`);
+  console.log(`EMPTY CATCH RATCHET GATE PASSED (${emptyCatches} <= ${MAX_EMPTY_CATCHES})`);
 }

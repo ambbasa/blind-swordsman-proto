@@ -4,10 +4,10 @@
  */
 
 import { getStoryCutscene } from './storyData.js';
+import { clamp01 } from './mathUtil.js?v=v435';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-function clamp01(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
 
 export function createBossCinematic(rt) {
   const $ = rt.$;

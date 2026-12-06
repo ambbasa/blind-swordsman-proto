@@ -1,12 +1,24 @@
-import { createCombatJuice } from './combatJuice.js?v=v434';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v434';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v434';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v434';
+import { createCombatJuice } from './combatJuice.js?v=v435';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v435';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v435';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v435';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v434';
+import { createLevelUpUi } from './levelUpUi.js?v=v435';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
+  function findNearestZombie(ref, pred) {
+    const zs = rt.S && rt.S.zombies;
+    if (!zs || !zs.length || !ref) return null;
+    let best = null, bestD = Infinity;
+    for (let i = 0; i < zs.length; i++) {
+      const z = zs[i];
+      if (!z || !pred(z)) continue;
+      const d = rt.dist(z, ref);
+      if (d < bestD) { bestD = d; best = z; }
+    }
+    return best;
+  }
   function spawnArtFx(name, x, z, size) {
     if (!rt.art || !rt.art.playFx || !rt.three) return null;
     if (rt.three.fx && rt.three.fx.length >= 24) {
@@ -231,7 +243,7 @@ function preciseParry(prec, rec) {
     const sh = prec.sh;
     sh.reflect = true; sh.t = 0;
     if (!sh.gold) {
-      const src = rt.nearestTo((rt.S.zombies || []).filter(z => z.alive && z.type === 'thrower'), sh);
+      const src = findNearestZombie(sh, (z) => z.alive && z.type === 'thrower');
       if (src) { sh.backTo = src; sh.vx = 0; sh.vz = 0; } else { sh.reflect = false; sh.t = (sh.life || 4) + 1; if (sh.mesh) { rt.releaseShotMesh(sh.mesh); sh.mesh = null; } }
     }
     if (sh.mesh && sh.gold) sh.mesh.material = rt.goldShotMaterial();
@@ -240,7 +252,7 @@ function preciseParry(prec, rec) {
     /* v360: 귀불 자폭 패링 시 가장 가까운 적 무리 쪽으로 튕겨 날려 연쇄 자폭 */
     const z = prec.z;
     z.fuse = 0;
-    const tgt = rt.nearestTo((rt.S.zombies || []).filter(function (o) { return o && o.alive && o !== z && !o.isClone; }), z);
+    const tgt = findNearestZombie(z, (o) => o.alive && o !== z && !o.isClone);
     if (tgt) {
       const da = Math.atan2(tgt.z - z.z, tgt.x - z.x);
       const jumpD = Math.min(4.8, Math.max(1.8, rt.dist(z, tgt)));

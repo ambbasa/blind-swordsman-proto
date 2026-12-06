@@ -1,10 +1,9 @@
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v435';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
-  function playAudio(method) {
-    if (rt.audio && rt.audio[method]) rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
-  }
+  const playAudio = createPlayAudio(rt);
   function removeSceneObj(obj) {
     if (obj && rt.three && rt.three.scene) rt.three.scene.remove(obj);
   }
@@ -1167,7 +1166,7 @@ function warmShaders(budget) {
       const a = makeArenaGroup(rt.CFG.arenaR || 12);
       a.group.visible = false;
       if (a.group.parent !== rt.three.scene) rt.three.scene.add(a.group);
-    } catch (e) {}
+    } catch (e) { devWarn('[stageFlow] warmShaders add', e); }
     if (window.console && console.info) console.info('[심안] 셰이더 예열 ' + r.ms + 'ms · 레시피 ' + r.recipes + ' · 텍스처 ' + r.textures + ' · 프로그램 ' + r.programs);
     rt.perfMark('warm', performance.now() - _tw, { budget: budget || 24, recipes: r.recipes, textures: r.textures, programs: r.programs });
     return r;
@@ -1192,7 +1191,7 @@ function titlePrewarm() {
   };
   const startWarm = function () {
     if (!rt.three || !rt.three.renderer || !rt.art) return;
-    try { warmShaders(10); } catch (e) {}
+    try { warmShaders(10); } catch (e) { devWarn('[stageFlow] warmShaders', e); }
   };
   const startGround = function () {
     if (!rt.three || rt.S) return;
@@ -1203,7 +1202,7 @@ function titlePrewarm() {
     const queue = ids.slice();
     const step = function () {
       if (!queue.length || rt.S) return;         /* 판이 시작되면 손을 뗀다 */
-      try { rt.prebakeGroundStage(queue.shift()); } catch (e) {}
+      try { rt.prebakeGroundStage(queue.shift()); } catch (e) { devWarn('[stageFlow] prebakeGroundStage', e); }
       nextFrame(step);
     };
     nextFrame(step);
@@ -1366,7 +1365,7 @@ function spawnItem(opts) {
     if (rt.audio && !rt.qa.mute && rt.audio.paperFold) rt.audio.paperFold(0.45);
     /* v0.41: 부적이 종이로 펄럭이며 떨어진다. */
     if (rt.three && rt.three.paper) rt.three.paper.talisman(e.x, 0.9, e.z, { size: 0.9 });
-  } catch (err) {}
+  } catch (err) { devWarn('[stageFlow] talisman fx', err); }
   rt.S.items.push(e);
   return e;
 }
@@ -1531,7 +1530,7 @@ function previewStageWorld(n) {
   if (!rt.three.map || rt.three.map.stageId !== st.id || rt.three.map.id !== st.map) rt.switchMap(st.map, st.id);
 }
 function refreshTitleHelp() {
-  try { rt.renderChallenges(); } catch (e) {}
+  try { rt.renderChallenges(); } catch (e) { devWarn('[stageFlow] renderChallenges', e); }
   /* 마지막에 깨운 스테이지가 이미 깨졌으면 새로 열린 장을 기본 선택으로 보여 준다. */
   const maxU = unlockedMax();
   const sel = rt.clamp((rt.titleSel ?? rt.save.stage ?? 1) | 0, 1, maxU);

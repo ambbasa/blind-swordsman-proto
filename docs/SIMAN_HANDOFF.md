@@ -2,7 +2,7 @@
 
 - **저장소**: `https://github.com/ambbasa/blind-swordsman-proto`
 - **라이브 데모**: `https://ambbasa.github.io/blind-swordsman-proto/v2/`
-- **최신 버전**: `v316` (`46a2960`, 2026-12-04 기준)
+- **최신 버전**: `v434` (`3d88ee00`, 2026-12-06 기준)
 - **기술 스택**: Vanilla JS ES Modules + Three.js r170 + Custom GLSL + Web Audio API (모바일 세로 웹/PWA, 100% 무료 로컬 + Blender 5.3 MCP 파이프라인)
 
 ## 1. 절대 원칙 (Standing Rules)
@@ -24,7 +24,7 @@
 - **Blender 5.3 & GLB 파이프라인 필수 함정 5가지 (반드시 숙지)**:
   1. **Blender 5.3 Layered Action `action_slot` 미바인딩**: NLA 스트립(`tr.strips.new(...)`)만 만들면 `st.action_slot`이 `None`으로 남아 glTF 내보내기 시 **`count=2` 정지 키프레임**으로 구워진다. 반드시 `st.action_slot = act.slots[0]`을 지정하거나, Rest 동일 리그(`REST_HEAD_MAX_DIFF=0`)면 검증된 도너 아마추어에 메쉬를 직접 재부모화한다.
   2. **좌우(`_l`/`_r`) X축 부호 반전**: M2M 66본 도너는 `upperarm_l`이 `+X`, `rig_eastern_monster.py` 18본 몬스터 리그는 `upperarm_l`이 `-X`이다. 리타게팅(`scripts/blender/retarget_m2m_to_monster.py`) 시 반드시 `(donor_ul_x * target_ul_x) < 0`이면 `swap_lr=True`로 교차 보정한다.
-  3. **`optimize_glb_mobile.py` CLI 인자 무시 함정**: `python scripts/blender/optimize_glb_mobile.py <파일>`로 실행하면 인자를 무시하고 `v2/assets/models/*.glb`(`hero.glb` 등)를 덮어쓴다. 단일 파일 최적화는 반드시 `python -c "import sys; sys.path.insert(0,'scripts/blender'); import optimize_glb_mobile as o; o.optimize_glb('<경로>')"`로 호출한다.
+  3. **`optimize_glb_mobile.py` CLI 인자 처리 (`v434` 해결됨)**: 과거 버전은 CLI 인자를 무시하고 `v2/assets/models/*.glb` 전체를 덮어썼으나 현재 `scripts/blender/optimize_glb_mobile.py`가 수정되어 전달한 `.glb` 경로만 검증·최적화한다(존재하지 않는 경로면 즉시 fail-fast 종료, 인자 생략 시 `v2/assets/models/*.glb` 기본 처리).
   4. **라이브 Blender MCP (`localhost:9876`) 초기화**: `bpy.ops.wm.read_factory_settings()`는 MCP 연결을 끊으므로 절대 호출 금지(`bpy.data.objects.remove(..., do_unlink=True)` 사용). `bpy.ops.import_scene.gltf(...)`는 `VIEW_3D` `bpy.context.temp_override(window=win, area=area, region=reg)` 안에서 실행한다.
   5. **ES 모듈 단일 인스턴스 규칙**: `metalStudioEnv.js`는 `glbboss.js`에서 `?v=` 없이 임포트되며 `modules.test.mjs`가 중복 쿼리 인스턴스를 차단하므로 모든 임포트 규칙을 통일 유지한다.
 - **주인공 마스터 파이프라인 (`scripts/blender/build_hero_master.py`)**:
@@ -86,7 +86,12 @@
   - 코어 엔진 모듈화(`game.js` 13,847→1,365줄, -90.1%): `gameConfig.js`, `saveHud.js`, `world3d.js`, `tutorialSys.js`, `stageFlow.js`, `overlay2d.js`, `combatEngine.js`, `bossEngine.js`, `runLoop.js`, `strokeInput.js`, `uiBindings.js`, `mainLoop.js`, `shopLogic.js`, `qaBridge.js`
   - 통합 스타일시트: `v2/css/siman.css` (기존 5중 CSS 통합)
 
-## 6. 다음 세션 이어가기 로드맵 (`v316` 이후 추천 트랙)
+## 6. Samwise / `code-gardener` 릴리즈 게이트 (`v434`+)
+- **정원사 런북**: `.agents/skills/blind-swordsman-gardener/SKILL.md` (코드 수정·PR·GLB 변경 후 릴리즈 게이트 절차).
+- **자동 품질 게이트 (`tests/unit/modules.test.mjs`)**: GLSL `smoothstep` 구문 감사, JS `rt.<key>` 630키 정적 감사, 소품 래퍼·CSS 위치 클로버·VFX 중첩·`shadowBlur` 금지, `?v=v434` 캐시 일관성, Zombie 3D `dispose()` 누수 방지, `mathUtil`(`clamp`/`clamp01`)/`combatJuice`(`createPlayAudio`) 단일 출처 강제, `inkpose3d` 부모 플립 불변식, 핫루프 `step*(dt)` `.filter()` GC 금지, 빈 `catch {}` 상한 래칫(`<= 101`).
+- **3D 파이프라인 게이트 (`tests/unit/hero-pipeline.test.mjs`)**: 주인공 `hero.glb` 12-Gate 검증에 더해 15종 몬스터/보스 GLB 전수 비정지 애니메이션(`keyframes >= 4`) 및 WebP 텍스처 압축 가드 강제.
+
+## 7. 다음 세션 이어가기 로드맵 (`v434` 이후 추천 트랙)
 1. **트랙 A (추천): 나머지 몬스터·보스 14종 동일 파이프라인 일괄 업그레이드**
    - 대상: `gumiho_boss`, `jeoseung_boss`, `imugi_king_boss`, `baekgol_skeleton`, `jangseung_stone`, `gwibul_bomber`, `susal_ghost`, `bulgasari_charger`, `changgui_zombie`, `cheonyeo_ghost`, `dalgyalgwishin`, `mudang_wraith`, `samjoko`, `jangsanbeom`.
    - 방법: `build/eastern_monsters/raw/<key>.glb` + `rig_eastern_monster.py` (`--edge-highlight 0.30~0.35`, 1K 노멀맵, 42° Smooth-by-Angle, 측면 가려짐 있는 종은 `--no-project`) 적용 후 기존 SOMA/무기전용 모션 보존 + 정자세 `Idle` 필요 시 정리 + `optimize_glb(path)` 실행.

@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v434';
-import { createTrial, advanceTrial } from './actTrials.js?v=v434';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v434';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v434';
-import { createBossOverlay } from './bossOverlay.js?v=v434';
-import { createBossProjectiles } from './bossProjectiles.js?v=v434';
+import { createCombatJuice } from './combatJuice.js?v=v435';
+import { createTrial, advanceTrial } from './actTrials.js?v=v435';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v435';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v435';
+import { createBossOverlay } from './bossOverlay.js?v=v435';
+import { createBossProjectiles } from './bossProjectiles.js?v=v435';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -617,10 +617,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v434',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v434',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v434',
-  4: 'assets/portraits/portrait_imugi.webp?v=v434'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v435',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v435',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v435',
+  4: 'assets/portraits/portrait_imugi.webp?v=v435'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -628,7 +628,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v434' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v435' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -836,11 +836,14 @@ function reflectHit(b) {
   bossPoise(b, rt.CFG.reflectPoise || 1);
 }
 function stepReflects(dt) {
-  if (!rt.S || !rt.S.reflects || !rt.S.reflects.length) return;
-  rt.S.reflects = rt.S.reflects.filter(function (r) {
+  const list = rt.S && rt.S.reflects;
+  if (!list || !list.length) return;
+  let w = 0;
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
     r.t += dt;
     const b = rt.S.boss;
-    if (!b || !b.alive) { removeSceneObj(r.mesh); return false; }
+    if (!b || !b.alive) { removeSceneObj(r.mesh); continue; }
     const dx = b.x - r.x, dz = b.z - r.z, L = Math.hypot(dx, dz) || 1;
     const sp = 15;
     r.x += dx / L * sp * dt; r.z += dz / L * sp * dt;
@@ -848,10 +851,11 @@ function stepReflects(dt) {
     if (L < (b.r || 1) + 0.6 || r.t > 3) {
       if (L < (b.r || 1) + 0.6) reflectHit(b);
       removeSceneObj(r.mesh);
-      return false;
+      continue;
     }
-    return true;
-  });
+    list[w++] = r;
+  }
+  list.length = w;
 }
 const TOTEM_POOL_MAX = 6;
 const totemPool = [];

@@ -1,4 +1,5 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
+import { devWarn } from './combatJuice.js?v=v435';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -61,10 +62,10 @@ function loadSave() {
       if (restored) {
         rt.telemetry.event('save_restore', { from: 'backup' });
         /* 되살린 세이브를 정본으로 되돌려 둔다. */
-        try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) {}
+        try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) { devWarn('[saveHud] restore write', e); }
       } else {
         /* 정상 세이브는 바로 백업본으로 돌려 둔다(다음 손상 때 복구). */
-        try { localStorage.setItem(BAK, raw); } catch (e) {}
+        try { localStorage.setItem(BAK, raw); } catch (e) { devWarn('[saveHud] backup write', e); }
       }
     } else {
       rt.telemetry.event('save_reset', { reason: 'corrupt-no-backup' });
@@ -121,13 +122,13 @@ function migrateSave(o) {
 let _persistTimer = null;
 function flushPersist() {
   if (_persistTimer) { clearTimeout(_persistTimer); _persistTimer = null; }
-  try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) {}
+  try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) { devWarn('[saveHud] persist write', e); }
 }
 if (typeof window !== 'undefined' && !window.__simanSaveFlushBound) {
   window.__simanSaveFlushBound = true;
   const flushAll = function () {
     flushPersist();
-    try { if (rt.telemetry && rt.telemetry.save) rt.telemetry.save(); } catch (e) {}
+    try { if (rt.telemetry && rt.telemetry.save) rt.telemetry.save(); } catch (e) { devWarn('[saveHud] telemetry flush', e); }
   };
   window.addEventListener('pagehide', flushAll, { passive: true });
   if (typeof document !== 'undefined') {
@@ -173,7 +174,7 @@ function showOv(id) {
 }
 function hideOvs() {
   if ($('titleA11y')) $('titleA11y').hidden = true;
-  try { rt.stopCodex3d(); } catch (_) {}
+  try { rt.stopCodex3d(); } catch (e) { devWarn('[saveHud] stopCodex3d', e); }
   ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-result', 'ov-idle', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) { if ($(k)) $(k).classList.remove('show'); });
   rt.hudCtrl.syncOverlayVisibility(false);
 }
@@ -482,8 +483,8 @@ function quitRun() {
   if (sk) sk.hidden = true;
   hideGuide();
   hideOvs();
-  if (rt.three && rt.three.river) { try { rt.three.river.dispose(); } catch (e) {} rt.three.river = null; }
-  if (rt.three && rt.three.terrain3d) { try { rt.three.terrain3d.dispose(); } catch (e) {} rt.three.terrain3d = null; }
+  if (rt.three && rt.three.river) { try { rt.three.river.dispose(); } catch (e) { devWarn('[saveHud] river dispose', e); } rt.three.river = null; }
+  if (rt.three && rt.three.terrain3d) { try { rt.three.terrain3d.dispose(); } catch (e) { devWarn('[saveHud] terrain3d dispose', e); } rt.three.terrain3d = null; }
    rt.clearEntities();
   rt.closeArena(true);
   rt.S = null;
