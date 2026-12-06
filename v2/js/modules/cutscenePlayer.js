@@ -8,15 +8,15 @@
  */
 
 import { getStoryCutscene } from './storyData.js';
-import { createPortraitRelight } from './portraitRelight.js?v=v417';
+import { createPortraitRelight } from './portraitRelight.js?v=v418';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v417',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v417',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v417',
-  4: 'assets/portraits/portrait_imugi.webp?v=v417'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v418',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v418',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v418',
+  4: 'assets/portraits/portrait_imugi.webp?v=v418'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v417';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v418';
 
 const CAM_DIRS = ['cam-zoom-in', 'cam-pan-right', 'cam-zoom-out', 'cam-pan-left'];
 
@@ -116,23 +116,13 @@ export function createCutscenePlayer(rt) {
         ctx.fillStyle = p.alt ? cfg.col2 : cfg.col;
         ctx.beginPath();
         if (cfg.shape === 'ember') {
-          ctx.ellipse(p.x, p.y, p.r * 0.55, p.r * 1.95, p.rot * 0.3 + Math.sin(p.ph) * 0.35, 0, Math.PI * 2);
+          const er = p.fg ? Math.min(2.6, p.r * 0.55) : Math.min(1.6, p.r * 0.48);
+          ctx.ellipse(p.x, p.y, er * 0.55, er * 2.4, Math.atan2(p.vx, -p.vy) * 0.5 + Math.sin(p.ph) * 0.25, 0, Math.PI * 2);
           ctx.fill();
-          if (p.fg) {
-            ctx.globalAlpha = p.a * flick * 0.35;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
-            ctx.fill();
-          }
         } else {
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          const sr = p.fg ? Math.min(2.8, p.r * 0.62) : Math.min(1.8, p.r * 0.52);
+          ctx.arc(p.x, p.y, sr, 0, Math.PI * 2);
           ctx.fill();
-          if (p.fg) {
-            ctx.globalAlpha = p.a * flick * 0.28;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * 2.0, 0, Math.PI * 2);
-            ctx.fill();
-          }
         }
       }
       ctx.globalAlpha = 1;
@@ -430,7 +420,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v417', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v418', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;

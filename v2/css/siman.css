@@ -5079,7 +5079,14 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 
 /* ==================== v417 스토리 컷씬 2.5D 리라이팅 & 시네마틱 무대 고도화 ==================== */
-.cs-portrait-wrap { position: relative; }
+/* v418: .cs-portrait-wrap은 기존 position:absolute 유지(좌/우 정상 안착), .cs-art-card 상단 직선 절단 완전 해소 */
+.cs-ov .cs-art-card {
+  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 40%, rgba(0, 0, 0, 0.45) 56%, transparent 70%);
+  mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 40%, rgba(0, 0, 0, 0.45) 56%, transparent 70%);
+}
+.cs-ov .cs-art-card::after {
+  background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(7, 8, 13, 0.55) 66%, rgba(7, 8, 13, 0.92) 86%);
+}
 .cs-portrait-relight {
   position: absolute;
   inset: 0;
