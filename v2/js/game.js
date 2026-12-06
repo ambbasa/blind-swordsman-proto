@@ -31,51 +31,51 @@ import { paintSkill } from './fieldart.js';
           혼령 영혼 흐름 얇고 연하게 · 5~12장 보스 패턴·봉인 · 걷는 보스 무적(빈틈 공략) ·
           첫 진입/참(O)/기물 안내 · 보스 윤곽광·12장 대비 · 제스처 완화(O 40° 열림·얕은 V·좁은 ⚡·U 반달) */
 import { CLUB_IMPACT_TIME } from './inkmodels3d.js';
-import { makeBossGlb, preloadMonsterGlb, evictUnusedMonsterGlbs } from './glbboss.js?v=v437';
-import { createCleaveFlameHud3D } from './weapons3d.js?v=v437';
+import { makeBossGlb, preloadMonsterGlb, evictUnusedMonsterGlbs } from './glbboss.js?v=v440';
+import { createCleaveFlameHud3D } from './weapons3d.js?v=v440';
 import * as THREE from 'three';
-import { probeAssets, buildArt } from './art.js?v=v437';
+import { probeAssets, buildArt } from './art.js?v=v440';
 import * as Anim from './anim.js';
-import { createAudio } from './audio.js?v=v437';
-import { startLobby3d, stopLobby3d, syncLobby3dStyle, startCodex3d, playCodexAnim3d, stopCodex3d } from './lobbyPreview3d.js?v=v437';
-import { PAT_COST, PAT_CUE, getActPhaseFx, getActSkillNames, bossPatternMean, buildBossBannerInfo, pickBossOrbitShapes, pickZoneSpiritShape } from './modules/bossPatterns.js?v=v437';
-import { TERRAIN_CFG, tHash, tPatchAt, tPatchesNear, tRootAt, getRiverCfg, tWaterCenter as terrainWaterCenter, tWaterAt as terrainWaterAt, resolveZoneAt, resolveSegZone } from './modules/stageTerrain.js?v=v437';
-import { ensureDailyFresh as ensureDailyFreshState, bumpDailyProgress, actStarTotalOf, hasClaimableRetentionOf, claimAttendanceReward, claimDailyQuestReward, claimStarChestReward, claimCodexMilestoneReward, renderDailyView } from './modules/retention.js?v=v437';
-import { renderCodexView } from './modules/codexView.js?v=v437';
-import { renderShopOverview, renderShopTabView, renderCosmeticView } from './modules/shopView.js?v=v437';
-import { createTrainController } from './modules/trainView.js?v=v437';
-import { computeStar3Info, computeStarsFor } from './modules/starRating.js?v=v437';
-import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf, liveStyleRankOf } from './modules/runMissions.js?v=v437';
-import { createStageGoalController } from './modules/stageGoal.js?v=v437';
-import { createChallengeController } from './modules/challengeMode.js?v=v437';
-import { clamp } from './modules/mathUtil.js?v=v437';
-import { isElemKey, cardNameOfKey, rollUpgradePicks, evoPartsOf, evoMatInfoFor, evoHintsFor, pickRecommendedId, computeSchoolSynergies, SCHOOL_SYNERGIES } from './modules/runUpgrades.js?v=v437';
-import { createQaBridge } from './modules/qaBridge.js?v=v437';
-import { createOverlay2d } from './modules/overlay2d.js?v=v437';
-import { createWorld3d } from './modules/world3d.js?v=v437';
-import { createUiBindings } from './modules/uiBindings.js?v=v437';
-import { createShopLogic } from './modules/shopLogic.js?v=v437';
-import { createMainLoop } from './modules/mainLoop.js?v=v437';
-import { createSaveHud } from './modules/saveHud.js?v=v437';
-import { createTutorialSys } from './modules/tutorialSys.js?v=v437';
-import { createRunLoop } from './modules/runLoop.js?v=v437';
-import { createStrokeInput } from './modules/strokeInput.js?v=v437';
-import { createStageFlow } from './modules/stageFlow.js?v=v437';
-import { createCutscenePlayer } from './modules/cutscenePlayer.js?v=v437';
-import { createBossCinematic } from './modules/bossCinematic.js?v=v437';
-import { isBackstabHit, countActiveStatuses, calcTacticalBonus, evalWallSlam } from './modules/combatTactics.js?v=v437';
-import { SAMSARA_MILESTONES, recordBossRank, grantSamsaraMilestones, activeTitleOf, equipTitle, BOSS_SEALS, unlockBossSeal, bossSealBonuses } from './modules/samsaraRanks.js?v=v437';
-import { createCombatEngine } from './modules/combatEngine.js?v=v437';
-import { createBossEngine } from './modules/bossEngine.js?v=v437';
-import { preloadHeroGlb, heroGlbReady } from './glbhero.js?v=v437';
+import { createAudio } from './audio.js?v=v440';
+import { startLobby3d, stopLobby3d, syncLobby3dStyle, startCodex3d, playCodexAnim3d, stopCodex3d } from './lobbyPreview3d.js?v=v440';
+import { PAT_COST, PAT_CUE, getActPhaseFx, getActSkillNames, bossPatternMean, buildBossBannerInfo, pickBossOrbitShapes, pickZoneSpiritShape } from './modules/bossPatterns.js?v=v440';
+import { TERRAIN_CFG, tHash, tPatchAt, tPatchesNear, tRootAt, getRiverCfg, tWaterCenter as terrainWaterCenter, tWaterAt as terrainWaterAt, resolveZoneAt, resolveSegZone } from './modules/stageTerrain.js?v=v440';
+import { ensureDailyFresh as ensureDailyFreshState, bumpDailyProgress, actStarTotalOf, hasClaimableRetentionOf, claimAttendanceReward, claimDailyQuestReward, claimStarChestReward, claimCodexMilestoneReward, renderDailyView } from './modules/retention.js?v=v440';
+import { renderCodexView } from './modules/codexView.js?v=v440';
+import { renderShopOverview, renderShopTabView, renderCosmeticView } from './modules/shopView.js?v=v440';
+import { createTrainController } from './modules/trainView.js?v=v440';
+import { computeStar3Info, computeStarsFor } from './modules/starRating.js?v=v440';
+import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf, liveStyleRankOf } from './modules/runMissions.js?v=v440';
+import { createStageGoalController } from './modules/stageGoal.js?v=v440';
+import { createChallengeController } from './modules/challengeMode.js?v=v440';
+import { clamp } from './modules/mathUtil.js?v=v440';
+import { isElemKey, cardNameOfKey, rollUpgradePicks, evoPartsOf, evoMatInfoFor, evoHintsFor, pickRecommendedId, computeSchoolSynergies, SCHOOL_SYNERGIES } from './modules/runUpgrades.js?v=v440';
+import { createQaBridge } from './modules/qaBridge.js?v=v440';
+import { createOverlay2d } from './modules/overlay2d.js?v=v440';
+import { createWorld3d } from './modules/world3d.js?v=v440';
+import { createUiBindings } from './modules/uiBindings.js?v=v440';
+import { createShopLogic } from './modules/shopLogic.js?v=v440';
+import { createMainLoop } from './modules/mainLoop.js?v=v440';
+import { createSaveHud } from './modules/saveHud.js?v=v440';
+import { createTutorialSys } from './modules/tutorialSys.js?v=v440';
+import { createRunLoop } from './modules/runLoop.js?v=v440';
+import { createStrokeInput } from './modules/strokeInput.js?v=v440';
+import { createStageFlow } from './modules/stageFlow.js?v=v440';
+import { createCutscenePlayer } from './modules/cutscenePlayer.js?v=v440';
+import { createBossCinematic } from './modules/bossCinematic.js?v=v440';
+import { isBackstabHit, countActiveStatuses, calcTacticalBonus, evalWallSlam } from './modules/combatTactics.js?v=v440';
+import { SAMSARA_MILESTONES, recordBossRank, grantSamsaraMilestones, activeTitleOf, equipTitle, BOSS_SEALS, unlockBossSeal, bossSealBonuses } from './modules/samsaraRanks.js?v=v440';
+import { createCombatEngine } from './modules/combatEngine.js?v=v440';
+import { createBossEngine } from './modules/bossEngine.js?v=v440';
+import { preloadHeroGlb, heroGlbReady } from './glbhero.js?v=v440';
 import { createInkSlash, prewarmInkSlash } from '../../assets/v2/fx-ink/code/inkSlashMaterial.js';
 import { InkParticles } from '../../assets/v2/fx-ink/code/inkParticles.js';
 import { setupBloom, AutoQuality } from '../../assets/v2/fx-ink/code/bloomSetup.js';
-import { createInkWashPass } from './inkwash.js?v=v437';
+import { createInkWashPass } from './inkwash.js?v=v440';
 import { createTiltShiftPass, createDepthCapture, focusDistance } from './doftilt.js';
 import { foldPop, tickFolds } from './foldspring.js';
 import { PIXEL_LOOK, createPixelLookPass } from './pixellook.js';
-import { createCinematicPass, pulseImpactChroma } from './inkcinematic.js?v=v437';
+import { createCinematicPass, pulseImpactChroma } from './inkcinematic.js?v=v440';
 import { createSlashArc } from './inkslash3d.js';
 import { PaperFx, fxInfo as fxSheetInfo, brushTex } from './inkfx3d.js';
 import { TraceField } from './traces.js';
@@ -83,12 +83,12 @@ import { StageAtmosphere } from './inkatmos.js';
 import { paperPropCanvas } from './inkpaper.js';
 import { preload as preloadFigures, poseInfo as figurePoseInfo } from './inkchars3d.js';
 import { preloadDiorama, dioramaInfo } from './inkdiorama.js';
-import { createChunkWorld, buildChunkData, chunkOf, prebakeGroundStage, floorStatus } from './inkchunks.js?v=v437';
+import { createChunkWorld, buildChunkData, chunkOf, prebakeGroundStage, floorStatus } from './inkchunks.js?v=v440';
 import { warmScene, isWarmed as shadersWarmed, info as warmInfo, materialVariants } from './prewarm.js';
 import { InkFx, FX_COLORS } from './inkfx.js';
-import { BossFx } from './bossFx.js?v=v437';
+import { BossFx } from './bossFx.js?v=v440';
 import { createTelemetry } from './telemetry.js';
-import { applyHeroCloak3D } from './inkhero3d.js?v=v437';
+import { applyHeroCloak3D } from './inkhero3d.js?v=v440';
 import {
   SAVE_VERSION, STAT_DEFS, SWORDS, RELICS, COSMETIC_CLOAKS, COSMETIC_TRAILS,
   CODEX_MILESTONES, MON_CODE, EVO_SLOTS, PAT_SLOTS,
@@ -100,7 +100,7 @@ import { InkLightPool, createWorldInkUniforms, attachGroundInkShader } from './i
 import { initOverlayShell } from './ui/overlayShell.js';
 import { installCssVars, color as palColor, hex as palHex } from './palette.js';
 import { WF, paint as paintCard, updateFade as updateWorldFade, stats as cardStats } from './cardstock.js';
-import { SHAPE_MARK, TOTEM_SHAPES, SHAPE_UNLOCK, SHAPE_HINT, SHAPE_STYLE, CFG } from './modules/gameConfig.js?v=v437';
+import { SHAPE_MARK, TOTEM_SHAPES, SHAPE_UNLOCK, SHAPE_HINT, SHAPE_STYLE, CFG } from './modules/gameConfig.js?v=v440';
 import {
   statUpgradeCost, resetAllStats,
   computeCombatPower, stageRecommendedPower, forgeCostOf,
@@ -115,15 +115,16 @@ import { MODES, MODE_ORDER, MODE_NOTE, modeOf, CHALLENGES, challengeOf, RUN_UPGR
 import { PAT_CODE, getPatternMeta, getPatternHint, patternGimmickIconOf } from './modules/bossCatalog.js';
 import { createInputQueue, createDashLatencyTracker } from './modules/inputQueue.js';
 import { createRunState, resetRunStateOnQuit } from './modules/state.js';
-import { createHudController } from './modules/hudController.js?v=v437';
-import { createUiRouter } from './modules/uiRouter.js?v=v437';
+import { createHudController } from './modules/hudController.js?v=v440';
+import { createUiRouter } from './modules/uiRouter.js?v=v440';
 import { syncSceneActTheme3D } from './modules/actTheme3d.js';
-import { createInkRiver3D } from './modules/inkWater3d.js?v=v437';
+import { createInkRiver3D } from './modules/inkWater3d.js?v=v440';
 import { STAGE_SCENERY, groundPoint } from './modules/stageScenery.js';
 import { createInkTerrain3D } from './modules/inkTerrain3d.js';
-import { SimanVfx3D } from './modules/simanVfx3d.js?v=v437';
-import { SimanShaderFx3D } from './modules/simanShaderFx3d.js?v=v437';
-import { VfxLabFx3D } from './modules/vfxLabFx.js?v=v437';
+import { SimanVfx3D } from './modules/simanVfx3d.js?v=v440';
+import { SimanShaderFx3D } from './modules/simanShaderFx3d.js?v=v440';
+import { VfxLabFx3D } from './modules/vfxLabFx.js?v=v440';
+import { createCombatJuice, devWarn } from './modules/combatJuice.js?v=v440';
 /* v0.39 1단계: 팔레트 토큰을 CSS 변수로 내린다(빌드 없이 단일 소스). */
 installCssVars();
 const hudCtrl = createHudController(document);
@@ -155,7 +156,7 @@ function perfMark(name, ms, extra) {
   try {
     PERF_LOG.push(Object.assign({ name: name, ms: Math.round(ms), at: Math.round(performance.now()) }, extra || {}));
     if (PERF_LOG.length > 40) PERF_LOG.shift();
-  } catch (e) {}
+  } catch (e) { devWarn('[game] perfMark', e); }
 }
 const IS_MOBILE = (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))
   || (typeof window !== 'undefined' && Math.min(window.innerWidth || 999, window.innerHeight || 999) <= 768);
@@ -163,7 +164,7 @@ function fxQualityFromUrl() {
   try {
     const q = new URLSearchParams(location.search).get('fx');
     if (q === 'low' || q === 'off' || q === 'high') return q;
-  } catch (e) {}
+  } catch (e) { devWarn('[game] fxQ query', e); }
   /* v0.72: 모바일은 기본 'low'(DPR 1.5·512 그림자·DoF 생략)로 60fps 확보, 데스크톱은 'high' */
   return IS_MOBILE ? 'low' : 'high';
 }
@@ -226,7 +227,7 @@ function rebuildTerrain3D() {
   const vKind = S.terrain.visualKind || 'none';
   const rCfg = vKind === 'water' ? getRiverCfg(S.stageNo) : null;
   const arenaProps = (three.chunks && three.chunks.arena && three.chunks.arena.props) || [];
-  if (three.terrain3d) { try { three.terrain3d.dispose(); } catch (e) {} three.terrain3d = null; }
+  if (three.terrain3d) { try { three.terrain3d.dispose(); } catch (e) { devWarn('[game] terrain3d dispose', e); } three.terrain3d = null; }
   try {
     three.terrain3d = createInkTerrain3D(three.scene, vKind, {
       stageNo: S.stageNo,
@@ -244,7 +245,7 @@ function terrainInit() {
     counts: {}, stumbleT: 0, rootT: 0, ringMul: 1, moon: false, moonT: 0,
     revealT: 0, bells: {}, stones: {}, wallT: 0, volleyOn: false, volleyHp: 0
   };
-  if (three && three.river) { try { three.river.dispose(); } catch (e) {} three.river = null; }
+  if (three && three.river) { try { three.river.dispose(); } catch (e) { devWarn('[game] river dispose', e); } three.river = null; }
   /* v2.47: 원래의 수묵 담채 FBM 흐르는 3D 강물 복원 (다리·나루터 스플라인 1:1 정합) */
   if (three && three.scene) {
     const _baseSt = ((Math.max(1, (S.stageNo || 1) | 0) - 1) % 16) + 1;
@@ -523,7 +524,7 @@ const save = { coins: 0, ink: 0, atkLv: 0, hpLv: 0, gapLv: 0, poiseLv: 0, coinLv
 Object.assign(save, newSaveMeta());
 const qa = { timeScale: 1, noDelay: false, sandbox: false, noMove: false, storyAll: (typeof location !== 'undefined' && new URLSearchParams(location.search).get('story') === 'all') };
 /* ?nowarm=1: 타이틀 예열을 건너뛴다(약한 기기·QA용 탈출구). */
-try { if (new URLSearchParams(location.search).get('nowarm') === '1') qa.skipWarm = true; } catch (e) {}
+try { if (new URLSearchParams(location.search).get('nowarm') === '1') qa.skipWarm = true; } catch (e) { devWarn('[game] nowarm query', e); }
 let S = null, art = null, three = null, raf = 0, lastTs = 0, toastT = 0;
 const audio = createAudio();
 let idlePending = 0;
@@ -1287,12 +1288,17 @@ function wireShopTabs() {
     });
   }
   if ($('btnBuyInk')) $('btnBuyInk').addEventListener('click', function () {
-    if ((save.coins || 0) < 350) return;
-    save.coins -= 350;
-    save.ink = (save.ink || 0) + 5;
+    const mul = (typeof window !== 'undefined' && window._simanBuyMul) ? (window._simanBuyMul | 0) : 1;
+    const maxAff = Math.floor((save.coins || 0) / 350);
+    if (maxAff <= 0) return;
+    const batches = mul >= 50 ? Math.min(100, maxAff) : Math.min(mul, maxAff);
+    const costC = batches * 350;
+    const gainI = batches * 5;
+    save.coins -= costC;
+    save.ink = (save.ink || 0) + gainI;
     persist(); refreshShop(); renderHud();
     if (audio && audio.uiClick) audio.uiClick(true);
-    toast('먹묵 +5 교환 완료!');
+    toast('먹묵 +' + gainI + ' 교환 완료! (-' + costC.toLocaleString() + '엽전)');
   });
   if ($('btnBuyBless')) $('btnBuyBless').addEventListener('click', function () {
     if (save.runBlessing || (save.coins || 0) < 250) return;
@@ -1417,14 +1423,14 @@ async function boot() {
   try {
     const qs = new URLSearchParams(location.search);
     need2d = qs.has('hero2d') || qs.has('mon2d');
-  } catch (e) {}
+  } catch (e) { devWarn('[game] need2d query', e); }
   if (need2d) {
     try {
       await Promise.race([
         preloadFigures().catch(function () { return null; }),
         new Promise(function (res) { setTimeout(res, 2500); })
       ]);
-    } catch (e) {}
+    } catch (e) { devWarn('[game] preloadFigures', e); }
   }
   try { await probeAssets(); } catch (e) { console.warn('[심안] 에셋 탐색 경고:', e); }
   try { art = await buildArt(THREE); } catch (e) { console.warn('[심안] 아트 빌드 경고:', e); }
@@ -1433,7 +1439,7 @@ async function boot() {
     three.cleaveFlameHud = createCleaveFlameHud3D();
     three.cleaveFlameHud.ensureLoaded();
     bossFx.attachScene(THREE, three.scene);
-    try { if (art && art.setCamera) art.setCamera(three.camera, three.renderer); } catch (e) {}
+    try { if (art && art.setCamera) art.setCamera(three.camera, three.renderer); } catch (e) { devWarn('[game] art setCamera', e); }
     setupChunkWorld((three.map && three.map.stageId) || 1, (three.map && three.map.id) || 'map1');
     applyFxinkAtmo((three.map && three.map.id) || 'map1');
     applyStageAtmo(stageOf(titleSel || save.stage || 1));
@@ -1454,11 +1460,11 @@ async function boot() {
       const _bst = Math.max(1, parseInt(_bqs.get('stage') || String(titleSel || save.stage || 1), 10) || 1);
       setTimeout(function () { startRun({ stage: _bst, bossOnly: true }); }, 120);
     }
-  } catch (e) {}
+  } catch (e) { devWarn('[game] bossNow query', e); }
   /* An unclaimed idle reward keeps the old lastSeen, so a refresh does not lose it. */
   persist(!idled);
   /* v0.35/v0.49: 타이틀이 즉시 조작 가능해진 뒤 백그라운드로 예열·디오라마 프리로드 수행 */
-  try { titlePrewarm(); } catch (e) {}
+  try { titlePrewarm(); } catch (e) { devWarn('[game] titlePrewarm', e); }
   try {
     if (!heroGlbReady()) {
       const playBtn = $('btnStart');
@@ -1472,10 +1478,10 @@ async function boot() {
         });
       }
     }
-  } catch (e) {}
+  } catch (e) { devWarn('[game] hero preload UI', e); }
   if (need2d || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('arena') === '0')) { setTimeout(function () {
-    try { preloadDiorama(); } catch (e) {}
-    if (need2d) { try { preloadFigures().catch(function () {}); } catch (e) {} }
+    try { preloadDiorama(); } catch (e) { devWarn('[game] preloadDiorama', e); }
+    if (need2d) { try { preloadFigures().catch(function (e) { devWarn('[game] preloadFigures async', e); }); } catch (e) { devWarn('[game] preloadFigures call', e); } }
   }, 800); }
   if (!raf) loop(now());
   window.GPv2.ready = true;
@@ -1497,7 +1503,7 @@ if (typeof window !== 'undefined') {
     if (!heavyHit) return;
     if (audio && audio.heavySlam) audio.heavySlam();
     if (S) S.shake = Math.max(S.shake || 0, /^boss/.test(species) ? 0.24 : 0.14);
-    try { triggerGroundCrackHeat(x, z, /^boss/.test(species) ? 3.8 : 2.6, /^boss/.test(species) ? 0xff7040 : 0xd4c2a0); } catch (_) {}
+    try { triggerGroundCrackHeat(x, z, /^boss/.test(species) ? 3.8 : 2.6, /^boss/.test(species) ? 0xff7040 : 0xd4c2a0); } catch (e) { devWarn('[game] groundCrackHeat', e); }
     if (art && art.playFx && three && three.scene) {
       const fx = art.playFx(three.scene, 'ink-splat', x, z, /^boss/.test(species) ? 2.6 : 1.8);
       if (fx) three.fx.push(fx);

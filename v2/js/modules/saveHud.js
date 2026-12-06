@@ -1,5 +1,5 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v437';
+import { devWarn } from './combatJuice.js?v=v440';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -338,7 +338,7 @@ function renderHud() {
   }
   const mh = $('missionHud');
   if (mh) {
-    if (!rt.S.tutorial?.on && rt.S.missions && rt.S.missions.length === 3 && rt.evalRunMissions) {
+    if (!rt.S.tutorial?.on && !(rt.S.boss && rt.S.boss.alive) && rt.S.missions && rt.S.missions.length === 3 && rt.evalRunMissions) {
       const mev = rt.evalRunMissions(rt.S.missions, rt.S, maxHp());
       const isMaintain = function (x) { return x && (x.id === 'maxHits' || x.id === 'minHpPct'); };
       const doneMap = rt.S._missionDoneToast || (rt.S._missionDoneToast = {});
@@ -364,10 +364,9 @@ function renderHud() {
   const sh = $('styleHud');
   if (sh) {
     const sc = rt.S.styleScore || 0;
-    if (sc > 0 && rt.styleGradeOf) {
-      const sg = rt.styleGradeOf(sc);
+    if (sc > 0) {
       sh.hidden = false;
-      setHudText(sh, sg.label + ' · ' + sc.toLocaleString());
+      setHudText(sh, '점수 ' + sc.toLocaleString());
     } else {
       sh.hidden = true;
     }

@@ -1,5 +1,5 @@
 /* v2/js/modules/uiMotion.js — v1.52 anime.js v4 기반 UI 모션(엠버 앤 블레이드풍 메달리온 각인 · 결과창 · 배너) */
-import { devWarn } from './combatJuice.js?v=v439';
+import { devWarn } from './combatJuice.js?v=v440';
 let _anime = null;
 let _animeLoading = null;
 

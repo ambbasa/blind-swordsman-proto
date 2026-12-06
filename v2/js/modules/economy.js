@@ -4,7 +4,7 @@
  * 전투력 계산, 스탯 전액 환불(초기화), 방치 보상 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v437';
+import { bossSealBonuses } from './samsaraRanks.js?v=v440';
 
 export const SHOP_TAB_NOTES = Object.freeze({
   stat: '엽전으로 5대 기량(공력·체력·빈틈·파세·재물운)을 단련합니다. 언제든 무료 초기화로 배분을 바꿀 수 있습니다.',
@@ -156,7 +156,7 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
     const unlocked = !sw.unlock || Number(stars[sw.unlock] || stars[String(sw.unlock)] || 0) > 0;
     if (unlocked) {
       const pct = Math.min(100, Math.round((coins / sw.price) * 100));
-      candidates.push({ label: sw.name + ' 제작', cur: coins, target: sw.price, unit: '엽전', pct, ready: coins >= sw.price, prio: 1 });
+      candidates.push({ label: sw.name + ' 제작', cur: coins, target: sw.price, unit: '엽전', pct, ready: coins >= sw.price, prio: 3 });
       break;
     }
   }
@@ -180,7 +180,7 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
       unit: '엽전',
       pct,
       ready: coins >= fc.coins && ink >= fc.ink,
-      prio: 2
+      prio: 1
     });
   }
 
@@ -211,7 +211,7 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
       unit: '엽전',
       pct,
       ready: coins >= cheapNode.cost.coins && ink >= cheapNode.cost.ink,
-      prio: 3
+      prio: 2
     });
   }
 
@@ -225,6 +225,6 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
   }
 
   if (!candidates.length) return null;
-  candidates.sort((a, b) => (b.pct - a.pct) || (a.prio - b.prio));
+  candidates.sort((a, b) => (a.prio - b.prio) || (b.pct - a.pct));
   return candidates[0];
 }

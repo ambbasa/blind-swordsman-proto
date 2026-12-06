@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v437') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v440') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -6024,8 +6024,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 
 
-/* ==================== v437 실기기 스크린샷 3대 UI 버그 수정 ==================== */
-/* 1) 초록부분 수정: #styleRankHud를 상단 보스 체력바/예고 배너와 100% 겹치지 않는 우하단(참 버튼 위) 안전 영역으로 이동 */
+/* ==================== v440 실기기 UI 버그 3종 수정 + 안전 영역 정리 ==================== */
 .style-rank-hud {
   top: auto;
   bottom: calc(max(12px, env(safe-area-inset-bottom, 12px)) + 116px);
@@ -6038,8 +6037,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
     right: max(8px, env(safe-area-inset-right, 8px));
   }
 }
-
-/* 2) 빨간부분 수정: 결과창 내부 카드(다음 목표 진행 바·보스 인장 배너·패배 복기 카드) 우측 경계 넘침 완전 차단 */
 .result-goal-box,
 .result-seal-banner,
 .result-defeat-review,
@@ -6049,8 +6046,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   max-width: 100%;
   overflow: hidden;
 }
-
-/* 3) 파란부분 수정: 좌하단 유파 각성/입문 칩 클릭 가능 버튼화 + 유파 효과 상세 팝업(#schoolDetailPop) */
 .school-hud-bar {
   position: fixed;
   left: max(12px, env(safe-area-inset-left, 12px));
