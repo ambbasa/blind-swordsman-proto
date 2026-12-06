@@ -1796,7 +1796,7 @@ import { clamp as sharedClamp, clamp01 as sharedClamp01, lerp as sharedLerp } fr
 
 // Static empty catch {} ratchet gate across v2/js/ (prevents silent error swallowing regressions)
 {
-  const MAX_EMPTY_CATCHES = 60;
+  const MAX_EMPTY_CATCHES = 25;
   let emptyCatches = 0;
   function scanEmptyCatches(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

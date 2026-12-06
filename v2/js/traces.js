@@ -46,12 +46,12 @@ export function preloadTraces() {
     state.ready = state.fail.length === 0;
     try {
       if (window.console && console.info) console.info('[심안] 바닥 흔적 ' + Object.keys(tex).length + '장' + (state.fail.length ? ' · 실패 ' + state.fail.join(',') : ''));
-    } catch (e) {}
+    } catch (e) { /* non-fatal fallback */ }
     return state;
   });
   return p;
 }
-try { preloadTraces(); } catch (e) {}
+try { preloadTraces(); } catch (e) { /* non-fatal fallback */ }
 export function tracesReady() { return state.ready; }
 
 const VERT = /* glsl */`

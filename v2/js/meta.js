@@ -267,9 +267,6 @@ export const CODEX_GROUPS = [
   { key: 'pat', label: '패턴', slots: PAT_SLOTS }
 ];
 
-/* 호환용 더미 (구 호출부 방어) */
-export const SKINS = [{ id: 'none', name: '기본', price: 0, rim: 0xF2E2C0, glow: [1.7, 0.22, 0.14] }];
-export const BRUSHES = [{ id: 'none', name: '기본 먹', price: 0, color: '236,240,230', width: 1 }];
 
 /* ---------- 순수 헬퍼 ---------- */
 export function ownedOf(save, kind, id) {
@@ -336,8 +333,6 @@ export function trailOf(save) {
   for (let i = 0; i < COSMETIC_TRAILS.length; i++) if (COSMETIC_TRAILS[i].id === eq) return COSMETIC_TRAILS[i];
   return COSMETIC_TRAILS[0];
 }
-export function skinOf() { return SKINS[0]; }
-export function brushOf() { return BRUSHES[0]; }
 
 export function codexCounts(save) {
   const c = (save && save.codex) || {};

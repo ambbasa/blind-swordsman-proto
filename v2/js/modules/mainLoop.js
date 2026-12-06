@@ -405,9 +405,9 @@ function loop(ts) {
         const hx = rt.S && rt.S.hero ? rt.S.hero.x : 0, hz = rt.S && rt.S.hero ? rt.S.hero.z : 0;
         dp.setFocus(rt.focusDistance(rt.three.camera, hx, 1.05, hz));
       }
-    } catch (e) {}
+    } catch (e) { /* non-fatal fallback */ }
     /* v0.40 5단계: 접힘 스프링 대상(부적·결계·카드) 적분 */
-    try { rt.tickFolds(dt); } catch (e) {}
+    try { rt.tickFolds(dt); } catch (e) { /* non-fatal fallback */ }
     if (rt.three.inkUniforms && rt.S && rt.S.hero) rt.three.inkUniforms.uHeroPos.value.set(rt.S.hero.x, 0, rt.S.hero.z);
     if (rt.three.inkUniforms && rt.three.inkUniforms.uCrackHeatAmt && rt.three.inkUniforms.uCrackHeatAmt.value > 0.002) {
       rt.three.inkUniforms.uCrackHeatAmt.value *= Math.exp(-dt * 1.45);

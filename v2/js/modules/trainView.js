@@ -8,7 +8,7 @@ import {
   stepDrill,
   handleDrillInput,
   drawDrillCanvas
-} from './trainingDrills.js?v=v440';
+} from './trainingDrills.js?v=v441';
 
 export const TRAIN_SHAPES = Object.freeze(['hline', 'vline', 'vee', 'bolt', 'circle', 'square', 'tri', 'arc', 'star', 'tap']);
 
@@ -46,7 +46,6 @@ export function createTrainController(deps) {
     getG,
     titleChip,
     syntheticPath,
-    brushOf,
     showOv,
     hideOvs,
     getAudio,
@@ -164,7 +163,7 @@ export function createTrainController(deps) {
       }
     }
     if (train.pts.length) {
-      const bs = brushOf(getSave());
+      const bs = { color: '236,240,230', width: 1 };
       ctx.strokeStyle = 'rgba(' + bs.color + ',0.9)';
       ctx.lineWidth = 7 * (bs.width || 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -277,7 +276,7 @@ export function createTrainController(deps) {
         if (isSpatial) {
           train.drillDrag = true;
           train.pts = [pt];
-          try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+          try { cv.setPointerCapture(e.pointerId); } catch (_) { /* non-fatal fallback */ }
         }
         const res = handleDrillInput(train.drill, pt.x / Math.max(1, cv.width), pt.y / Math.max(1, cv.height));
         if (res === 'just' || res === 'step') {
@@ -291,7 +290,7 @@ export function createTrainController(deps) {
         return;
       }
       train.drawing = true; train.result = null; train.pts = [trainPoint(e)];
-      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* non-fatal fallback */ }
     });
     cv.addEventListener('pointermove', function (e) {
       const audio = getAudio();

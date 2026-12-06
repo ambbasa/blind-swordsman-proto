@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v440';
-import { createTrial, advanceTrial } from './actTrials.js?v=v440';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v440';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v440';
-import { createBossOverlay } from './bossOverlay.js?v=v440';
-import { createBossProjectiles } from './bossProjectiles.js?v=v440';
+import { createCombatJuice } from './combatJuice.js?v=v441';
+import { createTrial, advanceTrial } from './actTrials.js?v=v441';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v441';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v441';
+import { createBossOverlay } from './bossOverlay.js?v=v441';
+import { createBossProjectiles } from './bossProjectiles.js?v=v441';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -606,7 +606,7 @@ const CUE_LABEL = { red: '피하라', gold: '받아쳐라', jade: '그려라' };
 /* §9.2 외형: 보스·기물의 윤곽광과 발광 색만 바꾼다(능력 없음). */
 function applySkin(obj) {
   if (!obj || !obj.userData) return;
-  const sk = rt.skinOf(rt.save);
+  const sk = { rim: 0xF2E2C0, glow: [1.7, 0.22, 0.14] };
   const rim = obj.userData.rim;
   if (rim && rim.material && rim.material.color) { rim.material.color.setHex(sk.rim); obj.userData.rimHex = sk.rim; }
   const glow = obj.userData.glow;
@@ -617,10 +617,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v440',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v440',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v440',
-  4: 'assets/portraits/portrait_imugi.webp?v=v440'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v441',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v441',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v441',
+  4: 'assets/portraits/portrait_imugi.webp?v=v441'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -628,7 +628,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v440' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v441' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';

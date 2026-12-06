@@ -1,8 +1,8 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v440';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v440';
-import { tickWeaponFx3D } from './weapons3d.js?v=v440';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v441';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v441';
+import { tickWeaponFx3D } from './weapons3d.js?v=v441';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -172,7 +172,7 @@ function triggerLobbyFlourish() {
         }
       }, Math.max(250, Math.round(dur * 850)));
     }
-  } catch (_) {}
+  } catch (_) { /* non-fatal fallback */ }
 }
 
 export function syncLobby3dStyle(cloakProf, forgeLv, swordHex) {
@@ -226,7 +226,7 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
 
     canvas.addEventListener('pointerdown', function (e) {
       dragging = true; lastX = e.clientX;
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* non-fatal fallback */ }
     });
     canvas.addEventListener('pointermove', function (e) {
       if (!dragging) return;
@@ -360,7 +360,7 @@ export function startCodex3d(canvas, species) {
   const sp = species || 'boss';
   cActive = true;
   if (!cRenderer || cCanvas !== canvas) {
-    if (cRenderer) { try { cRenderer.dispose(); } catch (_) {} }
+    if (cRenderer) { try { cRenderer.dispose(); } catch (_) { /* non-fatal fallback */ } }
     cCanvas = canvas;
     cRenderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     cRenderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -374,7 +374,7 @@ export function startCodex3d(canvas, species) {
     const cr = new THREE.DirectionalLight(0xb8d4e8, 0.45); cr.position.set(-2.6, 2.4, -2.8); cScene.add(cr);
     canvas.addEventListener('pointerdown', function (e) {
       cDrag = true; cLastX = e.clientX;
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* non-fatal fallback */ }
     });
     canvas.addEventListener('pointermove', function (e) {
       if (!cDrag) return;

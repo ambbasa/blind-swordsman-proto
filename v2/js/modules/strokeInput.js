@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v440';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v440';
+import { signatureInput } from './signatureRites.js?v=v441';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v441';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -128,7 +128,7 @@ function setDrawingActive(on) {
   on = !!on;
   if (on === _hudLock) return;
   _hudLock = on;
-  try { document.body.classList.toggle('drawing-active', on); } catch (e) {}
+  try { document.body.classList.toggle('drawing-active', on); } catch (e) { /* non-fatal fallback */ }
 }
 function onDown(e) {
   if (rt.pointers.down) return;
@@ -142,7 +142,7 @@ function onDown(e) {
   if (rt.S?.playing && !rt.S.paused) signatureInput(rt.S.boss?.trial, 'down');
   rt.pointers.down = true; rt.pointers.id = e.pointerId; rt.pointers.pts = [localPts(e)];
   setDrawingActive(false);
-  try { $('app').setPointerCapture(e.pointerId); } catch (err) {}
+  try { $('app').setPointerCapture(e.pointerId); } catch (err) { /* non-fatal fallback */ }
   paintInk(rt.pointers.pts, 1);
 }
 function onMove(e) {
@@ -403,10 +403,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v440',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v440',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v440',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v440'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v441',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v441',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v441',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v441'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
@@ -431,7 +431,7 @@ function ensureLobbyHero3D() {
 function syncHeroCosmetic3D() {
   syncLobbyHeroVisual();
   if (!rt.three || !rt.three.heroSpr) return;
-  try { rt.applyHeroCloak3D(rt.three.heroSpr, rt.cloakOf(rt.save), rt.swordForgeLv(rt.save)); } catch (e) {}
+  try { rt.applyHeroCloak3D(rt.three.heroSpr, rt.cloakOf(rt.save), rt.swordForgeLv(rt.save)); } catch (e) { /* non-fatal fallback */ }
 }
 function statUnlocked(def) {
   return !def.unlockStage || ((rt.save.stage || 1) >= def.unlockStage) || Object.keys(rt.save.stars || {}).some(function (k) { return (+k >= def.unlockStage - 1) && (rt.save.stars[k] > 0); });

@@ -26,7 +26,7 @@ export function createTelemetry(opts) {
     } catch (e) { events = []; }
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ v: VERSION, e: events.slice(-MAX) })); dirty = 0; } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ v: VERSION, e: events.slice(-MAX) })); dirty = 0; } catch (e) { /* non-fatal fallback */ }
   }
   let _saveTimer = 0;
   function scheduleSave() {
@@ -47,7 +47,7 @@ export function createTelemetry(opts) {
   }
   function all() { return events.slice(); }
   function clear() { events = []; save(); }
-  function setOptIn(v) { optIn = !!v; try { localStorage.setItem(OPT_KEY, optIn ? '1' : '0'); } catch (e) {} return optIn; }
+  function setOptIn(v) { optIn = !!v; try { localStorage.setItem(OPT_KEY, optIn ? '1' : '0'); } catch (e) { /* non-fatal fallback */ } return optIn; }
   function stats() {
     const by = {};
     events.forEach(function (e) { by[e.n] = (by[e.n] || 0) + 1; });

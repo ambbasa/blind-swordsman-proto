@@ -74,7 +74,7 @@ export function warmScene(opts) {
       const mats = [];
       forEachMaterial(group, function (m) { mats.push(m); KEEP.push(m); });
       /* 무대(장면)가 이미 쓰는 재질의 텍스처도 함께 올린다(맵 교체 직후 첫 프레임 끊김 방지). */
-      try { forEachMaterial(scene, function (m) { mats.push(m); }); } catch (e) {}
+      try { forEachMaterial(scene, function (m) { mats.push(m); }); } catch (e) { /* non-fatal fallback */ }
       /* 텍스처 업로드도 프레임당 몇 장씩 나눈다 — 한 프레임에 수십 장을 올리면 그 프레임만 길게 멈춘다. */
       const list = collectTextures(mats, opts.textures || []);
       const perFrame = opts.texPerFrame || 3;
@@ -92,7 +92,7 @@ export function warmScene(opts) {
       if (!renderer.initTexture || !list.length) { state.textures = 0; done(); return; }
       const stepTex = function () {
         const n = Math.min(list.length, ti + perFrame);
-        for (; ti < n; ti++) { try { renderer.initTexture(list[ti]); state.textures++; } catch (e) {} }
+        for (; ti < n; ti++) { try { renderer.initTexture(list[ti]); state.textures++; } catch (e) { /* non-fatal fallback */ } }
         if (ti < list.length) { nextFrame(stepTex); return; }
         done();
       };
@@ -111,14 +111,14 @@ export function warmScene(opts) {
             obj.frustumCulled = false;
           }
           if (obj) { batch.add(obj); state.labels.push(r.label || '?'); }
-        } catch (e) {}
+        } catch (e) { /* non-fatal fallback */ }
         state.step++;
         if (performance.now() - t > budget) break;
       }
       /* 이번 프레임에 붙은 재질만 실제로 링크된다(이미 링크된 것은 캐시로 통과). */
       try {
         if (batch.children.length) renderer.compile(batch, camera, scene);
-      } catch (e) {}
+      } catch (e) { /* non-fatal fallback */ }
       group.add(batch);
       if (state.step < recipes.length) { state.phase = 'compile'; nextFrame(step); return; }
       state.phase = 'textures';
@@ -126,7 +126,7 @@ export function warmScene(opts) {
     };
     nextFrame(function () {
       // Compile the stage once; later slices only visit newly built recipes.
-      try { renderer.compile(scene, camera); } catch (e) {}
+      try { renderer.compile(scene, camera); } catch (e) { /* non-fatal fallback */ }
       nextFrame(step);
     });
   });

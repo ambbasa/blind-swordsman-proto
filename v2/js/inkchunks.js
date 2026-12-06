@@ -345,7 +345,7 @@ function createArenaWorld(opts) {
   const SCREEN = { N: 12, R: 31, H: 15, arc: Math.PI * 170 / 180, mid: Math.PI * 1.25, pleat: 0.9, x: null, z: null, tex: null };
   function buildScreenRing(srcTex) {
     if (disposed || !srcTex || !srcTex.image) return;
-    if (SCREEN.tex && SCREEN.tex.dispose) { try { SCREEN.tex.dispose(); } catch (e) {} }
+    if (SCREEN.tex && SCREEN.tex.dispose) { try { SCREEN.tex.dispose(); } catch (e) { /* non-fatal fallback */ } }
     const tex = srcTex.clone();
     tex.image = srcTex.image;
     tex.needsUpdate = true;
@@ -460,14 +460,14 @@ function createArenaWorld(opts) {
 
   world.dispose = function () {
     disposed = true;
-    if (arena) { try { arena.group.removeFromParent(); } catch (e) {} }
-    if (arena && arena.body) { try { arena.body.geometry.dispose(); } catch (e) {} }
-    if (arena && arena.hull) { try { arena.hull.geometry.dispose(); } catch (e) {} }
-    if (arena && arena.glow) { try { arena.glow.geometry.dispose(); } catch (e) {} }
+    if (arena) { try { arena.group.removeFromParent(); } catch (e) { /* non-fatal fallback */ } }
+    if (arena && arena.body) { try { arena.body.geometry.dispose(); } catch (e) { /* non-fatal fallback */ } }
+    if (arena && arena.hull) { try { arena.hull.geometry.dispose(); } catch (e) { /* non-fatal fallback */ } }
+    if (arena && arena.glow) { try { arena.glow.geometry.dispose(); } catch (e) { /* non-fatal fallback */ } }
     jarMesh.dispose(); jarSealMesh.dispose(); jarGeo.dispose(); sealGeo.dispose();
     jarMat.dispose(); sealMat.dispose();
     if (screenMesh) { if (screenMesh.parent) screenMesh.parent.remove(screenMesh); screenMesh.geometry.dispose(); screenMesh.material.dispose(); }
-    if (SCREEN.tex) { try { SCREEN.tex.dispose(); } catch (e) {} }
+    if (SCREEN.tex) { try { SCREEN.tex.dispose(); } catch (e) { /* non-fatal fallback */ } }
     groundGeo.dispose(); groundMat.dispose(); emberGroundTex.dispose();
     if (arena && arena.body && arena.body.skeleton) arena.body.skeleton.dispose();
     if (arena && arena.materials) arena.materials.forEach(m => m && m.dispose && m.dispose());
