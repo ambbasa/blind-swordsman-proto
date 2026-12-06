@@ -89,7 +89,6 @@ void main() {
   vec3 L = normalize(uLightDir);
   vec3 H = normalize(L + V);
 
-  /* 모바일 GPU 호환: 역전 smoothstep 대신 1.0 - smoothstep(lo, hi, x) */
   float depth = 1.0 - smoothstep(0.16, 0.95, centerDist);
   vec3 col = mix(uShallowCol, uDeepCol, depth);
 

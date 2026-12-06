@@ -135,7 +135,7 @@ function softEdgeU(mat, lo, hi) {
   mat.onBeforeCompile = function (sh) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <alphamap_fragment>',
       '#include <alphamap_fragment>\n' +
-      '  diffuseColor.a *= smoothstep(0.0, ' + lo.toFixed(3) + ', vMapUv.x) * smoothstep(1.0, ' + (1 - hi).toFixed(3) + ', vMapUv.x);');
+      '  diffuseColor.a *= smoothstep(0.0, ' + lo.toFixed(3) + ', vMapUv.x) * (1.0 - smoothstep(' + (1 - hi).toFixed(3) + ', 1.0, vMapUv.x));');
   };
   mat.customProgramCacheKey = function () { return 'inkfloorEdge' + lo + '_' + hi; };
   return mat;
