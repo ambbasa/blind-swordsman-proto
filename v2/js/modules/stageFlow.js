@@ -1,5 +1,5 @@
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v439';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v437';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -58,6 +58,8 @@ function startReadyRun(opts) {
   const _sr0 = $('styleRankHud'); if (_sr0) { _sr0.hidden = true; _sr0.classList.remove('pop', 'decaying'); }
   const _ac0 = $('awakeningCutin'); if (_ac0) { _ac0.hidden = true; _ac0.classList.remove('show'); }
   const _lh0 = $('lowHpVignette'); if (_lh0) _lh0.classList.remove('on', 'critical');
+  const _sh0 = $('schoolHud'); if (_sh0) { _sh0.hidden = true; _sh0._lastKey = ''; }
+  const _sd0 = $('schoolDetailPop'); if (_sd0) _sd0.hidden = true;
   clearEntities();
   playAudio('setBossMode', false);
   if (rt.audio && rt.audio.setCombatTension) rt.audio.setCombatTension({ styleTier: 0, hpRatio: 1, dt: 0 });

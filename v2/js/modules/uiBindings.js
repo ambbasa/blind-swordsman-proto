@@ -1,7 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v439';
-import { devWarn } from './combatJuice.js?v=v439';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v437';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -199,7 +198,7 @@ function bindUi() {
     ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-codex', 'ov-train'].forEach(function (id) {
       const el = $(id); if (el) el.classList.remove('show');
     });
-    try { rt.stopCodex3d(); } catch (e) { devWarn('[uiBindings] stopCodex3d', e); }
+    try { rt.stopCodex3d(); } catch (_) {}
     rt.showOv('ov-title');
   });
   document.querySelectorAll('[data-buy]').forEach(function (b) {
@@ -330,6 +329,69 @@ function bindUi() {
       }
     } catch (e) { rt.toast('백업 코드 생성에 실패했습니다.'); }
   });
+  /* v437 유파 각성/입문 배지 클릭 시 효과 상세 팝업(#schoolDetailPop) 표시 */
+  function openSchoolDetail(schoolId) {
+    const pop = $('schoolDetailPop');
+    const titleEl = $('sdpTitle');
+    const bodyEl = $('sdpBody');
+    if (!pop || !bodyEl || !rt.SCHOOL_SYNERGIES) return;
+    const def = rt.SCHOOL_SYNERGIES.find(function (x) { return x.id === schoolId; });
+    if (!def) return;
+    const _upFn = function (k) { return (rt.S && rt.S.upLv && rt.S.upLv[k]) || 0; };
+    const _elFn = function (k) { return (rt.S && rt.S.elemLv && rt.S.elemLv[k]) || 0; };
+    const list = rt.computeSchoolSynergies ? rt.computeSchoolSynergies(_upFn, _elFn) : [];
+    const cur = list.find(function (x) { return x.id === schoolId; }) || { total: 0, distinct: 0, tier: 0 };
+    const tierBadge = cur.tier >= 2 ? '각성 달성' : (cur.tier >= 1 ? '입문 달성' : '진행 중');
+    pop.style.setProperty('--sdp-accent', def.accent);
+    if (titleEl) titleEl.textContent = def.name + ' · ' + tierBadge + ' (' + cur.total + '중첩)';
+    const ownedKeys = def.keys.map(function (k) {
+      const lv = (k === 'fire' || k === 'ice' || k === 'poison') ? _elFn(k) : _upFn(k);
+      const nm = (k === 'fire' || k === 'ice' || k === 'poison')
+        ? (rt.elemNameOf ? rt.elemNameOf(k) : k)
+        : (rt.cardNameOfKey ? rt.cardNameOfKey(k) : k);
+      return '<span class="sdp-key' + (lv > 0 ? ' on' : '') + '">' + nm + (lv > 0 ? (' Lv' + lv) : '') + '</span>';
+    }).join('');
+    bodyEl.innerHTML =
+      '<div class="sdp-tier' + (cur.tier >= 1 ? ' active' : '') + '"><b>1단계 입문 (3중첩)</b><span>' + def.t2 + '</span></div>' +
+      '<div class="sdp-tier' + (cur.tier >= 2 ? ' active' : '') + '"><b>2단계 각성 (6중첩 · 2종↑)</b><span>' + def.t4 + '</span></div>' +
+      '<div class="sdp-keys">' + ownedKeys + '</div>';
+    pop.hidden = false;
+  }
+  function closeSchoolDetail() {
+    const pop = $('schoolDetailPop');
+    if (pop) pop.hidden = true;
+  }
+  const shBar = $('schoolHud');
+  if (shBar) {
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) {
+      shBar.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+    shBar.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const btn = e.target && e.target.closest ? e.target.closest('button[data-school]') : null;
+      if (btn) openSchoolDetail(btn.getAttribute('data-school'));
+    });
+  }
+  const sdpEl = $('schoolDetailPop');
+  if (sdpEl) {
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) {
+      sdpEl.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+    const sdpClose = $('btnSdpClose');
+    if (sdpClose) sdpClose.addEventListener('click', function (e) { e.stopPropagation(); closeSchoolDetail(); });
+    document.addEventListener('pointerdown', function (e) {
+      if (sdpEl.hidden) return;
+      if (sdpEl.contains(e.target) || (shBar && shBar.contains(e.target))) return;
+      closeSchoolDetail();
+    });
+  }
+  const resStatsEl = $('resultStats');
+  if (resStatsEl) {
+    resStatsEl.addEventListener('click', function (e) {
+      const chip = e.target && e.target.closest ? e.target.closest('[data-school]') : null;
+      if (chip) openSchoolDetail(chip.getAttribute('data-school'));
+    });
+  }
   /* v433 레벨업(#ov-level: 1·2·3 선택 · R 리롤 · Enter 확정) & 제단(#ov-altar: 1·2 · Esc) 키보드 단축키 */
   window.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -404,10 +466,10 @@ function bindUi() {
       rt.migrateMetaV4(rt.save);
       rt.persist();
       rt.refreshTitleHelp();
-      try { rt.renderStageSelect(); } catch (e) { devWarn('[uiBindings] renderStageSelect', e); }
-      try { rt.refreshShop(); } catch (e) { devWarn('[uiBindings] refreshShop', e); }
-      try { if (rt.syncLobbyStatus) rt.syncLobbyStatus(); } catch (e) { devWarn('[uiBindings] syncLobbyStatus', e); }
-      try { rt.syncLobby3dStyle(rt.cloakOf(rt.save), rt.trailOf(rt.save)); } catch (e) { devWarn('[uiBindings] syncLobby3dStyle', e); }
+      try { rt.renderStageSelect(); } catch (_) {}
+      try { rt.refreshShop(); } catch (_) {}
+      try { if (rt.syncLobbyStatus) rt.syncLobbyStatus(); } catch (_) {}
+      try { rt.syncLobby3dStyle(rt.cloakOf(rt.save), rt.trailOf(rt.save)); } catch (_) {}
       rt.toast('기록을 복원했습니다.');
     } catch (e) { rt.toast('백업 코드를 읽을 수 없습니다.'); }
   });

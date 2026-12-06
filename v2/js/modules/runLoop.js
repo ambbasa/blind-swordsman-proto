@@ -1,5 +1,5 @@
-import { animateResultOverlay } from './uiMotion.js?v=v439';
-import { createPlayAudio } from './combatJuice.js?v=v439';
+import { animateResultOverlay } from './uiMotion.js?v=v437';
+import { createPlayAudio } from './combatJuice.js?v=v437';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -82,6 +82,8 @@ function endRun(win, msg) {
   const _srEnd = $('styleRankHud'); if (_srEnd) { _srEnd.hidden = true; _srEnd.classList.remove('pop', 'decaying'); }
   const _acEnd = $('awakeningCutin'); if (_acEnd) { _acEnd.hidden = true; _acEnd.classList.remove('show'); }
   const _lhEnd = $('lowHpVignette'); if (_lhEnd) _lhEnd.classList.remove('on', 'critical');
+  const _shEnd = $('schoolHud'); if (_shEnd) { _shEnd.hidden = true; _shEnd._lastKey = ''; }
+  const _sdEnd = $('schoolDetailPop'); if (_sdEnd) _sdEnd.hidden = true;
   const nextId = (rt.S.stageNo || st.id) + 1;
   const nextSt = nextId <= (rt.MAX_STAGE || 999) ? rt.stageOf(nextId) : null;
   $('resultKicker').textContent = rt.S.stageNo ? (rt.S.stageNo + '장 · ' + st.name + ' · ' + rt.curMode().name) : '연습';
@@ -150,7 +152,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v439" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v437" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -159,7 +161,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v439" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v437" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -179,7 +181,7 @@ function endRun(win, msg) {
   if (_sc) {
     for (let si = 0; si < _scMeta.length; si++) {
       const m = _scMeta[si], t = _sc[m.k] || 0;
-      if (t > 0) _scChips.push('<span class="rs-chip" style="border-color:' + m.c + ';color:' + (t >= 2 ? '#fff6dc' : m.c) + '">' + m.n + (t >= 2 ? ' 각성' : ' 입문') + '</span>');
+      if (t > 0) _scChips.push('<button type="button" class="rs-chip" data-school="' + m.k + '" style="border-color:' + m.c + ';color:' + (t >= 2 ? '#fff6dc' : m.c) + '">' + m.n + (t >= 2 ? ' 각성' : ' 입문') + '</button>');
     }
   }
   const _kpiRows = [
@@ -247,7 +249,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v439" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v437" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -273,7 +275,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v439" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v437" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';

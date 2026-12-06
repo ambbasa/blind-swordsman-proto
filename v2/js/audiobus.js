@@ -12,7 +12,7 @@
    - 리미터: 무릎 0.6 소프트니 커브. 여러 소리가 겹쳐도 찢어지지 않는다.
    프레임 할당 0: 슬롯·버퍼는 한 번 만들고 재사용한다. */
 
-import { clamp } from './modules/mathUtil.js?v=v439';
+import { clamp } from './modules/mathUtil.js?v=v437';
 
 /** 무릎 0.6 의 소프트니 리미터 커브(입력 -1..1 → 출력 -1..1, 절대 넘지 않는다). */
 export function makeLimiterCurve(n) {

@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v439';
+import { createDashController } from './dashController.js?v=v437';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1552,28 +1552,16 @@ const SCHOOL_HUD_META = [
   { id: 'shadow', label: '묵영', color: '#c28bff' }
 ];
 function drawSchoolHudBadges(ctx, r) {
-  const sc = rt.S && rt.S._schoolCache;
-  if (!sc || !rt.S.playing || rt.S.paused) return;
-  let active = null;
-  for (let i = 0; i < SCHOOL_HUD_META.length; i++) {
-    const m = SCHOOL_HUD_META[i];
-    const t = sc[m.id] || 0;
-    if (t > 0) {
-      if (!active) active = [];
-      active.push({ label: m.label, color: m.color, tier: t });
-    }
-  }
-  if (rt.S && (rt.S.parryRiposteT || 0) > 0) {
-    if (!active) active = [];
-    active.unshift({ label: '반격 일섬 ' + rt.S.parryRiposteT.toFixed(1) + '초', color: '#ffd86b', tier: 2, raw: true });
-  }
-  if (!active || !active.length) return;
+  /* v437: 유파 배지는 클릭 가능한 DOM 버튼(#schoolHud)으로 이전 — 캔버스는 반격 일섬 타이머만 표시 */
+  if (!rt.S || !rt.S.playing || rt.S.paused) return;
+  if (!((rt.S.parryRiposteT || 0) > 0)) return;
+  const active = [{ label: '반격 일섬 ' + rt.S.parryRiposteT.toFixed(1) + '초', color: '#ffd86b', tier: 2, raw: true }];
   ctx.save();
   ctx.font = '800 11px system-ui, -apple-system, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   /* v373: 좌하단 플레이어 상태 클러스터(#dashLabel 위)로 배치 — 상단 보스바·판정 문구와 겹침 0 */
-  let x = 12, y = Math.max(120, r.height - 112);
+  let x = 12, y = Math.max(120, r.height - 144);
   for (let i = 0; i < active.length; i++) {
     const a = active[i];
     const txt = a.raw ? a.label : (a.label + (a.tier >= 2 ? ' 각성' : ' 입문'));

@@ -3,8 +3,7 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v439';
-import { devWarn } from './modules/combatJuice.js?v=v439';
+import { clamp01 } from './modules/mathUtil.js?v=v437';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -67,15 +66,15 @@ export function createAudio() {
       oldGain.gain.setValueAtTime(Math.max(0.0001, oldGain.gain.value), t0);
       oldGain.gain.linearRampToValueAtTime(0.0001, t0 + f);
       oldSrc.stop(t0 + f + 0.05);
-      oldSrc.onended = () => { try { oldSrc.disconnect(); oldGain.disconnect(); } catch (e) { devWarn('[audio] bgm disconnect', e); } };
-    } catch (e) { devWarn('[audio] stopBgmNode', e); }
+      oldSrc.onended = () => { try { oldSrc.disconnect(); oldGain.disconnect(); } catch (_) {} };
+    } catch (_) {}
   }
   function switchBgmTrack(key) {
     if (!ctx || !bgmDuckGain || !bgmOn || quiet) return false;
     const buf = bgmBuffers.get(key);
     if (!buf) { loadBgmTrack(ctx, key); return false; }
     if (curBgmKey === key && curBgmSrc) {
-      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor(key), ctx.currentTime, 0.2); } catch (e) { devWarn('[audio] bgm playbackRate', e); }
+      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor(key), ctx.currentTime, 0.2); } catch (_) {}
       return true;
     }
     stopBgmNode(0.8);
@@ -110,7 +109,7 @@ export function createAudio() {
       bgmDuckGain.gain.cancelScheduledValues(t0);
       bgmDuckGain.gain.setValueAtTime(bgmDuckGain.gain.value, t0);
       bgmDuckGain.gain.linearRampToValueAtTime(bgmDuckFactor, t0 + 0.25);
-    } catch (e) { devWarn('[audio] setBgmDuck', e); }
+    } catch (_) {}
   }
   const _lastSampleAt = Object.create(null);
   let _activeSfxVoices = 0;
@@ -182,13 +181,13 @@ export function createAudio() {
 
   function resume() {
     const c = ac();
-    if (c && c.state === 'suspended') c.resume().catch(function (e) { devWarn('[audio] resume', e); });
+    if (c && c.state === 'suspended') c.resume().catch(function () {});
     return c;
   }
 
   function suspend() {
     if (ctx && ctx.state === 'running') {
-      try { ctx.suspend().catch(function (e) { devWarn('[audio] suspend', e); }); } catch (e) { devWarn('[audio] suspend sync', e); }
+      try { ctx.suspend().catch(function () {}); } catch (e) {}
     }
   }
 
@@ -866,13 +865,13 @@ export function createAudio() {
   function setAct(n) {
     bgmAct = Math.max(1, Math.min(4, (n | 0) || 1));
     if (bgmOn && curBgmKey === 'bgm_battle' && curBgmSrc && ctx) {
-      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor('bgm_battle'), ctx.currentTime, 0.25); } catch (e) { devWarn('[audio] battle rate', e); }
+      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor('bgm_battle'), ctx.currentTime, 0.25); } catch (_) {}
     }
   }
   function setBossPhase(p) {
     bossPhase = Math.max(1, Math.min(3, (p | 0) || 1));
     if (bgmOn && curBgmKey === 'bgm_boss' && curBgmSrc && ctx) {
-      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor('bgm_boss'), ctx.currentTime, 0.25); } catch (e) { devWarn('[audio] boss rate', e); }
+      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor('bgm_boss'), ctx.currentTime, 0.25); } catch (_) {}
     }
   }
 
@@ -1038,11 +1037,11 @@ export function createAudio() {
     /* 1) 저체력(<=25%) 로우패스 필터 스위프 — SFX 버스는 우회하므로 패링·예고음 100% 선명 유지 */
     if (bgmFilter) {
       const targetHz = nextHp <= 0.25 ? (680 + (nextHp / 0.25) * 420) : 18000;
-      try { bgmFilter.frequency.setTargetAtTime(targetHz, nowT, 0.24); } catch (e) { devWarn('[audio] tension filter', e); }
+      try { bgmFilter.frequency.setTargetAtTime(targetHz, nowT, 0.24); } catch (_) {}
     }
     /* 2) 기예 랭크 템포 미세 상승 */
     if (tierChanged && curBgmSrc && curBgmKey && curBgmKey !== 'bgm_lobby') {
-      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor(curBgmKey), nowT, 0.22); } catch (e) { devWarn('[audio] tension rate', e); }
+      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor(curBgmKey), nowT, 0.22); } catch (_) {}
     }
     /* 3) 그로기 덕킹 자동 복귀 */
     if (groggyDuckUntil > 0 && nowT >= groggyDuckUntil) {

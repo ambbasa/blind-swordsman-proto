@@ -1,5 +1,5 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v439';
+import { devWarn } from './combatJuice.js?v=v437';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -318,7 +318,9 @@ function renderHud() {
   if (_shEl && rt.S && rt.computeSchoolSynergies) {
     const _upFn = function (k) { return (rt.S.upLv && rt.S.upLv[k]) || 0; };
     const _elFn = function (k) { return (rt.S.elemLv && rt.S.elemLv[k]) || 0; };
-    const _activeS = rt.computeSchoolSynergies(_upFn, _elFn).filter(function (s) { return s.total >= 2; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 2);
+    const _activeS = (rt.S.playing && !rt.S.paused)
+      ? rt.computeSchoolSynergies(_upFn, _elFn).filter(function (s) { return s.tier >= 1; })
+      : [];
     if (_activeS.length) {
       const _shKey = _activeS.map(function (s) { return s.id + ':' + s.total + ':' + s.tier; }).join('|');
       if (_shEl.hidden) _shEl.hidden = false;
@@ -326,7 +328,7 @@ function renderHud() {
         _shEl._lastKey = _shKey;
         _shEl.innerHTML = _activeS.map(function (s) {
           const shortN = s.name.replace(' 유파', '');
-          return '<em class="sh-pill' + (s.tier >= 2 ? ' max' : '') + '" style="border-color:' + s.accent + ';color:' + s.accent + '">' + shortN + ' ' + (s.tier >= 2 ? '각성' : s.total) + '</em>';
+          return '<button type="button" class="sh-pill' + (s.tier >= 2 ? ' max' : '') + '" data-school="' + s.id + '" style="border-color:' + s.accent + ';color:' + (s.tier >= 2 ? '#fff8df' : s.accent) + '">' + shortN + (s.tier >= 2 ? ' 각성' : ' 입문') + '</button>';
         }).join('');
       }
     } else if (!_shEl.hidden) {

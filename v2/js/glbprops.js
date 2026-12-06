@@ -8,40 +8,9 @@ const ramp = new THREE.DataTexture(new Uint8Array([80,80,80,255, 168,168,168,255
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
 ramp.needsUpdate = true;
 
-let _propShadowGeo = null;
-let _propShadowMat = null;
-function getPropShadowGeo() {
-  if (_propShadowGeo) return _propShadowGeo;
-  const g = new THREE.PlaneGeometry(1, 1);
-  g.rotateX(-Math.PI / 2);
-  g.userData.sharedGeom = true;
-  _propShadowGeo = g;
-  return _propShadowGeo;
-}
-function getPropShadowMat() {
-  if (_propShadowMat) return _propShadowMat;
-  if (typeof document === 'undefined' || !document.createElement) return null;
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 128;
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(6,8,10,0.62)');
-  g.addColorStop(0.52, 'rgba(6,8,10,0.28)');
-  g.addColorStop(1, 'rgba(6,8,10,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
-  m.userData._sharedPropShadowMat = true;
-  _propShadowMat = m;
-  return _propShadowMat;
-}
-
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v439', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v437', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -53,17 +22,14 @@ function loadModel(file) {
             source.map.needsUpdate = true;
           }
           const col = source.color ? source.color.clone().multiplyScalar(0.92) : new THREE.Color(0xebe8e0);
-          const matOpts = {
+          const mat = new THREE.MeshStandardMaterial({
             map: source.map, color: col, vertexColors: source.vertexColors,
-            normalMap: source.normalMap || null,
-            roughness: 0.84, metalness: 0.0, envMapIntensity: 0.0,
+            roughness: 0.98, metalness: 0.0, envMapIntensity: 0.0,
             transparent: source.transparent, opacity: source.opacity,
             alphaTest: source.alphaTest, side: source.side,
             emissive: source.emissive, emissiveMap: source.emissiveMap,
             emissiveIntensity: source.emissiveMap ? 0.5 : 0.0
-          };
-          if (source.normalMap) matOpts.normalScale = new THREE.Vector2(0.45, 0.45);
-          const mat = new THREE.MeshStandardMaterial(matOpts);
+          });
           materials.set(source, mat);
         }
         return materials.get(source);
@@ -74,10 +40,9 @@ function loadModel(file) {
       });
       materials.forEach((_, original) => original.dispose());
       const bounds = new THREE.Box3().setFromObject(scene);
-      const size = bounds.getSize(new THREE.Vector3());
-      const height = size.y;
+      const height = bounds.max.y - bounds.min.y;
       if (!(height > 0)) throw new Error('empty scenery model');
-      return { scene, height, sizeX: size.x, sizeZ: size.z, center: bounds.getCenter(new THREE.Vector3()), base: bounds.min.y };
+      return { scene, height, center: bounds.getCenter(new THREE.Vector3()), base: bounds.min.y };
     }).catch(error => {
       sources.delete(file);
       console.warn('[심안] 지형 대체 모델 대신 기존 기물 사용:', file, error);
@@ -105,39 +70,17 @@ export function attachSlotModels(group, slots) {
     if (!slot.spec?.model) continue;
     loadModel(slot.spec.model).then(asset => {
       if (!asset || disposed) return;
-      const isFloating = slot.key === 'skyLantern';
-      const targetScale = (slot.height || slot.spec.height) / asset.height;
       const holder = new THREE.Group();
       holder.name = 'scenery-' + slot.key;
-      holder.position.set(slot.x, isFloating ? 2.6 : 0, slot.z);
+      holder.position.set(slot.x, slot.key === 'skyLantern' ? 2.6 : 0, slot.z);
       holder.rotation.y = slot.yaw;
-      holder.scale.setScalar(targetScale);
+      holder.scale.setScalar((slot.height || slot.spec.height) / asset.height);
       const model = asset.scene.clone();
       model.position.sub(new THREE.Vector3(asset.center.x, asset.base, asset.center.z));
       holder.add(model);
       holder.updateMatrixWorld(true);
-      holder.traverse(n => {
-        if (n.isMesh) {
-          n.castShadow = !isFloating;
-          n.receiveShadow = true;
-        }
-        n.matrixAutoUpdate = false;
-      });
+      holder.traverse(n => { n.matrixAutoUpdate = false; });
       group.add(holder);
-      if (!isFloating) {
-        const shadowMat = getPropShadowMat();
-        if (shadowMat) {
-          const shadowDiam = Math.min(5.2, Math.max(1.2, Math.max(asset.sizeX || 1, asset.sizeZ || 1) * targetScale * 1.05));
-          const shadowMesh = new THREE.Mesh(getPropShadowGeo(), shadowMat);
-          shadowMesh.name = 'scenery-shadow-' + slot.key;
-          shadowMesh.position.set(slot.x, 0.026, slot.z);
-          shadowMesh.scale.set(shadowDiam, 1, shadowDiam);
-          shadowMesh.renderOrder = 1;
-          shadowMesh.matrixAutoUpdate = false;
-          shadowMesh.updateMatrix();
-          group.add(shadowMesh);
-        }
-      }
       slot.bone.scale.setScalar(0.00001);
     });
   }

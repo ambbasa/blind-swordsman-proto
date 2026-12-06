@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v439') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v437') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -6021,4 +6021,156 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 @media (hover: hover) and (pointer: fine) {
   .eb-key-hint { display: block; }
+}
+
+
+/* ==================== v437 실기기 스크린샷 3대 UI 버그 수정 ==================== */
+/* 1) 초록부분 수정: #styleRankHud를 상단 보스 체력바/예고 배너와 100% 겹치지 않는 우하단(참 버튼 위) 안전 영역으로 이동 */
+.style-rank-hud {
+  top: auto;
+  bottom: calc(max(12px, env(safe-area-inset-bottom, 12px)) + 116px);
+  right: max(10px, env(safe-area-inset-right, 10px));
+}
+@media (max-width: 420px) {
+  .style-rank-hud {
+    top: auto;
+    bottom: calc(max(10px, env(safe-area-inset-bottom, 10px)) + 114px);
+    right: max(8px, env(safe-area-inset-right, 8px));
+  }
+}
+
+/* 2) 빨간부분 수정: 결과창 내부 카드(다음 목표 진행 바·보스 인장 배너·패배 복기 카드) 우측 경계 넘침 완전 차단 */
+.result-goal-box,
+.result-seal-banner,
+.result-defeat-review,
+.btn-claim-all {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* 3) 파란부분 수정: 좌하단 유파 각성/입문 칩 클릭 가능 버튼화 + 유파 효과 상세 팝업(#schoolDetailPop) */
+.school-hud-bar {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left, 12px));
+  bottom: calc(max(12px, env(safe-area-inset-bottom, 12px)) + 102px);
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100vw - 156px);
+  pointer-events: auto;
+}
+.school-hud-bar[hidden] { display: none; }
+.school-hud-bar .sh-pill {
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(12, 11, 16, 0.84);
+  border: 1.5px solid #ffd25a;
+  border-radius: 999px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.school-hud-bar .sh-pill.max {
+  box-shadow: 0 0 10px rgba(255, 214, 102, 0.36);
+}
+.rs-chip {
+  background: rgba(14, 13, 20, 0.85);
+  cursor: pointer;
+}
+.school-detail-pop {
+  --sdp-accent: #ffd25a;
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 16px)) + 144px);
+  transform: translateX(-50%);
+  z-index: 64;
+  width: min(320px, calc(100vw - 28px));
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: linear-gradient(160deg, rgba(16, 15, 22, 0.97) 0%, rgba(10, 10, 15, 0.98) 100%);
+  border: 1.5px solid var(--sdp-accent);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 18px color-mix(in srgb, var(--sdp-accent) 28%, transparent);
+  pointer-events: auto;
+}
+.school-detail-pop[hidden] { display: none; }
+.sdp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.sdp-head strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--sdp-accent);
+}
+.sdp-close {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #f2e8d4;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.sdp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sdp-tier {
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0.65;
+}
+.sdp-tier.active {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--sdp-accent) 62%, transparent);
+  background: color-mix(in srgb, var(--sdp-accent) 12%, rgba(16, 15, 22, 0.9));
+}
+.sdp-tier b {
+  font-size: 11.5px;
+  color: var(--sdp-accent);
+}
+.sdp-tier span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f6eedf;
+}
+.sdp-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+.sdp-key {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #a89f8c;
+}
+.sdp-key.on {
+  background: color-mix(in srgb, var(--sdp-accent) 20%, rgba(20, 18, 26, 0.9));
+  border: 1px solid color-mix(in srgb, var(--sdp-accent) 55%, transparent);
+  color: #fff6dc;
 }
