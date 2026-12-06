@@ -775,6 +775,23 @@ import { createShopLogic } from '../../v2/js/modules/shopLogic.js';
   assert.equal(sr4.label, '극');
   assert.equal(sr4.chargeMul, 1.4);
   assert.equal(sr4.progress, 1);
+  const { unlockBossSeal, bossSealBonuses } = await import('../../v2/js/modules/samsaraRanks.js');
+  const { patternGimmickIconOf } = await import('../../v2/js/modules/bossCatalog.js');
+  const { computeStar3Info } = await import('../../v2/js/modules/starRating.js');
+  const s = {};
+  const r1 = unlockBossSeal(s, 4, 'A');
+  assert.ok(r1 && r1.newTier === 2 && r1.upgraded);
+  const r2 = unlockBossSeal(s, 16, 'S');
+  assert.ok(r2 && r2.newTier === 3 && r2.upgraded);
+  const b = bossSealBonuses(s);
+  assert.equal(b.unlockedCount, 2);
+  assert.ok(b.riposteAdd >= 0.12 && b.dmgMul >= 1.15 && b.chargeAdd >= 0.10);
+  assert.equal(patternGimmickIconOf('soak'), 'gimmick_soak_altar');
+  assert.equal(patternGimmickIconOf('kiai'), 'gimmick_thunder_stake');
+  assert.equal(computeStar3Info({ star3: { kind: 'parry', need: 2 } }, { parryOkN: 2 }, {}).done, true);
+  assert.equal(computeStar3Info({ star3: { kind: 'poise', need: 2 } }, { poiseBreaksN: 1 }, {}).done, false);
+  assert.equal(computeStar3Info({ star3: { kind: 'style', need: 72 } }, { stylePeak: 80 }, {}).done, true);
+  assert.equal(computeStar3Info({ star3: { kind: 'cleave', need: 2 } }, { cleaveUsedN: 2 }, {}).done, true);
   for (let si = 0; si < STAGES.length; si++) {
     for (let sd = 0; sd < 30; sd++) {
       for (const m of rollRunMissions(STAGES[si], sd)) {

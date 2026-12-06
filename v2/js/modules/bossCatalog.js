@@ -56,3 +56,29 @@ export function getPatternMeta(id) {
 export function getPatternHint(id) {
   return PAT_SHORT_HINT[id] || '';
 }
+
+const PAT_GIMMICK_ICON = Object.freeze({
+  charge: 'gimmick_los_stele',
+  slam: 'gimmick_bloodstone',
+  sweep: 'gimmick_bloodstone',
+  kiai: 'gimmick_thunder_stake',
+  rhythm: 'gimmick_thunder_stake',
+  clash: 'gimmick_thunder_stake',
+  volley: 'gimmick_soul_orb',
+  chant: 'gimmick_soul_orb',
+  clones: 'gimmick_soul_orb',
+  veil: 'gimmick_soul_orb',
+  shuffle: 'gimmick_soul_orb',
+  shrink: 'gimmick_seal_crystal',
+  seal: 'gimmick_seal_crystal',
+  donut: 'gimmick_seal_crystal',
+  pizza: 'gimmick_seal_crystal',
+  soak: 'gimmick_soak_altar',
+  tether: 'gimmick_bloodstone',
+  gaze: 'gimmick_los_stele',
+  mimic: 'gimmick_los_stele'
+});
+
+export function patternGimmickIconOf(id) {
+  return PAT_GIMMICK_ICON[id] || 'gimmick_seal_crystal';
+}

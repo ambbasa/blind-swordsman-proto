@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v427';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v427';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v427';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v427';
+import { createCombatJuice } from './combatJuice.js?v=v428';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v428';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v428';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v428';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v427';
+import { createLevelUpUi } from './levelUpUi.js?v=v428';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -59,12 +59,28 @@ export function createCombatEngine(rt) {
   }
   const { addShake, addCamPunch, triggerSafeImpactFrame } = createCombatJuice(rt);
   function codexB() {
-    return (rt.codexTreeBonuses && rt.save) ? rt.codexTreeBonuses(rt.save) : { dmgMul: 1, critAdd: 0, chargeAdd: 0, bossGapAdd: 0, riposteAdd: 0, hpAdd: 0, poiseAdd: 0, parryDmgAdd: 0, backstabAdd: 0, coinAdd: 0, styleAdd: 0 };
+    const c = (rt.codexTreeBonuses && rt.save) ? rt.codexTreeBonuses(rt.save) : { dmgMul: 1, critAdd: 0, chargeAdd: 0, bossGapAdd: 0, riposteAdd: 0, hpAdd: 0, poiseAdd: 0, parryDmgAdd: 0, backstabAdd: 0, coinAdd: 0, styleAdd: 0 };
+    const b = (rt.bossSealBonuses && rt.save) ? rt.bossSealBonuses(rt.save) : null;
+    if (!b || !b.unlockedCount) return c;
+    return {
+      dmgMul: (c.dmgMul || 1) * (b.dmgMul || 1),
+      critAdd: (c.critAdd || 0) + (b.critAdd || 0),
+      chargeAdd: (c.chargeAdd || 0) + (b.chargeAdd || 0),
+      bossGapAdd: c.bossGapAdd || 0,
+      riposteAdd: (c.riposteAdd || 0) + (b.riposteAdd || 0),
+      hpAdd: c.hpAdd || 0,
+      poiseAdd: (c.poiseAdd || 0) + (b.poiseAdd || 0),
+      parryDmgAdd: c.parryDmgAdd || 0,
+      backstabAdd: c.backstabAdd || 0,
+      coinAdd: c.coinAdd || 0,
+      styleAdd: c.styleAdd || 0
+    };
   }
   function bumpLiveStyle(pts) {
     if (!rt.S || !(pts > 0)) return;
     const mul = 1 + (codexB().styleAdd || 0);
     rt.S.styleLive = Math.min(145, (rt.S.styleLive || 0) + pts * mul);
+    rt.S.stylePeak = Math.max(rt.S.stylePeak || 0, rt.S.styleLive);
     rt.S.styleLiveIdle = 0;
   }
   function triggerAwakeningCutin(kicker, title, sub, accentHex) {
@@ -410,6 +426,7 @@ function castCleave(rec) {
     return rec;
   }
   rt.S.charge = 0;
+  rt.S.cleaveUsedN = (rt.S.cleaveUsedN || 0) + 1;
   const _swCdSub = (rt.swordFx && rt.save && rt.swordFx(rt.save).cleaveCdSub) || 0;
   rt.S.cleaveCd = Math.max(4.5, (rt.CFG.cleaveCd || 8.0) - _swCdSub);
   rt.S.cleaveCount = (rt.S.cleaveCount || 0) + 1;

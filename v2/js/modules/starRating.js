@@ -1,6 +1,6 @@
 /* v2/js/modules/starRating.js — 심안: 묵검 v1.24 스테이지 별점·도전 조건 계산 순수 모듈 */
 
-import { evalRunMissions } from './runMissions.js?v=v427';
+import { evalRunMissions } from './runMissions.js?v=v428';
 
 export function computeStar3Info(st, S, cfg) {
   const s3 = (st && st.star3) || { kind: 'combo' };
@@ -29,6 +29,31 @@ export function computeStar3Info(st, S, cfg) {
       done: have >= need,
       short: s3.text + ' ' + Math.min(have, need) + '/' + need
     };
+  }
+  if (s3.kind === 'parry') {
+    const have = (S && S.parryOkN) || 0;
+    const need = s3.need || 2;
+    const txt = s3.text || ('패링 성공 ' + need + '회');
+    return { kind: 'parry', text: txt, have, need, done: have >= need, short: txt + ' ' + Math.min(have, need) + '/' + need };
+  }
+  if (s3.kind === 'poise') {
+    const have = (S && S.poiseBreaksN) || 0;
+    const need = s3.need || 1;
+    const txt = s3.text || ('보스 자세 붕괴 ' + need + '회');
+    return { kind: 'poise', text: txt, have, need, done: have >= need, short: txt + ' ' + Math.min(have, need) + '/' + need };
+  }
+  if (s3.kind === 'style') {
+    const have = Math.max((S && S.stylePeak) || 0, (S && S.styleLive) || 0);
+    const need = s3.need || 42;
+    const lbl = s3.rankLabel || (need >= 108 ? '극' : (need >= 72 ? '수' : '갑'));
+    const txt = s3.text || ('기예 랭크 「' + lbl + '」 달성');
+    return { kind: 'style', text: txt, have: Math.floor(have), need, done: have >= need, short: txt + (have >= need ? ' 달성' : ' (' + Math.min(99, Math.round((have / need) * 100)) + '%)') };
+  }
+  if (s3.kind === 'cleave') {
+    const have = (S && S.cleaveUsedN) || 0;
+    const need = s3.need || 2;
+    const txt = s3.text || ('참 필살기 ' + need + '회 발동');
+    return { kind: 'cleave', text: txt, have, need, done: have >= need, short: txt + ' ' + Math.min(have, need) + '/' + need };
   }
   const comboNeed = Math.ceil(((st && st.starCombo) || 10) * ((cfg && cfg.star3ComboMul) || 0.8));
   const byCombo = ((S && S.comboMax) || 0) >= comboNeed;

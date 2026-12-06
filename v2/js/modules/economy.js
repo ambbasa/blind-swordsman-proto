@@ -4,6 +4,7 @@
  * 전투력 계산, 스탯 전액 환불(초기화), 방치 보상 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
+import { bossSealBonuses } from './samsaraRanks.js?v=v428';
 
 export const SHOP_TAB_NOTES = Object.freeze({
   stat: '엽전으로 5대 기량(공력·체력·빈틈·파세·재물운)을 단련합니다. 언제든 무료 초기화로 배분을 바꿀 수 있습니다.',
@@ -70,8 +71,9 @@ export function computeCombatPower(saveObj = {}) {
   const poise = Math.max(0, Number(saveObj.poiseLv || 0));
   const forge = swordForgeLv(saveObj);
   const ct = codexTreeBonuses(saveObj);
+  const bs = bossSealBonuses(saveObj);
   const maxHp = 150 + hp * 20 + (ct.hpAdd || 0);
-  const val = 100 * (1 + atk * 0.05) * (ct.dmgMul || 1) * (maxHp / 150) * (1 + (gap * 0.015 + poise * 0.018) + (ct.bossGapAdd || 0) * 0.4 + (ct.poiseAdd || 0) * 0.4) * (1 + forge * 0.06);
+  const val = 100 * (1 + atk * 0.05) * (ct.dmgMul || 1) * (bs.dmgMul || 1) * (maxHp / 150) * (1 + (gap * 0.015 + poise * 0.018) + (ct.bossGapAdd || 0) * 0.4 + ((ct.poiseAdd || 0) + (bs.poiseAdd || 0)) * 0.4) * (1 + forge * 0.06);
   return Math.round(val);
 }
 

@@ -25,6 +25,7 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
+import { BOSS_SEALS } from './samsaraRanks.js?v=v428';
 
 export const STAT_ICONS = Object.freeze({
   atk: '<svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><path d="M21 5L7 19M17 5H21V9M6 16L12 22M5 23L8.5 19.5" fill="none" stroke="#ffd882" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -225,6 +226,19 @@ export function renderShopTabView(opts) {
         '<div class="meta-desc">' + r.desc + '</div><div class="meta-actions">' + actBtn + '</div></div></div>');
     });
   } else if (activeTab === 'codex') {
+    const sealMap = (save && save.bossSeals) || {};
+    let sealGot = 0;
+    const sealCards = BOSS_SEALS.map(function (s) {
+      const t = Math.max(0, Math.min(3, Number(sealMap[s.id] || 0)));
+      if (t > 0) sealGot++;
+      const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
+      return '<div class="boss-seal-card' + (t > 0 ? ' on' : '') + (t >= 3 ? ' max' : '') + '" style="--bs-accent:' + s.accent + '">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v428" alt="' + s.bossName + '" width="40" height="40">' +
+        '<div class="bs-info"><div class="bs-top"><b>' + s.bossName + '</b><span class="bs-tier">' + rankLbl + '</span></div>' +
+        '<div class="bs-desc">' + s.descOf(t) + '</div></div></div>';
+    }).join('');
+    rows.push('<div class="slot-banner">4대 막 보스 영구 인장: <b>' + sealGot + ' / 4</b> · B/A/S 등급 승급</div>');
+    rows.push('<div class="boss-seals-grid">' + sealCards + '</div>');
     const tot = codexTreeBonuses(save).totalLv;
     rows.push('<div class="slot-banner">영구 비전서 연마: <b>' + tot + ' / 60</b> · 모든 판에 영구 적용</div>');
     CODEX_TREE_SCHOOLS.forEach(function (sc) {

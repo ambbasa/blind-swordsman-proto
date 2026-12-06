@@ -78,3 +78,81 @@ export function activeTitleOf(save) {
   if (!save || !Array.isArray(save.titles) || !save.titles.length) return '';
   return save.titles[save.titles.length - 1];
 }
+
+
+/* v428 4대 막 보스 영구 인장 (4/8/12/16장 격파 등급 B→1단, A→2단, S→3단 영구 각인) */
+export const BOSS_SEALS = Object.freeze([
+  Object.freeze({
+    id: 'act1', act: 1, stage: 4,
+    name: '도깨비 대장의 인장', bossName: '도깨비 대장',
+    portrait: 'portrait_dokkaebi', accent: '#ff7c44',
+    tiers: [0.06, 0.12, 0.20], statKey: 'riposteAdd',
+    descOf: (t) => t > 0 ? ('패링 반격 피해 +' + Math.round([6, 12, 20][t - 1]) + '%') : '4장 격파 시 해금 (패링 반격 피해)'
+  }),
+  Object.freeze({
+    id: 'act2', act: 2, stage: 8,
+    name: '구미호의 인장', bossName: '구미호',
+    portrait: 'portrait_gumiho', accent: '#ff8ad4',
+    tiers: [0.03, 0.06, 0.10], statKey: 'critAdd',
+    descOf: (t) => t > 0 ? ('실시간 기예 치명타 +' + Math.round([3, 6, 10][t - 1]) + '%') : '8장 격파 시 해금 (기예 치명타)'
+  }),
+  Object.freeze({
+    id: 'act3', act: 3, stage: 12,
+    name: '저승사자의 인장', bossName: '저승사자',
+    portrait: 'portrait_jeoseung', accent: '#a88bff',
+    tiers: [0.06, 0.12, 0.20], statKey: 'poiseAdd',
+    descOf: (t) => t > 0 ? ('보스 자세 타격 +' + Math.round([6, 12, 20][t - 1]) + '%') : '12장 격파 시 해금 (보스 자세 타격)'
+  }),
+  Object.freeze({
+    id: 'act4', act: 4, stage: 16,
+    name: '이무기 용왕의 인장', bossName: '이무기 용왕',
+    portrait: 'portrait_imugi', accent: '#52f0c8',
+    tiers: [0.05, 0.10, 0.16], statKey: 'dmgAdd',
+    descOf: (t) => t > 0 ? ('모든 일섬 피해 +' + Math.round([5, 10, 16][t - 1]) + '% · 참 충전 +10%') : '16장 격파 시 해금 (모든 일섬 피해·참 충전)'
+  })
+]);
+
+export function sealTierForGrade(grade) {
+  if (grade === 'S') return 3;
+  if (grade === 'A') return 2;
+  if (grade === 'B') return 1;
+  return 0;
+}
+
+export function unlockBossSeal(save, stageNo, grade) {
+  if (!save || !stageNo) return null;
+  const st = stageNo | 0;
+  const seal = BOSS_SEALS.find((s) => s.stage === st || (st > 16 && ((st - 1) % 16) + 1 === s.stage));
+  if (!seal) return null;
+  const targetTier = Math.max(1, sealTierForGrade(grade));
+  save.bossSeals = save.bossSeals || {};
+  const prevTier = Math.max(0, Math.min(3, Number(save.bossSeals[seal.id] || 0)));
+  const newTier = Math.max(prevTier, targetTier);
+  save.bossSeals[seal.id] = newTier;
+  return { seal, prevTier, newTier, upgraded: newTier > prevTier };
+}
+
+export function bossSealBonuses(save) {
+  const map = (save && save.bossSeals) || {};
+  let dmgAdd = 0, critAdd = 0, poiseAdd = 0, riposteAdd = 0, chargeAdd = 0, unlockedCount = 0;
+  for (let i = 0; i < BOSS_SEALS.length; i++) {
+    const s = BOSS_SEALS[i];
+    const t = Math.max(0, Math.min(3, Number(map[s.id] || 0)));
+    if (t <= 0) continue;
+    unlockedCount++;
+    const v = s.tiers[t - 1] || 0;
+    if (s.statKey === 'riposteAdd') riposteAdd += v;
+    else if (s.statKey === 'critAdd') critAdd += v;
+    else if (s.statKey === 'poiseAdd') poiseAdd += v;
+    else if (s.statKey === 'dmgAdd') { dmgAdd += v; chargeAdd += 0.10; }
+  }
+  return {
+    dmgMul: 1 + dmgAdd,
+    critAdd,
+    poiseAdd,
+    riposteAdd,
+    chargeAdd,
+    unlockedCount,
+    maxCount: BOSS_SEALS.length
+  };
+}

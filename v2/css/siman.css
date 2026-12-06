@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v427') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v428') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5476,3 +5476,163 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-weight: 800;
 }
 .btn-claim-all[hidden] { display: none; }
+
+
+/* ==================== v428 Phase 3: 4대 막 보스 영구 인장 · 패배 복기 카드 ==================== */
+.boss-seals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.boss-seal-card {
+  --bs-accent: #ffd25a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  background: rgba(12, 13, 19, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 6px;
+  opacity: 0.62;
+}
+.boss-seal-card.on {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--bs-accent) 48%, rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--bs-accent) 14%, transparent);
+}
+.boss-seal-card.max {
+  border-color: color-mix(in srgb, var(--bs-accent) 78%, #fff6d0);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--bs-accent) 24%, transparent);
+}
+.boss-seal-card img {
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+  object-fit: cover;
+  border: 1px solid color-mix(in srgb, var(--bs-accent) 52%, transparent);
+  flex-shrink: 0;
+}
+.boss-seal-card .bs-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.boss-seal-card .bs-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.boss-seal-card .bs-top b {
+  font-size: 12px;
+  color: #f4ecdc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.boss-seal-card .bs-tier {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--bs-accent);
+  white-space: nowrap;
+}
+.boss-seal-card .bs-desc {
+  font-size: 11px;
+  color: #c6bca8;
+  line-height: 1.25;
+}
+
+/* 결과창 보스 인장 각인 배너 */
+.result-seal-banner {
+  --bs-accent: #ffd25a;
+  width: 100%;
+  margin: 6px 0 8px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: linear-gradient(135deg, rgba(16, 14, 22, 0.92) 0%, color-mix(in srgb, var(--bs-accent) 16%, rgba(12, 13, 19, 0.92)) 100%);
+  border: 1px solid color-mix(in srgb, var(--bs-accent) 66%, transparent);
+  border-radius: 6px;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--bs-accent) 22%, transparent);
+}
+.result-seal-banner[hidden] { display: none; }
+.result-seal-banner img {
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1.5px solid var(--bs-accent);
+  flex-shrink: 0;
+}
+.result-seal-banner .rsb-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.result-seal-banner .rsb-kicker {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--bs-accent);
+}
+.result-seal-banner strong {
+  font-size: 14px;
+  color: #fff8ea;
+}
+.result-seal-banner .rsb-desc {
+  font-size: 12px;
+  color: #e2d7c2;
+}
+
+/* 패배 복기 카드 */
+.result-defeat-review {
+  width: 100%;
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  background: linear-gradient(135deg, rgba(24, 12, 16, 0.90) 0%, rgba(12, 13, 19, 0.92) 100%);
+  border: 1px solid rgba(255, 118, 92, 0.45);
+  border-radius: 6px;
+  box-shadow: inset 0 0 14px rgba(255, 92, 72, 0.10);
+}
+.result-defeat-review[hidden] { display: none; }
+.result-defeat-review .rdr-ico {
+  width: 54px;
+  height: 54px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1.5px solid rgba(232, 192, 104, 0.58);
+  background: #0b0c12;
+  flex-shrink: 0;
+}
+.result-defeat-review .rdr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.result-defeat-review .rdr-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ff9c7a;
+}
+.result-defeat-review .rdr-counter {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f6eedf;
+  line-height: 1.35;
+}
+.result-defeat-review .rdr-tip {
+  margin: 0;
+  font-size: 11.5px;
+  color: #c8bfa8;
+  line-height: 1.3;
+}
