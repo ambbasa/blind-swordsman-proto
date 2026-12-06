@@ -1456,7 +1456,7 @@ export function createQaBridge(ctx) {
   },
   spiritShapes: function () { return ctx.livingMarks().map(function (s) { return { id: s.id, shape: ctx.spiritShape(s), target: s.target ? s.target.id : null }; }); },
   clearZombies: function () {
-    (ctx.S.zombies || []).forEach(function (z) { z.alive = false; if (z.obj && ctx.three) ctx.three.scene.remove(z.obj); });
+    (ctx.S.zombies || []).forEach(function (z) { z.alive = false; if (z.obj) { if (ctx.art && ctx.art.disposeChar) ctx.art.disposeChar(z.obj); if (ctx.three) ctx.three.scene.remove(z.obj); z.obj = null; } });
     ctx.S.zombies = []; ctx.S.bolts = []; ctx.S.shots.forEach(function (sh) { if (sh.mesh) ctx.three.scene.remove(sh.mesh); }); ctx.S.shots = [];
     ctx.assignSpiritTargets();
     return this.breaks();

@@ -1572,3 +1572,19 @@ import { readCanonicalVersion, auditCacheVersionSource, auditCacheVersionDir, fo
   assert.deepEqual(violations, [], 'Stale cache version violations found:\n' + formatCacheVersionViolations(violations));
   console.log(`CACHE VERSION CONSISTENCY GATE PASSED (${filesScanned} files, ${ver}, 0 violations)`);
 }
+
+// Static 3D monster rig (z.obj) scene & GPU disposal release gate (prevents 60ebfc7-class ghost monsters)
+import { auditZombieCleanupSource, auditZombieCleanupDir, formatZombieCleanupViolations } from '../../scripts/zombie_cleanup_audit.mjs';
+{
+  const bad = auditZombieCleanupSource('function clear() { const z = S.zombies[0]; scene.remove(z.mesh); S.zombies.splice(0, 1); }', 'fixture.js');
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].rule, 'zombie-obj-leak');
+
+  const ok = auditZombieCleanupSource('function clear() { const z = S.zombies[0]; if (z.obj) { disposeChar(z.obj); scene.remove(z.obj); } S.zombies.splice(0, 1); }', 'fixture.js');
+  assert.deepEqual(ok, []);
+
+  const { filesScanned, violations } = auditZombieCleanupDir(path.resolve('v2/js'));
+  assert.ok(filesScanned > 50, 'expected to scan v2/js');
+  assert.deepEqual(violations, [], 'Zombie 3D cleanup leaks found:\n' + formatZombieCleanupViolations(violations));
+  console.log(`ZOMBIE 3D CLEANUP GATE PASSED (${filesScanned} files, 0 violations)`);
+}
