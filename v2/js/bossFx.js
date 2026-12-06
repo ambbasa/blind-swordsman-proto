@@ -869,7 +869,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v420').then(async ({loadPropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v420').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -878,7 +878,7 @@ export class BossFx {
       const steleTpl = map.get('forma_los_stele');
       if (steleTpl && losPillarPool) {
         losPillarPool.forEach(function (slot) {
-          const m = (steleTpl.scene || steleTpl).clone(true);
+          const m = clonePropModel(steleTpl);
           m.scale.setScalar(0.95);
           slot.group.add(m);
           if (slot.fallback) slot.fallback.forEach(function (fb) { fb.visible = false; });
@@ -887,7 +887,7 @@ export class BossFx {
       const stakeTpl = map.get('forma_thunder_stake');
       if (stakeTpl && chainStakePool) {
         chainStakePool.forEach(function (slot) {
-          const m = (stakeTpl.scene || stakeTpl).clone(true);
+          const m = clonePropModel(stakeTpl);
           m.scale.setScalar(1.0);
           slot.group.add(m);
           if (slot.cry) slot.cry.visible = false;
@@ -896,7 +896,7 @@ export class BossFx {
       const bloodTpl = map.get('forma_bloodstone');
       if (bloodTpl && cursedWardPool) {
         cursedWardPool.forEach(function (slot) {
-          const m = (bloodTpl.scene || bloodTpl).clone(true);
+          const m = clonePropModel(bloodTpl);
           m.scale.setScalar(0.92);
           slot.group.add(m);
           if (slot.cry) slot.cry.visible = false;
@@ -907,7 +907,7 @@ export class BossFx {
       const sealTpl = map.get('forma_seal_crystal');
       if (sealTpl && sealNodePool) {
         sealNodePool.forEach(function (slot) {
-          const m = (sealTpl.scene || sealTpl).clone(true);
+          const m = clonePropModel(sealTpl);
           m.scale.setScalar(1.0);
           slot.group.add(m);
           if (slot.cry) slot.cry.visible = false;
@@ -916,7 +916,7 @@ export class BossFx {
       const orbTpl = map.get('forma_soul_orb');
       if (orbTpl && soulOrbPool) {
         soulOrbPool.forEach(function (slot) {
-          const m = (orbTpl.scene || orbTpl).clone(true);
+          const m = clonePropModel(orbTpl);
           m.scale.setScalar(0.95);
           slot.group.add(m);
           if (slot.orbGrp) slot.orbGrp.visible = false;
@@ -925,7 +925,7 @@ export class BossFx {
       const altarTpl = map.get('forma_soak_altar');
       if (altarTpl && soakPillarPool) {
         soakPillarPool.forEach(function (slot) {
-          const m = (altarTpl.scene || altarTpl).clone(true);
+          const m = clonePropModel(altarTpl);
           m.scale.setScalar(1.0);
           slot.group.add(m);
         });

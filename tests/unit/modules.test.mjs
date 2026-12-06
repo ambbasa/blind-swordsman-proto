@@ -1461,3 +1461,22 @@ import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJs
   assert.deepEqual(violations, [], 'JS static audit violations found:\n' + formatJsViolations(violations));
   console.log(`JS STATIC AUDIT GATE PASSED (${filesScanned} files, ${definedKeyCount} _rt keys, 0 violations)`);
 }
+
+// Static loadPropModel() wrapper direct-.clone() release gate (prevents 483ba4a-class silent mount failures)
+import { auditPropModelSource, auditPropModelDir, formatPropModelViolations } from '../../scripts/prop_model_audit.mjs';
+{
+  const bad1 = auditPropModelSource('async function f() { const tpl = await loadPropModel("x.glb"); return tpl.clone(true); }', 'fixture.js');
+  assert.equal(bad1.length, 1);
+  assert.equal(bad1[0].rule, 'loadPropModel-direct-clone');
+
+  const bad2 = auditPropModelSource('loadPropModel("x.glb").then(a => a.clone());', 'fixture.js');
+  assert.equal(bad2.length, 1);
+
+  const ok = auditPropModelSource('async function f() { const tpl = await loadPropModel("x.glb"); return clonePropModel(tpl); }', 'fixture.js');
+  assert.deepEqual(ok, []);
+
+  const { filesScanned, violations } = auditPropModelDir(path.resolve('v2/js'));
+  assert.ok(filesScanned > 50, 'expected to scan all v2/js files');
+  assert.deepEqual(violations, [], 'propModel violations found:\n' + formatPropModelViolations(violations));
+  console.log(`PROP MODEL WRAPPER GATE PASSED (${filesScanned} files, 0 violations)`);
+}

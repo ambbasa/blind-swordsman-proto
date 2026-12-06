@@ -57,6 +57,12 @@ export function loadPropModel(file) {
   return loadModel(file);
 }
 
+export function clonePropModel(asset) {
+  if (!asset) return null;
+  const root = asset.scene || asset;
+  return typeof root.clone === 'function' ? root.clone(true) : null;
+}
+
 export function attachSlotModels(group, slots) {
   let disposed = false;
   const procedural = ['0', 'proc'].includes(new URLSearchParams(location.search).get('props'));
