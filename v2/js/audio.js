@@ -3,8 +3,8 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v451';
-import { devWarn } from './modules/combatJuice.js?v=v451';
+import { clamp01 } from './modules/mathUtil.js?v=v452';
+import { devWarn } from './modules/combatJuice.js?v=v452';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -30,7 +30,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v451', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v452', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -242,15 +242,15 @@ export function createAudio() {
 
   let lastPans = [];
 
+  /* 혼령 징후: 고음 띠리링 제거 -> 건조한 목탁 단타 + 방향 패닝 (shape별 미세 음높이 구분) */
+  const SHAPE_RATE = { hline: 0.86, vline: 0.96, vee: 1.06, bolt: 1.16 };
   function bell(pan, shape, vol) {
-    if (quiet) return;
+    if (quiet || !sfxCool('bell', 0.08)) return;
     const c = resume(); if (!c) return;
-    const t0 = c.currentTime + 0.005;
-    const f0 = BELL_PITCH[shape] || 3000;
-    const V = voice(0.85, BELL.reverbSec * 0.5); if (!V) return;
+    const t0 = c.currentTime + 0.004;
+    const V = voice(0.62, 0.18); if (!V) return;
     const out = c.createGain();
-    /* §9.4 묵은 방울: 방울 소리를 50% 크게(vol) */
-    out.gain.value = vol == null ? 1 : Math.max(0, Math.min(2.5, vol));
+    out.gain.value = Math.min(1.3, vol == null ? 0.85 : Math.max(0, vol));
     if (c.createStereoPanner) {
       const panN = c.createStereoPanner();
       panN.pan.setValueAtTime(pan == null ? 0 : Math.max(-1, Math.min(1, pan)), t0);
@@ -258,93 +258,51 @@ export function createAudio() {
     } else {
       out.connect(V);
     }
-    BELL.shakes.forEach(function (st, si) {
-      const sg = BELL.shakeGain[si];
-      for (let b = 0; b < BELL.bellsPerShake; b++) {
-        const tb = t0 + st + Math.random() * BELL.spreadSec;
-        const f = f0 * (1 + (Math.random() - 0.5) * BELL.pitchSpread);
-        BELL.ratios.forEach(function (r, i) {
-          const o = c.createOscillator();
-          const g = c.createGain();
-          o.type = 'sine';
-          o.frequency.setValueAtTime(f * r, tb);
-          const peak = BELL.peak * sg * BELL.gains[i] * (0.6 + Math.random() * 0.4);
-          const dec = BELL.decay[i] * (0.8 + Math.random() * 0.5);
-          g.gain.setValueAtTime(0.0001, tb);
-          g.gain.linearRampToValueAtTime(peak, tb + 0.002);
-          g.gain.exponentialRampToValueAtTime(0.0001, tb + dec);
-          o.connect(g); g.connect(out);
-          o.start(tb); o.stop(tb + dec + 0.02);
-        });
-      }
-      noise(t0 + st, 0.02, 'bandpass', 6500, 2.5, BELL.clink * sg, out);
-    });
+    const r = SHAPE_RATE[shape] || 0.98;
+    if (sample('sfx_ui_moktak', out, t0, r, 0.52)) return;
+    noise(t0, 0.03, 'bandpass', 1200 * r, 1.8, 0.09, out);
   }
 
   function setLastPans(list) { lastPans = (list || []).slice(); }
 
-  /* 회수된 혼령의 요령: 한 번만 짧게 젖혀진 소리. */
+  /* 회수된 혼령: 짧은 목탁 반향 1회 */
   function bellCut(pan, shape) {
-    if (quiet) return;
+    if (quiet || !sfxCool('bellCut', 0.07)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime + 0.003;
-    const f0 = BELL_PITCH[shape] || 3000;
-    const V = voice(0.7, 0.2); if (!V) return;
+    const V = voice(0.55, 0.14); if (!V) return;
     const out = c.createGain();
-    out.gain.value = 0.8;
+    out.gain.value = 0.72;
     if (c.createStereoPanner) {
       const p = c.createStereoPanner();
       p.pan.setValueAtTime(pan == null ? 0 : Math.max(-1, Math.min(1, pan)), t0);
       out.connect(p); p.connect(V);
     } else out.connect(V);
-    for (let b = 0; b < 4; b++) {
-      const tb = t0 + Math.random() * 0.03;
-      const f = f0 * (1 + (Math.random() - 0.5) * BELL.pitchSpread);
-      BELL.ratios.slice(0, 2).forEach(function (r, i) {
-        const o = c.createOscillator();
-        const g = c.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(f * r, tb);
-        g.gain.setValueAtTime(0.0001, tb);
-        g.gain.linearRampToValueAtTime(BELL.peak * 0.55 * BELL.gains[i], tb + 0.002);
-        g.gain.exponentialRampToValueAtTime(0.0001, tb + BELL.decay[i] * 0.7);
-        o.connect(g); g.connect(out);
-        o.start(tb); o.stop(tb + 0.2);
-      });
-    }
-    noise(t0, 0.02, 'bandpass', 6000, 2.4, BELL.clink * 0.6, out);
+    const r = (SHAPE_RATE[shape] || 1.0) * 1.12;
+    if (sample('sfx_ui_moktak', out, t0, r, 0.42)) return;
+    noise(t0, 0.025, 'bandpass', 1400, 1.6, 0.07, out);
   }
 
-  /* 패링 실패: 허공을 가른 짧은 바람 소리. high=true면 칼이 튕긴 쇳소리(더 높고 짧게). */
+  /* 허공 베기 / 칼 스침: 건조한 바람·쇠 마찰 (고음 사인파 제거) */
   function whiff(high) {
-    if (quiet) return;
+    if (quiet || !sfxCool('whiff', 0.07)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(high ? 0.6 : 0.7, 0.12); if (!V) return;
-    if (high) {
-      noise(t0, 0.05, 'highpass', 2600, 1.1, 0.13, V);
-      tone(t0, 1180, 0.05, 0.045, 'triangle', V, 760);
-      tone(t0, 2360, 0.03, 0.03, 'sine', V, 1900);
-      return;
-    }
-    noise(t0, 0.09, 'highpass', 900, 0.7, 0.16, V);
-    tone(t0, 620, 0.08, 0.05, 'sine', V, 300);
+    const V = voice(high ? 0.55 : 0.62, 0.18); if (!V) return;
+    if (high && sample('sfx_deflect', V, t0, 0.92, 0.34)) return;
+    if (!high && sample('sfx_slash_heavy', V, t0, 1.18, 0.30)) return;
+    noise(t0, 0.08, 'bandpass', high ? 2200 : 880, 1.0, 0.12, V);
   }
 
-  /* 자석·엽전 수집: 조선 청동 엽전 짤랑임(sfx_pickup_coin) + 5음계 피치 스텝 */
+  /* 엽전·구슬 수집: 상승 띠리리링 완전 제거 -> 단발 건조한 툭(1회, 조용하고 찰지게) */
   function pickup(n) {
-    if (quiet || !sfxCool('pickup', 0.05)) return;
+    if (quiet || !sfxCool('pickup', 0.065)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const cnt = Math.max(1, Math.min(5, n || 1));
-    const rates = [0.94, 1.02, 1.10, 1.18, 1.26];
-    const V = voice(0.62, cnt * 0.055 + 0.22); if (!V) return;
-    let played = false;
-    for (let i = 0; i < cnt; i++) {
-      if (sample('sfx_pickup_coin', V, t0 + i * 0.052, rates[i % rates.length], 0.56)) played = true;
-    }
-    if (played) return;
-    tone(t0, 880, 0.10, 0.06, 'sine', V);
+    const V = voice(0.46, 0.12); if (!V) return;
+    const r = 0.92 + Math.random() * 0.14 + Math.min(0.10, ((n || 1) - 1) * 0.02);
+    if (sample('sfx_pickup_coin', V, t0, r, 0.46)) return;
+    noise(t0, 0.02, 'bandpass', 1400, 1.8, 0.06, V);
   }
 
   function drum() {
@@ -384,8 +342,8 @@ export function createAudio() {
     const V = voice(perfect ? 1.08 : 0.96, 0.28); if (!V) return;
     const comboCap = Math.min(12, Math.max(0, (combo | 0) || 0));
     const pitchMul = 0.94 + comboCap * 0.018;
-    if (sample('sfx_hit_flesh', V, t0, (perfect ? 1.06 : 0.98) * pitchMul, perfect ? 0.78 : 0.64)) {
-      if (perfect) sample('sfx_combo_chime', V, t0 + 0.01, 1.04 + comboCap * 0.012, 0.24);
+    if (sample('sfx_hit_flesh', V, t0, (perfect ? 1.04 : 0.96) * pitchMul, perfect ? 0.82 : 0.66)) {
+      if (perfect) sample('sfx_backstab', V, t0 + 0.008, 0.94, 0.28);
       return;
     }
     tone(t0, 92 * pitchMul, 0.14, 0.26, 'sine', V, 44);
@@ -563,8 +521,8 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(1.1, 0.85); if (!V) return;
-    const ok1 = sample('sfx_parry_steel', V, t0, 1.10, 0.86);
-    const ok2 = sample('sfx_combo_chime', V, t0 + 0.018, 1.00, 0.48);
+    const ok1 = sample('sfx_parry_steel', V, t0, 1.06, 0.90);
+    const ok2 = sample('sfx_combo_chime', V, t0 + 0.014, 0.92, 0.56);
     if (ok1 || ok2) return;
     tone(t0, 96, 0.16, 0.28, 'sine', V, 40);
     tone(t0 + 0.015, 587.33, 0.65, 0.14, 'sine', V, 584.5);
