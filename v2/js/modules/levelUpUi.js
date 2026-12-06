@@ -1,7 +1,7 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
-import { schoolOfUpgrade, computeSchoolSynergies } from './runUpgrades.js?v=v422';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v422';
+import { schoolOfUpgrade, computeSchoolSynergies, evaluateRecommendation } from './runUpgrades.js?v=v423';
+import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v423';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -28,7 +28,7 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v422';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v423';
 }
 
 function highlightNumbers(str) {
@@ -182,8 +182,12 @@ export function createLevelUpUi(deps) {
     let selectedIdx = 0;
     let pickedLock = false;
 
-    for (let i = 0; i < rt.S.levelPicks.length; i++) {
-      if (evoMatInfo(rt.S.levelPicks[i].id).length) { selectedIdx = i; break; }
+    const recInfo = evaluateRecommendation(rt.S.levelPicks, rt.S, upLv, rt.elemLv);
+    const recId = recInfo ? recInfo.id : null;
+    const recReason = recInfo ? recInfo.reason : '';
+    if (recId) {
+      const rIdx = rt.S.levelPicks.findIndex(function (x) { return x && x.id === recId; });
+      if (rIdx >= 0) selectedIdx = rIdx;
     }
 
     function renderDetail(idx, animateSwitch) {
@@ -261,13 +265,15 @@ export function createLevelUpUi(deps) {
       const meta = medallionMeta(u.id);
       const lv = upLv(u.id);
       const isEvo = evoMatInfo(u.id).length > 0;
+      const isRec = u.id === recId;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'eb-orb' + (isEvo ? ' is-evo' : '') + (idx === selectedIdx ? ' active' : '');
+      b.className = 'eb-orb' + (isEvo ? ' is-evo' : '') + (isRec ? ' is-rec' : '') + (idx === selectedIdx ? ' active' : '');
       b.dataset.up = u.id;
       b.style.setProperty('--orb-accent', meta.accent);
       b.style.setProperty('--orb-glow', meta.glow);
       b.innerHTML = '<span class="eb-pillar" aria-hidden="true"></span>'
+        + (isRec ? '<span class="eb-rec-pill">추천 · ' + recReason + '</span>' : '')
         + '<span class="eb-crest">'
         + '<img class="eb-med-img" src="' + medallionUrl(u.id) + '" alt="' + u.name + '" width="72" height="72">'
         + (isEvo ? '<span class="eb-evo-dot" title="합성 진화 재료">✦</span>' : '')

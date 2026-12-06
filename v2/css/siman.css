@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v422') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v423') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5145,4 +5145,23 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .cs-ink-wipe.play, .cs-ov.show .cs-title { animation: none; clip-path: none; }
   .cs-portrait-relight { display: none; }
+}
+
+/* ==================== v423 스마트 레벨업 추천 이유 배지 ==================== */
+.eb-rec-pill {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #12100c;
+  background: linear-gradient(135deg, #f5d882 0%, #d8a648 100%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
 }

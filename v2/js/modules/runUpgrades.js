@@ -64,13 +64,112 @@ export function evoHintsFor(S, upLvFn, elemLvFn) {
   });
 }
 
-export function pickRecommendedId(picks, S, upLvFn, elemLvFn) {
+const SWORD_AFFINITY = Object.freeze({
+  muk:     ['dmg', 'inkstep'],
+  seori:   ['ice', 'parry'],
+  hwa:     ['fire', 'dmg'],
+  maeng:   ['poison', 'inkstep'],
+  cheong:  ['dash', 'width'],
+  gwi:     ['echo', 'counter'],
+  thunder: ['bolt', 'dash'],
+  breaker: ['dmg', 'charge']
+});
+
+export function evaluateRecommendation(picks, S, upLvFn, elemLvFn) {
   if (!picks || !picks.length) return null;
-  const mat = picks.filter((u) => evoMatInfoFor(u.id, S, upLvFn, elemLvFn).length);
-  if (mat.length) return mat[0].id;
-  const fresh = picks.filter((u) => !upLvFn(u.id));
-  if (fresh.length) return fresh[0].id;
-  return picks[Math.floor(Math.random() * picks.length)].id;
+  const getUp = typeof upLvFn === 'function' ? upLvFn : () => 0;
+  const getEl = typeof elemLvFn === 'function' ? elemLvFn : () => 0;
+  const lvOf = (k) => (isElemKey(k) ? getEl(k) : getUp(k)) || 0;
+  const synList = computeSchoolSynergies(getUp, getEl);
+  const synById = new Map(synList.map((x) => [x.id, x]));
+
+  const hpRatio = (S && S.hp != null && S.maxHp > 0) ? (S.hp / S.maxHp) : 1.0;
+  const inBoss = !!(S && ((S.boss && S.boss.alive) || S.bossOnly));
+  const swordKey = (S && (S.sword || S.equipSword)) || '';
+  const affKeys = SWORD_AFFINITY[swordKey] || [];
+
+  let best = null;
+  for (let i = 0; i < picks.length; i++) {
+    const u = picks[i];
+    if (!u || !u.id) continue;
+    let score = 0;
+    let topWeight = -1;
+    let reason = '추천';
+
+    const bump = (pts, tag) => {
+      score += pts;
+      if (pts > topWeight) { topWeight = pts; reason = tag; }
+    };
+
+    /* 1) 비기(진화) 완성 임박 / 재료 최우선 */
+    let completesEvo = false;
+    let isEvoMat = false;
+    for (let rIdx = 0; rIdx < REQUIRED_EVOLUTIONS.length; rIdx++) {
+      const r = REQUIRED_EVOLUTIONS[rIdx];
+      if (S && S.evo && S.evo[r.key]) continue;
+      const parts = evoPartsOf(r, getUp, getEl);
+      const missing = parts.filter((p) => !p.ok);
+      const mine = missing.find((p) => p.k === u.id);
+      if (!mine) continue;
+      isEvoMat = true;
+      if (missing.length === 1 && (lvOf(u.id) + 1) >= mine.need) {
+        completesEvo = true;
+        break;
+      }
+    }
+    if (completesEvo) bump(120, '비기 완성');
+    else if (isEvoMat) bump(76, '비기 재료');
+
+    /* 2) 체력 위급 시 생존(회복·호신 결계·패링) 우선 */
+    if (hpRatio <= 0.42) {
+      if (u.id === 'heal') bump(108, '생존 우선');
+      else if (u.id === 'ward') bump(88, '생존 우선');
+      else if (u.id === 'parry') bump(54, '방어 보강');
+    } else if (hpRatio <= 0.65) {
+      if (u.id === 'heal') bump(46, '체력 보충');
+      else if (u.id === 'ward') bump(42, '호신 보강');
+    }
+
+    /* 3) 4대 검술 유파 시너지 (입문 3중첩 / 각성 6중첩·2종 이상 달성 임박 우선) */
+    const sc = schoolOfUpgrade(u.id);
+    if (sc) {
+      const cur = synById.get(sc.id) || { total: 0, distinct: 0, tier: 0 };
+      const nextTotal = cur.total + 1;
+      const nextDist = cur.distinct + (lvOf(u.id) > 0 ? 0 : 1);
+      if (cur.tier < 2 && nextTotal >= 6 && nextDist >= 2) {
+        bump(96, sc.name + ' 각성');
+      } else if (cur.tier < 1 && nextTotal >= 3) {
+        bump(68, sc.name + ' 입문');
+      } else if (cur.total >= 1) {
+        bump(26 + Math.min(20, cur.total * 4), sc.name + ' 시너지');
+      }
+    }
+
+    /* 4) 장착 검 속성 시너지 */
+    if (affKeys.indexOf(u.id) >= 0) {
+      bump(36, '검 시너지');
+    }
+
+    /* 5) 보스전 핵심 & 신규 각인 가산 */
+    if (inBoss && (u.id === 'dmg' || u.id === 'parry' || u.id === 'ward' || u.id === 'counter')) {
+      bump(24, '보스전 핵심');
+    }
+    if (!getUp(u.id)) {
+      bump(14, '신규 각인');
+    } else {
+      score += 4;
+    }
+
+    if (!best || score > best.score) {
+      best = { id: u.id, score, reason };
+    }
+  }
+  return best;
+}
+
+export function pickRecommendedId(picks, S, upLvFn, elemLvFn) {
+  const best = evaluateRecommendation(picks, S, upLvFn, elemLvFn);
+  return best ? best.id : null;
 }
 
 /* v378 4대 검술 유파 시너지 (3중첩 입문 / 6중첩·2종 이상 각성) */

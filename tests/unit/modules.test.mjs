@@ -620,7 +620,7 @@ import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf 
 /* --- v1.25 부목표·도전모드·강화픽커 모듈 검증: stageGoal.js, challengeMode.js, runUpgrades.js --- */
 import { createStageGoalController } from '../../v2/js/modules/stageGoal.js';
 import { createChallengeController } from '../../v2/js/modules/challengeMode.js';
-import { isElemKey, cardNameOfKey, rollUpgradePicks, evoMatInfoFor, pickRecommendedId } from '../../v2/js/modules/runUpgrades.js';
+import { isElemKey, cardNameOfKey, rollUpgradePicks, evoMatInfoFor, pickRecommendedId, evaluateRecommendation } from '../../v2/js/modules/runUpgrades.js';
 
 {
   // stageGoal.js
@@ -682,6 +682,18 @@ import { isElemKey, cardNameOfKey, rollUpgradePicks, evoMatInfoFor, pickRecommen
   assert.ok(rec !== null);
   const mats = evoMatInfoFor('fire', { evo: {} }, () => 0, (k) => (k === 'ice' ? 1 : 0));
   assert.ok(mats.includes('증기 폭발'));
+  // v423 smart build-aware recommendation tests
+  const rLowHp = evaluateRecommendation([{ id: 'dmg' }, { id: 'heal' }, { id: 'ring' }], { hp: 30, maxHp: 100, evo: {} }, () => 1, () => 0);
+  assert.equal(rLowHp.id, 'heal');
+  assert.equal(rLowHp.reason, '생존 우선');
+  const rSchoolAwaken = evaluateRecommendation([{ id: 'dmg' }, { id: 'width' }, { id: 'ring' }], { hp: 100, maxHp: 100, evo: {} }, (k) => (k === 'dash' ? 4 : (k === 'bolt' ? 1 : 0)), () => 0);
+  assert.equal(rSchoolAwaken.id, 'width');
+  assert.ok(rSchoolAwaken.reason.includes('각성'));
+  const rEvoDone = evaluateRecommendation([{ id: 'ring' }, { id: 'fire' }, { id: 'heal' }], { hp: 90, maxHp: 100, evo: {} }, () => 0, (k) => (k === 'ice' ? 1 : 0));
+  assert.equal(rEvoDone.id, 'fire');
+  assert.equal(rEvoDone.reason, '비기 완성');
+  const rSword = evaluateRecommendation([{ id: 'ring' }, { id: 'fire' }, { id: 'heal' }], { hp: 100, maxHp: 100, evo: {}, sword: 'hwa' }, () => 1, () => 0);
+  assert.equal(rSword.id, 'fire');
   console.log('v1.25 MODULES (stageGoal, challengeMode, runUpgrades) PASSED');
 }
 
