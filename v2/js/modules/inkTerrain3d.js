@@ -84,8 +84,8 @@ void main() {
   float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 2.1);
   float band1 = pow(0.5 + 0.5 * sin(vHeight * 22.0 - uProgress * 18.0 + uTime * 6.0), 4.0);
   float band2 = pow(0.5 + 0.5 * sin(vUv.x * 37.699 + uTime * 4.0), 3.0) * 0.35;
-  float baseRim = smoothstep(0.32, 0.0, vHeight);
-  float topFade = smoothstep(1.0, 0.25, vHeight);
+  float baseRim = 1.0 - smoothstep(0.0, 0.32, vHeight);
+  float topFade = 1.0 - smoothstep(0.25, 1.0, vHeight);
   float fade = (1.0 - smoothstep(0.45, 1.0, uProgress)) * smoothstep(0.0, 0.08, uProgress);
   vec3 col = mix(uColor, uCoreCol, clamp(fresnel * 0.75 + band1 * 0.55, 0.0, 1.0));
   float alpha = (fresnel * 0.85 + band1 * 0.5 + baseRim * 0.65 + band2 * 0.25) * topFade * fade;
@@ -205,12 +205,12 @@ void main() {
   /* 주름 음영 + 빛 투과(thin cloth backlit transmission) */
   float foldAo = 0.76 + 0.24 * clamp(vWave * 1.8 + 0.5, 0.0, 1.0);
   float sheen = pow(1.0 - abs(dot(normalize(vNormalW), normalize(vViewW))), 2.6) * 0.24;
-  float trim = smoothstep(0.84, 0.92, swallow) + smoothstep(0.10, 0.03, vUv.x);
+  float trim = smoothstep(0.84, 0.92, swallow) + (1.0 - smoothstep(0.03, 0.10, vUv.x));
   vec3 base = mix(uDyeCol, uTrimCol, clamp(trim, 0.0, 1.0) * 0.72);
   vec3 col = base * weave * foldAo + uLightCol * (sheen + 0.14 * (1.0 - foldAo * 0.5));
   /* 깃발 중앙 먹붓 문양 원 */
   float d = length((vUv - vec2(0.42, 0.5)) * vec2(1.4, 1.0));
-  float seal = smoothstep(0.22, 0.19, d) * smoothstep(0.11, 0.14, d);
+  float seal = (1.0 - smoothstep(0.19, 0.22, d)) * smoothstep(0.11, 0.14, d);
   col = mix(col, uTrimCol * 1.15, seal * 0.55);
   col = mix(col, uWfColor, simanFade(vWorldP));
   gl_FragColor = vec4(col, 0.96);
@@ -231,7 +231,7 @@ void main() {
   float rib = smoothstep(0.86, 0.98, abs(sin(vUv.y * 12.566)));
   float vRib = smoothstep(0.92, 0.99, abs(sin(vUv.x * 18.849)));
   /* 아래쪽 불꽃 입구에서 위로 갈수록 따뜻하게 번지는 역광 투과 */
-  float flame = smoothstep(0.95, 0.12, vUv.y);
+  float flame = 1.0 - smoothstep(0.12, 0.95, vUv.y);
   float flicker = 0.93 + 0.07 * sin(uTime * 5.1 + vWp.x * 1.4 + vWp.z);
   vec3 col = mix(uPaperCol * 0.78, uCoreCol, clamp(flame * 0.82, 0.0, 1.0)) * fiber * flicker;
   col *= (1.0 - max(rib * 0.28, vRib * 0.18));

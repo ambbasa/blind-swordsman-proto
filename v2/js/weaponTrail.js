@@ -95,7 +95,7 @@ export function createWeaponTrail(rootParent, anchorBone, opts) {
       'float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
       '  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y); }',
       'void main() {',
-      '  float edgeSoft = smoothstep(0.0, 0.24, vUv.y) * smoothstep(1.0, 0.93, vUv.y);',
+      '  float edgeSoft = smoothstep(0.0, 0.24, vUv.y) * (1.0 - smoothstep(0.93, 1.0, vUv.y));',
       '  float hotTip = smoothstep(0.72, 0.96, vUv.y);',
       '  float brush = noise(vec2(vUv.x * 7.0 - uTime * 4.5, vUv.y * 18.0));',
       '  float dissolve = smoothstep(vUv.x * 0.85, vUv.x * 0.85 + 0.36, 0.38 + brush * 0.62);',

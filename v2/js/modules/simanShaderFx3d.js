@@ -8,7 +8,6 @@
  *
  * 모바일 60fps & GPU 호환 원칙:
  *  - 모든 텍스처·메시·머티리얼은 초기화 시 1회 생성 후 풀에서 재사용 (런타임 new/dispose 0건)
- *  - 모든 smoothstep(lo, hi, x)에서 lo < hi 엄수
  *  - 모든 메시 frustumCulled = false
  */
 import * as THREE from 'three';

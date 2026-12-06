@@ -57,7 +57,7 @@ void main() {
   float alpha = clamp(stroke * lifeFade * 1.12, 0.0, 0.74);
   if (alpha < 0.015) discard;
   /* 안쪽은 선명한 주홍/비취 검기 핵, 바깥은 깊은 먹물 갈필 */
-  float coreBand = smoothstep(0.55, 0.85, fine) * smoothstep(0.82, 0.32, r);
+  float coreBand = smoothstep(0.55, 0.85, fine) * (1.0 - smoothstep(0.32, 0.82, r));
   vec3 col = mix(uInkCol, uAccentCol, clamp(coreBand * 1.15 + (1.0 - uProgress) * 0.35, 0.0, 1.0));
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
