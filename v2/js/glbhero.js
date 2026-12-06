@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v452';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v452';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v452';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v452';
+import { makeRig, tickPose } from './glbpose.js?v=v453';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v453';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v453';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v453';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v452', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v453', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -39,7 +39,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v452', e);
+    console.warn('[심안] hero.glb?v=v453', e);
     pending = null;
     return null;
   });
@@ -418,14 +418,14 @@ export function setHeroGlbTint(G, r, g, b) {
 export function applyHeroGlbCloak(G, prof, forgeLv) {
   if (!G || !prof) return;
   G.cloakTint.setHex(prof.tint != null ? prof.tint : 0xffffff);
-  G.cloakEmissive.setHex(prof.emissive != null ? prof.emissive : 0x000000);
+  G.cloakEmissive.setHex(0x000000);
   G.cloakMix = prof.mix || 0;
   G.cloakId = prof.id || 'ink';
   const flv = Math.max(0, Math.min(3, forgeLv | 0));
   for (let i = 0; i < G.bodyMeshes.length; i++) {
     const m = G.bodyMeshes[i].material;
     if (!m) continue;
-    m.emissiveIntensity = (m.userData.baseEmissiveInt || 0.12) + flv * 0.015;
+    m.emissiveIntensity = 0.0;
   }
   for (let i = 0; i < G.swordMeshes.length; i++) {
     const m = G.swordMeshes[i].material;

@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v452';
+} from './glbhero.js?v=v453';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v452';
+} from './hd2dSprite.js?v=v453';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -49,7 +49,7 @@ const OUTLINE_T = (function () {
 })();
 /* 광량(선형). 3단 계조와 함께 먹의 자리를 정한다 — ?inkk= 로 QA 조정. */
 const LIGHT = (function () {
-  const L = { amb: 0.28, key: 1.12, fill: 0.38, rim: 0.30, wash: 0.15 };
+  const L = { amb: 0.28, key: 1.12, fill: 0.38, rim: 0.18, wash: 0.15 };
   try {
     const q = new URLSearchParams(location.search);
     ['amb', 'key', 'fill', 'rim', 'wash'].forEach(function (k) {
@@ -737,10 +737,10 @@ export function bounds(group) {
  * 능력치 변화 없음 — 순수 시각 효과.
  */
 const CLOAK_SHADER_PROFILES = {
-  ink:            { tint: 0xffffff, mix: 0.00, emissive: 0x000000, rimCol: 0xffe4ad, rim: 0.42, spec: 0.18 },
-  snow_sage:      { tint: 0xeef9ff, mix: 0.82, emissive: 0x1d6878, rimCol: 0x8ef4ff, rim: 1.25, spec: 0.42 },
-  crimson_guard:  { tint: 0xc21e1a, mix: 0.80, emissive: 0x540d0a, rimCol: 0xff6a45, rim: 1.40, spec: 0.48 },
-  gilded_eclipse: { tint: 0x2a1f0e, mix: 0.68, emissive: 0x6b4c0e, rimCol: 0xffe066, rim: 1.75, spec: 0.72 }
+  ink:            { tint: 0xffffff, mix: 0.00, emissive: 0x000000, rimCol: 0xffe4ad, rim: 0.18, spec: 0.18 },
+  snow_sage:      { tint: 0xeef9ff, mix: 0.72, emissive: 0x000000, rimCol: 0xb8f4ff, rim: 0.18, spec: 0.18 },
+  crimson_guard:  { tint: 0xc21e1a, mix: 0.70, emissive: 0x000000, rimCol: 0xff9a82, rim: 0.18, spec: 0.18 },
+  gilded_eclipse: { tint: 0x2a1f0e, mix: 0.62, emissive: 0x000000, rimCol: 0xffe088, rim: 0.18, spec: 0.18 }
 };
 
 function disposeCosmeticRig(group) {
@@ -757,7 +757,7 @@ function disposeCosmeticRig(group) {
   group.userData.cosmeticRig = null;
 }
 
-function buildHeroCosmeticRig(cloakId, forgeLv) {
+export function buildHeroCosmeticRig(cloakId, forgeLv) {
   const flv = Math.max(0, Math.min(10, forgeLv | 0));
   if (cloakId === 'ink' && flv <= 0) return null;
   const rig = new THREE.Group();
@@ -765,7 +765,7 @@ function buildHeroCosmeticRig(cloakId, forgeLv) {
   rig.userData.cloakId = cloakId;
   rig.userData.forgeLv = flv;
   const orbiters = [];
-  let halo = null, floorRing = null, floorRing2 = null;
+  let floorRing = null;
 
   const mkRing = function (rIn, rOut, color, op, y) {
     const geo = new THREE.RingGeometry(rIn, rOut, 40);
@@ -775,113 +775,53 @@ function buildHeroCosmeticRig(cloakId, forgeLv) {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI * 0.5;
-    mesh.position.y = y || 0.05;
+    mesh.position.y = y || 0.04;
     mesh.renderOrder = 4;
     rig.add(mesh);
     return mesh;
   };
 
-  if (cloakId === 'snow_sage') {
-    floorRing = mkRing(0.58, 0.78, 0x7ef2ff, 0.42, 0.05);
-    floorRing2 = mkRing(0.84, 0.92, 0xd4fcff, 0.28, 0.06);
-    const shardGeo = new THREE.OctahedronGeometry(0.085, 0);
-    const shardMat = new THREE.MeshBasicMaterial({
-      color: 0xbef8ff, transparent: true, opacity: 0.88,
+  const addMotes = function (count, color, rise) {
+    const geo = new THREE.OctahedronGeometry(0.042, 0);
+    const mat = new THREE.MeshBasicMaterial({
+      color: color, transparent: true, opacity: 0.68,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(shardGeo, shardMat);
-      m.scale.set(0.65, 1.45, 0.35);
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.scale.set(0.55, 1.35, 0.55);
       m.renderOrder = 9;
       rig.add(m);
-      orbiters.push({ mesh: m, a0: (i / 6) * Math.PI * 2, r: 0.68 + (i % 2) * 0.16, y0: 0.55 + (i % 3) * 0.36, spd: 1.55, bob: 0.18 });
+      orbiters.push({
+        mesh: m, a0: (i / count) * Math.PI * 2,
+        r: 0.62 + (i % 2) * 0.12, y0: 0.42 + (i % 3) * 0.28,
+        spd: 1.45, bob: 0.14, rise: !!rise, spin: !rise
+      });
     }
+  };
+
+  /* v453: 과한 광배(halo)·이중 링 제거 -> 수묵 톤에 맞춘 얇은 단일 바닥 링 + 3~4개 미세 입자 (로비·인게임 1:1 통일) */
+  if (cloakId === 'snow_sage') {
+    floorRing = mkRing(0.56, 0.64, 0x8ef4ff, 0.26, 0.04);
+    addMotes(3, 0xbef8ff, false);
   } else if (cloakId === 'crimson_guard') {
-    floorRing = mkRing(0.60, 0.84, 0xff422e, 0.48, 0.05);
-    floorRing2 = mkRing(0.88, 0.97, 0xffb454, 0.32, 0.06);
-    halo = new THREE.Group();
-    halo.position.set(0, 1.48, -0.26);
-    const moonDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.42, 32),
-      new THREE.MeshBasicMaterial({ color: 0xb81614, transparent: true, opacity: 0.36, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    const moonRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.45, 0.032, 10, 42),
-      new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    halo.add(moonDisc); halo.add(moonRim);
-    halo.renderOrder = 9;
-    rig.add(halo);
-    const emberGeo = new THREE.OctahedronGeometry(0.07, 0);
-    const emberMat = new THREE.MeshBasicMaterial({ color: 0xff7042, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
-    for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(emberGeo, emberMat);
-      m.scale.set(0.6, 1.6, 0.6);
-      m.renderOrder = 9;
-      rig.add(m);
-      orbiters.push({ mesh: m, a0: (i / 8) * Math.PI * 2, r: 0.62 + (i % 2) * 0.18, y0: 0.35 + (i % 4) * 0.32, spd: 2.05, bob: 0.25, rise: true });
-    }
+    floorRing = mkRing(0.56, 0.64, 0xff5a42, 0.28, 0.04);
+    addMotes(4, 0xff784e, true);
   } else if (cloakId === 'gilded_eclipse') {
-    floorRing = mkRing(0.62, 0.88, 0xffcf48, 0.56, 0.05);
-    floorRing2 = mkRing(0.94, 1.06, 0xfff0a8, 0.38, 0.06);
-    halo = new THREE.Group();
-    halo.position.set(0, 1.52, -0.28);
-    const eclipseCore = new THREE.Mesh(
-      new THREE.CircleGeometry(0.44, 36),
-      new THREE.MeshBasicMaterial({ color: 0x0a0704, transparent: true, opacity: 0.68, side: THREE.DoubleSide, depthWrite: false })
-    );
-    const outerGold = new THREE.Mesh(
-      new THREE.TorusGeometry(0.50, 0.042, 12, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffd858, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    const innerGold = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.018, 8, 48),
-      new THREE.MeshBasicMaterial({ color: 0xfff2b2, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    halo.add(eclipseCore); halo.add(outerGold); halo.add(innerGold);
-    const finialGeo = new THREE.OctahedronGeometry(0.075, 0);
-    const finialMat = new THREE.MeshBasicMaterial({ color: 0xffe888, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
-    for (let k = 0; k < 4; k++) {
-      const ang = (k / 4) * Math.PI * 2;
-      const fin = new THREE.Mesh(finialGeo, finialMat);
-      fin.position.set(Math.cos(ang) * 0.62, Math.sin(ang) * 0.62, 0);
-      fin.scale.set(0.65, 1.4, 0.5);
-      halo.add(fin);
-    }
-    rig.add(halo);
-    const leafGeo = new THREE.PlaneGeometry(0.11, 0.22);
-    const leafMat = new THREE.MeshBasicMaterial({ color: 0xffdf70, transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
-    for (let i = 0; i < 10; i++) {
-      const m = new THREE.Mesh(leafGeo, leafMat);
-      m.renderOrder = 9;
-      rig.add(m);
-      orbiters.push({ mesh: m, a0: (i / 10) * Math.PI * 2, r: 0.72 + (i % 3) * 0.14, y0: 0.42 + (i % 4) * 0.34, spd: 1.85, bob: 0.22, spin: true });
-    }
+    floorRing = mkRing(0.56, 0.65, 0xffd666, 0.32, 0.04);
+    addMotes(4, 0xffe488, false);
   } else if (flv >= 6) {
-    /* v429 초월 연성(Lv6~10): 이중 황금 파문 + 부유 금빛 검기 결정체 */
-    const trTier = flv - 5;
-    floorRing = mkRing(0.56, 0.80 + trTier * 0.03, 0xffcf54, 0.46 + trTier * 0.04, 0.05);
-    floorRing2 = mkRing(0.86, 0.98 + trTier * 0.02, 0xfff2b8, 0.30 + trTier * 0.03, 0.06);
-    const moteGeo = new THREE.OctahedronGeometry(0.065, 0);
-    const moteMat = new THREE.MeshBasicMaterial({ color: 0xffe07a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-    const nMotes = 4 + Math.min(4, trTier);
-    for (let i = 0; i < nMotes; i++) {
-      const m = new THREE.Mesh(moteGeo, moteMat);
-      m.scale.set(0.55, 1.5, 0.55);
-      m.renderOrder = 9;
-      rig.add(m);
-      orbiters.push({ mesh: m, a0: (i / nMotes) * Math.PI * 2, r: 0.66 + (i % 2) * 0.14, y0: 0.45 + (i % 3) * 0.34, spd: 1.75 + trTier * 0.1, bob: 0.18, spin: true });
-    }
+    floorRing = mkRing(0.56, 0.64, 0xffcf54, 0.28, 0.04);
+    addMotes(3, 0xffe07a, false);
   } else if (flv > 0) {
-    /* 기본 도포라도 벼림 단계가 있으면 은은한 금빛 발밑 파문 표시 */
-    floorRing = mkRing(0.55, 0.66 + Math.min(5, flv) * 0.03, 0xf2c864, 0.18 + Math.min(5, flv) * 0.06, 0.05);
+    floorRing = mkRing(0.56, 0.62, 0xf2c864, 0.16 + Math.min(5, flv) * 0.025, 0.04);
   }
 
-  rig.userData.anim = { halo: halo, floorRing: floorRing, floorRing2: floorRing2, orbiters: orbiters };
+  rig.userData.anim = { halo: null, floorRing: floorRing, floorRing2: null, orbiters: orbiters };
   return rig;
 }
 
-function tickHeroCosmeticRig(group, t) {
+export function tickHeroCosmeticRig(group, t) {
   const rig = group && group.userData && group.userData.cosmeticRig;
   if (!rig || !rig.userData.anim) return;
   const A = rig.userData.anim;

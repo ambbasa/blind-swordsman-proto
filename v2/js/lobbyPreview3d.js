@@ -1,8 +1,9 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v452';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v452';
-import { tickWeaponFx3D } from './weapons3d.js?v=v452';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v453';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v453';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v453';
+import { tickWeaponFx3D } from './weapons3d.js?v=v453';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -175,12 +176,36 @@ function triggerLobbyFlourish() {
   } catch (_) { /* non-fatal fallback */ }
 }
 
+function syncLobbyCosmeticRig(parentGroup, cloakId, forgeLv) {
+  if (!parentGroup) return;
+  const old = parentGroup.userData && parentGroup.userData.cosmeticRig;
+  if (old) {
+    if (old.parent) old.parent.remove(old);
+    old.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        if (Array.isArray(o.material)) o.material.forEach(function (m) { m.dispose(); });
+        else o.material.dispose();
+      }
+    });
+    parentGroup.userData.cosmeticRig = null;
+  }
+  const rig = buildHeroCosmeticRig(cloakId || 'ink', forgeLv || 0);
+  if (rig) {
+    parentGroup.add(rig);
+    parentGroup.userData.cosmeticRig = rig;
+  }
+}
+
 export function syncLobby3dStyle(cloakProf, forgeLv, swordHex) {
   pendingCloak = cloakProf || pendingCloak;
   if (forgeLv != null) pendingForge = forgeLv;
   if (swordHex !== undefined) pendingSwordHex = swordHex;
   const changed = !!(hero && (cloakProf || swordHex !== undefined));
-  if (hero && pendingCloak) applyHeroGlbCloak(hero, pendingCloak, pendingForge);
+  if (hero && pendingCloak) {
+    applyHeroGlbCloak(hero, pendingCloak, pendingForge);
+    syncLobbyCosmeticRig(hero.fit, pendingCloak.id || 'ink', pendingForge);
+  }
   if (hero && pendingSwordHex !== undefined) applyHeroGlbSwordTrail(hero, pendingSwordHex, null, null);
   if (hero && envTex) bindStudioEnv(hero.fit, envTex);
   if (changed) triggerLobbyFlourish();
@@ -255,7 +280,10 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
       if (!hero) return false;
       scene.add(hero.fit);
     }
-    if (pendingCloak) applyHeroGlbCloak(hero, pendingCloak, pendingForge);
+    if (pendingCloak) {
+      applyHeroGlbCloak(hero, pendingCloak, pendingForge);
+      syncLobbyCosmeticRig(hero.fit, pendingCloak.id || 'ink', pendingForge);
+    }
     if (envTex) bindStudioEnv(hero.fit, envTex);
     resize();
     lastT = performance.now();
@@ -270,6 +298,7 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
           hero.fit.rotation.y = yaw;
           hero.mixer.update(dt);
           if (hero.weaponFx) tickWeaponFx3D(hero.weaponFx, dt);
+          tickHeroCosmeticRig(hero.fit, lobbyT);
         }
         camera.position.y = 1.32 + Math.sin(lobbyT * 0.95) * 0.024;
         camera.lookAt(0, 1.12, 0);
