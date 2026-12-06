@@ -11,8 +11,9 @@ function maxHp() {
 }
 /* v0.70 엽전 배율 = 상점(심안) × 런 강화 × 도감 보너스 (안개 바늘은 링 안 피해 +15%로 이관) */
 function coinMult() {
-  /* v0.98: 상점 재물운(+8%/레벨, 전투 상한 x2.5)과 실제 배율 일치 */
-  const baseMult = Math.min(2.5, 1 + (rt.save.coinLv || 0) * 0.08 + (rt.S && rt.S.runCoin || 0));
+  /* v0.98: 상점 재물운(+8%/레벨, 전투 상한 x2.5) + v429 비전서 흑시장 안목(+5%/단) */
+  const ctCoin = (rt.codexTreeBonuses && rt.save) ? (rt.codexTreeBonuses(rt.save).coinAdd || 0) : 0;
+  const baseMult = Math.min(2.75, 1 + (rt.save.coinLv || 0) * 0.08 + ctCoin + (rt.S && rt.S.runCoin || 0));
   return baseMult * (1 + rt.codexBonus(rt.save));
 }
 /* Dash damage = (base + upgrades) x combo x meta attack x 혈월 부적 x 획고 인장 (안개 바늘은 적별 즉석 판정). */

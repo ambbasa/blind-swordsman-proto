@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v428') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v429') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5635,4 +5635,89 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-size: 11.5px;
   color: #c8bfa8;
   line-height: 1.3;
+}
+
+
+/* ==================== v429 AAA 완성도 폴리시: 기예 감쇠 텔레그래프 · 스테이지 3성/랭크 · 보스 잔여체력 · 탭 알림점 ==================== */
+.style-rank-hud.decaying {
+  animation: srDecayPulse 0.72s ease-in-out infinite;
+}
+.style-rank-hud[data-tier="4"] {
+  box-shadow: 0 6px 24px rgba(255, 92, 122, 0.36), inset 0 0 16px rgba(255, 110, 140, 0.24);
+}
+@keyframes srDecayPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.68; }
+}
+.stage-chip .rank-pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  padding: 0 4px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 214, 102, 0.18);
+  border: 1px solid rgba(255, 214, 102, 0.55);
+  color: #ffe28a;
+}
+.stage-chip .rank-pip.g-s {
+  background: linear-gradient(135deg, rgba(255, 194, 62, 0.32), rgba(255, 96, 128, 0.32));
+  border-color: #ffd86b;
+  color: #fff6d2;
+}
+.stage-chip .s3-tag {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #d4c8ac;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rdr-boss-hp {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rdr-boss-hp span {
+  font-size: 11.5px;
+  color: #ffb89a;
+  font-variant-numeric: tabular-nums;
+}
+.rdr-hp-bar {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.rdr-hp-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff4a42 0%, #ff9852 100%);
+  border-radius: 999px;
+}
+#shopTabs button {
+  position: relative;
+}
+#shopTabs button.has-up::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffd666;
+  box-shadow: 0 0 8px rgba(255, 214, 102, 0.85);
+}
+@media (prefers-reduced-motion: reduce) {
+  .style-rank-hud.decaying { animation: none; }
 }

@@ -56,6 +56,8 @@ function startReadyRun(opts) {
   const st = rt.stageOf(stageNo);
   rt.hideOvs();
   rt.closeQuickCards();
+  const _sr0 = $('styleRankHud'); if (_sr0) { _sr0.hidden = true; _sr0.classList.remove('pop', 'decaying'); }
+  const _ac0 = $('awakeningCutin'); if (_ac0) { _ac0.hidden = true; _ac0.classList.remove('show'); }
   clearEntities();
   playAudio('setBossMode', false);
   /* 판 모드는 타이틀에서 고른 save.mode를 따른다(이전 판의 S.mode에 묶이지 않게). */
@@ -1616,10 +1618,13 @@ function renderStageSelect(sel) {
   box.innerHTML = list.map(function (s2) {
     const lock = s2.id > unlocked;
     const stars = (rt.save.stars || {})[s2.id] || 0;
-    const st = lock ? '' : ('<span class="st">' + '★'.repeat(stars) + '<i>' + '☆'.repeat(Math.max(0, 3 - stars)) + '</i></span>');
+    const br = (rt.save.bossRanks && rt.save.bossRanks[String(s2.id)]) || null;
+    const rankPip = (!lock && br && br.grade) ? ('<em class="rank-pip g-' + br.grade.toLowerCase() + '">' + br.grade + '</em>') : '';
+    const st = lock ? '' : ('<span class="st">' + '★'.repeat(stars) + '<i>' + '☆'.repeat(Math.max(0, 3 - stars)) + '</i>' + rankPip + '</span>');
+    const s3Txt = (!lock && s2.star3 && s2.star3.text) ? ('<span class="s3-tag">★3 ' + s2.star3.text + '</span>') : '';
     const tLabel = rt.formatStageTime ? rt.formatStageTime(s2.time) : (s2.time + '초');
     return '<button type="button" class="stage-chip' + (s2.id === cur ? ' on' : '') + (lock ? ' lock' : '') + '" data-stage="' + s2.id + '"' + (lock ? ' disabled' : '') + '>'
-      + '<b>' + (lock ? '·' : (s2.id + '장')) + '</b>' + (lock ? '잠김<br>' + s2.name : s2.name) + st + '<span class="tm">' + tLabel + '</span></button>';
+      + '<b>' + (lock ? '·' : (s2.id + '장')) + '</b>' + (lock ? '잠김<br>' + s2.name : s2.name) + st + s3Txt + '<span class="tm">' + tLabel + '</span></button>';
   }).join('');
   box.querySelectorAll('[data-stage]').forEach(function (b) {
     b.addEventListener('click', function () {

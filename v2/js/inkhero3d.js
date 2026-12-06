@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v428';
+} from './glbhero.js?v=v429';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v428';
+} from './hd2dSprite.js?v=v429';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -758,7 +758,7 @@ function disposeCosmeticRig(group) {
 }
 
 function buildHeroCosmeticRig(cloakId, forgeLv) {
-  const flv = Math.max(0, Math.min(3, forgeLv | 0));
+  const flv = Math.max(0, Math.min(10, forgeLv | 0));
   if (cloakId === 'ink' && flv <= 0) return null;
   const rig = new THREE.Group();
   rig.name = 'heroCosmeticRig';
@@ -857,9 +857,24 @@ function buildHeroCosmeticRig(cloakId, forgeLv) {
       rig.add(m);
       orbiters.push({ mesh: m, a0: (i / 10) * Math.PI * 2, r: 0.72 + (i % 3) * 0.14, y0: 0.42 + (i % 4) * 0.34, spd: 1.85, bob: 0.22, spin: true });
     }
+  } else if (flv >= 6) {
+    /* v429 초월 연성(Lv6~10): 이중 황금 파문 + 부유 금빛 검기 결정체 */
+    const trTier = flv - 5;
+    floorRing = mkRing(0.56, 0.80 + trTier * 0.03, 0xffcf54, 0.46 + trTier * 0.04, 0.05);
+    floorRing2 = mkRing(0.86, 0.98 + trTier * 0.02, 0xfff2b8, 0.30 + trTier * 0.03, 0.06);
+    const moteGeo = new THREE.OctahedronGeometry(0.065, 0);
+    const moteMat = new THREE.MeshBasicMaterial({ color: 0xffe07a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const nMotes = 4 + Math.min(4, trTier);
+    for (let i = 0; i < nMotes; i++) {
+      const m = new THREE.Mesh(moteGeo, moteMat);
+      m.scale.set(0.55, 1.5, 0.55);
+      m.renderOrder = 9;
+      rig.add(m);
+      orbiters.push({ mesh: m, a0: (i / nMotes) * Math.PI * 2, r: 0.66 + (i % 2) * 0.14, y0: 0.45 + (i % 3) * 0.34, spd: 1.75 + trTier * 0.1, bob: 0.18, spin: true });
+    }
   } else if (flv > 0) {
     /* 기본 도포라도 벼림 단계가 있으면 은은한 금빛 발밑 파문 표시 */
-    floorRing = mkRing(0.55, 0.66 + flv * 0.04, 0xf2c864, 0.18 + flv * 0.09, 0.05);
+    floorRing = mkRing(0.55, 0.66 + Math.min(5, flv) * 0.03, 0xf2c864, 0.18 + Math.min(5, flv) * 0.06, 0.05);
   }
 
   rig.userData.anim = { halo: halo, floorRing: floorRing, floorRing2: floorRing2, orbiters: orbiters };
@@ -904,7 +919,7 @@ function tickHeroCosmeticRig(group, t) {
 export function applyHeroCloak3D(group, cloak, forgeLv) {
   if (!group || !cloak) return false;
   const cloakId = cloak.id || 'ink';
-  const flv = Math.max(0, Math.min(3, forgeLv | 0));
+  const flv = Math.max(0, Math.min(10, forgeLv | 0));
   const prof = CLOAK_SHADER_PROFILES[cloakId] || CLOAK_SHADER_PROFILES.ink;
   const pal = cloak.palette || {};
   let updated = 0;
@@ -919,8 +934,8 @@ export function applyHeroCloak3D(group, cloak, forgeLv) {
       if (u.uFillCol && u.uFillCol.value && pal.fillCol != null) u.uFillCol.value.setHex(pal.fillCol).multiplyScalar(LIGHT.fill);
       if (u.uAmbCol && u.uAmbCol.value && pal.ambCol != null) u.uAmbCol.value.setHex(pal.ambCol).multiplyScalar(LIGHT.amb);
       if (u.uRimCol && u.uRimCol.value) u.uRimCol.value.setHex(prof.rimCol);
-      if (u.uRim) u.uRim.value = prof.rim + flv * 0.12;
-      if (u.uSpecAmt) u.uSpecAmt.value = prof.spec + flv * 0.06;
+      if (u.uRim) u.uRim.value = prof.rim + Math.min(5, flv) * 0.08 + (flv >= 6 ? 0.22 : 0);
+      if (u.uSpecAmt) u.uSpecAmt.value = prof.spec + Math.min(5, flv) * 0.04 + (flv >= 6 ? 0.12 : 0);
       if (u.uMistCol && u.uMistCol.value && pal.mistCol != null) u.uMistCol.value.setHex(pal.mistCol);
       if (u.uCloakTint && u.uCloakTint.value) u.uCloakTint.value.setHex(prof.tint);
       if (u.uCloakEmissive && u.uCloakEmissive.value) u.uCloakEmissive.value.setHex(prof.emissive);

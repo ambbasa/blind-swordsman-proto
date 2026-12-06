@@ -25,7 +25,7 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS } from './samsaraRanks.js?v=v428';
+import { BOSS_SEALS } from './samsaraRanks.js?v=v429';
 
 export const STAT_ICONS = Object.freeze({
   atk: '<svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><path d="M21 5L7 19M17 5H21V9M6 16L12 22M5 23L8.5 19.5" fill="none" stroke="#ffd882" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -159,8 +159,22 @@ export function renderShopTabView(opts) {
 
   const activeTab = shopTab === 'skin' ? 'stat' : shopTab;
   if (tabsEl) {
+    const _cNow = save.coins || 0, _iNow = save.ink || 0;
+    const _eqId = (save.swords && save.swords.equipped) || 'muk';
+    const _fcNow = forgeCostOf(swordForgeLv(save, _eqId));
+    const _canSwordUp = !!(_fcNow && _cNow >= _fcNow.coins && _iNow >= _fcNow.ink);
+    let _canCodexUp = false;
+    for (let _ci = 0; _ci < CODEX_TREE_SCHOOLS.length && !_canCodexUp; _ci++) {
+      const _ns = CODEX_TREE_SCHOOLS[_ci].nodes;
+      for (let _cj = 0; _cj < _ns.length; _cj++) {
+        const _cc = codexNodeCost(codexNodeLv(save, _ns[_cj].id));
+        if (_cc && _cNow >= _cc.coins && _iNow >= _cc.ink) { _canCodexUp = true; break; }
+      }
+    }
     Array.prototype.forEach.call(tabsEl.querySelectorAll('button'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-tab') === activeTab);
+      const tb = b.getAttribute('data-tab');
+      b.classList.toggle('on', tb === activeTab);
+      b.classList.toggle('has-up', (tb === 'sword' && _canSwordUp) || (tb === 'codex' && _canCodexUp));
     });
   }
   if (noteEl) { const _nt = activeTab === 'stat' ? '' : getShopTabNote(activeTab); noteEl.textContent = _nt; noteEl.hidden = !_nt; }
@@ -233,7 +247,7 @@ export function renderShopTabView(opts) {
       if (t > 0) sealGot++;
       const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
       return '<div class="boss-seal-card' + (t > 0 ? ' on' : '') + (t >= 3 ? ' max' : '') + '" style="--bs-accent:' + s.accent + '">' +
-        '<img src="assets/portraits/' + s.portrait + '.webp?v=v428" alt="' + s.bossName + '" width="40" height="40">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v429" alt="' + s.bossName + '" width="40" height="40">' +
         '<div class="bs-info"><div class="bs-top"><b>' + s.bossName + '</b><span class="bs-tier">' + rankLbl + '</span></div>' +
         '<div class="bs-desc">' + s.descOf(t) + '</div></div></div>';
     }).join('');
