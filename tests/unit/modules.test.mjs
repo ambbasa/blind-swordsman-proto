@@ -1588,3 +1588,38 @@ import { auditZombieCleanupSource, auditZombieCleanupDir, formatZombieCleanupVio
   assert.deepEqual(violations, [], 'Zombie 3D cleanup leaks found:\n' + formatZombieCleanupViolations(violations));
   console.log(`ZOMBIE 3D CLEANUP GATE PASSED (${filesScanned} files, 0 violations)`);
 }
+
+// Static single-source-of-truth clamp() helper gate (prevents 4x copy-pasted clamp helpers)
+import { clamp as sharedClamp, lerp as sharedLerp } from '../../v2/js/modules/mathUtil.js';
+{
+  assert.equal(sharedClamp(-5, 0, 10), 0);
+  assert.equal(sharedClamp(15, 0, 10), 10);
+  assert.equal(sharedClamp(4, 0, 10), 4);
+  assert.equal(sharedLerp(10, 20, 0.25), 12.5);
+  const dupClampRe = /\b(?:function\s+clamp\s*\(|(?:const|let|var)\s+clamp\s*=)/;
+  const dupHits = [];
+  function scanClamp(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'node_modules') scanClamp(full); }
+      else if (e.name.endsWith('.js') && !full.endsWith(path.join('modules', 'mathUtil.js'))) {
+        const lines = fs.readFileSync(full, 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          if (dupClampRe.test(lines[i])) dupHits.push(`${path.relative(process.cwd(), full)}:${i + 1}`);
+        }
+      }
+    }
+  }
+  scanClamp(path.resolve('v2/js'));
+  assert.deepEqual(dupHits, [], 'Duplicate clamp() definitions found (import from modules/mathUtil.js):\n' + dupHits.join('\n'));
+  console.log('SINGLE-SOURCE CLAMP GATE PASSED (0 duplicate clamp helpers)');
+}
+
+// Static inkpose3d parent group.scale.x invariant gate (replaces manual '부모는 절대 뒤집지 않는다' warning)
+{
+  const ipSrc = fs.readFileSync(path.resolve('v2/js/inkpose3d.js'), 'utf8');
+  assert.ok(/\bgroup\.scale\.x\s*=\s*1\s*;/.test(ipSrc), 'inkpose3d.js must keep parent group.scale.x = 1');
+  const badFlips = [...ipSrc.matchAll(/\bgroup\.scale\.x\s*=\s*([^;\n]+)/g)].map((m) => m[1].trim()).filter((v) => v !== '1');
+  assert.deepEqual(badFlips, [], 'inkpose3d.js must never flip parent group.scale.x: ' + JSON.stringify(badFlips));
+  console.log('INKPOSE PARENT FLIP INVARIANT GATE PASSED');
+}

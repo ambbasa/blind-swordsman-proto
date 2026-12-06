@@ -9,7 +9,7 @@
    · 판 2차 흔들림(uShear): 아래(발)는 고정, 위로 갈수록 늦게 따라오는 전단 변형 — 도포자락·머리카락이
      프레임과 무관하게 60fps 로 흔들린다.
    · 접지 스쿼시: 발이 땅에 닿는 위상에서 세로로 눌리고 가로로 퍼진다.
-   · 좌우 반전은 종이 뒤집힘: 판 폭이 0을 지나며 반전(즉시 스냅 없음). 부모 group 은 절대 뒤집지 않는다
+   · 좌우 반전은 종이 뒤집힘: 판 폭이 0을 지나며 부드럽게 반전한다.
      (v0.43.2 핫픽스 — 부모 반전은 빌보드 회전까지 거울 반사해 2시 방향으로 눕혔다).
    · 무리 동기화 방지: 적마다 걷기 위상·호흡 시계를 어긋나게 시작한다.
 
@@ -405,7 +405,7 @@ export function tickPose(group, kind, state, dt, vx, vz) {
   /* --- 좌우 반전: 종이 뒤집힘(판 폭이 0을 지나며 반전) --- */
   const fd = (vx || 0) - (vz || 0);
   if (Math.abs(fd) > .12*Math.max(1,Math.hypot(vx||0,vz||0))) rig.face = fd < 0 ? -1 : 1;
-  group.scale.x = 1;                      /* v0.43.2 핫픽스 — 부모는 절대 뒤집지 않는다 */
+  group.scale.x = 1;
   const fT = rig.face;
   /* v0.44: 방향 전환은 '종이 뒤집힘' — 0.12초 동안 폭이 0을 지나며 부드럽게 뒤집힌다(즉시 스냅 금지). */
   if (rig.flipTo !== fT) { rig.flipFrom = rig.faceS == null ? fT : rig.faceS; rig.flipTo = fT; rig.flipT = 0; }
