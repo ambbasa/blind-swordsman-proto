@@ -90,7 +90,7 @@ import { createTelemetry } from './telemetry.js';
 import { applyHeroCloak3D } from './inkhero3d.js?v=v419';
 import {
   SAVE_VERSION, STAT_DEFS, SWORDS, RELICS, COSMETIC_CLOAKS, COSMETIC_TRAILS,
-  MON_CODE, EVO_SLOTS, PAT_SLOTS,
+  CODEX_MILESTONES, MON_CODE, EVO_SLOTS, PAT_SLOTS,
   newSaveMeta, migrateMetaV4, swordForgeLv, swordFx, swordOf, swordFinisherOf, equippedRelics, relicOn, relicSlots,
   cloakOf, trailOf, skinOf, brushOf, codexCounts, codexBonus, codexTotalPct, todayKey, isBasePat
 } from './meta.js';
@@ -1205,9 +1205,9 @@ function updateRetentionBadge() {
   }
   const cDot = $('codexDot');
   if (cDot) {
-    const discovered = Object.keys(save.codex || {}).filter(function (k) { return save.codex[k]; }).length;
+    const pct = codexTotalPct(save);
     const claimed = save.codexClaimed || {};
-    const canCodex = CODEX_MILESTONES.some(function (m) { return discovered >= m.goal && !claimed[m.id]; });
+    const canCodex = CODEX_MILESTONES.some(function (m) { return pct >= m.pct && !claimed[m.pct]; });
     cDot.hidden = !canCodex;
   }
 }

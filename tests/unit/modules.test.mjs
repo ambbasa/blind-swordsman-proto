@@ -1426,3 +1426,38 @@ import { auditGlslSource, auditGlslDir, formatGlslViolations } from '../../scrip
   assert.deepEqual(violations, [], 'GLSL smoothstep violations found:\n' + formatGlslViolations(violations));
   console.log(`GLSL SMOOTHSTEP SAFETY GATE PASSED (${filesScanned} files, 0 violations)`);
 }
+
+// Static JS undeclared-identifier (no-undef) & _rt runtime contract gate
+import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJsViolations } from '../../scripts/js_static_audit.mjs';
+{
+  const bStun = buildBossBannerInfo({ alive: true, state: 'stun', stateT: 0.3, stunT: 1.5 }, {}, { stunT: 1.2 }, 1);
+  assert.equal(bStun.stateKey, 'stun');
+  assert.ok(Math.abs(bStun.rem - 1.2) < 1e-6);
+
+  const u1 = auditUndeclaredSource('export function f(a) { return a + power; }', 'fixture.js');
+  assert.equal(u1.length, 1);
+  assert.equal(u1[0].name, 'power');
+
+  const u2 = auditUndeclaredSource('export function make(rt) { return new THREE.Mesh(); }', 'fixture.js');
+  assert.equal(u2.length, 1);
+  assert.equal(u2[0].name, 'THREE');
+
+  const uOk = auditUndeclaredSource(
+    'import * as THREE from "three";\n' +
+    'export function ok(arr) { for (const x of arr) { switch (x) { case 1: { const z = x; new THREE.Vector3(z, 0, 0); break; } } } }',
+    'fixture.js'
+  );
+  assert.deepEqual(uOk, []);
+
+  const rtCheck = auditRuntimeContractSource(
+    [{ file: 'mod.js', source: 'export function createMod(rt) { rt._cache = 1; const a = rt._cache; const b = rt.missingProp(); { const rt = { texture: 1 }; return a + b + rt.texture; } }' }],
+    'const _rt = { get ok() { return 1; } };'
+  );
+  assert.equal(rtCheck.violations.length, 1);
+  assert.equal(rtCheck.violations[0].name, 'rt.missingProp');
+
+  const { filesScanned, definedKeyCount, violations } = auditJsDir(path.resolve('v2/js'));
+  assert.ok(filesScanned > 50 && definedKeyCount > 100);
+  assert.deepEqual(violations, [], 'JS static audit violations found:\n' + formatJsViolations(violations));
+  console.log(`JS STATIC AUDIT GATE PASSED (${filesScanned} files, ${definedKeyCount} _rt keys, 0 violations)`);
+}

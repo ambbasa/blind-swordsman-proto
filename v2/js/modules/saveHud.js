@@ -381,7 +381,7 @@ function renderPauseBuild() {
   if (rt.S.upLv) {
     for (const k in rt.S.upLv) {
       if ((rt.S.upLv[k] || 0) > 0) {
-        const nm = (rt.cardNameOf ? rt.cardNameOf(k) : k);
+        const nm = (rt.cardNameOfKey ? rt.cardNameOfKey(k) : k);
         ups.push('<span class="pb-chip">' + nm + ' Lv' + rt.S.upLv[k] + '</span>');
       }
     }

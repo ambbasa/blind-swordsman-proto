@@ -720,7 +720,7 @@ function triggerSwordChainFinisher(d) {
   const at = d.to;
   const _swF = (rt.swordFx && rt.save) ? rt.swordFx(rt.save) : null;
   const _inkMul = (fin.key === 'inkShock' && _swF && _swF.inkShockMul) ? _swF.inkShockMul : 1;
-  const baseDmg = Math.max(8, (rt.slashDamage ? rt.slashDamage() : 28) * (fin.dmgMul || 0.4) * _inkMul);
+  const baseDmg = Math.max(8, (rt.dashDmg ? rt.dashDmg() : 28) * (fin.dmgMul || 0.4) * _inkMul);
   const zs = (rt.S.zombies || []).filter(function (z) { return z && z.alive && !z.isPillar && !z.isTotem; });
   const fx = rt.three && rt.three.shaderFx3d;
   const vl = rt.three && rt.three.vfxLab;

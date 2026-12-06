@@ -243,14 +243,15 @@ export function buildBossBannerInfo(z, P, bt, act) {
     };
   }
   if (st === 'stun') {
-    const rem = Math.max(0, (z.openUntil || 0) - (rt?.S?.elapsed || 0));
+    const dur = Math.max(0.1, z.stunT || (bt && bt.stunT) || 1.2);
+    const rem = Math.max(0, dur - stT);
     return {
       mode: 'burn',
       name: '반격 빈틈',
       hint: '지금 극딜!',
       wowAlert: '반격 빈틈 — 지금 극딜!',
       stateKey: 'stun',
-      f: clamp01(rem / 2.2),
+      f: clamp01(rem / dur),
       rem: rem,
       sweetStart: 0.0,
       sweetOpen: true
