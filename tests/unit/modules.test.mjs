@@ -1813,6 +1813,14 @@ import { clamp as sharedClamp, clamp01 as sharedClamp01, lerp as sharedLerp } fr
   console.log(`EMPTY CATCH RATCHET GATE PASSED (${emptyCatches} <= ${MAX_EMPTY_CATCHES})`);
 }
 
+// Dual File & God-Function Bloat Ratchet Gate (prevents monolithic modules/functions from regrowing)
+{
+  const { auditFileBloat } = await import('../../scripts/file_bloat_audit.mjs');
+  const bloat = auditFileBloat(process.cwd());
+  assert.equal(bloat.violations.length, 0, `File/Function bloat ratchet failed:\n${bloat.violations.join('\n')}`);
+  console.log(`FILE & FUNCTION BLOAT RATCHET GATE PASSED (${bloat.fileCount} JS files + siman.css, 0 violations)`);
+}
+
 // Audio mastering contract gate across v2/assets/audio/*.wav (true-peak headroom & punchy RMS consistency)
 {
   const audioDir = path.resolve('v2/assets/audio');
