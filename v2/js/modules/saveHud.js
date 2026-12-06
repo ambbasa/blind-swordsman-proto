@@ -313,6 +313,21 @@ function renderHud() {
   const xpEl = $('xpFill');
   if (xpEl && xpEl._w !== xpW) { xpEl._w = xpW; xpEl.style.width = xpW; }
   /* v1.32 판별 3종 임무 진행도 & 실시간 기예 등급 HUD */
+  const _shEl = $('schoolHud');
+  if (_shEl && rt.S && rt.computeSchoolSynergies) {
+    const _upFn = function (k) { return (rt.S.upLv && rt.S.upLv[k]) || 0; };
+    const _elFn = function (k) { return (rt.S.elemLv && rt.S.elemLv[k]) || 0; };
+    const _activeS = rt.computeSchoolSynergies(_upFn, _elFn).filter(function (s) { return s.total >= 2; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 2);
+    if (_activeS.length) {
+      _shEl.hidden = false;
+      _shEl.innerHTML = _activeS.map(function (s) {
+        const shortN = s.name.replace(' 유파', '');
+        return '<em class="sh-pill' + (s.tier >= 2 ? ' max' : '') + '" style="border-color:' + s.accent + ';color:' + s.accent + '">' + shortN + ' ' + (s.tier >= 2 ? '각성' : s.total) + '</em>';
+      }).join('');
+    } else {
+      _shEl.hidden = true;
+    }
+  }
   const mh = $('missionHud');
   if (mh) {
     if (!rt.S.tutorial?.on && rt.S.missions && rt.S.missions.length === 3 && rt.evalRunMissions) {
@@ -372,6 +387,36 @@ function renderPauseBuild() {
   const el = $('pauseBuild');
   if (!el || !rt.S) return;
   const parts = [];
+  /* v430 빌드 시너지 인스펙터: 4대 유파 진행 바 + 진화 비기 + 무구·비전서·보스인장 합산 스탯 */
+  if (rt.computeSchoolSynergies) {
+    const _upFn = function (k) { return (rt.S.upLv && rt.S.upLv[k]) || 0; };
+    const _elFn = function (k) { return (rt.S.elemLv && rt.S.elemLv[k]) || 0; };
+    const syn = rt.computeSchoolSynergies(_upFn, _elFn).filter(function (s) { return s.total > 0; });
+    if (syn.length) {
+      const sRows = syn.map(function (s) {
+        const pct = Math.min(100, Math.round((s.total / 6) * 100));
+        const stTxt = s.tier >= 2 ? '각성' : (s.tier >= 1 ? '입문' : (s.total + '/6'));
+        return '<div class="pb-syn-row" style="--pb-acc:' + s.accent + '"><span>' + s.name + '</span><div class="pb-syn-bar"><i style="width:' + pct + '%"></i></div><b>' + stTxt + '</b></div>';
+      }).join('');
+      parts.push('<div class="pb-sec"><div class="pb-title">유파 시너지</div>' + sRows + '</div>');
+    }
+  }
+  if (rt.S.evolved && rt.S.evolved.length) {
+    const eChips = rt.S.evolved.map(function (nm) { return '<span class="pb-chip evo">✦ ' + nm + '</span>'; }).join('');
+    parts.push('<div class="pb-sec"><div class="pb-title">진화 비기 (' + rt.S.evolved.length + ')</div><div class="pb-chips">' + eChips + '</div></div>');
+  }
+  if (rt.swordOf && rt.save) {
+    const sw = rt.swordOf(rt.save);
+    const flv = rt.swordForgeLv ? rt.swordForgeLv(rt.save, sw.id) : 0;
+    const ct = rt.codexTreeBonuses ? rt.codexTreeBonuses(rt.save) : { dmgMul: 1, critAdd: 0, poiseAdd: 0, chargeAdd: 0 };
+    const bs = rt.bossSealBonuses ? rt.bossSealBonuses(rt.save) : { dmgMul: 1, critAdd: 0, poiseAdd: 0, chargeAdd: 0, unlockedCount: 0 };
+    const totDmg = Math.round(((ct.dmgMul || 1) * (bs.dmgMul || 1) - 1) * 100);
+    const totCrit = Math.round(((ct.critAdd || 0) + (bs.critAdd || 0)) * 100);
+    const totPoise = Math.round(((ct.poiseAdd || 0) + (bs.poiseAdd || 0)) * 100);
+    const swTag = sw.name + (flv >= 6 ? (' 초월+' + flv) : (flv > 0 ? (' +' + flv) : ''));
+    parts.push('<div class="pb-sec"><div class="pb-title">영구 시너지 · ' + swTag + '</div>' +
+      '<div class="pb-meta-line">피해 +' + totDmg + '% · 치명 +' + totCrit + '% · 자세 +' + totPoise + '% · 보스인장 ' + (bs.unlockedCount || 0) + '/4</div></div>');
+  }
   if (rt.S.missions && rt.S.missions.length && rt.evalRunMissions) {
     const mev = rt.evalRunMissions(rt.S.missions, rt.S, maxHp());
     const mRows = mev.items.map(function (it) {

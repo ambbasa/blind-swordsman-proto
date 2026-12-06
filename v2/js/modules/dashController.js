@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v429';
+import { checkForbiddenHit } from './freeSlash.js?v=v430';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -733,8 +733,21 @@ function triggerSwordChainFinisher(d) {
     if (fx && fx.spawnShockwave) fx.spawnShockwave(at.x, at.z, { r0: 0.4, r1: fin.r, colorHex: fin.col, dur: 0.48 });
     if (v3) v3.spawnSparks(at.x, at.z, 14, { color: fin.col, speed: 7.4 });
     if (fx) {
-      if (fin.key === 'frostBurst' && fx.spawnFrostPlate) fx.spawnFrostPlate(at.x, at.z, { r: fin.r, dur: 1.0 });
-      else if (fin.key === 'earthSmash' && fx.spawnGroundCrack) fx.spawnGroundCrack(at.x, at.z, { r: fin.r, kind: 'fire', glowHex: 0xff622e, dur: 1.0 });
+      if (fin.key === 'frostBurst') {
+        if (fx.spawnFrostPlate) fx.spawnFrostPlate(at.x, at.z, { r: fin.r, dur: 1.0 });
+        if (fx.spawnFlipbook) fx.spawnFlipbook(at.x, at.z, 'frost', { r: fin.r * 0.95, dur: 0.54, y: 0.28 });
+        if (fx.spawnLightFlash) fx.spawnLightFlash(at.x, at.z, 0x7ce8ff, 6.8, 0.36, 1.3);
+      } else if (fin.key === 'earthSmash') {
+        if (fx.spawnGroundCrack) fx.spawnGroundCrack(at.x, at.z, { r: fin.r, kind: 'fire', glowHex: 0xff622e, dur: 1.0 });
+        if (fx.spawnFlipbook) fx.spawnFlipbook(at.x, at.z, 'impact', { r: fin.r * 1.05, dur: 0.58, y: 0.30 });
+        if (fx.spawnLightFlash) fx.spawnLightFlash(at.x, at.z, 0xff9a3c, 8.2, 0.42, 1.4);
+      } else if (fin.key === 'bellWave') {
+        if (fx.spawnShockwave) fx.spawnShockwave(at.x, at.z, { r0: 0.9, r1: fin.r * 1.18, colorHex: 0xffe888, coreHex: 0xffffff, dur: 0.56 });
+        if (fx.spawnLightFlash) fx.spawnLightFlash(at.x, at.z, 0xffe07a, 6.6, 0.38, 1.35);
+      } else {
+        if (fx.spawnFlipbook) fx.spawnFlipbook(at.x, at.z, 'ink', { r: fin.r * 1.0, dur: 0.50, y: 0.26 });
+        if (fx.spawnLightFlash) fx.spawnLightFlash(at.x, at.z, 0x52f0c8, 6.0, 0.32, 1.25);
+      }
     }
     for (let i = 0; i < zs.length; i++) {
       const z = zs[i];
@@ -785,8 +798,10 @@ function triggerSwordChainFinisher(d) {
         }
       }
     }
-    if (fin.key === 'fireFan' && vl) vl.spawnFlamePillar(at.x + Math.cos(aimA) * 2.6, at.z + Math.sin(aimA) * 2.6, { scale: 0.62, speed: 1.5 });
-    if (v3) v3.spawnSparks(at.x, at.z, 12, { color: fin.col, speed: 8.2 });
+    const _fanX = at.x + Math.cos(aimA) * 2.4, _fanZ = at.z + Math.sin(aimA) * 2.4;
+    if (fx && fx.spawnFlipbook) fx.spawnFlipbook(_fanX, _fanZ, fin.key === 'fireFan' ? 'impact' : 'ink', { r: 3.6, dur: 0.46, y: 0.28, spin: fin.key === 'fireFan' ? 0.6 : 2.2 });
+    if (fx && fx.spawnLightFlash) fx.spawnLightFlash(_fanX, _fanZ, fin.col, fin.key === 'fireFan' ? 7.2 : 6.4, 0.34, 1.3);
+    if (v3) v3.spawnSparks(at.x, at.z, 14, { color: fin.col, speed: 8.2 });
     if (rt.audio && rt.audio.slash) rt.audio.slash(1.25);
   } else if (fin.kind === 'beam' || fin.kind === 'bolt') {
     /* 최고 우선순위 표적(보스 우선, 없으면 최고 HP 적) 정밀 타격 */
@@ -803,9 +818,13 @@ function triggerSwordChainFinisher(d) {
       if (fin.poise && tgt.isBoss && rt.bossPoise) rt.bossPoise(tgt, fin.poise);
       if (fin.kind === 'bolt') {
         if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, tgt.x, tgt.z, { width: 2.0, dur: 0.42, kind: 'lightning' });
-        if (v3) v3.spawnLightning({ x: tgt.x, y: 7.5, z: tgt.z }, { x: tgt.x, y: 0.2, z: tgt.z }, { color: fin.col, core: 0xffffff, hold: 0.14, fade: 0.2, sparks: 14 });
+        if (fx && fx.spawnFlipbook) fx.spawnFlipbook(tgt.x, tgt.z, 'impact', { r: 3.6, dur: 0.46, y: 0.30 });
+        if (fx && fx.spawnLightFlash) fx.spawnLightFlash(tgt.x, tgt.z, 0x9fd8ff, 8.0, 0.38, 1.5);
+        if (v3) v3.spawnLightning({ x: tgt.x, y: 7.5, z: tgt.z }, { x: tgt.x, y: 0.2, z: tgt.z }, { color: fin.col, core: 0xffffff, hold: 0.14, fade: 0.2, sparks: 16 });
       } else {
         if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, tgt.x, tgt.z, { width: 1.8, dur: 0.45, kind: 'slash' });
+        if (fx && fx.spawnFlipbook) fx.spawnFlipbook(tgt.x, tgt.z, 'blood', { r: 3.8, dur: 0.56, y: 0.28, spin: -1.8 });
+        if (fx && fx.spawnLightFlash) fx.spawnLightFlash(tgt.x, tgt.z, 0xd088ff, 7.6, 0.40, 1.4);
       }
     }
   }

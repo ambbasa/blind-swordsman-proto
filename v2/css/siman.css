@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v429') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v430') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5720,4 +5720,59 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   .style-rank-hud.decaying { animation: none; }
+}
+
+
+/* ==================== v430 인게임 활성 유파 HUD 미니 뱃지 & 일시정지 빌드 시너지 인스펙터 ==================== */
+.school-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.school-hud[hidden] { display: none; }
+.school-hud .sh-pill {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(12, 13, 20, 0.78);
+  border: 1px solid rgba(255, 214, 102, 0.45);
+  white-space: nowrap;
+}
+.school-hud .sh-pill.max {
+  box-shadow: 0 0 8px rgba(255, 214, 102, 0.45);
+}
+.pb-syn-row {
+  --pb-acc: #ffd25a;
+  display: grid;
+  grid-template-columns: 74px 1fr 34px;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  font-size: 11.5px;
+}
+.pb-syn-row span { color: var(--pb-acc); font-weight: 700; }
+.pb-syn-row b { color: #f6eedf; font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+.pb-syn-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.pb-syn-bar i {
+  display: block;
+  height: 100%;
+  background: var(--pb-acc);
+  border-radius: 999px;
+}
+.pb-chip.evo {
+  border-color: rgba(255, 214, 102, 0.65);
+  color: #ffe89a;
+  background: rgba(255, 198, 72, 0.14);
+}
+.pb-meta-line {
+  font-size: 11.5px;
+  color: #dcd2bc;
+  font-variant-numeric: tabular-nums;
 }

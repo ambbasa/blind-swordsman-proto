@@ -39,6 +39,7 @@ export function createChallengeController(deps) {
     } else if (id === 'bossrush') {
       S.timeLeft = 99999;
       S.bossIdx = 0; S.rushNext = 0.8;
+      S.rushSplits = []; S.rushNoHitN = 0; S.rushSplitAt = 0; S.rushHitsAt = 0;
     } else if (id === 'trial') {
       const pool = (S.stage.shapes || shapeUnlock).slice(0, 2);
       S.pool = pool.slice(0, Math.max(1, Math.min(2, pool.length)));
@@ -80,6 +81,8 @@ export function createChallengeController(deps) {
     S.stage = prev; S.bossShapeAdj = prevAdj;
     S.bossSpawned = true;
     S.rushNext = 0;
+    S.rushSplitAt = S.elapsed || 0;
+    S.rushHitsAt = S.hits || 0;
     if (b) {
       toast('보스 러시 ' + (idx + 1) + '/' + STAGES.length + ' — ' + (st.bossName || st.name));
       showBossCard(st);
@@ -101,13 +104,33 @@ export function createChallengeController(deps) {
       }
       if (b && !b.alive) {
         S.bossIdx = (S.bossIdx || 0) + 1;
+        const splitSec = Math.max(0.1, +((S.elapsed || 0) - (S.rushSplitAt || 0)).toFixed(1));
+        const noHit = (S.hits || 0) === (S.rushHitsAt || 0);
+        if (noHit) S.rushNoHitN = (S.rushNoHitN || 0) + 1;
+        S.rushSplits = S.rushSplits || [];
+        S.rushSplits.push({ idx: S.bossIdx, sec: splitSec, noHit });
+        const isActBoss = (S.bossIdx % 4) === 0;
+        const inkPay = (isActBoss ? 8 : 3) * (noHit ? 2 : 1);
+        save.ink = (save.ink || 0) + inkPay;
+        S.inkGain = (S.inkGain || 0) + inkPay;
+        save.records = save.records || {};
+        save.records.bossrush = Math.max(save.records.bossrush || 0, S.bossIdx);
         if (S.bossIdx >= STAGES.length) {
-          save.records = save.records || {};
-          save.records.bossrush = Math.max(save.records.bossrush || 0, STAGES.length);
+          const totalSec = Math.max(1, Math.round(S.elapsed || 0));
+          if (!save.records.bossrushBestSec || totalSec < save.records.bossrushBestSec) {
+            save.records.bossrushBestSec = totalSec;
+          }
+          save.ink = (save.ink || 0) + 40;
+          save.coins = (save.coins || 0) + 2500;
+          S.inkGain = (S.inkGain || 0) + 40;
+          save.titles = Array.isArray(save.titles) ? save.titles : [];
+          if (save.titles.indexOf('무극 토벌자') < 0) save.titles.push('무극 토벌자');
           persist();
-          endRun(true, '열여섯 보스를 모두 베었습니다');
+          endRun(true, '열여섯 보스를 모두 베었습니다 · 칭호 「무극 토벌자」 & 먹묵 +40 획득!');
           return;
         }
+        persist();
+        toast('보스 러시 ' + S.bossIdx + '/' + STAGES.length + ' · ' + splitSec + '초' + (noHit ? ' · 무피격 ×2!' : '') + ' 먹묵 +' + inkPay);
         closeArena(true);
         S.boss = null; S.bossSpawned = false;
         S.rushNext = 1.2;

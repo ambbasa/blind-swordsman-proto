@@ -60,6 +60,7 @@ function startReadyRun(opts) {
   const _ac0 = $('awakeningCutin'); if (_ac0) { _ac0.hidden = true; _ac0.classList.remove('show'); }
   clearEntities();
   playAudio('setBossMode', false);
+  if (rt.audio && rt.audio.setCombatTension) rt.audio.setCombatTension({ styleTier: 0, hpRatio: 1, dt: 0 });
   /* 판 모드는 타이틀에서 고른 save.mode를 따른다(이전 판의 S.mode에 묶이지 않게). */
   const runMode = rt.modeOf(rt.save.mode || 'jeongseok').id;
   /* 소개 카드를 거치지 않고 바로 시작하는 경로(QA·다시 버튼)도 예열은 반드시 거친다.

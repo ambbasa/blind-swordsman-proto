@@ -4,11 +4,12 @@
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
 export function createAudio() {
-  let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, sfxGain = null, bus = null;
+  let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
   const bgmBuffers = new Map();
   const bgmLoading = new Set();
   let curBgmKey = null, curBgmSrc = null, curBgmNode = null, bgmDuckFactor = 1.0;
+  let tensionStyleTier = 0, tensionHpRatio = 1.0, tensionHeartbeatT = 0, tensionPercT = 0, groggyDuckUntil = 0;
   let muted = true, quiet = true;
   let busInfo = null;
 
@@ -48,8 +49,9 @@ export function createAudio() {
     return bossMode ? 'bgm_boss' : (lobbyMode ? 'bgm_lobby' : 'bgm_battle');
   }
   function bgmRateFor(key) {
-    if (key === 'bgm_boss') return bossPhase >= 3 ? 1.08 : (bossPhase === 2 ? 1.04 : 1.0);
-    if (key === 'bgm_battle') return actBgm ? (0.96 + (bgmAct - 1) * 0.025) : 1.0;
+    const styleLift = (key === 'bgm_lobby') ? 0 : Math.min(0.06, tensionStyleTier * 0.015);
+    if (key === 'bgm_boss') return (bossPhase >= 3 ? 1.08 : (bossPhase === 2 ? 1.04 : 1.0)) + styleLift;
+    if (key === 'bgm_battle') return (actBgm ? (0.96 + (bgmAct - 1) * 0.025) : 1.0) + styleLift;
     return 1.0;
   }
   function stopBgmNode(fadeSec) {
@@ -152,9 +154,14 @@ export function createAudio() {
     bgmGain = ctx.createGain();
     bgmGain.gain.value = 0.26;
     bgmGain.connect(bus.input);
+    bgmFilter = ctx.createBiquadFilter();
+    bgmFilter.type = 'lowpass';
+    bgmFilter.frequency.value = 18000;
+    bgmFilter.Q.value = 0.85;
+    bgmFilter.connect(bgmGain);
     bgmDuckGain = ctx.createGain();
     bgmDuckGain.gain.value = bgmDuckFactor;
-    bgmDuckGain.connect(bgmGain);
+    bgmDuckGain.connect(bgmFilter);
     return ctx;
   }
 
@@ -1010,6 +1017,75 @@ export function createAudio() {
     crackle(t0 + 0.01, 6 + Math.round(6 * s), 0.20, 0.05 * s, V);
   }
 
+  /* v430 어댑티브 오디오 RTPC: 기예 랭크 수직 타악 레이어링 + 저체력 로우패스/심박 펄스 + 그로기 0.3초 덕킹·서브베이스 드롭 */
+  function playHeartbeat(t0, urgent) {
+    if (!ctx || !sfxGain || quiet) return;
+    const g = urgent ? 0.19 : 0.13;
+    tone(t0, 62, 0.11, g, 'sine', sfxGain, 38);
+    tone(t0 + 0.16, 52, 0.13, g * 0.72, 'sine', sfxGain, 32);
+  }
+  function setCombatTension(opts) {
+    const o = opts || {};
+    const nextTier = Math.max(0, Math.min(4, (o.styleTier | 0) || 0));
+    const nextHp = Math.max(0, Math.min(1, o.hpRatio == null ? 1 : Number(o.hpRatio)));
+    const dt = Math.max(0, Math.min(0.25, Number(o.dt || 0)));
+    const tierChanged = nextTier !== tensionStyleTier;
+    tensionStyleTier = nextTier;
+    tensionHpRatio = nextHp;
+    if (!ctx || quiet) return;
+    const nowT = ctx.currentTime;
+    /* 1) 저체력(<=25%) 로우패스 필터 스위프 — SFX 버스는 우회하므로 패링·예고음 100% 선명 유지 */
+    if (bgmFilter) {
+      const targetHz = nextHp <= 0.25 ? (680 + (nextHp / 0.25) * 420) : 18000;
+      try { bgmFilter.frequency.setTargetAtTime(targetHz, nowT, 0.24); } catch (_) {}
+    }
+    /* 2) 기예 랭크 템포 미세 상승 */
+    if (tierChanged && curBgmSrc && curBgmKey && curBgmKey !== 'bgm_lobby') {
+      try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor(curBgmKey), nowT, 0.22); } catch (_) {}
+    }
+    /* 3) 그로기 덕킹 자동 복귀 */
+    if (groggyDuckUntil > 0 && nowT >= groggyDuckUntil) {
+      groggyDuckUntil = 0;
+      setBgmDuck(1.0);
+    }
+    /* 4) 저체력 심장 박동 펄스 */
+    if (bgmOn && !lobbyMode && nextHp > 0 && nextHp <= 0.25 && dt > 0) {
+      tensionHeartbeatT += dt;
+      const period = nextHp <= 0.12 ? 0.72 : 0.96;
+      if (tensionHeartbeatT >= period) {
+        tensionHeartbeatT = 0;
+        playHeartbeat(nowT + 0.01, nextHp <= 0.12);
+      }
+    } else {
+      tensionHeartbeatT = 0;
+    }
+    /* 5) 기예 수(3)·극(4) 유지 시 장구/꽹과리 수직 타악 액센트 레이어 */
+    if (bgmOn && !lobbyMode && nextTier >= 3 && dt > 0) {
+      tensionPercT += dt;
+      const step = nextTier >= 4 ? 0.44 : 0.56;
+      if (tensionPercT >= step) {
+        tensionPercT = 0;
+        janggu(nowT + 0.01, nextTier >= 4);
+        if (nextTier >= 4 && bgmGain) kkwaeng(nowT + 0.015, 0.26, bgmGain);
+      }
+    } else {
+      tensionPercT = 0;
+    }
+  }
+  function triggerGroggyDrop() {
+    if (quiet) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    /* 0.32초 BGM 침묵 덕킹 후 복귀 + 54Hz->28Hz 서브베이스 임팩트 드롭 */
+    setBgmDuck(0.18);
+    groggyDuckUntil = t0 + 0.34;
+    if (sfxGain) {
+      tone(t0, 56, 0.42, 0.36, 'sine', sfxGain, 26);
+      tone(t0 + 0.02, 118, 0.26, 0.18, 'triangle', sfxGain, 48);
+      tone(t0 + 0.04, 880, 0.32, 0.07, 'sine', sfxGain, 660);
+    }
+  }
+
   return {
     setQuiet: setQuiet,
     resume: resume,
@@ -1070,6 +1146,8 @@ export function createAudio() {
     setSfxVol: setSfxVol,
     setAct: setAct,
     setBossPhase: setBossPhase,
+    setCombatTension: setCombatTension,
+    triggerGroggyDrop: triggerGroggyDrop,
     paperFold: paperFold,
     paperTear: paperTear,
     paperCrush: paperCrush,
