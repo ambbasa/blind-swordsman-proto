@@ -199,6 +199,27 @@ export const DAILY_QUESTS = [
   { id: 'q_clear', name: '스테이지 1회 클리어', goal: 1,  coins: 280, ink: 5 }
 ];
 
+/* v434 일일 수련 6종 풀 + 날짜 시드 기반 매일 3종 로테이션 */
+export const DAILY_QUEST_POOL = Object.freeze([
+  DAILY_QUESTS[0],
+  DAILY_QUESTS[1],
+  DAILY_QUESTS[2],
+  { id: 'q_parry',  name: '패링 4회 성공',       goal: 4, coins: 260, ink: 6 },
+  { id: 'q_style',  name: '기예 랭크 「갑」 달성', goal: 1, coins: 280, ink: 6 },
+  { id: 'q_cleave', name: '참 필살기 3회 발동',   goal: 3, coins: 240, ink: 5 }
+]);
+
+export function dailyQuestsForDate(dateKey) {
+  const s = String(dateKey || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  /* 클리어 임무(q_clear) 1개 고정 + 나머지 5종 중 날짜 시드로 2종 로테이션 */
+  const rotating = [DAILY_QUEST_POOL[0], DAILY_QUEST_POOL[1], DAILY_QUEST_POOL[3], DAILY_QUEST_POOL[4], DAILY_QUEST_POOL[5]];
+  const i1 = h % rotating.length;
+  const i2 = (i1 + 1 + ((h >>> 3) % (rotating.length - 1))) % rotating.length;
+  return [rotating[i1], rotating[i2], DAILY_QUEST_POOL[2]];
+}
+
 /* 7일 출석 수련표 (D7 리텐션 핵심 — 7일차 전설 검기 '금박 묵선' 무료 증정) */
 export const ATTENDANCE_REWARDS = [
   { day: 1, label: '엽전 350',          coins: 350, ink: 0  },

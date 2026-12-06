@@ -806,6 +806,13 @@ import { createShopLogic } from '../../v2/js/modules/shopLogic.js';
   assert.equal(msSave.codexTree.flash_atk, 3);
   assert.equal(msSave.bossSeals.act1, 2);
   assert.equal(msSave.bossRanks['4'].grade, 'S');
+  const { DAILY_QUEST_POOL, dailyQuestsForDate } = await import('../../v2/js/meta.js');
+  assert.equal(DAILY_QUEST_POOL.length, 6);
+  const dqA = dailyQuestsForDate('2026-12-06');
+  const dqB = dailyQuestsForDate('2026-12-07');
+  assert.equal(dqA.length, 3);
+  assert.equal(new Set(dqA.map((x) => x.id)).size, 3);
+  assert.equal(dqB.length, 3);
   for (let si = 0; si < STAGES.length; si++) {
     for (let sd = 0; sd < 30; sd++) {
       for (const m of rollRunMissions(STAGES[si], sd)) {

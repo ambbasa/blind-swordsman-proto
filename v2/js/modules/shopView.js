@@ -25,7 +25,7 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v433';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v434';
 
 export const STAT_ICONS = Object.freeze({
   atk: '<svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><path d="M21 5L7 19M17 5H21V9M6 16L12 22M5 23L8.5 19.5" fill="none" stroke="#ffd882" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -247,7 +247,7 @@ export function renderShopTabView(opts) {
       if (t > 0) sealGot++;
       const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
       return '<div class="boss-seal-card' + (t > 0 ? ' on' : '') + (t >= 3 ? ' max' : '') + '" style="--bs-accent:' + s.accent + '">' +
-        '<img src="assets/portraits/' + s.portrait + '.webp?v=v433" alt="' + s.bossName + '" width="40" height="40">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v434" alt="' + s.bossName + '" width="40" height="40">' +
         '<div class="bs-info"><div class="bs-top"><b>' + s.bossName + '</b><span class="bs-tier">' + rankLbl + '</span></div>' +
         '<div class="bs-desc">' + s.descOf(t) + '</div></div></div>';
     }).join('');

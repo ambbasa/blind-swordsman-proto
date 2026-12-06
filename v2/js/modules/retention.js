@@ -2,6 +2,8 @@
 
 import {
   DAILY_QUESTS,
+  DAILY_QUEST_POOL,
+  dailyQuestsForDate,
   ATTENDANCE_REWARDS,
   STAR_CHESTS,
   CODEX_MILESTONES
@@ -37,8 +39,9 @@ export function actStarTotalOf(save, actNo) {
 export function hasClaimableRetentionOf(save, dateKey) {
   ensureDailyFresh(save, dateKey);
   if ((save.attend.days || 0) < 7 && save.attend.lastDate !== dateKey) return true;
-  for (let i = 0; i < DAILY_QUESTS.length; i++) {
-    const q = DAILY_QUESTS[i];
+  const activeQs = dailyQuestsForDate(dateKey);
+  for (let i = 0; i < activeQs.length; i++) {
+    const q = activeQs[i];
     if (!save.daily.claimed[q.id] && (save.daily.prog[q.id] || 0) >= q.goal) return true;
   }
   for (let a = 1; a <= 4; a++) {
@@ -72,7 +75,7 @@ export function claimAttendanceReward(save, dateKey) {
 
 export function claimDailyQuestReward(save, dateKey, qid) {
   ensureDailyFresh(save, dateKey);
-  const q = DAILY_QUESTS.find((x) => x.id === qid);
+  const q = DAILY_QUEST_POOL.find((x) => x.id === qid);
   if (!q || save.daily.claimed[qid] || (save.daily.prog[qid] || 0) < q.goal) return null;
   save.daily.claimed[qid] = 1;
   save.coins = (save.coins || 0) + (q.coins || 0);
@@ -126,7 +129,7 @@ export function renderDailyView(opts) {
   out.push('</div>' + (canAtt ? '<button type="button" class="btn primary att-claim-btn" data-dact="att">오늘 출석 도장 찍기 (' + ATTENDANCE_REWARDS[attDays].label + ')</button>' : '<p class="shop-note" style="margin-top:6px">' + (attDays >= 7 ? '7일 출석 수련을 모두 마쳤습니다.' : '오늘 출석 보상을 받았습니다. 내일 이어서 받으세요.') + '</p>') + '</div>');
 
   out.push('<div class="daily-sec"><h3>오늘의 수련</h3>');
-  DAILY_QUESTS.forEach(function (q) {
+  dailyQuestsForDate(dateKey).forEach(function (q) {
     const cur = Math.min(q.goal, save.daily.prog[q.id] || 0);
     const done = !!save.daily.claimed[q.id];
     const ready = !done && cur >= q.goal;

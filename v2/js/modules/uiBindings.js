@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v433';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v434';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -340,6 +340,15 @@ function bindUi() {
         const orbs = lvOv.querySelectorAll('#levelChoices button');
         const idx = Number(e.key) - 1;
         if (orbs[idx]) { e.preventDefault(); orbs[idx].click(); }
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const orbs = Array.prototype.slice.call(lvOv.querySelectorAll('#levelChoices button'));
+        if (orbs.length) {
+          e.preventDefault();
+          let curIdx = orbs.findIndex(function (b) { return b.classList.contains('on') || b.getAttribute('aria-selected') === 'true'; });
+          if (curIdx < 0) curIdx = 0;
+          const nextIdx = (curIdx + (e.key === 'ArrowRight' ? 1 : -1) + orbs.length) % orbs.length;
+          orbs[nextIdx].click();
+        }
       } else if (e.key === 'r' || e.key === 'R') {
         const rb = $('btnLevelReroll');
         if (rb && !rb.disabled) { e.preventDefault(); rb.click(); }

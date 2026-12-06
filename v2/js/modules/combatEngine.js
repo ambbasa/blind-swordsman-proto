@@ -1,9 +1,9 @@
-import { createCombatJuice } from './combatJuice.js?v=v433';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v433';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v433';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v433';
+import { createCombatJuice } from './combatJuice.js?v=v434';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v434';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v434';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v434';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createLevelUpUi } from './levelUpUi.js?v=v433';
+import { createLevelUpUi } from './levelUpUi.js?v=v434';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -189,6 +189,7 @@ function preciseParry(prec, rec) {
   rt.S.parryFlash = isJust ? 0.32 : 0.25;
   rt.S.parryHits = [];
   rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
+  if (rt.bumpDaily) rt.bumpDaily('q_parry', 1);
   if (isJust) rt.S.justParryN = (rt.S.justParryN || 0) + 1;
   addShake(isJust ? 0.62 : 0.5);
   addCamPunch(isJust ? 4.0 : 2.4);
@@ -427,6 +428,7 @@ function castCleave(rec) {
   }
   rt.S.charge = 0;
   rt.S.cleaveUsedN = (rt.S.cleaveUsedN || 0) + 1;
+  if (rt.bumpDaily) rt.bumpDaily('q_cleave', 1);
   const _swCdSub = (rt.swordFx && rt.save && rt.swordFx(rt.save).cleaveCdSub) || 0;
   rt.S.cleaveCd = Math.max(4.5, (rt.CFG.cleaveCd || 8.0) - _swCdSub);
   rt.S.cleaveCount = (rt.S.cleaveCount || 0) + 1;

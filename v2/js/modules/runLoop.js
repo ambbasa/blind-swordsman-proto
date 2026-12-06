@@ -1,4 +1,4 @@
-import { animateResultOverlay } from './uiMotion.js?v=v433';
+import { animateResultOverlay } from './uiMotion.js?v=v434';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -151,7 +151,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v433" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v434" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -160,7 +160,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v433" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v434" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -248,7 +248,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v433" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v434" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -274,7 +274,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v433" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v434" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';
@@ -305,10 +305,12 @@ function endRun(win, msg) {
       }
     }
     const claimBtn = $('btnResultClaimAll');
-    if (claimBtn && rt.DAILY_QUESTS && rt.claimDailyQuestReward && rt.save && rt.save.daily) {
+    if (claimBtn && (rt.dailyQuestsForDate || rt.DAILY_QUESTS) && rt.claimDailyQuestReward && rt.save && rt.save.daily) {
       const prog = rt.save.daily.prog || {};
       const claimed = rt.save.daily.claimed || {};
-      const readyQs = rt.DAILY_QUESTS.filter(function (q) { return !claimed[q.id] && (prog[q.id] || 0) >= q.goal; });
+      const dk0 = rt.todayKey ? rt.todayKey() : (rt.save.daily && rt.save.daily.date) || '';
+      const activeList = rt.dailyQuestsForDate ? rt.dailyQuestsForDate(dk0) : rt.DAILY_QUESTS;
+      const readyQs = activeList.filter(function (q) { return !claimed[q.id] && (prog[q.id] || 0) >= q.goal; });
       if (readyQs.length > 0) {
         let sumC = 0, sumI = 0;
         readyQs.forEach(function (q) { sumC += (q.coins || 0); sumI += (q.ink || 0); });
@@ -326,6 +328,36 @@ function endRun(win, msg) {
             if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
             rt.toast('수련 보상 ' + cnt + '건 수령! (+' + gotC.toLocaleString() + '엽전 · 먹묵 +' + gotI + ')');
             refreshResultGoalAndClaim();
+  /* v434 결과창 1탭 전적 요약 복사 */
+  const shareBtn = $('btnResultShare');
+  if (shareBtn) {
+    if (win) {
+      shareBtn.hidden = false;
+      shareBtn.onclick = function () {
+        const sw = rt.swordOf ? rt.swordOf(rt.save) : null;
+        const flv = (sw && rt.swordForgeLv) ? rt.swordForgeLv(rt.save, sw.id) : 0;
+        const swTxt = sw ? (sw.name + (flv >= 6 ? (' 초월+' + flv) : (flv > 0 ? (' +' + flv) : ''))) : '묵검';
+        const sec = Math.max(0, Math.round(rt.S.elapsed || 0));
+        const mm = Math.floor(sec / 60), ss = String(sec % 60).padStart(2, '0');
+        const actT = rt.activeTitleOf ? rt.activeTitleOf(rt.save) : '';
+        const stageHdr = rt.S.challenge === 'bossrush'
+          ? ('보스 러시 ' + (rt.S.bossIdx || 0) + '/' + rt.STAGES.length + ' (무피격 ' + (rt.S.rushNoHitN || 0) + '회)')
+          : ((rt.S.stageNo || st.id) + '장 ' + st.name);
+        const recap = '[심안: 묵검] ' + stageHdr + ' 클리어 (' + mm + ':' + ss + ') · 최대 ' + (rt.S.comboMax || 0) + '콤보 · 무구: ' + swTxt + (actT ? (' · 칭호: ' + actT) : '');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(recap).then(function () {
+            rt.toast('전적 요약을 클립보드에 복사했습니다!');
+          }).catch(function () {
+            window.prompt('전적 요약:', recap);
+          });
+        } else {
+          window.prompt('전적 요약:', recap);
+        }
+      };
+    } else {
+      shareBtn.hidden = true;
+    }
+  }
           }
         };
       } else {
@@ -581,6 +613,7 @@ function step(dt) {
         void srEl.offsetWidth;
         srEl.classList.add('pop');
         if (sr.tier >= 2 && rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
+        if (sr.tier >= 2 && !rt.S._dailyStyleBumped) { rt.S._dailyStyleBumped = true; if (rt.bumpDaily) rt.bumpDaily('q_style', 1); }
       }
       rt.S._lastStyleTier = sr.tier;
     }
