@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v441';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v441';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v441';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v441';
+import { makeRig, tickPose } from './glbpose.js?v=v442';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v442';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v442';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v442';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v441', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v442', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -16,7 +16,7 @@ try {
   const q = new URLSearchParams(location.search);
   if (q.get('hero') === 'proc' || q.get('hero') === '0') enabled = false;
   if (q.get('outline') === '1') showOutline = true;
-} catch (e) {}
+} catch (e) { /* non-fatal fallback */ }
 
 export function heroGlbEnabled() { return enabled; }
 export function heroGlbReady() { return !!source; }
@@ -39,7 +39,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v441', e);
+    console.warn('[심안] hero.glb?v=v442', e);
     pending = null;
     return null;
   });

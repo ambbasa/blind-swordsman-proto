@@ -77,7 +77,7 @@ export function preloadChars() {
         if (window.console && console.info) {
           console.info('[심안] 캐릭터 파츠 ' + state.n + '장 · ' + state.ms + 'ms' + (state.fail.length ? ' · 실패 ' + state.fail.join(',') : ''));
         }
-      } catch (e) {}
+      } catch (e) { /* non-fatal fallback */ }
       return state;
     })
     .catch(function (e) {

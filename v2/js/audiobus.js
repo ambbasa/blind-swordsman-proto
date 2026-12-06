@@ -12,7 +12,7 @@
    - 리미터: 무릎 0.6 소프트니 커브. 여러 소리가 겹쳐도 찢어지지 않는다.
    프레임 할당 0: 슬롯·버퍼는 한 번 만들고 재사용한다. */
 
-import { clamp } from './modules/mathUtil.js?v=v441';
+import { clamp } from './modules/mathUtil.js?v=v442';
 
 /** 무릎 0.6 의 소프트니 리미터 커브(입력 -1..1 → 출력 -1..1, 절대 넘지 않는다). */
 export function makeLimiterCurve(n) {
@@ -157,7 +157,7 @@ export function createAudioBus(ctx, opts) {
       }
       if (ql > want) { stats.dropped++; return null; }
       const g = quiet.gain.gain;
-      try { g.cancelScheduledValues(t); g.setTargetAtTime(0, Math.max(t, ctx.currentTime), 0.008); } catch (e) {}
+      try { g.cancelScheduledValues(t); g.setTargetAtTime(0, Math.max(t, ctx.currentTime), 0.008); } catch (e) { /* non-fatal fallback */ }
       quiet.busy = false;
       quiet.end = t + 0.03;
       stats.stolen++;
@@ -191,7 +191,7 @@ export function createAudioBus(ctx, opts) {
   }
 
   function dispose() {
-    try { input.disconnect(); master.disconnect(); } catch (e) {}
+    try { input.disconnect(); master.disconnect(); } catch (e) { /* non-fatal fallback */ }
   }
 
   return { input, master, dry, wet, conv, voice, extendSlot, setMuted, stats, dispose, snapshot };

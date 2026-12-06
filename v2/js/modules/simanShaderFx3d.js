@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v441';
+const FX_VER = '?v=v442';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`
@@ -331,7 +331,7 @@ export class SimanShaderFx3D {
             this.group.add(obj);
             this._vfxPools[key].push({ active: false, age: 0, dur: 0.55, baseScale: 1.0, obj });
           }
-        } catch (_) {}
+        } catch (_) { /* non-fatal fallback */ }
       }));
     }).catch(() => {});
 

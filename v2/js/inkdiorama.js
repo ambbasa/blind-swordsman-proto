@@ -67,7 +67,7 @@ export function preloadDiorama() {
         if (window.console && console.info) {
           console.info('[심안] 디오라마 에셋 ' + Object.keys(state.ok).length + '/' + Object.keys(FILES).length + ' · ' + state.ms + 'ms');
         }
-      } catch (e) {}
+      } catch (e) { /* non-fatal fallback */ }
       return state;
     });
   return p;
@@ -92,4 +92,4 @@ export function dioramaInfo() {
 }
 
 /* 모듈 로드 즉시 시작 — 타이틀 화면이 그려지기 전에 이미 받고 있다. */
-try { preloadDiorama(); } catch (e) {}
+try { preloadDiorama(); } catch (e) { /* non-fatal fallback */ }

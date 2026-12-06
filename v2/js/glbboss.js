@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v441';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v441';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v441';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v441';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v442';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v442';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v442';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v442';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -23,7 +23,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v441', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v442', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -81,7 +81,7 @@ try {
   const q = new URLSearchParams(location.search);
   if (q.get('monsters') === 'proc' || q.get('boss') === 'proc' || q.get('monsters') === '0') flagOn = false;
   if (q.get('outline') === '1') showOutline = true;
-} catch (e) {}
+} catch (e) { /* non-fatal fallback */ }
 
 function ensureLoader() {
   if (loaderPromise) return loaderPromise;
@@ -629,7 +629,7 @@ export function evictUnusedMonsterGlbs(keepList, maxKeep) {
             }
           }
         });
-      } catch (e) {}
+      } catch (e) { /* non-fatal fallback */ }
     }
     evicted++;
   }

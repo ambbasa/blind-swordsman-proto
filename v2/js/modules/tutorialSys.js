@@ -9,7 +9,7 @@ function a11yCb() { return !!(rt.save.a11y && rt.save.a11y.colorblind); }
 function a11yShake() { return !!(rt.save.a11y && rt.save.a11y.shake); }
 function haptic(pat) {
   if (typeof navigator !== 'undefined' && navigator.vibrate && !a11yShake() && !reducedMotion()) {
-    try { navigator.vibrate(pat); } catch (_) {}
+    try { navigator.vibrate(pat); } catch (_) { /* non-fatal fallback */ }
   }
 }
 const SWORD_GLOW_MAP = { muk: null, seori: 0x88e8ff, hwa: 0xff6838, maeng: 0x62f0bc, cheong: 0x78e8d8, gwi: 0xc078ff, thunder: 0xffe066, breaker: 0xff5240 };

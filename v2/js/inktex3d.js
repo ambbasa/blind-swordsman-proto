@@ -370,7 +370,7 @@ export function atlas() {
   t.anisotropy = 1;
   t.needsUpdate = true;
   _tex = t;
-  if (SIZE <= 512) { try { _url = cv.toDataURL('image/png'); } catch (e) {} }
+  if (SIZE <= 512) { try { _url = cv.toDataURL('image/png'); } catch (e) { /* non-fatal fallback */ } }
   return _tex;
 }
 /** QA — 아틀라스를 PNG dataURL 로 꺼낸다(육안 확인용). */

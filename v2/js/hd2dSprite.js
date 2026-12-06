@@ -28,7 +28,7 @@ try {
   const q = new URLSearchParams(location.search);
   const r = (q.get('render') || '').toLowerCase();
   if (r === 'hd2d' || r === '2d' || q.get('hd2d') === '1') enabled = true;
-} catch (e) {}
+} catch (e) { /* non-fatal fallback */ }
 
 export function hd2dEnabled() { return enabled; }
 

@@ -48,7 +48,7 @@ export function preloadFx() {
   })).then(function () {
     state.ready = state.fail.length === 0;
     state.ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
-    try { if (window.console && console.info) console.info('[심안] 이펙트 시트 ' + Object.keys(tex).length + '장 · ' + state.ms + 'ms' + (state.fail.length ? ' · 실패 ' + state.fail.join(',') : '')); } catch (e) {}
+    try { if (window.console && console.info) console.info('[심안] 이펙트 시트 ' + Object.keys(tex).length + '장 · ' + state.ms + 'ms' + (state.fail.length ? ' · 실패 ' + state.fail.join(',') : '')); } catch (e) { /* non-fatal fallback */ }
     return state;
   });
   return p;
@@ -63,7 +63,7 @@ export const brushTex = { ink: null, gold: null, splat: null };
 
 export function fxReady() { return !!state.ready; }
 export function fxInfo() { return { ready: state.ready, n: Object.keys(tex).length, ms: state.ms, fail: state.fail.slice() }; }
-try { preloadFx(); } catch (e) {}
+try { preloadFx(); } catch (e) { /* non-fatal fallback */ }
 
 /* 프레임 수(시트별) */
 const FRAMES = { slash: 6, spark: 6, fire: 6, ice: 6, bolt: 6, poison: 6, talisman: 6, ring: 6, dissolve: 8, splat: 6 };

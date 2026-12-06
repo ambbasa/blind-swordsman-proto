@@ -78,14 +78,14 @@ export function preloadFloor() {
       if (window.console && console.info) {
         console.info('[심안] 지형 바닥 ' + Object.keys(tex).length + '장 · ' + state.ms + 'ms' + (state.fail.length ? ' · 실패 ' + state.fail.join(',') : ''));
       }
-    } catch (e) {}
+    } catch (e) { /* non-fatal fallback */ }
     return state;
   });
   return p;
 }
 export function floorReady() { return !!(state.ready && tex.pave0); }
 export function floorInfo() { return { ready: state.ready, n: Object.keys(tex).length, ms: state.ms, fail: state.fail.slice() }; }
-try { preloadFloor(); } catch (e) {}
+try { preloadFloor(); } catch (e) { /* non-fatal fallback */ }
 
 /* ---------- 시드 해시 ---------- */
 function h2(i, j, s) {

@@ -4,7 +4,7 @@
  */
 
 import { getStoryCutscene } from './storyData.js';
-import { clamp01 } from './mathUtil.js?v=v441';
+import { clamp01 } from './mathUtil.js?v=v442';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -200,7 +200,7 @@ export function createBossCinematic(rt) {
       state.roared = true;
       if (rt.art && rt.art.bossIntroRoar && b.obj) rt.art.bossIntroRoar(b.obj);
       if (rt.audio && rt.audio.gong && !(rt.save && rt.save.muted)) {
-        try { rt.audio.gong(); } catch (_) {}
+        try { rt.audio.gong(); } catch (_) { /* non-fatal fallback */ }
       }
       if (!rt.a11yShake() && !rt.reducedMotion()) {
         rt.S.shake = Math.max(rt.S.shake || 0, 0.58);

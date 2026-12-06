@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v441') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v442') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5724,25 +5724,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 
 
 /* ==================== v430 인게임 활성 유파 HUD 미니 뱃지 & 일시정지 빌드 시너지 인스펙터 ==================== */
-.school-hud {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.school-hud[hidden] { display: none; }
-.school-hud .sh-pill {
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(12, 13, 20, 0.78);
-  border: 1px solid rgba(255, 214, 102, 0.45);
-  white-space: nowrap;
-}
-.school-hud .sh-pill.max {
-  box-shadow: 0 0 8px rgba(255, 214, 102, 0.45);
-}
 .pb-syn-row {
   --pb-acc: #ffd25a;
   display: grid;

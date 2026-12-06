@@ -80,7 +80,7 @@ export function tickFolds(dt) {
         if (f.rot) f.obj.rotation.x = 0;
         if (f.anchorY != null) f.obj.position.y = f.anchorY;
         active.splice(i, 1);
-        if (f.done) try { f.done(); } catch (e) {}
+        if (f.done) try { f.done(); } catch (e) { /* non-fatal fallback */ }
       } else if (f.t > 4) {           /* 안전: 영원히 남지 않게 */
         active.splice(i, 1);
       }

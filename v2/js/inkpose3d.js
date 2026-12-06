@@ -128,7 +128,7 @@ export function preload() {
           console.info('[심안] 동작 포즈 ' + state.n + '장 · ' + state.ms + 'ms' +
             (state.fail.length ? ' · 실패 ' + state.fail.join(',') : ''));
         }
-      } catch (e) {}
+      } catch (e) { /* non-fatal fallback */ }
       return state;
     })
     .catch(function (e) {
@@ -600,7 +600,7 @@ export function setOrder(group, base) {
 }
 
 
-try { preload(); } catch (e) {}
+try { preload(); } catch (e) { /* non-fatal fallback */ }
 
 /* QA: 자세를 한 장에 고정한다(리뷰 시트·연속 스트립 촬영용). action=null 이면 고정 해제. */
 export function debugPose(group, action, frame) {

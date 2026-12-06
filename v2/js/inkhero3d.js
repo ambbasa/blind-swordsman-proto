@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v441';
+} from './glbhero.js?v=v442';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v441';
+} from './hd2dSprite.js?v=v442';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -44,7 +44,7 @@ const OUTLINE_T = (function () {
     const v = parseFloat(q.get('holo'));
     if (isFinite(v) && v > 0) return Math.min(0.09, v);
     if (q.has('nooutline')) return 0;
-  } catch (e) {}
+  } catch (e) { /* non-fatal fallback */ }
   return 0.026;
 })();
 /* 광량(선형). 3단 계조와 함께 먹의 자리를 정한다 — ?inkk= 로 QA 조정. */
@@ -56,7 +56,7 @@ const LIGHT = (function () {
       const v = parseFloat(q.get('ink' + k));
       if (isFinite(v) && v >= 0) L[k] = v;
     });
-  } catch (e) {}
+  } catch (e) { /* non-fatal fallback */ }
   return L;
 })();
 
