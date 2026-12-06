@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v431';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v432';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -328,6 +328,31 @@ function bindUi() {
         window.prompt('아래 백업 코드를 복사해 보관하세요:', code);
       }
     } catch (e) { rt.toast('백업 코드 생성에 실패했습니다.'); }
+  });
+  /* v432 전 로비 모달 상단 X 닫기 & 외곽 백드롭 클릭 닫기 통일 */
+  document.querySelectorAll('[data-ov-close]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const targetId = btn.getAttribute('data-ov-close');
+      const targetBtn = targetId ? $(targetId) : null;
+      if (targetBtn) targetBtn.click();
+      else if (rt.hideOvs) rt.hideOvs();
+    });
+  });
+  [
+    ['ov-stages', 'btnStagesClose'],
+    ['ov-shop', 'btnShopClose'],
+    ['ov-cosmetic', 'btnCosClose'],
+    ['ov-daily', 'btnDailyClose'],
+    ['ov-codex', 'btnCodexClose'],
+    ['ov-train', 'btnTrainClose']
+  ].forEach(function (pair) {
+    const ovEl = $(pair[0]);
+    if (!ovEl) return;
+    ovEl.addEventListener('click', function (e) {
+      if (e.target !== ovEl) return;
+      const cb = $(pair[1]);
+      if (cb) cb.click();
+    });
   });
   if ($('btnSaveImport')) $('btnSaveImport').addEventListener('click', function () {
     const raw = window.prompt('보관해 둔 기록 백업 코드를 붙여넣으세요:');

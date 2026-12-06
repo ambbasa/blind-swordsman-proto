@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v431') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v432') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5880,4 +5880,130 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   .low-hp-vignette.on, .low-hp-vignette.critical { animation: none; opacity: 0.72; }
+}
+
+
+/* ==================== v432 전 메뉴 가독성·가시성·사용성(P0~P2) 일괄 고도화 ==================== */
+/* 1) 통일된 상단 우측 44x44 닫기(×) 버튼 */
+.ov-close-x {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 20;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px -8px -36px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: #efe6d4;
+  background: rgba(18, 19, 27, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.36);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ov-close-x:hover, .ov-close-x:focus-visible {
+  color: #fffaf0;
+  border-color: rgba(255, 214, 102, 0.85);
+  background: rgba(42, 32, 24, 0.96);
+}
+
+/* 2) 스크롤 메뉴 상단 고정 헤더/탭 & 결과창 하단 고정 CTA */
+#ov-shop .shop-tabs,
+#ov-cosmetic .shop-tabs,
+#ov-codex .codex-tabs {
+  position: sticky;
+  top: -2px;
+  z-index: 12;
+  background: rgba(11, 12, 18, 0.95);
+  padding: 6px 0;
+  backdrop-filter: blur(6px);
+}
+#ov-result .result-actions {
+  position: sticky;
+  bottom: -4px;
+  z-index: 12;
+  padding: 10px 0 4px;
+  background: linear-gradient(180deg, rgba(11, 12, 18, 0) 0%, rgba(11, 12, 18, 0.96) 24%, rgba(11, 12, 18, 0.99) 100%);
+}
+
+/* 3) 모바일 터치 타겟(40~44px) 일괄 상향 */
+#ov-shop .shop-tabs button,
+#ov-cosmetic .shop-tabs button,
+.codex-tabs button {
+  min-height: 42px;
+}
+.stat-mul-btn,
+.meta-actions .btn.mini,
+.daily-row .btn.mini,
+.lobby-a11y-pop .btn.small,
+.cs-auto-btn,
+#ov-codex .codex-3d-anim-btn,
+#ov-codex .codex-sp-btn,
+.btn-reset-stats,
+.result-sub-actions .btn.small {
+  min-height: 40px;
+}
+.train-shapes button .hanji-chip {
+  min-height: 42px;
+}
+
+/* 4) 일시정지 빌드 인스펙터 내부 스크롤 분리 (계속/나가기 항상 노출) */
+#pauseBuild {
+  max-height: 28vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 5) 스테이지 선택 ★3 시험 전문 강조 & WCAG AA 보조 텍스트 명도 상향 */
+.stage-note .sn-exam {
+  display: inline-block;
+  margin-top: 4px;
+  color: #ffe294;
+  font-size: 12.5px;
+}
+.shop-note,
+.pause-note,
+.stage-note,
+.mode-note,
+.codex-node-card .cn-desc,
+.boss-seal-card .bs-desc,
+.result-defeat-review .rdr-tip,
+.codex-gimmick-cell span,
+.stage-chip .s3-tag {
+  color: #dcd3c0;
+  line-height: 1.45;
+}
+
+/* 6) 인게임 HUD 안전 영역 & 소형 모바일(<=420px) 대응 */
+#hud .row-dash {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  max-width: calc(100vw - 68px);
+}
+@media (max-width: 420px) {
+  .style-rank-hud {
+    min-width: 122px;
+    padding: 5px 8px 6px 6px;
+    top: calc(max(10px, env(safe-area-inset-top, 10px)) + 64px);
+  }
+  .sr-stamp {
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
+  }
+  .boss-seals-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-height: 700px) {
+  #ov-level .eb-compare {
+    padding: 8px 10px;
+    gap: 6px;
+  }
 }

@@ -1571,10 +1571,12 @@ function refreshTitleHelp() {
   if (note) {
     const stars = (rt.save.stars || {})[st.id] || 0;
     const alName = (st.arenaLayout && st.arenaLayout.name) ? (' · ' + st.arenaLayout.name) : '';
-    note.innerHTML = '제' + chAct + '막 ' + chActName + alName + ' · ' + st.tag + ' · 목표 ' + timeFmt + ' · 별 '
-      + '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars))
-      + (rt.save.bestScore ? ' · 최고 ' + rt.save.bestScore : '')
-      + ' · ' + rt.curMode().name;
+    const s3Goal = (st.star3 && st.star3.text) ? st.star3.text : ('콤보 ' + Math.ceil((st.starCombo || 14) * ((rt.CFG && rt.CFG.star3ComboMul) || 0.8)) + ' 달성');
+    const br = (rt.save.bossRanks && rt.save.bossRanks[String(st.id)]) || null;
+    const rankStr = (br && br.grade) ? (' · 최고 등급 <b>' + br.grade + '</b> (' + br.bestSec + '초)') : '';
+    note.innerHTML = '제' + chAct + '막 ' + chActName + alName + ' · ' + st.tag + ' · ' + timeFmt + ' · '
+      + '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) + rankStr
+      + '<br><span class="sn-exam">★3 시험 조건: <b>' + s3Goal + '</b> · ' + rt.curMode().name + '</span>';
   }
   rt.renderModes();
   renderStageSelect(sel);
