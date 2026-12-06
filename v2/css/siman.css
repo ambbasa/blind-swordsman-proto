@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v448') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v449') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5819,7 +5819,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   }
 }
 #ov-result .result-card > * {
-  flex-shrink: 0;
+  flex: 0 0 auto !important;
 }
 .result-goal-box,
 .result-seal-banner,
@@ -5828,9 +5828,17 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  flex-shrink: 0;
-  overflow-x: hidden;
-  overflow-y: visible;
+  height: auto !important;
+  flex: 0 0 auto !important;
+  overflow: visible !important;
+}
+.result-defeat-review {
+  align-items: flex-start;
+}
+.result-defeat-review .rdr-body {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 .school-hud-bar {
   position: fixed;
