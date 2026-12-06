@@ -8,14 +8,15 @@
  */
 
 import { getStoryCutscene } from './storyData.js';
+import { createPortraitRelight } from './portraitRelight.js?v=v417';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v416',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v416',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v416',
-  4: 'assets/portraits/portrait_imugi.webp?v=v416'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v417',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v417',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v417',
+  4: 'assets/portraits/portrait_imugi.webp?v=v417'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v416';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v417';
 
 const CAM_DIRS = ['cam-zoom-in', 'cam-pan-right', 'cam-zoom-out', 'cam-pan-left'];
 
@@ -39,8 +40,18 @@ export function createCutscenePlayer(rt) {
   let fxRaf = 0;
   let fxLastTs = 0;
   const fxPool = [];
-  for (let i = 0; i < 32; i++) {
-    fxPool.push({ x: 0, y: 0, vx: 0, vy: 0, r: 2, a: 0.6, ph: i * 0.7, alt: (i & 1) === 1 });
+  let relighter = null;
+  let lastSpeakerRole = '';
+  for (let i = 0; i < 44; i++) {
+    fxPool.push({ x: 0, y: 0, vx: 0, vy: 0, r: 2, a: 0.6, ph: i * 0.7, alt: (i & 1) === 1, fg: i >= 26, rot: 0, vrot: 0 });
+  }
+  function triggerInkWipe() {
+    if ((rt.reducedMotion && rt.reducedMotion()) || (rt.qa && rt.qa.noDelay)) return;
+    const wp = $('csInkWipe');
+    if (!wp) return;
+    wp.classList.remove('play');
+    void wp.offsetWidth;
+    wp.classList.add('play');
   }
 
   function clearTimers() {
@@ -70,13 +81,16 @@ export function createCutscenePlayer(rt) {
     const cfg = MOOD_FX[mood] || MOOD_FX.ash;
     for (let i = 0; i < fxPool.length; i++) {
       const p = fxPool[i];
+      const depthMul = p.fg ? 1.55 : 0.68;
       p.x = Math.random() * w;
       p.y = Math.random() * h;
-      p.r = cfg.rMin + Math.random() * (cfg.rMax - cfg.rMin);
-      p.vx = cfg.vx * (0.5 + Math.random() * 0.9);
-      p.vy = cfg.vy * (0.55 + Math.random() * 0.9);
-      p.a = 0.25 + Math.random() * 0.55;
+      p.r = (cfg.rMin + Math.random() * (cfg.rMax - cfg.rMin)) * depthMul;
+      p.vx = cfg.vx * (0.45 + Math.random() * 0.95) * depthMul;
+      p.vy = cfg.vy * (0.50 + Math.random() * 0.95) * depthMul;
+      p.a = p.fg ? (0.42 + Math.random() * 0.45) : (0.18 + Math.random() * 0.30);
       p.ph = Math.random() * Math.PI * 2;
+      p.rot = Math.random() * Math.PI * 2;
+      p.vrot = (Math.random() - 0.5) * 2.2;
     }
     const ctx = cv.getContext('2d');
     if (!ctx) return;
@@ -96,16 +110,30 @@ export function createCutscenePlayer(rt) {
         else if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
         if (p.x < -10) p.x = w + 10;
         else if (p.x > w + 10) p.x = -10;
-        const flick = 0.65 + 0.35 * Math.sin(p.ph * 2.1);
+        p.rot += p.vrot * dt;
+        const flick = 0.62 + 0.38 * Math.sin(p.ph * 2.4);
         ctx.globalAlpha = p.a * flick;
         ctx.fillStyle = p.alt ? cfg.col2 : cfg.col;
         ctx.beginPath();
         if (cfg.shape === 'ember') {
-          ctx.ellipse(p.x, p.y, p.r * 0.75, p.r * 1.45, Math.sin(p.ph) * 0.4, 0, Math.PI * 2);
+          ctx.ellipse(p.x, p.y, p.r * 0.55, p.r * 1.95, p.rot * 0.3 + Math.sin(p.ph) * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          if (p.fg) {
+            ctx.globalAlpha = p.a * flick * 0.35;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
         } else {
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          if (p.fg) {
+            ctx.globalAlpha = p.a * flick * 0.28;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 2.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
-        ctx.fill();
       }
       ctx.globalAlpha = 1;
       fxRaf = requestAnimationFrame(tick);
@@ -143,6 +171,8 @@ export function createCutscenePlayer(rt) {
   function closeCutscene(skipped) {
     clearTimers();
     stopFxLoop();
+    if (relighter) relighter.stop();
+    lastSpeakerRole = '';
     if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
     const cur = active;
     active = null;
@@ -213,9 +243,24 @@ export function createCutscenePlayer(rt) {
         pwEl.classList.remove('side-left', 'side-right', 'show');
         void pwEl.offsetWidth;
         pwEl.classList.add(beat.role === 'hero' ? 'side-left' : 'side-right', 'show');
+        const noMotion = (rt.reducedMotion && rt.reducedMotion()) || (rt.qa && rt.qa.noDelay);
+        if (!noMotion) {
+          if (!relighter) relighter = createPortraitRelight($('csPortraitRelight'), ov);
+          if (relighter) {
+            relighter.setPortrait(src, scene.mood || 'ash');
+            if (beat.sfx === 'gong' || lastSpeakerRole !== beat.role) {
+              relighter.impulse(beat.role === 'hero' ? 1 : -1);
+            }
+          }
+        }
+        if (lastSpeakerRole && lastSpeakerRole !== beat.role) triggerInkWipe();
+        lastSpeakerRole = beat.role;
       } else {
         pwEl.classList.remove('show', 'side-left', 'side-right');
         pwEl.hidden = true;
+        if (relighter) relighter.stop();
+        if (idx === 0) triggerInkWipe();
+        lastSpeakerRole = 'narration';
       }
     }
     if (spEl) {
@@ -385,7 +430,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v416', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v417', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;

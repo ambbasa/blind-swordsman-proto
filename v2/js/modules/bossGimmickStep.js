@@ -89,7 +89,6 @@ export function createBossGimmickStep(rt, deps) {
         p.done = true;
         playAudio('explode');
         burstLight(p.x, p.z, 0xff4632, 8.0, 0.40, 18);
-        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnFlamePillar(p.x, p.z, { r: 2.6, dur: 0.72 });
         if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(p.x, p.z, { r: 3.4, glowHex: 0xff4632, dur: 1.4 });
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(p.x, p.z, 22, { color: 0xff7838, speed: 8.6 });
         addBossShake(0.58);
@@ -392,15 +391,13 @@ export function createBossGimmickStep(rt, deps) {
     if (z.stateT >= mt.dur) {
       const d = Math.hypot(rt.S.hero.x - mt.x, rt.S.hero.z - mt.z);
       burstLight(mt.x, mt.z, 0xff5a2c, 7.2, 0.34, 16);
-      if (rt.three && rt.three.shaderFx3d) {
-        rt.three.shaderFx3d.spawnShockwave(mt.x, mt.z, { r0: 0.4, r1: mt.r, colorHex: 0xff6232, coreHex: 0xffe494, dur: 0.36 });
+      if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnGroundCrack) {
+        rt.three.shaderFx3d.spawnGroundCrack(mt.x, mt.z, { r: mt.r * 0.95, kind: 'fire', glowHex: 0xff622e, dur: 1.35 });
       }
-      if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnFlamePillar(mt.x, mt.z, { r: mt.r * 0.72, dur: 0.58 });
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(mt.x, mt.z, 18, { color: 0xff9244, speed: 8.2 });
       addBossShake(0.42);
       /* v2.35 WoW 바닥 빼기(혈월 잔화): 2페이즈 이상 낙화 폭발 자리에 5.5초 잔류 장판 생성 */
       /* v277: 낙화 폭발 후 중복 무효 장판 생성 제거 */
-      if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) rt.three.shaderFx3d.spawnInkBloom(mt.x, mt.z, { r: mt.r * 0.95, dur: 2.2, inkHex: 0x2a0c10, rimHex: 0xff5a38 });
       playAudio('bossSlam');
       if (d <= mt.r - 0.30) {
         applyVulnStack('낙화 장판에 피격되었습니다.');
@@ -441,7 +438,6 @@ export function createBossGimmickStep(rt, deps) {
         const bx = sd.cx + (band - 1) * sd.bandW;
         burstLight(bx, sd.cz, 0xff4e32, 7.4, 0.36, 18);
         if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnGroundCrack?.(bx, sd.cz, { r: sd.bandW * 0.46, glowHex: 0xff5a38, dur: 0.95 });
-        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnFlamePillar(bx, sd.cz, { r: sd.bandW * 0.38, dur: 0.62 });
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(bx, sd.cz, 14, { color: 0xff8240, speed: 8.4 });
       }
       addBossShake(0.52);
@@ -488,8 +484,7 @@ export function createBossGimmickStep(rt, deps) {
         z.hp = Math.min(z.maxHp, z.hp + heal);
         applyVulnStack('보스가 원혼을 흡수해 폭발했습니다!', 36);
         burstLight(z.x, z.z, 0xff3a48, 8.2, 0.38, 20);
-        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 6.8, colorHex: 0xff3a48, coreHex: 0xffb8a0, dur: 0.38 });
-        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnBossBurst(z.x, z.z, { r: 6.2, dur: 0.55 });
+        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 6.2, colorHex: 0xe8244c, dur: 0.95 });
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 22, { color: 0xff5a66, speed: 8.8 });
         addBossShake(0.58);
         continue;
@@ -537,9 +532,8 @@ export function createBossGimmickStep(rt, deps) {
       z._strikeFxT = 0.30; z._strikeAnim = 'slam';
       burstLight(z.x, z.z, 0xe82c58, 9.2, 0.44, 22);
       if (rt.three && rt.three.shaderFx3d) {
-        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: vp.r * 1.15, colorHex: 0xd83254, coreHex: 0xffe09a, dur: 0.42 });
+        if (rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: vp.r * 1.05, colorHex: 0xe8244c, dur: 1.05 });
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: vp.r * 0.95, glowHex: 0xff3b5c, dur: 1.65 });
-        if (rt.three.vfxLab) rt.three.vfxLab.spawnBlackHole(z.x, z.z, { r: vp.r, dur: 0.85 });
       }
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 26, { color: 0xff5a7a, speed: 9.4 });
       impactFrame(0.065);
@@ -631,7 +625,6 @@ export function createBossGimmickStep(rt, deps) {
       if (rt.three && rt.three.shaderFx3d) {
         rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 14.0, colorHex: 0xff3438, coreHex: 0xffe49c, dur: 0.48 });
         if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(z.x, z.z, { r: 5.8, glowHex: 0xff4638, dur: 1.8 });
-        if (rt.three.vfxLab) rt.three.vfxLab.spawnBossBurst(z.x, z.z, { r: 12.0, dur: 0.68 });
       }
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 32, { color: 0xff6a48, speed: 10.2 });
       impactFrame(0.08);
@@ -680,7 +673,7 @@ export function createBossGimmickStep(rt, deps) {
         const mx = (s0.x + s1.x) * 0.5, mz = (s0.z + s1.z) * 0.5;
         burstLight(mx, mz, 0xff5a38, 8.8, 0.40, 22);
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: s0.x, y: 1.4, z: s0.z }, { x: s1.x, y: 1.4, z: s1.z }, { color: 0xff4c38, core: 0xfffce8, hold: 0.22, fade: 0.26, sparks: 24 });
-        if (rt.three && rt.three.vfxLab) rt.three.vfxLab.spawnThunderStrike(mx, mz, { r: 4.5, dur: 0.65 });
+        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) rt.three.shaderFx3d.spawnDryBrushSlash(s0.x, s0.z, s1.x, s1.z, { kind: 'lightning', width: 2.2, dur: 0.45 });
         if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(mx, mz, { r: 4.2, glowHex: 0xff5a38, dur: 1.4 });
         addBossShake(0.65);
       }

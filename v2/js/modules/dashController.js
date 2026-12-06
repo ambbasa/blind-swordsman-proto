@@ -1,6 +1,6 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v416';
+import { checkForbiddenHit } from './freeSlash.js?v=v417';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -732,9 +732,9 @@ function triggerSwordChainFinisher(d) {
   if (fin.kind === 'aoe') {
     if (fx && fx.spawnShockwave) fx.spawnShockwave(at.x, at.z, { r0: 0.4, r1: fin.r, colorHex: fin.col, dur: 0.48 });
     if (v3) v3.spawnSparks(at.x, at.z, 14, { color: fin.col, speed: 7.4 });
-    if (vl) {
-      if (fin.key === 'frostBurst') vl.spawnFrostNova(at.x, at.z, { r: fin.r, speed: 1.3 });
-      else if (fin.key === 'earthSmash') vl.spawnBossBurst(at.x, at.z, { r: fin.r, speed: 1.35, noDisc: true });
+    if (fx) {
+      if (fin.key === 'frostBurst' && fx.spawnFrostPlate) fx.spawnFrostPlate(at.x, at.z, { r: fin.r, dur: 1.0 });
+      else if (fin.key === 'earthSmash' && fx.spawnGroundCrack) fx.spawnGroundCrack(at.x, at.z, { r: fin.r, kind: 'fire', glowHex: 0xff622e, dur: 1.0 });
     }
     for (let i = 0; i < zs.length; i++) {
       const z = zs[i];
@@ -805,7 +805,6 @@ function triggerSwordChainFinisher(d) {
         if (vl) vl.spawnThunderStrike(tgt.x, tgt.z, { scale: 0.78, speed: 1.25 });
         if (v3) v3.spawnLightning({ x: tgt.x, y: 7.5, z: tgt.z }, { x: tgt.x, y: 0.2, z: tgt.z }, { color: fin.col, core: 0xffffff, hold: 0.14, fade: 0.2, sparks: 14 });
       } else {
-        if (vl) vl.spawnCrescentSlash(tgt.x, tgt.z, { scale: 1.05, speed: 1.35 });
         if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, tgt.x, tgt.z, { width: 1.8, dur: 0.45, kind: 'slash' });
       }
     }
@@ -846,7 +845,6 @@ function landingShock(at) {
   }
   if (landDmg > 0 && at) {
     if (rt.three && rt.three.shaderFx3d) {
-      rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.45, r1: R * 1.18, colorHex: 0xc07eff, coreHex: 0xfff0ff, dur: 0.38 });
       if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(at.x, at.z, { r: R * 1.25, glowHex: 0xc07eff, dur: 1.35 });
     }
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(at.x, at.z, 14, { color: 0xd09aff, speed: 6.4 });

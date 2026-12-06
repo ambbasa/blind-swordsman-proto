@@ -5077,3 +5077,65 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   top: calc(190px + env(safe-area-inset-top, 0px));
   font-size: 13px;
 }
+
+/* ==================== v417 스토리 컷씬 2.5D 리라이팅 & 시네마틱 무대 고도화 ==================== */
+.cs-portrait-wrap { position: relative; }
+.cs-portrait-relight {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: inherit;
+  z-index: 2;
+}
+.cs-portrait-relight.ready { opacity: 1; }
+
+/* 갈필 먹물 장면 전환 와이프 */
+.cs-ink-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(108deg, transparent 0%, rgba(8, 10, 14, 0.92) 32%, rgba(28, 24, 18, 0.96) 50%, rgba(8, 10, 14, 0.88) 68%, transparent 100%);
+  transform: translateX(-120%);
+}
+.cs-ink-wipe.play {
+  animation: csInkWipeAnim 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes csInkWipeAnim {
+  0%   { opacity: 0.95; transform: translateX(-115%); }
+  45%  { opacity: 0.88; transform: translateX(0%); }
+  100% { opacity: 0;    transform: translateX(115%); }
+}
+
+/* 챕터 오프닝 붓글씨 마스크 등장 + 미니멀 하단 시네마 자막 레일 */
+.cs-ov.show .cs-title {
+  animation: csBrushReveal 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes csBrushReveal {
+  0%   { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateY(4px); }
+  100% { opacity: 1; clip-path: inset(0 0% 0 0);   transform: translateY(0); }
+}
+
+.cs-ov .cs-dialog-box {
+  background: linear-gradient(180deg, rgba(10, 11, 16, 0.72) 0%, rgba(8, 9, 13, 0.94) 100%);
+  border: none;
+  border-top: 1px solid rgba(212, 178, 106, 0.55);
+  box-shadow: 0 -18px 42px rgba(0, 0, 0, 0.62);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.cs-ov .cs-dialog-box.role-hero {
+  border-top-color: rgba(78, 234, 208, 0.72);
+}
+.cs-ov .cs-dialog-box.role-boss {
+  border-top-color: rgba(235, 78, 72, 0.78);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-ink-wipe.play, .cs-ov.show .cs-title { animation: none; clip-path: none; }
+  .cs-portrait-relight { display: none; }
+}
