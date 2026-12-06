@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v415';
+const FX_VER = '?v=v416';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`
@@ -324,7 +324,7 @@ export class SimanShaderFx3D {
           const tpl = await loadPropModel(file);
           if (!tpl || this._disposed) return;
           for (let i = 0; i < count; i++) {
-            const obj = tpl.clone(true);
+            const obj = (tpl.scene || tpl).clone(true);
             obj.visible = false;
             obj.traverse((c) => {
               if (c.isMesh) { c.castShadow = false; c.receiveShadow = false; c.frustumCulled = false; }
@@ -373,7 +373,7 @@ export class SimanShaderFx3D {
     slot.dur = opts.dur || 0.46;
     slot.spin = opts.spin != null ? opts.spin : (kind === 'ink' ? 1.2 : 0.35);
     const r = opts.r || 2.6;
-    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.24, z);
+    slot.mesh.position.set(x, opts.y != null ? opts.y : 0.44, z);
     slot.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
     slot.mesh.scale.setScalar(r);
     slot.mesh.visible = true;
@@ -384,7 +384,7 @@ export class SimanShaderFx3D {
       this._tex.impactFlip;
     slot.mat.uniforms.uFrame.value = 0;
     slot.mat.uniforms.uOpacity.value = opts.opacity != null ? opts.opacity : 0.96;
-    slot.mat.uniforms.uGain.value = opts.gain != null ? opts.gain : 1.28;
+    slot.mat.uniforms.uGain.value = opts.gain != null ? opts.gain : 1.52;
   }
 
   /** Rust Forma 3D 커스텀 VFX 메쉬 스폰 (Zero-GC 풀 재사용) */

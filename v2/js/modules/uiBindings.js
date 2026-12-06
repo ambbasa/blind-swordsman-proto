@@ -1,6 +1,6 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v415';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v416';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -141,14 +141,19 @@ function bindUi() {
     const hx = h.x, hz = h.z;
     /* v415: 신규 Rust 3D VFX(암반 파열·3D 뇌전·3D 곡면 검기) + 4종 16프레임 시네마틱 플립북 + 동적 광원 + VFX.LAB 전체 쇼케이스 */
     if (sx) {
-      /* Wave 1 (0ms): 신규 Rust 3D VFX 메쉬 3종 + 4종 시네마틱 플립북 + 동적 원소 포인트라이트 */
-      sx.spawnGroundCrack(hx - 3.6, hz + 2.2, { r: 3.4, kind: 'fire', glowHex: 0xff622e });
-      sx.spawnDryBrushSlash(hx - 2.2, hz - 3.6, hx + 2.2, hz - 3.6, { kind: 'lightning', width: 2.2 });
-      sx.spawnDryBrushSlash(hx - 2.6, hz + 0.4, hx + 2.6, hz - 0.6, { kind: 'slash', width: 2.6, edgeHex: 0x38f0c8 });
-      sx.spawnInkBloom(hx + 3.6, hz - 2.2, { r: 2.8 });
-      sx.spawnFrostPlate(hx + 3.6, hz + 2.2, { r: 2.8 });
-      sx.spawnVortex(hx - 3.6, hz - 2.2, { r: 3.2, colorHex: 0xe8244c });
-      sx.spawnDissolve(hx, hz - 2.2, { scale: 1.15 });
+      /* Wave 1 (0ms): 신규 Rust 3D VFX 메쉬 3종 + 4종 시네마틱 16프레임 플립북 + 동적 광원 (1.35초 강조 연출) */
+      sx.spawnFlipbook(hx - 3.2, hz + 2.0, 'impact', { r: 3.6, dur: 1.35, y: 0.48, gain: 1.65 });
+      sx.spawnFlipbook(hx + 3.2, hz - 2.0, 'ink',    { r: 3.5, dur: 1.35, y: 0.48, gain: 1.65 });
+      sx.spawnFlipbook(hx + 3.2, hz + 2.0, 'frost',  { r: 3.5, dur: 1.35, y: 0.48, gain: 1.65 });
+      sx.spawnFlipbook(hx - 3.2, hz - 2.0, 'blood',  { r: 3.6, dur: 1.35, y: 0.48, gain: 1.65 });
+      sx._spawnVfxMesh('eruption',  hx - 3.2, 0.0,  hz + 2.0, { dur: 1.45, scale: 1.45 });
+      sx._spawnVfxMesh('lightning', hx,       0.05, hz - 3.2, { dur: 1.25, scale: 1.45 });
+      sx._spawnVfxMesh('slashArc',  hx,       0.75, hz + 0.2, { dur: 1.10, scale: 1.55, ry: 0.4 });
+      sx.spawnLightFlash(hx - 3.2, hz + 2.0, 0xff7824, 7.5, 1.1, 1.3);
+      sx.spawnLightFlash(hx,       hz - 3.2, 0x66e0ff, 7.5, 1.1, 1.5);
+      sx.spawnDryBrushSlash(hx - 2.4, hz - 3.2, hx + 2.4, hz - 3.2, { kind: 'lightning', width: 2.2, dur: 0.9 });
+      sx.spawnDryBrushSlash(hx - 2.6, hz + 0.4, hx + 2.6, hz - 0.6, { kind: 'slash', width: 2.6, edgeHex: 0x38f0c8, dur: 0.9 });
+      sx.spawnDissolve(hx, hz - 2.0, { scale: 1.15 });
     }
     if (bfx && bfx.spawnImpact3D) {
       bfx.spawnImpact3D(hx, hz, 4.2, 1.1);
