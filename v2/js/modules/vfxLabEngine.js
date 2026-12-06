@@ -17,8 +17,8 @@ export function rng(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-export const lerp = (a, b, t) => a + (b - a) * t;
+import { clamp, lerp } from './mathUtil.js?v=v424';
+export { clamp, lerp };
 export const EASE = {
   linear: t => t,
   in: t => t * t,

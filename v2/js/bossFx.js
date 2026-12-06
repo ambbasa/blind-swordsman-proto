@@ -14,7 +14,7 @@
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
 
-function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+import { clamp } from './modules/mathUtil.js?v=v424';
 function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
 function groundPoly(ctx, project, cx, cz, R, segs, rot) {

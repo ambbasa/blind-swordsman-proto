@@ -48,6 +48,7 @@ import { computeStar3Info, computeStarsFor } from './modules/starRating.js?v=v42
 import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf } from './modules/runMissions.js?v=v424';
 import { createStageGoalController } from './modules/stageGoal.js?v=v424';
 import { createChallengeController } from './modules/challengeMode.js?v=v424';
+import { clamp } from './modules/mathUtil.js?v=v424';
 import { isElemKey, cardNameOfKey, rollUpgradePicks, evoPartsOf, evoMatInfoFor, evoHintsFor, pickRecommendedId } from './modules/runUpgrades.js?v=v424';
 import { createQaBridge } from './modules/qaBridge.js?v=v424';
 import { createOverlay2d } from './modules/overlay2d.js?v=v424';
@@ -494,7 +495,6 @@ function arenaActive() { return !!(S && S.arena && S.boss && S.boss.alive); }
 function arenaR() { return (S && S.arena && S.arena.r) || (CFG.arenaR || 12); }
 
 function $(id) { return document.getElementById(id); }
-function clamp(n, a, b) { return n < a ? a : n > b ? b : n; }
 function dist(a, b) { const dx = a.x - b.x, dz = a.z - b.z; return Math.hypot(dx, dz); }
 function nearestTo(items, origin) {
   let nearest;
