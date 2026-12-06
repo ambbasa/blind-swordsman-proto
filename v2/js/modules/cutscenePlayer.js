@@ -2,7 +2,7 @@
  * v2/js/modules/cutscenePlayer.js
  * 심안: 묵검 v284 — 상용급 2.5D 수묵 모션 코믹 컷씬 플레이어 (Tier 1) + 심리스 인게임 타이틀 배너 (Tier 2)
  * - Ken Burns 컷별 카메라 디렉션 + 공명 쉐이크/섬광
- * - 무드별 2.5D 전경 파티클 캔버스 (Zero-GC, Zero shadowBlur)
+ * - 무드별 2.5D 전경 파티클 캔버스 (Zero-GC)
  * - 자동 진행(AUTO) 토글 + 하단 진행 바 + 건너뛰기
  * - 일반 스테이지 비차단 심리스 타이틀 배너
  */

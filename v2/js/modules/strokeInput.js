@@ -71,7 +71,6 @@ function paintInk(pts, fading, color) {
   ctx.closePath();
   /* v1.58 엠버 앤 블레이드 × 청묵 발광 붓획: 청묵 바탕 위에서 또렷한 이중 엠버 글로우 + 백옥 코어 */
   const strokeHex = color || '#4eead0';
-  /* v2.21: 모바일 120Hz 드래그 끊김 주범(shadowBlur) 완전 제거 — 2중 스트로크 외곽 글로우로 대체 */
   ctx.save();
   ctx.strokeStyle = hexRgba(strokeHex, 0.22 * a);
   ctx.lineWidth = 8.5;

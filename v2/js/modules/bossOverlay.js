@@ -3,7 +3,7 @@
 export function createBossOverlay(rt, deps) {
   const { bossPat, kiaiWin, bossMinions, reflectReady, bossPatList, bossBannerInfo } = deps;
 
-/* WoW WeakAuras/DBM식 전장 바닥·대상 위 직접 행동 라벨 (shadowBlur 금지, Zero-GC) */
+/* WoW WeakAuras/DBM식 전장 바닥·대상 위 직접 행동 라벨 (Zero-GC) */
 function drawWorldTag(ctx, x, y, text, fg, bg, border) {
   if (!text) return;
   ctx.save();

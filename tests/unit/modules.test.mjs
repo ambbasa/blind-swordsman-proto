@@ -1526,3 +1526,19 @@ import { auditVfxOverlapSource, auditVfxOverlapDir, formatVfxOverlapViolations }
   assert.deepEqual(violations, [], 'Duplicate VFX stack violations found:\n' + formatVfxOverlapViolations(violations));
   console.log(`VFX OVERLAP SAFETY GATE PASSED (${filesScanned} files, 0 violations)`);
 }
+
+// Static Canvas 2D shadowBlur ban release gate (replaces 8 manual warning comments; prevents d935f18-class mobile frame drops)
+import { auditCanvasPerfSource, auditCanvasPerfDir, formatCanvasPerfViolations } from '../../scripts/canvas_perf_audit.mjs';
+{
+  const bad = auditCanvasPerfSource('ctx.shadowBlur = 14;\nctx.fill();', 'fixture.js');
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].rule, 'no-canvas-shadowBlur');
+
+  const okZero = auditCanvasPerfSource('ctx.shadowBlur = 0;\n// ctx.shadowBlur = 12;', 'fixture.js');
+  assert.deepEqual(okZero, []);
+
+  const { filesScanned, violations } = auditCanvasPerfDir(path.resolve('v2/js'));
+  assert.ok(filesScanned > 50, 'expected to scan all v2/js files');
+  assert.deepEqual(violations, [], 'Canvas shadowBlur violations found:\n' + formatCanvasPerfViolations(violations));
+  console.log(`CANVAS SHADOWBLUR SAFETY GATE PASSED (${filesScanned} files, 0 violations)`);
+}
