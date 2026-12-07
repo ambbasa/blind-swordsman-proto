@@ -53,6 +53,13 @@ const shopViewJs = fs.readFileSync('v2/js/modules/shopView.js', 'utf8');
 assert.ok(!/<button[^>]*class="cos-tile/.test(shopViewJs), 'cos-tile must use <div role="button"> to prevent Blink button-flex collapse');
 assert.ok(!/\.cos-desc\s*\{[^}]*min-height:\s*0/.test(css), '.cos-desc must never set min-height: 0 (causes text-footer overlap)');
 
+
+// 6. Inline flex-row .btn width:auto guard (prevents siman.css .btn { width: 100% } from crushing sibling text)
+const soCss = fs.readFileSync(new URL('../v2/css/screen-overhaul.css', import.meta.url), 'utf8');
+for (const sel of ['.st-detail-compact .btn', '.g3-dock .btn', '.dq-row .btn', '.claim-all-bar .claim-all-btn']) {
+  if (!soCss.includes(sel)) throw new Error(`Missing inline flex .btn width:auto guard for ${sel}`);
+}
+
 console.log(
   `UI/UX AUDIT PASSED: ${fontMatches.length} font rules (>=10.5px), ${ovMatches.length} ARIA overlays, ${btnMatches.length} typed buttons, 0 transition:all, DESIGN.md tokens verified.`
 );

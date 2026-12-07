@@ -2,7 +2,7 @@
 
 /* 1. 전투 인게임 HUD (#hud) — 칠기 금박 상단 바 + 단조 철 체력/경험치 게이지 */
 #hud .row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v473') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v474') center / 100% 100% no-repeat;
   padding: 6px 18px 8px;
   border-radius: 0;
   border: none;
@@ -57,7 +57,7 @@
   border-style: solid;
   border-width: 10px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v473');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v474');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   background-color: #121318;
@@ -88,7 +88,7 @@
 .st-up-btn {
   border: none !important;
   border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v473') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v474') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -131,7 +131,7 @@
   padding: 26px 14px 18px !important;
   background:
     linear-gradient(180deg, rgba(16, 17, 23, 0.25), rgba(10, 11, 16, 0.55)),
-    url('../assets/ui/card_talisman_frame.webp?v=v473') center / 100% 100% no-repeat !important;
+    url('../assets/ui/card_talisman_frame.webp?v=v474') center / 100% 100% no-repeat !important;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.76);
   color: #f6edd9;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
@@ -158,7 +158,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: url('../assets/ui/banner_result_crest.webp?v=v473') center / contain no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v474') center / contain no-repeat;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
 }
 .result-crest-banner #resultTitle {
@@ -295,7 +295,7 @@
 #ov-stage .stage-kicker {
   display: inline-block;
   padding: 5px 18px;
-  background: url('../assets/ui/frame_chapter_plaque.webp?v=v473') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v474') center / 100% 100% no-repeat;
   color: #f6d58b;
   font-weight: 800;
 }
@@ -708,7 +708,7 @@
   padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
   overflow: hidden !important;
   border-style: solid; border-width: 10px; border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v473');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v474');
   border-image-slice: 78 fill; border-image-repeat: stretch;
   background-color: #121318; box-shadow: 0 28px 72px rgba(0, 0, 0, 0.9); border-radius: 6px;
 }
@@ -774,7 +774,7 @@
 }
 .ld-bar .ld-go-btn {
   border: none !important; border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v473') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v474') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important; font-weight: 900;
 }
 .ld-close-btn {
@@ -783,3 +783,49 @@
   background: linear-gradient(180deg, rgba(28, 26, 34, 0.96), rgba(14, 14, 20, 0.98)) !important;
   color: #e9dec8 !important; font-weight: 800;
 }
+
+/* 17. 전수점검 일괄 교정 — 인라인 플렉스 행 .btn 너비 100% 붕괴 전면 차단 + 모달 안정화 */
+.st-detail-compact .btn,
+.g3-dock .btn,
+.g3-reset-btn,
+.dq-row .btn,
+.claim-all-bar .claim-all-btn {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  min-height: 36px !important;
+  padding: 6px 12px !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+.st-detail-compact {
+  flex: 0 0 auto !important;
+  min-height: 66px;
+  gap: 10px !important;
+  z-index: 2;
+}
+.st-detail-txt { min-width: 0 !important; flex: 1 1 auto !important; }
+.st-cost-line {
+  display: block; margin-top: 2px;
+  font-size: 10.5px; font-weight: 700; color: #f6d58b;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.st-5grid { overflow: hidden !important; }
+.st-5grid .st-4col { min-height: 0 !important; overflow: hidden; }
+.st-5grid .st-node-4c { min-height: 48px !important; padding: 1px 0 !important; }
+.st-5grid .st-node-medal { width: 38px !important; height: 38px !important; }
+.st-5grid .st-vbranch { height: 8px !important; }
+.dq-row span { min-width: 0; flex: 1 1 auto; text-align: left; }
+.claim-all-left { min-width: 0; flex: 1 1 auto; text-align: left; }
+#ov-daily .daily-card,
+#ov-cosmetic .cosmetic-card,
+#ov-codex .codex-card {
+  width: min(96vw, 520px) !important;
+  min-width: min(96vw, 520px) !important;
+  max-width: min(96vw, 520px) !important;
+  height: min(100%, 800px) !important;
+  min-height: min(100%, 800px) !important;
+  max-height: min(100%, 800px) !important;
+}
+.ld-med-img { width: 34px !important; height: 34px !important; }
+.ld-card-ctrl .ld-pm { height: 20px !important; min-height: 20px !important; }

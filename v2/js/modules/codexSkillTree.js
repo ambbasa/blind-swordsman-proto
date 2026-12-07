@@ -105,7 +105,7 @@ export function renderCodexSkillTreeHtml(save, _activeSchoolId, selectedNodeId) 
       '<div class="st-4col-head">' +
         '<strong>' + sc.name.replace(' 비전서', '') + '</strong>' +
         '<span class="st-ess-pill" title="' + ed.name + ' (' + ed.dayLabel + '·주말 사방 비전각)">' +
-          '<img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v473" alt="" width="14" height="14">' +
+          '<img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v474" alt="" width="14" height="14">' +
           '<em>' + haveEss + '</em>' +
         '</span>' +
         '<span class="st-col-lv">' + scLv + '/15</span>' +
@@ -127,15 +127,17 @@ export function renderCodexSkillTreeHtml(save, _activeSchoolId, selectedNodeId) 
     subLine = edSel.name + ' 부족 (' + (selState.haveEss || 0) + '/' + selState.cost.essence + ') · ' + edSel.dayLabel + '/주말 사방 비전각 획득';
   }
 
+  let costLine = '';
+  if (selState.cost && selState.unlocked) {
+    costLine = '<span class="st-cost-line">비용: 엽전 ' + selState.cost.coins.toLocaleString() + ' · 먹묵 ' + selState.cost.ink + ' · ' + edSel.name + ' ' + selState.cost.essence + '</span>';
+  }
   let ctaHtml = '';
   if (selState.reason === 'max') {
     ctaHtml = '<span class="st-max-pill st-max-inline">극의</span>';
   } else if (!selState.unlocked) {
-    ctaHtml = '<button type="button" class="btn mini" disabled>잠김</button>';
+    ctaHtml = '<button type="button" class="btn mini st-act-btn" disabled>잠김</button>';
   } else {
-    ctaHtml = '<button type="button" class="btn primary st-up-btn st-up-inline" data-act="upgrade-codex" data-id="' + selNode.id + '"' + (selState.ok ? '' : ' disabled') + '>' +
-      '연마 +1 (' + selState.cost.coins.toLocaleString() + ' · 먹묵' + selState.cost.ink + ' · ' + edSel.name + selState.cost.essence + ')' +
-    '</button>';
+    ctaHtml = '<button type="button" class="btn primary st-up-btn st-up-inline st-act-btn" data-act="upgrade-codex" data-id="' + selNode.id + '"' + (selState.ok ? '' : ' disabled') + '>연마 +1</button>';
   }
 
   return '<div class="st-wrap st-constellation-4c">' +
@@ -144,6 +146,7 @@ export function renderCodexSkillTreeHtml(save, _activeSchoolId, selectedNodeId) 
       '<div class="st-detail-txt">' +
         '<b>' + selNode.name + ' <small>Lv.' + selState.lv + '/5</small></b>' +
         '<p>' + subLine + '</p>' +
+        costLine +
       '</div>' +
       ctaHtml +
     '</div>' +

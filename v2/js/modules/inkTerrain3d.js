@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { WF, paint as paintCard } from '../cardstock.js';
-import { loadPropModel, clonePropModel } from '../glbprops.js?v=v473';
+import { loadPropModel, clonePropModel } from '../glbprops.js?v=v474';
 import {
   buildArchedBridge3D,
   buildCarvedLantern3D,
