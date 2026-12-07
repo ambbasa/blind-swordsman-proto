@@ -3,22 +3,22 @@
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
 import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { getEnergyShopOffer } from './energySystem.js?v=v467';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v467';
+import { getEnergyShopOffer } from './energySystem.js?v=v468';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v468';
 
 let _rail = 'stat';
 let _selIdx = 0;
 
 const STAT_ART = Object.freeze({
-  atk: 'ico_tab_battle.webp',
-  hp: 'ico_jade.webp',
-  gap: 'ico_quick_codex.webp',
-  poise: 'ico_steel.webp',
-  coin: 'ico_coin.webp'
+  atk: 'ico_stat_atk.webp',
+  hp: 'ico_stat_hp.webp',
+  gap: 'ico_stat_gap.webp',
+  poise: 'ico_stat_poise.webp',
+  coin: 'ico_stat_coin.webp'
 });
 
 function imgArt(file) {
-  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v467" alt="" width="44" height="44" decoding="async">';
+  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v468" alt="" width="44" height="44" decoding="async">';
 }
 
 function statRowsOf(save, cfg, statUnlocked) {
@@ -33,7 +33,7 @@ function statRowsOf(save, cfg, statUnlocked) {
     const nxtV = d.unit === '%' ? ('+' + Math.round((lv + 1) * d.step * 100) + '%') : (d.id === 'hp' ? String((cfg.hpBase || 150) + (lv + 1) * d.step) : String(lv + 1));
     return {
       id: d.id,
-      art: imgArt(STAT_ART[d.id] || 'ico_coin.webp'),
+      art: imgArt(STAT_ART[d.id] || 'ico_stat_atk.webp'),
       shortName: d.name,
       badge: 'Lv.' + lv,
       title: d.name + ' Lv.' + lv + '/' + effMax,
@@ -128,7 +128,7 @@ function supplyRowsOf(save) {
   const hasBless = !!save.runBlessing;
   return [
     {
-      id: 'energy', art: imgArt('ico_energy.webp'), shortName: '기력 보충',
+      id: 'energy', art: imgArt('ico_supply_energy.webp'), shortName: '기력 보충',
       badge: en.bought + '/' + en.maxDaily,
       title: '기력 +' + en.gain + ' 보충 (' + en.bought + '/' + en.maxDaily + ')',
       sub: '현재 ' + en.cur + '/' + en.max + ' · 24분당 +1 자동 회복',
@@ -136,14 +136,14 @@ function supplyRowsOf(save) {
       can: en.canBuy, act: 'buy-energy', btnLbl: en.reason === 'limit' ? '오늘 완료' : '보충'
     },
     {
-      id: 'ink', art: imgArt('ico_ink.webp'), shortName: '먹묵 교환',
+      id: 'ink', art: imgArt('ico_supply_ink.webp'), shortName: '먹묵 교환',
       badge: '×' + (save.ink || 0),
       title: '먹묵 +5 교환 (보유 ' + (save.ink || 0) + ')',
       sub: '무구 벼림 · 비전서 연마 재료',
       tag: '350', can: coins >= 350, act: 'buy-ink', btnLbl: '교환'
     },
     {
-      id: 'bless', art: imgArt('ico_chest.webp'), shortName: '출정 축복',
+      id: 'bless', art: imgArt('ico_supply_bless.webp'), shortName: '출정 축복',
       badge: hasBless ? '준비됨' : '1판',
       equipped: hasBless,
       title: '출정 축복' + (hasBless ? ' (준비됨)' : ''),
@@ -156,10 +156,10 @@ function supplyRowsOf(save) {
 export function renderGearSheetHtml(opts) {
   const { save, cfg, statUnlocked, swordBlueprint } = opts;
   const rails = [
-    { id: 'stat', name: '단련', ico: 'ico_coin.webp' },
-    { id: 'sword', name: '무구', ico: 'ico_tab_gear.webp' },
-    { id: 'relic', name: '유물', ico: 'ico_jade.webp' },
-    { id: 'supply', name: '보충', ico: 'ico_energy.webp' }
+    { id: 'stat', name: '단련', ico: 'ico_rail_train.webp' },
+    { id: 'sword', name: '무구', ico: 'ico_rail_sword.webp' },
+    { id: 'relic', name: '유물', ico: 'ico_rail_relic.webp' },
+    { id: 'supply', name: '보충', ico: 'ico_rail_supply.webp' }
   ];
   const rows = _rail === 'sword' ? swordRowsOf(save, swordBlueprint)
     : (_rail === 'relic' ? relicRowsOf(save, swordBlueprint)
@@ -170,7 +170,7 @@ export function renderGearSheetHtml(opts) {
 
   const railHtml = rails.map((r) =>
     '<button type="button" class="g3-rbtn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v467" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
+      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v468" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
   ).join('');
 
   const gridHtml = rows.map((r, i) =>
