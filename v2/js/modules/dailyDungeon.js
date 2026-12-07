@@ -1,6 +1,6 @@
 /* v2/js/modules/dailyDungeon.js — 심안: 묵검 v457 일일 비경(던전) 3종 · 전용 재료(백련철·영옥) · 유물 각인 */
 
-import { syncEnergy, consumeEnergyOnClear, nextEnergyRegenMs, ENERGY_MAX } from './energySystem.js?v=v462';
+import { syncEnergy, consumeEnergyOnClear, nextEnergyRegenMs, ENERGY_MAX } from './energySystem.js?v=v463';
 
 export const DAILY_DUNGEON_MAX_RUNS = 2;
 export const DAILY_DUNGEON_SECOND_COST = 10; /* 1회차 무료, 2회차 클리어 시 기력 -10 */

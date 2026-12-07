@@ -1,5 +1,5 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
-import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v462';
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v463';
 
 export function createShopLogic(rt) {
   const $ = rt.$;

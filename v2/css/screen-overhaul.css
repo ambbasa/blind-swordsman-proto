@@ -2,7 +2,7 @@
 
 /* 1. 전투 인게임 HUD (#hud) — 칠기 금박 상단 바 + 단조 철 체력/경험치 게이지 */
 #hud .row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v462') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v463') center / 100% 100% no-repeat;
   padding: 6px 18px 8px;
   border-radius: 0;
   border: none;
@@ -57,7 +57,7 @@
   border-style: solid;
   border-width: 14px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v462');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v463');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   background-color: #121318;
@@ -78,7 +78,7 @@
 .st-up-btn {
   border: none !important;
   border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v462') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v463') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -109,6 +109,7 @@
   color: #fff3d6;
   text-shadow: 0 2px 12px rgba(246, 213, 139, 0.4), 0 2px 6px #000;
 }
+#ov-level .eb-crest,
 #ov-level .choice,
 #ov-level .lv-card,
 #ov-level button.card-btn,
@@ -120,7 +121,7 @@
   padding: 26px 14px 18px !important;
   background:
     linear-gradient(180deg, rgba(16, 17, 23, 0.25), rgba(10, 11, 16, 0.55)),
-    url('../assets/ui/card_talisman_frame.webp?v=v462') center / 100% 100% no-repeat !important;
+    url('../assets/ui/card_talisman_frame.webp?v=v463') center / 100% 100% no-repeat !important;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.76);
   color: #f6edd9;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
@@ -147,7 +148,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: url('../assets/ui/banner_result_crest.webp?v=v462') center / contain no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v463') center / contain no-repeat;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
 }
 .result-crest-banner #resultTitle {
@@ -196,12 +197,12 @@
   border-radius: 4px;
 }
 #ov-shop .stat-bar i {
-  background: linear-gradient(90deg, #b92b22, #e6bd6b 75%, #fff2c6);
+  background: linear-gradient(90deg, #b92b22, #e6bd6b 75%, #fff2c6) !important;
 }
 #ov-shop .stat-pill.can {
-  background: linear-gradient(180deg, #c9372c, #8e1e17);
-  border-color: rgba(246, 213, 139, 0.65);
-  color: #fff6e2;
+  background: linear-gradient(180deg, #c9372c, #8e1e17) !important;
+  border-color: rgba(246, 213, 139, 0.65) !important;
+  color: #fff6e2 !important;
   font-weight: 800;
 }
 
@@ -219,17 +220,19 @@
   background: linear-gradient(180deg, rgba(185, 43, 34, 0.5), rgba(110, 20, 16, 0.45));
   color: #fff4da;
 }
+#ov-stages .stage-chip,
 #ov-stages .stage-select button {
-  border: 1px solid rgba(230, 189, 107, 0.26);
-  border-radius: 11px;
-  background: linear-gradient(180deg, rgba(26, 24, 32, 0.94), rgba(13, 13, 18, 0.96));
+  border: 1px solid rgba(230, 189, 107, 0.28) !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, rgba(26, 24, 32, 0.94), rgba(13, 13, 18, 0.96)) !important;
   box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.1), 0 4px 10px rgba(0, 0, 0, 0.45);
-  min-height: 58px;
+  min-height: 54px;
 }
+#ov-stages .stage-chip.on,
 #ov-stages .stage-select button.on {
-  border-color: #f6d58b;
-  background: linear-gradient(180deg, rgba(185, 43, 34, 0.42), rgba(26, 18, 20, 0.95));
-  box-shadow: 0 0 16px rgba(246, 213, 139, 0.28);
+  border-color: #f6d58b !important;
+  background: linear-gradient(180deg, rgba(185, 43, 34, 0.46), rgba(26, 18, 20, 0.95)) !important;
+  box-shadow: 0 0 16px rgba(246, 213, 139, 0.3);
 }
 
 /* 8. 수련표 (#ov-daily) 출석 도장판 · 퀘스트 두루마리 · 별 보물함 */
@@ -265,23 +268,24 @@
 }
 
 /* 9. 치장 (#ov-cosmetic) · 도감 (#ov-codex) · 수련장 (#ov-train) 내부 카드 게임화 */
-#ov-cosmetic .cos-card,
-#ov-codex .codex-item,
+#ov-cosmetic .cos-tile,
+#ov-codex .codex-cell,
 #ov-train .train-card,
 #ov-train .drill-row {
-  border: 1px solid rgba(230, 189, 107, 0.26);
-  border-radius: 11px;
-  background: linear-gradient(145deg, rgba(26, 25, 32, 0.95), rgba(13, 14, 19, 0.97));
+  border: 1px solid rgba(230, 189, 107, 0.28) !important;
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, rgba(26, 25, 32, 0.95), rgba(13, 14, 19, 0.97)) !important;
   box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.08), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
-#ov-cosmetic .cos-card.equipped {
-  border-color: #f6d58b;
+#ov-cosmetic .cos-tile.equipped,
+#ov-codex .codex-cell.on {
+  border-color: #f6d58b !important;
   box-shadow: 0 0 16px rgba(246, 213, 139, 0.24);
 }
 #ov-stage .stage-kicker {
   display: inline-block;
   padding: 5px 18px;
-  background: url('../assets/ui/frame_chapter_plaque.webp?v=v462') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v463') center / 100% 100% no-repeat;
   color: #f6d58b;
   font-weight: 800;
 }

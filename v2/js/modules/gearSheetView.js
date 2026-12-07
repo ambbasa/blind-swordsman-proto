@@ -2,7 +2,7 @@
 
 import { SWORDS, RELICS, swordOf, swordForgeLv, cloakOf, trailOf, codexTreeBonuses } from '../meta.js';
 import { computeCombatPower, stageRecommendedPower, forgeCostOf } from './economy.js';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v462';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v463';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
 
 let _selectedGear = { kind: 'sword', id: '' };
@@ -28,13 +28,13 @@ export function renderGearSheetHtml(opts) {
 
   const leftSlots =
     slotBtn('sword', sw.id, getSwordSvg(sw.id), sw.name.slice(0, 3) + (swLv > 0 ? '+' + swLv : ''), _selectedGear.kind === 'sword' && _selectedGear.id === sw.id) +
-    slotBtn('relic', r1 ? r1.id : '', r1 ? getRelicSvg(r1.id) : '<img class="ui-ico" src="assets/ui/ico_jade.webp?v=v462" alt="">', r1 ? (r1.name.slice(0, 3) + (relicEngraveLv(save, r1.id) > 0 ? '+' + relicEngraveLv(save, r1.id) : '')) : '유물 1', _selectedGear.kind === 'relic' && r1 && _selectedGear.id === r1.id) +
-    slotBtn('relic', r2 ? r2.id : '', r2 ? getRelicSvg(r2.id) : '<img class="ui-ico" src="assets/ui/ico_jade.webp?v=v462" alt="">', r2 ? (r2.name.slice(0, 3) + (relicEngraveLv(save, r2.id) > 0 ? '+' + relicEngraveLv(save, r2.id) : '')) : '유물 2', _selectedGear.kind === 'relic' && r2 && _selectedGear.id === r2.id);
+    slotBtn('relic', r1 ? r1.id : '', r1 ? getRelicSvg(r1.id) : '<img class="ui-ico" src="assets/ui/ico_jade.webp?v=v463" alt="">', r1 ? (r1.name.slice(0, 3) + (relicEngraveLv(save, r1.id) > 0 ? '+' + relicEngraveLv(save, r1.id) : '')) : '유물 1', _selectedGear.kind === 'relic' && r1 && _selectedGear.id === r1.id) +
+    slotBtn('relic', r2 ? r2.id : '', r2 ? getRelicSvg(r2.id) : '<img class="ui-ico" src="assets/ui/ico_jade.webp?v=v463" alt="">', r2 ? (r2.name.slice(0, 3) + (relicEngraveLv(save, r2.id) > 0 ? '+' + relicEngraveLv(save, r2.id) : '')) : '유물 2', _selectedGear.kind === 'relic' && r2 && _selectedGear.id === r2.id);
 
   const rightSlots =
-    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_tab_codex.webp?v=v462" alt=""></span><small>비전 ' + codexTot + '/60</small></div>' +
-    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_tab_cosmetic.webp?v=v462" alt=""></span><small>' + ((cloak && cloak.name) ? cloak.name.slice(0, 4) : '도포') + '</small></div>' +
-    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_energy.webp?v=v462" alt=""></span><small>' + ((trail && trail.name) ? trail.name.slice(0, 4) : '검기') + '</small></div>';
+    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_tab_codex.webp?v=v463" alt=""></span><small>비전 ' + codexTot + '/60</small></div>' +
+    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_tab_cosmetic.webp?v=v463" alt=""></span><small>' + ((cloak && cloak.name) ? cloak.name.slice(0, 4) : '도포') + '</small></div>' +
+    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_energy.webp?v=v463" alt=""></span><small>' + ((trail && trail.name) ? trail.name.slice(0, 4) : '검기') + '</small></div>';
 
   /* 보유·해금 무구/유물 4열 인벤토리 그리드 (최대 8칸 즉시 표시) */
   const invCards = [];
@@ -109,7 +109,7 @@ export function renderGearSheetHtml(opts) {
   return '<div class="gs-sheet">' +
     '<div class="gs-stage">' +
       '<div class="gs-col">' + leftSlots + '</div>' +
-      '<div class="gs-hero-mid"><span class="gs-pwr-pill">전투력 <b>' + myPw.toLocaleString() + '</b> / 권장 ' + recPw.toLocaleString() + '</span><img src="assets/hero/lobby_hero_latest.webp?v=v462" alt="심안 검객"></div>' +
+      '<div class="gs-hero-mid"><span class="gs-pwr-pill">전투력 <b>' + myPw.toLocaleString() + '</b> / 권장 ' + recPw.toLocaleString() + '</span><img src="assets/hero/lobby_hero_latest.webp?v=v463" alt="심안 검객"></div>' +
       '<div class="gs-col">' + rightSlots + '</div>' +
     '</div>' +
     '<div class="gs-inv-grid">' + invCards.slice(0, 8).join('') + '</div>' +

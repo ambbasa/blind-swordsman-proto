@@ -10,8 +10,8 @@ import {
 } from '../meta.js';
 import { ACT_NAMES } from './stages.js';
 import { getCosmeticSvg } from './itemArt.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v462';
-import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, ensureDungeonState, dungeonTierForSave, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v462';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v463';
+import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, ensureDungeonState, dungeonTierForSave, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v463';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -170,7 +170,7 @@ export function renderDailyView(opts) {
     const tagTxt = done ? '완료' : (cost === 0 ? '무료' : ('기력 ' + cost));
     const icoFile = DUNGEON_ICONS[dg.id] || 'ico_coin.webp';
     out.push('<button type="button" class="dg-tile' + (done ? ' done' : '') + '" data-dact="dungeon" data-did="' + dg.id + '"' + (done ? ' disabled' : '') + '>' +
-      '<img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v462" alt="" width="38" height="38">' +
+      '<img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v463" alt="" width="38" height="38">' +
       '<b>' + dg.name + '</b><small>' + rwLbl + '</small><span class="dg-tag">' + tagTxt + ' (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')</span></button>');
   });
   out.push('</div></div>');
@@ -201,7 +201,7 @@ export function renderDailyView(opts) {
     }
   }
   const hasAnyClaim = canAtt || canQuest || readyChests > 0;
-  out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v462" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
+  out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v463" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
     '<button type="button" class="btn primary claim-all-btn" data-dact="claim-all"' + (hasAnyClaim ? '' : ' disabled') + '>' + (hasAnyClaim ? '모두 받기' : '수령 완료') + '</button></div>');
 
   bodyEl.innerHTML = out.join('');
