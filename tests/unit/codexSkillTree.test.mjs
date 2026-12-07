@@ -49,7 +49,7 @@ assert.equal(isCodexNodeUnlocked(legacy, 'flame_rip'), true);
 /* 4. 스킬 트리 HTML 렌더링 및 메뉴 UX CSS 무결성 검증 */
 const html = renderCodexSkillTreeHtml(s, 'flash', 'flash_chg');
 assert.ok(html.includes('st-shell') && html.includes('st-tier-track') && html.includes('st-branch'));
-assert.ok(html.includes('섬광 예리') && html.includes('극검 통찰') && html.includes('유성 순환'));
+assert.ok(html.includes('st-4col-grid') && html.includes('섬광') && html.includes('화염') && html.includes('빙결') && html.includes('묵영'));
 assert.ok(html.includes('data-act="upgrade-codex"'));
 
 const menuCss = fs.readFileSync(new URL('../../v2/css/menu-ux.css', import.meta.url), 'utf8');

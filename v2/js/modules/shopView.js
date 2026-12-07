@@ -26,10 +26,11 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v460';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v460';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v460';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v460';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v461';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v461';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v461';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v461';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v461';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -186,7 +187,11 @@ export function renderShopTabView(opts) {
     onBuyRelic,
     onToggleRelic,
     onEngraveRelic,
-    onUpgradeCodex
+    onUpgradeCodex,
+    onGotoCodex,
+    onGotoCosmetic,
+    curStage,
+    gearSheetEl
   } = opts;
 
   const activeTab = shopTab === 'skin' ? 'stat' : shopTab;
@@ -212,7 +217,24 @@ export function renderShopTabView(opts) {
   if (statListEl) statListEl.hidden = activeTab !== 'stat';
   if (!bodyEl) return;
   bodyEl.hidden = activeTab === 'stat';
-  if (activeTab === 'stat') { bodyEl.innerHTML = ''; return; }
+  if (activeTab === 'stat') {
+    bodyEl.innerHTML = '';
+    if (gearSheetEl) {
+      gearSheetEl.innerHTML = renderGearSheetHtml({ save: save, curStage: curStage || (save && save.stage) || 1, swordBlueprint: swordBlueprint });
+      bindGearSheetEvents(gearSheetEl, {
+        onRerender: function () { renderShopTabView(opts); },
+        onBuySword: onBuySword,
+        onEquipSword: onEquipSword,
+        onForgeSword: onForgeSword,
+        onBuyRelic: onBuyRelic,
+        onToggleRelic: onToggleRelic,
+        onEngraveRelic: onEngraveRelic,
+        onGotoCodex: onGotoCodex,
+        onGotoCosmetic: onGotoCosmetic
+      });
+    }
+    return;
+  }
 
   const rows = [];
   const coins = save.coins || 0;
@@ -293,7 +315,7 @@ export function renderShopTabView(opts) {
       if (t > 0) sealGot++;
       const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
       return '<div class="boss-seal-mini' + (t > 0 ? ' on' : '') + '" style="--bs-accent:' + s.accent + '" title="' + s.descOf(t) + '">' +
-        '<img src="assets/portraits/' + s.portrait + '.webp?v=v460" alt="' + s.bossName + '" width="30" height="30">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v461" alt="' + s.bossName + '" width="30" height="30">' +
         '<strong>' + s.bossName + '</strong><span>' + rankLbl + '</span></div>';
     }).join('');
     rows.push('<div class="slot-banner">4대 막 보스 인장 <b>' + sealGot + '/4</b> · 영구 비전서 트리 <b>' + codexTreeBonuses(save).totalLv + '/60</b></div>');

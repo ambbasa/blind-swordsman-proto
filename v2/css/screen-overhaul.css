@@ -2,7 +2,7 @@
 
 /* 1. 전투 인게임 HUD (#hud) — 칠기 금박 상단 바 + 단조 철 체력/경험치 게이지 */
 #hud .row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v460') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v461') center / 100% 100% no-repeat;
   padding: 6px 18px 8px;
   border-radius: 0;
   border: none;
@@ -57,7 +57,7 @@
   border-style: solid;
   border-width: 14px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v460');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v461');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   background-color: #121318;
@@ -78,7 +78,7 @@
 .st-up-btn {
   border: none !important;
   border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v460') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v461') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -120,7 +120,7 @@
   padding: 26px 14px 18px !important;
   background:
     linear-gradient(180deg, rgba(16, 17, 23, 0.25), rgba(10, 11, 16, 0.55)),
-    url('../assets/ui/card_talisman_frame.webp?v=v460') center / 100% 100% no-repeat !important;
+    url('../assets/ui/card_talisman_frame.webp?v=v461') center / 100% 100% no-repeat !important;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.76);
   color: #f6edd9;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
@@ -147,7 +147,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: url('../assets/ui/banner_result_crest.webp?v=v460') center / contain no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v461') center / contain no-repeat;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
 }
 .result-crest-banner #resultTitle {
@@ -281,7 +281,7 @@
 #ov-stage .stage-kicker {
   display: inline-block;
   padding: 5px 18px;
-  background: url('../assets/ui/frame_chapter_plaque.webp?v=v460') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v461') center / 100% 100% no-repeat;
   color: #f6d58b;
   font-weight: 800;
 }
@@ -289,3 +289,115 @@
 @media (prefers-reduced-motion: reduce) {
   #ov-level .choice, #ov-level .lv-card, #ov-altar .altar-choices button, #hud #btnPause { transition: none; }
 }
+
+/* 10. 장비 1안 (RPG 캐릭터 시트 + 좌우 6슬롯 + 4열 인벤토리) */
+.gs-sheet { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.gs-stage {
+  display: grid; grid-template-columns: 68px 1fr 68px; gap: 6px; align-items: center;
+  padding: 10px 8px; border-radius: 12px;
+  background: radial-gradient(circle at 50% 45%, rgba(185, 43, 34, 0.24), rgba(12, 13, 19, 0.96) 72%);
+  border: 1px solid rgba(230, 189, 107, 0.34);
+}
+.gs-col { display: flex; flex-direction: column; gap: 5px; }
+.gs-slot {
+  height: 54px; padding: 3px; border-radius: 9px;
+  border: 1px solid rgba(230, 189, 107, 0.38); background: rgba(12, 13, 19, 0.92);
+  color: #f6ead2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  cursor: pointer;
+}
+.gs-slot.sel { border-color: #ffe28c; background: rgba(185, 43, 34, 0.28); box-shadow: 0 0 10px rgba(246, 213, 139, 0.35); }
+.gs-slot-ico { width: 24px; height: 24px; display: grid; place-items: center; }
+.gs-slot-ico svg { width: 22px; height: 22px; }
+.gs-slot small { font-size: 11px; color: #f6d58b; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.gs-hero-mid { position: relative; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.gs-hero-mid img { height: 146px; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.8)); }
+.gs-pwr-pill {
+  position: absolute; top: 0; padding: 2px 9px; border-radius: 99px;
+  background: rgba(10, 11, 16, 0.92); border: 1px solid rgba(246, 213, 139, 0.45);
+  font-size: 11px; color: #f6ead2; white-space: nowrap;
+}
+.gs-pwr-pill b { color: #f6d58b; }
+.gs-inv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.gs-inv-item {
+  padding: 6px 3px; border-radius: 9px; text-align: center;
+  border: 1px solid rgba(230, 189, 107, 0.24); background: rgba(18, 19, 27, 0.94);
+  color: #efe5d0; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+}
+.gs-inv-item.eq { border-color: rgba(110, 231, 210, 0.55); }
+.gs-inv-item.sel { border-color: #f6d58b; background: rgba(246, 213, 139, 0.16); }
+.gs-inv-ico { width: 24px; height: 24px; display: grid; place-items: center; }
+.gs-inv-ico svg { width: 22px; height: 22px; }
+.gs-inv-item b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.gs-inv-item span { font-size: 11px; color: #f6d58b; }
+.gs-act-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 10px; border-radius: 10px;
+  background: rgba(14, 15, 22, 0.96); border: 1px solid rgba(230, 189, 107, 0.36);
+}
+.gs-act-txt { min-width: 0; }
+.gs-act-txt b { display: block; font-size: 13px; color: #fff4dd; }
+.gs-act-txt span { display: block; font-size: 11px; color: #bfb6a4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs-act-btns { display: flex; gap: 5px; flex-shrink: 0; }
+
+/* 11. 비전서 1안 (4열 수직 전체 별자리 트리) */
+.st-canvas-4col { padding: 12px 6px 12px; }
+.st-4col-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; align-items: stretch; }
+.st-4col {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 7px 2px; border-radius: 10px;
+  background: rgba(9, 10, 15, 0.62); border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.st-4col-head { text-align: center; margin-bottom: 2px; }
+.st-4col-head strong { display: block; font-size: 12px; color: var(--st-accent, #5be8d2); font-weight: 800; }
+.st-4col-head span { font-size: 11px; color: rgba(246, 213, 139, 0.85); font-variant-numeric: tabular-nums; }
+.st-vbranch { width: 2px; height: 14px; margin: 0; background: rgba(255, 255, 255, 0.18); flex: 0 0 auto; }
+.st-vbranch.open { background: color-mix(in srgb, var(--st-accent, #5be8d2) 70%, #fff); }
+.st-vbranch.lit { background: var(--st-accent, #5be8d2); box-shadow: 0 0 8px var(--st-accent, #5be8d2); }
+.st-node-4c { width: 100%; padding: 4px 2px; gap: 3px; }
+.st-node-4c .st-node-medal { width: 48px; height: 48px; }
+.st-node-4c.keystone .st-node-medal { width: 54px; height: 54px; }
+.st-medal-lv { font-style: normal; font-size: 11px; font-weight: 900; color: #fff6e2; text-shadow: 0 1px 4px #000; }
+.st-inspector-compact { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+.st-insp-compact-txt { min-width: 0; flex: 1; }
+.st-insp-title-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.st-insp-desc.locked-msg { color: #ffaba0; }
+.st-insp-cta-wrap { flex-shrink: 0; }
+.st-up-inline { width: auto; min-height: 40px; padding: 8px 12px; white-space: nowrap; }
+.st-max-inline { width: auto; padding: 6px 12px; min-height: 36px; }
+
+/* 12. 비경 1안 (원스크린 3구역 커맨드 보드) */
+.dg-3grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.dg-tile {
+  padding: 9px 5px; border-radius: 11px; text-align: center;
+  border: 1px solid rgba(230, 189, 107, 0.32); background: linear-gradient(180deg, rgba(28, 26, 35, 0.95), rgba(14, 15, 21, 0.97));
+  color: #fff4dd; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+}
+.dg-tile b { font-size: 12px; }
+.dg-tile small { font-size: 11px; color: #7be8d0; line-height: 1.25; }
+.dg-tile .dg-tag { padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 800; background: #b92b22; color: #fff6e2; }
+.dg-tile.done { opacity: 0.52; }
+.att-7strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.att-7cell {
+  padding: 6px 2px; border-radius: 8px; text-align: center;
+  border: 1px solid rgba(230, 189, 107, 0.22); background: rgba(20, 21, 28, 0.94); color: #cec5b4;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.att-7cell b { font-size: 11px; }
+.att-7cell span { font-size: 11px; }
+.att-7cell.claimed { border-color: rgba(110, 231, 210, 0.42); color: #8ef0de; opacity: 0.8; }
+.att-7cell.today { border-color: #f6d58b; background: rgba(185, 43, 34, 0.45); color: #fff6e2; cursor: pointer; }
+.dq-compact-list { display: flex; flex-direction: column; gap: 5px; }
+.dq-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 10px; border-radius: 9px; background: rgba(18, 19, 27, 0.94);
+  border: 1px solid rgba(230, 189, 107, 0.2); font-size: 12px; color: #f2ead8;
+}
+.claim-all-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; border-radius: 11px; margin-top: 8px;
+  background: rgba(246, 213, 139, 0.1); border: 1px solid rgba(246, 213, 139, 0.4);
+}
+.claim-all-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.claim-all-left b { display: block; font-size: 13px; color: #fff4dd; }
+.claim-all-left span { display: block; font-size: 11px; color: #d6ceb8; }
+.claim-all-btn { min-height: 40px; padding: 8px 14px; white-space: nowrap; }

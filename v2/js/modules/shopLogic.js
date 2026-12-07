@@ -1,5 +1,5 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
-import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v460';
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v461';
 
 export function createShopLogic(rt) {
   const $ = rt.$;
@@ -143,7 +143,11 @@ function renderShopTab() {
     onBuyRelic: buyRelic,
     onToggleRelic: toggleRelic,
     onEngraveRelic: engraveRelicItem,
-    onUpgradeCodex: upgradeCodexNode
+    onUpgradeCodex: upgradeCodexNode,
+    onGotoCodex: function () { rt.shopTab = 'codex'; rt.refreshShop(); },
+    onGotoCosmetic: function () { renderCosmeticOverlay(); rt.showOv('ov-cosmetic'); },
+    curStage: (rt.S && rt.S.stageNo) || rt.save.stage || 1,
+    gearSheetEl: $('gearSheetHost')
   });
 }
 function renderCosmeticOverlay() {
