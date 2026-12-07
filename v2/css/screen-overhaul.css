@@ -2,7 +2,7 @@
 
 /* 1. 전투 인게임 HUD (#hud) — 칠기 금박 상단 바 + 단조 철 체력/경험치 게이지 */
 #hud .row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v463') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v464') center / 100% 100% no-repeat;
   padding: 6px 18px 8px;
   border-radius: 0;
   border: none;
@@ -55,9 +55,9 @@
 #ov-train .card,
 #ov-altar .card {
   border-style: solid;
-  border-width: 14px;
+  border-width: 10px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v463');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v464');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   background-color: #121318;
@@ -65,20 +65,30 @@
   border-radius: 6px;
 }
 
-/* 3. 공용 주 CTA 버튼 — 주홍 옻칠 금박 플레이트 (btn_cta_crimson.webp) */
-#ov-result .btn.primary,
-#ov-pause #btnResume,
-#ov-stage #btnStageGo,
+/* 3. 주 행동 CTA(주홍 옻칠) vs 하단 닫기 버튼(차분한 흑목·금박) 위계 분리 */
 #ov-shop #btnShopClose,
 #ov-daily #btnDailyClose,
 #ov-cosmetic #btnCosClose,
 #ov-codex #btnCodexClose,
+#ov-train #btnTrainClose {
+  border: 1px solid rgba(230, 189, 107, 0.45) !important;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(28, 26, 34, 0.96), rgba(14, 14, 20, 0.98)) !important;
+  color: #e9dec8 !important;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.14), 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+#ov-result .btn.primary,
+#ov-result #btnResultGo,
+#ov-pause #btnResume,
+#ov-stage #btnStageGo,
 #ov-stages #btnStagesClose,
-#ov-daily .att-claim-btn,
+#ov-daily .claim-all-btn,
+.g3-main-btn,
 .st-up-btn {
   border: none !important;
   border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v463') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v464') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -121,7 +131,7 @@
   padding: 26px 14px 18px !important;
   background:
     linear-gradient(180deg, rgba(16, 17, 23, 0.25), rgba(10, 11, 16, 0.55)),
-    url('../assets/ui/card_talisman_frame.webp?v=v463') center / 100% 100% no-repeat !important;
+    url('../assets/ui/card_talisman_frame.webp?v=v464') center / 100% 100% no-repeat !important;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.76);
   color: #f6edd9;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
@@ -148,7 +158,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: url('../assets/ui/banner_result_crest.webp?v=v463') center / contain no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v464') center / contain no-repeat;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
 }
 .result-crest-banner #resultTitle {
@@ -285,7 +295,7 @@
 #ov-stage .stage-kicker {
   display: inline-block;
   padding: 5px 18px;
-  background: url('../assets/ui/frame_chapter_plaque.webp?v=v463') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v464') center / 100% 100% no-repeat;
   color: #f6d58b;
   font-weight: 800;
 }
@@ -405,3 +415,50 @@
 .claim-all-left b { display: block; font-size: 13px; color: #fff4dd; }
 .claim-all-left span { display: block; font-size: 11px; color: #d6ceb8; }
 .claim-all-btn { min-height: 40px; padding: 8px 14px; white-space: nowrap; }
+
+/* 13. 장비 3안 (좌측 세로 레일 마스터-디테일형) + 곡률 통일 */
+#ov-shop #shopStatList { overflow: hidden; display: flex; flex-direction: column; }
+.gs-host { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.g3-layout { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; overflow: hidden; }
+.g3-rail {
+  display: flex; flex-direction: column; gap: 6px; padding: 6px 4px;
+  border-radius: 10px; background: rgba(9, 10, 15, 0.92); border: 1px solid rgba(230, 189, 107, 0.24);
+}
+.g3-rbtn {
+  border: 1px solid transparent; border-radius: 9px; background: transparent;
+  color: rgba(230, 220, 200, 0.7); padding: 8px 2px; min-height: 54px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.g3-rbtn.on {
+  background: linear-gradient(180deg, rgba(185, 43, 34, 0.45), rgba(120, 22, 18, 0.35));
+  border-color: rgba(230, 189, 107, 0.65); color: #fff4da;
+}
+.g3-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.g3-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.g3-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 10px; border-radius: 10px; text-align: left; cursor: pointer;
+  border: 1px solid rgba(230, 189, 107, 0.22); background: linear-gradient(145deg, rgba(24, 24, 32, 0.95), rgba(13, 14, 20, 0.97));
+  color: #f3ece0;
+}
+.g3-row.sel { border-color: #f6d58b; background: rgba(246, 213, 139, 0.14); }
+.g3-row-txt { min-width: 0; flex: 1; }
+.g3-row-txt b { display: block; font-size: 13px; color: #fff4dd; }
+.g3-row-txt small { display: block; font-size: 11px; color: #b6ae9e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g3-row-tag { font-size: 11px; font-weight: 800; color: #bfb6a4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g3-row-tag.can { color: #f6d58b; }
+.g3-reset-btn { align-self: flex-end; margin-top: 2px; }
+.g3-dock {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 10px; border-radius: 10px;
+  background: rgba(12, 13, 19, 0.96); border: 1px solid rgba(230, 189, 107, 0.4);
+}
+.g3-dock-txt { min-width: 0; flex: 1; }
+.g3-dock-txt b { display: block; font-size: 13px; color: #fff4dd; }
+.g3-dock-txt small { display: block; font-size: 11px; color: #7be8d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g3-dock-btns { display: flex; gap: 5px; flex-shrink: 0; }
+.g3-main-btn { min-height: 40px; padding: 8px 12px; white-space: nowrap; font-size: 13px; }
+.g3-sec-btn { min-height: 40px; padding: 8px 10px; }
+.g3-done-tag { font-size: 12px; font-weight: 800; color: #f6d58b; padding: 0 6px; }
+#ov-codex .codex-ms-btn, #ov-daily .daily-row, #ov-stages .act-tabs { border-radius: 10px !important; }

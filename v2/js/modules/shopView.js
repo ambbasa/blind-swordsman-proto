@@ -26,11 +26,11 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v463';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v463';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v463';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v463';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v463';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v464';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v464';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v464';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v464';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v464';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -188,8 +188,13 @@ export function renderShopTabView(opts) {
     onToggleRelic,
     onEngraveRelic,
     onUpgradeCodex,
-    onGotoCodex,
-    onGotoCosmetic,
+    cfg,
+    statUnlocked,
+    onBuyStat,
+    onResetStats,
+    onBuyEnergy,
+    onBuyInk,
+    onBuyBless,
     curStage,
     gearSheetEl
   } = opts;
@@ -201,7 +206,7 @@ export function renderShopTabView(opts) {
     const h2 = shopOv.querySelector('.shop-card > h2');
     if (h2) h2.textContent = activeTab === 'codex' ? '비전서' : '장비';
   }
-  if (tabsEl) tabsEl.hidden = activeTab === 'codex';
+  if (tabsEl) tabsEl.hidden = true;
   if (tabsEl) {
     const _cNow = save.coins || 0, _iNow = save.ink || 0;
     const _eqId = (save.swords && save.swords.equipped) || 'muk';
@@ -227,17 +232,20 @@ export function renderShopTabView(opts) {
   if (activeTab === 'stat') {
     bodyEl.innerHTML = '';
     if (gearSheetEl) {
-      gearSheetEl.innerHTML = renderGearSheetHtml({ save: save, curStage: curStage || (save && save.stage) || 1, swordBlueprint: swordBlueprint });
+      gearSheetEl.innerHTML = renderGearSheetHtml({ save: save, cfg: cfg, statUnlocked: statUnlocked, curStage: curStage || (save && save.stage) || 1, swordBlueprint: swordBlueprint });
       bindGearSheetEvents(gearSheetEl, {
         onRerender: function () { renderShopTabView(opts); },
+        onBuyStat: onBuyStat,
+        onResetStats: onResetStats,
         onBuySword: onBuySword,
         onEquipSword: onEquipSword,
         onForgeSword: onForgeSword,
         onBuyRelic: onBuyRelic,
         onToggleRelic: onToggleRelic,
         onEngraveRelic: onEngraveRelic,
-        onGotoCodex: onGotoCodex,
-        onGotoCosmetic: onGotoCosmetic
+        onBuyEnergy: onBuyEnergy,
+        onBuyInk: onBuyInk,
+        onBuyBless: onBuyBless
       });
     }
     return;

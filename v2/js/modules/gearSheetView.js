@@ -1,138 +1,185 @@
-/* v2/js/modules/gearSheetView.js — 심안: 묵검 v461 장비 1안(RPG 캐릭터 시트 + 좌우 6슬롯 + 4열 인벤토리) */
+/* v2/js/modules/gearSheetView.js — 심안: 묵검 v464 장비 3안(좌측 세로 레일 마스터-디테일형) */
 
-import { SWORDS, RELICS, swordOf, swordForgeLv, cloakOf, trailOf, codexTreeBonuses } from '../meta.js';
-import { computeCombatPower, stageRecommendedPower, forgeCostOf } from './economy.js';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v463';
-import { getSwordSvg, getRelicSvg } from './itemArt.js';
+import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
+import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf } from './economy.js';
+import { getEnergyShopOffer } from './energySystem.js?v=v464';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v464';
 
-let _selectedGear = { kind: 'sword', id: '' };
+let _rail = 'stat';
+let _selIdx = 0;
+
+function statRowsOf(save, cfg, statUnlocked) {
+  const coins = save.coins || 0;
+  return STAT_DEFS.map((d) => {
+    const lv = save[d.key] || 0;
+    const effMax = statMaxLvFor(d, save, cfg);
+    const open = statUnlocked ? statUnlocked(d) : true;
+    const max = lv >= effMax;
+    const cost = statUpgradeCost(lv, cfg);
+    const curV = d.unit === '%' ? ('+' + Math.round(lv * d.step * 100) + '%') : (d.id === 'hp' ? String((cfg.hpBase || 150) + lv * d.step) : String(lv));
+    const nxtV = d.unit === '%' ? ('+' + Math.round((lv + 1) * d.step * 100) + '%') : (d.id === 'hp' ? String((cfg.hpBase || 150) + (lv + 1) * d.step) : String(lv + 1));
+    return {
+      id: d.id,
+      title: d.name + ' Lv.' + lv + '/' + effMax,
+      sub: max ? ('최대 (' + curV + ')') : (!open ? (d.unlock + '장 해금') : (curV + ' → ' + nxtV)),
+      tag: max ? '최대' : (!open ? '잠김' : (cost.toLocaleString() + '엽전')),
+      can: open && !max && coins >= cost,
+      act: 'buy-stat',
+      btnLbl: max ? '최대' : (!open ? '잠김' : ('단련 (' + cost.toLocaleString() + ')'))
+    };
+  });
+}
+
+function swordRowsOf(save, swordBlueprint) {
+  const coins = save.coins || 0, ink = save.ink || 0, steel = save.steel || 0;
+  return SWORDS.map((s) => {
+    const owned = !!(save.swords && save.swords.owned && save.swords.owned[s.id]);
+    const eq = !!(save.swords && save.swords.equipped === s.id);
+    const open = swordBlueprint ? swordBlueprint(s.unlock) : true;
+    const flv = swordForgeLv(save, s.id);
+    const fc = owned ? forgeCostOf(flv) : null;
+    if (!owned) {
+      return {
+        id: s.id, title: s.name, sub: open ? s.desc : (s.unlock + '장 첫 클리어 해금'),
+        tag: open ? (s.price.toLocaleString() + '엽전') : '잠김',
+        can: open && coins >= s.price, act: 'buy-sword', btnLbl: open ? '제작' : '잠김'
+      };
+    }
+    const costTxt = fc ? (fc.coins.toLocaleString() + '엽전·먹묵' + fc.ink + (fc.steel ? '·백련철' + fc.steel : '')) : '초월 극(10단)';
+    const canF = !!(fc && coins >= fc.coins && ink >= fc.ink && steel >= (fc.steel || 0));
+    return {
+      id: s.id,
+      title: s.name + (flv >= 6 ? ' 초월+' + flv : (flv > 0 ? ' +' + flv : '')) + (eq ? ' (장착)' : ''),
+      sub: costTxt,
+      tag: fc ? ((fc.transcend ? '초월+' : '벼림+') + (flv + 1)) : '극(10단)',
+      can: canF,
+      act: fc ? 'forge-sword' : '',
+      secAct: eq ? '' : 'equip-sword',
+      secLbl: eq ? '' : '장착',
+      btnLbl: fc ? ((fc.transcend ? '초월 +' : '벼림 +') + (flv + 1)) : '최대'
+    };
+  });
+}
+
+function relicRowsOf(save, swordBlueprint) {
+  const coins = save.coins || 0, jade = save.jade || 0;
+  const eqList = (save.relics && Array.isArray(save.relics.equipped)) ? save.relics.equipped : [];
+  const slots = relicSlots(save);
+  return RELICS.map((r) => {
+    const owned = !!(save.relics && save.relics.owned && save.relics.owned[r.id]);
+    const eq = eqList.indexOf(r.id) >= 0;
+    const open = !r.unlock || (swordBlueprint ? swordBlueprint(r.unlock) : true);
+    if (!owned) {
+      return {
+        id: r.id, title: r.name, sub: open ? r.desc : (r.unlock + '장 해금'),
+        tag: open ? (r.price.toLocaleString() + '엽전') : '잠김',
+        can: open && coins >= r.price, act: 'buy-relic', btnLbl: open ? '구매' : '잠김'
+      };
+    }
+    const elv = relicEngraveLv(save, r.id);
+    const ec = relicEngraveCost(elv);
+    const canE = !!(ec && jade >= ec.jade && coins >= ec.coins);
+    return {
+      id: r.id,
+      title: r.name + (elv > 0 ? ' 각인+' + elv : '') + (eq ? ' (장착 ' + eqList.length + '/' + slots + ')' : ''),
+      sub: ec ? ('각인 +' + (elv + 1) + ': 영옥' + ec.jade + '·' + ec.coins.toLocaleString() + '엽전 (일섬 +' + ((elv + 1) * 3) + '%)') : '각인 극(5단)',
+      tag: ec ? ('영옥 ' + ec.jade) : '극(5단)',
+      can: canE,
+      act: ec ? 'engrave-relic' : '',
+      secAct: 'equip-relic',
+      secLbl: eq ? '해제' : '장착',
+      btnLbl: ec ? ('각인 +' + (elv + 1)) : '최대'
+    };
+  });
+}
+
+function supplyRowsOf(save) {
+  const coins = save.coins || 0;
+  const en = getEnergyShopOffer(save, Date.now(), todayKey());
+  const hasBless = !!save.runBlessing;
+  return [
+    {
+      id: 'energy', title: '기력 +' + en.gain + ' 보충 (' + en.bought + '/' + en.maxDaily + ')',
+      sub: '현재 ' + en.cur + '/' + en.max + ' · 24분당 +1 자동 회복',
+      tag: en.reason === 'limit' ? '완료' : (en.cost.toLocaleString() + '엽전'),
+      can: en.canBuy, act: 'buy-energy', btnLbl: en.reason === 'limit' ? '오늘 완료' : '보충'
+    },
+    {
+      id: 'ink', title: '먹묵 +5 교환 (보유 ' + (save.ink || 0) + ')',
+      sub: '무구 벼림 · 비전서 연마 재료',
+      tag: '350엽전', can: coins >= 350, act: 'buy-ink', btnLbl: '교환'
+    },
+    {
+      id: 'bless', title: '출정 축복' + (hasBless ? ' (준비됨)' : ''),
+      sub: '다음 판 리롤 +2 · 시작 참 게이지 50%',
+      tag: hasBless ? '준비됨' : '250엽전', can: !hasBless && coins >= 250, act: 'buy-bless', btnLbl: hasBless ? '준비됨' : '구매'
+    }
+  ];
+}
 
 export function renderGearSheetHtml(opts) {
-  const { save, curStage, swordBlueprint } = opts;
-  const sw = swordOf(save) || SWORDS[0];
-  const swLv = swordForgeLv(save, sw.id);
-  const eqRelics = (save.relics && Array.isArray(save.relics.equipped)) ? save.relics.equipped : [];
-  const r1 = eqRelics[0] ? RELICS.find((x) => x.id === eqRelics[0]) : null;
-  const r2 = eqRelics[1] ? RELICS.find((x) => x.id === eqRelics[1]) : null;
-  const cloak = cloakOf(save);
-  const trail = trailOf(save);
-  const codexTot = codexTreeBonuses(save).totalLv;
-  const myPw = computeCombatPower(save);
-  const recPw = stageRecommendedPower(curStage || 1);
+  const { save, cfg, statUnlocked, swordBlueprint } = opts;
+  const rails = [
+    { id: 'stat', name: '단련', ico: 'ico_coin.webp' },
+    { id: 'sword', name: '무구', ico: 'ico_tab_gear.webp' },
+    { id: 'relic', name: '유물', ico: 'ico_jade.webp' },
+    { id: 'supply', name: '보충', ico: 'ico_energy.webp' }
+  ];
+  const rows = _rail === 'sword' ? swordRowsOf(save, swordBlueprint)
+    : (_rail === 'relic' ? relicRowsOf(save, swordBlueprint)
+      : (_rail === 'supply' ? supplyRowsOf(save) : statRowsOf(save, cfg || {}, statUnlocked)));
+  if (_selIdx >= rows.length) _selIdx = 0;
+  const cur = rows[_selIdx] || rows[0];
+  const spent = _rail === 'stat' ? statTotalSpent(save, cfg || {}) : 0;
 
-  if (!_selectedGear.id) _selectedGear = { kind: 'sword', id: sw.id };
+  const railHtml = rails.map((r) =>
+    '<button type="button" class="g3-rbtn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
+      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v464" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
+  ).join('');
 
-  const slotBtn = (kind, id, imgHtml, lbl, isSel) =>
-    '<button type="button" class="gs-slot' + (isSel ? ' sel' : '') + '" data-gact="pick" data-gkind="' + kind + '" data-gid="' + id + '">' +
-      '<span class="gs-slot-ico">' + imgHtml + '</span><small>' + lbl + '</small></button>';
+  const listHtml = rows.map((r, i) =>
+    '<button type="button" class="g3-row' + (_selIdx === i ? ' sel' : '') + '" data-gact="sel" data-gid="' + i + '">' +
+      '<div class="g3-row-txt"><b>' + r.title + '</b><small>' + r.sub + '</small></div>' +
+      '<span class="g3-row-tag' + (r.can ? ' can' : '') + '">' + r.tag + '</span></button>'
+  ).join('');
 
-  const leftSlots =
-    slotBtn('sword', sw.id, getSwordSvg(sw.id), sw.name.slice(0, 3) + (swLv > 0 ? '+' + swLv : ''), _selectedGear.kind === 'sword' && _selectedGear.id === sw.id) +
-    slotBtn('relic', r1 ? r1.id : '', r1 ? getRelicSvg(r1.id) : '<img class="ui-ico" src="assets/ui/ico_jade.webp?v=v463" alt="">', r1 ? (r1.name.slice(0, 3) + (relicEngraveLv(save, r1.id) > 0 ? '+' + relicEngraveLv(save, r1.id) : '')) : '유물 1', _selectedGear.kind === 'relic' && r1 && _selectedGear.id === r1.id) +
-    slotBtn('relic', r2 ? r2.id : '', r2 ? getRelicSvg(r2.id) : '<img class="ui-ico" src="assets/ui/ico_jade.webp?v=v463" alt="">', r2 ? (r2.name.slice(0, 3) + (relicEngraveLv(save, r2.id) > 0 ? '+' + relicEngraveLv(save, r2.id) : '')) : '유물 2', _selectedGear.kind === 'relic' && r2 && _selectedGear.id === r2.id);
+  const resetHtml = (_rail === 'stat' && spent > 0)
+    ? '<button type="button" class="btn mini g3-reset-btn" data-gact="reset-stats">초기화 (+' + spent.toLocaleString() + '엽전)</button>'
+    : '';
 
-  const rightSlots =
-    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_tab_codex.webp?v=v463" alt=""></span><small>비전 ' + codexTot + '/60</small></div>' +
-    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_tab_cosmetic.webp?v=v463" alt=""></span><small>' + ((cloak && cloak.name) ? cloak.name.slice(0, 4) : '도포') + '</small></div>' +
-    '<div class="gs-slot gs-slot-info"><span class="gs-slot-ico"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_energy.webp?v=v463" alt=""></span><small>' + ((trail && trail.name) ? trail.name.slice(0, 4) : '검기') + '</small></div>';
+  const secBtn = (cur && cur.secAct)
+    ? '<button type="button" class="btn mini g3-sec-btn" data-gact="' + cur.secAct + '" data-gid="' + cur.id + '">' + cur.secLbl + '</button>'
+    : '';
+  const mainBtn = (cur && cur.act)
+    ? '<button type="button" class="btn primary g3-main-btn" data-gact="' + cur.act + '" data-gid="' + cur.id + '"' + (cur.can ? '' : ' disabled') + '>' + cur.btnLbl + '</button>'
+    : '<span class="g3-done-tag">' + (cur ? cur.btnLbl : '') + '</span>';
 
-  /* 보유·해금 무구/유물 4열 인벤토리 그리드 (최대 8칸 즉시 표시) */
-  const invCards = [];
-  SWORDS.forEach((s) => {
-    const owned = !!(save.swords && save.swords.owned && save.swords.owned[s.id]);
-    const open = swordBlueprint ? swordBlueprint(s.unlock) : true;
-    if (!owned && !open) return;
-    const flv = swordForgeLv(save, s.id);
-    const eq = save.swords && save.swords.equipped === s.id;
-    const sel = _selectedGear.kind === 'sword' && _selectedGear.id === s.id;
-    invCards.push(
-      '<button type="button" class="gs-inv-item' + (eq ? ' eq' : '') + (sel ? ' sel' : '') + '" data-gact="pick" data-gkind="sword" data-gid="' + s.id + '">' +
-        '<span class="gs-inv-ico">' + getSwordSvg(s.id) + '</span><b>' + s.name + '</b><span>' + (owned ? (eq ? '장착+' + flv : '+' + flv) : '제작가능') + '</span></button>'
-    );
-  });
-  RELICS.forEach((r) => {
-    const owned = !!(save.relics && save.relics.owned && save.relics.owned[r.id]);
-    const open = !r.unlock || (swordBlueprint ? swordBlueprint(r.unlock) : true);
-    if (!owned && !open) return;
-    const elv = relicEngraveLv(save, r.id);
-    const eq = eqRelics.indexOf(r.id) >= 0;
-    const sel = _selectedGear.kind === 'relic' && _selectedGear.id === r.id;
-    invCards.push(
-      '<button type="button" class="gs-inv-item' + (eq ? ' eq' : '') + (sel ? ' sel' : '') + '" data-gact="pick" data-gkind="relic" data-gid="' + r.id + '">' +
-        '<span class="gs-inv-ico">' + getRelicSvg(r.id) + '</span><b>' + r.name + '</b><span>' + (owned ? (elv > 0 ? '각인+' + elv : (eq ? '장착' : '보유')) : '구매가능') + '</span></button>'
-    );
-  });
-
-  /* 선택 아이템 즉시 액션 바 */
-  let actTitle = sw.name, actSub = sw.desc, actBtns = '';
-  const coins = save.coins || 0, ink = save.ink || 0, steel = save.steel || 0, jade = save.jade || 0;
-  if (_selectedGear.kind === 'sword') {
-    const t = SWORDS.find((x) => x.id === _selectedGear.id) || sw;
-    const owned = !!(save.swords && save.swords.owned && save.swords.owned[t.id]);
-    const eq = save.swords && save.swords.equipped === t.id;
-    const flv = swordForgeLv(save, t.id);
-    const fc = owned ? forgeCostOf(flv) : null;
-    actTitle = t.name + (owned ? (flv >= 6 ? ' 초월+' + flv : ' +' + flv) : '');
-    if (!owned) {
-      actSub = t.price.toLocaleString() + '엽전 제작';
-      actBtns = '<button type="button" class="btn mini primary" data-gact="buy-sword" data-gid="' + t.id + '"' + (coins >= t.price ? '' : ' disabled') + '>제작</button>';
-    } else {
-      actSub = fc ? ((fc.transcend ? '초월 +' : '벼림 +') + (flv + 1) + ': ' + fc.coins.toLocaleString() + '엽전·먹묵' + fc.ink + (fc.steel ? '·백련철' + fc.steel : '')) : '초월 극(10단) 달성';
-      if (!eq) actBtns += '<button type="button" class="btn mini" data-gact="equip-sword" data-gid="' + t.id + '">장착</button>';
-      if (fc) {
-        const ok = coins >= fc.coins && ink >= fc.ink && steel >= (fc.steel || 0);
-        actBtns += '<button type="button" class="btn mini primary" data-gact="forge-sword" data-gid="' + t.id + '"' + (ok ? '' : ' disabled') + '>' + (fc.transcend ? '초월' : '벼림') + ' +' + (flv + 1) + '</button>';
-      }
-    }
-  } else if (_selectedGear.kind === 'relic' && _selectedGear.id) {
-    const r = RELICS.find((x) => x.id === _selectedGear.id);
-    if (r) {
-      const owned = !!(save.relics && save.relics.owned && save.relics.owned[r.id]);
-      const eq = eqRelics.indexOf(r.id) >= 0;
-      const elv = relicEngraveLv(save, r.id);
-      const ec = owned ? relicEngraveCost(elv) : null;
-      actTitle = r.name + (elv > 0 ? ' 각인+' + elv : '');
-      if (!owned) {
-        actSub = r.price.toLocaleString() + '엽전 구매';
-        actBtns = '<button type="button" class="btn mini primary" data-gact="buy-relic" data-gid="' + r.id + '"' + (coins >= r.price ? '' : ' disabled') + '>구매</button>';
-      } else {
-        actSub = ec ? ('각인 +' + (elv + 1) + ': 영옥' + ec.jade + '·' + ec.coins.toLocaleString() + '엽전 (일섬 +' + ((elv + 1) * 3) + '%)') : '각인 극(5단) 달성';
-        actBtns += '<button type="button" class="btn mini" data-gact="equip-relic" data-gid="' + r.id + '">' + (eq ? '해제' : '장착') + '</button>';
-        if (ec) {
-          const ok = jade >= ec.jade && coins >= ec.coins;
-          actBtns += '<button type="button" class="btn mini primary" data-gact="engrave-relic" data-gid="' + r.id + '"' + (ok ? '' : ' disabled') + '>각인 +' + (elv + 1) + '</button>';
-        }
-      }
-    }
-  }
-
-  return '<div class="gs-sheet">' +
-    '<div class="gs-stage">' +
-      '<div class="gs-col">' + leftSlots + '</div>' +
-      '<div class="gs-hero-mid"><span class="gs-pwr-pill">전투력 <b>' + myPw.toLocaleString() + '</b> / 권장 ' + recPw.toLocaleString() + '</span><img src="assets/hero/lobby_hero_latest.webp?v=v463" alt="심안 검객"></div>' +
-      '<div class="gs-col">' + rightSlots + '</div>' +
-    '</div>' +
-    '<div class="gs-inv-grid">' + invCards.slice(0, 8).join('') + '</div>' +
-    '<div class="gs-act-bar"><div class="gs-act-txt"><b>' + actTitle + '</b><span>' + actSub + '</span></div><div class="gs-act-btns">' + actBtns + '</div></div>' +
-  '</div>';
+  return '<div class="g3-layout">' +
+    '<nav class="g3-rail" aria-label="장비 분류">' + railHtml + '</nav>' +
+    '<div class="g3-pane">' +
+      '<div class="g3-list">' + listHtml + resetHtml + '</div>' +
+      '<div class="g3-dock"><div class="g3-dock-txt"><b>' + (cur ? cur.title : '') + '</b><small>' + (cur ? cur.sub : '') + '</small></div><div class="g3-dock-btns">' + secBtn + mainBtn + '</div></div>' +
+    '</div></div>';
 }
 
 export function bindGearSheetEvents(container, handlers) {
   if (!container) return;
   Array.prototype.forEach.call(container.querySelectorAll('button[data-gact]'), function (b) {
     b.addEventListener('click', function () {
-      const act = b.getAttribute('data-gact');
-      const kind = b.getAttribute('data-gkind');
-      const id = b.getAttribute('data-gid');
-      if (act === 'pick' && id) { _selectedGear = { kind: kind || 'sword', id: id }; if (handlers.onRerender) handlers.onRerender(); }
+      const act = b.getAttribute('data-gact'), id = b.getAttribute('data-gid');
+      if (act === 'rail') { _rail = id || 'stat'; _selIdx = 0; if (handlers.onRerender) handlers.onRerender(); }
+      else if (act === 'sel') { _selIdx = Number(id) || 0; if (handlers.onRerender) handlers.onRerender(); }
+      else if (act === 'buy-stat' && handlers.onBuyStat) handlers.onBuyStat(id);
+      else if (act === 'reset-stats' && handlers.onResetStats) handlers.onResetStats();
       else if (act === 'buy-sword' && handlers.onBuySword) handlers.onBuySword(id);
       else if (act === 'equip-sword' && handlers.onEquipSword) handlers.onEquipSword(id);
       else if (act === 'forge-sword' && handlers.onForgeSword) handlers.onForgeSword(id);
       else if (act === 'buy-relic' && handlers.onBuyRelic) handlers.onBuyRelic(id);
       else if (act === 'equip-relic' && handlers.onToggleRelic) handlers.onToggleRelic(id);
       else if (act === 'engrave-relic' && handlers.onEngraveRelic) handlers.onEngraveRelic(id);
-      else if (act === 'goto-codex' && handlers.onGotoCodex) handlers.onGotoCodex();
-      else if (act === 'goto-cosmetic' && handlers.onGotoCosmetic) handlers.onGotoCosmetic();
+      else if (act === 'buy-energy' && handlers.onBuyEnergy) handlers.onBuyEnergy();
+      else if (act === 'buy-ink' && handlers.onBuyInk) handlers.onBuyInk();
+      else if (act === 'buy-bless' && handlers.onBuyBless) handlers.onBuyBless();
     });
   });
 }

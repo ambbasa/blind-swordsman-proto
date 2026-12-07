@@ -17,7 +17,7 @@ export function rng(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-import { clamp, lerp } from './mathUtil.js?v=v463';
+import { clamp, lerp } from './mathUtil.js?v=v464';
 export { clamp, lerp };
 export const EASE = {
   linear: t => t,

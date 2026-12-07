@@ -1,5 +1,5 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
-import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v463';
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v464';
 
 export function createShopLogic(rt) {
   const $ = rt.$;
@@ -144,8 +144,13 @@ function renderShopTab() {
     onToggleRelic: toggleRelic,
     onEngraveRelic: engraveRelicItem,
     onUpgradeCodex: upgradeCodexNode,
-    onGotoCodex: function () { rt.shopTab = 'codex'; rt.refreshShop(); },
-    onGotoCosmetic: function () { renderCosmeticOverlay(); rt.showOv('ov-cosmetic'); },
+    cfg: rt.CFG,
+    statUnlocked: function (def) { return !def.unlock || ((rt.save.stage || 1) >= def.unlock) || Object.keys(rt.save.stars || {}).some(function (k) { return (+k >= def.unlock - 1) && (rt.save.stars[k] > 0); }); },
+    onBuyStat: function (id) { if (rt.buy) rt.buy(id); },
+    onResetStats: function () { if ($('btnStatReset')) $('btnStatReset').click(); },
+    onBuyEnergy: buyEnergyPack,
+    onBuyInk: function () { if ($('btnBuyInk')) $('btnBuyInk').click(); },
+    onBuyBless: function () { if ($('btnBuyBless')) $('btnBuyBless').click(); },
     curStage: (rt.S && rt.S.stageNo) || rt.save.stage || 1,
     gearSheetEl: $('gearSheetHost')
   });
