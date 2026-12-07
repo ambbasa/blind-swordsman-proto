@@ -60,6 +60,12 @@ for (const sel of ['.st-detail-compact .btn', '.g3-dock .btn', '.dq-row .btn', '
   if (!soCss.includes(sel)) throw new Error(`Missing inline flex .btn width:auto guard for ${sel}`);
 }
 
+
+// 7. Dead Gear-1 CSS guard (removed in v464; prevents obsolete .gs-sheet/.gs-stage/.gs-slot/.gs-inv* rules from lingering)
+for (const deadSel of ['.gs-sheet', '.gs-stage', '.gs-slot', '.gs-inv-grid', '.gs-act-bar']) {
+  if (soCss.includes(deadSel)) throw new Error(`Dead Gear-1 CSS selector still present in screen-overhaul.css: ${deadSel}`);
+}
+
 console.log(
   `UI/UX AUDIT PASSED: ${fontMatches.length} font rules (>=10.5px), ${ovMatches.length} ARIA overlays, ${btnMatches.length} typed buttons, 0 transition:all, DESIGN.md tokens verified.`
 );

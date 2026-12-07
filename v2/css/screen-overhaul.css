@@ -304,55 +304,6 @@
   #ov-level .choice, #ov-level .lv-card, #ov-altar .altar-choices button, #hud #btnPause { transition: none; }
 }
 
-/* 10. 장비 1안 (RPG 캐릭터 시트 + 좌우 6슬롯 + 4열 인벤토리) */
-.gs-sheet { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-.gs-stage {
-  display: grid; grid-template-columns: 68px 1fr 68px; gap: 6px; align-items: center;
-  padding: 10px 8px; border-radius: 12px;
-  background: radial-gradient(circle at 50% 45%, rgba(185, 43, 34, 0.24), rgba(12, 13, 19, 0.96) 72%);
-  border: 1px solid rgba(230, 189, 107, 0.34);
-}
-.gs-col { display: flex; flex-direction: column; gap: 5px; }
-.gs-slot {
-  height: 54px; padding: 3px; border-radius: 9px;
-  border: 1px solid rgba(230, 189, 107, 0.38); background: rgba(12, 13, 19, 0.92);
-  color: #f6ead2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  cursor: pointer;
-}
-.gs-slot.sel { border-color: #ffe28c; background: rgba(185, 43, 34, 0.28); box-shadow: 0 0 10px rgba(246, 213, 139, 0.35); }
-.gs-slot-ico { width: 24px; height: 24px; display: grid; place-items: center; }
-.gs-slot-ico svg { width: 22px; height: 22px; }
-.gs-slot small { font-size: 11px; color: #f6d58b; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.gs-hero-mid { position: relative; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-.gs-hero-mid img { height: 146px; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.8)); }
-.gs-pwr-pill {
-  position: absolute; top: 0; padding: 2px 9px; border-radius: 99px;
-  background: rgba(10, 11, 16, 0.92); border: 1px solid rgba(246, 213, 139, 0.45);
-  font-size: 11px; color: #f6ead2; white-space: nowrap;
-}
-.gs-pwr-pill b { color: #f6d58b; }
-.gs-inv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.gs-inv-item {
-  padding: 6px 3px; border-radius: 9px; text-align: center;
-  border: 1px solid rgba(230, 189, 107, 0.24); background: rgba(18, 19, 27, 0.94);
-  color: #efe5d0; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
-}
-.gs-inv-item.eq { border-color: rgba(110, 231, 210, 0.55); }
-.gs-inv-item.sel { border-color: #f6d58b; background: rgba(246, 213, 139, 0.16); }
-.gs-inv-ico { width: 24px; height: 24px; display: grid; place-items: center; }
-.gs-inv-ico svg { width: 22px; height: 22px; }
-.gs-inv-item b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.gs-inv-item span { font-size: 11px; color: #f6d58b; }
-.gs-act-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 9px 10px; border-radius: 10px;
-  background: rgba(14, 15, 22, 0.96); border: 1px solid rgba(230, 189, 107, 0.36);
-}
-.gs-act-txt { min-width: 0; }
-.gs-act-txt b { display: block; font-size: 13px; color: #fff4dd; }
-.gs-act-txt span { display: block; font-size: 11px; color: #bfb6a4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gs-act-btns { display: flex; gap: 5px; flex-shrink: 0; }
-
 /* 11. 비전서 1안 (4열 수직 전체 별자리 트리) */
 .st-canvas-4col { padding: 12px 6px 12px; }
 .st-4col-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; align-items: stretch; }
