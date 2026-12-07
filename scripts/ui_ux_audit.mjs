@@ -60,6 +60,31 @@ for (const sel of ['.st-detail-compact .btn', '.g3-dock .btn', '.dq-row .btn', '
   if (!soCss.includes(sel)) throw new Error(`Missing inline flex .btn width:auto guard for ${sel}`);
 }
 
+
+// 9. Zero duplicate top-level selectors guard in screen-overhaul.css
+{
+  const stripped = soCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  let depth = 0, buf = '', counts = new Map();
+  for (let i = 0; i < stripped.length; i++) {
+    const ch = stripped[i];
+    if (ch === '{') {
+      if (depth === 0) {
+        const sel = buf.trim().replace(/\s+/g, ' ');
+        if (sel && !sel.startsWith('@')) counts.set(sel, (counts.get(sel) || 0) + 1);
+      }
+      buf = ''; depth++;
+    } else if (ch === '}') {
+      depth = Math.max(0, depth - 1); buf = '';
+    } else if (depth === 0) {
+      buf += ch;
+    }
+  }
+  const dupes = [...counts.entries()].filter(([, n]) => n > 1);
+  if (dupes.length > 0) {
+    throw new Error(`Duplicate top-level selectors in screen-overhaul.css (${dupes.length}): ` + dupes.slice(0, 6).map(([s, n]) => `${s} (${n}x)`).join(', '));
+  }
+}
+
 console.log(
   `UI/UX AUDIT PASSED: ${fontMatches.length} font rules (>=10.5px), ${ovMatches.length} ARIA overlays, ${btnMatches.length} typed buttons, 0 transition:all, DESIGN.md tokens verified.`
 );
