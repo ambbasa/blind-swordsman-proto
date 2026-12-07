@@ -2,7 +2,7 @@
 
 /* 1. 전투 인게임 HUD (#hud) — 칠기 금박 상단 바 + 단조 철 체력/경험치 게이지 */
 #hud .row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v464') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v465') center / 100% 100% no-repeat;
   padding: 6px 18px 8px;
   border-radius: 0;
   border: none;
@@ -57,7 +57,7 @@
   border-style: solid;
   border-width: 10px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v464');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v465');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   background-color: #121318;
@@ -88,7 +88,7 @@
 .st-up-btn {
   border: none !important;
   border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v464') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v465') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -131,7 +131,7 @@
   padding: 26px 14px 18px !important;
   background:
     linear-gradient(180deg, rgba(16, 17, 23, 0.25), rgba(10, 11, 16, 0.55)),
-    url('../assets/ui/card_talisman_frame.webp?v=v464') center / 100% 100% no-repeat !important;
+    url('../assets/ui/card_talisman_frame.webp?v=v465') center / 100% 100% no-repeat !important;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.76);
   color: #f6edd9;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
@@ -158,7 +158,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: url('../assets/ui/banner_result_crest.webp?v=v464') center / contain no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v465') center / contain no-repeat;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
 }
 .result-crest-banner #resultTitle {
@@ -295,7 +295,7 @@
 #ov-stage .stage-kicker {
   display: inline-block;
   padding: 5px 18px;
-  background: url('../assets/ui/frame_chapter_plaque.webp?v=v464') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v465') center / 100% 100% no-repeat;
   color: #f6d58b;
   font-weight: 800;
 }
@@ -462,3 +462,63 @@
 .g3-sec-btn { min-height: 40px; padding: 8px 10px; }
 .g3-done-tag { font-size: 12px; font-weight: 800; color: #f6d58b; padding: 0 6px; }
 #ov-codex .codex-ms-btn, #ov-daily .daily-row, #ov-stages .act-tabs { border-radius: 10px !important; }
+
+/* 14. 성장 3안 우측 이미지 카드 그리드 (.g3-grid) */
+.g3-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.g3-card {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 16px 5px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 189, 107, 0.24);
+  background: linear-gradient(155deg, rgba(26, 25, 34, 0.96), rgba(12, 13, 19, 0.98));
+  color: #f3ece0; cursor: pointer; text-align: center;
+  min-height: 106px;
+}
+.g3-card.sel {
+  border-color: #f6d58b;
+  background: linear-gradient(155deg, rgba(185, 43, 34, 0.34), rgba(24, 18, 22, 0.96));
+  box-shadow: 0 0 0 1px rgba(246, 213, 139, 0.35), 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.g3-card.eq { border-color: rgba(123, 232, 208, 0.52); }
+.g3-card.lock { opacity: 0.56; }
+.g3-card-badge {
+  position: absolute; top: 4px; right: 4px;
+  padding: 1px 5px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 800; line-height: 1.25;
+  background: rgba(12, 13, 19, 0.88); color: #cec5b4;
+  border: 1px solid rgba(230, 189, 107, 0.26);
+}
+.g3-card-badge.eq { background: rgba(18, 62, 56, 0.92); color: #8ef0de; border-color: rgba(123, 232, 208, 0.5); }
+.g3-card-art {
+  width: 48px; height: 48px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 42%, rgba(246, 213, 139, 0.14), rgba(8, 9, 14, 0.72));
+  border: 1px solid rgba(230, 189, 107, 0.22);
+  overflow: hidden;
+}
+.g3-card-art svg { width: 40px; height: 40px; display: block; }
+.g3-art-img { width: 38px; height: 38px; object-fit: contain; display: block; }
+.g3-card-name {
+  font-size: 11.5px; font-weight: 800; color: #fff4dd; line-height: 1.2;
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.g3-card-tag {
+  font-size: 10.5px; font-weight: 700; color: #b6ae9e;
+  font-variant-numeric: tabular-nums;
+}
+.g3-card-tag.can { color: #f6d58b; }
+.g3-dock-ico {
+  width: 38px; height: 38px; flex: 0 0 38px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(20, 21, 28, 0.92); border: 1px solid rgba(230, 189, 107, 0.34);
+  overflow: hidden;
+}
+.g3-dock-ico svg, .g3-dock-ico img { width: 30px; height: 30px; object-fit: contain; display: block; }
+@media (max-width: 360px) {
+  .g3-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1,12 +1,25 @@
-/* v2/js/modules/gearSheetView.js — 심안: 묵검 v464 장비 3안(좌측 세로 레일 마스터-디테일형) */
+/* v2/js/modules/gearSheetView.js — 심안: 묵검 v465 성장 3안(좌측 세로 레일 + 우측 이미지 아이콘 카드 그리드) */
 
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
 import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf } from './economy.js';
-import { getEnergyShopOffer } from './energySystem.js?v=v464';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v464';
+import { getSwordSvg, getRelicSvg } from './itemArt.js';
+import { getEnergyShopOffer } from './energySystem.js?v=v465';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v465';
 
 let _rail = 'stat';
 let _selIdx = 0;
+
+const STAT_ART = Object.freeze({
+  atk: 'ico_tab_battle.webp',
+  hp: 'ico_jade.webp',
+  gap: 'ico_quick_codex.webp',
+  poise: 'ico_steel.webp',
+  coin: 'ico_coin.webp'
+});
+
+function imgArt(file) {
+  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v465" alt="" width="44" height="44" decoding="async">';
+}
 
 function statRowsOf(save, cfg, statUnlocked) {
   const coins = save.coins || 0;
@@ -20,9 +33,13 @@ function statRowsOf(save, cfg, statUnlocked) {
     const nxtV = d.unit === '%' ? ('+' + Math.round((lv + 1) * d.step * 100) + '%') : (d.id === 'hp' ? String((cfg.hpBase || 150) + (lv + 1) * d.step) : String(lv + 1));
     return {
       id: d.id,
+      art: imgArt(STAT_ART[d.id] || 'ico_coin.webp'),
+      shortName: d.name,
+      badge: 'Lv.' + lv,
       title: d.name + ' Lv.' + lv + '/' + effMax,
       sub: max ? ('최대 (' + curV + ')') : (!open ? (d.unlock + '장 해금') : (curV + ' → ' + nxtV)),
-      tag: max ? '최대' : (!open ? '잠김' : (cost.toLocaleString() + '엽전')),
+      tag: max ? '최대' : (!open ? '잠김' : cost.toLocaleString()),
+      locked: !open,
       can: open && !max && coins >= cost,
       act: 'buy-stat',
       btnLbl: max ? '최대' : (!open ? '잠김' : ('단련 (' + cost.toLocaleString() + ')'))
@@ -38,20 +55,26 @@ function swordRowsOf(save, swordBlueprint) {
     const open = swordBlueprint ? swordBlueprint(s.unlock) : true;
     const flv = swordForgeLv(save, s.id);
     const fc = owned ? forgeCostOf(flv) : null;
+    const art = getSwordSvg(s.id);
     if (!owned) {
       return {
-        id: s.id, title: s.name, sub: open ? s.desc : (s.unlock + '장 첫 클리어 해금'),
-        tag: open ? (s.price.toLocaleString() + '엽전') : '잠김',
+        id: s.id, art, shortName: s.name,
+        badge: open ? '미보유' : (s.unlock + '장'),
+        title: s.name, sub: open ? s.desc : (s.unlock + '장 첫 클리어 해금'),
+        tag: open ? s.price.toLocaleString() : '잠김',
+        locked: !open,
         can: open && coins >= s.price, act: 'buy-sword', btnLbl: open ? '제작' : '잠김'
       };
     }
     const costTxt = fc ? (fc.coins.toLocaleString() + '엽전·먹묵' + fc.ink + (fc.steel ? '·백련철' + fc.steel : '')) : '초월 극(10단)';
     const canF = !!(fc && coins >= fc.coins && ink >= fc.ink && steel >= (fc.steel || 0));
     return {
-      id: s.id,
+      id: s.id, art, shortName: s.name,
+      badge: eq ? '장착' : (flv > 0 ? '+' + flv : '보유'),
+      equipped: eq,
       title: s.name + (flv >= 6 ? ' 초월+' + flv : (flv > 0 ? ' +' + flv : '')) + (eq ? ' (장착)' : ''),
       sub: costTxt,
-      tag: fc ? ((fc.transcend ? '초월+' : '벼림+') + (flv + 1)) : '극(10단)',
+      tag: fc ? ((fc.transcend ? '초월+' : '+') + (flv + 1)) : '극',
       can: canF,
       act: fc ? 'forge-sword' : '',
       secAct: eq ? '' : 'equip-sword',
@@ -69,10 +92,14 @@ function relicRowsOf(save, swordBlueprint) {
     const owned = !!(save.relics && save.relics.owned && save.relics.owned[r.id]);
     const eq = eqList.indexOf(r.id) >= 0;
     const open = !r.unlock || (swordBlueprint ? swordBlueprint(r.unlock) : true);
+    const art = getRelicSvg(r.id);
     if (!owned) {
       return {
-        id: r.id, title: r.name, sub: open ? r.desc : (r.unlock + '장 해금'),
-        tag: open ? (r.price.toLocaleString() + '엽전') : '잠김',
+        id: r.id, art, shortName: r.name,
+        badge: open ? '미보유' : (r.unlock + '장'),
+        title: r.name, sub: open ? r.desc : (r.unlock + '장 해금'),
+        tag: open ? r.price.toLocaleString() : '잠김',
+        locked: !open,
         can: open && coins >= r.price, act: 'buy-relic', btnLbl: open ? '구매' : '잠김'
       };
     }
@@ -80,10 +107,12 @@ function relicRowsOf(save, swordBlueprint) {
     const ec = relicEngraveCost(elv);
     const canE = !!(ec && jade >= ec.jade && coins >= ec.coins);
     return {
-      id: r.id,
+      id: r.id, art, shortName: r.name,
+      badge: eq ? '장착' : (elv > 0 ? '각인+' + elv : '보유'),
+      equipped: eq,
       title: r.name + (elv > 0 ? ' 각인+' + elv : '') + (eq ? ' (장착 ' + eqList.length + '/' + slots + ')' : ''),
       sub: ec ? ('각인 +' + (elv + 1) + ': 영옥' + ec.jade + '·' + ec.coins.toLocaleString() + '엽전 (일섬 +' + ((elv + 1) * 3) + '%)') : '각인 극(5단)',
-      tag: ec ? ('영옥 ' + ec.jade) : '극(5단)',
+      tag: ec ? ('영옥' + ec.jade) : '극',
       can: canE,
       act: ec ? 'engrave-relic' : '',
       secAct: 'equip-relic',
@@ -99,20 +128,27 @@ function supplyRowsOf(save) {
   const hasBless = !!save.runBlessing;
   return [
     {
-      id: 'energy', title: '기력 +' + en.gain + ' 보충 (' + en.bought + '/' + en.maxDaily + ')',
+      id: 'energy', art: imgArt('ico_energy.webp'), shortName: '기력 보충',
+      badge: en.bought + '/' + en.maxDaily,
+      title: '기력 +' + en.gain + ' 보충 (' + en.bought + '/' + en.maxDaily + ')',
       sub: '현재 ' + en.cur + '/' + en.max + ' · 24분당 +1 자동 회복',
-      tag: en.reason === 'limit' ? '완료' : (en.cost.toLocaleString() + '엽전'),
+      tag: en.reason === 'limit' ? '완료' : en.cost.toLocaleString(),
       can: en.canBuy, act: 'buy-energy', btnLbl: en.reason === 'limit' ? '오늘 완료' : '보충'
     },
     {
-      id: 'ink', title: '먹묵 +5 교환 (보유 ' + (save.ink || 0) + ')',
+      id: 'ink', art: imgArt('ico_ink.webp'), shortName: '먹묵 교환',
+      badge: '×' + (save.ink || 0),
+      title: '먹묵 +5 교환 (보유 ' + (save.ink || 0) + ')',
       sub: '무구 벼림 · 비전서 연마 재료',
-      tag: '350엽전', can: coins >= 350, act: 'buy-ink', btnLbl: '교환'
+      tag: '350', can: coins >= 350, act: 'buy-ink', btnLbl: '교환'
     },
     {
-      id: 'bless', title: '출정 축복' + (hasBless ? ' (준비됨)' : ''),
+      id: 'bless', art: imgArt('ico_chest.webp'), shortName: '출정 축복',
+      badge: hasBless ? '준비됨' : '1판',
+      equipped: hasBless,
+      title: '출정 축복' + (hasBless ? ' (준비됨)' : ''),
       sub: '다음 판 리롤 +2 · 시작 참 게이지 50%',
-      tag: hasBless ? '준비됨' : '250엽전', can: !hasBless && coins >= 250, act: 'buy-bless', btnLbl: hasBless ? '준비됨' : '구매'
+      tag: hasBless ? '준비됨' : '250', can: !hasBless && coins >= 250, act: 'buy-bless', btnLbl: hasBless ? '준비됨' : '구매'
     }
   ];
 }
@@ -134,13 +170,15 @@ export function renderGearSheetHtml(opts) {
 
   const railHtml = rails.map((r) =>
     '<button type="button" class="g3-rbtn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v464" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
+      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v465" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
   ).join('');
 
-  const listHtml = rows.map((r, i) =>
-    '<button type="button" class="g3-row' + (_selIdx === i ? ' sel' : '') + '" data-gact="sel" data-gid="' + i + '">' +
-      '<div class="g3-row-txt"><b>' + r.title + '</b><small>' + r.sub + '</small></div>' +
-      '<span class="g3-row-tag' + (r.can ? ' can' : '') + '">' + r.tag + '</span></button>'
+  const gridHtml = rows.map((r, i) =>
+    '<button type="button" class="g3-card' + (_selIdx === i ? ' sel' : '') + (r.equipped ? ' eq' : '') + (r.locked ? ' lock' : '') + '" data-gact="sel" data-gid="' + i + '" aria-label="' + r.title + '">' +
+      '<span class="g3-card-badge' + (r.equipped ? ' eq' : '') + '">' + r.badge + '</span>' +
+      '<div class="g3-card-art">' + r.art + '</div>' +
+      '<b class="g3-card-name">' + r.shortName + '</b>' +
+      '<span class="g3-card-tag' + (r.can ? ' can' : '') + '">' + r.tag + '</span></button>'
   ).join('');
 
   const resetHtml = (_rail === 'stat' && spent > 0)
@@ -155,10 +193,13 @@ export function renderGearSheetHtml(opts) {
     : '<span class="g3-done-tag">' + (cur ? cur.btnLbl : '') + '</span>';
 
   return '<div class="g3-layout">' +
-    '<nav class="g3-rail" aria-label="장비 분류">' + railHtml + '</nav>' +
+    '<nav class="g3-rail" aria-label="성장 분류">' + railHtml + '</nav>' +
     '<div class="g3-pane">' +
-      '<div class="g3-list">' + listHtml + resetHtml + '</div>' +
-      '<div class="g3-dock"><div class="g3-dock-txt"><b>' + (cur ? cur.title : '') + '</b><small>' + (cur ? cur.sub : '') + '</small></div><div class="g3-dock-btns">' + secBtn + mainBtn + '</div></div>' +
+      '<div class="g3-list"><div class="g3-grid">' + gridHtml + '</div>' + resetHtml + '</div>' +
+      '<div class="g3-dock">' +
+        '<div class="g3-dock-ico">' + (cur ? cur.art : '') + '</div>' +
+        '<div class="g3-dock-txt"><b>' + (cur ? cur.title : '') + '</b><small>' + (cur ? cur.sub : '') + '</small></div>' +
+        '<div class="g3-dock-btns">' + secBtn + mainBtn + '</div></div>' +
     '</div></div>';
 }
 

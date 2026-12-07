@@ -26,11 +26,11 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v464';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v464';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v464';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v464';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v464';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v465';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v465';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v465';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v465';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v465';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -204,7 +204,7 @@ export function renderShopTabView(opts) {
   if (shopOv) {
     shopOv.dataset.view = activeTab === 'codex' ? 'codex' : 'gear';
     const h2 = shopOv.querySelector('.shop-card > h2');
-    if (h2) h2.textContent = activeTab === 'codex' ? '비전서' : '장비';
+    if (h2) h2.textContent = activeTab === 'codex' ? '비전서' : '성장';
   }
   if (tabsEl) tabsEl.hidden = true;
   if (tabsEl) {
