@@ -94,6 +94,9 @@ def main():
         res4 = subprocess.run(["node", "tests/unit/dailyDungeon.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res4.stdout.strip().splitlines()[-3:]:
             print(" ", line)
+        res5 = subprocess.run(["node", "tests/unit/codexSkillTree.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
+        for line in res5.stdout.strip().splitlines()[-3:]:
+            print(" ", line)
 
 
 if __name__ == "__main__":

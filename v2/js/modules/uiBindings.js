@@ -1,7 +1,7 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v457';
-import { devWarn } from './combatJuice.js?v=v457';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v458';
+import { devWarn } from './combatJuice.js?v=v458';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -81,6 +81,10 @@ function bindUi() {
   if ($('btnCosClose')) $('btnCosClose').addEventListener('click', function () { rt.hideOvs(); rt.showOv('ov-title'); });
   if ($('btnDaily')) $('btnDaily').addEventListener('click', function () { rt.renderDailyOverlay(); rt.showOv('ov-daily'); });
   if ($('btnDailyClose')) $('btnDailyClose').addEventListener('click', function () { rt.hideOvs(); rt.showOv('ov-title'); });
+  [['ov-shop', 'btnShopClose'], ['ov-daily', 'btnDailyClose'], ['ov-cosmetic', 'btnCosClose'], ['ov-codex', 'btnCodexClose'], ['ov-stages', 'btnStagesClose']].forEach(function (pair) {
+    const ov = $(pair[0]);
+    if (ov) ov.addEventListener('click', function (e) { if (e.target === ov && $(pair[1])) $(pair[1]).click(); });
+  });
   if ($('btnResultUpgrade')) $('btnResultUpgrade').addEventListener('click', function () {
     const st = this.dataset.stat;
     if (st && rt.buy(st)) {

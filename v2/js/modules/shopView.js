@@ -26,9 +26,13 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v457';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v457';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v457';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v458';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v458';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v458';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v458';
+
+let _codexSchoolId = 'flash';
+let _codexNodeId = 'flash_atk';
 
 export const STAT_ICONS = Object.freeze({
   atk: '<svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><path d="M21 5L7 19M17 5H21V9M6 16L12 22M5 23L8.5 19.5" fill="none" stroke="#ffd882" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -195,8 +199,7 @@ export function renderShopTabView(opts) {
     for (let _ci = 0; _ci < CODEX_TREE_SCHOOLS.length && !_canCodexUp; _ci++) {
       const _ns = CODEX_TREE_SCHOOLS[_ci].nodes;
       for (let _cj = 0; _cj < _ns.length; _cj++) {
-        const _cc = codexNodeCost(codexNodeLv(save, _ns[_cj].id));
-        if (_cc && _cNow >= _cc.coins && _iNow >= _cc.ink) { _canCodexUp = true; break; }
+        if (canUpgradeCodexNode(save, _ns[_cj].id).ok) { _canCodexUp = true; break; }
       }
     }
     Array.prototype.forEach.call(tabsEl.querySelectorAll('button'), function (b) {
@@ -289,34 +292,13 @@ export function renderShopTabView(opts) {
       const t = Math.max(0, Math.min(3, Number(sealMap[s.id] || 0)));
       if (t > 0) sealGot++;
       const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
-      return '<div class="boss-seal-card' + (t > 0 ? ' on' : '') + (t >= 3 ? ' max' : '') + '" style="--bs-accent:' + s.accent + '">' +
-        '<img src="assets/portraits/' + s.portrait + '.webp?v=v457" alt="' + s.bossName + '" width="40" height="40">' +
-        '<div class="bs-info"><div class="bs-top"><b>' + s.bossName + '</b><span class="bs-tier">' + rankLbl + '</span></div>' +
-        '<div class="bs-desc">' + s.descOf(t) + '</div></div></div>';
+      return '<div class="boss-seal-mini' + (t > 0 ? ' on' : '') + '" style="--bs-accent:' + s.accent + '" title="' + s.descOf(t) + '">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v458" alt="' + s.bossName + '" width="30" height="30">' +
+        '<strong>' + s.bossName + '</strong><span>' + rankLbl + '</span></div>';
     }).join('');
-    rows.push('<div class="slot-banner">4대 막 보스 영구 인장: <b>' + sealGot + ' / 4</b> · B/A/S 등급 승급</div>');
-    rows.push('<div class="boss-seals-grid">' + sealCards + '</div>');
-    const tot = codexTreeBonuses(save).totalLv;
-    rows.push('<div class="slot-banner">영구 비전서 연마: <b>' + tot + ' / 60</b> · 모든 판에 영구 적용</div>');
-    CODEX_TREE_SCHOOLS.forEach(function (sc) {
-      let scLv = 0;
-      sc.nodes.forEach(function (nd) { scLv += codexNodeLv(save, nd.id); });
-      rows.push('<div class="codex-school-head" style="--cs-accent:' + sc.accent + '"><strong>' + sc.name + '</strong><span>' + scLv + ' / 15</span></div>');
-      sc.nodes.forEach(function (nd) {
-        const lv = codexNodeLv(save, nd.id);
-        const cost = codexNodeCost(lv);
-        const can = !!(cost && coins >= cost.coins && ink >= cost.ink);
-        const pips = '<span class="forge-pips">' + [1, 2, 3, 4, 5].map(function (n) { return '<i class="' + (lv >= n ? 'on' : '') + '"></i>'; }).join('') + '</span>';
-        const curBonus = nd.unit === '%' ? ('+' + Math.round(lv * nd.step * 100) + '%') : ('+' + (lv * nd.step));
-        const actBtn = cost
-          ? '<button type="button" class="btn mini' + (can ? ' primary' : '') + '" data-act="upgrade-codex" data-id="' + nd.id + '"' + (can ? '' : ' disabled') + '>연마 (' + cost.coins.toLocaleString() + '엽전·먹묵' + cost.ink + ')</button>'
-          : '<span class="meta-price tr-max">극의 달성</span>';
-        rows.push('<div class="codex-node-card' + (lv >= 5 ? ' maxed' : '') + '" style="--cs-accent:' + sc.accent + '">' +
-          '<div class="cn-top"><b>' + nd.name + pips + '</b><span class="cn-cur">' + (lv > 0 ? curBonus : '미연마') + '</span></div>' +
-          '<div class="cn-desc">' + nd.desc + '</div>' +
-          '<div class="meta-actions">' + actBtn + '</div></div>');
-      });
-    });
+    rows.push('<div class="slot-banner">4대 막 보스 인장 <b>' + sealGot + '/4</b> · 영구 비전서 트리 <b>' + codexTreeBonuses(save).totalLv + '/60</b></div>');
+    rows.push('<div class="boss-seals-compact">' + sealCards + '</div>');
+    rows.push(renderCodexSkillTreeHtml(save, _codexSchoolId, _codexNodeId));
   }
 
   bodyEl.innerHTML = rows.join('');
@@ -329,6 +311,11 @@ export function renderShopTabView(opts) {
       else if (act === 'buy-relic' && onBuyRelic) onBuyRelic(id);
       else if (act === 'equip-relic' && onToggleRelic) onToggleRelic(id);
       else if (act === 'engrave-relic' && onEngraveRelic) onEngraveRelic(id);
+      else if (act === 'select-school') {
+        const sc = CODEX_TREE_SCHOOLS.find(function (x) { return x.id === id; });
+        if (sc) { _codexSchoolId = sc.id; _codexNodeId = sc.nodes[0].id; renderShopTabView(opts); }
+      }
+      else if (act === 'select-codex') { _codexNodeId = id; renderShopTabView(opts); }
       else if (act === 'upgrade-codex' && onUpgradeCodex) onUpgradeCodex(id);
     });
   });

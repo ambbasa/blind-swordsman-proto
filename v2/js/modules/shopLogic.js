@@ -1,4 +1,5 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v458';
 
 export function createShopLogic(rt) {
   const $ = rt.$;
@@ -162,6 +163,11 @@ function renderCosmeticOverlay() {
 function upgradeCodexNode(nodeId) {
   const def = rt.codexNodeDef ? rt.codexNodeDef(nodeId) : null;
   if (!def) return false;
+  if (!isCodexNodeUnlocked(rt.save, nodeId)) {
+    const pre = codexNodePrereq(nodeId);
+    rt.toast(pre ? ('선행 비전서 「' + pre.name + '」 Lv ' + pre.reqLv + ' 달성 시 해금됩니다') : '아직 해금되지 않은 비전서입니다');
+    return false;
+  }
   const lv = rt.codexNodeLv ? rt.codexNodeLv(rt.save, nodeId) : 0;
   const cost = rt.codexNodeCost ? rt.codexNodeCost(lv) : null;
   if (!cost) { rt.toast(def.name + ' 이미 최고 단계입니다'); return false; }
