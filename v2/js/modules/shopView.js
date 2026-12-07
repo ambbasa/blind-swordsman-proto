@@ -26,8 +26,9 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v456';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v456';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v457';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v457';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v457';
 
 export const STAT_ICONS = Object.freeze({
   atk: '<svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><path d="M21 5L7 19M17 5H21V9M6 16L12 22M5 23L8.5 19.5" fill="none" stroke="#ffd882" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -54,6 +55,10 @@ export function renderShopOverview(opts) {
   if (coinsEl) coinsEl.textContent = (save.coins || 0).toLocaleString();
   const inkEl = elById('shopInk');
   if (inkEl) inkEl.textContent = (save.ink || 0).toLocaleString();
+  const steelEl = elById('shopSteel');
+  if (steelEl) steelEl.textContent = (save.steel || 0).toLocaleString();
+  const jadeEl = elById('shopJade');
+  if (jadeEl) jadeEl.textContent = (save.jade || 0).toLocaleString();
   const nowMs = Date.now();
   const dk = todayKey();
   const eState = syncEnergy(save, nowMs, dk);
@@ -176,6 +181,7 @@ export function renderShopTabView(opts) {
     onForgeSword,
     onBuyRelic,
     onToggleRelic,
+    onEngraveRelic,
     onUpgradeCodex
   } = opts;
 
@@ -208,6 +214,8 @@ export function renderShopTabView(opts) {
   const rows = [];
   const coins = save.coins || 0;
   const ink = save.ink || 0;
+  const steel = save.steel || 0;
+  const jade = save.jade || 0;
 
   if (activeTab === 'sword') {
     SWORDS.forEach(function (s) {
@@ -217,7 +225,7 @@ export function renderShopTabView(opts) {
       const flv = swordForgeLv(save, s.id);
       const fc = owned ? forgeCostOf(flv) : null;
       const canBuy = !owned && open && coins >= s.price;
-      const canForge = !!(owned && fc && coins >= fc.coins && ink >= fc.ink);
+      const canForge = !!(owned && fc && coins >= fc.coins && ink >= fc.ink && steel >= (fc.steel || 0));
       const basePips = [1, 2, 3, 4, 5].map(function (n) { return '<i class="' + (flv >= n ? 'on' : '') + '"></i>'; }).join('');
       const trPips = flv >= 5 ? [6, 7, 8, 9, 10].map(function (n) { return '<i class="tr' + (flv >= n ? ' on' : '') + '"></i>'; }).join('') : '';
       const pips = owned ? '<span class="forge-pips">' + basePips + trPips + '</span>' : '';
@@ -230,7 +238,8 @@ export function renderShopTabView(opts) {
         if (fc) {
           const isTr = !!fc.transcend;
           const btnCls = 'btn mini' + (isTr ? ' btn-transcend' : '');
-          const btnLbl = (isTr ? '초월 +' : '벼림 +') + (flv + 1) + ' (' + fc.coins.toLocaleString() + '엽전·먹묵' + fc.ink + ')';
+          const stTxt = fc.steel ? ('·백련철' + fc.steel) : '';
+          const btnLbl = (isTr ? '초월 +' : '벼림 +') + (flv + 1) + ' (' + fc.coins.toLocaleString() + '엽전·먹묵' + fc.ink + stTxt + ')';
           actions += '<button type="button" class="' + btnCls + '" data-act="forge-sword" data-id="' + s.id + '"' + (canForge ? '' : ' disabled') + '>' + btnLbl + '</button>';
         } else {
           actions += '<span class="meta-price tr-max">초월 극(10단)</span>';
@@ -253,13 +262,25 @@ export function renderShopTabView(opts) {
       const open = !r.unlock || swordBlueprint(r.unlock);
       const can = !owned && open && coins >= r.price;
       const mx = r.mutex ? '<span class="mutex-tag">상호배타</span>' : '';
-      const actBtn = owned
-        ? '<button type="button" class="btn mini' + (eq ? ' primary' : '') + '" data-act="equip-relic" data-id="' + r.id + '">' + (eq ? '장착 해제' : '장착') + '</button>'
-        : '<button type="button" class="btn mini" data-act="buy-relic" data-id="' + r.id + '"' + (can ? '' : ' disabled') + '>' + (open ? (r.price.toLocaleString() + '엽전 구매') : (r.unlock + '장 해금')) + '</button>';
+      const elv = owned ? relicEngraveLv(save, r.id) : 0;
+      const ecost = owned ? relicEngraveCost(elv) : null;
+      const canEng = !!(owned && ecost && jade >= ecost.jade && coins >= ecost.coins);
+      let actBtn = '';
+      if (!owned) {
+        actBtn = '<button type="button" class="btn mini" data-act="buy-relic" data-id="' + r.id + '"' + (can ? '' : ' disabled') + '>' + (open ? (r.price.toLocaleString() + '엽전 구매') : (r.unlock + '장 해금')) + '</button>';
+      } else {
+        actBtn = '<button type="button" class="btn mini' + (eq ? ' primary' : '') + '" data-act="equip-relic" data-id="' + r.id + '">' + (eq ? '장착 해제' : '장착') + '</button>';
+        if (ecost) {
+          actBtn += '<button type="button" class="btn mini" data-act="engrave-relic" data-id="' + r.id + '"' + (canEng ? '' : ' disabled') + '>각인 +' + (elv + 1) + ' (영옥' + ecost.jade + '·' + ecost.coins.toLocaleString() + '엽전)</button>';
+        } else {
+          actBtn += '<span class="meta-price tr-max">각인 극(' + RELIC_ENGRAVE_MAX + '단)</span>';
+        }
+      }
+      const engTag = elv > 0 ? (' · 각인 +' + elv + ' (장착 일섬 +' + (elv * 3) + '%)') : '';
       rows.push('<div class="meta-card' + (owned ? ' owned' : '') + (eq ? ' equipped' : '') + (open ? '' : ' locked') + '">' +
         '<div class="meta-art">' + getRelicSvg(r.id) + '</div>' +
-        '<div class="meta-info"><div class="meta-top"><b>' + r.name + mx + '</b><span class="meta-price">' + (owned ? (eq ? '장착됨' : '보유') : (open ? r.price.toLocaleString() + '엽전' : '잠김')) + '</span></div>' +
-        '<div class="meta-desc">' + r.desc + '</div><div class="meta-actions">' + actBtn + '</div></div></div>');
+        '<div class="meta-info"><div class="meta-top"><b>' + r.name + mx + '</b><span class="meta-price">' + (owned ? (elv > 0 ? ('각인 +' + elv) : (eq ? '장착됨' : '보유')) : (open ? r.price.toLocaleString() + '엽전' : '잠김')) + '</span></div>' +
+        '<div class="meta-desc">' + r.desc + engTag + '</div><div class="meta-actions">' + actBtn + '</div></div></div>');
     });
   } else if (activeTab === 'codex') {
     const sealMap = (save && save.bossSeals) || {};
@@ -269,7 +290,7 @@ export function renderShopTabView(opts) {
       if (t > 0) sealGot++;
       const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
       return '<div class="boss-seal-card' + (t > 0 ? ' on' : '') + (t >= 3 ? ' max' : '') + '" style="--bs-accent:' + s.accent + '">' +
-        '<img src="assets/portraits/' + s.portrait + '.webp?v=v456" alt="' + s.bossName + '" width="40" height="40">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v457" alt="' + s.bossName + '" width="40" height="40">' +
         '<div class="bs-info"><div class="bs-top"><b>' + s.bossName + '</b><span class="bs-tier">' + rankLbl + '</span></div>' +
         '<div class="bs-desc">' + s.descOf(t) + '</div></div></div>';
     }).join('');
@@ -307,6 +328,7 @@ export function renderShopTabView(opts) {
       else if (act === 'forge-sword' && onForgeSword) onForgeSword(id);
       else if (act === 'buy-relic' && onBuyRelic) onBuyRelic(id);
       else if (act === 'equip-relic' && onToggleRelic) onToggleRelic(id);
+      else if (act === 'engrave-relic' && onEngraveRelic) onEngraveRelic(id);
       else if (act === 'upgrade-codex' && onUpgradeCodex) onUpgradeCodex(id);
     });
   });

@@ -1,5 +1,5 @@
-import { animateResultOverlay } from './uiMotion.js?v=v456';
-import { createPlayAudio } from './combatJuice.js?v=v456';
+import { animateResultOverlay } from './uiMotion.js?v=v457';
+import { createPlayAudio } from './combatJuice.js?v=v457';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -11,6 +11,15 @@ export function createRunLoop(rt) {
   }
   const playAudio = createPlayAudio(rt);
   const $ = rt.$;
+function applyDailyDungeonWin() {
+  const dgRes = rt.completeDailyDungeon(rt.save, rt.S.dailyDungeon, Date.now(), rt.todayKey ? rt.todayKey() : '');
+  if (!dgRes) return;
+  rt.S.dungeonRes = dgRes;
+  rt.S.energySpent = dgRes.energySpent || 0;
+  const rwTxt = rt.formatDungeonRewardLabel ? rt.formatDungeonRewardLabel(dgRes.reward) : '';
+  if (rt.toast) rt.toast(dgRes.name + '(' + dgRes.tierName + ') 완료! ' + rwTxt);
+  if (rt.bumpDaily) rt.bumpDaily('q_clear', 1);
+}
 function endRun(win, msg) {
   if (!rt.S || rt.S.won || rt.S.lost) return;
   playAudio('setBossMode', false);
@@ -31,7 +40,9 @@ function endRun(win, msg) {
   rt.S.stars = stars; rt.S.coinGain = coinsGain; rt.S.score = score;
   if (!rt.S.noScore) rt.telemetry.event('income', { source: 'run', stage: st.id, seconds: Math.round(rt.S.elapsed), coins: coinsGain });
   /* 타이틀 "수련" 다시 보기는 점수·별에 반영하지 않는다. */
-  if (win && !rt.S.noScore && !rt.S.challenge) {
+  if (win && rt.S.dailyDungeon && rt.completeDailyDungeon) {
+    applyDailyDungeonWin();
+  } else if (win && !rt.S.noScore && !rt.S.challenge) {
     if (rt.consumeEnergyOnClear) {
       const enRes = rt.consumeEnergyOnClear(rt.save, {
         sandbox: !!rt.S.sandbox, practice: !!rt.S.practice, replay: !!rt.S.replay,
@@ -94,7 +105,7 @@ function endRun(win, msg) {
   const _sdEnd = $('schoolDetailPop'); if (_sdEnd) _sdEnd.hidden = true;
   const nextId = (rt.S.stageNo || st.id) + 1;
   const nextSt = nextId <= (rt.MAX_STAGE || 999) ? rt.stageOf(nextId) : null;
-  $('resultKicker').textContent = rt.S.stageNo ? (rt.S.stageNo + '장 · ' + st.name + ' · ' + rt.curMode().name) : '연습';
+  $('resultKicker').textContent = rt.S.dailyDungeon ? ('일일 비경 · ' + ((rt.dungeonDef && rt.dungeonDef(rt.S.dailyDungeon)) ? rt.dungeonDef(rt.S.dailyDungeon).name : rt.S.dailyDungeon)) : (rt.S.stageNo ? (rt.S.stageNo + '장 · ' + st.name + ' · ' + rt.curMode().name) : '연습');
   $('resultTitle').textContent = win ? '베었다' : '쓰러졌다';
   try {
     const rtEl = $('resultTitle');
@@ -160,7 +171,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v456" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v457" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -169,7 +180,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v456" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v457" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -257,7 +268,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v456" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v457" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -285,7 +296,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v456" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v457" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';

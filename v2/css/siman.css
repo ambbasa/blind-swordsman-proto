@@ -2796,7 +2796,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v456') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v457') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5981,3 +5981,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 .res-pill.energy-pill.low strong { color: #ff9c8f; }
 .energy-timer { font-size: 11px; color: rgba(255, 224, 138, 0.82); margin-left: 3px; font-variant-numeric: tabular-nums; }
 #btnBuyEnergy { grid-column: 1 / -1; }
+/* v457 일일 비경 전용 재료(백련철·영옥) 배지 */
+.res-pill.steel-pill { border-color: rgba(176, 206, 232, 0.56); }
+.res-pill.steel-pill strong { color: #cfe6ff; }
+.res-pill.jade-pill { border-color: rgba(126, 232, 178, 0.56); }
+.res-pill.jade-pill strong { color: #9bf5c8; }

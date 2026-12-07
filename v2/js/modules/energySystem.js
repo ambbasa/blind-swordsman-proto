@@ -86,6 +86,7 @@ export function formatRegenTimer(ms) {
 
 export function energyCostForRun(opts) {
   const o = opts || {};
+  if (o.dailyDungeon) return Math.max(0, Math.floor(Number(o.dungeonEnergyCost || 0)));
   if (o.sandbox || o.practice || o.replay || o.noScore || o.drill || o.training || o.bossOnly) return 0;
   if (o.challenge) return 0;
   return ENERGY_CAMPAIGN_COST;

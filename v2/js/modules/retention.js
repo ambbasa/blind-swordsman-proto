@@ -10,7 +10,8 @@ import {
 } from '../meta.js';
 import { ACT_NAMES } from './stages.js';
 import { getCosmeticSvg } from './itemArt.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v456';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v457';
+import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, ensureDungeonState, dungeonTierForSave, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v457';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -109,15 +110,31 @@ export function claimCodexMilestoneReward(save, dateKey, pct, currentPct) {
 }
 
 export function renderDailyView(opts) {
-  const { save, dateKey, coinsEl, inkEl, bodyEl, onClaimAttendance, onClaimQuest, onClaimChest } = opts;
+  const { save, dateKey, coinsEl, inkEl, steelEl, jadeEl, bodyEl, onClaimAttendance, onClaimQuest, onClaimChest, onStartDungeon } = opts;
   ensureDailyFresh(save, dateKey);
-  if (coinsEl) coinsEl.textContent = save.coins || 0;
+  ensureDungeonState(save, dateKey);
+  if (coinsEl) coinsEl.textContent = (save.coins || 0).toLocaleString();
   if (inkEl) inkEl.textContent = save.ink || 0;
+  if (steelEl) steelEl.textContent = save.steel || 0;
+  if (jadeEl) jadeEl.textContent = save.jade || 0;
   if (!bodyEl) return;
 
   const attDays = save.attend.days || 0;
   const canAtt = attDays < 7 && save.attend.lastDate !== dateKey;
   const out = [];
+  const tier = dungeonTierForSave(save);
+  const tierName = DUNGEON_TIER_NAMES[tier] || '초급';
+  out.push('<div class="daily-sec"><h3>일일 비경 · ' + tierName + ' (90초 압축전)</h3>');
+  DAILY_DUNGEONS.forEach(function (dg) {
+    const clears = dungeonClearsToday(save, dg.id, dateKey);
+    const cost = dungeonCostForNextRun(save, dg.id, dateKey);
+    const rwLbl = formatDungeonRewardLabel(dungeonRewardsFor(dg.id, tier));
+    const done = cost === null;
+    const btnLbl = done ? '오늘 완료' : (cost === 0 ? '무료 출전' : ('기력 ' + cost + ' 출전'));
+    out.push('<div class="daily-row dungeon-row"><div class="d-meta"><b>' + dg.name + '</b> (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')<div class="d-sub">보상: ' + rwLbl + '</div><div class="d-sub">' + dg.useHint + '</div></div>' +
+      '<button type="button" class="btn mini' + (!done ? ' primary' : '') + '" data-dact="dungeon" data-did="' + dg.id + '"' + (done ? ' disabled' : '') + '>' + btnLbl + '</button></div>');
+  });
+  out.push('</div>');
 
   out.push('<div class="daily-sec"><h3>7일 출석 수련표 (' + attDays + '/7일)</h3><div class="daily-strip">');
   ATTENDANCE_REWARDS.forEach(function (rw) {
@@ -162,6 +179,7 @@ export function renderDailyView(opts) {
       if (a === 'att' && onClaimAttendance) onClaimAttendance();
       else if (a === 'quest' && onClaimQuest) onClaimQuest(b.getAttribute('data-qid'));
       else if (a === 'chest' && onClaimChest) onClaimChest(+b.getAttribute('data-actno'), +b.getAttribute('data-stars'));
+      else if (a === 'dungeon' && onStartDungeon) onStartDungeon(b.getAttribute('data-did'));
     });
   });
 }

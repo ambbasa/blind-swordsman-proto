@@ -1,9 +1,9 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v456';
+import { devWarn } from './combatJuice.js?v=v457';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
-function atkBonus() { return rt.computeAtkBonus(rt.save.atkLv, rt.CFG); }
+function atkBonus() { return rt.computeAtkBonus(rt.save.atkLv, rt.CFG) + (rt.equippedRelicEngraveAtkBonus ? rt.equippedRelicEngraveAtkBonus(rt.save) : 0); }
 function gapBonus() { return rt.computeGapBonus(rt.save.gapLv); }
 function poiseBonus() { return rt.computePoiseBonus(rt.save.poiseLv); }
 function maxHp() {
@@ -84,13 +84,14 @@ function loadSave() {
   rt.save.bossTutDone = rt.save.bossTutDone ? 1 : 0;
   rt.save.stage = rt.clamp(rt.save.stage | 0 || 1, 1, rt.MAX_STAGE || 999);
   if (rt.syncEnergy) rt.syncEnergy(rt.save, Date.now(), rt.todayKey ? rt.todayKey() : '');
+  if (rt.ensureDungeonState) rt.ensureDungeonState(rt.save, rt.todayKey ? rt.todayKey() : '');
   rt.save.version = rt.SAVE_VERSION;
 }
 /* v2 → v3 이전: 예전 세이브에 메타 칸이 없으면 기본값으로 메우고, 도감 구조도 맞춘다. */
 function migrateSave(o) {
   const META_KEYS = ['coins', 'ink', 'atkLv', 'hpLv', 'gapLv', 'poiseLv', 'coinLv', 'lastSeen', 'runs', 'stage', 'stars', 'bestScore', 'totemTip', 'muted',
     'mode', 'tutorialDone', 'bossTutDone', 'moments', 'a11y', 'streak', 'trainOffered', 'levelMode', 'codex',
-    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'runBlessing', 'daily', 'attend', 'energy', 'train', 'records', 'challenge'];
+    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'runBlessing', 'daily', 'attend', 'energy', 'steel', 'jade', 'dailyDungeon', 'train', 'records', 'challenge'];
   const from = o.version | 0;
   Object.keys(o).forEach(function (k) { if (o[k] != null) rt.save[k] = o[k]; });
   if (from < rt.SAVE_VERSION) {

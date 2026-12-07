@@ -1,5 +1,5 @@
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v456';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v457';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -126,6 +126,12 @@ function startReadyRun(opts) {
   rt.S.rushT = 0;
   rt.initGoal(st, opts);
   if (opts.challenge) rt.initChallenge(opts.challenge, stageNo);
+  if (opts.dailyDungeon) {
+    rt.S.dailyDungeon = opts.dailyDungeon;
+    rt.S.dungeonTier = opts.dungeonTier | 0;
+    rt.S.timeLeft = rt.DAILY_DUNGEON_TIME_SEC || 90;
+    rt.S.bossAt = 55;
+  }
   /* §7.2·§7.3: 이 판의 예고 배율(모드 × 연패 보정)과 판 시작 도움. */
   rt.S.mode = runMode;
   rt.S.streak = opts.sandbox ? 0 : rt.streakOf(stageNo);

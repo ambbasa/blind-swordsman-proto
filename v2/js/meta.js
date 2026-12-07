@@ -1,5 +1,5 @@
 import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
-import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v456';
+import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v457';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)
@@ -19,16 +19,16 @@ export const STAT_DEFS = [
 
 /* v427 무구 벼림(1~5단) + 초월 연성(6~10단) 비용 (먹묵 + 엽전) */
 export const FORGE_COSTS = [
-  { ink: 8,   coins: 200,   transcend: false },
-  { ink: 20,  coins: 500,   transcend: false },
-  { ink: 40,  coins: 1000,  transcend: false },
-  { ink: 65,  coins: 1800,  transcend: false },
-  { ink: 95,  coins: 2800,  transcend: false },
-  { ink: 135, coins: 4500,  transcend: true  },
-  { ink: 185, coins: 7000,  transcend: true  },
-  { ink: 245, coins: 10500, transcend: true  },
-  { ink: 320, coins: 15000, transcend: true  },
-  { ink: 420, coins: 22000, transcend: true  }
+  { ink: 8,   coins: 200,   steel: 0,  transcend: false },
+  { ink: 20,  coins: 500,   steel: 0,  transcend: false },
+  { ink: 40,  coins: 1000,  steel: 0,  transcend: false },
+  { ink: 65,  coins: 1800,  steel: 0,  transcend: false },
+  { ink: 95,  coins: 2800,  steel: 0,  transcend: false },
+  { ink: 135, coins: 4500,  steel: 2,  transcend: true  },
+  { ink: 185, coins: 7000,  steel: 4,  transcend: true  },
+  { ink: 245, coins: 10500, steel: 6,  transcend: true  },
+  { ink: 320, coins: 15000, steel: 9,  transcend: true  },
+  { ink: 420, coins: 22000, steel: 12, transcend: true  }
 ];
 
 /* v427 4대 유파 영구 비전서 트리 (4유파 × 3노드 × Lv 0~5 = 60단계 장기 성장) */
@@ -372,10 +372,12 @@ export function newSaveMeta() {
   return {
     version: SAVE_VERSION,
     ink: 0,
+    steel: 0,
+    jade: 0,
     gapLv: 0,
     poiseLv: 0,
     swords: { owned: { muk: 1 }, equipped: 'muk', forge: {} },
-    relics: { owned: {}, equipped: [] },
+    relics: { owned: {}, equipped: [], engrave: {} },
     cloaks: { owned: { ink: 1 }, equipped: 'ink' },
     trails: { owned: { ink: 1 }, equipped: 'ink' },
     starChests: {},
@@ -389,6 +391,7 @@ export function newSaveMeta() {
     daily: { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} },
     attend: { days: 0, lastDate: '' },
     energy: newEnergyState(Date.now(), todayKey()),
+    dailyDungeon: { date: todayKey(), clears: { vault: 0, furnace: 0, archive: 0 } },
     codex: { mon: {}, boss: {}, evo: {}, pat: {} },
     trials: { cleared: {} },
     chalBest: {}
@@ -452,6 +455,10 @@ export function migrateMetaV4(save) {
   if (!save.daily) save.daily = { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} };
   if (!save.attend) save.attend = { days: 0, lastDate: '' };
   ensureEnergyState(save, Date.now(), todayKey());
+  if (!Number.isFinite(save.steel) || save.steel < 0) save.steel = 0;
+  if (!Number.isFinite(save.jade) || save.jade < 0) save.jade = 0;
+  if (save.relics && !save.relics.engrave) save.relics.engrave = {};
+  if (!save.dailyDungeon) save.dailyDungeon = { date: todayKey(), clears: { vault: 0, furnace: 0, archive: 0 } };
   save.version = SAVE_VERSION;
   return refund;
 }
