@@ -2,7 +2,7 @@
 
 /* 1. 전투 인게임 HUD (#hud) — 칠기 금박 상단 바 + 단조 철 체력/경험치 게이지 */
 #hud .row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v474') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v475') center / 100% 100% no-repeat;
   padding: 6px 18px 8px;
   border-radius: 0;
   border: none;
@@ -57,7 +57,7 @@
   border-style: solid;
   border-width: 10px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v474');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v475');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   background-color: #121318;
@@ -88,7 +88,7 @@
 .st-up-btn {
   border: none !important;
   border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v474') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v475') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -131,7 +131,7 @@
   padding: 26px 14px 18px !important;
   background:
     linear-gradient(180deg, rgba(16, 17, 23, 0.25), rgba(10, 11, 16, 0.55)),
-    url('../assets/ui/card_talisman_frame.webp?v=v474') center / 100% 100% no-repeat !important;
+    url('../assets/ui/card_talisman_frame.webp?v=v475') center / 100% 100% no-repeat !important;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.76);
   color: #f6edd9;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
@@ -158,7 +158,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: url('../assets/ui/banner_result_crest.webp?v=v474') center / contain no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v475') center / contain no-repeat;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
 }
 .result-crest-banner #resultTitle {
@@ -295,7 +295,7 @@
 #ov-stage .stage-kicker {
   display: inline-block;
   padding: 5px 18px;
-  background: url('../assets/ui/frame_chapter_plaque.webp?v=v474') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v475') center / 100% 100% no-repeat;
   color: #f6d58b;
   font-weight: 800;
 }
@@ -708,7 +708,7 @@
   padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
   overflow: hidden !important;
   border-style: solid; border-width: 10px; border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v474');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v475');
   border-image-slice: 78 fill; border-image-repeat: stretch;
   background-color: #121318; box-shadow: 0 28px 72px rgba(0, 0, 0, 0.9); border-radius: 6px;
 }
@@ -774,7 +774,7 @@
 }
 .ld-bar .ld-go-btn {
   border: none !important; border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v474') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v475') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important; font-weight: 900;
 }
 .ld-close-btn {
@@ -829,3 +829,47 @@
 }
 .ld-med-img { width: 34px !important; height: 34px !important; }
 .ld-card-ctrl .ld-pm { height: 20px !important; min-height: 20px !important; }
+
+/* 18. 전 화면 클릭별 높이 변동 0px 고정 + 성장 초기화 하단 고정 정렬 */
+.st-detail-compact {
+  height: 82px !important;
+  min-height: 82px !important;
+  max-height: 82px !important;
+  flex: 0 0 82px !important;
+  overflow: hidden;
+}
+.st-detail-txt p {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.st-cost-line.is-dim { color: #9c9586; }
+.g3-dock {
+  height: 64px !important;
+  min-height: 64px !important;
+  max-height: 64px !important;
+  flex: 0 0 64px !important;
+}
+.g3-dock-txt { text-align: left !important; }
+.g3-reset-btn {
+  margin-top: auto !important;
+  align-self: flex-end !important;
+  padding: 5px 10px !important;
+  min-height: 32px !important;
+  font-size: 11px !important;
+  color: #cfc5b0 !important;
+  border-color: rgba(230, 189, 107, 0.28) !important;
+  background: rgba(16, 17, 24, 0.85) !important;
+}
+.ld-top-bar {
+  height: 58px !important;
+  min-height: 58px !important;
+  max-height: 58px !important;
+  flex: 0 0 58px !important;
+  overflow: hidden;
+}
+.ld-evos { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+.dg-tile small {
+  min-height: 15px; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#ov-stages .stage-note { min-height: 36px; }
+#ov-stages .mode-note { min-height: 20px; }

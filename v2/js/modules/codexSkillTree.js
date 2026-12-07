@@ -105,7 +105,7 @@ export function renderCodexSkillTreeHtml(save, _activeSchoolId, selectedNodeId) 
       '<div class="st-4col-head">' +
         '<strong>' + sc.name.replace(' 비전서', '') + '</strong>' +
         '<span class="st-ess-pill" title="' + ed.name + ' (' + ed.dayLabel + '·주말 사방 비전각)">' +
-          '<img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v474" alt="" width="14" height="14">' +
+          '<img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v475" alt="" width="14" height="14">' +
           '<em>' + haveEss + '</em>' +
         '</span>' +
         '<span class="st-col-lv">' + scLv + '/15</span>' +
@@ -127,8 +127,10 @@ export function renderCodexSkillTreeHtml(save, _activeSchoolId, selectedNodeId) 
     subLine = edSel.name + ' 부족 (' + (selState.haveEss || 0) + '/' + selState.cost.essence + ') · ' + edSel.dayLabel + '/주말 사방 비전각 획득';
   }
 
-  let costLine = '';
-  if (selState.cost && selState.unlocked) {
+  let costLine = '<span class="st-cost-line is-dim">선행 조건 달성 시 해금됩니다</span>';
+  if (selState.reason === 'max') {
+    costLine = '<span class="st-cost-line is-dim">최고 단계(극의) 달성</span>';
+  } else if (selState.cost && selState.unlocked) {
     costLine = '<span class="st-cost-line">비용: 엽전 ' + selState.cost.coins.toLocaleString() + ' · 먹묵 ' + selState.cost.ink + ' · ' + edSel.name + ' ' + selState.cost.essence + '</span>';
   }
   let ctaHtml = '';
