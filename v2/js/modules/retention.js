@@ -10,8 +10,8 @@ import {
 } from '../meta.js';
 import { ACT_NAMES } from './stages.js';
 import { getCosmeticSvg } from './itemArt.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v459';
-import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, ensureDungeonState, dungeonTierForSave, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v459';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v460';
+import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, ensureDungeonState, dungeonTierForSave, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v460';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -160,7 +160,7 @@ export function renderDailyView(opts) {
       const done = cost === null;
       const btnLbl = done ? '오늘 완료' : (cost === 0 ? '무료 출전' : ('기력 ' + cost + ' 출전'));
       const icoFile = DUNGEON_ICONS[dg.id] || 'ico_coin.webp';
-      out.push('<div class="daily-row dungeon-row"><div class="dungeon-ico-box"><img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v459" alt="" width="42" height="42"></div><div class="d-meta"><b>' + dg.name + '</b> (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')<div class="d-sub">보상: ' + rwLbl + '</div><div class="d-sub">' + dg.useHint + '</div></div>' +
+      out.push('<div class="daily-row dungeon-row"><div class="dungeon-ico-box"><img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v460" alt="" width="42" height="42"></div><div class="d-meta"><b>' + dg.name + '</b> (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')<div class="d-sub">보상: ' + rwLbl + '</div><div class="d-sub">' + dg.useHint + '</div></div>' +
         '<button type="button" class="btn mini' + (!done ? ' primary' : '') + '" data-dact="dungeon" data-did="' + dg.id + '"' + (done ? ' disabled' : '') + '>' + btnLbl + '</button></div>');
     });
     out.push('</div>');
@@ -199,7 +199,7 @@ export function renderDailyView(opts) {
         return '<button type="button" class="btn mini' + (ready ? ' primary' : '') + '" data-dact="chest" data-actno="' + a + '" data-stars="' + ch.stars + '"' + (ready ? '' : ' disabled') + '>' +
           ch.stars + '★ ' + (done ? '완료' : (ready ? '열기' : (ch.coins + '엽전'))) + '</button>';
       }).join(' ');
-      out.push('<div class="daily-row chest-row"><div class="d-meta"><b>제' + a + '막 · ' + (ACT_NAMES[a] || '') + '</b> <span class="d-sub">(누적 별 ' + st + '/12★)</span></div><div class="chest-btns">' + btns + '</div></div>');
+      out.push('<div class="daily-row chest-row"><div class="chest-ico-wrap"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v460" alt="" width="30" height="30"></div><div class="d-meta"><b>제' + a + '막 · ' + (ACT_NAMES[a] || '') + '</b> <span class="d-sub">(누적 별 ' + st + '/12★)</span></div><div class="chest-btns">' + btns + '</div></div>');
     }
     out.push('</div>');
   }

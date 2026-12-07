@@ -1,0 +1,291 @@
+/* v2/css/screen-overhaul.css — 심안: 묵검 v460 전 화면(전투 HUD·레벨업 부적·결과 훈장·장비·장 선택·출석·도감·일시정지) AAA 게임 UI 전면 개편 */
+
+/* 1. 전투 인게임 HUD (#hud) — 칠기 금박 상단 바 + 단조 철 체력/경험치 게이지 */
+#hud .row-top {
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v460') center / 100% 100% no-repeat;
+  padding: 6px 18px 8px;
+  border-radius: 0;
+  border: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.58);
+}
+#hud #stageLabel {
+  color: #f6d58b;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 4px #000;
+}
+#hud #timer {
+  color: #fff6e2;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 10px rgba(246, 213, 139, 0.45), 0 2px 4px #000;
+}
+#hud #coinLabel,
+#hud #comboLabel {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-shadow: 0 1px 4px #000;
+}
+#hud #hpWrap {
+  background: rgba(10, 10, 14, 0.86);
+  border: 1px solid rgba(230, 189, 107, 0.45);
+  border-radius: 8px;
+  padding: 3px 8px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+#hud #xpWrap {
+  background: rgba(8, 9, 13, 0.9);
+  border: 1px solid rgba(110, 231, 210, 0.36);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+#hud #btnPause {
+  border: 1px solid rgba(230, 189, 107, 0.52);
+  background: linear-gradient(180deg, rgba(24, 22, 28, 0.92), rgba(10, 10, 15, 0.95));
+  color: #f6d58b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  transition: transform 130ms ease-out, border-color 140ms ease-out;
+}
+#hud #btnPause:active { transform: scale(0.93); }
+
+/* 2. 모든 나머지 모달(#ov-result, #ov-pause, #ov-stage, #ov-train, #ov-altar) 9-슬라이스 칠기 금박 프레임 통일 */
+#ov-result .card,
+#ov-pause .card,
+#ov-stage .card,
+#ov-train .card,
+#ov-altar .card {
+  border-style: solid;
+  border-width: 14px;
+  border-color: transparent;
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v460');
+  border-image-slice: 78 fill;
+  border-image-repeat: stretch;
+  background-color: #121318;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.88);
+  border-radius: 6px;
+}
+
+/* 3. 공용 주 CTA 버튼 — 주홍 옻칠 금박 플레이트 (btn_cta_crimson.webp) */
+#ov-result .btn.primary,
+#ov-pause #btnResume,
+#ov-stage #btnStageGo,
+#ov-shop #btnShopClose,
+#ov-daily #btnDailyClose,
+#ov-cosmetic #btnCosClose,
+#ov-codex #btnCodexClose,
+#ov-stages #btnStagesClose,
+#ov-daily .att-claim-btn,
+.st-up-btn {
+  border: none !important;
+  border-radius: 8px;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v460') center / 100% 100% no-repeat !important;
+  color: #fff6e2 !important;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 8px 20px rgba(120, 18, 12, 0.45), 0 3px 8px rgba(0, 0, 0, 0.7);
+  transition: transform 120ms ease-out, filter 140ms ease-out;
+}
+#ov-result .btn.primary:hover,
+#ov-pause #btnResume:hover,
+#ov-stage #btnStageGo:hover,
+#ov-daily .att-claim-btn:hover,
+.st-up-btn:hover { filter: brightness(1.08); }
+#ov-result .btn.primary:active,
+#ov-pause #btnResume:active,
+#ov-stage #btnStageGo:active,
+.st-up-btn:active { transform: translateY(2px) scale(0.98); }
+
+/* 4. 레벨업 심안 각성 (#ov-level) & 수묵 제단 (#ov-altar) — 금박 부적 카드 (card_talisman_frame.webp) */
+#ov-level .card,
+#ov-level .level-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+#ov-level h2 {
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff3d6;
+  text-shadow: 0 2px 12px rgba(246, 213, 139, 0.4), 0 2px 6px #000;
+}
+#ov-level .choice,
+#ov-level .lv-card,
+#ov-level button.card-btn,
+#ov-altar .altar-choice,
+#ov-altar .altar-choices button {
+  position: relative;
+  border: none !important;
+  border-radius: 10px;
+  padding: 26px 14px 18px !important;
+  background:
+    linear-gradient(180deg, rgba(16, 17, 23, 0.25), rgba(10, 11, 16, 0.55)),
+    url('../assets/ui/card_talisman_frame.webp?v=v460') center / 100% 100% no-repeat !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.76);
+  color: #f6edd9;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
+}
+#ov-level .choice:hover,
+#ov-level .lv-card:hover,
+#ov-altar .altar-choices button:hover {
+  transform: translateY(-4px);
+  filter: brightness(1.08) drop-shadow(0 0 14px rgba(246, 213, 139, 0.38));
+}
+#ov-level .choice:active,
+#ov-level .lv-card:active,
+#ov-altar .altar-choices button:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* 5. 전투 결과 (#ov-result) — 상단 주홍·금박 훈장 배너 (banner_result_crest.webp) */
+.result-crest-banner {
+  position: relative;
+  width: min(100%, 340px);
+  min-height: 112px;
+  margin: -6px auto 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: url('../assets/ui/banner_result_crest.webp?v=v460') center / contain no-repeat;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
+}
+.result-crest-banner #resultTitle {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fff6e2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 14px rgba(255, 216, 116, 0.45);
+}
+
+/* 6. 장비·성장 (#ov-shop) 내부 컴포넌트 — 단조 칠기 카드 & 무기고 쇼케이스 */
+#ov-shop .stat-card-v76,
+#ov-shop .meta-card,
+#ov-shop .shop-util-btn {
+  border: 1px solid rgba(230, 189, 107, 0.28) !important;
+  border-radius: 11px;
+  background:
+    linear-gradient(135deg, rgba(28, 26, 33, 0.94) 0%, rgba(14, 14, 19, 0.96) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.1), 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: border-color 140ms ease-out, transform 120ms ease-out;
+}
+#ov-shop .stat-card-v76:hover:not(:disabled),
+#ov-shop .shop-util-btn:hover:not(:disabled) {
+  border-color: rgba(246, 213, 139, 0.68) !important;
+}
+#ov-shop .stat-card-v76:active:not(:disabled),
+#ov-shop .shop-util-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+#ov-shop .stat-ico,
+#ov-shop .meta-art {
+  border: 1px solid rgba(230, 189, 107, 0.36);
+  background: radial-gradient(circle, rgba(230, 189, 107, 0.14), rgba(10, 10, 15, 0.96));
+  border-radius: 10px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72);
+}
+#ov-shop .meta-card.equipped {
+  border-color: rgba(246, 213, 139, 0.72) !important;
+  box-shadow: 0 0 16px rgba(246, 213, 139, 0.18), inset 0 1px 0 rgba(255, 238, 196, 0.2);
+}
+#ov-shop .stat-bar {
+  height: 7px;
+  background: rgba(6, 7, 10, 0.92);
+  border: 1px solid rgba(230, 189, 107, 0.22);
+  border-radius: 4px;
+}
+#ov-shop .stat-bar i {
+  background: linear-gradient(90deg, #b92b22, #e6bd6b 75%, #fff2c6);
+}
+#ov-shop .stat-pill.can {
+  background: linear-gradient(180deg, #c9372c, #8e1e17);
+  border-color: rgba(246, 213, 139, 0.65);
+  color: #fff6e2;
+  font-weight: 800;
+}
+
+/* 7. 출전 장 선택 (#ov-stages) — 막별 현판 + 장 메달 그리드 */
+#ov-stages .act-tabs button {
+  border: 1px solid rgba(230, 189, 107, 0.28);
+  background: rgba(14, 15, 21, 0.9);
+  color: rgba(235, 224, 200, 0.78);
+  font-weight: 700;
+  border-radius: 9px;
+  min-height: 38px;
+}
+#ov-stages .act-tabs button.on {
+  border-color: #f6d58b;
+  background: linear-gradient(180deg, rgba(185, 43, 34, 0.5), rgba(110, 20, 16, 0.45));
+  color: #fff4da;
+}
+#ov-stages .stage-select button {
+  border: 1px solid rgba(230, 189, 107, 0.26);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(26, 24, 32, 0.94), rgba(13, 13, 18, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.1), 0 4px 10px rgba(0, 0, 0, 0.45);
+  min-height: 58px;
+}
+#ov-stages .stage-select button.on {
+  border-color: #f6d58b;
+  background: linear-gradient(180deg, rgba(185, 43, 34, 0.42), rgba(26, 18, 20, 0.95));
+  box-shadow: 0 0 16px rgba(246, 213, 139, 0.28);
+}
+
+/* 8. 수련표 (#ov-daily) 출석 도장판 · 퀘스트 두루마리 · 별 보물함 */
+#ov-daily .att-day {
+  border: 1px solid rgba(230, 189, 107, 0.28);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(28, 25, 30, 0.94), rgba(15, 14, 19, 0.96));
+}
+#ov-daily .att-day.today {
+  border-color: #f6d58b;
+  background: linear-gradient(180deg, rgba(185, 43, 34, 0.42), rgba(34, 20, 20, 0.94));
+  box-shadow: 0 0 14px rgba(246, 213, 139, 0.3);
+}
+#ov-daily .att-day.claimed {
+  border-color: rgba(110, 231, 210, 0.38);
+  opacity: 0.78;
+}
+#ov-daily .daily-row {
+  border: 1px solid rgba(230, 189, 107, 0.24);
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(24, 23, 30, 0.94), rgba(13, 14, 19, 0.96));
+  padding: 10px 12px;
+}
+.chest-ico-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  border: 1px solid rgba(230, 189, 107, 0.36);
+  background: radial-gradient(circle, rgba(246, 213, 139, 0.16), rgba(10, 11, 15, 0.96));
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* 9. 치장 (#ov-cosmetic) · 도감 (#ov-codex) · 수련장 (#ov-train) 내부 카드 게임화 */
+#ov-cosmetic .cos-card,
+#ov-codex .codex-item,
+#ov-train .train-card,
+#ov-train .drill-row {
+  border: 1px solid rgba(230, 189, 107, 0.26);
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(26, 25, 32, 0.95), rgba(13, 14, 19, 0.97));
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.08), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+#ov-cosmetic .cos-card.equipped {
+  border-color: #f6d58b;
+  box-shadow: 0 0 16px rgba(246, 213, 139, 0.24);
+}
+#ov-stage .stage-kicker {
+  display: inline-block;
+  padding: 5px 18px;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v460') center / 100% 100% no-repeat;
+  color: #f6d58b;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ov-level .choice, #ov-level .lv-card, #ov-altar .altar-choices button, #hud #btnPause { transition: none; }
+}

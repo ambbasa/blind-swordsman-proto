@@ -26,10 +26,10 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v459';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v459';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v459';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v459';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v460';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v460';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v460';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v460';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -293,7 +293,7 @@ export function renderShopTabView(opts) {
       if (t > 0) sealGot++;
       const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
       return '<div class="boss-seal-mini' + (t > 0 ? ' on' : '') + '" style="--bs-accent:' + s.accent + '" title="' + s.descOf(t) + '">' +
-        '<img src="assets/portraits/' + s.portrait + '.webp?v=v459" alt="' + s.bossName + '" width="30" height="30">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v460" alt="' + s.bossName + '" width="30" height="30">' +
         '<strong>' + s.bossName + '</strong><span>' + rankLbl + '</span></div>';
     }).join('');
     rows.push('<div class="slot-banner">4대 막 보스 인장 <b>' + sealGot + '/4</b> · 영구 비전서 트리 <b>' + codexTreeBonuses(save).totalLv + '/60</b></div>');
