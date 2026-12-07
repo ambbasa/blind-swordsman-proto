@@ -1,8 +1,9 @@
-/* v2/js/modules/dungeonLoadout.js — 심안: 묵검 v469 일일 비경 전용 특성 프리셋(비경 진법) + 보스 밸런스 프로파일 */
+/* v2/js/modules/dungeonLoadout.js — 심안: 묵검 v471 일일 비경 1~8단계 전용 특성 프리셋(비경 진법) + 보스 밸런스 프로파일 */
 
 import { RUN_UPGRADES, EVO_RECIPES } from './upgrades.js';
 
-export const DUNGEON_TIER_POINTS = Object.freeze([10, 14, 18, 22]);
+export const DUNGEON_MAX_STEP = 8;
+export const DUNGEON_TIER_POINTS = Object.freeze([8, 10, 12, 14, 16, 18, 20, 22]);
 
 export const DUNGEON_LOADOUT_SKILL_IDS = Object.freeze([
   'dmg', 'dash', 'width', 'charge', 'ring',
@@ -16,15 +17,19 @@ export const DUNGEON_LOADOUT_SKILLS = Object.freeze(
     .filter(Boolean)
 );
 
-/* 일일 비경 등급별 기준 보스 체력·강인도·공격력·권장 전투력 (0초 보스 직행 + 10/14/18/22Pt 진법 기준) */
+/* 일일 비경 1~8단계(index 0~7) 기준 보스 체력·강인도·공격력·권장 전투력 */
 export const DUNGEON_TIER_BALANCE = Object.freeze([
-  Object.freeze({ tier: 0, name: '초급', points: 10, baseHp: 5400,  poise: 6.0,  dmgMul: 0.78, recPower: 150 }),
-  Object.freeze({ tier: 1, name: '중급', points: 14, baseHp: 11800, poise: 8.0,  dmgMul: 0.86, recPower: 380 }),
-  Object.freeze({ tier: 2, name: '상급', points: 18, baseHp: 21500, poise: 10.0, dmgMul: 0.94, recPower: 820 }),
-  Object.freeze({ tier: 3, name: '극급', points: 22, baseHp: 31500, poise: 11.5, dmgMul: 1.00, recPower: 1650 })
+  Object.freeze({ tier: 0, step: 1, name: '1단계', points: 8,  baseHp: 3800,  poise: 5.5,  dmgMul: 0.72, recPower: 130 }),
+  Object.freeze({ tier: 1, step: 2, name: '2단계', points: 10, baseHp: 5800,  poise: 6.2,  dmgMul: 0.76, recPower: 220 }),
+  Object.freeze({ tier: 2, step: 3, name: '3단계', points: 12, baseHp: 8400,  poise: 7.0,  dmgMul: 0.80, recPower: 340 }),
+  Object.freeze({ tier: 3, step: 4, name: '4단계', points: 14, baseHp: 11800, poise: 7.8,  dmgMul: 0.85, recPower: 500 }),
+  Object.freeze({ tier: 4, step: 5, name: '5단계', points: 16, baseHp: 16000, poise: 8.8,  dmgMul: 0.90, recPower: 720 }),
+  Object.freeze({ tier: 5, step: 6, name: '6단계', points: 18, baseHp: 21000, poise: 9.8,  dmgMul: 0.94, recPower: 1000 }),
+  Object.freeze({ tier: 6, step: 7, name: '7단계', points: 20, baseHp: 26200, poise: 10.8, dmgMul: 0.98, recPower: 1340 }),
+  Object.freeze({ tier: 7, step: 8, name: '8단계', points: 22, baseHp: 31500, poise: 11.5, dmgMul: 1.02, recPower: 1720 })
 ]);
 
-/* 보스(비경)별 고유 기믹 및 전투 보정 (hpMul/poiseMul은 보스 성격별 미세 조정) */
+/* 보스(비경)별 고유 기믹 및 전투 보정 */
 export const DUNGEON_BOSS_PROFILES = Object.freeze({
   vault: Object.freeze({
     key: 'vault', name: '도깨비 금고지기', hpMul: 0.96, poiseMul: 0.95, dmgMul: 0.95,
@@ -76,12 +81,13 @@ export function bossKeyForDungeon(dungeonId, trialSchool) {
   return DUNGEON_BOSS_PROFILES[dungeonId] ? dungeonId : 'vault';
 }
 
-export function getDungeonBossStats(bossKey, tier) {
-  const idx = Math.max(0, Math.min(DUNGEON_TIER_BALANCE.length - 1, tier | 0));
+export function getDungeonBossStats(bossKey, tierIdx) {
+  const idx = Math.max(0, Math.min(DUNGEON_TIER_BALANCE.length - 1, tierIdx | 0));
   const tb = DUNGEON_TIER_BALANCE[idx];
   const prof = DUNGEON_BOSS_PROFILES[bossKey] || DUNGEON_BOSS_PROFILES.vault;
   return {
     tier: idx,
+    step: tb.step,
     tierName: tb.name,
     points: tb.points,
     recPower: tb.recPower,
@@ -92,8 +98,8 @@ export function getDungeonBossStats(bossKey, tier) {
   };
 }
 
-export function tierPointBudget(tier) {
-  const idx = Math.max(0, Math.min(DUNGEON_TIER_POINTS.length - 1, tier | 0));
+export function tierPointBudget(tierIdx) {
+  const idx = Math.max(0, Math.min(DUNGEON_TIER_POINTS.length - 1, tierIdx | 0));
   return DUNGEON_TIER_POINTS[idx];
 }
 
@@ -108,8 +114,8 @@ export function loadoutPointsUsed(map) {
   return sum;
 }
 
-export function sanitizeLoadout(map, tier) {
-  const budget = tierPointBudget(tier);
+export function sanitizeLoadout(map, tierIdx) {
+  const budget = tierPointBudget(tierIdx);
   const out = {};
   let rem = budget;
   if (!map || typeof map !== 'object') return out;
@@ -125,7 +131,6 @@ export function sanitizeLoadout(map, tier) {
   return out;
 }
 
-/* 보스별 맞춤 추천 배분 우선순위 (진화 레시피를 자연스럽게 완성하도록 설계) */
 const RECOMMENDED_ORDERS = Object.freeze({
   vault:        ['dash', 'fire', 'dmg', 'dash', 'fire', 'dmg', 'charge', 'width', 'dmg', 'echo', 'dmg', 'dash', 'fire', 'echo', 'dmg', 'charge', 'width', 'ward', 'dmg', 'echo', 'perfect', 'ward'],
   furnace:      ['parry', 'counter', 'dash', 'parry', 'counter', 'dash', 'dmg', 'dmg', 'charge', 'dmg', 'ice', 'width', 'dmg', 'width', 'ward', 'dmg', 'parry', 'counter', 'charge', 'dmg', 'ward', 'echo'],
@@ -137,8 +142,8 @@ const RECOMMENDED_ORDERS = Object.freeze({
   trial_shadow: ['dash', 'fire', 'inkstep', 'dmg', 'dash', 'echo', 'inkstep', 'dmg', 'charge', 'echo', 'dmg', 'dash', 'inkstep', 'dmg', 'perfect', 'fire', 'dmg', 'charge', 'ward', 'perfect', 'dmg', 'ward']
 });
 
-export function recommendedLoadoutFor(bossKey, tier) {
-  const budget = tierPointBudget(tier);
+export function recommendedLoadoutFor(bossKey, tierIdx) {
+  const budget = tierPointBudget(tierIdx);
   const order = RECOMMENDED_ORDERS[bossKey] || RECOMMENDED_ORDERS.vault;
   const maxById = {};
   for (let i = 0; i < DUNGEON_LOADOUT_SKILLS.length; i++) {
@@ -157,19 +162,19 @@ export function recommendedLoadoutFor(bossKey, tier) {
   return out;
 }
 
-export function getSavedLoadout(save, bossKey, tier) {
+export function getSavedLoadout(save, bossKey, tierIdx) {
   const store = (save && save.dungeonLoadouts && typeof save.dungeonLoadouts === 'object') ? save.dungeonLoadouts : {};
   const raw = store[bossKey];
   if (!raw || typeof raw !== 'object' || Object.keys(raw).length === 0) {
-    return recommendedLoadoutFor(bossKey, tier);
+    return recommendedLoadoutFor(bossKey, tierIdx);
   }
-  return sanitizeLoadout(raw, tier);
+  return sanitizeLoadout(raw, tierIdx);
 }
 
-export function saveDungeonLoadout(save, bossKey, map, tier) {
+export function saveDungeonLoadout(save, bossKey, map, tierIdx) {
   if (!save || typeof save !== 'object') return {};
   if (!save.dungeonLoadouts || typeof save.dungeonLoadouts !== 'object') save.dungeonLoadouts = {};
-  const clean = sanitizeLoadout(map, tier);
+  const clean = sanitizeLoadout(map, tierIdx);
   save.dungeonLoadouts[bossKey] = clean;
   return clean;
 }
