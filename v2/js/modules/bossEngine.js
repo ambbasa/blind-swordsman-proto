@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v479';
-import { createTrial, advanceTrial } from './actTrials.js?v=v479';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v479';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v479';
-import { createBossOverlay } from './bossOverlay.js?v=v479';
-import { createBossProjectiles } from './bossProjectiles.js?v=v479';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v479';
-import { createEnemySpecials } from './enemySpecials.js?v=v479';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v479';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v479';
+import { createCombatJuice } from './combatJuice.js?v=v480';
+import { createTrial, advanceTrial } from './actTrials.js?v=v480';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v480';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v480';
+import { createBossOverlay } from './bossOverlay.js?v=v480';
+import { createBossProjectiles } from './bossProjectiles.js?v=v480';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v480';
+import { createEnemySpecials } from './enemySpecials.js?v=v480';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v480';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v480';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -63,7 +63,7 @@ function stepBoss(z, dt) {
       rt.three?.shaderFx3d?.spawnDryBrushSlash?.(z.x,z.z,z.x+5*Math.cos(a),z.z+5*Math.sin(a),{kind:'boss',dur:0.32});
     }
     if (signature.kind === 'bell' && outcome === 'clear') {
-      rt.three?.vfx3d?.spawnSparks(z.x, z.z, 28, {color: 0xffbd54, speed: 4});
+      rt.three?.vfx3d?.spawnSparks(z.x, z.z, 14, {color: 0xffbd54, speed: 4});
       z._strikeAnim = 'groggy'; z._strikeFxT = 3;
     }
     const required = signature === z.trial;
@@ -846,7 +846,7 @@ function rhythmTap() {
     rt.S.justParryN = (rt.S.justParryN || 0) + 1;
     rt.S.parryRiposteT = 4.0;
     rt.inkFx.ring(3.6, rt.FX_COLORS.jade, 0.42);
-    if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 16, { color: 0x85f5d4, speed: 7.5 });
+    if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 14, { color: 0x85f5d4, speed: 7.5 });
     z._strikeFxT = 0.24;
     bossPoise(z, 1.35);
     rt.showJudge('막아냈다! ' + rh.ok + '/3');
@@ -1051,8 +1051,8 @@ function stepBossPat(z, dt) {
       rt.bossFx.triggerKiaiBurst(z.x, z.z, false);
       if (rt.three) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.8, z.z, { color: 0xff4234, intensity: 8.2, duration: 0.38, distance: 20 });
-        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 8.0, colorHex: 0xff4234, coreHex: 0xffe4b8, dur: 0.44 });
-        if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 24, { color: 0xff7838, speed: 8.8 });
+        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 5.8, colorHex: 0xff4234, coreHex: 0xffe4b8, dur: 0.44 });
+        if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xff7838, speed: 8.8 });
         rt.triggerGroundCrackHeat(z.x, z.z, 5.4, 0xff4234);
       }
       playAudio('bossSlam');
@@ -1092,7 +1092,7 @@ function stepBossPat(z, dt) {
         const sr = L.r || 3.4;
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff6230, intensity: 7.8, duration: 0.38, distance: 18 });
         if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: sr, colorHex: 0xff542e, coreHex: 0xfff0c4, dur: 0.42 });
-        if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 26, { color: 0xff923e, speed: 9.0 });
+        if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xff923e, speed: 9.0 });
         rt.triggerGroundCrackHeat(z.x, z.z, sr * 1.35, 0xff6230);
       }
       /* 주인공 일섬 동급의 3D 교차 수묵 검기 + 먹파편 + 붉은 광원 폭발 */

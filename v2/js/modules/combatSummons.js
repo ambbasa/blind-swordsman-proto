@@ -136,9 +136,9 @@ function stepBolts(dt) {
       if (rt.three.lights) rt.three.lights.burst(b.x, 1.8, b.z, { color: isNoebing ? 0x8ce8ff : 0xffe48c, intensity: 7.2, duration: 0.32, distance: 16 });
       if (rt.three.vfx3d) {
         rt.three.vfx3d.spawnLightning({ x: b.x + (Math.random() - 0.5) * 1.2, y: 11.5, z: b.z + (Math.random() - 0.5) * 1.2 }, { x: b.x, y: 0.15, z: b.z }, { color: isNoebing ? 0x7ce4ff : 0x9ec4ff, core: 0xfffce8, hold: 0.14, fade: 0.20, sparks: 14 });
-        rt.three.vfx3d.spawnSparks(b.x, b.z, 18, { color: isNoebing ? 0xa8f0ff : 0xffdc78, speed: 7.6 });
+        rt.three.vfx3d.spawnSparks(b.x, b.z, 8, { color: isNoebing ? 0xa8f0ff : 0xffdc78, speed: 5.8 });
       }
-      if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(b.x, b.z, { r0: 0.5, r1: b.r, colorHex: isNoebing ? 0x8ce8ff : 0xffd26a, coreHex: 0xfffce8, dur: 0.36 });
+      if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(b.x, b.z, { r0: 0.4, r1: b.r * 0.85, colorHex: isNoebing ? 0x8ce8ff : 0xffd26a, coreHex: 0xfffce8, dur: 0.24 });
       triggerGroundCrackHeat(b.x, b.z, b.r * 1.4, isNoebing ? 0x8ce8ff : 0xffd26a);
     }
     const _bLv = Math.max(1, upLv('bolt') || 1);

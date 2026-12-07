@@ -105,7 +105,7 @@ function preciseParry(prec, rec) {
     rt.three.vfx3d.triggerImpactFrame({ dur: isJust ? 0.085 : 0.065, safe: rt.a11yShake() });
     if (rt.three.shaderFx3d) {
       if (rt.three.shaderFx3d.spawnBarrierPulse) rt.three.shaderFx3d.spawnBarrierPulse(rt.S.hero.x, rt.S.hero.z, { r0: 0.95, r1: isJust ? 2.4 : 1.85, colorHex: isJust ? 0x52e8c8 : 0xf0c25a, rimHex: 0xffffff, dur: 0.42 });
-      if (isJust && rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(rt.S.hero.x, rt.S.hero.z, 0xffe27a, 7.2, 0.36, 1.35);
+      if (isJust && rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(rt.S.hero.x, rt.S.hero.z, 0xffe27a, 3.5, 0.22, 1.15);
     }
   }
   if (prec.kind === 'charger' && prec.z && prec.z.alive) {
@@ -138,8 +138,8 @@ function preciseParry(prec, rec) {
       z.z += Math.sin(da) * jumpD;
       if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
     }
-    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.5, r1: 4.4, colorHex: 0xff7038, coreHex: 0xffe8a0, dur: 0.36 });
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 22, { color: 0xff8c42, speed: 8.6 });
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 2.8, colorHex: 0xff7038, coreHex: 0xffe8a0, dur: 0.26 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xff8c42, speed: 6.4 });
     const blastDmg = Math.max(36, Math.round(dmg * 1.4));
     (rt.S.zombies || []).forEach(function (o) {
       if (!o || !o.alive || o === z || o.isClone) return;

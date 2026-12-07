@@ -1,6 +1,6 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v479';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v480';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v479';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v480';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -2068,7 +2068,7 @@ function triggerCinematic() {
   if (rt.S.lastDash) rt.S.lastDash.cinematic = true;
   if (rt.S) rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.25);
   if (rt.three && rt.three.shaderFx3d && rt.S && rt.S.hero) {
-    rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.9, r1: 5.2, colorHex: 0xffd66e, coreHex: 0xfffce8, dur: 0.42 });
+    rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: 3.2, colorHex: 0xffd66e, coreHex: 0xfffce8, dur: 0.30 });
   }
   rt.onebellSlash();
 }

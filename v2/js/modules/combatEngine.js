@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v479';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v479';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v479';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v479';
+import { createCombatJuice } from './combatJuice.js?v=v480';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v480';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v480';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v480';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v479';
-import { createCombatSummons } from './combatSummons.js?v=v479';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v479';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v479';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v479';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v480';
+import { createCombatSummons } from './combatSummons.js?v=v480';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v480';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v480';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v480';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -126,11 +126,9 @@ export function createCombatEngine(rt) {
     if (rt.three && rt.three.shaderFx3d && rt.S.hero) {
       const hexNum = parseInt(String(acc).replace('#', ''), 16) || 0xffd25a;
       if (rt.three.shaderFx3d.spawnShockwave) {
-        rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.7, r1: 5.8, colorHex: hexNum, coreHex: 0xfffdf2, dur: 0.52 });
+        rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: 3.2, colorHex: hexNum, coreHex: 0xfffdf2, dur: 0.34 });
       }
-      if (rt.three.shaderFx3d.spawnLightFlash) {
-        rt.three.shaderFx3d.spawnLightFlash(rt.S.hero.x, rt.S.hero.z, hexNum, 7.6, 0.45, 1.45);
-      }
+      /* v480: 유파 각성 과도한 플래시 제거 */
     }
   }
   function isRegularMob(z) {
@@ -615,10 +613,10 @@ function hurtZombie(z, amount, why, rec) {
       addHitstop(0.11);
       addCamPunch(4.4);
       if (rt.haptic) rt.haptic([18, 12, 34]);
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 20, { color: 0xffe488, speed: 9.2 });
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xffe488, speed: 6.8 });
       if (rt.three && rt.three.shaderFx3d) {
-        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.45, r1: 3.8, colorHex: 0xffd86b, coreHex: 0xffffff, dur: 0.28 });
-        if (rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(z.x, z.z, 0xffd86b, 6.8, 0.34, 1.25);
+        rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 2.6, colorHex: 0xffd86b, coreHex: 0xffffff, dur: 0.24 });
+        if (rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(z.x, z.z, 0xffd86b, 3.4, 0.22, 1.1);
       }
       if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '반격 일섬 ×' + ripMul.toFixed(2) + '!', 'crit');
     }
@@ -970,8 +968,8 @@ function killZombie(z, rec, cause) {
     rt.S.coinsGain = (rt.S.coinsGain || 0) + gCoins;
     rt.S.inkGain = (rt.S.inkGain || 0) + 20;
     rt.S._charmLv = (rt.S._charmLv || 0) + 1;
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 26, { color: 0xffe478, speed: 8.8 });
-    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 4.5, colorHex: 0xffd250, coreHex: 0xfffef0, dur: 0.38 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 12, { color: 0xffe478, speed: 6.4 });
+    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 2.8, colorHex: 0xffd250, coreHex: 0xfffef0, dur: 0.28 });
     if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
     addCamPunch(3.4);
     if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '+' + gCoins + ' 엽전!', 'crit');
@@ -980,14 +978,14 @@ function killZombie(z, rec, cause) {
   }
   const _isMajorKill = !!(z.isBoss || z.elite || z.type === 'elite');
   if (_wasFrozenKill && rt.three) {
-    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 24 : 10, { color: 0xb8f6ff, speed: 7.8 });
-    if (_isMajorKill && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: z.isBoss ? 4.8 : 2.8, colorHex: 0x86ecff, coreHex: 0xf4feff, dur: 0.30 });
+    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 14 : 4, { color: 0xb8f6ff, speed: 5.8 });
+    if (_isMajorKill && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 3.2 : 1.8, colorHex: 0x86ecff, coreHex: 0xf4feff, dur: 0.24 });
   } else if (_wasBurnKill && rt.three) {
-    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 22 : 10, { color: 0xff8c38, speed: 7.2 });
-    if (_isMajorKill && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 4.4 : 2.6, colorHex: 0xff5a22, coreHex: 0xffe6a8, dur: 0.28 });
+    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 14 : 4, { color: 0xff8c38, speed: 5.6 });
+    if (_isMajorKill && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 3.0 : 1.8, colorHex: 0xff5a22, coreHex: 0xffe6a8, dur: 0.24 });
   } else if (_wasPoisonKill && rt.three) {
-    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 20 : 10, { color: 0xa45eff, speed: 5.8 });
-    if (_isMajorKill && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 4.2 : 2.5, colorHex: 0x7c38e8, coreHex: 0x9effc8, dur: 0.32 });
+    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, z.isBoss ? 12 : 4, { color: 0xa45eff, speed: 4.8 });
+    if (_isMajorKill && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: z.isBoss ? 2.8 : 1.8, colorHex: 0x7c38e8, coreHex: 0x9effc8, dur: 0.24 });
   }
   /* v361: 백골 원귀 처치 시 뼈 파편 반경 2.2m 넉백 · 수살귀 처치 시 흑수 웅덩이 생성 */
   if (z.artKey === 'baekgol_skeleton' && rt.S) {
