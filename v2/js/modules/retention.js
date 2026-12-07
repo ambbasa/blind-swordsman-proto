@@ -10,11 +10,11 @@ import {
 } from '../meta.js';
 import { ACT_NAMES } from './stages.js';
 import { getCosmeticSvg } from './itemArt.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v469';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v470';
 import { CODEX_ESSENCE_DEFS, ensureCodexEssence } from '../meta.js';
 import { computeCombatPower } from './economy.js';
-import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, dungeonTierForSave, resolveDungeonTier, trialScheduleForDate, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v469';
-import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v469';
+import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, dungeonTierForSave, resolveDungeonTier, trialScheduleForDate, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v470';
+import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v470';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -193,14 +193,29 @@ export function renderDailyView(opts) {
   const canAtt = attDays < 7 && save.attend.lastDate !== dateKey;
   const activeQs = dailyQuestsForDate(dateKey);
   const canQuest = activeQs.some(function (q) { return !save.daily.claimed[q.id] && (save.daily.prog[q.id] || 0) >= q.goal; });
-  let canChest = false;
-  for (let a = 1; a <= 4 && !canChest; a++) {
+  let readyChests = 0;
+  for (let a = 1; a <= 4; a++) {
     const st0 = actStarTotalOf(save, a);
     for (let j = 0; j < STAR_CHESTS.length; j++) {
-      if (!save.starChests[a + ':' + STAR_CHESTS[j].stars] && st0 >= STAR_CHESTS[j].stars) { canChest = true; break; }
+      if (!save.starChests[a + ':' + STAR_CHESTS[j].stars] && st0 >= STAR_CHESTS[j].stars) readyChests++;
     }
   }
-  if (tabsEl) tabsEl.hidden = true;
+  const hasRewardClaim = canAtt || canQuest || readyChests > 0;
+  if (_dailyTab !== 'dungeon' && _dailyTab !== 'rewards') _dailyTab = 'dungeon';
+
+  if (tabsEl) {
+    tabsEl.hidden = false;
+    tabsEl.innerHTML =
+      '<button type="button" data-dtab="dungeon" class="' + (_dailyTab === 'dungeon' ? 'on' : '') + '">일일 비경</button>' +
+      '<button type="button" data-dtab="rewards" class="' + (_dailyTab === 'rewards' ? 'on' : '') + '">출석 · 수련' + (hasRewardClaim ? '<span class="tab-dot"></span>' : '') + '</button>';
+    Array.prototype.forEach.call(tabsEl.querySelectorAll('button[data-dtab]'), function (tb) {
+      tb.addEventListener('click', function () {
+        _dailyTab = tb.getAttribute('data-dtab') || 'dungeon';
+        if (onSaveChange) onSaveChange();
+      });
+    });
+  }
+
   const out = [];
   const maxTier = dungeonTierForSave(save);
   const tier = resolveDungeonTier(save, save.dungeonSelectedTier);
@@ -210,80 +225,78 @@ export function renderDailyView(opts) {
   const activeTrial = resolveTrialSchool(dateKey, _trialSchoolPick);
   _trialSchoolPick = activeTrial;
 
-  const tierBtns = DUNGEON_TIER_NAMES.map(function (tn, idx) {
-    const locked = idx > maxTier;
-    return '<button type="button" class="dg-tbtn' + (idx === tier ? ' on' : '') + (locked ? ' lock' : '') + '" data-dact="tier" data-tier="' + idx + '"' + (locked ? ' disabled' : '') + '>' + tn + '</button>';
-  }).join('');
+  if (_dailyTab === 'dungeon') {
+    const tierBtns = DUNGEON_TIER_NAMES.map(function (tn, idx) {
+      const locked = idx > maxTier;
+      return '<button type="button" class="dg-tbtn' + (idx === tier ? ' on' : '') + (locked ? ' lock' : '') + '" data-dact="tier" data-tier="' + idx + '"' + (locked ? ' disabled' : '') + '>' + tn + '</button>';
+    }).join('');
 
-  out.push('<div class="daily-sec dg-sec-1">' +
-    '<div class="dg-head-row"><h3>① 일일 비경 (0초 보스 결전 · ' + tierStats.points + 'Pt 진법)</h3><span class="dg-pow-pill">권장 ' + tierStats.recPower + ' · 내 ' + myPow + '</span></div>' +
-    '<div class="dg-tier-bar">' + tierBtns + '</div>' +
-    '<div class="dg-4grid">');
+    out.push('<div class="daily-sec dg-sec-1">' +
+      '<div class="dg-tier-row"><span class="dg-tier-lbl">난이도</span><div class="dg-tier-bar">' + tierBtns + '</div></div>' +
+      '<div class="dg-meta-line"><span>0초 보스 결전 · ' + tierStats.points + 'Pt 진법 적용</span><span class="dg-pow-pill">권장 ' + tierStats.recPower + ' · 내 ' + myPow + '</span></div>' +
+      '<div class="dg-4grid">');
 
-  DAILY_DUNGEONS.forEach(function (dg) {
-    const clears = dungeonClearsToday(save, dg.id, dateKey);
-    const cost = dungeonCostForNextRun(save, dg.id, dateKey);
-    const rw = dungeonRewardsFor(dg.id, tier, dg.id === 'trial' ? activeTrial : null);
-    const rwLbl = formatDungeonRewardLabel(rw);
-    const done = cost === null;
-    const tagTxt = done ? '완료' : (cost === 0 ? '무료' : ('기력 ' + cost));
-    const icoFile = DUNGEON_ICONS[dg.id] || 'ico_dg_vault.webp';
-    const subTag = dg.id === 'trial'
-      ? (sched.isWeekend ? ('주말 · ' + CODEX_ESSENCE_DEFS[activeTrial].name) : (sched.weekdayLabel + ' · ' + CODEX_ESSENCE_DEFS[activeTrial].name))
-      : rwLbl;
-    out.push('<div class="dg-card-wrap' + (done ? ' done' : '') + '">' +
-      '<button type="button" class="dg-tile" data-dact="dungeon" data-did="' + dg.id + '"' + (done ? ' disabled' : '') + '>' +
-        '<img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v469" alt="" width="34" height="34">' +
-        '<b>' + dg.name + '</b><small>' + subTag + '</small><span class="dg-tag">' + tagTxt + ' (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')</span>' +
-      '</button>' +
-      '<button type="button" class="dg-ld-btn' + (_loadoutDungeonId === dg.id ? ' on' : '') + '" data-dact="ld-open" data-did="' + dg.id + '">' +
-        '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v469" alt="" width="15" height="15"><span>진법</span>' +
-      '</button></div>');
-  });
-  out.push('</div>');
+    DAILY_DUNGEONS.forEach(function (dg) {
+      const clears = dungeonClearsToday(save, dg.id, dateKey);
+      const cost = dungeonCostForNextRun(save, dg.id, dateKey);
+      const rw = dungeonRewardsFor(dg.id, tier, dg.id === 'trial' ? activeTrial : null);
+      const rwLbl = formatDungeonRewardLabel(rw);
+      const done = cost === null;
+      const tagTxt = done ? '완료' : (cost === 0 ? '무료' : ('기력 ' + cost));
+      const icoFile = DUNGEON_ICONS[dg.id] || 'ico_dg_vault.webp';
+      const ed = CODEX_ESSENCE_DEFS[activeTrial];
+      const subTag = dg.id === 'trial'
+        ? (sched.isWeekend ? ('주말 · ' + ed.name + ' ' + rw.essence) : (sched.weekdayLabel + '요일 · ' + ed.name + ' ' + rw.essence))
+        : rwLbl;
+      out.push('<div class="dg-card-wrap' + (done ? ' done' : '') + '">' +
+        '<button type="button" class="dg-tile" data-dact="dungeon" data-did="' + dg.id + '"' + (done ? ' disabled' : '') + '>' +
+          '<img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v470" alt="" width="36" height="36">' +
+          '<b>' + dg.name + '</b><small>' + subTag + '</small><span class="dg-tag">' + tagTxt + ' (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')</span>' +
+        '</button>' +
+        '<button type="button" class="dg-ld-btn' + (_loadoutDungeonId === dg.id ? ' on' : '') + '" data-dact="ld-open" data-did="' + dg.id + '">' +
+          '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v470" alt="" width="15" height="15"><span>진법 설정</span>' +
+        '</button></div>');
+    });
+    out.push('</div>');
 
-  const trialPills = TRIAL_ALL_SCHOOLS.map(function (scId) {
-    const ed = CODEX_ESSENCE_DEFS[scId];
-    const allowed = sched.allowedSchools.indexOf(scId) >= 0;
-    const active = scId === activeTrial;
-    return '<button type="button" class="dg-tr-pill' + (active ? ' on' : '') + (allowed ? '' : ' off') + '" data-dact="trial-school" data-sc="' + scId + '"' + (allowed ? '' : ' disabled') + '>' +
-      '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v469" alt="" width="15" height="15"><span>' + ed.dayLabel + '·' + ed.name.split(' ')[0] + '</span></button>';
-  }).join('');
-  out.push('<div class="dg-trial-strip"><span class="dg-tr-lbl">' + (sched.isWeekend ? '주말 전 유파 개방' : ('오늘(' + sched.weekdayLabel + ') 시련')) + '</span><div class="dg-tr-pills">' + trialPills + '</div></div>');
-
-  if (_loadoutDungeonId) {
-    out.push(renderLoadoutDrawerHtml(save, _loadoutDungeonId, activeTrial, tier));
-  }
-  out.push('</div>');
-
-  out.push('<div class="daily-sec dg-sec-2"><h3>② 7일 출석 (' + attDays + '/7일 · 수령 시 기력 +' + ENERGY_ATTEND_BONUS + ')</h3><div class="att-7strip">');
-  ATTENDANCE_REWARDS.forEach(function (rw) {
-    const done = rw.day <= attDays;
-    const isNext = canAtt && rw.day === attDays + 1;
-    out.push('<button type="button" class="att-7cell' + (done ? ' claimed' : '') + (isNext ? ' today' : '') + '"' + (isNext ? ' data-dact="att"' : ' disabled') + '><b>' + rw.day + '일</b><span>' + (done ? '완료' : (rw.day === 7 ? '검기' : rw.label.split(' ')[0])) + '</span></button>');
-  });
-  out.push('</div></div>');
-
-  out.push('<div class="daily-sec dg-sec-3"><h3>③ 오늘의 수련 (완료당 기력 +' + ENERGY_DAILY_QUEST_BONUS + ')</h3><div class="dq-compact-list">');
-  activeQs.forEach(function (q) {
-    const cur = Math.min(q.goal, save.daily.prog[q.id] || 0);
-    const done = !!save.daily.claimed[q.id];
-    const ready = !done && cur >= q.goal;
-    out.push('<div class="dq-row"><span><b>' + q.name + '</b> (' + cur + '/' + q.goal + ')</span>' +
-      '<button type="button" class="btn mini' + (ready ? ' primary' : '') + '" data-dact="quest" data-qid="' + q.id + '"' + (ready ? '' : ' disabled') + '>' + (done ? '수령됨' : (ready ? '받기' : (q.coins + '엽전'))) + '</button></div>');
-  });
-  out.push('</div></div>');
-
-  let readyChests = 0;
-  for (let a = 1; a <= 4; a++) {
-    const st = actStarTotalOf(save, a);
-    for (let j = 0; j < STAR_CHESTS.length; j++) {
-      if (!save.starChests[a + ':' + STAR_CHESTS[j].stars] && st >= STAR_CHESTS[j].stars) readyChests++;
+    if (sched.isWeekend) {
+      const trialPills = TRIAL_ALL_SCHOOLS.map(function (scId) {
+        const ed = CODEX_ESSENCE_DEFS[scId];
+        const active = scId === activeTrial;
+        return '<button type="button" class="dg-tr-pill' + (active ? ' on' : '') + '" data-dact="trial-school" data-sc="' + scId + '">' +
+          '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v470" alt="" width="15" height="15"><span>' + ed.name.split(' ')[0] + '</span></button>';
+      }).join('');
+      out.push('<div class="dg-trial-strip"><span class="dg-tr-lbl">주말 전 유파 개방 · 비전각 대상 선택</span><div class="dg-tr-pills">' + trialPills + '</div></div>');
+    } else {
+      out.push('<p class="dg-week-hint">사방 비전각 요일제: 월 섬광 · 화 화염 · 수 빙결 · 목 맹독 · 금 묵영 · 토·일 전체</p>');
     }
+
+    if (_loadoutDungeonId) {
+      out.push(renderLoadoutDrawerHtml(save, _loadoutDungeonId, activeTrial, tier));
+    }
+    out.push('</div>');
+  } else {
+    out.push('<div class="daily-sec dg-sec-2"><h3>7일 출석 (' + attDays + '/7일 · 수령 시 기력 +' + ENERGY_ATTEND_BONUS + ')</h3><div class="att-7strip">');
+    ATTENDANCE_REWARDS.forEach(function (rw) {
+      const done = rw.day <= attDays;
+      const isNext = canAtt && rw.day === attDays + 1;
+      out.push('<button type="button" class="att-7cell' + (done ? ' claimed' : '') + (isNext ? ' today' : '') + '"' + (isNext ? ' data-dact="att"' : ' disabled') + '><b>' + rw.day + '일</b><span>' + (done ? '완료' : (rw.day === 7 ? '검기' : rw.label.split(' ')[0])) + '</span></button>');
+    });
+    out.push('</div></div>');
+
+    out.push('<div class="daily-sec dg-sec-3"><h3>오늘의 수련 (완료당 기력 +' + ENERGY_DAILY_QUEST_BONUS + ')</h3><div class="dq-compact-list">');
+    activeQs.forEach(function (q) {
+      const cur = Math.min(q.goal, save.daily.prog[q.id] || 0);
+      const done = !!save.daily.claimed[q.id];
+      const ready = !done && cur >= q.goal;
+      out.push('<div class="dq-row"><span><b>' + q.name + '</b> (' + cur + '/' + q.goal + ')</span>' +
+        '<button type="button" class="btn mini' + (ready ? ' primary' : '') + '" data-dact="quest" data-qid="' + q.id + '"' + (ready ? '' : ' disabled') + '>' + (done ? '수령됨' : (ready ? '받기' : (q.coins + '엽전'))) + '</button></div>');
+    });
+    out.push('</div></div>');
+
+    out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v470" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
+      '<button type="button" class="btn primary claim-all-btn" data-dact="claim-all"' + (hasRewardClaim ? '' : ' disabled') + '>' + (hasRewardClaim ? '모두 받기' : '수령 완료') + '</button></div>');
   }
-  const hasAnyClaim = canAtt || canQuest || readyChests > 0;
-  out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v469" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
-    '<button type="button" class="btn primary claim-all-btn" data-dact="claim-all"' + (hasAnyClaim ? '' : ' disabled') + '>' + (hasAnyClaim ? '모두 받기' : '수령 완료') + '</button></div>');
 
   bodyEl.innerHTML = out.join('');
   Array.prototype.forEach.call(bodyEl.querySelectorAll('button[data-dact]'), function (b) {
