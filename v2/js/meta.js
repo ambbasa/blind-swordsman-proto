@@ -1,5 +1,5 @@
 import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
-import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v468';
+import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v469';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)
@@ -64,8 +64,43 @@ export const CODEX_TREE_SCHOOLS = Object.freeze([
       { id: 'shadow_coin',  name: '흑시장 안목', maxLv: 5, step: 0.05, unit: '%', desc: '전투 엽전 획득 +5%/단' },
       { id: 'shadow_style', name: '무극 기예', maxLv: 5, step: 0.06, unit: '%', desc: '실시간 기예 게이지 획득 +6%/단' }
     ]
+  },
+  {
+    id: 'poison', name: '맹독 비전서', accent: '#58e06c',
+    nodes: [
+      { id: 'poison_dot',     name: '독니 침투', maxLv: 5, step: 0.06, unit: '%', desc: '지속·중독 피해 +6%/단' },
+      { id: 'poison_fin',     name: '부식 혈독', maxLv: 5, step: 0.04, unit: '%', desc: '꺾기·피니시 피해 +4%/단' },
+      { id: 'poison_critdmg', name: '만독 역류', maxLv: 5, step: 0.06, unit: '%', desc: '치명타 피해 +6%/단' }
+    ]
   }
 ]);
+
+export const CODEX_ESSENCE_DEFS = Object.freeze({
+  flash:  Object.freeze({ id: 'flash',  name: '번개 조각', ico: 'ico_essence_flash.webp',  accent: '#5be8d2', weekday: 1, dayLabel: '월' }),
+  flame:  Object.freeze({ id: 'flame',  name: '업화 불씨', ico: 'ico_essence_flame.webp',  accent: '#ff7042', weekday: 2, dayLabel: '화' }),
+  frost:  Object.freeze({ id: 'frost',  name: '만년 설편', ico: 'ico_essence_frost.webp',  accent: '#7ce8ff', weekday: 3, dayLabel: '수' }),
+  poison: Object.freeze({ id: 'poison', name: '독사 진액', ico: 'ico_essence_poison.webp', accent: '#58e06c', weekday: 4, dayLabel: '목' }),
+  shadow: Object.freeze({ id: 'shadow', name: '암영 먹혼', ico: 'ico_essence_shadow.webp', accent: '#c28bff', weekday: 5, dayLabel: '금' })
+});
+
+export function codexSchoolOfNode(nodeId) {
+  for (let i = 0; i < CODEX_TREE_SCHOOLS.length; i++) {
+    const sc = CODEX_TREE_SCHOOLS[i];
+    for (let j = 0; j < sc.nodes.length; j++) if (sc.nodes[j].id === nodeId) return sc;
+  }
+  return null;
+}
+
+export function ensureCodexEssence(save) {
+  if (!save || typeof save !== 'object') return { flash: 0, flame: 0, frost: 0, poison: 0, shadow: 0 };
+  if (!save.codexEssence || typeof save.codexEssence !== 'object') {
+    save.codexEssence = { flash: 0, flame: 0, frost: 0, poison: 0, shadow: 0 };
+  }
+  ['flash', 'flame', 'frost', 'poison', 'shadow'].forEach((k) => {
+    if (!Number.isFinite(save.codexEssence[k]) || save.codexEssence[k] < 0) save.codexEssence[k] = 0;
+  });
+  return save.codexEssence;
+}
 
 export function codexNodeDef(nodeId) {
   for (let i = 0; i < CODEX_TREE_SCHOOLS.length; i++) {
@@ -80,12 +115,14 @@ export function codexNodeLv(save, nodeId) {
   return Math.max(0, Math.min(5, Number(ct[nodeId] || 0)));
 }
 
+const CODEX_ESSENCE_CURVE = [2, 4, 7, 11, 16];
 export function codexNodeCost(lv) {
   const n = Math.max(0, Math.floor(Number(lv || 0)));
   if (n >= 5) return null;
   return {
     coins: Math.round(300 * Math.pow(2.45, n)),
-    ink: Math.round(4 * Math.pow(2.1, n))
+    ink: Math.round(4 * Math.pow(2.1, n)),
+    essence: CODEX_ESSENCE_CURVE[n] || 16
   };
 }
 
@@ -104,6 +141,9 @@ export function codexTreeBonuses(save) {
     backstabAdd: lv('shadow_back') * 0.05,
     coinAdd: lv('shadow_coin') * 0.05,
     styleAdd: lv('shadow_style') * 0.06,
+    poisonDotAdd: lv('poison_dot') * 0.06,
+    finisherAdd: lv('poison_fin') * 0.04,
+    critDmgAdd: lv('poison_critdmg') * 0.06,
     totalLv
   };
 }
@@ -391,7 +431,10 @@ export function newSaveMeta() {
     daily: { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} },
     attend: { days: 0, lastDate: '' },
     energy: newEnergyState(Date.now(), todayKey()),
-    dailyDungeon: { date: todayKey(), clears: { vault: 0, furnace: 0, archive: 0 } },
+    codexEssence: { flash: 0, flame: 0, frost: 0, poison: 0, shadow: 0 },
+    dungeonLoadouts: {},
+    dungeonSelectedTier: null,
+    dailyDungeon: { date: todayKey(), clears: { vault: 0, furnace: 0, archive: 0, trial: 0 } },
     codex: { mon: {}, boss: {}, evo: {}, pat: {} },
     trials: { cleared: {} },
     chalBest: {}
@@ -458,7 +501,10 @@ export function migrateMetaV4(save) {
   if (!Number.isFinite(save.steel) || save.steel < 0) save.steel = 0;
   if (!Number.isFinite(save.jade) || save.jade < 0) save.jade = 0;
   if (save.relics && !save.relics.engrave) save.relics.engrave = {};
-  if (!save.dailyDungeon) save.dailyDungeon = { date: todayKey(), clears: { vault: 0, furnace: 0, archive: 0 } };
+  ensureCodexEssence(save);
+  if (!save.dungeonLoadouts || typeof save.dungeonLoadouts !== 'object') save.dungeonLoadouts = {};
+  if (!save.dailyDungeon) save.dailyDungeon = { date: todayKey(), clears: { vault: 0, furnace: 0, archive: 0, trial: 0 } };
+  if (save.dailyDungeon.clears && save.dailyDungeon.clears.trial == null) save.dailyDungeon.clears.trial = 0;
   save.version = SAVE_VERSION;
   return refund;
 }

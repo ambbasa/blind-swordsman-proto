@@ -10,8 +10,11 @@ import {
 } from '../meta.js';
 import { ACT_NAMES } from './stages.js';
 import { getCosmeticSvg } from './itemArt.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v468';
-import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, ensureDungeonState, dungeonTierForSave, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v468';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v469';
+import { CODEX_ESSENCE_DEFS, ensureCodexEssence } from '../meta.js';
+import { computeCombatPower } from './economy.js';
+import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, dungeonTierForSave, resolveDungeonTier, trialScheduleForDate, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v469';
+import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v469';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -134,12 +137,52 @@ export function claimCodexMilestoneReward(save, dateKey, pct, currentPct) {
 }
 
 let _dailyTab = 'dungeon';
-const DUNGEON_ICONS = { vault: 'ico_dg_vault.webp', furnace: 'ico_dg_furnace.webp', archive: 'ico_dg_archive.webp' };
+let _trialSchoolPick = '';
+let _loadoutDungeonId = '';
+const DUNGEON_ICONS = { vault: 'ico_dg_vault.webp', furnace: 'ico_dg_furnace.webp', archive: 'ico_dg_archive.webp', trial: 'ico_dg_trial.webp' };
+
+function renderLoadoutDrawerHtml(save, dungeonId, trialSchool, tier) {
+  const bKey = bossKeyForDungeon(dungeonId, trialSchool);
+  const bStats = getDungeonBossStats(bKey, tier);
+  const budget = tierPointBudget(tier);
+  const ld = getSavedLoadout(save, bKey, tier);
+  const used = loadoutPointsUsed(ld);
+  const rem = Math.max(0, budget - used);
+  const evos = activeEvosForLoadout(ld);
+  const evoHtml = evos.length
+    ? evos.map((e) => '<span class="ld-evo-tag">' + e.name + '</span>').join('')
+    : '<span class="ld-evo-none">원소·연쇄 조합 시 진화 발동</span>';
+  const rowsHtml = DUNGEON_LOADOUT_SKILLS.map((sk) => {
+    const lv = ld[sk.id] || 0;
+    const max = sk.maxLv || 5;
+    return '<div class="ld-sk-row">' +
+      '<span class="ld-sk-name">' + sk.name + ' <small>' + lv + '/' + max + '</small></span>' +
+      '<div class="ld-sk-ctrl">' +
+        '<button type="button" class="ld-pm" data-dact="ld-dec" data-sk="' + sk.id + '"' + (lv <= 0 ? ' disabled' : '') + '>-</button>' +
+        '<button type="button" class="ld-pm" data-dact="ld-inc" data-sk="' + sk.id + '"' + (lv >= max || rem <= 0 ? ' disabled' : '') + '>+</button>' +
+      '</div></div>';
+  }).join('');
+  return '<div class="ld-drawer">' +
+    '<div class="ld-head">' +
+      '<div><b>' + bStats.profile.name + ' · 비경 진법</b><small>' + bStats.profile.gimmickDesc + '</small></div>' +
+      '<span class="ld-pts">남은 ' + rem + '/' + budget + ' Pt</span>' +
+    '</div>' +
+    '<div class="ld-evos">' + evoHtml + '</div>' +
+    '<div class="ld-grid">' + rowsHtml + '</div>' +
+    '<div class="ld-actions">' +
+      '<button type="button" class="btn mini" data-dact="ld-rec">추천 배분</button>' +
+      '<button type="button" class="btn mini" data-dact="ld-clear">초기화</button>' +
+      '<button type="button" class="btn mini" data-dact="ld-close">접기</button>' +
+      '<button type="button" class="btn primary ld-go-btn" data-dact="dungeon" data-did="' + dungeonId + '">이 진법으로 출전</button>' +
+    '</div></div>';
+}
+
 export function renderDailyView(opts) {
   if (opts && opts.initialTab) _dailyTab = opts.initialTab;
-  const { save, dateKey, coinsEl, inkEl, steelEl, jadeEl, tabsEl, bodyEl, onClaimAttendance, onClaimQuest, onClaimChest, onClaimAll, onStartDungeon } = opts;
+  const { save, dateKey, coinsEl, inkEl, steelEl, jadeEl, tabsEl, bodyEl, onClaimAttendance, onClaimQuest, onClaimChest, onClaimAll, onStartDungeon, onSaveChange } = opts;
   ensureDailyFresh(save, dateKey);
   ensureDungeonState(save, dateKey);
+  ensureCodexEssence(save);
   if (coinsEl) coinsEl.textContent = (save.coins || 0).toLocaleString();
   if (inkEl) inkEl.textContent = save.ink || 0;
   if (steelEl) steelEl.textContent = save.steel || 0;
@@ -159,21 +202,59 @@ export function renderDailyView(opts) {
   }
   if (tabsEl) tabsEl.hidden = true;
   const out = [];
-  const tier = dungeonTierForSave(save);
-  const tierName = DUNGEON_TIER_NAMES[tier] || '초급';
-  out.push('<div class="daily-sec dg-sec-1"><h3>① 일일 비경 · ' + tierName + ' (90초 · 1회차 무료)</h3><div class="dg-3grid">');
+  const maxTier = dungeonTierForSave(save);
+  const tier = resolveDungeonTier(save, save.dungeonSelectedTier);
+  const tierStats = getDungeonBossStats('vault', tier);
+  const myPow = computeCombatPower(save);
+  const sched = trialScheduleForDate(dateKey);
+  const activeTrial = resolveTrialSchool(dateKey, _trialSchoolPick);
+  _trialSchoolPick = activeTrial;
+
+  const tierBtns = DUNGEON_TIER_NAMES.map(function (tn, idx) {
+    const locked = idx > maxTier;
+    return '<button type="button" class="dg-tbtn' + (idx === tier ? ' on' : '') + (locked ? ' lock' : '') + '" data-dact="tier" data-tier="' + idx + '"' + (locked ? ' disabled' : '') + '>' + tn + '</button>';
+  }).join('');
+
+  out.push('<div class="daily-sec dg-sec-1">' +
+    '<div class="dg-head-row"><h3>① 일일 비경 (0초 보스 결전 · ' + tierStats.points + 'Pt 진법)</h3><span class="dg-pow-pill">권장 ' + tierStats.recPower + ' · 내 ' + myPow + '</span></div>' +
+    '<div class="dg-tier-bar">' + tierBtns + '</div>' +
+    '<div class="dg-4grid">');
+
   DAILY_DUNGEONS.forEach(function (dg) {
     const clears = dungeonClearsToday(save, dg.id, dateKey);
     const cost = dungeonCostForNextRun(save, dg.id, dateKey);
-    const rwLbl = formatDungeonRewardLabel(dungeonRewardsFor(dg.id, tier));
+    const rw = dungeonRewardsFor(dg.id, tier, dg.id === 'trial' ? activeTrial : null);
+    const rwLbl = formatDungeonRewardLabel(rw);
     const done = cost === null;
     const tagTxt = done ? '완료' : (cost === 0 ? '무료' : ('기력 ' + cost));
     const icoFile = DUNGEON_ICONS[dg.id] || 'ico_dg_vault.webp';
-    out.push('<button type="button" class="dg-tile' + (done ? ' done' : '') + '" data-dact="dungeon" data-did="' + dg.id + '"' + (done ? ' disabled' : '') + '>' +
-      '<img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v468" alt="" width="38" height="38">' +
-      '<b>' + dg.name + '</b><small>' + rwLbl + '</small><span class="dg-tag">' + tagTxt + ' (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')</span></button>');
+    const subTag = dg.id === 'trial'
+      ? (sched.isWeekend ? ('주말 · ' + CODEX_ESSENCE_DEFS[activeTrial].name) : (sched.weekdayLabel + ' · ' + CODEX_ESSENCE_DEFS[activeTrial].name))
+      : rwLbl;
+    out.push('<div class="dg-card-wrap' + (done ? ' done' : '') + '">' +
+      '<button type="button" class="dg-tile" data-dact="dungeon" data-did="' + dg.id + '"' + (done ? ' disabled' : '') + '>' +
+        '<img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v469" alt="" width="34" height="34">' +
+        '<b>' + dg.name + '</b><small>' + subTag + '</small><span class="dg-tag">' + tagTxt + ' (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')</span>' +
+      '</button>' +
+      '<button type="button" class="dg-ld-btn' + (_loadoutDungeonId === dg.id ? ' on' : '') + '" data-dact="ld-open" data-did="' + dg.id + '">' +
+        '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v469" alt="" width="15" height="15"><span>진법</span>' +
+      '</button></div>');
   });
-  out.push('</div></div>');
+  out.push('</div>');
+
+  const trialPills = TRIAL_ALL_SCHOOLS.map(function (scId) {
+    const ed = CODEX_ESSENCE_DEFS[scId];
+    const allowed = sched.allowedSchools.indexOf(scId) >= 0;
+    const active = scId === activeTrial;
+    return '<button type="button" class="dg-tr-pill' + (active ? ' on' : '') + (allowed ? '' : ' off') + '" data-dact="trial-school" data-sc="' + scId + '"' + (allowed ? '' : ' disabled') + '>' +
+      '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v469" alt="" width="15" height="15"><span>' + ed.dayLabel + '·' + ed.name.split(' ')[0] + '</span></button>';
+  }).join('');
+  out.push('<div class="dg-trial-strip"><span class="dg-tr-lbl">' + (sched.isWeekend ? '주말 전 유파 개방' : ('오늘(' + sched.weekdayLabel + ') 시련')) + '</span><div class="dg-tr-pills">' + trialPills + '</div></div>');
+
+  if (_loadoutDungeonId) {
+    out.push(renderLoadoutDrawerHtml(save, _loadoutDungeonId, activeTrial, tier));
+  }
+  out.push('</div>');
 
   out.push('<div class="daily-sec dg-sec-2"><h3>② 7일 출석 (' + attDays + '/7일 · 수령 시 기력 +' + ENERGY_ATTEND_BONUS + ')</h3><div class="att-7strip">');
   ATTENDANCE_REWARDS.forEach(function (rw) {
@@ -201,7 +282,7 @@ export function renderDailyView(opts) {
     }
   }
   const hasAnyClaim = canAtt || canQuest || readyChests > 0;
-  out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v468" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
+  out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v469" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
     '<button type="button" class="btn primary claim-all-btn" data-dact="claim-all"' + (hasAnyClaim ? '' : ' disabled') + '>' + (hasAnyClaim ? '모두 받기' : '수령 완료') + '</button></div>');
 
   bodyEl.innerHTML = out.join('');
@@ -212,7 +293,30 @@ export function renderDailyView(opts) {
       else if (a === 'quest' && onClaimQuest) onClaimQuest(b.getAttribute('data-qid'));
       else if (a === 'chest' && onClaimChest) onClaimChest(+b.getAttribute('data-actno'), +b.getAttribute('data-stars'));
       else if (a === 'claim-all' && onClaimAll) onClaimAll();
-      else if (a === 'dungeon' && onStartDungeon) onStartDungeon(b.getAttribute('data-did'));
+      else if (a === 'tier') { save.dungeonSelectedTier = +b.getAttribute('data-tier'); if (onSaveChange) onSaveChange(); }
+      else if (a === 'trial-school') { _trialSchoolPick = b.getAttribute('data-sc') || 'flash'; if (onSaveChange) onSaveChange(); }
+      else if (a === 'ld-open') { const dId = b.getAttribute('data-did'); _loadoutDungeonId = (_loadoutDungeonId === dId ? '' : dId); if (onSaveChange) onSaveChange(); }
+      else if (a === 'ld-close') { _loadoutDungeonId = ''; if (onSaveChange) onSaveChange(); }
+      else if (a === 'ld-rec' && _loadoutDungeonId) {
+        const bk = bossKeyForDungeon(_loadoutDungeonId, activeTrial);
+        saveDungeonLoadout(save, bk, recommendedLoadoutFor(bk, tier), tier);
+        if (onSaveChange) onSaveChange();
+      } else if (a === 'ld-clear' && _loadoutDungeonId) {
+        const bk = bossKeyForDungeon(_loadoutDungeonId, activeTrial);
+        save.dungeonLoadouts = save.dungeonLoadouts || {};
+        save.dungeonLoadouts[bk] = { dmg: 0 };
+        if (onSaveChange) onSaveChange();
+      } else if ((a === 'ld-inc' || a === 'ld-dec') && _loadoutDungeonId) {
+        const bk = bossKeyForDungeon(_loadoutDungeonId, activeTrial);
+        const skId = b.getAttribute('data-sk');
+        const curLd = Object.assign({}, getSavedLoadout(save, bk, tier));
+        curLd[skId] = Math.max(0, (curLd[skId] || 0) + (a === 'ld-inc' ? 1 : -1));
+        saveDungeonLoadout(save, bk, curLd, tier);
+        if (onSaveChange) onSaveChange();
+      } else if (a === 'dungeon' && onStartDungeon) {
+        const did = b.getAttribute('data-did');
+        onStartDungeon(did, { tier: tier, trialSchool: did === 'trial' ? activeTrial : null });
+      }
     });
   });
 }

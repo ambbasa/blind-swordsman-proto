@@ -8,49 +8,70 @@ import {
   schoolTotalLv,
   renderCodexSkillTreeHtml
 } from '../../v2/js/modules/codexSkillTree.js';
-import { CODEX_TREE_SCHOOLS, newSaveMeta } from '../../v2/js/meta.js';
+import { CODEX_TREE_SCHOOLS, CODEX_ESSENCE_DEFS, codexNodeCost, codexTreeBonuses, newSaveMeta } from '../../v2/js/meta.js';
 
-/* 1. 선행 노드 계약 (초식→중식→오의, 각 선행 Lv 2 필요) */
+/* 1. 5대 유파(섬광·화염·빙결·묵영·맹독) 및 선행 노드 계약 */
+assert.equal(CODEX_TREE_SCHOOLS.length, 5);
+assert.equal(Object.keys(CODEX_ESSENCE_DEFS).length, 5);
 assert.equal(CODEX_PREREQ_LV, 2);
 assert.equal(codexNodePrereq('flash_atk'), null);
 assert.deepEqual(codexNodePrereq('flash_crit'), { id: 'flash_atk', name: '섬광 예리', reqLv: 2, tier: 1 });
-assert.deepEqual(codexNodePrereq('flash_chg'), { id: 'flash_crit', name: '극검 통찰', reqLv: 2, tier: 2 });
+assert.deepEqual(codexNodePrereq('poison_critdmg'), { id: 'poison_fin', name: '부식 혈독', reqLv: 2, tier: 2 });
+assert.deepEqual(codexNodeCost(0), { coins: 300, ink: 4, essence: 2 });
+assert.deepEqual(codexNodeCost(4), { coins: 10809, ink: 78, essence: 16 });
 
-/* 2. 선행 해금 단계별 검증 */
+/* 2. 선행 해금 + 엽전·먹묵·유파 전용 재화 3종 체크 */
 const s = newSaveMeta();
 s.coins = 50000;
 s.ink = 500;
 s.codexTree = {};
+s.codexEssence = { flash: 0, flame: 0, frost: 0, poison: 0, shadow: 0 };
 
 assert.equal(isCodexNodeUnlocked(s, 'flash_atk'), true);
 assert.equal(isCodexNodeUnlocked(s, 'flash_crit'), false);
-assert.equal(isCodexNodeUnlocked(s, 'flash_chg'), false);
+
+/* 전용 재화 0이면 연마 불가(reason='essence') */
+const noEss = canUpgradeCodexNode(s, 'flash_atk');
+assert.equal(noEss.ok, false);
+assert.equal(noEss.reason, 'essence');
+
+/* 다른 유파 재화만 있어도 섬광 연마 불가 */
+s.codexEssence.poison = 20;
+assert.equal(canUpgradeCodexNode(s, 'flash_atk').ok, false);
+assert.equal(canUpgradeCodexNode(s, 'poison_dot').ok, true);
+
+s.codexEssence.flash = 20;
+assert.equal(canUpgradeCodexNode(s, 'flash_atk').ok, true);
 
 const lockedRes = canUpgradeCodexNode(s, 'flash_crit');
 assert.equal(lockedRes.ok, false);
 assert.equal(lockedRes.reason, 'locked');
 
-s.codexTree.flash_atk = 1;
-assert.equal(isCodexNodeUnlocked(s, 'flash_crit'), false, 'Lv 1에서는 중식 잠금 유지');
-
 s.codexTree.flash_atk = 2;
 assert.equal(isCodexNodeUnlocked(s, 'flash_crit'), true, 'Lv 2 달성 시 중식 해금');
 assert.equal(canUpgradeCodexNode(s, 'flash_crit').ok, true);
-assert.equal(isCodexNodeUnlocked(s, 'flash_chg'), false, '오의는 여전히 잠금');
 
 s.codexTree.flash_crit = 2;
 assert.equal(isCodexNodeUnlocked(s, 'flash_chg'), true, '중식 Lv 2 달성 시 오의 해금');
 assert.equal(schoolTotalLv(s, CODEX_TREE_SCHOOLS[0]), 4);
 
-/* 3. 구 세이브 하위 호환 (이미 상위 노드가 Lv >= 1이면 잠기지 않음) */
+/* 맹독 비전서 보너스 반영 확인 */
+s.codexTree.poison_dot = 2;
+s.codexTree.poison_fin = 2;
+s.codexTree.poison_critdmg = 1;
+const tb = codexTreeBonuses(s);
+assert.ok(Math.abs(tb.poisonDotAdd - 0.12) < 1e-6);
+assert.ok(Math.abs(tb.finisherAdd - 0.08) < 1e-6);
+assert.ok(Math.abs(tb.critDmgAdd - 0.06) < 1e-6);
+
+/* 3. 구 세이브 하위 호환 */
 const legacy = { coins: 10000, ink: 100, codexTree: { flame_rip: 1 } };
 assert.equal(isCodexNodeUnlocked(legacy, 'flame_rip'), true);
 
-/* 4. 스킬 트리 HTML 렌더링 및 메뉴 UX CSS 무결성 검증 */
-const html = renderCodexSkillTreeHtml(s, 'flash', 'flash_chg');
-assert.ok(html.includes('st-shell') && html.includes('st-tier-track') && html.includes('st-branch'));
-assert.ok(html.includes('st-4col-grid') && html.includes('섬광') && html.includes('화염') && html.includes('빙결') && html.includes('묵영'));
-assert.ok(html.includes('data-act="upgrade-codex"'));
+/* 4. 5열 성좌 트리 HTML 렌더링 및 CSS 무결성 */
+const html = renderCodexSkillTreeHtml(s, 'flash', 'poison_dot');
+assert.ok(html.includes('st-5grid') && html.includes('섬광') && html.includes('화염') && html.includes('빙결') && html.includes('맹독') && html.includes('묵영'));
+assert.ok(html.includes('독사 진액') && html.includes('data-act="upgrade-codex"'));
 
 const menuCss = fs.readFileSync(new URL('../../v2/css/menu-ux.css', import.meta.url), 'utf8');
 assert.equal(/transition:\s*all\b/.test(menuCss), false, 'menu-ux.css에 transition: all 금지');

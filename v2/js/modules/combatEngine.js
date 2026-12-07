@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v468';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v468';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v468';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v468';
+import { createCombatJuice } from './combatJuice.js?v=v469';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v469';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v469';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v469';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v468';
-import { createCombatSummons } from './combatSummons.js?v=v468';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v468';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v468';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v468';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v469';
+import { createCombatSummons } from './combatSummons.js?v=v469';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v469';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v469';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v469';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -89,7 +89,10 @@ export function createCombatEngine(rt) {
       parryDmgAdd: c.parryDmgAdd || 0,
       backstabAdd: c.backstabAdd || 0,
       coinAdd: c.coinAdd || 0,
-      styleAdd: c.styleAdd || 0
+      styleAdd: c.styleAdd || 0,
+      poisonDotAdd: c.poisonDotAdd || 0,
+      finisherAdd: c.finisherAdd || 0,
+      critDmgAdd: c.critDmgAdd || 0
     };
   }
   function bumpLiveStyle(pts) {
@@ -601,8 +604,11 @@ function hurtZombie(z, amount, why, rec) {
     const _swFx = (rt.swordFx && rt.save) ? rt.swordFx(rt.save) : null;
     if (_swFx && _swFx.transcendDmgMul && (why === 'slash' || why === 'bang' || why === 'echo' || why === 'counter')) amount *= _swFx.transcendDmgMul;
     if (_swFx && _swFx.combo10Mul && rt.S && (rt.S.combo || 0) >= 10 && why === 'slash') amount *= (1 + _swFx.combo10Mul);
+    const _dgMod = (rt.S && rt.S.dungeonBossMod) || {};
+    if (why === 'poison' || why === 'poison-burst' || why === 'cloud') amount *= (1 + (_ctB.poisonDotAdd || 0) + (_dgMod.poisonBonus || 0));
+    if (why === 'finisher' || (rec && (rec.freeSegTotal || 0) >= 3 && why === 'slash')) amount *= (1 + (_ctB.finisherAdd || 0) + (_dgMod.finisherBonus || 0) + (_dgMod.chainBonus || 0));
     if (rt.S && (rt.S.parryRiposteT || 0) > 0 && (why === 'slash' || why === 'bang')) {
-      const ripMul = 1.65 + ((_swFx && _swFx.riposteAdd) || 0) + (_ctB.riposteAdd || 0);
+      const ripMul = 1.65 + ((_swFx && _swFx.riposteAdd) || 0) + (_ctB.riposteAdd || 0) + (_dgMod.riposteBonus || 0);
       amount *= ripMul;
       rt.S.parryRiposteT = 0;
       rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.24);
@@ -622,7 +628,8 @@ function hurtZombie(z, amount, why, rec) {
     const _sr = rt.liveStyleRankOf(rt.S.styleLive || 0);
     const _totCrit = ((_sr && _sr.critAdd) || 0) + (_ctB.critAdd || 0);
     if (_totCrit > 0 && Math.random() < _totCrit) {
-      amount *= 1.35;
+      const _dgModC = (rt.S && rt.S.dungeonBossMod) || {};
+      amount *= (1.35 + (_ctB.critDmgAdd || 0) + (_dgModC.critDmgBonus || 0));
       if (rt.S) rt.S._lastStyleCrit = true;
     } else if (rt.S) {
       rt.S._lastStyleCrit = false;
@@ -643,7 +650,8 @@ function hurtZombie(z, amount, why, rec) {
     const swordF = rt.swordFx(rt.save);
     const isWeak = (z.openUntil > nowT) || z.state === 'groggy';
     const isAuto = (why === 'bolt' || why === 'ward' || why === 'poison' || why === 'burn' || why === 'cloud' || why === 'ring' || why === 'inkstep');
-    const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0)) * (1 + (swordF.gapDmgMul || 0))) : 1;
+    const _dgModB = (rt.S && rt.S.dungeonBossMod) || {};
+    const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0) + (_dgModB.weakBonus || 0)) * (1 + (swordF.gapDmgMul || 0))) : 1;
     /* v280: 보스 금강 호체(시전 중 0.12배 · 평상 0.32배 · 강인도 0.25배) vs 기믹 파훼 빈틈·그로기 극딜(2.35배) 대비 극대화 */
     const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy');
     const baseMul = isCasting ? 0.12 : 0.32;

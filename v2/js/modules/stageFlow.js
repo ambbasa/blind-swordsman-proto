@@ -1,5 +1,6 @@
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v469';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v468';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v469';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -126,12 +127,7 @@ function startReadyRun(opts) {
   rt.S.rushT = 0;
   rt.initGoal(st, opts);
   if (opts.challenge) rt.initChallenge(opts.challenge, stageNo);
-  if (opts.dailyDungeon) {
-    rt.S.dailyDungeon = opts.dailyDungeon;
-    rt.S.dungeonTier = opts.dungeonTier | 0;
-    rt.S.timeLeft = rt.DAILY_DUNGEON_TIME_SEC || 90;
-    rt.S.bossAt = 55;
-  }
+  if (opts.dailyDungeon) initDailyDungeonRun(rt, opts);
   /* §7.2·§7.3: 이 판의 예고 배율(모드 × 연패 보정)과 판 시작 도움. */
   rt.S.mode = runMode;
   rt.S.streak = opts.sandbox ? 0 : rt.streakOf(stageNo);
@@ -198,7 +194,8 @@ function startReadyRun(opts) {
   rt.renderHud();
   rt.lastTs = 0;
   if (rt.audio) { rt.audio.setQuiet(rt.qa.mute, rt.qa.noDelay); rt.audio.startBgm(); }
-  if (opts.bossOnly) {
+  if (opts.dailyDungeon) { applyDailyDungeonLoadout(rt); spawnBoss(); }
+  else if (opts.bossOnly) {
     /* v2.30 보스전 직행 테스트 모드: 잡몹 웨이브 생략, 즉시 해당 장 보스 소환 */
     rt.S.bossOnly = true;
     rt.S.noScore = true;
@@ -834,7 +831,7 @@ function spawnBoss(opts) {
   const _stId = (rt.S.stage && rt.S.stage.id) || 1;
   const _baseBossHp = _stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09)));
   const _bossLvMul = 1 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.16;
-  e.maxHp = opts.hp ?? Math.round(_baseBossHp * _bossLvMul);
+  applyDungeonBossOverride(rt, e, opts, opts.hp ?? Math.round(_baseBossHp * _bossLvMul));
   e.hp=e.maxHp; rt.S.autoDmg=0; rt.S.manualDmg=0;
   const vis = e.shape;
   /* §4.5 보스 개성: 장마다 외형 변주(머리 장신구·장기 4종, 무기 3종, 크기 0.9~1.15배) */

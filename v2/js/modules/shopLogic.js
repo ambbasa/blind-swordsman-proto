@@ -1,5 +1,6 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
-import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v468';
+import { CODEX_ESSENCE_DEFS, codexSchoolOfNode, ensureCodexEssence } from '../meta.js';
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v469';
 
 export function createShopLogic(rt) {
   const $ = rt.$;
@@ -180,12 +181,18 @@ function upgradeCodexNode(nodeId) {
   const lv = rt.codexNodeLv ? rt.codexNodeLv(rt.save, nodeId) : 0;
   const cost = rt.codexNodeCost ? rt.codexNodeCost(lv) : null;
   if (!cost) { rt.toast(def.name + ' 이미 최고 단계입니다'); return false; }
-  if ((rt.save.coins || 0) < cost.coins || (rt.save.ink || 0) < cost.ink) {
-    rt.toast('재화가 부족합니다 (엽전 ' + cost.coins.toLocaleString() + ' · 먹묵 ' + cost.ink + ')');
+  const sc = codexSchoolOfNode(nodeId);
+  const scId = sc ? sc.id : 'flash';
+  const ed = CODEX_ESSENCE_DEFS[scId] || CODEX_ESSENCE_DEFS.flash;
+  const essMap = ensureCodexEssence(rt.save);
+  const needEss = cost.essence || 0;
+  if ((rt.save.coins || 0) < cost.coins || (rt.save.ink || 0) < cost.ink || (essMap[scId] || 0) < needEss) {
+    rt.toast('재화 부족 (엽전 ' + cost.coins.toLocaleString() + ' · 먹묵 ' + cost.ink + ' · ' + ed.name + ' ' + needEss + ')');
     return false;
   }
   rt.save.coins -= cost.coins;
   rt.save.ink -= cost.ink;
+  essMap[scId] = Math.max(0, (essMap[scId] || 0) - needEss);
   rt.save.codexTree = rt.save.codexTree || {};
   rt.save.codexTree[nodeId] = lv + 1;
   rt.persist(); rt.refreshShop(); rt.renderHud();
