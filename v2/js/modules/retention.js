@@ -10,6 +10,7 @@ import {
 } from '../meta.js';
 import { ACT_NAMES } from './stages.js';
 import { getCosmeticSvg } from './itemArt.js';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v456';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -70,7 +71,8 @@ export function claimAttendanceReward(save, dateKey) {
     save.trails.owned[rw.trail] = 1;
     save.trails.equipped = rw.trail;
   }
-  return { day: nextDay, reward: rw };
+  grantEnergy(save, ENERGY_ATTEND_BONUS, Date.now(), dateKey);
+  return { day: nextDay, reward: rw, energy: ENERGY_ATTEND_BONUS };
 }
 
 export function claimDailyQuestReward(save, dateKey, qid) {
@@ -80,7 +82,8 @@ export function claimDailyQuestReward(save, dateKey, qid) {
   save.daily.claimed[qid] = 1;
   save.coins = (save.coins || 0) + (q.coins || 0);
   save.ink = (save.ink || 0) + (q.ink || 0);
-  return q;
+  grantEnergy(save, ENERGY_DAILY_QUEST_BONUS, Date.now(), dateKey);
+  return Object.assign({}, q, { energy: ENERGY_DAILY_QUEST_BONUS });
 }
 
 export function claimStarChestReward(save, dateKey, actNo, reqStars) {
@@ -126,14 +129,14 @@ export function renderDailyView(opts) {
       out.push('<div class="att-day' + (done ? ' claimed' : '') + (isNext ? ' today' : '') + '"><b>' + rw.day + '일</b><span>' + (done ? '완료' : rw.label) + '</span></div>');
     }
   });
-  out.push('</div>' + (canAtt ? '<button type="button" class="btn primary att-claim-btn" data-dact="att">오늘 출석 도장 찍기 (' + ATTENDANCE_REWARDS[attDays].label + ')</button>' : '<p class="shop-note" style="margin-top:6px">' + (attDays >= 7 ? '7일 출석 수련을 모두 마쳤습니다.' : '오늘 출석 보상을 받았습니다. 내일 이어서 받으세요.') + '</p>') + '</div>');
+  out.push('</div>' + (canAtt ? '<button type="button" class="btn primary att-claim-btn" data-dact="att">오늘 출석 도장 찍기 (' + ATTENDANCE_REWARDS[attDays].label + ' · 기력 +' + ENERGY_ATTEND_BONUS + ')</button>' : '<p class="shop-note" style="margin-top:6px">' + (attDays >= 7 ? '7일 출석 수련을 모두 마쳤습니다.' : '오늘 출석 보상을 받았습니다. 내일 이어서 받으세요.') + '</p>') + '</div>');
 
   out.push('<div class="daily-sec"><h3>오늘의 수련</h3>');
   dailyQuestsForDate(dateKey).forEach(function (q) {
     const cur = Math.min(q.goal, save.daily.prog[q.id] || 0);
     const done = !!save.daily.claimed[q.id];
     const ready = !done && cur >= q.goal;
-    out.push('<div class="daily-row"><div class="d-meta"><b>' + q.name + '</b> (' + cur + '/' + q.goal + ')<div class="d-sub">보상: ' + q.coins + '엽전 · 먹묵 ' + q.ink + '</div></div>' +
+    out.push('<div class="daily-row"><div class="d-meta"><b>' + q.name + '</b> (' + cur + '/' + q.goal + ')<div class="d-sub">보상: ' + q.coins + '엽전 · 먹묵 ' + q.ink + ' · 기력 +' + ENERGY_DAILY_QUEST_BONUS + '</div></div>' +
       '<button type="button" class="btn mini' + (ready ? ' primary' : '') + '" data-dact="quest" data-qid="' + q.id + '"' + (ready ? '' : ' disabled') + '>' + (done ? '수령됨' : (ready ? '받기' : '진행 중')) + '</button></div>');
   });
   out.push('</div>');

@@ -1,5 +1,5 @@
 /* v2/js/modules/qaBridge.js — 심안: 묵검 v1.26 QA/디버그 프로브 브리지 */
-import { devWarn } from './combatJuice.js?v=v455';
+import { devWarn } from './combatJuice.js?v=v456';
 
 export function createQaBridge(ctx) {
   const $ = ctx.$;
@@ -136,7 +136,7 @@ export function createQaBridge(ctx) {
     ctx.three.camera.updateMatrixWorld(true);
     return { focus: { x: +ctx.S.focus.x.toFixed(2), z: +ctx.S.focus.z.toFixed(2) }, pos: ctx.three.camera.position.toArray().map(function (v) { return +v.toFixed(2); }), fov: ctx.three.camera.fov };
   },
-  overlayShown: function () { return ['ov-title', 'ov-shop', 'ov-result', 'ov-idle', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].filter(function (k) { return $(k) && $(k).classList.contains('show'); }); },
+  overlayShown: function () { return ['ov-title', 'ov-shop', 'ov-result', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].filter(function (k) { return $(k) && $(k).classList.contains('show'); }); },
   setMuted: ctx.setMuted,
   pauseRun: ctx.pauseRun,
   resumeRun: ctx.resumeRun,
@@ -1283,9 +1283,9 @@ export function createQaBridge(ctx) {
   },
   beginDash: ctx.beginDash,
   buy: ctx.buy, pickUpgrade: ctx.pickUpgrade,
-  grantIdle: function (ms) { ctx.save.lastSeen = Date.now() - ms; ctx.persist(false); return ctx.checkIdle(); },
-  collectIdle: ctx.collectIdle,
-  idleCoins: ctx.idleCoins,
+  getEnergy: function () { return ctx.syncEnergy ? ctx.syncEnergy(ctx.save, Date.now(), ctx.todayKey ? ctx.todayKey() : '') : null; },
+  setEnergy: function (n) { if (!ctx.save.energy) ctx.save.energy = { cur: 30, updatedAt: Date.now(), boughtDate: '', boughtCount: 0 }; ctx.save.energy.cur = Math.max(0, n | 0); ctx.save.energy.updatedAt = Date.now(); ctx.persist(); if (ctx.syncLobbyStatus) ctx.syncLobbyStatus(); return ctx.save.energy.cur; },
+  buyEnergy: function () { const r = ctx.buyEnergyWithCoins ? ctx.buyEnergyWithCoins(ctx.save, Date.now(), ctx.todayKey ? ctx.todayKey() : '') : null; if (r && r.ok) { ctx.persist(); if (ctx.refreshShop) ctx.refreshShop(); if (ctx.syncLobbyStatus) ctx.syncLobbyStatus(); } return r; },
   forceLevelUp: function () { if (!ctx.S) return false; ctx.openLevelUp(); return true; },
   giveXp: function (n) { if (ctx.S) ctx.gainXp(n); },
   waitDash: function () {

@@ -1,5 +1,5 @@
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v455';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v456';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -47,9 +47,19 @@ function startRun(opts) {
     return null;
   }
 }
+function checkEnergyGate(opts) {
+  if (!rt.canEnterRun) return true;
+  const chk = rt.canEnterRun(rt.save, opts, Date.now(), rt.todayKey ? rt.todayKey() : '');
+  if (chk.ok) return true;
+  const waitTxt = (chk.nextMs > 0 && rt.formatRegenTimer) ? (' · 다음 +1까지 ' + rt.formatRegenTimer(chk.nextMs)) : '';
+  if (rt.toast) rt.toast('기력이 부족합니다 (보유 ' + chk.cur + '/' + chk.max + ' · 필요 ' + chk.cost + waitTxt + '). 상점에서 보충하거나 수련·도전 모드를 이용하세요.');
+  if (rt.syncLobbyStatus) rt.syncLobbyStatus();
+  return false;
+}
 function startReadyRun(opts) {
   const _tRun = performance.now();
   opts = opts || {};
+  if (!checkEnergyGate(opts)) return null;
   /* QA sandbox도 장을 지정할 수 있다(v0.32 지형·보스 검증). 지정이 없으면 1장. */
   const stageNo = rt.clamp((opts.stage != null ? opts.stage : (opts.sandbox ? 1 : (rt.save.stage || 1))) | 0, 1, rt.MAX_STAGE || 999);
   const st = rt.stageOf(stageNo);
@@ -1700,6 +1710,7 @@ function fillStageIntro(st) {
 }
 function beginStage(n, opts) {
   const _t0 = performance.now();
+  if (!checkEnergyGate(opts)) return null;
   const st = rt.stageOf(n);
   rt.titleSel = st.id;
   fillStageIntro(st);

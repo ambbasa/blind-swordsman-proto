@@ -1,10 +1,10 @@
 /**
  * v2/js/modules/economy.js
  * 심안(SIMAN) v0.70 — 성장 3탭(단련·무구·유물) + 별도 치장 문구, 5축 완만 비용 곡선(1.11^lv),
- * 전투력 계산, 스탯 전액 환불(초기화), 방치 보상 순수 계산 모듈.
+ * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v455';
+import { bossSealBonuses } from './samsaraRanks.js?v=v456';
 
 export const SHOP_TAB_NOTES = Object.freeze({
   stat: '엽전으로 5대 기량(공력·체력·빈틈·파세·재물운)을 단련합니다. 언제든 무료 초기화로 배분을 바꿀 수 있습니다.',
@@ -91,19 +91,6 @@ export function forgeCostOf(currentForgeLv) {
   return FORGE_COSTS[idx] || null;
 }
 
-/** 경과 시간(ms) 기반 방치 보상 계산 */
-export function computeIdleCoins(elapsedMs, saveObj = {}, cfg = {}) {
-  const maxHours = Number(cfg.idleMaxHours ?? 6);
-  const perMin = Number(cfg.idlePerMin ?? 1);
-  const coinStep = Number(cfg.coinStep ?? 0.08);
-  const multCap = Number(cfg.idleCoinMultCap ?? 2.0);
-  const capMs = maxHours * 3600 * 1000;
-  const clampedMs = Math.min(Math.max(0, Number(elapsedMs || 0)), capMs);
-  const coinLv = Math.max(0, Number(saveObj?.coinLv || 0));
-  const mult = Math.min(multCap, 1 + coinLv * coinStep);
-  return Math.floor((clampedMs / 60000) * perMin * mult);
-}
-
 /** 윤회 진입(16장 돌파) 시 기량 초월 상한(공력·체력 30 / 빈틈·파세 15) */
 export function statMaxLvFor(def, saveObj, cfg = {}) {
   const base = Number((def && def.maxLv) ?? cfg.maxLv ?? 20);
@@ -133,11 +120,6 @@ export function purchaseStatUpgrade(saveObj, stat, cfg = {}) {
 export function actCoinMul(actNo) {
   const a = Math.max(1, Math.min(4, Number(actNo || 1) | 0));
   return a === 4 ? 1.75 : (a === 3 ? 1.35 : (a === 2 ? 1.15 : 1.0));
-}
-
-export function getIdleNotice(cfg = {}) {
-  const maxHours = Number(cfg.idleMaxHours ?? 6);
-  return '자리를 비운 동안 최대 ' + maxHours + '시간까지 엽전이 쌓입니다.';
 }
 
 

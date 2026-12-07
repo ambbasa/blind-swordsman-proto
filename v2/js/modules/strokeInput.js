@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v455';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v455';
+import { signatureInput } from './signatureRites.js?v=v456';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v456';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -370,30 +370,28 @@ function strokeType(type, opts) {
   return finishStroke(pts, opts);
 }
 
-function idleCoins(ms) {
-  return rt.computeIdleCoins(ms, rt.save, rt.CFG);
-}
-function checkIdle() {
-  const c = idleCoins(Date.now() - (rt.save.lastSeen || Date.now()));
-  if (c <= 0) return 0;
-  rt.idlePending = c;
-  $('idleBody').textContent = '자리를 비운 동안 엽전 ' + c + '이 쌓였습니다.';
-  const adNote = $('idleAdNote');
-  if (adNote) adNote.textContent = rt.getIdleNotice(rt.CFG);
-  rt.showOv('ov-idle');
-  return c;
-}
-function collectIdle(double) {
-  let n = rt.idlePending; if (!n) return 0;
-  if (double) n *= 2;
-  rt.save.coins += n; rt.idlePending = 0; rt.persist();
-  rt.telemetry.event('income', { source: 'idle', coins: n });
-  rt.hideOvs(); rt.showOv('ov-title'); rt.renderHud();
-  return n;
-}
 function syncLobbyStatus() {
   if ($('lobbyCoins')) $('lobbyCoins').textContent = (rt.save.coins || 0).toLocaleString();
   if ($('lobbyInk')) $('lobbyInk').textContent = rt.save.ink || 0;
+  if (rt.syncEnergy && $('lobbyEnergy')) {
+    const nowMs = Date.now();
+    const dk = rt.todayKey ? rt.todayKey() : '';
+    const e = rt.syncEnergy(rt.save, nowMs, dk);
+    const maxE = rt.ENERGY_MAX || 30;
+    $('lobbyEnergy').textContent = e.cur + '/' + maxE;
+    const tEl = $('lobbyEnergyTimer');
+    if (tEl) {
+      if (e.cur < maxE && rt.nextEnergyRegenMs && rt.formatRegenTimer) {
+        tEl.textContent = rt.formatRegenTimer(rt.nextEnergyRegenMs(rt.save, nowMs, dk));
+        tEl.hidden = false;
+      } else {
+        tEl.textContent = '';
+        tEl.hidden = true;
+      }
+    }
+    const pill = $('btnLobbyEnergy');
+    if (pill) pill.classList.toggle('low', e.cur < (rt.ENERGY_CAMPAIGN_COST || 5));
+  }
   if ($('lobbyPower')) $('lobbyPower').textContent = '전투력 ' + rt.computeCombatPower(rt.save);
   const tbEl = $('lobbyTitleBadge');
   if (tbEl && rt.activeTitleOf) {
@@ -403,10 +401,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v455',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v455',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v455',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v455'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v456',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v456',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v456',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v456'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
@@ -492,5 +490,5 @@ function doResetStats() {
 
 /* ---------- v0.34 §10 도전 모드 ----------
    무한 심연: 끝없는 웨이브 + 179초마다 보스. 보스 러시: 열두 보스 연속(체력 유지). 무늬 시련: 1~2종만. */
-  return { buy, checkIdle, clearInk, collectIdle, doResetStats, ensureLobbyHero3D, finishStroke, idleCoins, onDown, onMove, onUp, paintInk, pickAffordableStatUpgrade, refreshShop, resizeInk, resolveTieAxis, setDrawingActive, stepGapBuffer, strokeType, syncHeroCosmetic3D, syncLobbyStatus, syntheticPath };
+  return { buy, clearInk, doResetStats, ensureLobbyHero3D, finishStroke, onDown, onMove, onUp, paintInk, pickAffordableStatUpgrade, refreshShop, resizeInk, resolveTieAxis, setDrawingActive, stepGapBuffer, strokeType, syncHeroCosmetic3D, syncLobbyStatus, syntheticPath };
 }

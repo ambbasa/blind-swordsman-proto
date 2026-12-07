@@ -1,5 +1,5 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v455';
+import { devWarn } from './combatJuice.js?v=v456';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -83,13 +83,14 @@ function loadSave() {
   rt.save.tutorialDone = rt.save.tutorialDone ? 1 : 0;
   rt.save.bossTutDone = rt.save.bossTutDone ? 1 : 0;
   rt.save.stage = rt.clamp(rt.save.stage | 0 || 1, 1, rt.MAX_STAGE || 999);
+  if (rt.syncEnergy) rt.syncEnergy(rt.save, Date.now(), rt.todayKey ? rt.todayKey() : '');
   rt.save.version = rt.SAVE_VERSION;
 }
 /* v2 → v3 이전: 예전 세이브에 메타 칸이 없으면 기본값으로 메우고, 도감 구조도 맞춘다. */
 function migrateSave(o) {
   const META_KEYS = ['coins', 'ink', 'atkLv', 'hpLv', 'gapLv', 'poiseLv', 'coinLv', 'lastSeen', 'runs', 'stage', 'stars', 'bestScore', 'totemTip', 'muted',
     'mode', 'tutorialDone', 'bossTutDone', 'moments', 'a11y', 'streak', 'trainOffered', 'levelMode', 'codex',
-    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'runBlessing', 'daily', 'attend', 'train', 'records', 'challenge'];
+    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'runBlessing', 'daily', 'attend', 'energy', 'train', 'records', 'challenge'];
   const from = o.version | 0;
   Object.keys(o).forEach(function (k) { if (o[k] != null) rt.save[k] = o[k]; });
   if (from < rt.SAVE_VERSION) {
@@ -153,7 +154,7 @@ function showOv(id) {
     if (transient) { transient.hidden = true; transient.classList.remove('show'); }
   }
   if ($('titleA11y')) $('titleA11y').hidden = true;
-  ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-result', 'ov-idle', 'ov-altar', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) {
+  ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-result', 'ov-altar', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) {
     const el = $(k); if (el) el.classList.toggle('show', k === id);
   });
   if (id === 'ov-title') {
@@ -175,7 +176,7 @@ function showOv(id) {
 function hideOvs() {
   if ($('titleA11y')) $('titleA11y').hidden = true;
   try { rt.stopCodex3d(); } catch (e) { devWarn('[saveHud] stopCodex3d', e); }
-  ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-result', 'ov-idle', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) { if ($(k)) $(k).classList.remove('show'); });
+  ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-result', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) { if ($(k)) $(k).classList.remove('show'); });
   rt.hudCtrl.syncOverlayVisibility(false);
 }
 function toast(msg) {

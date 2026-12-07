@@ -24,9 +24,7 @@ export const BALANCE_V049 = Object.freeze({
   coinPerKill: 4,      /* 2 → 4 (적 처치 체감 보상 2배) */
   bossCoin: 80,        /* 20 → 80 (보스 처치 체감 보상 4배) */
   coinStep: 0.08,      /* 0.25 → 0.18 (후반 엽전 인플레 조절) */
-  idlePerMin: 1,       /* 4 → 1 (시간당 60엽전) */
-  idleMaxHours: 6,     /* 8 → 6 (기본 최대 360엽전) */
-  idleCoinMultCap: 2.0 /* 방치 보상에는 엽전 획득 배율 상한 ×2.0 적용 (최대 720엽전) */
+  energyMax: 30        /* v456: 방치 수련 제거 → 5단위 일일 기력(최대 30, 24분당 +1) */
 });
 
 /**

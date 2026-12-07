@@ -1,7 +1,7 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v455';
-import { devWarn } from './combatJuice.js?v=v455';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v456';
+import { devWarn } from './combatJuice.js?v=v456';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -30,7 +30,7 @@ function guardEvents() {
     if (e.key !== 'Escape') return;
     /* 상점·도감·수련장 같은 메뉴 오버레이가 열려 있으면 ESC는 그 오버레이 닿기(overlayShell)만 맡는다.
        예전에는 같은 ESC가 상점을 닫은 뒤 일시정지까지 열어, 메뉴를 닫을 때 판이 멈춰 있었다. */
-    const menus = ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-codex', 'ov-train', 'ov-level', 'ov-stage', 'ov-result', 'ov-idle', 'ov-title'];
+    const menus = ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-codex', 'ov-train', 'ov-level', 'ov-stage', 'ov-result', 'ov-title'];
     for (let i = 0; i < menus.length; i++) {
       const el = $(menus[i]);
       if (el && el.classList.contains('show')) return;
@@ -194,7 +194,7 @@ function bindUi() {
   });
   if ($('btnStageGo')) $('btnStageGo').addEventListener('click', function (e) { e.stopPropagation(); rt.goStageNow(true); });
   if ($('ov-stage')) $('ov-stage').addEventListener('click', function () { rt.goStageNow(true); });
-  $('btnIdleTake').addEventListener('click', function () { rt.collectIdle(false); });
+  if ($('btnLobbyEnergy')) $('btnLobbyEnergy').addEventListener('click', function () { rt.refreshShop(); rt.showOv('ov-shop'); });
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
     ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-codex', 'ov-train'].forEach(function (id) {
       const el = $(id); if (el) el.classList.remove('show');

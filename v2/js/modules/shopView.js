@@ -13,7 +13,8 @@ import {
   codexNodeCost,
   codexTreeBonuses,
   cloakOf,
-  trailOf
+  trailOf,
+  todayKey
 } from '../meta.js';
 import {
   getShopTabNote,
@@ -25,7 +26,8 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v455';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v456';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v456';
 
 export const STAT_ICONS = Object.freeze({
   atk: '<svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><path d="M21 5L7 19M17 5H21V9M6 16L12 22M5 23L8.5 19.5" fill="none" stroke="#ffd882" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -52,6 +54,11 @@ export function renderShopOverview(opts) {
   if (coinsEl) coinsEl.textContent = (save.coins || 0).toLocaleString();
   const inkEl = elById('shopInk');
   if (inkEl) inkEl.textContent = (save.ink || 0).toLocaleString();
+  const nowMs = Date.now();
+  const dk = todayKey();
+  const eState = syncEnergy(save, nowMs, dk);
+  const enEl = elById('shopEnergy');
+  if (enEl) enEl.textContent = eState.cur + '/' + ENERGY_MAX;
 
   const pwEl = elById('shopPower');
   if (pwEl) {
@@ -114,6 +121,16 @@ export function renderShopOverview(opts) {
   label(elById('buyPoise'), byId('poise'), '보스 자세 깎기 효율 +' + Math.round(poiseBonus() * 100) + '%');
   label(elById('buyCoin'), byId('coin'), '전투 엽전 획득 ×' + Math.min(2.5, 1 + (save.coinLv || 0) * 0.08).toFixed(2));
 
+  const enBtn = elById('btnBuyEnergy');
+  if (enBtn) {
+    const offer = getEnergyShopOffer(save, nowMs, dk);
+    const remMs = nextEnergyRegenMs(save, nowMs, dk);
+    const timerTxt = remMs > 0 ? (' · 다음 +1 ' + formatRegenTimer(remMs)) : ' · 가득';
+    enBtn.disabled = !offer.canBuy;
+    enBtn.innerHTML =
+      '<div class="util-top"><b>기력 +' + offer.gain + ' 보충</b><span class="stat-pill' + (offer.reason === 'limit' ? ' maxed' : (offer.canBuy ? ' can' : '')) + '">' + (offer.reason === 'limit' ? '오늘 완료' : (offer.cost.toLocaleString() + '엽전')) + '</span></div>' +
+      '<div class="util-sub">오늘 구매 ' + offer.bought + '/' + offer.maxDaily + '회 · 보유 ' + offer.cur + '/' + offer.max + timerTxt + '</div>';
+  }
   const inkBtn = elById('btnBuyInk');
   if (inkBtn) {
     const mul = (typeof window !== 'undefined' && window._simanBuyMul) ? (window._simanBuyMul | 0) : 1;
@@ -252,7 +269,7 @@ export function renderShopTabView(opts) {
       if (t > 0) sealGot++;
       const rankLbl = t === 3 ? 'S 극인' : (t === 2 ? 'A 인장' : (t === 1 ? 'B 인장' : '미봉인'));
       return '<div class="boss-seal-card' + (t > 0 ? ' on' : '') + (t >= 3 ? ' max' : '') + '" style="--bs-accent:' + s.accent + '">' +
-        '<img src="assets/portraits/' + s.portrait + '.webp?v=v455" alt="' + s.bossName + '" width="40" height="40">' +
+        '<img src="assets/portraits/' + s.portrait + '.webp?v=v456" alt="' + s.bossName + '" width="40" height="40">' +
         '<div class="bs-info"><div class="bs-top"><b>' + s.bossName + '</b><span class="bs-tier">' + rankLbl + '</span></div>' +
         '<div class="bs-desc">' + s.descOf(t) + '</div></div></div>';
     }).join('');

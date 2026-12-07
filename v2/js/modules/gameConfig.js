@@ -27,7 +27,6 @@ export const CFG = {
   hpBase: 150, dmg: 10, bossDmg: 25, bossCoin: 20, iframeMs: 800,
   timeLimit: 75, bossAt: 50, bossShapes: 6,
   coinPerKill: 2,
-  idlePerMin: 4, idleMaxHours: 8,
   upgradeBase: 20, atkStep: 0.05, hpStep: 20, coinStep: 0.25, maxLv: 10,
   xpBase: 9, xpStep: 5, xpPerKill: 1,
   /* Hit feedback: white flash, stagger and knockback (stone resists); death sinks and fades. */
