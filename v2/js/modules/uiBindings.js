@@ -1,7 +1,7 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v458';
-import { devWarn } from './combatJuice.js?v=v458';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v459';
+import { devWarn } from './combatJuice.js?v=v459';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -76,10 +76,12 @@ function bindUi() {
   rt.hudCtrl.syncActTheme(rt.actOf(rt.save.stage || 1));
   rt.wireShopTabs();
   rt.wireTrain();
-  $('btnShop').addEventListener('click', function () { rt.refreshShop(); rt.showOv('ov-shop'); });
+  $('btnShop').addEventListener('click', function () { if (rt.shopTab === 'codex') rt.shopTab = 'stat'; rt.refreshShop(); rt.showOv('ov-shop'); });
+  if ($('btnDockCodexTree')) $('btnDockCodexTree').addEventListener('click', function () { rt.shopTab = 'codex'; rt.refreshShop(); rt.showOv('ov-shop'); });
   if ($('btnCosmetic')) $('btnCosmetic').addEventListener('click', function () { rt.renderCosmeticOverlay(); rt.showOv('ov-cosmetic'); });
   if ($('btnCosClose')) $('btnCosClose').addEventListener('click', function () { rt.hideOvs(); rt.showOv('ov-title'); });
-  if ($('btnDaily')) $('btnDaily').addEventListener('click', function () { rt.renderDailyOverlay(); rt.showOv('ov-daily'); });
+  if ($('btnDaily')) $('btnDaily').addEventListener('click', function () { rt.renderDailyOverlay('dungeon'); rt.showOv('ov-daily'); });
+  if ($('btnQuickAttend')) $('btnQuickAttend').addEventListener('click', function () { rt.renderDailyOverlay('quest'); rt.showOv('ov-daily'); });
   if ($('btnDailyClose')) $('btnDailyClose').addEventListener('click', function () { rt.hideOvs(); rt.showOv('ov-title'); });
   [['ov-shop', 'btnShopClose'], ['ov-daily', 'btnDailyClose'], ['ov-cosmetic', 'btnCosClose'], ['ov-codex', 'btnCodexClose'], ['ov-stages', 'btnStagesClose']].forEach(function (pair) {
     const ov = $(pair[0]);

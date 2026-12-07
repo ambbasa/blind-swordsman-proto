@@ -10,8 +10,8 @@ import {
 } from '../meta.js';
 import { ACT_NAMES } from './stages.js';
 import { getCosmeticSvg } from './itemArt.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v458';
-import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, ensureDungeonState, dungeonTierForSave, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v458';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v459';
+import { DAILY_DUNGEONS, DUNGEON_TIER_NAMES, DAILY_DUNGEON_MAX_RUNS, ensureDungeonState, dungeonTierForSave, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v459';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -110,7 +110,9 @@ export function claimCodexMilestoneReward(save, dateKey, pct, currentPct) {
 }
 
 let _dailyTab = 'dungeon';
+const DUNGEON_ICONS = { vault: 'ico_coin.webp', furnace: 'ico_steel.webp', archive: 'ico_jade.webp' };
 export function renderDailyView(opts) {
+  if (opts && opts.initialTab) _dailyTab = opts.initialTab;
   const { save, dateKey, coinsEl, inkEl, steelEl, jadeEl, tabsEl, bodyEl, onClaimAttendance, onClaimQuest, onClaimChest, onStartDungeon } = opts;
   ensureDailyFresh(save, dateKey);
   ensureDungeonState(save, dateKey);
@@ -157,7 +159,8 @@ export function renderDailyView(opts) {
       const rwLbl = formatDungeonRewardLabel(dungeonRewardsFor(dg.id, tier));
       const done = cost === null;
       const btnLbl = done ? '오늘 완료' : (cost === 0 ? '무료 출전' : ('기력 ' + cost + ' 출전'));
-      out.push('<div class="daily-row dungeon-row"><div class="d-meta"><b>' + dg.name + '</b> (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')<div class="d-sub">보상: ' + rwLbl + '</div><div class="d-sub">' + dg.useHint + '</div></div>' +
+      const icoFile = DUNGEON_ICONS[dg.id] || 'ico_coin.webp';
+      out.push('<div class="daily-row dungeon-row"><div class="dungeon-ico-box"><img class="ui-ico ui-ico-xl" src="assets/ui/' + icoFile + '?v=v459" alt="" width="42" height="42"></div><div class="d-meta"><b>' + dg.name + '</b> (' + clears + '/' + DAILY_DUNGEON_MAX_RUNS + ')<div class="d-sub">보상: ' + rwLbl + '</div><div class="d-sub">' + dg.useHint + '</div></div>' +
         '<button type="button" class="btn mini' + (!done ? ' primary' : '') + '" data-dact="dungeon" data-did="' + dg.id + '"' + (done ? ' disabled' : '') + '>' + btnLbl + '</button></div>');
     });
     out.push('</div>');

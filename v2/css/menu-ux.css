@@ -1,6 +1,176 @@
-/* v2/css/menu-ux.css — 심안: 묵검 v458 메뉴 UX/UI 전면 개편 & 비전서 스킬 트리 스타일 */
+/* v2/css/menu-ux.css — 심안: 묵검 v459 AAA 다크 조선 커스텀 게임 UI 에셋 전면 스킨 & 비전서 스킬 트리 */
 
-/* 1. 모달 3단 앱 시트 구조 (헤더·재화·탭 상단 고정 + 본문 독립 스크롤 + 하단 안전 영역) */
+/* 0. 공용 페인팅 게임 아이콘 유틸 */
+.ui-ico {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+  pointer-events: none;
+}
+.ui-ico-sm { width: 17px; height: 17px; }
+.ui-ico-lg { width: 28px; height: 28px; }
+.ui-ico-xl { width: 42px; height: 42px; }
+
+/* 1. 메인 로비 (#ov-title) — 시안 1 수묵 전장 풀블리드 + 붉은 달 배경 + 칠기·금박 컴포넌트 */
+#ov-title.lobby-ov {
+  background:
+    linear-gradient(180deg, rgba(8, 9, 14, 0.42) 0%, rgba(10, 11, 16, 0.12) 38%, rgba(8, 9, 13, 0.78) 82%, rgba(7, 8, 11, 0.96) 100%),
+    url('../assets/ui/bg_lobby_moon.webp?v=v459') center top / cover no-repeat !important;
+}
+
+#ov-title .lobby-topbar {
+  gap: 6px;
+  padding: 6px 4px;
+}
+#ov-title .lobby-res {
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+#ov-title .lobby-res .res-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 189, 107, 0.42);
+  background: linear-gradient(180deg, rgba(22, 20, 26, 0.92), rgba(10, 10, 14, 0.94));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 232, 180, 0.16);
+  font-variant-numeric: tabular-nums;
+}
+#ov-title .lobby-res .res-pill strong {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+#ov-title .lobby-utils .util-ico-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 189, 107, 0.4);
+  background: linear-gradient(180deg, rgba(24, 22, 28, 0.9), rgba(11, 11, 16, 0.94));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 140ms ease-out, border-color 140ms ease-out;
+}
+#ov-title .lobby-utils .util-ico-btn:hover { border-color: rgba(246, 213, 139, 0.78); }
+#ov-title .lobby-utils .util-ico-btn:active { transform: translateY(1px) scale(0.95); }
+
+/* 우측 플로팅 퀵 뱃지 (출석 · 도감 · 수련장) */
+.lobby-quick-rail {
+  position: absolute;
+  top: 122px;
+  right: 12px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lobby-qbadge {
+  position: relative;
+  width: 54px;
+  padding: 6px 4px 5px;
+  border-radius: 12px;
+  border: 1px solid rgba(230, 189, 107, 0.42);
+  background: linear-gradient(180deg, rgba(22, 20, 26, 0.92), rgba(10, 10, 14, 0.95));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 234, 188, 0.14);
+  color: #f6ead2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease-out, border-color 140ms ease-out;
+}
+.lobby-qbadge:hover { border-color: #f6d58b; transform: translateX(-2px); }
+.lobby-qbadge:active { transform: scale(0.95); }
+.lobby-qbadge[hidden] { display: none; }
+
+/* 전통 흑목 금박 챕터 현판 (frame_chapter_plaque.webp) */
+#ov-title .lobby-chapter-bar {
+  position: relative;
+  border: none;
+  border-radius: 10px;
+  padding: 6px 12px;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v459') center / 100% 100% no-repeat;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.68);
+}
+#ov-title .chap-arrow {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid rgba(230, 189, 107, 0.36);
+  background: rgba(10, 10, 14, 0.62);
+  color: #f6d58b;
+}
+
+/* 초대형 주홍 옻칠 금박 「출전」 버튼 (btn_cta_crimson.webp) */
+#ov-title .lobby-play-row {
+  gap: 8px;
+}
+#ov-title #btnStart.lobby-play-btn {
+  min-height: 58px;
+  border: none;
+  border-radius: 10px;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v459') center / 100% 100% no-repeat !important;
+  box-shadow: 0 12px 28px rgba(130, 18, 12, 0.56), 0 4px 10px rgba(0, 0, 0, 0.7);
+  color: #fff6e2;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 12px rgba(255, 200, 120, 0.32);
+  transition: transform 120ms ease-out, filter 140ms ease-out;
+}
+#ov-title #btnStart.lobby-play-btn:hover { filter: brightness(1.08); }
+#ov-title #btnStart.lobby-play-btn:active { transform: translateY(2px) scale(0.985); filter: brightness(0.95); }
+
+#ov-title #btnBossRush.lobby-boss-btn {
+  min-height: 58px;
+  border: 1px solid rgba(230, 189, 107, 0.5);
+  background: linear-gradient(180deg, rgba(36, 22, 24, 0.94), rgba(16, 12, 16, 0.96));
+  color: #f6d58b;
+  font-weight: 800;
+  border-radius: 10px;
+}
+
+/* 5탭 고정 칠기 하단 독 (frame_dock_lacquer.webp) */
+#ov-title .lobby-dock {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 10px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  border: none;
+  border-radius: 14px 14px 10px 10px;
+  background:
+    url('../assets/ui/frame_dock_lacquer.webp?v=v459') center top / 100% 100% no-repeat,
+    #0d0d12;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.72);
+}
+#ov-title .lobby-dock .dock-btn {
+  min-height: 54px;
+  padding: 4px 2px;
+  gap: 3px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(232, 220, 198, 0.76);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 130ms ease-out;
+}
+#ov-title .lobby-dock .dock-btn span { font-size: 11px; font-weight: 700; }
+#ov-title .lobby-dock .dock-btn.active {
+  background: linear-gradient(180deg, rgba(230, 189, 107, 0.22), rgba(185, 43, 34, 0.16));
+  border-color: rgba(230, 189, 107, 0.52);
+  color: #fff4d8;
+}
+#ov-title .lobby-dock .dock-btn:active { transform: scale(0.94); }
+
+/* 2. 모달 3단 앱 시트 + 9-슬라이스 칠기 금박 프레임 (frame_panel_scroll.webp) */
 #ov-shop .shop-card,
 #ov-daily .daily-card,
 #ov-cosmetic .cosmetic-card,
@@ -8,14 +178,19 @@
 #ov-stages .stages-modal-card {
   display: flex;
   flex-direction: column;
-  width: min(94vw, 540px);
-  max-height: min(88dvh, 780px);
-  padding: 18px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  width: min(95vw, 548px);
+  max-height: min(89dvh, 790px);
+  padding: 20px 18px calc(16px + env(safe-area-inset-bottom, 0px));
   overflow: hidden;
-  border: 1px solid rgba(246, 213, 139, 0.24);
-  background: linear-gradient(180deg, rgba(20, 21, 27, 0.97) 0%, rgba(12, 13, 18, 0.98) 100%);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 200, 0.08);
-  border-radius: 18px;
+  border-style: solid;
+  border-width: 14px;
+  border-color: transparent;
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v459');
+  border-image-slice: 78 fill;
+  border-image-repeat: stretch;
+  background-color: #121318;
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.85);
+  border-radius: 6px;
 }
 
 #ov-shop .shop-card > h2,
@@ -26,25 +201,30 @@
   flex: 0 0 auto;
   margin: 0 36px 10px 0;
   font-size: 19px;
+  font-weight: 800;
   letter-spacing: -0.02em;
   text-align: left;
-  color: #f7ebd2;
+  color: #fff2d4;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 .ov-close-x {
   min-width: 40px;
   min-height: 40px;
-  top: 10px;
-  right: 10px;
+  top: 6px;
+  right: 6px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms ease-out;
+  border-radius: 9px;
+  border: 1px solid rgba(230, 189, 107, 0.35);
+  background: rgba(14, 14, 18, 0.86);
+  color: #f6d58b;
+  transition: background-color 150ms ease-out, transform 130ms ease-out;
 }
-.ov-close-x:hover { background: rgba(255, 240, 200, 0.12); }
-.ov-close-x:active { transform: scale(0.94); }
+.ov-close-x:hover { background: rgba(230, 189, 107, 0.18); }
+.ov-close-x:active { transform: scale(0.93); }
 
-/* 2. 재화 바 — 모바일 390px에서도 겹침 없는 컴팩트 칩 그리드 */
+/* 3. 모달 재화 바 (페인팅 아이콘 5종) */
 #ov-shop .shop-res-bar,
 #ov-daily .shop-res-bar,
 #ov-cosmetic .shop-res-bar {
@@ -54,20 +234,23 @@
   gap: 6px;
   justify-content: flex-start;
   margin: 0 0 10px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 240, 200, 0.08);
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(8, 9, 13, 0.72);
+  border: 1px solid rgba(230, 189, 107, 0.22);
 }
 #ov-shop .shop-res-bar .res-pill,
 #ov-daily .shop-res-bar .res-pill,
 #ov-cosmetic .shop-res-bar .res-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
-  padding: 4px 9px;
+  padding: 3px 8px 3px 5px;
   font-variant-numeric: tabular-nums;
 }
 
-/* 3. 세그먼트 탭 바 (성장 · 수련표 · 치장 · 막 선택) */
+/* 4. 세그먼트 탭 바 */
 #ov-shop .shop-tabs,
 #ov-daily .daily-tabs,
 #ov-cosmetic .shop-tabs {
@@ -78,44 +261,44 @@
   gap: 4px;
   padding: 4px;
   margin: 0 0 10px;
-  border-radius: 12px;
-  background: rgba(8, 9, 13, 0.72);
-  border: 1px solid rgba(255, 240, 200, 0.1);
+  border-radius: 10px;
+  background: rgba(7, 8, 12, 0.84);
+  border: 1px solid rgba(230, 189, 107, 0.24);
 }
 #ov-shop .shop-tabs button,
 #ov-daily .daily-tabs button,
 #ov-cosmetic .shop-tabs button {
   position: relative;
   min-height: 38px;
-  padding: 6px 8px;
+  padding: 6px 6px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: rgba(235, 224, 200, 0.68);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease-out, border-color 160ms ease-out;
+  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
 }
 #ov-shop .shop-tabs button.on,
 #ov-daily .daily-tabs button.on,
 #ov-cosmetic .shop-tabs button.on {
-  background: linear-gradient(180deg, rgba(246, 213, 139, 0.2), rgba(214, 162, 74, 0.1));
-  border-color: rgba(246, 213, 139, 0.48);
-  color: #fff3d6;
+  background: linear-gradient(180deg, rgba(185, 43, 34, 0.45), rgba(120, 22, 18, 0.35));
+  border-color: rgba(230, 189, 107, 0.6);
+  color: #fff4da;
 }
 #ov-daily .daily-tabs button .tab-dot {
   position: absolute;
-  top: 6px;
-  right: 8px;
+  top: 5px;
+  right: 7px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #ff6b57;
-  box-shadow: 0 0 8px rgba(255, 107, 87, 0.8);
+  box-shadow: 0 0 8px rgba(255, 107, 87, 0.85);
 }
 
-/* 4. 독립 스크롤 영역 & 하단 닫기 버튼 고정 */
+/* 5. 독립 스크롤 본문 & 일일 비경 배너 카드 */
 #ov-shop .shop-list,
 #ov-daily .daily-body,
 #ov-cosmetic .cosmetic-grid,
@@ -128,7 +311,7 @@
   padding-right: 4px;
   margin-bottom: 10px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(246, 213, 139, 0.3) transparent;
+  scrollbar-color: rgba(230, 189, 107, 0.35) transparent;
 }
 #ov-shop #btnShopClose,
 #ov-daily #btnDailyClose,
@@ -140,49 +323,55 @@
   margin-top: 2px;
 }
 
-/* 5. 4대 막 보스 인장 컴팩트 4열 메달 바 (비전서 상단 스크롤 낭비 제거) */
+.dungeon-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(230, 189, 107, 0.26);
+  background: linear-gradient(135deg, rgba(24, 23, 30, 0.94), rgba(14, 15, 20, 0.96));
+}
+.dungeon-ico-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+  border: 1px solid rgba(230, 189, 107, 0.38);
+  background: radial-gradient(circle, rgba(230, 189, 107, 0.14), rgba(10, 11, 15, 0.96));
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* 6. 4대 막 보스 인장 컴팩트 4열 메달 바 */
 .boss-seals-compact {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
 .boss-seal-mini {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 7px 4px;
+  padding: 6px 4px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(12, 13, 18, 0.85);
+  border: 1px solid rgba(230, 189, 107, 0.18);
   text-align: center;
 }
 .boss-seal-mini.on {
-  border-color: color-mix(in srgb, var(--bs-accent, #f6d58b) 55%, transparent);
-  background: color-mix(in srgb, var(--bs-accent, #f6d58b) 10%, rgba(16, 17, 22, 0.9));
+  border-color: color-mix(in srgb, var(--bs-accent, #f6d58b) 65%, transparent);
+  background: color-mix(in srgb, var(--bs-accent, #f6d58b) 12%, rgba(16, 17, 22, 0.92));
 }
-.boss-seal-mini img {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}
+.boss-seal-mini img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(230, 189, 107, 0.35); }
 .boss-seal-mini strong { font-size: 11px; color: #f2e8d4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .boss-seal-mini span { font-size: 11px; color: var(--bs-accent, #f6d58b); font-weight: 700; }
 
-/* 6. 비전서 인터랙티브 스킬 트리 (.st-shell) */
-.st-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.st-school-bar {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
+/* 7. 비전서 성좌 스킬 트리 (bg_skilltree_scroll + node_ring_medal + node_keystone_oct) */
+.st-shell { display: flex; flex-direction: column; gap: 10px; }
+.st-school-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .st-school-tab {
   position: relative;
   display: flex;
@@ -192,18 +381,18 @@
   gap: 2px;
   min-height: 46px;
   padding: 6px 4px;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(18, 20, 26, 0.86);
+  border-radius: 10px;
+  border: 1px solid rgba(230, 189, 107, 0.22);
+  background: rgba(15, 16, 22, 0.92);
   color: rgba(235, 226, 208, 0.72);
   cursor: pointer;
-  transition: border-color 160ms ease-out, background-color 160ms ease-out, transform 140ms ease-out;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
 }
 .st-school-tab.on {
   border-color: var(--st-accent, #5be8d2);
-  background: color-mix(in srgb, var(--st-accent, #5be8d2) 16%, rgba(16, 18, 24, 0.96));
+  background: color-mix(in srgb, var(--st-accent, #5be8d2) 18%, rgba(16, 18, 24, 0.96));
   color: #ffffff;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--st-accent, #5be8d2) 22%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--st-accent, #5be8d2) 25%, transparent);
 }
 .st-school-tab.has-up::after {
   content: '';
@@ -220,88 +409,84 @@
 
 .st-canvas {
   position: relative;
-  padding: 18px 10px 16px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--st-accent, #5be8d2) 32%, rgba(255, 255, 255, 0.08));
+  padding: 20px 8px 16px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--st-accent, #5be8d2) 40%, rgba(230, 189, 107, 0.26));
   background:
-    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--st-accent, #5be8d2) 13%, transparent), transparent 70%),
-    linear-gradient(180deg, rgba(11, 13, 19, 0.95), rgba(18, 19, 26, 0.92));
+    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--st-accent, #5be8d2) 16%, transparent), transparent 68%),
+    url('../assets/ui/bg_skilltree_scroll.webp?v=v459') center / cover no-repeat;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
 }
-.st-tier-track {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px;
-}
+.st-tier-track { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
 .st-branch {
-  flex: 1 1 26px;
+  flex: 1 1 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  color: rgba(180, 175, 165, 0.34);
+  color: rgba(180, 175, 165, 0.36);
   margin-bottom: 18px;
 }
 .st-branch.locked svg path { stroke-dasharray: 4 4; }
-.st-branch.open { color: color-mix(in srgb, var(--st-accent, #5be8d2) 68%, #ffffff); }
+.st-branch.open { color: color-mix(in srgb, var(--st-accent, #5be8d2) 72%, #ffffff); }
 .st-branch.lit { color: var(--st-accent, #5be8d2); filter: drop-shadow(0 0 6px var(--st-accent, #5be8d2)); }
-.st-req-tag { font-size: 11px; font-variant-numeric: tabular-nums; opacity: 0.82; white-space: nowrap; }
+.st-req-tag { font-size: 11px; font-variant-numeric: tabular-nums; opacity: 0.86; white-space: nowrap; }
 
 .st-node {
   flex: 0 0 auto;
-  width: 96px;
+  width: 98px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 8px 4px;
-  border-radius: 14px;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 12px;
   border: 1px solid transparent;
   background: transparent;
   color: #f4ebd8;
   cursor: pointer;
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease-out, background-color 150ms ease-out;
+  transition: transform 140ms ease-out, border-color 150ms ease-out, background-color 150ms ease-out;
 }
 .st-node:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.04); }
 .st-node.selected {
-  border-color: color-mix(in srgb, var(--st-accent, #5be8d2) 65%, #ffffff);
-  background: color-mix(in srgb, var(--st-accent, #5be8d2) 12%, rgba(20, 22, 30, 0.9));
+  border-color: color-mix(in srgb, var(--st-accent, #5be8d2) 70%, #ffffff);
+  background: rgba(14, 16, 24, 0.72);
 }
-.st-tier-lbl { font-size: 11px; color: rgba(235, 224, 200, 0.65); font-weight: 600; }
+.st-tier-lbl { font-size: 11px; color: rgba(246, 213, 139, 0.82); font-weight: 700; }
 .st-node-medal {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+  width: 62px;
+  height: 62px;
   display: grid;
   place-items: center;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  background: rgba(16, 18, 24, 0.95);
-  color: rgba(220, 215, 205, 0.55);
-  transition: border-color 160ms ease-out, box-shadow 160ms ease-out, color 160ms ease-out;
+  background: url('../assets/ui/node_ring_medal.webp?v=v459') center / contain no-repeat;
+  color: rgba(220, 215, 205, 0.58);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+  transition: filter 160ms ease-out, color 160ms ease-out;
 }
-.st-node.keystone .st-node-medal { border-radius: 14px; transform: rotate(0deg); border-width: 2.2px; }
+.st-node.keystone .st-node-medal {
+  width: 68px;
+  height: 68px;
+  background-image: url('../assets/ui/node_keystone_oct.webp?v=v459');
+}
 .st-node.ready .st-node-medal,
 .st-node.active .st-node-medal {
-  border-color: var(--st-accent, #5be8d2);
   color: var(--st-accent, #5be8d2);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--st-accent, #5be8d2) 28%, transparent);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--st-accent, #5be8d2) 55%, transparent));
 }
 .st-node.maxed .st-node-medal {
-  border-color: #ffd874;
   color: #ffe59c;
-  background: linear-gradient(135deg, rgba(255, 216, 116, 0.22), rgba(20, 20, 28, 0.95));
-  box-shadow: 0 0 18px rgba(255, 216, 116, 0.36);
+  filter: drop-shadow(0 0 14px rgba(255, 216, 116, 0.65));
 }
-.st-node.locked { opacity: 0.56; }
-.st-node-name { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.2; }
-.st-node-lv { font-size: 11px; font-variant-numeric: tabular-nums; color: rgba(246, 213, 139, 0.88); }
+.st-node.locked { opacity: 0.52; filter: grayscale(0.65); }
+.st-node-name { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.2; text-shadow: 0 1px 4px #000; }
+.st-node-lv { font-size: 11px; font-variant-numeric: tabular-nums; color: #f6d58b; font-weight: 700; }
 
-/* 7. 선택 노드 상세 인스펙터 카드 */
+/* 8. 선택 노드 인스펙터 */
 .st-inspector {
-  padding: 13px 14px;
-  border-radius: 13px;
-  border: 1px solid color-mix(in srgb, var(--st-accent, #5be8d2) 38%, rgba(255, 255, 255, 0.1));
-  background: rgba(16, 18, 25, 0.94);
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--st-accent, #5be8d2) 38%, rgba(230, 189, 107, 0.25));
+  background: rgba(12, 13, 19, 0.94);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -311,17 +496,17 @@
 .st-insp-head h4 { margin: 0; font-size: 15px; color: #fff4dd; display: flex; align-items: center; gap: 6px; }
 .st-insp-val { font-size: 14px; font-variant-numeric: tabular-nums; color: #f6d58b; white-space: nowrap; }
 .st-insp-val span { color: #7be8d0; font-weight: 700; }
-.st-insp-desc { margin: 0; font-size: 13px; color: rgba(240, 232, 214, 0.84); line-height: 1.45; }
+.st-insp-desc { margin: 0; font-size: 13px; color: rgba(240, 232, 214, 0.86); line-height: 1.45; }
 .st-prereq-warn {
   padding: 7px 10px;
   border-radius: 9px;
-  background: rgba(214, 72, 58, 0.14);
-  border: 1px solid rgba(235, 96, 82, 0.42);
-  color: #ffb2a8;
+  background: rgba(185, 43, 34, 0.2);
+  border: 1px solid rgba(235, 96, 82, 0.48);
+  color: #ffb6ac;
   font-size: 12px;
 }
 .st-insp-actions { display: flex; align-items: center; }
-.st-up-btn { width: 100%; min-height: 44px; font-size: 13px; font-weight: 700; }
+.st-up-btn { width: 100%; min-height: 44px; font-size: 13px; font-weight: 800; }
 .st-max-pill {
   display: inline-flex;
   align-items: center;
@@ -336,19 +521,20 @@
   font-weight: 700;
 }
 
-/* 8. 로비 상단 바 390px 모바일 충돌 방지 & 포커스 링 */
 @media (max-width: 440px) {
-  #ov-title .lobby-topbar { gap: 6px; }
-  #ov-title .lobby-res { gap: 4px; flex-wrap: nowrap; min-width: 0; }
-  #ov-title .lobby-res .res-pill { padding: 4px 7px; font-size: 12px; }
-  #ov-title .lobby-utils { gap: 4px; flex-shrink: 0; }
-  #ov-title .util-btn { padding: 5px 8px; font-size: 12px; min-height: 34px; }
-  .st-node { width: 84px; }
-  .st-node-medal { width: 42px; height: 42px; }
+  #ov-title .lobby-res .res-pill { padding: 3px 7px 3px 4px; font-size: 12px; }
+  .ui-ico { width: 18px; height: 18px; }
+  .ui-ico-lg { width: 25px; height: 25px; }
+  .st-node { width: 86px; }
+  .st-node-medal { width: 54px; height: 54px; }
+  .st-node.keystone .st-node-medal { width: 60px; height: 60px; }
+  .lobby-quick-rail { top: 112px; right: 8px; }
+  .lobby-qbadge { width: 48px; }
 }
 
 .st-node:focus-visible,
 .st-school-tab:focus-visible,
+.lobby-qbadge:focus-visible,
 #ov-daily .daily-tabs button:focus-visible,
 #ov-shop .shop-tabs button:focus-visible {
   outline: 2px solid #f6d58b;
@@ -356,5 +542,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .st-node, .st-school-tab, .ov-close-x { transition: none; }
+  .st-node, .st-school-tab, .ov-close-x, .lobby-qbadge, #ov-title #btnStart.lobby-play-btn { transition: none; }
 }
