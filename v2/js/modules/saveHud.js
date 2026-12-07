@@ -1,5 +1,5 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v476';
+import { devWarn } from './combatJuice.js?v=v477';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -155,7 +155,7 @@ function showOv(id) {
     if (transient) { transient.hidden = true; transient.classList.remove('show'); }
   }
   if ($('titleA11y')) $('titleA11y').hidden = true;
-  ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-result', 'ov-altar', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) {
+  ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-loadout', 'ov-result', 'ov-altar', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) {
     const el = $(k); if (el) el.classList.toggle('show', k === id);
   });
   if (id === 'ov-title') {
@@ -177,7 +177,7 @@ function showOv(id) {
 function hideOvs() {
   if ($('titleA11y')) $('titleA11y').hidden = true;
   try { rt.stopCodex3d(); } catch (e) { devWarn('[saveHud] stopCodex3d', e); }
-  ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-result', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) { if ($(k)) $(k).classList.remove('show'); });
+  ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-loadout', 'ov-result', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) { if ($(k)) $(k).classList.remove('show'); });
   rt.hudCtrl.syncOverlayVisibility(false);
 }
 function toast(msg) {

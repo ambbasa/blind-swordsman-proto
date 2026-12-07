@@ -31,7 +31,10 @@ import {
   recommendedLoadoutFor,
   saveDungeonLoadout,
   getSavedLoadout,
-  activeEvosForLoadout
+  activeEvosForLoadout,
+  initDailyDungeonRun,
+  applyDailyDungeonLoadout,
+  applyDungeonBossOverride
 } from '../../v2/js/modules/dungeonLoadout.js';
 import { newSaveMeta, migrateMetaV4, FORGE_COSTS } from '../../v2/js/meta.js';
 
@@ -119,5 +122,22 @@ migrateMetaV4(legacy);
 assert.equal(legacy.codexEssence.poison, 0);
 ensureDungeonState(legacy, MON);
 assert.equal(dungeonUnlockedStep(legacy, 'vault'), 1);
+
+
+/* 6. getter-only _rt 런타임 스모크 (rt.toast getter 전용 속성 대입 TypeError 회귀 방지) */
+const applied = [];
+const mockRt = {
+  save: s0,
+  S: {},
+  DAILY_DUNGEON_TIME_SEC: 90,
+  get toast() { return function () {}; },
+  get applyUpgrade() { return function (id) { applied.push(id); return true; }; }
+};
+initDailyDungeonRun(mockRt, { dailyDungeon: 'vault', dungeonTier: 0 });
+applyDailyDungeonLoadout(mockRt);
+assert.equal(applied.length, 8, '1단계 진법 8Pt 전부 정상 적용');
+const mockBoss = {};
+applyDungeonBossOverride(mockRt, mockBoss, {}, 999);
+assert.equal(mockBoss.maxHp, getDungeonBossStats('vault', 0).maxHp);
 
 console.log('[dailyDungeon.test] ALL PASSED');

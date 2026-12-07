@@ -209,14 +209,10 @@ export function initDailyDungeonRun(rt, opts) {
 export function applyDailyDungeonLoadout(rt) {
   const ld = getSavedLoadout(rt.save, rt.S.dungeonBossKey, rt.S.dungeonTier);
   if (!rt.applyUpgrade || !ld) return;
-  const prevToast = rt.toast;
-  rt.toast = function () {};
-  try {
-    Object.keys(ld).forEach(function (k) {
-      const n = ld[k] | 0;
-      for (let i = 0; i < n; i++) rt.applyUpgrade(k, true);
-    });
-  } finally { rt.toast = prevToast; }
+  Object.keys(ld).forEach(function (k) {
+    const n = ld[k] | 0;
+    for (let i = 0; i < n; i++) rt.applyUpgrade(k, true);
+  });
 }
 
 export function applyDungeonBossOverride(rt, boss, opts, fallbackHp) {
