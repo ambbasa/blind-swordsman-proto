@@ -16,10 +16,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v461',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v461',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v461',
-  4: 'assets/portraits/portrait_imugi.webp?v=v461'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v462',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v462',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v462',
+  4: 'assets/portraits/portrait_imugi.webp?v=v462'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -27,7 +27,7 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v461' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v462' : (_BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
