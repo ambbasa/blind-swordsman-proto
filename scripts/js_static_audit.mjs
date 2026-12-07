@@ -1112,9 +1112,11 @@ export function auditUndeclaredSource(source, filePath = '<memory>', opts = {}) 
   return violations;
 }
 
-export function extractGameRtKeys(gameSrc) {
+export function extractGameRtKeyInfo(gameSrc) {
   const tokens = tokenize(gameSrc);
   const keys = new Set();
+  const getters = new Set();
+  const setters = new Set();
 
   // 1) Find `const _rt = { ... };`
   for (let i = 0; i < tokens.length - 3; i++) {
@@ -1135,7 +1137,10 @@ export function extractGameRtKeys(gameSrc) {
           if (t.type === 'ident' && (t.value === 'get' || t.value === 'set') &&
               tokens[j + 1] && (tokens[j + 1].type === 'ident' || tokens[j + 1].type === 'keyword') &&
               tokens[j + 2]?.type === 'punct' && tokens[j + 2].value === '(') {
-            keys.add(tokens[j + 1].value);
+            const propName = tokens[j + 1].value;
+            keys.add(propName);
+            if (t.value === 'get') getters.add(propName);
+            else setters.add(propName);
             // Skip to matching `}` of getter/setter body
             j += 2;
             let pd = 0;
@@ -1189,7 +1194,12 @@ export function extractGameRtKeys(gameSrc) {
     }
   }
 
-  return keys;
+  const readonlyKeys = new Set([...getters].filter((k) => !setters.has(k)));
+  return { keys, readonlyKeys };
+}
+
+export function extractGameRtKeys(gameSrc) {
+  return extractGameRtKeyInfo(gameSrc).keys;
 }
 
 function findRuntimeParamName(source) {
@@ -1198,20 +1208,48 @@ function findRuntimeParamName(source) {
 }
 
 export function auditRuntimeContractSource(moduleSources, gameSrc) {
-  const definedKeys = extractGameRtKeys(gameSrc);
+  const { keys: definedKeys, readonlyKeys } = extractGameRtKeyInfo(gameSrc);
   const allModuleWrites = new Set();
   const pendingReads = [];
+  const violations = [];
+  const seenRo = new Set();
 
   for (const { file, source } of moduleSources) {
-    const param = findRuntimeParamName(source);
-    if (!param) continue;
     const tokens = tokenize(source);
-    const { runtimeReads, runtimeWrites } = analyzeTokens(tokens, { trackRuntimeParam: param });
-    for (const w of runtimeWrites) allModuleWrites.add(w);
-    for (const r of runtimeReads) pendingReads.push({ file, param, prop: r.prop, line: r.line });
+    const param = findRuntimeParamName(source);
+    if (param) {
+      const { runtimeReads, runtimeWrites } = analyzeTokens(tokens, { trackRuntimeParam: param });
+      for (const w of runtimeWrites) allModuleWrites.add(w);
+      for (const r of runtimeReads) pendingReads.push({ file, param, prop: r.prop, line: r.line });
+    }
+    /* Guard: forbid writing to getter-only _rt properties across ALL module functions taking rt/ctx */
+    const checkParam = param || (/\bfunction\s+[A-Za-z0-9_$]+\s*\(\s*rt\b/.test(source) ? 'rt' : null);
+    if (checkParam) {
+      for (let i = 0; i < tokens.length - 3; i++) {
+        if (tokens[i].type === 'ident' && tokens[i].value === checkParam &&
+            tokens[i + 1].type === 'punct' && tokens[i + 1].value === '.' &&
+            (tokens[i + 2].type === 'ident' || tokens[i + 2].type === 'keyword') &&
+            tokens[i + 3].type === 'punct' &&
+            (tokens[i + 3].value === '=' || tokens[i + 3].value === '+=' || tokens[i + 3].value === '-=' || tokens[i + 3].value === '++' || tokens[i + 3].value === '--')) {
+          const prop = tokens[i + 2].value;
+          if (readonlyKeys.has(prop)) {
+            const rk = `${file}:${tokens[i + 2].line}:${prop}`;
+            if (!seenRo.has(rk)) {
+              seenRo.add(rk);
+              violations.push({
+                file,
+                line: tokens[i + 2].line,
+                rule: 'readonly-rt-write',
+                name: `${checkParam}.${prop}`,
+                message: `Cannot assign to getter-only _rt property '${prop}' (throws TypeError in strict mode)`,
+                fix: `Do not reassign '${checkParam}.${prop}'; add a setter on _rt in v2/js/game.js or remove the assignment`
+              });
+            }
+          }
+        }
+      }
+    }
   }
-
-  const violations = [];
   const seen = new Set();
   for (const item of pendingReads) {
     if (definedKeys.has(item.prop) || allModuleWrites.has(item.prop)) continue;
