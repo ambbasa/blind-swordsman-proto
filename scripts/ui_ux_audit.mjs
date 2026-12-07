@@ -60,6 +60,10 @@ for (const sel of ['.st-detail-compact .btn', '.g3-dock .btn', '.dq-row .btn', '
   if (!soCss.includes(sel)) throw new Error(`Missing inline flex .btn width:auto guard for ${sel}`);
 }
 
+
+// 8. Legacy hidden .ov-close-x guard (user removed top-left X buttons in v462)
+if (html.includes('class="ov-close-x"')) throw new Error('Legacy .ov-close-x button found in v2/index.html; use bottom close CTA only');
+
 console.log(
   `UI/UX AUDIT PASSED: ${fontMatches.length} font rules (>=10.5px), ${ovMatches.length} ARIA overlays, ${btnMatches.length} typed buttons, 0 transition:all, DESIGN.md tokens verified.`
 );
