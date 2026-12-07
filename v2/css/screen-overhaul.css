@@ -2,7 +2,7 @@
 
 /* 1. 전투 인게임 HUD (#hud) — 칠기 금박 상단 바 + 단조 철 체력/경험치 게이지 */
 #hud .row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v466') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v467') center / 100% 100% no-repeat;
   padding: 6px 18px 8px;
   border-radius: 0;
   border: none;
@@ -57,7 +57,7 @@
   border-style: solid;
   border-width: 10px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v466');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v467');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   background-color: #121318;
@@ -88,7 +88,7 @@
 .st-up-btn {
   border: none !important;
   border-radius: 8px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v466') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v467') center / 100% 100% no-repeat !important;
   color: #fff6e2 !important;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -131,7 +131,7 @@
   padding: 26px 14px 18px !important;
   background:
     linear-gradient(180deg, rgba(16, 17, 23, 0.25), rgba(10, 11, 16, 0.55)),
-    url('../assets/ui/card_talisman_frame.webp?v=v466') center / 100% 100% no-repeat !important;
+    url('../assets/ui/card_talisman_frame.webp?v=v467') center / 100% 100% no-repeat !important;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.76);
   color: #f6edd9;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
@@ -158,7 +158,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: url('../assets/ui/banner_result_crest.webp?v=v466') center / contain no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v467') center / contain no-repeat;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
 }
 .result-crest-banner #resultTitle {
@@ -295,7 +295,7 @@
 #ov-stage .stage-kicker {
   display: inline-block;
   padding: 5px 18px;
-  background: url('../assets/ui/frame_chapter_plaque.webp?v=v466') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v467') center / 100% 100% no-repeat;
   color: #f6d58b;
   font-weight: 800;
 }
@@ -418,16 +418,31 @@
 
 /* 13. 장비 3안 (좌측 세로 레일 마스터-디테일형) + 곡률 통일 */
 #ov-shop .shop-card {
-  width: min(96vw, 520px);
-  height: min(92dvh, 800px);
-  min-height: min(92dvh, 800px);
-  max-height: min(92dvh, 800px);
+  width: min(96vw, 520px) !important;
+  min-width: min(96vw, 520px) !important;
+  max-width: min(96vw, 520px) !important;
+  height: min(100%, 800px) !important;
+  min-height: min(100%, 800px) !important;
+  max-height: min(100%, 800px) !important;
+  flex: 0 0 auto !important;
 }
-#ov-shop #shopStatList { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+#ov-shop .shop-card > h2,
+#ov-daily .daily-card > h2,
+#ov-cosmetic .cosmetic-card > h2,
+#ov-cosmetic .cosmetic-head h2,
+#ov-codex .codex-card > h2,
+#ov-train .train-card > h2,
+#ov-stages .stages-modal-card > h2 {
+  text-align: center !important;
+  width: 100%;
+}
+#ov-cosmetic .cosmetic-head { justify-content: center !important; }
+#ov-shop #shopStatList { flex: 1 1 0% !important; height: 100% !important; min-height: 0 !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; }
 #ov-shop #shopStatList[hidden] { display: none !important; }
-.gs-host { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.g3-layout { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; overflow: hidden; }
+.gs-host { flex: 1 1 0% !important; height: 100% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; }
+.g3-layout { flex: 1 1 0% !important; height: 100% !important; min-height: 0 !important; display: grid !important; grid-template-columns: 66px minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; gap: 8px !important; overflow: hidden !important; }
 .g3-rail {
+  height: 100%; overflow-y: auto;
   display: flex; flex-direction: column; gap: 6px; padding: 6px 4px;
   border-radius: 10px; background: rgba(9, 10, 15, 0.92); border: 1px solid rgba(230, 189, 107, 0.24);
 }
@@ -441,8 +456,8 @@
   background: linear-gradient(180deg, rgba(185, 43, 34, 0.45), rgba(120, 22, 18, 0.35));
   border-color: rgba(230, 189, 107, 0.65); color: #fff4da;
 }
-.g3-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
-.g3-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.g3-pane { height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.g3-list { flex: 1 1 0%; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
 .g3-row {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 9px 10px; border-radius: 10px; text-align: left; cursor: pointer;
@@ -457,12 +472,12 @@
 .g3-row-tag.can { color: #f6d58b; }
 .g3-reset-btn { align-self: flex-end; margin-top: 2px; }
 .g3-dock {
-  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 9px 10px; border-radius: 10px;
+  flex: 0 0 64px; height: 64px; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 10px;
   background: rgba(12, 13, 19, 0.96); border: 1px solid rgba(230, 189, 107, 0.4);
 }
 .g3-dock-txt { min-width: 0; flex: 1; }
-.g3-dock-txt b { display: block; font-size: 13px; color: #fff4dd; }
+.g3-dock-txt b { display: block; font-size: 13px; color: #fff4dd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g3-dock-txt small { display: block; font-size: 11px; color: #7be8d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g3-dock-btns { display: flex; gap: 5px; flex-shrink: 0; }
 .g3-main-btn { min-height: 40px; padding: 8px 12px; white-space: nowrap; font-size: 13px; }

@@ -26,7 +26,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { makeRig, tickPose, posePreview, poseInfo } from './js/glbpose.js?v=v466';
+import { makeRig, tickPose, posePreview, poseInfo } from './js/glbpose.js?v=v467';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -54,7 +54,7 @@ let active = 'hero', state = 'idle', uVal = 0, auto = false;
 
 const list = Object.keys(SPEC);
 for (const sp of list) {
-  const g = await gltfLoader.loadAsync('./assets/models/' + sp + '.glb?v=v466');
+  const g = await gltfLoader.loadAsync('./assets/models/' + sp + '.glb?v=v467');
   const root = g.scene;
   root.traverse(o => {
     if (o.isMesh) {
