@@ -1,9 +1,9 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v490';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v490';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v490';
-import { tickWeaponFx3D } from './weapons3d.js?v=v490';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v491';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v491';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v491';
+import { tickWeaponFx3D } from './weapons3d.js?v=v491';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -435,7 +435,7 @@ export function startCodex3d(canvas, species) {
       });
       cRoot = null; cModel = null;
     }
-    const isBossM = /^boss|_boss$/.test(sp);
+    const isBossM = /^boss|_boss$|^dungeon_/.test(sp);
     const isImugi = (sp === 'imugi_king_boss' || sp === 'boss_act4');
     const codexH = isImugi ? 1.85 : (isBossM ? 2.35 : 2.15);
     cCamera.position.set(0, isImugi ? 1.68 : 1.45, isImugi ? 6.6 : 5.4);

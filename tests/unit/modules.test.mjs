@@ -615,7 +615,7 @@ import { CODEX_SPECIES, CODEX_ANIM_KO } from '../../v2/js/modules/codexView.js';
   assert.ok(cm && cm.pct === CODEX_MILESTONES[0].pct);
 
   // codexView.js metadata integrity (v1.76: hero + 15 Eastern monsters = 16)
-  assert.equal(CODEX_SPECIES.length, 16);
+  assert.equal(CODEX_SPECIES.length, 24);
   assert.equal(CODEX_ANIM_KO.stagger, '자세 붕괴');
   console.log('v1.21 MODULES (stageTerrain, retention, codexView) PASSED');
 }
