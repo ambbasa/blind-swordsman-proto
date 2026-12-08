@@ -105,7 +105,7 @@ export function renderCodexSkillTreeHtml(save, _activeSchoolId, selectedNodeId) 
       '<div class="st-4col-head">' +
         '<strong>' + sc.name.replace(' 비전서', '') + '</strong>' +
         '<span class="st-ess-pill" title="' + ed.name + ' (' + ed.dayLabel + '·주말 사방 비전각)">' +
-          '<img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v486" alt="" width="14" height="14">' +
+          '<img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v487" alt="" width="14" height="14">' +
           '<em>' + haveEss + '</em>' +
         '</span>' +
         '<span class="st-col-lv">' + scLv + '/15</span>' +

@@ -108,12 +108,38 @@ def _load_view_rgba(path):
     # Blender image pixels are bottom-up (row 0 = bottom, row h-1 = top)
     rgba = buf.reshape((h, w, 4))
     alpha = rgba[..., 3]
-    # Support both transparent RGBA cutouts and solid-black RGB turnarounds (e.g. hero_mv)
+    # Support transparent RGBA cutouts, solid-black RGB, AND solid-color (e.g. parchment/gray) RGB turnarounds
     if float(alpha.min()) > 0.95:
-        fg = rgba[..., :3].max(axis=-1) > 0.055
-        # Erode foreground mask inward by 6px so anti-aliased black background fringes NEVER bleed onto 3D edges
+        border = np.concatenate([
+            rgba[0, :, :3], rgba[-1, :, :3], rgba[:, 0, :3], rgba[:, -1, :3]
+        ], axis=0)
+        bg_rgb = np.median(border, axis=0)
+        if float(bg_rgb.max()) < 0.06:
+            fg = rgba[..., :3].max(axis=-1) > 0.055
+            erode_iters = 6
+        else:
+            # Border-connected flood-fill background mask so bright interior robes/hair are never punched out
+            diff = np.linalg.norm(rgba[..., :3] - bg_rgb[None, None, :], axis=-1)
+            bg_cand = diff < 0.075
+            bg = np.zeros_like(bg_cand, dtype=bool)
+            bg[0, :] = bg_cand[0, :]
+            bg[-1, :] = bg_cand[-1, :]
+            bg[:, 0] = bg_cand[:, 0]
+            bg[:, -1] = bg_cand[:, -1]
+            # Vectorized BFS/dilation within bg_cand (fast on 1024x1024)
+            from collections import deque
+            q = deque(zip(*np.where(bg)))
+            h_img, w_img = bg.shape
+            while q:
+                cy, cx = q.popleft()
+                for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                    if 0 <= ny < h_img and 0 <= nx < w_img and not bg[ny, nx] and bg_cand[ny, nx]:
+                        bg[ny, nx] = True
+                        q.append((ny, nx))
+            fg = ~bg
+            erode_iters = 3
         eroded = fg.copy()
-        for _ in range(6):
+        for _ in range(erode_iters):
             pad = np.pad(eroded, 1, mode="constant", constant_values=False)
             eroded = (
                 pad[1:-1, 1:-1] & pad[:-2, 1:-1] & pad[2:, 1:-1]
@@ -216,7 +242,7 @@ def project_4view_onto_mesh(mesh_obj, mv_dir, tex_size=1024, skip_side_arms=Fals
                 # For 45-deg A-pose characters whose side turnarounds have arms hanging down over torso/hips,
                 # restrict side projection to head/neck (uz > 0.80) and lower legs/boots (uz < 0.42) only.
                 # Height-normalized uz matches hero H=1.72m (0.72/1.72=0.419, 1.38/1.72=0.802) at any scale.
-                arm_occluded = (uz >= 0.42) & (uz <= 0.80)
+                arm_occluded = (uz >= 0.34) & (uz <= 0.80)
             else:
                 # Prevent outstretched T-pose fist in side views from stamping onto the inner ribcage
                 x_mid = 0.5 * (xmin + xmax)
@@ -226,10 +252,59 @@ def project_4view_onto_mesh(mesh_obj, mv_dir, tex_size=1024, skip_side_arms=Fals
         acc_rgb += samp[..., :3] * w
         acc_w += w
 
-    # Blend projected 2D turnaround with Hunyuan3D fallback smoothly in occluded/grazing areas
+    # Detect whether mesh had a real pre-existing fallback texture or a blank/freshly created image
+    has_real_fallback = float(fallback[..., :3].max()) > 0.02
     proj_rgb = acc_rgb / np.maximum(acc_w, 1e-6)
     blend = np.clip((acc_w - 0.04) / 0.14, 0.0, 1.0)
-    final_rgb = proj_rgb * blend + fallback[..., :3] * (1.0 - blend)
+    if has_real_fallback:
+        final_rgb = proj_rgb * blend + fallback[..., :3] * (1.0 - blend)
+    else:
+        # Soft multi-view fallback for occluded pockets when projecting onto a fresh untextured mesh
+        soft_rgb = np.zeros((tex_size, tex_size, 3), dtype=np.float32)
+        soft_w = np.zeros((tex_size, tex_size, 1), dtype=np.float32)
+        for vname, u_coord, ndot in views:
+            vpath = mv_dir / f"{vname}.png"
+            if not vpath.is_file():
+                continue
+            rgba_s, (ix0, ix1, iy0, iy1) = _load_view_rgba(vpath)
+            fx = ix0 + u_coord * (ix1 - ix0)
+            fy = iy0 + uz * (iy1 - iy0)
+            samp = _sample_bilinear(rgba_s, fx, fy)
+            a_s = samp[..., 3:4]
+            ok_s = (a_s > 0.45).astype(np.float32)
+            if vname in ("left", "right") and not no_arm_mask and skip_side_arms:
+                arm_occ_s = (uz >= 0.34) & (uz <= 0.80)
+                ok_s = ok_s * (~arm_occ_s)[..., None].astype(np.float32)
+            w_s = (np.maximum(ndot, 0.15)[..., None] ** 1.5) * ok_s * a_s
+            soft_rgb += samp[..., :3] * w_s
+            soft_w += w_s
+        soft_col = soft_rgb / np.maximum(soft_w, 1e-6)
+        soft_ok = (soft_w > 0.01).astype(np.float32)
+        # Fill any remaining unprojected interior UV pixels from nearby valid pixels
+        final_rgb = proj_rgb * blend + soft_col * (1.0 - blend) * soft_ok
+        filled_mask = ((blend[..., 0] > 0.25) | (soft_ok[..., 0] > 0.5)) & (np.linalg.norm(nrm, axis=-1) > 0.1)
+        if filled_mask.any() and not filled_mask.all():
+            cur_f = filled_mask.copy()
+            for _ in range(36):
+                if cur_f.all():
+                    break
+                acc_f = np.zeros_like(final_rgb)
+                cnt_f = np.zeros(cur_f.shape, dtype=np.float32)
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+                    wt = 1.0 if (dy == 0 or dx == 0) else 0.707
+                    sm = np.roll(np.roll(cur_f, dy, axis=0), dx, axis=1)
+                    si = np.roll(np.roll(final_rgb, dy, axis=0), dx, axis=1)
+                    if dy == 1: sm[0, :] = False
+                    elif dy == -1: sm[-1, :] = False
+                    if dx == 1: sm[:, 0] = False
+                    elif dx == -1: sm[:, -1] = False
+                    acc_f += si * (sm[..., None] * wt)
+                    cnt_f += sm * wt
+                fill_step = (~cur_f) & (cnt_f > 0)
+                if not fill_step.any():
+                    break
+                final_rgb[fill_step] = acc_f[fill_step] / cnt_f[fill_step][..., None]
+                cur_f = cur_f | fill_step
 
     # Dilate valid UV-island borders into empty gutters (12px) to prevent dark UV seam bleed on faces/limbs
     uv_mask = np.linalg.norm(nrm, axis=-1) > 0.1

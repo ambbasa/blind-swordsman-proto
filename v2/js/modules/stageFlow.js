@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v486';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v487';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v486';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v486';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v487';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v487';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -841,7 +841,8 @@ function spawnBoss(opts) {
   const bossAct = rt.S && rt.S.stage ? rt.actOf(rt.S.stage.id) : 1;
   rt.S.bossVar = BV.var;
   rt.S.bossAct = bossAct;
-  e.obj = rt.addEntityVisual('boss', vis, { bossVar: BV.var, bossScale: BV.scale, bossAct: bossAct });
+  const dungeonGlbKey = (rt.S && rt.S.dailyDungeon && rt.S.dungeonBossKey) ? ('dungeon_' + rt.S.dungeonBossKey) : null;
+  e.obj = rt.addEntityVisual('boss', vis, { bossVar: BV.var, bossScale: BV.scale, bossAct: bossAct, bossGlbKey: dungeonGlbKey });
   rt.applySkin(e.obj);
   if (rt.art && rt.art.applyMonsterAct && rt.S && rt.S.stage) rt.art.applyMonsterAct(e.obj, rt.actOf(rt.S.stage.id));
   rt.placeGroup(e.obj, e.x, e.z);
