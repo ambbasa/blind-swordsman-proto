@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v487';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v487';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v487';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v487';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v488';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v488';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v488';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v488';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -26,7 +26,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v487', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v488', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -99,10 +99,13 @@ function ensureLoader() {
   if (loaderPromise) return loaderPromise;
   loaderPromise = Promise.all([
     import('../vendor/addons/loaders/GLTFLoader.js'),
-    import('../vendor/addons/utils/SkeletonUtils.js')
+    import('../vendor/addons/utils/SkeletonUtils.js'),
+    import('../vendor/addons/libs/meshopt_decoder.module.js')
   ]).then(function (m) {
     cloneSkinned = m[1].clone;
-    return new m[0].GLTFLoader();
+    const loader = new m[0].GLTFLoader();
+    if (m[2] && m[2].MeshoptDecoder) loader.setMeshoptDecoder(m[2].MeshoptDecoder);
+    return loader;
   }).catch(function (e) { loaderPromise = null; throw e; });
   return loaderPromise;
 }

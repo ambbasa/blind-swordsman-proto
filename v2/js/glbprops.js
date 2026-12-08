@@ -1,8 +1,10 @@
 /* Shared, static GLB scenery. Layout and collision stay owned by the authored slot. */
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js';
 
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 const sources = new Map();
 const ramp = new THREE.DataTexture(new Uint8Array([80,80,80,255, 168,168,168,255, 245,245,245,255]), 3, 1);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
@@ -41,7 +43,7 @@ function getPropShadowMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v487', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v488', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
