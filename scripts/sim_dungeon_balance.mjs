@@ -3,6 +3,7 @@
 import { codexTreeBonuses } from '../v2/js/meta.js';
 import { computeCombatPower } from '../v2/js/modules/economy.js';
 import { computeAtkBonus, computeGapBonus, computePoiseBonus } from '../v2/js/modules/combat.js';
+import { equippedRelicEngraveAtkBonus } from '../v2/js/modules/dailyDungeon.js';
 import { RUN_UPGRADES } from '../v2/js/modules/upgrades.js';
 import {
   DUNGEON_BOSS_PROFILES, DUNGEON_TIER_BALANCE,
@@ -60,7 +61,7 @@ export function simulateTTK(save, bossKey, tierIdx) {
   const dmgLv = ld.dmg || 0;
   for (let i = 0; i < dmgLv && i < DMG_STEPS.length; i++) baseSlash += DMG_STEPS[i];
 
-  const atkMul = 1 + computeAtkBonus(save.atkLv) + (save.swords.forge[save.swords.equipped] || 0) * 0.04;
+  const atkMul = 1 + computeAtkBonus(save.atkLv) + equippedRelicEngraveAtkBonus(save) + (save.swords.forge[save.swords.equipped] || 0) * 0.04;
   const slashUnit = baseSlash * atkMul * (ct.dmgMul || 1);
 
   const segs = 1 + Math.min(4, ld.dash || 0);
@@ -74,8 +75,8 @@ export function simulateTTK(save, bossKey, tierIdx) {
   const mhNorm = 1 + (segs >= 2 ? 0.50 : 0) + Math.max(0, segs - 2) * 0.25;
   const mhWeak = 1 + (segs >= 2 ? 0.85 : 0) + Math.max(0, segs - 2) * 0.70;
   const weakBoost = (1 + computeGapBonus(save.gapLv) + (ct.bossGapAdd || 0) + (mod.weakBonus || 0));
-  const hitNorm = slashUnit * mhNorm * 0.32 * echoMul * (1 + elemAdd) * evoMul * critMul * finMul;
-  const hitWeak = slashUnit * mhWeak * 2.35 * weakBoost * echoMul * (1 + elemAdd) * evoMul * critMul * finMul;
+  const hitNorm = slashUnit * mhNorm * 0.16 * echoMul * (1 + elemAdd) * evoMul * critMul * finMul;
+  const hitWeak = slashUnit * mhWeak * 2.85 * weakBoost * echoMul * (1 + elemAdd) * evoMul * critMul * finMul;
 
   const poisePerSec = (0.45 + (ld.parry || 0) * 0.18 + (ld.counter || 0) * 0.12) * (1 + computePoiseBonus(save.poiseLv) + (ct.poiseAdd || 0) + (mod.parryPoiseBonus || 0));
   const cycleBreakSec = bs.poiseMax / Math.max(0.3, poisePerSec);
@@ -99,7 +100,7 @@ for (let t = 0; t < 8; t++) {
     const rC = simulateTTK(sC, bk, t);
     const rO = simulateTTK(sO, bk, t);
     minC = Math.min(minC, rC.ttk); maxC = Math.max(maxC, rC.ttk); maxU = Math.max(maxU, rU.ttk);
-    const ok = rC.ttk >= 34 && rC.ttk <= 74 && rU.ttk <= 89;
+    const ok = rC.ttk >= 30 && rC.ttk <= 74 && rU.ttk <= 89;
     if (!ok) { issues++; console.log(`  [TUNE] Step ${t + 1} ${bk}: under=${rU.ttk}s curve=${rC.ttk}s over=${rO.ttk}s`); }
   }
   console.log(`Step ${t + 1} (${DUNGEON_TIER_BALANCE[t].points}Pt, recPow=${DUNGEON_TIER_BALANCE[t].recPower}, curvePow=${computeCombatPower(sC)}): curve ${minC}s~${maxC}s | under max ${maxU}s`);

@@ -32,7 +32,7 @@ export const DUNGEON_TIER_BALANCE = Object.freeze([
 /* 보스(비경)별 고유 기믹 및 전투 보정 */
 export const DUNGEON_BOSS_PROFILES = Object.freeze({
   vault: Object.freeze({
-    key: 'vault', name: '도깨비 금고지기', hpMul: 0.96, poiseMul: 0.95, dmgMul: 0.95,
+    key: 'vault', name: '도깨비 금고지기', hpMul: 1.00, poiseMul: 0.95, dmgMul: 0.95,
     gimmickTag: '쾌속 토벌', gimmickDesc: '연쇄 꺾기 피해 +15% · 90초 내 신속 격파',
     mod: Object.freeze({ chainBonus: 0.15 })
   }),
@@ -57,7 +57,7 @@ export const DUNGEON_BOSS_PROFILES = Object.freeze({
     mod: Object.freeze({ riposteBonus: 0.25 })
   }),
   trial_frost: Object.freeze({
-    key: 'trial_frost', school: 'frost', name: '만년설 수호귀', hpMul: 0.98, poiseMul: 1.08, dmgMul: 0.96,
+    key: 'trial_frost', school: 'frost', name: '만년설 수호귀', hpMul: 0.98, poiseMul: 1.00, dmgMul: 0.96,
     gimmickTag: '수 · 빙결 시련', gimmickDesc: '패링 강인도 파쇄 +35% · 단단한 빙갑 돌파',
     mod: Object.freeze({ parryPoiseBonus: 0.35 })
   }),
@@ -67,7 +67,7 @@ export const DUNGEON_BOSS_PROFILES = Object.freeze({
     mod: Object.freeze({ finisherBonus: 0.25, poisonBonus: 0.25 })
   }),
   trial_shadow: Object.freeze({
-    key: 'trial_shadow', school: 'shadow', name: '묵영의 수호귀', hpMul: 0.92, poiseMul: 0.94, dmgMul: 1.04,
+    key: 'trial_shadow', school: 'shadow', name: '묵영의 수호귀', hpMul: 0.96, poiseMul: 0.94, dmgMul: 1.04,
     gimmickTag: '금 · 묵영 시련', gimmickDesc: '배후·잔영 타격 피해 +30%',
     mod: Object.freeze({ backstabBonus: 0.30 })
   })
@@ -132,14 +132,14 @@ export function sanitizeLoadout(map, tierIdx) {
 }
 
 const RECOMMENDED_ORDERS = Object.freeze({
-  vault:        ['dash', 'fire', 'dmg', 'dash', 'fire', 'dmg', 'charge', 'width', 'dmg', 'echo', 'dmg', 'dash', 'fire', 'echo', 'dmg', 'charge', 'width', 'ward', 'dmg', 'echo', 'perfect', 'ward'],
+  vault:        ['dash', 'fire', 'dmg', 'dash', 'fire', 'dmg', 'charge', 'width', 'parry', 'counter', 'dmg', 'dash', 'fire', 'echo', 'dmg', 'parry', 'counter', 'ward', 'dmg', 'echo', 'perfect', 'ward'],
   furnace:      ['parry', 'counter', 'dash', 'parry', 'counter', 'dash', 'dmg', 'dmg', 'charge', 'dmg', 'ice', 'width', 'dmg', 'width', 'ward', 'dmg', 'parry', 'counter', 'charge', 'dmg', 'ward', 'echo'],
   archive:      ['dash', 'charge', 'ice', 'dash', 'charge', 'dmg', 'fire', 'dmg', 'dash', 'echo', 'dmg', 'width', 'dmg', 'width', 'echo', 'charge', 'dmg', 'perfect', 'ward', 'echo', 'dmg', 'ward'],
   trial_flash:  ['dash', 'fire', 'dmg', 'dash', 'echo', 'dmg', 'charge', 'echo', 'dmg', 'dash', 'perfect', 'echo', 'dmg', 'fire', 'width', 'dmg', 'charge', 'perfect', 'dash', 'dmg', 'ward', 'fire'],
   trial_flame:  ['fire', 'dash', 'dmg', 'fire', 'dash', 'parry', 'counter', 'dmg', 'parry', 'counter', 'fire', 'dmg', 'charge', 'dmg', 'dash', 'ward', 'dmg', 'echo', 'charge', 'ward', 'dmg', 'echo'],
   trial_frost:  ['ice', 'width', 'dash', 'width', 'parry', 'counter', 'dash', 'parry', 'counter', 'dmg', 'charge', 'dmg', 'charge', 'ice', 'dmg', 'ward', 'dmg', 'dash', 'dmg', 'ward', 'ice', 'parry'],
   trial_poison: ['poison', 'charge', 'dash', 'poison', 'charge', 'dmg', 'dash', 'poison', 'dmg', 'inkstep', 'dmg', 'poison', 'inkstep', 'dash', 'dmg', 'width', 'poison', 'echo', 'dmg', 'ward', 'inkstep', 'echo'],
-  trial_shadow: ['dash', 'fire', 'inkstep', 'dmg', 'dash', 'echo', 'inkstep', 'dmg', 'charge', 'echo', 'dmg', 'dash', 'inkstep', 'dmg', 'perfect', 'fire', 'dmg', 'charge', 'ward', 'perfect', 'dmg', 'ward']
+  trial_shadow: ['dash', 'fire', 'inkstep', 'dmg', 'dash', 'echo', 'inkstep', 'dmg', 'charge', 'parry', 'counter', 'dash', 'inkstep', 'dmg', 'parry', 'counter', 'dmg', 'charge', 'ward', 'perfect', 'dmg', 'ward']
 });
 
 export function recommendedLoadoutFor(bossKey, tierIdx) {
