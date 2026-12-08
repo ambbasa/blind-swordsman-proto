@@ -1,13 +1,14 @@
-import { createCombatJuice } from './combatJuice.js?v=v489';
-import { createTrial, advanceTrial } from './actTrials.js?v=v489';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v489';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v489';
-import { createBossOverlay } from './bossOverlay.js?v=v489';
-import { createBossProjectiles } from './bossProjectiles.js?v=v489';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v489';
-import { createEnemySpecials } from './enemySpecials.js?v=v489';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v489';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v489';
+import { createCombatJuice } from './combatJuice.js?v=v490';
+import { createTrial, advanceTrial } from './actTrials.js?v=v490';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v490';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v490';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v490';
+import { createBossOverlay } from './bossOverlay.js?v=v490';
+import { createBossProjectiles } from './bossProjectiles.js?v=v490';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v490';
+import { createEnemySpecials } from './enemySpecials.js?v=v490';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v490';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v490';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -433,6 +434,10 @@ const {
 const LEGACY_GESTURE_PATS = { chant: 1, clash: 1, shuffle: 1, veil: 1 };
 
 function bossPatList(z) {
+  if (rt.S && rt.S.dailyDungeon && rt.S.dungeonBossKey) {
+    const dgList = getDungeonBossPatList(rt.S.dungeonBossKey, (z && z.phase) || 1);
+    if (dgList && dgList.length) return dgList;
+  }
   const B = bossCfg();
   if (!B.patterns) return null;
   const ph = (z && z.phase) || 1;
@@ -545,6 +550,7 @@ function startBossPattern(z, id) {
   else if (id === 'laserSweep') startLaserSweep(z);
   else if (id === 'losBlast') startLosBlast(z);
   else if (id === 'chainStake') startChainStake(z);
+  else if (isDungeonGimmickId(id)) startDungeonGimmick(rt, z, id, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt });
   else startCharge(z);
 }
 /* v1.02 신규 레이드·액션 기믹 4종 (donut · soak · rhythm · tether) + 취약 중첩 */
@@ -995,6 +1001,9 @@ function stepBossPat(z, dt) {
     if (z.stateT > (z.groggyDur || P.groggyT || 3.4)) { z.state = 'walk'; z.stateT = 0; z.groggyDur = 0; z.poise = z.poiseMax || P.poise || 6; }
     return true;
   }
+  if (st === 'dungeonGimmick') {
+    return stepDungeonGimmick(rt, z, dt, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt });
+  }
   /* §4.4 합 겨루기: 3합. 1.2초 안에 뜬 무늬를 그으면 한 합, 늦으면 주인공이 밀리고 피해 1. */
   if (st === 'clash') {
     const c = z.clash;
@@ -1248,5 +1257,22 @@ function maybeEnd() {
 }
 
 
-  return { applySkin, bossCfg, calcHeroDamage, bossHasNewGimmick, bossMinions, bossPat, bossPatList, bossPhaseCheck, bossPoise, bossVisualOf, breakPillar, breakTotem, chantStroke, clashStroke, clearOrbitSpirits, cloneHeld, codexBoss, codexEvo, codexMon, dashAtBoss, drawBossPat, endBossSide, endShrink, goldShotMaterial, hazardGeo, hazardPool, heroHurt, heroHurtForce, kiaiTap, kiaiWin, makePillarObj, makeReflectMesh, makeTotemObj, maybeEnd, mirrorSave, noteHit, notePatSeen, popClone, reflectGoldShots, reflectReady, refreshBossGlyphs, releaseShotMesh, relicDmgAdd, revealBoss, rhythmTap, sealStroke, shotGeo, shotMaterial, shotPool, showBossCard, spawnHazard, spawnShot, startBossPattern, startSeal, stepBoss, stepBossSummons, stepEnemySpecial, stepHazards, stepReflects, stepShots, stepShrink, summonDodgeTarget, syncBossOrbitSpirits, totemPool, trailMaterial, veilStroke };
+  const _origKiaiTap = kiaiTap;
+  const _wrappedKiaiTap = function () {
+    const _dgBoss = rt.S && rt.S.boss;
+    if (_dgBoss && _dgBoss.alive && _dgBoss.state === 'dungeonGimmick' && _dgBoss.dg && _dgBoss.dg.sweetOpen) {
+      breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '탭 패링 파훼!');
+      return true;
+    }
+    return _origKiaiTap.apply(this, arguments);
+  };
+  const _origDashAtBoss = dashAtBoss;
+  const _wrappedDashAtBoss = function () {
+    const _dgBoss = rt.S && rt.S.boss;
+    if (_dgBoss && _dgBoss.alive && _dgBoss.state === 'dungeonGimmick' && _dgBoss.dg && _dgBoss.dg.sweetOpen) {
+      breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '일섬 파훼!');
+    }
+    return _origDashAtBoss.apply(this, arguments);
+  };
+  return { applySkin, bossCfg, calcHeroDamage, bossHasNewGimmick, bossMinions, bossPat, bossPatList, bossPhaseCheck, bossPoise, bossVisualOf, breakPillar, breakTotem, chantStroke, clashStroke, clearOrbitSpirits, cloneHeld, codexBoss, codexEvo, codexMon, dashAtBoss: _wrappedDashAtBoss, drawBossPat, endBossSide, endShrink, goldShotMaterial, hazardGeo, hazardPool, heroHurt, heroHurtForce, kiaiTap: _wrappedKiaiTap, kiaiWin, makePillarObj, makeReflectMesh, makeTotemObj, maybeEnd, mirrorSave, noteHit, notePatSeen, popClone, reflectGoldShots, reflectReady, refreshBossGlyphs, releaseShotMesh, relicDmgAdd, revealBoss, rhythmTap, sealStroke, shotGeo, shotMaterial, shotPool, showBossCard, spawnHazard, spawnShot, startBossPattern, startSeal, stepBoss, stepBossSummons, stepEnemySpecial, stepHazards, stepReflects, stepShots, stepShrink, summonDodgeTarget, syncBossOrbitSpirits, totemPool, trailMaterial, veilStroke };
 }
