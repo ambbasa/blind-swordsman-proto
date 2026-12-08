@@ -97,6 +97,9 @@ def main():
         res5 = subprocess.run(["node", "tests/unit/codexSkillTree.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res5.stdout.strip().splitlines()[-3:]:
             print(" ", line)
+        res6 = subprocess.run(["node", "scripts/state_seam_verify.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
+        for line in res6.stdout.strip().splitlines()[-3:]:
+            print(" ", line)
 
 
 if __name__ == "__main__":
