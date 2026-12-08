@@ -17,6 +17,8 @@ import {
   ENERGY_MAX,
   ENERGY_REGEN_MS,
   ENERGY_CAMPAIGN_COST,
+  ENERGY_ATTEND_BONUS,
+  ENERGY_DAILY_QUEST_BONUS,
   ENERGY_SHOP_MAX_DAILY,
   ENERGY_SHOP_GAIN,
   ENERGY_SHOP_COSTS,
@@ -32,7 +34,6 @@ import {
   DAILY_DUNGEON_MAX_RUNS,
   DAILY_DUNGEON_SECOND_COST,
   DUNGEON_MAX_STEP,
-  TRIAL_WEEKDAY_SCHOOLS,
   TRIAL_ALL_SCHOOLS,
   RELIC_ENGRAVE_MAX,
   trialScheduleForDate,
@@ -54,7 +55,6 @@ import {
   DUNGEON_BOSS_PROFILES,
   tierPointBudget,
   loadoutPointsUsed,
-  sanitizeLoadout,
   recommendedLoadoutFor,
   getSavedLoadout,
   saveDungeonLoadout,
@@ -64,7 +64,11 @@ import {
 } from '../v2/js/modules/dungeonLoadout.js';
 
 import {
+  STAT_DEFS,
   CODEX_TREE_SCHOOLS,
+  STAR_CHESTS,
+  CODEX_MILESTONES,
+  dailyQuestsForDate,
   codexNodeLv,
   codexNodeCost,
   codexTreeBonuses,
@@ -77,6 +81,25 @@ import {
   schoolTotalLv
 } from '../v2/js/modules/codexSkillTree.js';
 
+import {
+  statTotalSpent,
+  resetAllStats,
+  computeCombatPower,
+  statMaxLvFor,
+  purchaseStatUpgrade
+} from '../v2/js/modules/economy.js';
+
+import {
+  ensureDailyFresh,
+  bumpDailyProgress,
+  hasClaimableRetentionOf,
+  claimAttendanceReward,
+  claimDailyQuestReward,
+  claimStarChestReward,
+  claimAllRetentionRewards,
+  claimCodexMilestoneReward
+} from '../v2/js/modules/retention.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(__filename), '..');
 const LEDGER_PATH = path.join(ROOT, 'verify', 'ledger.tsv');
@@ -85,7 +108,9 @@ const COVERED_GROUPS = {
   energy_block: ['v2/js/modules/energySystem.js'],
   dungeon_seam: ['v2/js/modules/dailyDungeon.js', 'v2/js/modules/energySystem.js'],
   loadout_seam: ['v2/js/modules/dungeonLoadout.js', 'v2/js/modules/dailyDungeon.js'],
-  codex_seam: ['v2/js/modules/codexSkillTree.js', 'v2/js/modules/dailyDungeon.js', 'v2/js/meta.js']
+  codex_seam: ['v2/js/modules/codexSkillTree.js', 'v2/js/modules/dailyDungeon.js', 'v2/js/meta.js'],
+  economy_seam: ['v2/js/modules/economy.js', 'v2/js/meta.js'],
+  retention_seam: ['v2/js/modules/retention.js', 'v2/js/modules/energySystem.js', 'v2/js/meta.js']
 };
 
 function hashFiles(relPaths) {
@@ -105,21 +130,19 @@ function makeCounterexample(propId, detail, trace) {
 }
 
 /* ============================================================================
- * 1. ENERGY BLOCK — Bounded state-space exploration (deterministic seeded walk + edge matrix)
+ * 1. ENERGY BLOCK
  * ============================================================================ */
 function verifyEnergyBlock(mutant = null) {
   let states = 0;
-  const BASE_T = 1765152000000; /* 2025-12-08 00:00:00 UTC */
+  const BASE_T = 1765152000000;
   const DAYS = ['2026-12-08', '2026-12-09', '2026-12-10'];
 
   const checkInvariants = (save, prev, action, trace) => {
     states++;
     const e = save.energy;
-    /* E1_non_negative */
     if (!Number.isFinite(e.cur) || e.cur < 0 || !Number.isFinite(save.coins) || save.coins < 0 || e.boughtCount < 0) {
       return makeCounterexample('E1_non_negative', `Invalid values cur=${e.cur} coins=${save.coins} bought=${e.boughtCount}`, trace);
     }
-    /* E2_regen_cap_and_overcap_preserved */
     if (action.kind === 'regen') {
       if (prev.cur <= ENERGY_MAX && e.cur > ENERGY_MAX) {
         return makeCounterexample('E2_regen_cap_and_overcap_preserved', `Natural regen exceeded cap: ${prev.cur} -> ${e.cur}`, trace);
@@ -128,7 +151,6 @@ function verifyEnergyBlock(mutant = null) {
         return makeCounterexample('E2_regen_cap_and_overcap_preserved', `Overcap energy clamped down on sync: ${prev.cur} -> ${e.cur}`, trace);
       }
     }
-    /* E3_shop_daily_limit_and_cost */
     if (e.boughtCount > ENERGY_SHOP_MAX_DAILY) {
       return makeCounterexample('E3_shop_daily_limit_and_cost', `boughtCount=${e.boughtCount} > ${ENERGY_SHOP_MAX_DAILY}`, trace);
     }
@@ -141,7 +163,6 @@ function verifyEnergyBlock(mutant = null) {
     if (action.kind === 'rollover' && e.boughtCount !== 0) {
       return makeCounterexample('E3_shop_daily_limit_and_cost', `boughtCount not reset on date rollover: ${e.boughtCount}`, trace);
     }
-    /* E4_clear_cost_and_regen_anchor */
     if (action.kind === 'clear') {
       const expSpent = Math.min(prev.cur, ENERGY_CAMPAIGN_COST);
       if (action.res.spent !== expSpent || e.cur !== Math.max(0, prev.cur - ENERGY_CAMPAIGN_COST)) {
@@ -154,22 +175,21 @@ function verifyEnergyBlock(mutant = null) {
     return null;
   };
 
-  /* Deterministic multi-trace exploration covering overcap, exhaustion, clock skew, shop limits, midnight rollover */
   const scenarios = [
     [
       { op: 'clear' }, { op: 'clear' }, { op: 'clear' }, { op: 'clear' }, { op: 'clear' }, { op: 'clear' },
-      { op: 'clear' }, /* attempt at 0 energy */
+      { op: 'clear' },
       { op: 'regen', dt: ENERGY_REGEN_MS * 3 },
-      { op: 'regen', dt: -60000 }, /* clock backwards */
-      { op: 'regen', dt: ENERGY_REGEN_MS * 40 }, /* exceed cap */
-      { op: 'grant', amt: 10 }, /* overcap 40 */
-      { op: 'regen', dt: ENERGY_REGEN_MS * 2 }, /* overcap preserved */
-      { op: 'clear' }, { op: 'clear' }, { op: 'clear' } /* drop below cap */
+      { op: 'regen', dt: -60000 },
+      { op: 'regen', dt: ENERGY_REGEN_MS * 40 },
+      { op: 'grant', amt: 10 },
+      { op: 'regen', dt: ENERGY_REGEN_MS * 2 },
+      { op: 'clear' }, { op: 'clear' }, { op: 'clear' }
     ],
     [
-      { op: 'buy' }, { op: 'buy' }, { op: 'buy' }, /* 3rd buy must fail */
+      { op: 'buy' }, { op: 'buy' }, { op: 'buy' },
       { op: 'rollover', dayIdx: 1 },
-      { op: 'buy' }, /* succeeds after midnight */
+      { op: 'buy' },
       { op: 'clear' },
       { op: 'regen', dt: ENERGY_REGEN_MS },
       { op: 'rollover', dayIdx: 2 },
@@ -177,7 +197,7 @@ function verifyEnergyBlock(mutant = null) {
     ],
     [
       { op: 'drain_coins' },
-      { op: 'buy' }, /* fail: insufficient coins */
+      { op: 'buy' },
       { op: 'grant', amt: 5 },
       { op: 'clear' },
       { op: 'regen', dt: ENERGY_REGEN_MS * 15 }
@@ -244,7 +264,6 @@ function verifyEnergyBlock(mutant = null) {
 function verifyDungeonSeam(mutant = null) {
   let states = 0;
   const NOW = 1765152000000;
-  /* 2026-12-07 is Monday .. 2026-12-13 is Sunday */
   const WEEK_DATES = [
     { dk: '2026-12-07', wd: 1, expected: 'flash' },
     { dk: '2026-12-08', wd: 2, expected: 'flame' },
@@ -255,7 +274,6 @@ function verifyDungeonSeam(mutant = null) {
     { dk: '2026-12-13', wd: 0, expected: 'weekend' }
   ];
 
-  /* D1_stage_unlock_gate: check every dungeon at stages 1..9 */
   for (const def of DAILY_DUNGEONS) {
     for (let st = 1; st <= 9; st++) {
       states++;
@@ -277,7 +295,6 @@ function verifyDungeonSeam(mutant = null) {
     }
   }
 
-  /* D2 + D3 + D4: Multi-day progression across all 4 dungeons */
   const save = {
     stage: 10,
     stars: {},
@@ -301,7 +318,6 @@ function verifyDungeonSeam(mutant = null) {
     trace.push(`day(${dk})`);
     states++;
 
-    /* D3_midnight_preserves_maxStep */
     for (const def of DAILY_DUNGEONS) {
       if (dIdx > 0 && ds.clears[def.id] !== 0) {
         return { ...makeCounterexample('D3_midnight_preserves_maxStep', `clears[${def.id}]=${ds.clears[def.id]} after rollover`, trace), states };
@@ -311,11 +327,9 @@ function verifyDungeonSeam(mutant = null) {
       }
     }
 
-    /* Reset energy to full each day to test all 4 dungeons */
     save.energy.cur = ENERGY_MAX;
 
     for (const def of DAILY_DUNGEONS) {
-      /* Try requesting unreached step 8 -> must clamp to dungeonUnlockedStep */
       const openBefore = dungeonUnlockedStep(save, def.id);
       const clampedTier = resolveDungeonTier(save, def.id, 7);
       let clampedStep = setDungeonSelectedStep(save, def.id, 8);
@@ -327,7 +341,6 @@ function verifyDungeonSeam(mutant = null) {
         return { ...makeCounterexample('D4_step_progression_clamped', `Unreached step not clamped: open=${openBefore}, tier=${clampedTier}, sel=${clampedStep}`, trace), states };
       }
 
-      /* 1st run: free (cost 0) */
       const c1 = canEnterDailyDungeon(save, def.id, NOW, dk);
       const enBefore1 = save.energy.cur;
       const r1 = completeDailyDungeon(save, def.id, NOW, dk);
@@ -336,7 +349,6 @@ function verifyDungeonSeam(mutant = null) {
         return { ...makeCounterexample('D2_daily_limit_and_second_run_energy', `1st run should be free: c1=${JSON.stringify(c1)}, spent=${r1 && r1.energySpent}`, trace), states };
       }
 
-      /* 2nd run: cost 10 */
       const c2 = canEnterDailyDungeon(save, def.id, NOW, dk);
       const enBefore2 = save.energy.cur;
       const r2 = completeDailyDungeon(save, def.id, NOW, dk);
@@ -347,7 +359,6 @@ function verifyDungeonSeam(mutant = null) {
         return { ...makeCounterexample('D2_daily_limit_and_second_run_energy', `2nd run cost mismatch: c2.cost=${c2.cost}, spent=${spent2}`, trace), states };
       }
 
-      /* 3rd run: blocked by daily limit */
       const c3 = canEnterDailyDungeon(save, def.id, NOW, dk);
       const r3 = completeDailyDungeon(save, def.id, NOW, dk);
       states++;
@@ -355,18 +366,15 @@ function verifyDungeonSeam(mutant = null) {
         return { ...makeCounterexample('D2_daily_limit_and_second_run_energy', `3rd run not blocked: c3=${JSON.stringify(c3)} r3=${!!r3}`, trace), states };
       }
 
-      /* Verify selected step stays within [1, unlockedStep] <= 8 */
       const selAfter = dungeonSelectedStep(save, def.id);
       const openAfter = dungeonUnlockedStep(save, def.id);
       if (selAfter < 1 || selAfter > openAfter || openAfter > DUNGEON_MAX_STEP) {
         return { ...makeCounterexample('D4_step_progression_clamped', `Post-clear step out of range: sel=${selAfter} open=${openAfter}`, trace), states };
       }
-      /* Refill energy for next dungeon in same day */
       save.energy.cur = ENERGY_MAX;
     }
   }
 
-  /* D5_trial_weekday_schedule */
   for (const wd of WEEK_DATES) {
     const sched = trialScheduleForDate(wd.dk);
     for (const req of TRIAL_ALL_SCHOOLS) {
@@ -385,7 +393,6 @@ function verifyDungeonSeam(mutant = null) {
     }
   }
 
-  /* D6_relic_engrave_bounds */
   const rSave = { coins: 10000, jade: 100, relics: { owned: { jade_bell: true }, equipped: ['jade_bell'], engrave: {} } };
   const unowned = engraveRelic(rSave, 'not_owned_relic');
   states++;
@@ -418,7 +425,6 @@ function verifyLoadoutSeam(mutant = null) {
   const bossKeys = Object.keys(DUNGEON_BOSS_PROFILES);
   const maxById = Object.fromEntries(DUNGEON_LOADOUT_SKILLS.map((s) => [s.id, s.maxLv || 5]));
 
-  /* L1_budget_and_maxLv_cap + L2_recommended_valid */
   for (const bk of bossKeys) {
     for (let tier = 0; tier < DUNGEON_MAX_STEP; tier++) {
       states++;
@@ -432,7 +438,6 @@ function verifyLoadoutSeam(mutant = null) {
         return { ...makeCounterexample('L2_recommended_valid', `Recommended loadout for ${bk} T${tier} used ${recUsed} != budget ${budget}`, [`boss=${bk}`, `tier=${tier}`]), states };
       }
 
-      /* Overflow + negative + unknown skill map must be sanitized within budget & maxLv */
       const dirty = { dmg: 99, dash: 99, fire: -5, poison: 5, fakeSkill: 10 };
       const save = {};
       const clean = saveDungeonLoadout(save, bk, dirty, tier);
@@ -455,7 +460,6 @@ function verifyLoadoutSeam(mutant = null) {
     }
   }
 
-  /* L3_readonly_rt_safe: mimic game.js getter-only _rt properties (guards against v477 crash class) */
   for (const def of DAILY_DUNGEONS) {
     for (let tier = 0; tier < DUNGEON_MAX_STEP; tier++) {
       states++;
@@ -476,7 +480,7 @@ function verifyLoadoutSeam(mutant = null) {
       try {
         initDailyDungeonRun(rt, { dailyDungeon: def.id, dungeonTier: tier, dungeonTrialSchool: def.id === 'trial' ? 'poison' : null });
         if (mutant === 'L3_readonly_rt_safe') {
-          rt.toast = () => {}; /* reproduces v477 TypeError */
+          rt.toast = () => {};
         }
         applyDailyDungeonLoadout(rt);
         const boss = { maxHp: 0, poiseMax: 0, poise: 0 };
@@ -500,7 +504,6 @@ function verifyCodexSeam(mutant = null) {
   let states = 0;
   const NOW = 1765152000000;
 
-  /* C1_prereq_tier_gate */
   for (const sc of CODEX_TREE_SCHOOLS) {
     const save = { coins: 999999, ink: 9999, codexTree: {}, codexEssence: { flash: 999, flame: 999, frost: 999, poison: 999, shadow: 999 } };
     for (let t = 1; t < sc.nodes.length; t++) {
@@ -516,7 +519,6 @@ function verifyCodexSeam(mutant = null) {
     }
   }
 
-  /* C2_school_essence_isolation: earn flash essence on Monday trial -> must NOT satisfy flame/frost/poison/shadow */
   const saveIso = {
     stage: 10,
     coins: 999999,
@@ -527,7 +529,7 @@ function verifyCodexSeam(mutant = null) {
     codexTree: {},
     codexEssence: { flash: 0, flame: 0, frost: 0, poison: 0, shadow: 0 }
   };
-  completeDailyDungeon(saveIso, 'trial', NOW, '2026-12-07', { tier: 0 }); /* Monday -> flash +2 */
+  completeDailyDungeon(saveIso, 'trial', NOW, '2026-12-07', { tier: 0 });
   if (mutant === 'C2_school_essence_isolation') {
     saveIso.codexEssence.flame = saveIso.codexEssence.flash;
   }
@@ -543,7 +545,6 @@ function verifyCodexSeam(mutant = null) {
     }
   }
 
-  /* C3_max_level_and_bonus_monotonic */
   const saveMono = {
     coins: 999999,
     ink: 9999,
@@ -591,6 +592,172 @@ function verifyCodexSeam(mutant = null) {
   return { ok: true, states };
 }
 
+/* ============================================================================
+ * 5. ECONOMY SEAM (5-axis stat purchase, exact refund conservation, Samsara caps, power monotonicity)
+ * ============================================================================ */
+function verifyEconomySeam(mutant = null) {
+  let states = 0;
+  const initCoins = 250000;
+  const save = { coins: initCoins, stage: 10, stars: {}, atkLv: 0, hpLv: 0, gapLv: 0, poiseLv: 0, coinLv: 0 };
+  const trace = [`init(coins=${initCoins}, stage=10)`];
+
+  /* EC1_upgrade_reset_conservation + EC3_combat_power_monotonic */
+  let prevPower = computeCombatPower(save);
+  const buyPlan = ['atk', 'hp', 'gap', 'poise', 'coin', 'atk', 'atk', 'hp', 'poise', 'gap', 'coin'];
+  let manualSpent = 0;
+  for (const stat of buyPlan) {
+    states++;
+    const res = purchaseStatUpgrade(save, stat);
+    if (!res.ok) {
+      return { ...makeCounterexample('EC1_upgrade_reset_conservation', `Unexpected purchase failure for ${stat}: ${JSON.stringify(res)}`, trace), states };
+    }
+    manualSpent += res.cost;
+    let pNow = computeCombatPower(save);
+    if (mutant === 'EC3_combat_power_monotonic' && stat === 'poise') {
+      pNow = prevPower - 5;
+    }
+    if (!Number.isFinite(pNow) || pNow < prevPower) {
+      return { ...makeCounterexample('EC3_combat_power_monotonic', `Combat power regressed on ${stat}: ${prevPower} -> ${pNow}`, trace), states };
+    }
+    prevPower = pNow;
+    trace.push(`buy(${stat}, lv=${res.lv}, cost=${res.cost})`);
+  }
+
+  const calcSpent = statTotalSpent(save);
+  const resetRes = resetAllStats(save);
+  if (mutant === 'EC1_upgrade_reset_conservation') {
+    save.coins += 1; /* coin duplication leak */
+  }
+  states++;
+  if (!resetRes.ok || calcSpent !== manualSpent || resetRes.refund !== manualSpent || save.coins !== initCoins) {
+    return { ...makeCounterexample('EC1_upgrade_reset_conservation', `Refund mismatch: manual=${manualSpent}, calc=${calcSpent}, refund=${resetRes.refund}, coins=${save.coins} (exp ${initCoins})`, trace), states };
+  }
+
+  /* EC2_stat_cap_and_samsara_unlock */
+  const atkDef = STAT_DEFS.find((d) => d.id === 'atk');
+  const preCap = statMaxLvFor(atkDef, { stage: 16, stars: {} });
+  const postCap = statMaxLvFor(atkDef, { stage: 17, stars: { 16: 1 } });
+  states++;
+  if (postCap <= preCap) {
+    return { ...makeCounterexample('EC2_stat_cap_and_samsara_unlock', `Samsara did not raise atk cap: pre=${preCap}, post=${postCap}`, ['capCheck']), states };
+  }
+  const capSave = { coins: 9999999, stage: 10, stars: {}, atkLv: preCap };
+  const coinsBefore = capSave.coins;
+  let overRes = purchaseStatUpgrade(capSave, 'atk');
+  if (mutant === 'EC2_stat_cap_and_samsara_unlock') {
+    overRes = { ok: true, lv: preCap + 1 };
+  }
+  states++;
+  if (overRes.ok || overRes.reason !== 'max_level' || capSave.coins !== coinsBefore) {
+    return { ...makeCounterexample('EC2_stat_cap_and_samsara_unlock', `Purchased past pre-Samsara cap ${preCap}: ${JSON.stringify(overRes)}`, [`stage=10`, `atkLv=${preCap}`]), states };
+  }
+
+  return { ok: true, states };
+}
+
+/* ============================================================================
+ * 6. RETENTION ↔ ENERGY SEAM (Attendance, Daily Quests, Star Chests, Codex Milestones, Claim-All)
+ * ============================================================================ */
+function verifyRetentionSeam(mutant = null) {
+  let states = 0;
+  const NOW = 1765152000000;
+  const DAYS = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08'];
+
+  /* R1_attendance_once_per_day_and_7day_cap */
+  const attSave = { coins: 0, ink: 0, energy: newEnergyState(NOW, DAYS[0]) };
+  for (let d = 0; d < 8; d++) {
+    states++;
+    const dk = DAYS[d];
+    const enBefore = attSave.energy.cur;
+    const r1 = claimAttendanceReward(attSave, dk);
+    let r2 = claimAttendanceReward(attSave, dk);
+    if (mutant === 'R1_attendance_once_per_day_and_7day_cap' && d === 0) {
+      r2 = { day: 1, fake: true };
+    }
+    if (d < 7) {
+      if (!r1 || r1.day !== d + 1 || r1.energy !== ENERGY_ATTEND_BONUS || attSave.energy.cur !== enBefore + ENERGY_ATTEND_BONUS) {
+        return { ...makeCounterexample('R1_attendance_once_per_day_and_7day_cap', `Day ${d + 1} claim failed or energy mismatch`, [`day=${dk}`]), states };
+      }
+      if (r2 !== null) {
+        return { ...makeCounterexample('R1_attendance_once_per_day_and_7day_cap', `Duplicate attendance claim succeeded on ${dk}`, [`day=${dk}`, '2nd_claim']), states };
+      }
+    } else if (r1 !== null) {
+      return { ...makeCounterexample('R1_attendance_once_per_day_and_7day_cap', `Day 8 attendance exceeded 7-day cap`, [`day=${dk}`]), states };
+    }
+  }
+
+  /* R2_daily_quest_claim_idempotent_and_rollover */
+  const qSave = { coins: 0, ink: 0, energy: newEnergyState(NOW, DAYS[0]) };
+  const qs0 = dailyQuestsForDate(DAYS[0]);
+  const q0 = qs0[0];
+  states++;
+  if (claimDailyQuestReward(qSave, DAYS[0], q0.id) !== null) {
+    return { ...makeCounterexample('R2_daily_quest_claim_idempotent_and_rollover', `Quest ${q0.id} claimed before progress`, [`q=${q0.id}`]), states };
+  }
+  bumpDailyProgress(qSave, DAYS[0], q0.id, q0.goal);
+  const enQBefore = qSave.energy.cur;
+  const qr1 = claimDailyQuestReward(qSave, DAYS[0], q0.id);
+  let qr2 = claimDailyQuestReward(qSave, DAYS[0], q0.id);
+  if (mutant === 'R2_daily_quest_claim_idempotent_and_rollover') {
+    qr2 = { id: q0.id, fake: true };
+  }
+  states++;
+  if (!qr1 || qr1.energy !== ENERGY_DAILY_QUEST_BONUS || qSave.energy.cur !== enQBefore + ENERGY_DAILY_QUEST_BONUS || qr2 !== null) {
+    return { ...makeCounterexample('R2_daily_quest_claim_idempotent_and_rollover', `Quest claim energy or idempotency failed: qr1=${!!qr1} qr2=${!!qr2}`, [`q=${q0.id}`]), states };
+  }
+  ensureDailyFresh(qSave, DAYS[1]);
+  states++;
+  if (Object.keys(qSave.daily.prog).length !== 0 || Object.keys(qSave.daily.claimed).length !== 0) {
+    return { ...makeCounterexample('R2_daily_quest_claim_idempotent_and_rollover', `Daily quest state not cleared on rollover`, [`rollover=${DAYS[1]}`]), states };
+  }
+
+  /* R3_star_chest_and_codex_milestone_once */
+  const cSave = { coins: 0, ink: 0, stars: { 1: 3, 2: 3, 3: 3, 4: 3 }, energy: newEnergyState(NOW, DAYS[0]) };
+  states++;
+  if (claimStarChestReward(cSave, DAYS[0], 0, STAR_CHESTS[0].stars) !== null || claimStarChestReward(cSave, DAYS[0], 5, STAR_CHESTS[0].stars) !== null) {
+    return { ...makeCounterexample('R3_star_chest_and_codex_milestone_once', `Invalid act number accepted`, ['act=0/5']), states };
+  }
+  const ch1 = claimStarChestReward(cSave, DAYS[0], 1, STAR_CHESTS[0].stars);
+  ensureDailyFresh(cSave, DAYS[1]); /* midnight rollover MUST NOT reset starChests */
+  let ch2 = claimStarChestReward(cSave, DAYS[1], 1, STAR_CHESTS[0].stars);
+  if (mutant === 'R3_star_chest_and_codex_milestone_once') {
+    ch2 = STAR_CHESTS[0];
+  }
+  states++;
+  if (!ch1 || ch2 !== null) {
+    return { ...makeCounterexample('R3_star_chest_and_codex_milestone_once', `Star chest re-claimed after rollover`, ['act=1', `rollover=${DAYS[1]}`]), states };
+  }
+  const msDef = CODEX_MILESTONES[0];
+  const msLow = claimCodexMilestoneReward(cSave, DAYS[1], msDef.pct, msDef.pct - 1);
+  const msOk = claimCodexMilestoneReward(cSave, DAYS[1], msDef.pct, msDef.pct);
+  const msDup = claimCodexMilestoneReward(cSave, DAYS[2], msDef.pct, msDef.pct);
+  states++;
+  if (msLow !== null || !msOk || msDup !== null) {
+    return { ...makeCounterexample('R3_star_chest_and_codex_milestone_once', `Codex milestone gating/idempotency failed`, [`pct=${msDef.pct}`]), states };
+  }
+
+  /* R4_claim_all_idempotent_and_flag_sync */
+  const allSave = { coins: 0, ink: 0, stars: { 1: 3, 2: 3 }, energy: newEnergyState(NOW, DAYS[0]) };
+  const qsAll = dailyQuestsForDate(DAYS[0]);
+  bumpDailyProgress(allSave, DAYS[0], qsAll[0].id, qsAll[0].goal);
+  states++;
+  if (!hasClaimableRetentionOf(allSave, DAYS[0])) {
+    return { ...makeCounterexample('R4_claim_all_idempotent_and_flag_sync', `Expected claimable flag true before claimAll`, ['before_claimAll']), states };
+  }
+  const firstAll = claimAllRetentionRewards(allSave, DAYS[0]);
+  const secondAll = claimAllRetentionRewards(allSave, DAYS[0]);
+  let flagAfter = hasClaimableRetentionOf(allSave, DAYS[0]);
+  if (mutant === 'R4_claim_all_idempotent_and_flag_sync') {
+    flagAfter = true;
+  }
+  states++;
+  if (!firstAll || firstAll.count < 2 || secondAll !== null || flagAfter) {
+    return { ...makeCounterexample('R4_claim_all_idempotent_and_flag_sync', `claimAll not idempotent or badge stayed lit: first=${JSON.stringify(firstAll)} second=${!!secondAll} flag=${flagAfter}`, ['claimAll', 'claimAll#2']), states };
+  }
+
+  return { ok: true, states };
+}
+
 const PROPERTIES = [
   { id: 'E1_non_negative', group: 'energy_block', run: verifyEnergyBlock },
   { id: 'E2_regen_cap_and_overcap_preserved', group: 'energy_block', run: verifyEnergyBlock },
@@ -607,7 +774,14 @@ const PROPERTIES = [
   { id: 'L3_readonly_rt_safe', group: 'loadout_seam', run: verifyLoadoutSeam },
   { id: 'C1_prereq_tier_gate', group: 'codex_seam', run: verifyCodexSeam },
   { id: 'C2_school_essence_isolation', group: 'codex_seam', run: verifyCodexSeam },
-  { id: 'C3_max_level_and_bonus_monotonic', group: 'codex_seam', run: verifyCodexSeam }
+  { id: 'C3_max_level_and_bonus_monotonic', group: 'codex_seam', run: verifyCodexSeam },
+  { id: 'EC1_upgrade_reset_conservation', group: 'economy_seam', run: verifyEconomySeam },
+  { id: 'EC2_stat_cap_and_samsara_unlock', group: 'economy_seam', run: verifyEconomySeam },
+  { id: 'EC3_combat_power_monotonic', group: 'economy_seam', run: verifyEconomySeam },
+  { id: 'R1_attendance_once_per_day_and_7day_cap', group: 'retention_seam', run: verifyRetentionSeam },
+  { id: 'R2_daily_quest_claim_idempotent_and_rollover', group: 'retention_seam', run: verifyRetentionSeam },
+  { id: 'R3_star_chest_and_codex_milestone_once', group: 'retention_seam', run: verifyRetentionSeam },
+  { id: 'R4_claim_all_idempotent_and_flag_sync', group: 'retention_seam', run: verifyRetentionSeam }
 ];
 
 function readLedger() {
@@ -658,12 +832,13 @@ function main() {
     groupHashes[g] = hashFiles(files);
   }
 
-  /* 1. Run clean state-space & seam verification */
   const groupRunners = [
     ['energy_block', verifyEnergyBlock],
     ['dungeon_seam', verifyDungeonSeam],
     ['loadout_seam', verifyLoadoutSeam],
-    ['codex_seam', verifyCodexSeam]
+    ['codex_seam', verifyCodexSeam],
+    ['economy_seam', verifyEconomySeam],
+    ['retention_seam', verifyRetentionSeam]
   ];
   const groupStates = {};
   let totalStates = 0;
@@ -679,7 +854,6 @@ function main() {
     }
   }
 
-  /* 2. Mutation testing (prove every property catches a planted bug) */
   if (doMutate) {
     let killed = 0;
     for (const p of PROPERTIES) {
@@ -703,7 +877,6 @@ function main() {
     return;
   }
 
-  /* 3. CI/release gate: check verify/ledger.tsv freshness & mutation proof */
   const ledger = readLedger();
   if (!ledger) {
     console.error('[STALE LEDGER] verify/ledger.tsv is missing. Run: node scripts/state_seam_verify.mjs --update-ledger');
