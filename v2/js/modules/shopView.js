@@ -26,11 +26,11 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v483';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v483';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v483';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v483';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v483';
+import { BOSS_SEALS, TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v484';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v484';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v484';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v484';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v484';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';

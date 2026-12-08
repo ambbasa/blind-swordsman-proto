@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v483';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v483';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v483';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v483';
+import { createCombatJuice } from './combatJuice.js?v=v484';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v484';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v484';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v484';
 import { RUN_UPGRADES } from './upgrades.js';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v483';
-import { createCombatSummons } from './combatSummons.js?v=v483';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v483';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v483';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v483';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v484';
+import { createCombatSummons } from './combatSummons.js?v=v484';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v484';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v484';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v484';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -650,10 +650,10 @@ function hurtZombie(z, amount, why, rec) {
     const isAuto = (why === 'bolt' || why === 'ward' || why === 'poison' || why === 'burn' || why === 'cloud' || why === 'ring' || why === 'inkstep');
     const _dgModB = (rt.S && rt.S.dungeonBossMod) || {};
     const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0) + (_dgModB.weakBonus || 0)) * (1 + (swordF.gapDmgMul || 0))) : 1;
-    /* v280: 보스 금강 호체(시전 중 0.12배 · 평상 0.32배 · 강인도 0.25배) vs 기믹 파훼 빈틈·그로기 극딜(2.35배) 대비 극대화 */
+    /* v484: 기믹 파훼 공략감 극대화 — 시전 금강호체 0.08배 · 평상 0.16배 vs 기믹 파훼 빈틈·그로기 극딜 2.85배 (17.8배 대비) */
     const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy');
-    const baseMul = isCasting ? 0.12 : 0.32;
-    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.50 : 0.14) : (isWeak ? 2.35 * weakBoost : baseMul));
+    const baseMul = isCasting ? 0.08 : 0.16;
+    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.55 : 0.10) : (isWeak ? 2.85 * weakBoost : baseMul));
     if (isCasting && why === 'slash' && !(rt.S.armorJudgeT > 0)) {
       rt.S.armorJudgeT = 1.1;
       rt.showJudge('금강 호체 · 기믹 파훼!');
@@ -683,7 +683,8 @@ function hurtZombie(z, amount, why, rec) {
       dealt = Math.max(0.1, z.hp - p3Cut);
     }
     if (rt.S.stageNo % 4 === 0 && !z.finaleCleared && z.hp - dealt <= z.maxHp * 0.10) {
-      if ((rt.S.stageNo % 16 !== 0 || z.pearlsReturned) && overwhelmsFinale(rt.S.stageNo, rt.S.dashDmg || rt.CFG.dashDmg, rt.atkBonus(), rt.CFG)) {
+      const _finaleAlreadyCleared = !!((rt.save && rt.save.stars && Number(rt.save.stars[rt.S.stageNo] || 0) > 0) || (rt.S.stageNo || 1) > 16);
+      if (_finaleAlreadyCleared && (rt.S.stageNo % 16 !== 0 || z.pearlsReturned) && overwhelmsFinale(rt.S.stageNo, rt.S.dashDmg || rt.CFG.dashDmg, rt.atkBonus(), rt.CFG)) {
         z.finaleCleared = true;
         rt.showJudge('검압으로 결계 파괴!');
       } else {

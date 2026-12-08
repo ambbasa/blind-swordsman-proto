@@ -1196,9 +1196,17 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
     rt.S.dashDmg = 26;
     combatEng.hurtZombie(b, 26, 'slash', { hits: [] });
     assert.equal(b.alive, false, 'solving the mechanic unlocks normal damage');
-    // A high attack build can also shatter the barrier outside the trial.
+    // v484: First clear must solve the finale barrier; repeat clears with high attack can shatter it.
     rt.S.boss = overpower;
     rt.S.dashDmg = 999;
+    rt.save.stars = rt.save.stars || {};
+    if (stage <= 16) {
+      delete rt.save.stars[rt.S.stageNo];
+      combatEng.hurtZombie(overpower, 999, 'slash', { hits: [] });
+      assert.equal(overpower.alive, true, 'first clear cannot skip finale barrier');
+      assert.equal(overpower.finaleCleared, false);
+      rt.save.stars[rt.S.stageNo] = 1;
+    }
     combatEng.hurtZombie(overpower, 999, 'slash', { hits: [] });
     assert.equal(overpower.alive, false);
     assert.equal(overpower.finaleCleared, true);
@@ -1409,7 +1417,7 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.ok(bossEngSrc.includes('(rt.S.hitIframe || 0) > 0.05'), 'v280: heroHurtForce must only respect hitIframe, never dash spam iframe');
   assert.ok(bossEngSrc.includes('_hugWarnT') && bossEngSrc.includes('escapingSlam'), 'v280: boss anti-hug pulse and true escape slam check must be wired');
   const combatSrc = fs.readFileSync(new URL('../../v2/js/modules/combatEngine.js', import.meta.url), 'utf8');
-  assert.ok(combatSrc.includes('isCasting ? 0.12 : 0.32') && combatSrc.includes('2.35 * weakBoost'), 'v280: boss casting armor (0.12x) vs weak burst (2.35x) must be wired');
+  assert.ok(combatSrc.includes('isCasting ? 0.08 : 0.16') && combatSrc.includes('2.85 * weakBoost'), 'v280: boss casting armor (0.08x/0.16x) vs weak burst (2.85x) must be wired');
   console.log('v280 ANTI-FACETANK & GIMMICK-FIRST BOSS BALANCE TESTS PASSED');
 }
 
