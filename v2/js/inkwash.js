@@ -1,5 +1,6 @@
-/* 수묵 후처리: 장면을 먹·한지 단색조로 바꾸고 비취·진홍·금 같은 강조색만 남긴다. 윤곽 먹선, 붓 번짐, 한지 결을 더한다.
-   v0.35+: 윤곽 먹선은 휘도(Luminance) 경계에 깊이(Depth) 경계를 더한 하이브리드 — 깊이는 enableDepth() 로 켠다. */
+/* 수묵 후처리: 장면을 먹·한지 단색조로 바꾸고 비취·진홍·금 같은 강조색만 남긴다. 윤곽 먹선, 붓 번짐, 한지 결, 접지 음영(AO)을 단일 패스로 합산한다.
+   v0.35+: 윤곽 먹선은 휘도(Luminance) 경계에 깊이(Depth) 경계를 더한 하이브리드 — 깊이는 enableDepth() 로 켠다.
+   v481: N8AO·postprocessing 방식의 단일 패스 스크린 스페이스 접지 음영(8-tap IGN 깊이 AO)을 통합해 추가 렌더 타겟 없이 발밑·모서리 부유감을 제거. */
 import * as THREE from 'three';
 import { ShaderPass } from '../../assets/v2/fx-ink/code/vendor/three-r170-addons/postprocessing/ShaderPass.js';
 
@@ -22,6 +23,10 @@ export const INKWASH = {
   depthEdge: 1.0, /* 깊이 경계 먹선 세기 (enableDepth 가 켜졌을 때만) */
   depthLo: 0.011,
   depthHi: 0.058,
+  aoStrength: 0.44, /* 단일 패스 스크린 스페이스 접지 음영(AO) 강도 (enableDepth 활성 시) */
+  aoRadius: 11.0,   /* 기준 픽셀 반경 (거리에 따라 자동 축소) */
+  aoBias: 0.0012,   /* 경사 바닥 자가 차폐 방지 바이어스 */
+  aoFalloff: 0.024, /* 전경 실루엣 검은 테두리(할로) 차단 깊이 한계 */
   wobble: 0, /* screen warp blurred small figures; the ink look comes from tone, edges and grain */
   grain: 0.022,
   vignette: 0, /* one vignette only: the cinematic pass owns it */
@@ -37,6 +42,7 @@ uniform vec2 uRes; uniform float uTime;
 uniform vec3 uInk, uWash, uPaper;
 uniform float uEdgeDark, uGamma, uBands, uBandSoft, uSatLo, uSatHi, uBoost;
 uniform float uEdge, uEdgeLo, uEdgeHi, uDepthEdge, uDepthLo, uDepthHi, uWobble, uGrain, uVig, uStrength;
+uniform float uAoStrength, uAoRadius, uAoBias, uAoFalloff;
 /* v0.39 2단계: 월드 거리 fade-to-dark — 사물 재질이 놓친 픽셀(하늘·구멍·투명 너머)을 후처리에서 마저 잠근다. */
 uniform mat4 uInvProj;
 uniform mat4 uCamWorld;
@@ -49,6 +55,7 @@ uniform float uWfPost;
 uniform vec3 uWfDirK;
 varying vec2 vUv;
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++){ s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s; }
@@ -59,6 +66,31 @@ float linearDepth(vec2 uv){
   float ndc = z * 2.0 - 1.0;
   float viewZ = (2.0 * uNear * uFar) / max(1e-4, (uFar + uNear - ndc * (uFar - uNear)));
   return clamp((viewZ - uNear) / max(1e-4, uFar - uNear), 0.0, 1.0);
+}
+/* 단일 패스 8-tap IGN 접지 음영(AO): 캐릭터·소품·벽이 바닥과 맞닿는 모서리만 먹빛으로 부드럽게 눌러 부유감을 제거한다. */
+float contactAo(vec2 uv, float dc, vec2 px){
+  if (uAoStrength < 0.001 || dc >= 0.96) return 0.0;
+  float ang = ign(floor(uv * uRes)) * 6.2831853;
+  float c = cos(ang), s = sin(ang);
+  mat2 rot = mat2(c, -s, s, c);
+  float distScale = clamp(0.18 / max(dc, 0.04), 0.45, 1.35);
+  float rOuter = uAoRadius * distScale;
+  float rInner = rOuter * 0.48;
+  float occ = 0.0;
+  float fLo = uAoFalloff * 0.40;
+  float bHi = uAoBias + uAoFalloff * 0.35;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.78539816;
+    vec2 dir = rot * vec2(cos(a), sin(a));
+    float rad = (i < 4) ? rInner : rOuter;
+    vec2 suv = clamp(uv + dir * px * rad, vec2(0.001), vec2(0.999));
+    float sd = linearDepth(suv);
+    float dz = dc - sd;
+    float rangeCheck = 1.0 - smoothstep(fLo, uAoFalloff, dz);
+    occ += smoothstep(uAoBias, bHi, dz) * rangeCheck;
+  }
+  float distFade = 1.0 - smoothstep(0.42, 0.90, dc);
+  return clamp((occ * 0.125) * uAoStrength * distFade, 0.0, 0.58);
 }
 /* 화면 픽셀의 월드 좌표(깊이 역투영)와 그 픽셀이 잠겨야 하는 정도.
    사물 재질(cardstock.js)이 같은 규칙으로 먼저 잠그므로, 여기서는 그 위에 얇게 한 겹만 더한다.
@@ -112,7 +144,7 @@ void main(){
   float mx = max(src.r, max(src.g, src.b)), mn = min(src.r, min(src.g, src.b));
   float sat = mx > 1e-4 ? (mx - mn) / mx : 0.0;
 
-  /* 먹의 농담: 焦·濃·淡을 부드러운 띠로 나눈다. */
+  /* 먹의 농담: 짙은 먹·중간 먹·담묵을 부드러운 띠로 나눈다. */
   float t = pow(clamp(sqrt(max(l, 0.0)) * 1.25, 0.0, 1.0), uGamma);
   float b = t * uBands; float fb = fract(b);
   float tb = (floor(b) + smoothstep(0.5 - uBandSoft * 0.5, 0.5 + uBandSoft * 0.5, fb)) / uBands;
@@ -144,13 +176,18 @@ void main(){
   eLum *= smoothstep(uEdgeDark, uEdgeDark + 0.18, max(max(tc, bc), max(ml, mr)));
 
   float eDepth = 0.0;
+  float ao = 0.0;
   if (uHasDepth > 0.5) {
     float dc = linearDepth(uv);
     float ddx = abs(linearDepth(uv + vec2(o.x, 0.0)) - linearDepth(uv - vec2(o.x, 0.0)));
     float ddy = abs(linearDepth(uv + vec2(0.0, o.y)) - linearDepth(uv - vec2(0.0, o.y)));
     float distFade = 1.0 - smoothstep(0.45, 0.95, dc);
     eDepth = smoothstep(uDepthLo, uDepthHi, length(vec2(ddx, ddy))) * distFade * uDepthEdge;
+    ao = contactAo(uv, dc, px) * (1.0 - max(cleanMask, acc * 0.65));
   }
+
+  /* 접지 음영: 발밑·모서리를 먹빛으로 부드럽게 눌러 3D 부유감을 제거 */
+  col = mix(col, mix(col * 0.36, uInk, 0.45), ao);
 
   float nbA = min(min(sMr.a, sMl.a), min(sTc.a, sBc.a));
   float nbClean = 1.0 - smoothstep(0.58, 0.82, nbA);
@@ -177,8 +214,8 @@ void main(){
 }`;
 
 /** Creates the ink-wash ShaderPass; call tick(dt) each frame and setSize(w, h) on resize.
- *  enableDepth(near, far) turns on depth-edge outlines; the composer's render targets must carry a
- *  depthTexture (setupBloom({ depth: true })). */
+ *  enableDepth(near, far) turns on depth-edge outlines and single-pass contact AO; the composer's
+ *  render targets must carry a depthTexture (setupBloom({ depth: true })). */
 export function createInkWashPass(params) {
   const P = Object.assign({}, INKWASH, params || {});
   const pass = new ShaderPass({
@@ -191,6 +228,7 @@ export function createInkWashPass(params) {
       uSatLo: { value: P.accentSatLo }, uSatHi: { value: P.accentSatHi }, uBoost: { value: P.accentBoost },
       uEdgeDark: { value: P.edgeDark }, uEdge: { value: P.edge }, uEdgeLo: { value: P.edgeLo }, uEdgeHi: { value: P.edgeHi },
       uDepthEdge: { value: P.depthEdge }, uDepthLo: { value: P.depthLo }, uDepthHi: { value: P.depthHi },
+      uAoStrength: { value: P.aoStrength }, uAoRadius: { value: P.aoRadius }, uAoBias: { value: P.aoBias }, uAoFalloff: { value: P.aoFalloff },
       uWobble: { value: P.wobble }, uGrain: { value: P.grain }, uVig: { value: P.vignette }, uStrength: { value: P.strength },
       uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
       uWfHero: { value: new THREE.Vector3(0, 0, 0) }, uWfRange: { value: new THREE.Vector4(5.4, 7.3, 15.6, 0) },
@@ -212,6 +250,9 @@ export function createInkWashPass(params) {
     pass.uniforms.uFar.value = far > 0 ? far : 200;
   };
   pass.disableDepth = function () { depthOn = false; };
+  pass.setAo = function (strength) {
+    pass.uniforms.uAoStrength.value = Math.max(0, Math.min(1, Number(strength) || 0));
+  };
   const baseRender = pass.render.bind(pass);
   /* 카메라·안개 목표는 game.js 가 한 번 묶어 두고, 프레임마다 여기서 행렬만 다시 읽는다(할당 없음). */
   let cam = null, wf = null;
