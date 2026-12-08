@@ -1,6 +1,7 @@
-import { trialHint } from './actTrials.js?v=v489';
-import { signatureHint } from './signatureRites.js?v=v489';
-import { clamp01 } from './mathUtil.js?v=v489';
+import { trialHint } from './actTrials.js?v=v490';
+import { signatureHint } from './signatureRites.js?v=v490';
+import { clamp01 } from './mathUtil.js?v=v490';
+import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v490';
 /* v2/js/modules/bossPatterns.js
  * v1.08: 보스 패턴 지속 시간·예고 색상·스킬 배너·막별 페이즈 전환 연출 데이터 분리 모듈.
  * game.js에서 독립 순수 로직을 추출해 유지보수성과 테스트 가능성을 높인다.
@@ -35,7 +36,15 @@ export const PAT_COST = Object.freeze({
   vortexPull: [2.4, 0],
   laserSweep: [3.4, 0],
   losBlast: [2.6, 0],
-  chainStake: [2.5, 0]
+  chainStake: [2.5, 0],
+  goldVaultRain: [3.6, 0],
+  furnaceOverheat: [2.6, 0],
+  baguaMirror: [2.8, 0],
+  thunderChainDash: [3.1, 0],
+  vermilionWheel: [2.9, 0],
+  frostPrismCage: [3.8, 0],
+  centipedeVenomRing: [3.6, 0],
+  shadowInkAmbush: [2.5, 0]
 });
 
 /* 패턴별 예고 색 계열(red: 회피 · gold: 패링/소크 · jade: 파훼/안전지대) */
@@ -66,7 +75,15 @@ export const PAT_CUE = Object.freeze({
   vortexPull: 'red',
   laserSweep: 'red',
   losBlast: 'jade',
-  chainStake: 'gold'
+  chainStake: 'gold',
+  goldVaultRain: 'gold',
+  furnaceOverheat: 'gold',
+  baguaMirror: 'jade',
+  thunderChainDash: 'red',
+  vermilionWheel: 'red',
+  frostPrismCage: 'jade',
+  centipedeVenomRing: 'jade',
+  shadowInkAmbush: 'red'
 });
 
 /* v1.08: 막별(1~4막) 고유 페이즈 전환 연출 프로필
@@ -217,6 +234,10 @@ export function buildBossBannerInfo(z, P, bt, act) {
     return { mode: t.kind === 'feint' ? (isFeintReal ? 'parry' : 'dodge') : (t.kind === 'seal' ? 'break' : 'dodge'),
       name: t.name, hint: action, wowAlert: action, stateKey: t.kind + '_' + t.beat,
       f: clamp01(stT / t.duration), rem: Math.max(0, t.duration - stT), sweetOpen: isFeintReal };
+  }
+  if (st === 'dungeonGimmick' && z.dg) {
+    const dgB = buildDungeonGimmickBanner(z);
+    if (dgB) return dgB;
   }
   if (st === 'inkRite' && z.inkRite) {
     const rite = z.inkRite;

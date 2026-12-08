@@ -1,0 +1,7 @@
+units("m")
+c_main = cone(0.09, 0.006, 0.22, segs=4) | move(0, 0, 0.26)
+  | mat("ice_core", color=(0.78, 0.96, 1.00), emissive=(0.48, 0.90, 1.00), roughness=0.08, metallic=0.25)
+c_bot = cone(0.09, 0.006, 0.16, segs=4) | rot(180, 0, 0) | move(0, 0, 0.08)
+  | mat("ice_core", color=(0.78, 0.96, 1.00), emissive=(0.48, 0.90, 1.00), roughness=0.08, metallic=0.25)
+c_side = cone(0.045, 0.005, 0.14, segs=4) | rot(0, 22, 0) | move(0.11, 0, 0.22) | mirror(x)
+  | mat("ice_core", color=(0.78, 0.96, 1.00), emissive=(0.48, 0.90, 1.00), roughness=0.08, metallic=0.25)
