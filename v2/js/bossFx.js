@@ -14,8 +14,8 @@
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
 
-import { clamp } from './modules/mathUtil.js?v=v491';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v491';
+import { clamp } from './modules/mathUtil.js?v=v492';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v492';
 
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
@@ -813,7 +813,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v491').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v492').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
