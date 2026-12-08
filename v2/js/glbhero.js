@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v486';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v486';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v486';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v486';
+import { makeRig, tickPose } from './glbpose.js?v=v488';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v488';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v488';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v488';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v486', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v488', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -27,10 +27,12 @@ export function preloadHeroGlb() {
   if (pending) return pending;
   pending = Promise.all([
     import('../vendor/addons/loaders/GLTFLoader.js'),
-    import('../vendor/addons/utils/SkeletonUtils.js')
+    import('../vendor/addons/utils/SkeletonUtils.js'),
+    import('../vendor/addons/libs/meshopt_decoder.module.js')
   ]).then(function (m) {
     cloneSkinned = m[1].clone;
     const loader = new m[0].GLTFLoader();
+    if (m[2] && m[2].MeshoptDecoder) loader.setMeshoptDecoder(m[2].MeshoptDecoder);
     return Promise.all([
       loader.loadAsync(URL_GLB),
       preloadWeaponGlb('hero_jade_dao')
@@ -39,7 +41,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v486', e);
+    console.warn('[심안] hero.glb?v=v488', e);
     pending = null;
     return null;
   });

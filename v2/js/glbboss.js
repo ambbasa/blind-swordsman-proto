@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v486';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v486';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v486';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v486';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v488';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v488';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v488';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v488';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -18,12 +18,15 @@ const EASTERN_ALIAS = {
 const EASTERN_KEYS = [
   'baekgol_skeleton', 'jangseung_stone', 'gwibul_bomber', 'dokkaebi_boss', 'susal_ghost',
   'bulgasari_charger', 'changgui_zombie', 'cheonyeo_ghost', 'dalgyalgwishin', 'mudang_wraith',
-  'gumiho_boss', 'jeoseung_boss', 'samjoko', 'imugi_king_boss', 'jangsanbeom'
+  'gumiho_boss', 'jeoseung_boss', 'samjoko', 'imugi_king_boss', 'jangsanbeom',
+  'dungeon_vault', 'dungeon_furnace', 'dungeon_archive',
+  'dungeon_trial_flash', 'dungeon_trial_flame', 'dungeon_trial_frost',
+  'dungeon_trial_poison', 'dungeon_trial_shadow'
 ];
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v486', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v488', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -32,7 +35,8 @@ for (const ak in EASTERN_ALIAS) {
 }
 function canonicalKey(sp) { return EASTERN_ALIAS[sp] || sp; }
 function isBossSp(sp) {
-  return sp === 'boss' || sp === 'boss_act2' || sp === 'boss_act3' || sp === 'boss_act4' || (typeof sp === 'string' && sp.endsWith('_boss'));
+  return sp === 'boss' || sp === 'boss_act2' || sp === 'boss_act3' || sp === 'boss_act4'
+    || (typeof sp === 'string' && (sp.endsWith('_boss') || sp.indexOf('dungeon_') === 0));
 }
 const BOSS_WEAPON_FX = {
   boss:            { em: 0x3a1614, col: 0xffd27a, tail: 0xd92b24, glint: 0xff5a3c },
@@ -42,7 +46,15 @@ const BOSS_WEAPON_FX = {
   boss_act3:       { em: 0x481010, col: 0xff8c66, tail: 0xc81818, glint: 0xff3a24 },
   jeoseung_boss:   { em: 0x3a1014, col: 0xff7c66, tail: 0xb81820, glint: 0xff4234 },
   boss_act4:       { em: 0x3a2448, col: 0xffe07a, tail: 0x7a24c8, glint: 0xffcf54 },
-  imugi_king_boss: { em: 0x10343a, col: 0x8ef5e8, tail: 0x2498a8, glint: 0x58e4d8 }
+  imugi_king_boss:      { em: 0x10343a, col: 0x8ef5e8, tail: 0x2498a8, glint: 0x58e4d8 },
+  dungeon_vault:        { em: 0x3a2408, col: 0xffe07a, tail: 0xd98a1e, glint: 0xffd24a },
+  dungeon_furnace:      { em: 0x481408, col: 0xff8c42, tail: 0xd92818, glint: 0xff5a24 },
+  dungeon_archive:      { em: 0x0e3832, col: 0x7ef5dc, tail: 0x1e9888, glint: 0x52e8c8 },
+  dungeon_trial_flash:  { em: 0x183048, col: 0xc2f2ff, tail: 0x48a8e8, glint: 0x8ce4ff },
+  dungeon_trial_flame:  { em: 0x48120c, col: 0xff9a48, tail: 0xd92418, glint: 0xff4e24 },
+  dungeon_trial_frost:  { em: 0x143248, col: 0xb8f0ff, tail: 0x3898d8, glint: 0x7ce0ff },
+  dungeon_trial_poison: { em: 0x143814, col: 0x98ff62, tail: 0x2ca828, glint: 0x62f042 },
+  dungeon_trial_shadow: { em: 0x28103c, col: 0xd69cff, tail: 0x7428b8, glint: 0xb266ff }
 };
 const _impactWp = new THREE.Vector3();
 const _inkOutlineCache = {};
@@ -87,10 +99,13 @@ function ensureLoader() {
   if (loaderPromise) return loaderPromise;
   loaderPromise = Promise.all([
     import('../vendor/addons/loaders/GLTFLoader.js'),
-    import('../vendor/addons/utils/SkeletonUtils.js')
+    import('../vendor/addons/utils/SkeletonUtils.js'),
+    import('../vendor/addons/libs/meshopt_decoder.module.js')
   ]).then(function (m) {
     cloneSkinned = m[1].clone;
-    return new m[0].GLTFLoader();
+    const loader = new m[0].GLTFLoader();
+    if (m[2] && m[2].MeshoptDecoder) loader.setMeshoptDecoder(m[2].MeshoptDecoder);
+    return loader;
   }).catch(function (e) { loaderPromise = null; throw e; });
   return loaderPromise;
 }

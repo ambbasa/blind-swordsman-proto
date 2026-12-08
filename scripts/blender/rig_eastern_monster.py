@@ -61,6 +61,14 @@ HEAD_LOCK_KEYS = {
     "gwibul_bomber",
     "mudang_wraith",
     "jeoseung_boss",
+    "dungeon_vault",
+    "dungeon_furnace",
+    "dungeon_archive",
+    "dungeon_trial_flash",
+    "dungeon_trial_flame",
+    "dungeon_trial_frost",
+    "dungeon_trial_poison",
+    "dungeon_trial_shadow",
 }
 
 # Non-humanoid / multi-tail silhouettes suffer self-occlusion artifacts under 4-view planar projection;
@@ -192,8 +200,6 @@ def import_and_prepare_mesh(args):
         not args.no_normal_bake
         and bake_clean_normal_map is not None
         and orig_tris > args.tris
-        and len(body.data.uv_layers) > 0
-        and len(body.data.materials) > 0
     )
     if want_bake:
         high_obj = body.copy()
@@ -201,18 +207,49 @@ def import_and_prepare_mesh(args):
         high_obj.name = f"{args.key}_HighPolyTmp"
         bpy.context.collection.objects.link(high_obj)
 
-    # Decimate to mobile triangle budget while strictly preserving UV seams
+    # Decimate to mobile triangle budget while preserving UV seams when present
     if orig_tris > args.tris:
         dec = body.modifiers.new("DecimateMobile", "DECIMATE")
-        dec.ratio = max(0.05, min(1.0, args.tris / max(1, orig_tris)))
-        try:
-            dec.delimit = {"UV"}
-        except Exception:
-            pass
+        dec.ratio = max(0.005, min(1.0, args.tris / max(1, orig_tris)))
+        if len(body.data.uv_layers) > 0:
+            try:
+                dec.delimit = {"UV"}
+            except Exception:
+                pass
         bpy.context.view_layer.objects.active = body
         bpy.ops.object.modifier_apply(modifier=dec.name)
     final_tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
     print(f"[{args.key}] Mesh prepared: H={args.height:.2f}m, tris {orig_tris:,} -> {final_tris:,}")
+
+    # Auto-unwrap & create blank albedo material when input GLB is a pure shape mesh (e.g. Hunyuan3D-2mv /shape_generation)
+    if len(body.data.uv_layers) == 0:
+        bpy.ops.object.select_all(action="DESELECT")
+        body.select_set(True)
+        bpy.context.view_layer.objects.active = body
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.015, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        print(f"[{args.key}] Generated Smart UV Project for untextured shape mesh")
+    if len(body.data.materials) == 0 or not any(
+        n.type == "TEX_IMAGE" and n.image is not None
+        for m in body.data.materials if m and m.use_nodes
+        for n in m.node_tree.nodes
+    ):
+        mat = bpy.data.materials.new(name=f"{args.key}_Mat")
+        mat.use_nodes = True
+        nt = mat.node_tree
+        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        img = bpy.data.images.new(name="Image_0", width=args.tex_size, height=args.tex_size, alpha=False)
+        img.pixels.foreach_set([0.0, 0.0, 0.0, 1.0] * (args.tex_size * args.tex_size))
+        img.pack()
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        if bsdf is not None:
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        body.data.materials.clear()
+        body.data.materials.append(mat)
+        print(f"[{args.key}] Created fresh {args.tex_size}px BaseColor material for 4-view projection")
 
     # 1) Smooth-by-Angle crisp bevel normals (identical to hero.glb)
     if apply_smooth_with_bevel_normals is not None:
@@ -644,6 +681,77 @@ def skin_mesh_to_armature(body, arm_obj, key, archetype, bbox):
                     body.vertex_groups[bn].add([v.index], w / s, "REPLACE")
                 tail_locked += 1
         print(f"  + Isolated Gumiho tail fan vertices ({tail_locked} verts -> tail_mid/l/r)")
+
+    # Distance-based arm vs torso/skirt weight isolation (eliminates ALL hand-skirt & shoulder-arm spikes)
+    if archetype in ("humanoid", "robe", "float"):
+        arm_bone_segs = [
+            (b.name, b.head_local.copy(), b.tail_local.copy())
+            for b in arm_obj.data.bones
+            if any(b.name.startswith(p) for p in ("forearm_", "hand_"))
+        ]
+        body_bone_segs = [
+            (b.name, b.head_local.copy(), b.tail_local.copy())
+            for b in arm_obj.data.bones
+            if b.name in ("pelvis", "spine", "chest", "thigh_l", "thigh_r", "shin_l", "shin_r", "skirt_f", "skirt_b", "skirt_l", "skirt_r")
+        ]
+        arm_groups = {
+            vg.index for vg in body.vertex_groups
+            if any(vg.name.startswith(p) for p in ("upperarm_", "forearm_", "hand_"))
+        }
+        body_groups = {
+            vg.index for vg in body.vertex_groups
+            if vg.name in ("pelvis", "spine", "chest", "thigh_l", "thigh_r", "shin_l", "shin_r", "foot_l", "foot_r", "skirt_f", "skirt_b", "skirt_l", "skirt_r")
+        }
+        pelvis_vg = body.vertex_groups.get("pelvis")
+        thigh_l_vg = body.vertex_groups.get("thigh_l")
+        thigh_r_vg = body.vertex_groups.get("thigh_r")
+        hand_l_vg = body.vertex_groups.get("hand_l") or body.vertex_groups.get("forearm_l")
+        hand_r_vg = body.vertex_groups.get("hand_r") or body.vertex_groups.get("forearm_r")
+        cleaned_body = 0
+        cleaned_arm = 0
+        if arm_bone_segs and body_bone_segs and pelvis_vg is not None:
+            for v in body.data.vertices:
+                z_rel = (v.co.z - bbox["min_z"]) / max(1e-4, H)
+                if z_rel > 0.72:
+                    continue
+                d_arm = min(point_seg_dist(v.co, a, b) for _, a, b in arm_bone_segs)
+                d_body = min(point_seg_dist(v.co, a, b) for _, a, b in body_bone_segs)
+                if d_body <= d_arm * 0.95:
+                    # Vertex belongs to torso/skirt/leg -> strip ALL arm/hand weights
+                    if any(g.group in arm_groups and g.weight > 1e-4 for g in v.groups):
+                        rem_w = 0.0
+                        for g in list(v.groups):
+                            if g.group in arm_groups:
+                                body.vertex_groups[g.group].remove([v.index])
+                            else:
+                                rem_w += g.weight
+                        if rem_w < 1e-4:
+                            if z_rel < 0.46 and thigh_l_vg and thigh_r_vg:
+                                (thigh_l_vg if v.co.x >= 0 else thigh_r_vg).add([v.index], 1.0, "REPLACE")
+                            else:
+                                pelvis_vg.add([v.index], 1.0, "REPLACE")
+                        else:
+                            for g in list(v.groups):
+                                body.vertex_groups[g.group].add([v.index], g.weight / rem_w, "REPLACE")
+                        cleaned_body += 1
+                elif d_arm < d_body * 0.85 and z_rel >= 0.25:
+                    # Vertex belongs to forearm/hand -> strip ALL torso/skirt/leg weights
+                    if any(g.group in body_groups and g.weight > 1e-4 for g in v.groups):
+                        rem_w = 0.0
+                        for g in list(v.groups):
+                            if g.group in body_groups:
+                                body.vertex_groups[g.group].remove([v.index])
+                            else:
+                                rem_w += g.weight
+                        if rem_w < 1e-4:
+                            fb = hand_l_vg if v.co.x >= 0 else hand_r_vg
+                            if fb is not None:
+                                fb.add([v.index], 1.0, "REPLACE")
+                        else:
+                            for g in list(v.groups):
+                                body.vertex_groups[g.group].add([v.index], g.weight / rem_w, "REPLACE")
+                        cleaned_arm += 1
+        print(f"  + Distance-isolated arm/body weights (body_cleaned={cleaned_body}, arm_cleaned={cleaned_arm})")
 
     if key in HEAD_LOCK_KEYS and "head" in body.vertex_groups:
         z_cut = 0.87 * H
