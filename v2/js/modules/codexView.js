@@ -5,7 +5,7 @@ import { ARCHIVED_EVOLUTIONS, REQUIRED_EVOLUTIONS } from './upgrades.js';
 import { STAGES, ACT_NAMES } from './stages.js';
 import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
 import { PAT_CODE, patternGimmickIconOf } from './bossCatalog.js';
-import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v496';
+import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v497';
 
 export const CODEX_SPECIES = [
   ['hero', '심안'],
@@ -152,7 +152,7 @@ export function renderCodexView(opts) {
       const rec = save.codex.boss && save.codex.boss[st.id];
       const br = (save.bossRanks && save.bossRanks[String(st.id)]) || null;
       const rankHtml = (rec && br && br.grade) ? ('<em class="cx-rank g-' + br.grade.toLowerCase() + '">' + br.grade + ' · ' + br.bestSec + '초</em>') : '';
-      const portHtml = (rec && _actPort[st.id]) ? ('<img class="cx-port" src="assets/portraits/' + _actPort[st.id] + '.webp?v=v496" alt="' + st.bossName + '" width="32" height="32">') : '';
+      const portHtml = (rec && _actPort[st.id]) ? ('<img class="cx-port" src="assets/portraits/' + _actPort[st.id] + '.webp?v=v497" alt="' + st.bossName + '" width="32" height="32">') : '';
       const spAttr = (rec && _act3d[st.id]) ? (' data-dgboss="' + _act3d[st.id] + '"') : '';
       out.push('<div class="codex-cell' + (rec ? ' on' : ' unknown') + (portHtml ? ' has-art' : '') + '"' + spAttr + '>' + portHtml + '<div><b>' + (rec ? st.bossName : '???') + '</b><span>' + (rec ? st.name : '') + '</span>' + rankHtml + '</div></div>');
     });
@@ -162,7 +162,7 @@ export function renderCodexView(opts) {
     _dgKeys.forEach(function (dk) {
       const bp = DUNGEON_BOSS_PROFILES[dk];
       if (!bp) return;
-      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v496" alt="' + bp.name + '" width="32" height="32">') : '';
+      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v497" alt="' + bp.name + '" width="32" height="32">') : '';
       out.push('<div class="codex-cell on has-art" data-dgboss="dungeon_' + dk + '">' + portHtml + '<div><b>' + bp.name + '</b><span>' + bp.gimmickTag + ' · ' + bp.gimmickDesc + '</span></div></div>');
     });
     out.push('</div></div>');
@@ -171,7 +171,7 @@ export function renderCodexView(opts) {
     PAT_CODE.filter(function (p) { return p.slot >= 13 && p.slot <= 18; }).forEach(function (p) {
       const cue = (patCue && patCue[p.id]) || 'jade';
       const ico = patternGimmickIconOf(p.id);
-      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v496" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
+      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v497" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
     });
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>진화 ' + counts.evo + '/' + evoSlots + '</h3><div class="codex-grid">');
