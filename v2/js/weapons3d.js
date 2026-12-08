@@ -5,26 +5,26 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v494', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v494', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v494', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v494', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v494', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v494', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v494', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v494', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v494', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v494', import.meta.url).href,
-  dungeon_wep_vault_mace:      new URL('../assets/models/weapons/dungeon_wep_vault_mace.glb?v=v494', import.meta.url).href,
-  dungeon_wep_furnace_axe:     new URL('../assets/models/weapons/dungeon_wep_furnace_axe.glb?v=v494', import.meta.url).href,
-  dungeon_wep_archive_glaive:  new URL('../assets/models/weapons/dungeon_wep_archive_glaive.glb?v=v494', import.meta.url).href,
-  dungeon_wep_archive_mirror:  new URL('../assets/models/weapons/dungeon_wep_archive_mirror.glb?v=v494', import.meta.url).href,
-  dungeon_wep_flash_blade:     new URL('../assets/models/weapons/dungeon_wep_flash_blade.glb?v=v494', import.meta.url).href,
-  dungeon_wep_flame_fan:       new URL('../assets/models/weapons/dungeon_wep_flame_fan.glb?v=v494', import.meta.url).href,
-  dungeon_wep_frost_scythe:    new URL('../assets/models/weapons/dungeon_wep_frost_scythe.glb?v=v494', import.meta.url).href,
-  dungeon_wep_frost_crystal:   new URL('../assets/models/weapons/dungeon_wep_frost_crystal.glb?v=v494', import.meta.url).href,
-  dungeon_wep_poison_scythe:   new URL('../assets/models/weapons/dungeon_wep_poison_scythe.glb?v=v494', import.meta.url).href,
-  dungeon_wep_shadow_dagger:   new URL('../assets/models/weapons/dungeon_wep_shadow_dagger.glb?v=v494', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v495', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v495', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v495', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v495', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v495', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v495', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v495', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v495', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v495', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v495', import.meta.url).href,
+  dungeon_wep_vault_mace:      new URL('../assets/models/weapons/dungeon_wep_vault_mace.glb?v=v495', import.meta.url).href,
+  dungeon_wep_furnace_axe:     new URL('../assets/models/weapons/dungeon_wep_furnace_axe.glb?v=v495', import.meta.url).href,
+  dungeon_wep_archive_glaive:  new URL('../assets/models/weapons/dungeon_wep_archive_glaive.glb?v=v495', import.meta.url).href,
+  dungeon_wep_archive_mirror:  new URL('../assets/models/weapons/dungeon_wep_archive_mirror.glb?v=v495', import.meta.url).href,
+  dungeon_wep_flash_blade:     new URL('../assets/models/weapons/dungeon_wep_flash_blade.glb?v=v495', import.meta.url).href,
+  dungeon_wep_flame_fan:       new URL('../assets/models/weapons/dungeon_wep_flame_fan.glb?v=v495', import.meta.url).href,
+  dungeon_wep_frost_scythe:    new URL('../assets/models/weapons/dungeon_wep_frost_scythe.glb?v=v495', import.meta.url).href,
+  dungeon_wep_frost_crystal:   new URL('../assets/models/weapons/dungeon_wep_frost_crystal.glb?v=v495', import.meta.url).href,
+  dungeon_wep_poison_scythe:   new URL('../assets/models/weapons/dungeon_wep_poison_scythe.glb?v=v495', import.meta.url).href,
+  dungeon_wep_shadow_dagger:   new URL('../assets/models/weapons/dungeon_wep_shadow_dagger.glb?v=v495', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -84,94 +84,94 @@ const MONSTER_WEAPON_SPECS = {
   dungeon_vault: [
     {
       weaponId: 'dungeon_wep_vault_mace', hand: 'hand_r',
-      dirW: [0.10, 0.18, 0.98], edgeW: [0.88, 0.42, -0.18], palmY: 0.0, scaleMul: 1.08,
-      modelOff: [-0.1412, -0.1863, 0.1622],
+      dirW: [0.32, 0.25, 0.91], edgeW: [0.0, 0.96, -0.26], palmY: 0.0, scaleMul: 0.90,
+      modelOff: [-0.1250, -0.2237, 0.1763],
       trail: { baseY: 0.55, tipY: 1.85, col: 0xffe484, tail: 0xd98a1e, glint: 0xffd24a, scale: 1.60 }
     }
   ],
   dungeon_furnace: [
     {
       weaponId: 'dungeon_wep_furnace_axe', hand: 'hand_r',
-      dirW: [0.10, 0.16, 0.98], edgeW: [0.88, 0.44, -0.18], palmY: 0.0, scaleMul: 1.12,
-      modelOff: [-0.0549, -0.2334, -0.0009],
+      dirW: [0.26, 0.24, 0.94], edgeW: [0.92, 0.22, -0.32], palmY: 0.0, scaleMul: 0.98,
+      modelOff: [-0.0666, -0.2712, 0.0095],
       trail: { baseY: 0.60, tipY: 1.78, col: 0xffa852, tail: 0xd92818, glint: 0xff5a24, scale: 1.68 }
     }
   ],
   dungeon_archive: [
     {
       weaponId: 'dungeon_wep_archive_glaive', hand: 'hand_r',
-      dirW: [0.12, 0.34, 0.93], edgeW: [0.82, 0.48, -0.30], palmY: 0.0, scaleMul: 0.96,
-      modelOff: [-0.1719, -0.1681, 0.1072],
+      dirW: [0.28, 0.38, 0.88], edgeW: [-0.90, -0.18, 0.38], palmY: 0.0, scaleMul: 0.96,
+      modelOff: [-0.1679, -0.1821, 0.1057],
       trail: { baseY: 1.15, tipY: 2.35, col: 0x8ef5e4, tail: 0x1e9888, glint: 0x52e8c8, scale: 1.50 }
     },
     {
       weaponId: 'dungeon_wep_archive_mirror', hand: 'hand_l',
       dirW: [-0.08, 0.88, 0.46], edgeW: [0.0, -0.46, 0.88], palmY: 0.0, scaleMul: 0.95,
-      modelOff: [0.1705, -0.1647, 0.1026],
+      modelOff: [0.1669, -0.1808, 0.1002],
       hoverW: [-0.04, 0.10, 0.08], anim: 'pulse'
     }
   ],
   dungeon_trial_flash: [
     {
       weaponId: 'dungeon_wep_flash_blade', hand: 'hand_r',
-      dirW: [0.12, 0.22, 0.97], edgeW: [0.86, 0.44, -0.22], palmY: 0.0, scaleMul: 1.04,
-      modelOff: [-0.2497, -0.182, 0.0879],
+      dirW: [0.58, 0.18, 0.79], edgeW: [0.76, 0.28, -0.58], palmY: 0.0, scaleMul: 1.04,
+      modelOff: [-0.2439, -0.2025, 0.1016],
       trail: { baseY: 0.30, tipY: 1.42, col: 0xd2f6ff, tail: 0x48a8e8, glint: 0x8ce4ff, scale: 1.42 }
     },
     {
       weaponId: 'dungeon_wep_flash_blade', hand: 'hand_l',
-      dirW: [-0.14, 0.22, 0.96], edgeW: [-0.86, 0.44, -0.22], palmY: 0.0, scaleMul: 0.98,
-      modelOff: [0.2426, -0.1997, 0.0984],
+      dirW: [-0.58, 0.18, 0.79], edgeW: [-0.76, 0.28, -0.58], palmY: 0.0, scaleMul: 0.98,
+      modelOff: [0.2337, -0.2279, 0.1202],
       trail: { baseY: 0.30, tipY: 1.38, col: 0xd2f6ff, tail: 0x48a8e8, glint: 0x8ce4ff, scale: 1.32 }
     }
   ],
   dungeon_trial_flame: [
     {
       weaponId: 'dungeon_wep_flame_fan', hand: 'hand_r',
-      dirW: [0.16, 0.38, 0.91], edgeW: [0.18, -0.90, 0.38], palmY: 0.0, scaleMul: 1.12,
-      modelOff: [-0.1553, -0.1012, 0.1596],
+      dirW: [0.32, 0.42, 0.85], edgeW: [0.18, -0.88, 0.44], palmY: 0.0, scaleMul: 1.08,
+      modelOff: [0.0000, -0.1200, 0.0000],
       trail: { baseY: 0.14, tipY: 0.72, col: 0xffa852, tail: 0xd92418, glint: 0xff4e24, scale: 1.38 }
     },
     {
       weaponId: 'dungeon_wep_flame_fan', hand: 'hand_l',
-      dirW: [-0.16, 0.38, 0.91], edgeW: [-0.18, -0.90, 0.38], palmY: 0.0, scaleMul: 1.12,
-      modelOff: [0.1555, -0.11, 0.1541],
+      dirW: [-0.32, 0.42, 0.85], edgeW: [-0.18, -0.88, 0.44], palmY: 0.0, scaleMul: 1.08,
+      modelOff: [0.0000, -0.1200, 0.0000],
       trail: { baseY: 0.14, tipY: 0.72, col: 0xffa852, tail: 0xd92418, glint: 0xff4e24, scale: 1.38 }
     }
   ],
   dungeon_trial_frost: [
     {
       weaponId: 'dungeon_wep_frost_scythe', hand: 'hand_r',
-      dirW: [0.14, 0.42, 0.90], edgeW: [-0.62, -0.60, 0.50], palmY: 0.0, scaleMul: 0.98,
-      modelOff: [-0.2276, -0.178, 0.1632],
+      dirW: [0.46, 0.36, 0.81], edgeW: [0.68, -0.48, -0.55], palmY: 0.0, scaleMul: 0.96,
+      modelOff: [-0.2128, -0.2200, 0.1640],
       trail: { baseY: 1.10, tipY: 1.62, tipZ: 0.74, col: 0xc2f4ff, tail: 0x3898d8, glint: 0x7ce0ff, scale: 1.56 }
     },
     {
       weaponId: 'dungeon_wep_frost_crystal', hand: 'hand_l',
       dirW: [-0.06, 0.94, 0.34], edgeW: [0.0, -0.34, 0.94], palmY: 0.0, scaleMul: 1.05,
-      modelOff: [0.228, -0.1788, 0.1598],
+      modelOff: [0.2093, -0.2250, 0.1605],
       hoverW: [-0.03, 0.12, 0.06], anim: 'pulse'
     }
   ],
   dungeon_trial_poison: [
     {
       weaponId: 'dungeon_wep_poison_scythe', hand: 'hand_r',
-      dirW: [0.14, 0.38, 0.91], edgeW: [-0.64, -0.58, 0.50], palmY: 0.0, scaleMul: 1.02,
-      modelOff: [-0.1812, -0.1556, 0.1836],
+      dirW: [0.48, 0.32, 0.82], edgeW: [0.68, -0.48, -0.55], palmY: 0.0, scaleMul: 1.00,
+      modelOff: [-0.1791, -0.1819, 0.1926],
       trail: { baseY: 0.95, tipY: 1.54, tipZ: 0.62, col: 0xa4ff68, tail: 0x2ca828, glint: 0x62f042, scale: 1.58 }
     }
   ],
   dungeon_trial_shadow: [
     {
       weaponId: 'dungeon_wep_shadow_dagger', hand: 'hand_r',
-      dirW: [0.12, 0.24, 0.96], edgeW: [0.85, 0.45, -0.22], palmY: 0.0, scaleMul: 1.18,
-      modelOff: [-0.2316, -0.1129, 0.1437],
+      dirW: [0.24, 0.28, 0.93], edgeW: [0.88, 0.35, -0.32], palmY: 0.0, scaleMul: 1.15,
+      modelOff: [0.0000, -0.1200, 0.0000],
       trail: { baseY: 0.16, tipY: 0.72, col: 0xdc9eff, tail: 0x7428b8, glint: 0xb266ff, scale: 1.24 }
     },
     {
       weaponId: 'dungeon_wep_shadow_dagger', hand: 'hand_l',
-      dirW: [-0.12, 0.24, 0.96], edgeW: [-0.85, 0.45, -0.22], palmY: 0.0, scaleMul: 1.18,
-      modelOff: [0.23, -0.1112, 0.1453],
+      dirW: [-0.24, 0.28, 0.93], edgeW: [-0.88, 0.35, -0.32], palmY: 0.0, scaleMul: 1.15,
+      modelOff: [0.0000, -0.1200, 0.0000],
       trail: { baseY: 0.16, tipY: 0.72, col: 0xdc9eff, tail: 0x7428b8, glint: 0xb266ff, scale: 1.24 }
     }
   ],
