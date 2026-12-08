@@ -205,7 +205,7 @@ for wid, code in WEAPONS.items():
     f_src = SRC_DIR / f"{wid}.forma"
     f_glb = OUT_DIR / f"{wid}.glb"
     f_src.write_text(code.strip() + "\n", encoding="utf-8")
-    r = subprocess.run([FORMA, "eval", str(f_src), "--out", str(f_glb)], capture_output=True, text=True)
+    r = subprocess.run([FORMA, "eval", "--scene", str(f_src), "--out", str(f_glb)], capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"Forma failed on {wid}: {r.stderr or r.stdout}")
     # Meshopt compress each weapon GLB

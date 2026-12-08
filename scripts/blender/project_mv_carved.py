@@ -248,6 +248,9 @@ def project_4view_onto_mesh(mesh_obj, mv_dir, tex_size=1024, skip_side_arms=Fals
                 x_mid = 0.5 * (xmin + xmax)
                 arm_occluded = (np.abs(pos[..., 0] - x_mid) < 0.22 * dx) & (uz > 0.61) & (uz < 0.86)
             valid = valid * (~arm_occluded)[..., None].astype(np.float32)
+            # Prevent side-view (left/right) eyes from ghosting onto front/temple/cheek corners when 2D turnarounds differ slightly
+            face_front_guard = (uz >= 0.74) & (nrm[..., 1] < 0.16)
+            valid = valid * (~face_front_guard)[..., None].astype(np.float32)
         w = (ndot[..., None] ** 4.0) * valid * alpha
         acc_rgb += samp[..., :3] * w
         acc_w += w
@@ -274,7 +277,8 @@ def project_4view_onto_mesh(mesh_obj, mv_dir, tex_size=1024, skip_side_arms=Fals
             ok_s = (a_s > 0.45).astype(np.float32)
             if vname in ("left", "right") and not no_arm_mask and skip_side_arms:
                 arm_occ_s = (uz >= 0.34) & (uz <= 0.80)
-                ok_s = ok_s * (~arm_occ_s)[..., None].astype(np.float32)
+                face_fg_s = (uz >= 0.74) & (nrm[..., 1] < 0.16)
+                ok_s = ok_s * (~(arm_occ_s | face_fg_s))[..., None].astype(np.float32)
             w_s = (np.maximum(ndot, 0.15)[..., None] ** 1.5) * ok_s * a_s
             soft_rgb += samp[..., :3] * w_s
             soft_w += w_s
