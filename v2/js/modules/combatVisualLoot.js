@@ -344,7 +344,8 @@ function grantKill(mul) {
     ? Math.max(1.75, st.rewardScale || 1.75)
     : (rt.actCoinMul ? rt.actCoinMul(rt.actOf((rt.S && rt.S.stageNo) || 1)) : 1);
   const _roleCoin = (st && st.role === '쾌속 토벌') ? 1.15 : 1.0;
-  const c = Math.round(rt.CFG.coinPerKill * (mul || 1) * actMul * _roleCoin * rt.coinMult() * rt.modeCoin() * rt.terrainCoinMul());
+  const _campPacing = 0.55;
+  const c = Math.max(1, Math.round(rt.CFG.coinPerKill * (mul || 1) * actMul * _roleCoin * _campPacing * rt.coinMult() * rt.modeCoin() * rt.terrainCoinMul()));
   rt.save.coins += c; rt.persist();
 }
 /* Screen point (inside #app) of a HUD element, for pickups flying to it. */

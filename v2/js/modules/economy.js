@@ -4,7 +4,7 @@
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v482';
+import { bossSealBonuses } from './samsaraRanks.js?v=v483';
 
 export const SHOP_TAB_NOTES = Object.freeze({
   stat: '엽전으로 5대 기량(공력·체력·빈틈·파세·재물운)을 단련합니다. 언제든 무료 초기화로 배분을 바꿀 수 있습니다.',
@@ -79,11 +79,11 @@ export function computeCombatPower(saveObj = {}) {
 
 /** 스테이지별 권장 전투력 (1~16장 수제작 + 17장~∞ 무한 윤회 스케일링) */
 export function stageRecommendedPower(stageNo) {
-  const tbl = [80, 90, 100, 120, 150, 175, 200, 225, 260, 300, 335, 370, 410, 445, 480, 520];
+  const tbl = [90, 115, 145, 180, 225, 275, 330, 395, 470, 560, 660, 770, 890, 1020, 1160, 1320];
   const n = Math.max(1, (Number(stageNo || 1) | 0));
   if (n <= tbl.length) return tbl[n - 1];
   const over = n - tbl.length;
-  return Math.round(tbl[tbl.length - 1] + over * 42 + Math.pow(over, 1.15) * 6);
+  return Math.round(tbl[tbl.length - 1] + over * 135 + Math.pow(over, 1.35) * 14);
 }
 
 export function forgeCostOf(currentForgeLv) {
