@@ -32,42 +32,42 @@ export const DUNGEON_TIER_BALANCE = Object.freeze([
 /* 보스(비경)별 고유 기믹 및 전투 보정 */
 export const DUNGEON_BOSS_PROFILES = Object.freeze({
   vault: Object.freeze({
-    key: 'vault', name: '도깨비 금고지기', hpMul: 1.00, poiseMul: 0.95, dmgMul: 0.95,
+    key: 'vault', portrait: 'portrait_dungeon_vault.webp', name: '도깨비 금고지기', hpMul: 1.00, poiseMul: 0.95, dmgMul: 0.95,
     gimmickTag: '쾌속 토벌', gimmickDesc: '연쇄 꺾기 피해 +15% · 90초 내 신속 격파',
     mod: Object.freeze({ chainBonus: 0.15 })
   }),
   furnace: Object.freeze({
-    key: 'furnace', name: '먹샘 화로 수호귀', hpMul: 1.04, poiseMul: 1.05, dmgMul: 1.02,
+    key: 'furnace', portrait: 'portrait_dungeon_furnace.webp', name: '먹샘 화로 수호귀', hpMul: 1.04, poiseMul: 1.05, dmgMul: 1.02,
     gimmickTag: '강인도 격파', gimmickDesc: '그로기·빈틈 피해 +20% · 패링 자세 파괴 효율 상승',
     mod: Object.freeze({ weakBonus: 0.20, parryPoiseBonus: 0.20 })
   }),
   archive: Object.freeze({
-    key: 'archive', name: '옛 서고 문지기', hpMul: 0.88, poiseMul: 0.92, dmgMul: 1.00,
+    key: 'archive', portrait: 'portrait_dungeon_archive.webp', name: '옛 서고 문지기', hpMul: 0.88, poiseMul: 0.92, dmgMul: 1.00,
     gimmickTag: '정교한 일섬', gimmickDesc: '정확한 획·참 충전 효율 +20%',
     mod: Object.freeze({ chargeBonus: 0.20 })
   }),
   trial_flash: Object.freeze({
-    key: 'trial_flash', school: 'flash', name: '섬광의 수호귀', hpMul: 0.94, poiseMul: 0.92, dmgMul: 1.04,
+    key: 'trial_flash', portrait: 'portrait_dungeon_trial_flash.webp', school: 'flash', name: '섬광의 수호귀', hpMul: 0.94, poiseMul: 0.92, dmgMul: 1.04,
     gimmickTag: '월 · 섬광 시련', gimmickDesc: '치명타 피해 +25% · 빠른 연쇄 공방',
     mod: Object.freeze({ critDmgBonus: 0.25 })
   }),
   trial_flame: Object.freeze({
-    key: 'trial_flame', school: 'flame', name: '업화의 수호귀', hpMul: 1.02, poiseMul: 1.00, dmgMul: 1.06,
+    key: 'trial_flame', portrait: 'portrait_dungeon_trial_flame.webp', school: 'flame', name: '업화의 수호귀', hpMul: 1.02, poiseMul: 1.00, dmgMul: 1.06,
     gimmickTag: '화 · 화염 시련', gimmickDesc: '패링 반격 일섬 +25% · 화염 폭발 호응',
     mod: Object.freeze({ riposteBonus: 0.25 })
   }),
   trial_frost: Object.freeze({
-    key: 'trial_frost', school: 'frost', name: '만년설 수호귀', hpMul: 0.98, poiseMul: 1.00, dmgMul: 0.96,
+    key: 'trial_frost', portrait: 'portrait_dungeon_trial_frost.webp', school: 'frost', name: '만년설 수호귀', hpMul: 0.98, poiseMul: 1.00, dmgMul: 0.96,
     gimmickTag: '수 · 빙결 시련', gimmickDesc: '패링 강인도 파쇄 +35% · 단단한 빙갑 돌파',
     mod: Object.freeze({ parryPoiseBonus: 0.35 })
   }),
   trial_poison: Object.freeze({
-    key: 'trial_poison', school: 'poison', name: '맹독의 수호귀', hpMul: 1.00, poiseMul: 0.98, dmgMul: 1.02,
+    key: 'trial_poison', portrait: 'portrait_dungeon_trial_poison.webp', school: 'poison', name: '맹독의 수호귀', hpMul: 1.00, poiseMul: 0.98, dmgMul: 1.02,
     gimmickTag: '목 · 맹독 시련', gimmickDesc: '꺾기 피니시·중독 피해 +25%',
     mod: Object.freeze({ finisherBonus: 0.25, poisonBonus: 0.25 })
   }),
   trial_shadow: Object.freeze({
-    key: 'trial_shadow', school: 'shadow', name: '묵영의 수호귀', hpMul: 0.96, poiseMul: 0.94, dmgMul: 1.04,
+    key: 'trial_shadow', portrait: 'portrait_dungeon_trial_shadow.webp', school: 'shadow', name: '묵영의 수호귀', hpMul: 0.96, poiseMul: 0.94, dmgMul: 1.04,
     gimmickTag: '금 · 묵영 시련', gimmickDesc: '배후·잔영 타격 피해 +30%',
     mod: Object.freeze({ backstabBonus: 0.30 })
   })
