@@ -5,7 +5,7 @@ import { ARCHIVED_EVOLUTIONS, REQUIRED_EVOLUTIONS } from './upgrades.js';
 import { STAGES, ACT_NAMES } from './stages.js';
 import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
 import { PAT_CODE, patternGimmickIconOf } from './bossCatalog.js';
-import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v491';
+import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v492';
 
 export const CODEX_SPECIES = [
   ['hero', '심안'],
@@ -95,8 +95,8 @@ export function renderCodexView(opts) {
     });
   }
 
-  const defaultTab = opts.allowModelPreview ? '3d' : 'mon';
-  const ctab = (tab === 'mon' || tab === 'pat' || tab === 'story') ? tab : defaultTab;
+  const defaultTab = 'mon';
+  const ctab = (tab === '3d' || tab === 'mon' || tab === 'pat' || tab === 'story') ? tab : defaultTab;
   const out = [];
   out.push(
     '<div class="codex-tabs" role="tablist" aria-label="도감 분류">' +
@@ -147,12 +147,14 @@ export function renderCodexView(opts) {
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>보스 ' + counts.boss + '/' + STAGES.length + '</h3><div class="codex-grid">');
     const _actPort = { 4: 'portrait_dokkaebi', 8: 'portrait_gumiho', 12: 'portrait_jeoseung', 16: 'portrait_imugi' };
+    const _act3d = { 4: 'dokkaebi_boss', 8: 'gumiho_boss', 12: 'jeoseung_boss', 16: 'imugi_king_boss' };
     STAGES.forEach(function (st) {
       const rec = save.codex.boss && save.codex.boss[st.id];
       const br = (save.bossRanks && save.bossRanks[String(st.id)]) || null;
       const rankHtml = (rec && br && br.grade) ? ('<em class="cx-rank g-' + br.grade.toLowerCase() + '">' + br.grade + ' · ' + br.bestSec + '초</em>') : '';
-      const portHtml = (rec && _actPort[st.id]) ? ('<img class="cx-port" src="assets/portraits/' + _actPort[st.id] + '.webp?v=v491" alt="' + st.bossName + '" width="32" height="32">') : '';
-      out.push('<div class="codex-cell' + (rec ? ' on' : ' unknown') + (portHtml ? ' has-art' : '') + '">' + portHtml + '<div><b>' + (rec ? st.bossName : '???') + '</b><span>' + (rec ? st.name : '') + '</span>' + rankHtml + '</div></div>');
+      const portHtml = (rec && _actPort[st.id]) ? ('<img class="cx-port" src="assets/portraits/' + _actPort[st.id] + '.webp?v=v492" alt="' + st.bossName + '" width="32" height="32">') : '';
+      const spAttr = (rec && _act3d[st.id]) ? (' data-dgboss="' + _act3d[st.id] + '"') : '';
+      out.push('<div class="codex-cell' + (rec ? ' on' : ' unknown') + (portHtml ? ' has-art' : '') + '"' + spAttr + '>' + portHtml + '<div><b>' + (rec ? st.bossName : '???') + '</b><span>' + (rec ? st.name : '') + '</span>' + rankHtml + '</div></div>');
     });
     out.push('</div></div>');
     const _dgKeys = ['vault', 'furnace', 'archive', 'trial_flash', 'trial_flame', 'trial_frost', 'trial_poison', 'trial_shadow'];
@@ -160,7 +162,7 @@ export function renderCodexView(opts) {
     _dgKeys.forEach(function (dk) {
       const bp = DUNGEON_BOSS_PROFILES[dk];
       if (!bp) return;
-      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v491" alt="' + bp.name + '" width="32" height="32">') : '';
+      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v492" alt="' + bp.name + '" width="32" height="32">') : '';
       out.push('<div class="codex-cell on has-art" data-dgboss="dungeon_' + dk + '">' + portHtml + '<div><b>' + bp.name + '</b><span>' + bp.gimmickTag + ' · ' + bp.gimmickDesc + '</span></div></div>');
     });
     out.push('</div></div>');
@@ -169,7 +171,7 @@ export function renderCodexView(opts) {
     PAT_CODE.filter(function (p) { return p.slot >= 13 && p.slot <= 18; }).forEach(function (p) {
       const cue = (patCue && patCue[p.id]) || 'jade';
       const ico = patternGimmickIconOf(p.id);
-      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v491" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
+      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v492" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
     });
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>진화 ' + counts.evo + '/' + evoSlots + '</h3><div class="codex-grid">');
@@ -203,8 +205,9 @@ export function renderCodexView(opts) {
     if (!opts.allowModelPreview) return;
     dgEl.style.cursor = 'pointer';
     dgEl.addEventListener('click', function () {
-      opts.initial3dSpecies = dgEl.getAttribute('data-dgboss') || 'dungeon_vault';
-      if (onTabChange) onTabChange('3d');
+      const sp = dgEl.getAttribute('data-dgboss') || 'dungeon_vault';
+      renderCodexView._last3dSp = sp;
+      if (onTabChange) onTabChange('3d', sp);
     });
   });
   Array.prototype.forEach.call(bodyEl.querySelectorAll('button[data-codextab]'), function (tb) {
@@ -219,7 +222,8 @@ export function renderCodexView(opts) {
   try {
     const cv = ctab === '3d' ? bodyEl.querySelector('#codex3dCanvas') : null;
     if (cv && startCodex3d) {
-      const initSp = (opts.initial3dSpecies && CODEX_SPECIES.some(function (it) { return it[0] === opts.initial3dSpecies; })) ? opts.initial3dSpecies : 'hero';
+      const reqSp = opts.initial3dSpecies || renderCodexView._last3dSp;
+      const initSp = (reqSp && CODEX_SPECIES.some(function (it) { return it[0] === reqSp; })) ? reqSp : 'hero';
       startCodex3d(cv, initSp);
       if (initSp !== 'hero') {
         Array.prototype.forEach.call(bodyEl.querySelectorAll('button.codex-sp-btn'), function (b0) {
