@@ -400,7 +400,7 @@ export const STAGES = [
     waves: buildWaves([28, 68, 110, 152, 182], 38, [{ imp: 0.42, brute: 0.28, charger: 0.3 }, { imp: 0.34, brute: 0.26, charger: 0.22, bomber: 0.18 }, { imp: 0.26, brute: 0.24, charger: 0.2, bomber: 0.16, stone: 0.14 }], 2),
     spawn: { ms: 540, max: 52, earlyMax: 14, earlyMinMs: 900 },
     boss: { telegraph: 1.0, charge: 22, adds: 0, hazard: 4, patterns: ['wardRing'], phase2: ['shrink'], seal: true },
-    starCombo: 46, star3: { kind: 'style', need: 42, rankLabel: '갑', text: '기예 랭크 「갑」 달성' }, bossVisual: { var: 3, scale: 1.03 }, bossName: '혈석을 문 자', bossPortrait: 'portrait_bloodstone_priest_midboss', bossLine: '붉은 돌에 목숨을 맡긴 제관',
+    starCombo: 46, star3: { kind: 'style', need: 42, rankLabel: '갑', text: '기예 랭크 「갑」 달성' }, bossVisual: { var: 3, scale: 1.03 }, bossName: '혈석을 문 자', bossPortrait: 'portrait_bloodstone_priest_midboss', bossGlbKey: 'bloodstone_priest_midboss', bossLine: '붉은 돌에 목숨을 맡긴 제관',
     atmo: { clear: 0x1e0e11, fogCol: [34, 12, 14], fog: 0.030, moon: 22.0, amb: 7.4, hemiI: 6.2, fill: 4.6, hemi: 0xa8746e, ground: 0x1e0f10, moonCol: 0xff9a80, tint: 'linear-gradient(180deg, rgba(150,28,34,0.20) 0%, rgba(44,4,8,0.24) 100%)' }
   },
   {
@@ -415,7 +415,7 @@ export const STAGES = [
     waves: buildWaves([30, 74, 120, 166, 204], 40, [{ imp: 0.38, brute: 0.28, thrower: 0.34 }, { imp: 0.3, brute: 0.26, thrower: 0.22, charger: 0.22 }, { imp: 0.24, brute: 0.24, thrower: 0.2, charger: 0.16, bomber: 0.16 }], 2),
     spawn: { ms: 520, max: 54, earlyMax: 14, earlyMinMs: 900 },
     boss: { telegraph: 0.92, charge: 23, adds: 0, hazard: 4, patterns: ['vortexPull'], phase2: ['tether'], seal: true },
-    starCombo: 50, star3: { kind: 'poise', need: 2, text: '보스 자세 붕괴 2회' }, bossVisual: { var: 3, scale: 1.06 }, bossName: '뼈의 뱃사공', bossPortrait: 'portrait_bone_ferryman_midboss', bossLine: '마른 강에서 삯을 받는 자',
+    starCombo: 50, star3: { kind: 'poise', need: 2, text: '보스 자세 붕괴 2회' }, bossVisual: { var: 3, scale: 1.06 }, bossName: '뼈의 뱃사공', bossPortrait: 'portrait_bone_ferryman_midboss', bossGlbKey: 'bone_ferryman_midboss', bossLine: '마른 강에서 삯을 받는 자',
     atmo: { clear: 0x221714, fogCol: [38, 28, 22], fog: 0.026, moon: 22.5, amb: 7.4, hemiI: 6.8, fill: 4.8, hemi: 0xb4a088, ground: 0x241a16, moonCol: 0xf4d8b8, tint: 'linear-gradient(180deg, rgba(120,88,58,0.14) 0%, rgba(34,18,12,0.18) 100%)' }
   },
   {
@@ -430,7 +430,7 @@ export const STAGES = [
     waves: buildWaves([28, 70, 114, 156, 194, 222], 42, [{ imp: 0.34, brute: 0.28, charger: 0.38 }, { imp: 0.28, brute: 0.26, charger: 0.24, bomber: 0.22 }, { imp: 0.22, brute: 0.24, charger: 0.2, bomber: 0.18, stone: 0.16 }], 2),
     spawn: { ms: 500, max: 56, earlyMax: 15, earlyMinMs: 880 },
     boss: { telegraph: 0.88, charge: 24, adds: 0, hazard: 5, patterns: ['crossSlash'], phase2: ['meteor'], seal: true },
-    starCombo: 54, star3: { kind: 'combo' }, bossVisual: { var: 3, scale: 1.1 }, bossName: '성벽의 활잡이', bossPortrait: 'portrait_bloodmoon_archer_midboss', bossLine: '혈월 아래 성벽을 지키는 자',
+    starCombo: 54, star3: { kind: 'combo' }, bossVisual: { var: 3, scale: 1.1 }, bossName: '성벽의 활잡이', bossPortrait: 'portrait_bloodmoon_archer_midboss', bossGlbKey: 'bloodmoon_archer_midboss', bossLine: '혈월 아래 성벽을 지키는 자',
     atmo: { clear: 0x22090d, fogCol: [40, 10, 14], fog: 0.030, moon: 23.0, amb: 7.8, hemiI: 6.4, fill: 5.0, hemi: 0xb0706a, ground: 0x220b0e, moonCol: 0xff8a72, tint: 'linear-gradient(180deg, rgba(170,20,30,0.20) 0%, rgba(48,2,8,0.24) 100%)' }
   },
   {
