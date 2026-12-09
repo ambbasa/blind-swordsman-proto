@@ -1,14 +1,14 @@
-import { createCombatJuice } from './combatJuice.js?v=v504';
-import { createTrial, advanceTrial } from './actTrials.js?v=v504';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v504';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v504';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v504';
-import { createBossOverlay } from './bossOverlay.js?v=v504';
-import { createBossProjectiles } from './bossProjectiles.js?v=v504';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v504';
-import { createEnemySpecials } from './enemySpecials.js?v=v504';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v504';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v504';
+import { createCombatJuice } from './combatJuice.js?v=v505';
+import { createTrial, advanceTrial } from './actTrials.js?v=v505';
+import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v505';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v505';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v505';
+import { createBossOverlay } from './bossOverlay.js?v=v505';
+import { createBossProjectiles } from './bossProjectiles.js?v=v505';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v505';
+import { createEnemySpecials } from './enemySpecials.js?v=v505';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v505';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v505';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -1269,8 +1269,19 @@ function maybeEnd() {
   const _origDashAtBoss = dashAtBoss;
   const _wrappedDashAtBoss = function () {
     const _dgBoss = rt.S && rt.S.boss;
-    if (_dgBoss && _dgBoss.alive && _dgBoss.state === 'dungeonGimmick' && _dgBoss.dg && _dgBoss.dg.sweetOpen) {
-      breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '일섬 파훼!');
+    if (_dgBoss && _dgBoss.alive && _dgBoss.state === 'dungeonGimmick' && _dgBoss.dg) {
+      const _dg = _dgBoss.dg;
+      if (_dg.sweetOpen) {
+        breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '일섬 파훼!');
+      } else if (_dg.needBreaks > 0 && !_dg.done) {
+        _dg.breaks = (_dg.breaks || 0) + 1;
+        if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(4.2, [255, 224, 128], 0.35);
+        if (_dg.breaks >= _dg.needBreaks) {
+          breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '일섬 파쇄!');
+        } else if (rt.showJudge) {
+          rt.showJudge('기믹 파쇄 ' + _dg.breaks + '/' + _dg.needBreaks);
+        }
+      }
     }
     return _origDashAtBoss.apply(this, arguments);
   };

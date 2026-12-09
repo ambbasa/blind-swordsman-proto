@@ -1,8 +1,8 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v504';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v504';
+import { clamp01 } from './mathUtil.js?v=v505';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v505';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -27,7 +27,8 @@ export function buildSignatureBanner(z) {
   const mode = spec.kind === 'spirit_break' || spec.kind === 'vortex_pull' ? 'break'
     : (spec.kind === 'parry_duel' || spec.kind === 'ambush_strike' ? 'parry' : 'dodge');
   let hint = spec.hint;
-  if (g.needKills > 0) hint = spec.hint + ' (' + Math.min(g.needKills, g.kills || 0) + '/' + g.needKills + ')';
+  if (g.needBreaks > 0) hint = '일섬으로 보스를 ' + g.needBreaks + '회 베어 파쇄! (' + Math.min(g.needBreaks, g.breaks || 0) + '/' + g.needBreaks + ')';
+  else if (g.needKills > 0) hint = spec.hint + ' (' + Math.min(g.needKills, g.kills || 0) + '/' + g.needKills + ')';
   else if (open) hint = '지금 탭 패링·일섬 파훼!';
   return {
     mode: open ? 'parry' : mode,
@@ -55,14 +56,16 @@ function setOpacity(z, op) {
 }
 
 function spawnSpirits(rt, z, helpers, tag, count, radius) {
-  if (!helpers.spawnZoneSpirit) return;
+  if (!helpers.spawnZoneSpirit) return 0;
+  let made = 0;
   const baseA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
   for (let i = 0; i < count; i++) {
     const a = baseA + (i * Math.PI * 2) / count + 0.52;
     const cl = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * radius, z: z.z + Math.sin(a) * radius })
       : { x: z.x + Math.cos(a) * radius, z: z.z + Math.sin(a) * radius };
-    helpers.spawnZoneSpirit(cl.x, cl.z, tag, 4.2);
+    if (helpers.spawnZoneSpirit(cl.x, cl.z, tag, 4.2)) made++;
   }
+  return made;
 }
 
 function countSpirits(rt, tag) {
@@ -95,7 +98,7 @@ export function startSignatureSkill(rt, z, id, helpers) {
     id, dur, isSig: true,
     sweetAt: (spec.sweetAt || 0) * mul,
     sweetOpen: false, step: 0, done: false,
-    tag: null, spawned: 0, needKills: 0, kills: 0,
+    tag: null, spawned: 0, needKills: 0, kills: 0, needBreaks: 0, breaks: 0,
     aimA, dashCount: 0, pulseCount: 0, waveCount: 0,
     lastBurstT: 0, ambushMoved: false
   };
@@ -110,9 +113,13 @@ export function startSignatureSkill(rt, z, id, helpers) {
 
   if (spec.kind === 'spirit_break' || spec.kind === 'vortex_pull') {
     z.dg.tag = 'sig_' + id;
-    z.dg.spawned = spec.spawn || 2;
-    z.dg.needKills = spec.need || 2;
-    spawnSpirits(rt, z, helpers, z.dg.tag, z.dg.spawned, 4.4);
+    const made = spawnSpirits(rt, z, helpers, z.dg.tag, spec.spawn || 2, 4.4);
+    if (made > 0) {
+      z.dg.spawned = made;
+      z.dg.needKills = Math.min(made, spec.need || 2);
+    } else {
+      z.dg.needBreaks = spec.need || 2;
+    }
   } else if (spec.kind === 'ambush_strike') {
     setOpacity(z, 0.22);
     if (rt.bossFx && rt.bossFx.triggerSmokeBurst) rt.bossFx.triggerSmokeBurst(z.x, z.z, false);
@@ -135,7 +142,8 @@ export function breakSignatureSkill(rt, z, helpers, reason) {
   const bonusDmg = Math.max(90, Math.round((z.maxHp || 2000) * (spec.vulnPct || 0.055)));
   z.hp = Math.max(1, (z.hp || 1) - bonusDmg);
   if (helpers.bossPoise) helpers.bossPoise(z, spec.poiseHit || 2.2);
-  if (helpers.applyVulnStack) helpers.applyVulnStack(reason || (spec.name + ' 파훼!'), bonusDmg);
+  if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '-' + bonusDmg, 'crit');
+  if (rt.showJudge) rt.showJudge(reason || (spec.name + ' 파훼!'));
   if (spec.chargeAdd && rt.S) rt.S.charge = Math.min(100, (rt.S.charge || 0) + spec.chargeAdd);
   if (spec.comboAdd && rt.S) rt.S.combo = Math.min(99, (rt.S.combo || 0) + spec.comboAdd);
 
@@ -217,7 +225,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     const anim = (spec.kind === 'dash_combo' && !g.sweetOpen) ? 'boss:charge' : 'boss:cast';
     rt.art.tickChar(z.obj, 'boss', anim, dt, hero.x - z.x, hero.z - z.z);
   }
-  if (g.tag && g.needKills > 0) {
+  if (g.tag && g.spawned > 0 && g.needKills > 0) {
     g.kills = Math.max(g.kills, g.spawned - countSpirits(rt, g.tag));
     if (g.kills >= g.needKills) return breakSignatureSkill(rt, z, helpers, spec.name + ' 파훼!');
     if (t - g.lastBurstT >= 0.95) {

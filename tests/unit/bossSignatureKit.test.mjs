@@ -73,4 +73,49 @@ for (const id of allIds) {
   }
 }
 
+
+/* 4. 실제 v2.02 런타임 회귀 방지: spawnZoneSpirit=null 환경에서 자동 파훼 금지 + 파훼 시 applyVulnStack(플레이어 역피해) 금지 */
+for (const sbId of ['ash_brazier_gimmick', 'ferry_maelstrom_toll', 'goldVaultRain', 'frostPrismCage', 'centipedeVenomRing']) {
+  let vulnCalls = 0;
+  let hurtCalls = 0;
+  const rt = { S: { hero: { x: 1.5, z: 0 }, spirits: [], charge: 0, combo: 0 }, clipBound: (pt) => pt };
+  const z = { x: 0, z: 0, hp: 3000, maxHp: 3000, teleMul: 1, state: 'walk', stateT: 0 };
+  const helpers = {
+    bossCue: () => {},
+    spawnZoneSpirit: () => null,
+    clearZoneSpirits: () => {},
+    spawnShot: () => {},
+    bossPoise: () => {},
+    applyVulnStack: () => { vulnCalls++; },
+    heroHurt: () => { hurtCalls++; }
+  };
+  assert.equal(startDungeonGimmick(rt, z, sbId, helpers), true);
+  assert.ok(z.dg.needBreaks >= 2, `${sbId} must require needBreaks when spawnZoneSpirit returns null`);
+  z.stateT = 0.016;
+  stepDungeonGimmick(rt, z, 0.016, helpers);
+  assert.equal(z.state, 'dungeonGimmick', `${sbId} must NOT auto-break on frame 1`);
+  assert.equal(vulnCalls, 0);
+
+  // 파훼 성공 시 플레이어에게 applyVulnStack(역피해)이 절대 호출되지 않아야 함
+  assert.equal(breakDungeonGimmick(rt, z, helpers, '일섬 파쇄!'), true);
+  assert.equal(vulnCalls, 0, `${sbId} break must NEVER call applyVulnStack on hero`);
+  assert.equal(z.state, 'stun');
+  assert.ok(z.hp < 3000);
+
+  // 미파훼로 시간 종료 시에는 플레이어 피격 판정이 발생해야 함
+  const z2 = { x: 0, z: 0, hp: 3000, maxHp: 3000, teleMul: 1, state: 'walk', stateT: 0 };
+  startDungeonGimmick(rt, z2, sbId, helpers);
+  z2.stateT = z2.dg.dur + 0.05;
+  stepDungeonGimmick(rt, z2, 0.05, helpers);
+  assert.equal(z2.state, 'walk');
+  assert.ok(hurtCalls >= 1, `${sbId} timeout in blast range must trigger heroHurt`);
+}
+
+/* 5. sweetAt < dur 검증 (패링/반격 창이 반드시 열려야 함) */
+for (const [id, spec] of Object.entries(BOSS_SIGNATURE_SPECS)) {
+  if (spec.sweetAt > 0) {
+    assert.ok(spec.sweetAt < spec.dur, `${id} sweetAt (${spec.sweetAt}) must be < dur (${spec.dur})`);
+  }
+}
+
 console.log('BOSS SIGNATURE KIT TESTS PASSED (12 midbosses + 8 dungeon bosses = 80 kits verified)');

@@ -1,6 +1,6 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v504';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill } from './bossSignatureKit.js?v=v504';
+import { clamp01 } from './mathUtil.js?v=v505';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill } from './bossSignatureKit.js?v=v505';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -170,7 +170,10 @@ export function buildDungeonGimmickBanner(z) {
   const t = z.stateT || 0;
   const open = !!g.sweetOpen;
   let hint = meta.hint;
-  if (g.needKills > 0) {
+  if (g.needBreaks > 0) {
+    const done = Math.min(g.needBreaks, g.breaks || 0);
+    hint = '일섬으로 보스를 ' + g.needBreaks + '회 베어 파쇄! (' + done + '/' + g.needBreaks + ')';
+  } else if (g.needKills > 0) {
     const done = Math.min(g.needKills, g.kills || 0);
     hint = meta.hint + ' (' + done + '/' + g.needKills + ')';
   } else if (open) {
@@ -202,15 +205,17 @@ function setBossOpacity(z, op) {
 }
 
 function spawnGimmickSpirits(rt, z, helpers, tag, count, radius) {
-  if (!helpers.spawnZoneSpirit) return;
+  if (!helpers.spawnZoneSpirit) return 0;
+  let made = 0;
   const baseA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
   for (let i = 0; i < count; i++) {
     const a = baseA + (i * Math.PI * 2) / count + 0.52;
     const px = z.x + Math.cos(a) * radius;
     const pz = z.z + Math.sin(a) * radius;
     const clamped = rt.clipBound ? rt.clipBound({ x: px, z: pz }) : { x: px, z: pz };
-    helpers.spawnZoneSpirit(clamped.x, clamped.z, tag, 4.2);
+    if (helpers.spawnZoneSpirit(clamped.x, clamped.z, tag, 4.2)) made++;
   }
+  return made;
 }
 
 function countZoneSpirits(rt, tag) {
@@ -241,6 +246,8 @@ export function startDungeonGimmick(rt, z, id, helpers) {
     spawned: 0,
     needKills: 0,
     kills: 0,
+    needBreaks: 0,
+    breaks: 0,
     aimA: Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x),
     dashCount: 0,
     lastBurstT: 0,
@@ -255,21 +262,18 @@ export function startDungeonGimmick(rt, z, id, helpers) {
   }
   if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(4.4, meta.rgb, 0.55);
 
-  if (id === 'goldVaultRain') {
-    z.dg.tag = 'dg_vault_coin';
-    z.dg.spawned = 3;
-    z.dg.needKills = 2;
-    spawnGimmickSpirits(rt, z, helpers, z.dg.tag, 3, 4.4);
-  } else if (id === 'frostPrismCage') {
-    z.dg.tag = 'dg_frost_prism';
-    z.dg.spawned = 3;
-    z.dg.needKills = 2;
-    spawnGimmickSpirits(rt, z, helpers, z.dg.tag, 3, 4.6);
-  } else if (id === 'centipedeVenomRing') {
-    z.dg.tag = 'dg_venom_sac';
-    z.dg.spawned = 2;
-    z.dg.needKills = 2;
-    spawnGimmickSpirits(rt, z, helpers, z.dg.tag, 2, 4.2);
+  if (id === 'goldVaultRain' || id === 'frostPrismCage' || id === 'centipedeVenomRing') {
+    const cfg = id === 'goldVaultRain' ? { tag: 'dg_vault_coin', n: 3, need: 2, r: 4.4 }
+      : (id === 'frostPrismCage' ? { tag: 'dg_frost_prism', n: 3, need: 2, r: 4.6 }
+      : { tag: 'dg_venom_sac', n: 2, need: 2, r: 4.2 });
+    z.dg.tag = cfg.tag;
+    const made = spawnGimmickSpirits(rt, z, helpers, cfg.tag, cfg.n, cfg.r);
+    if (made > 0) {
+      z.dg.spawned = made;
+      z.dg.needKills = Math.min(made, cfg.need);
+    } else {
+      z.dg.needBreaks = cfg.need;
+    }
     if (helpers.spawnShot) {
       for (let i = 0; i < 8; i++) {
         const a = z.dg.aimA + (i * Math.PI * 2) / 8;
@@ -303,7 +307,8 @@ export function breakDungeonGimmick(rt, z, helpers, reason) {
   z.hp = Math.max(1, (z.hp || 1) - bonusDmg);
   const poiseHit = (g.id === 'furnaceOverheat' || g.id === 'frostPrismCage') ? 3.2 : 2.2;
   if (helpers.bossPoise) helpers.bossPoise(z, poiseHit);
-  if (helpers.applyVulnStack) helpers.applyVulnStack(reason || '기믹 파훼!', bonusDmg);
+  if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '-' + bonusDmg, 'crit');
+  if (rt.showJudge) rt.showJudge(reason || '기믹 파훼!');
   if (g.id === 'baguaMirror' && rt.S) {
     rt.S.charge = Math.min(100, (rt.S.charge || 0) + 35);
   } else if (g.id === 'centipedeVenomRing') {
@@ -346,7 +351,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
   }
 
   /* 1) 혼령 파쇄형 기믹 (goldVaultRain, frostPrismCage, centipedeVenomRing) */
-  if (g.tag && g.needKills > 0) {
+  if (g.tag && g.spawned > 0 && g.needKills > 0) {
     const aliveNow = countZoneSpirits(rt, g.tag);
     g.kills = Math.max(g.kills, g.spawned - aliveNow);
     if (g.kills >= g.needKills) {
