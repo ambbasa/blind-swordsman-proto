@@ -462,7 +462,7 @@ export const STAGES = [
     waves: buildWaves([28, 68, 110, 152, 182], 44, [{ imp: 0.35, brute: 0.3, charger: 0.35 }, { imp: 0.25, brute: 0.25, charger: 0.25, thrower: 0.25 }, { imp: 0.2, brute: 0.25, charger: 0.2, thrower: 0.2, bomber: 0.15 }], 2),
     spawn: { ms: 460, max: 58, earlyMax: 15, earlyMinMs: 840 },
     boss: { telegraph: 0.89, charge: 24, adds: 0, hazard: 5, patterns: ['safetyDance'], phase2: ['clash'], seal: true },
-    starCombo: 54, star3: { kind: 'parry', need: 4, text: '패링 성공 4회' }, bossVisual: { var: 3, scale: 1.08 }, bossName: '무간의 수문장', bossPortrait: 'portrait_abyss_warden_midboss', bossLine: '핏빛 안개 속에서 칼을 가는 자',
+    starCombo: 54, star3: { kind: 'parry', need: 4, text: '패링 성공 4회' }, bossVisual: { var: 3, scale: 1.08 }, bossName: '무간의 수문장', bossPortrait: 'portrait_abyss_warden_midboss', bossGlbKey: 'abyss_warden_midboss', bossLine: '핏빛 안개 속에서 칼을 가는 자',
     atmo: { clear: 0x100b1a, fogCol: [24, 16, 40], fog: 0.032, moon: 18.0, amb: 6.2, hemiI: 6.0, fill: 4.4, hemi: 0x9b84c8, ground: 0x140e20, moonCol: 0xdcc7ff, tint: 'linear-gradient(180deg, rgba(110,72,185,0.22) 0%, rgba(20,10,36,0.32) 100%)' }
   },
   {
@@ -477,7 +477,7 @@ export const STAGES = [
     waves: buildWaves([30, 74, 120, 166, 204], 46, [{ imp: 0.3, brute: 0.3, thrower: 0.4 }, { imp: 0.25, brute: 0.25, thrower: 0.25, charger: 0.25 }, { imp: 0.2, brute: 0.2, thrower: 0.25, charger: 0.2, bomber: 0.15 }], 2),
     spawn: { ms: 450, max: 60, earlyMax: 15, earlyMinMs: 820 },
     boss: { telegraph: 0.88, charge: 24, adds: 0, hazard: 5, patterns: ['rhythm'], phase2: ['laserSweep'], seal: true },
-    starCombo: 56, star3: { kind: 'poise', need: 2, text: '보스 자세 붕괴 2회' }, bossVisual: { var: 1, scale: 1.09 }, bossName: '망각의 사공', bossPortrait: 'portrait_oblivion_oar_midboss', bossLine: '이름을 잊은 자만 건널 수 있다',
+    starCombo: 56, star3: { kind: 'poise', need: 2, text: '보스 자세 붕괴 2회' }, bossVisual: { var: 1, scale: 1.09 }, bossName: '망각의 사공', bossPortrait: 'portrait_oblivion_oar_midboss', bossGlbKey: 'oblivion_oar_midboss', bossLine: '이름을 잊은 자만 건널 수 있다',
     atmo: { clear: 0x0e0c18, fogCol: [20, 18, 38], fog: 0.034, moon: 18.0, amb: 6.0, hemiI: 6.0, fill: 4.4, hemi: 0x8f86c8, ground: 0x120f1e, moonCol: 0xd4c6ff, tint: 'linear-gradient(180deg, rgba(96,76,175,0.22) 0%, rgba(16,12,32,0.34) 100%)' }
   },
   {
@@ -492,7 +492,7 @@ export const STAGES = [
     waves: buildWaves([28, 70, 114, 156, 194, 222], 48, [{ imp: 0.3, brute: 0.3, charger: 0.2, thrower: 0.2 }, { imp: 0.22, brute: 0.25, charger: 0.28, thrower: 0.25 }, { imp: 0.18, brute: 0.22, charger: 0.22, thrower: 0.2, bomber: 0.18 }], 2),
     spawn: { ms: 440, max: 62, earlyMax: 16, earlyMinMs: 800 },
     boss: { telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['chainStake'], phase2: ['pizza'], seal: true },
-    starCombo: 60, star3: { kind: 'cleave', need: 3, text: '참 필살기 3회 발동' }, bossVisual: { var: 2, scale: 1.1 }, bossName: '칠흑의 장수', bossPortrait: 'portrait_obsidian_general_midboss', bossLine: '성벽 위 모든 화살이 너를 향한다',
+    starCombo: 60, star3: { kind: 'cleave', need: 3, text: '참 필살기 3회 발동' }, bossVisual: { var: 2, scale: 1.1 }, bossName: '칠흑의 장수', bossPortrait: 'portrait_obsidian_general_midboss', bossGlbKey: 'obsidian_general_midboss', bossLine: '성벽 위 모든 화살이 너를 향한다',
     atmo: { clear: 0x130b1c, fogCol: [28, 14, 42], fog: 0.032, moon: 19.0, amb: 6.2, hemiI: 6.2, fill: 4.5, hemi: 0xa684d4, ground: 0x160d22, moonCol: 0xe2ccff, tint: 'linear-gradient(180deg, rgba(125,74,195,0.22) 0%, rgba(22,10,38,0.34) 100%)' }
   },
   {

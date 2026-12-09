@@ -518,7 +518,7 @@ def process_boss(key):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(in_boss))
     target_arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-    target_body = next(o for o in bpy.data.objects if o.type == "MESH")
+    target_body = max((o for o in bpy.data.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
 
     joints, H, removed_faces = refit_boss_rig_and_skin(target_arm, target_body)
 

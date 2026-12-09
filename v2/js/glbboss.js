@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v502';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v502';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v502';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v502';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v503';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v503';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v503';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v503';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -23,12 +23,13 @@ const EASTERN_KEYS = [
   'dungeon_trial_poison', 'dungeon_trial_shadow',
   'ash_gatekeeper_midboss', 'gate_wraith_midboss', 'bamboo_wailer_midboss',
   'bell_pagoda_midboss', 'frost_monk_midboss', 'gnarled_treant_midboss',
-  'bloodstone_priest_midboss', 'bone_ferryman_midboss', 'bloodmoon_archer_midboss'
+  'bloodstone_priest_midboss', 'bone_ferryman_midboss', 'bloodmoon_archer_midboss',
+  'abyss_warden_midboss', 'oblivion_oar_midboss', 'obsidian_general_midboss'
 ];
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v502', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v503', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -65,7 +66,10 @@ const BOSS_WEAPON_FX = {
   gnarled_treant_midboss:    { em: 0x28103c, col: 0xd69cff, tail: 0x7428b8, glint: 0xb266ff },
   bloodstone_priest_midboss: { em: 0x481010, col: 0xff8266, tail: 0xc81818, glint: 0xff3a24 },
   bone_ferryman_midboss:     { em: 0x48120c, col: 0xff9452, tail: 0xd92418, glint: 0xff4e24 },
-  bloodmoon_archer_midboss:  { em: 0x481014, col: 0xff7c66, tail: 0xc01820, glint: 0xff3a2e }
+  bloodmoon_archer_midboss:  { em: 0x481014, col: 0xff7c66, tail: 0xc01820, glint: 0xff3a2e },
+  abyss_warden_midboss:      { em: 0x2a1044, col: 0xd496ff, tail: 0x7624c8, glint: 0xb45cff },
+  oblivion_oar_midboss:      { em: 0x261042, col: 0xce94ff, tail: 0x6e28be, glint: 0xa858ff },
+  obsidian_general_midboss:  { em: 0x0e3836, col: 0x8af6e2, tail: 0x1c9c8e, glint: 0x52ecd0 }
 };
 const _impactWp = new THREE.Vector3();
 const _inkOutlineCache = {};
