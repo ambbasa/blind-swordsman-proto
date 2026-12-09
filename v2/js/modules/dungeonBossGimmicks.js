@@ -1,6 +1,6 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v511';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill } from './bossSignatureKit.js?v=v511';
+import { clamp01 } from './mathUtil.js?v=v512';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill } from './bossSignatureKit.js?v=v512';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',

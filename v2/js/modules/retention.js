@@ -7,12 +7,12 @@ import {
   STAR_CHESTS,
   CODEX_MILESTONES
 } from '../meta.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v511';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v512';
 import { CODEX_ESSENCE_DEFS, ensureCodexEssence } from '../meta.js';
 import { computeCombatPower } from './economy.js';
-import { DAILY_DUNGEONS, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, isDungeonUnlocked, dungeonUnlockedStep, dungeonSelectedStep, setDungeonSelectedStep, trialScheduleForDate, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v511';
-import { medallionUrl, medallionMeta } from './levelUpUi.js?v=v511';
-import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v511';
+import { DAILY_DUNGEONS, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, isDungeonUnlocked, dungeonUnlockedStep, dungeonSelectedStep, setDungeonSelectedStep, trialScheduleForDate, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v512';
+import { medallionUrl, medallionMeta } from './levelUpUi.js?v=v512';
+import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v512';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -276,7 +276,7 @@ export function renderDailyView(opts) {
     DAILY_DUNGEONS.forEach(function (dg) {
       const unlocked = isDungeonUnlocked(save, dg.id);
       const bKey0 = bossKeyForDungeon(dg.id, dg.id === 'trial' ? activeTrial : null);
-      const bPort0 = 'assets/portraits/portrait_dungeon_' + bKey0 + '.webp?v=v511';
+      const bPort0 = 'assets/portraits/portrait_dungeon_' + bKey0 + '.webp?v=v512';
       if (!unlocked) {
         out.push('<div class="dg-card-wrap locked">' +
           '<div class="dg-tile dg-tile-lock">' +
@@ -313,7 +313,7 @@ export function renderDailyView(opts) {
           '<button type="button" class="dg-step-btn" data-dact="step-next" data-did="' + dg.id + '"' + (step >= maxOpen ? ' disabled' : '') + ' aria-label="다음 단계">▶</button>' +
         '</div>' +
         '<button type="button" class="dg-ld-btn' + (_loadoutDungeonId === dg.id ? ' on' : '') + '" data-dact="ld-open" data-did="' + dg.id + '">' +
-          '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v511" alt="" width="14" height="14"><span>진법 (' + bStats.points + 'Pt)</span>' +
+          '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v512" alt="" width="14" height="14"><span>진법 (' + bStats.points + 'Pt)</span>' +
         '</button></div>');
     });
     out.push('</div>');
@@ -323,7 +323,7 @@ export function renderDailyView(opts) {
         const ed = CODEX_ESSENCE_DEFS[scId];
         const active = scId === activeTrial;
         return '<button type="button" class="dg-tr-pill' + (active ? ' on' : '') + '" data-dact="trial-school" data-sc="' + scId + '">' +
-          '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v511" alt="" width="15" height="15"><span>' + ed.name.split(' ')[0] + '</span></button>';
+          '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v512" alt="" width="15" height="15"><span>' + ed.name.split(' ')[0] + '</span></button>';
       }).join('');
       out.push('<div class="dg-trial-strip"><span class="dg-tr-lbl">주말 전 유파 개방 · 비전각 대상 선택</span><div class="dg-tr-pills">' + trialPills + '</div></div>');
     } else {
@@ -351,7 +351,7 @@ export function renderDailyView(opts) {
     });
     out.push('</div></div>');
 
-    out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v511" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
+    out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v512" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
       '<button type="button" class="btn primary claim-all-btn" data-dact="claim-all"' + (hasRewardClaim ? '' : ' disabled') + '>' + (hasRewardClaim ? '모두 받기' : '수령 완료') + '</button></div>');
   }
 
