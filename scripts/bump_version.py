@@ -82,21 +82,16 @@ def main():
         res_static = subprocess.run(["node", "scripts/js_static_audit.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res_static.stdout.strip().splitlines()[-3:]:
             print(" ", line)
-        res = subprocess.run(["node", "tests/unit/modules.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
-        for line in res.stdout.strip().splitlines()[-5:]:
-            print(" ", line)
-        res2 = subprocess.run(["node", "tests/unit/runtime-smoke.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
-        for line in res2.stdout.strip().splitlines()[-3:]:
-            print(" ", line)
-        res3 = subprocess.run(["node", "tests/unit/energySystem.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
-        for line in res3.stdout.strip().splitlines()[-3:]:
-            print(" ", line)
-        res4 = subprocess.run(["node", "tests/unit/dailyDungeon.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
-        for line in res4.stdout.strip().splitlines()[-3:]:
-            print(" ", line)
-        res5 = subprocess.run(["node", "tests/unit/codexSkillTree.test.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
-        for line in res5.stdout.strip().splitlines()[-3:]:
-            print(" ", line)
+        unit_tests = sorted((ROOT / "tests" / "unit").glob("*.test.mjs"))
+        priority = ["modules.test.mjs", "runtime-smoke.test.mjs"]
+        unit_tests.sort(key=lambda p: (priority.index(p.name) if p.name in priority else len(priority), p.name))
+        for test_path in unit_tests:
+            rel_test = str(test_path.relative_to(ROOT))
+            res_t = subprocess.run(["node", rel_test], cwd=ROOT, check=True, text=True, capture_output=True)
+            tail = 5 if test_path.name == "modules.test.mjs" else 2
+            for line in res_t.stdout.strip().splitlines()[-tail:]:
+                print(" ", line)
+        print(f"[bump_version] auto-discovered unit tests PASSED ({len(unit_tests)} files)")
         res6 = subprocess.run(["node", "scripts/state_seam_verify.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res6.stdout.strip().splitlines()[-3:]:
             print(" ", line)
