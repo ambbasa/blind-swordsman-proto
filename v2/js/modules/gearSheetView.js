@@ -3,8 +3,9 @@
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
 import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { getEnergyShopOffer } from './energySystem.js?v=v503';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v503';
+import { getEnergyShopOffer } from './energySystem.js?v=v504';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v504';
+import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel } from './samsaraSink.js?v=v504';
 
 let _rail = 'stat';
 let _selIdx = 0;
@@ -18,7 +19,7 @@ const STAT_ART = Object.freeze({
 });
 
 function imgArt(file) {
-  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v503" alt="" width="44" height="44" decoding="async">';
+  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v504" alt="" width="44" height="44" decoding="async">';
 }
 
 function statRowsOf(save, cfg, statUnlocked) {
@@ -153,24 +154,62 @@ function supplyRowsOf(save) {
   ];
 }
 
+function samsaraRowsOf(save) {
+  const open = isSamsaraSinkUnlocked(save);
+  const coins = save.coins || 0;
+  const rows = SAMSARA_SINK_DEFS.map((d) => {
+    const lv = samsaraSinkLv(save, d.id);
+    const cost = samsaraSinkCost(d.id, lv);
+    const max = !cost;
+    const chk = open && !max ? canUpgradeSamsaraSink(save, d.id) : { ok: false };
+    return {
+      id: d.id, art: imgArt(d.ico), shortName: d.shortName,
+      badge: open ? ('Lv.' + lv) : '16장',
+      title: d.name + ' Lv.' + lv + '/' + d.maxLv,
+      sub: !open ? '16장 돌파(윤회 진입) 시 해금' : (max ? ('최대 (' + d.effectText(lv) + ')') : (d.effectText(lv) + ' → ' + d.effectText(lv + 1) + ' · ' + formatSinkCostLabel(cost))),
+      tag: !open ? '잠김' : (max ? '최대' : (cost.coins.toLocaleString())),
+      locked: !open, can: !!chk.ok,
+      act: open && !max ? 'upgrade-samsara' : '',
+      btnLbl: !open ? '잠김' : (max ? '최대' : '연성')
+    };
+  });
+  SAMSARA_SMELT_DEFS.forEach((sm) => {
+    const have = save[sm.matKey] || 0;
+    const canS = open && coins >= sm.coins;
+    rows.push({
+      id: sm.id, art: imgArt(sm.ico), shortName: sm.shortName,
+      badge: open ? ('×' + have) : '16장',
+      title: sm.name + ' (보유 ' + have + ')',
+      sub: !open ? '16장 돌파(윤회 진입) 시 해금' : (sm.desc + ' · ' + sm.coins.toLocaleString() + '엽전'),
+      tag: !open ? '잠김' : sm.coins.toLocaleString(),
+      locked: !open, can: canS,
+      act: open ? 'smelt-samsara' : '',
+      btnLbl: !open ? '잠김' : '주조'
+    });
+  });
+  return rows;
+}
+
 export function renderGearSheetHtml(opts) {
   const { save, cfg, statUnlocked, swordBlueprint } = opts;
   const rails = [
     { id: 'stat', name: '단련', ico: 'ico_rail_train.webp' },
     { id: 'sword', name: '무구', ico: 'ico_rail_sword.webp' },
     { id: 'relic', name: '유물', ico: 'ico_rail_relic.webp' },
-    { id: 'supply', name: '보충', ico: 'ico_rail_supply.webp' }
+    { id: 'supply', name: '보충', ico: 'ico_rail_supply.webp' },
+    { id: 'samsara', name: '윤회', ico: 'ico_stat_gap.webp' }
   ];
   const rows = _rail === 'sword' ? swordRowsOf(save, swordBlueprint)
     : (_rail === 'relic' ? relicRowsOf(save, swordBlueprint)
-      : (_rail === 'supply' ? supplyRowsOf(save) : statRowsOf(save, cfg || {}, statUnlocked)));
+      : (_rail === 'supply' ? supplyRowsOf(save)
+        : (_rail === 'samsara' ? samsaraRowsOf(save) : statRowsOf(save, cfg || {}, statUnlocked))));
   if (_selIdx >= rows.length) _selIdx = 0;
   const cur = rows[_selIdx] || rows[0];
   const spent = _rail === 'stat' ? statTotalSpent(save, cfg || {}) : 0;
 
   const railHtml = rails.map((r) =>
     '<button type="button" class="g3-rbtn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v503" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
+      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v504" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
   ).join('');
 
   const gridHtml = rows.map((r, i) =>
@@ -221,6 +260,8 @@ export function bindGearSheetEvents(container, handlers) {
       else if (act === 'buy-energy' && handlers.onBuyEnergy) handlers.onBuyEnergy();
       else if (act === 'buy-ink' && handlers.onBuyInk) handlers.onBuyInk();
       else if (act === 'buy-bless' && handlers.onBuyBless) handlers.onBuyBless();
+      else if (act === 'upgrade-samsara' && handlers.onUpgradeSamsara) handlers.onUpgradeSamsara(id);
+      else if (act === 'smelt-samsara' && handlers.onSmeltSamsara) handlers.onSmeltSamsara(id);
     });
   });
 }

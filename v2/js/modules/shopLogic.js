@@ -1,6 +1,6 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
 import { CODEX_ESSENCE_DEFS, codexSchoolOfNode, ensureCodexEssence } from '../meta.js';
-import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v503';
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v504';
 
 export function createShopLogic(rt) {
   const $ = rt.$;
@@ -152,6 +152,8 @@ function renderShopTab() {
     onBuyEnergy: buyEnergyPack,
     onBuyInk: function () { if ($('btnBuyInk')) $('btnBuyInk').click(); },
     onBuyBless: function () { if ($('btnBuyBless')) $('btnBuyBless').click(); },
+    onUpgradeSamsara: upgradeSamsaraSinkItem,
+    onSmeltSamsara: smeltSamsaraMatItem,
     curStage: (rt.S && rt.S.stageNo) || rt.save.stage || 1,
     gearSheetEl: $('gearSheetHost')
   });
@@ -215,5 +217,33 @@ function buyEnergyPack() {
   rt.telemetry.event('energy_buy', { cost: res.cost, gain: res.gain, bought: res.bought, cur: res.cur });
   return true;
 }
-  return { buyCosmetic, buyEnergyPack, buyRelic, buySword, engraveRelicItem, equipCosmetic, equipSword, renderCosmeticOverlay, renderShopTab, toggleRelic, upgradeCodexNode };
+function upgradeSamsaraSinkItem(id) {
+  if (!rt.upgradeSamsaraSink) return false;
+  const res = rt.upgradeSamsaraSink(rt.save, id);
+  if (!res.ok) {
+    if (res.reason === 'locked') rt.toast('16장 돌파(윤회 진입) 시 해금됩니다');
+    else if (res.reason === 'max_level') rt.toast('이미 무극 연성 최고 단계입니다');
+    else rt.toast('윤회 연성 재화가 부족합니다');
+    return false;
+  }
+  rt.persist(); rt.refreshShop(); rt.renderHud();
+  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
+  rt.toast('윤회 화로 · 무극 연성 Lv.' + res.lv + ' 달성!');
+  rt.telemetry.event('samsara_sink_up', { id: id, lv: res.lv });
+  return true;
+}
+function smeltSamsaraMatItem(id) {
+  if (!rt.smeltSamsaraMat) return false;
+  const res = rt.smeltSamsaraMat(rt.save, id);
+  if (!res.ok) {
+    rt.toast(res.reason === 'locked' ? '16장 돌파(윤회 진입) 시 해금됩니다' : ('엽전이 부족합니다 (필요 ' + (res.cost || 20000).toLocaleString() + '엽전)'));
+    return false;
+  }
+  rt.persist(); rt.refreshShop(); rt.renderHud();
+  if (rt.audio && rt.audio.uiClick) rt.audio.uiClick(true);
+  rt.toast('윤회 주조 · ' + res.matName + ' +' + res.gain + ' 정련 완료!');
+  rt.telemetry.event('samsara_smelt', { id: id, gain: res.gain, cost: res.cost });
+  return true;
+}
+  return { buyCosmetic, buyEnergyPack, buyRelic, buySword, engraveRelicItem, equipCosmetic, equipSword, renderCosmeticOverlay, renderShopTab, smeltSamsaraMatItem, toggleRelic, upgradeCodexNode, upgradeSamsaraSinkItem };
 }

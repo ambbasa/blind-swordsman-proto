@@ -1,5 +1,6 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v503';
+import { clamp01 } from './mathUtil.js?v=v504';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill } from './bossSignatureKit.js?v=v504';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -15,50 +16,50 @@ export const DUNGEON_GIMMICK_IDS = Object.freeze([
 const DUNGEON_GIMMICK_SET = new Set(DUNGEON_GIMMICK_IDS);
 
 export function isDungeonGimmickId(id) {
-  return DUNGEON_GIMMICK_SET.has(id);
+  return DUNGEON_GIMMICK_SET.has(id) || isSignatureSkillId(id);
 }
 
 /* 일일 비경 보스 8종별 전용 패턴 로테이션 (P1 기본 + P2/P3 확장) */
 export const DUNGEON_BOSS_PATTERNS = Object.freeze({
   vault: Object.freeze({
-    p1: Object.freeze(['goldVaultRain', 'slam', 'crossSlash', 'charge']),
-    p2: Object.freeze(['kiai', 'goldVaultRain']),
-    p3: Object.freeze(['goldVaultRain', 'meteor'])
+    p1: Object.freeze(['vault_coin_slam', 'vault_greed_dash', 'vault_ingot_volley', 'goldVaultRain']),
+    p2: Object.freeze(['goldVaultRain', 'vault_greed_dash']),
+    p3: Object.freeze(['goldVaultRain', 'vault_coin_slam'])
   }),
   furnace: Object.freeze({
-    p1: Object.freeze(['furnaceOverheat', 'meteor', 'kiai', 'slam']),
-    p2: Object.freeze(['vortexPull', 'furnaceOverheat']),
-    p3: Object.freeze(['furnaceOverheat', 'crossSlash'])
+    p1: Object.freeze(['furnace_slag_slam', 'furnace_bellows_sweep', 'furnace_ember_volley', 'furnaceOverheat']),
+    p2: Object.freeze(['furnaceOverheat', 'furnace_bellows_sweep']),
+    p3: Object.freeze(['furnaceOverheat', 'furnace_slag_slam'])
   }),
   archive: Object.freeze({
-    p1: Object.freeze(['baguaMirror', 'laserSweep', 'donut', 'losBlast']),
-    p2: Object.freeze(['crossSlash', 'baguaMirror']),
-    p3: Object.freeze(['baguaMirror', 'pizza'])
+    p1: Object.freeze(['archive_talisman_fan', 'archive_seal_ring', 'archive_ink_sweep', 'baguaMirror']),
+    p2: Object.freeze(['baguaMirror', 'archive_talisman_fan']),
+    p3: Object.freeze(['baguaMirror', 'archive_seal_ring'])
   }),
   trial_flash: Object.freeze({
-    p1: Object.freeze(['thunderChainDash', 'crossSlash', 'chainStake', 'charge']),
-    p2: Object.freeze(['rhythm', 'thunderChainDash']),
-    p3: Object.freeze(['thunderChainDash', 'kiai'])
+    p1: Object.freeze(['flash_arc_volley', 'flash_blink_ambush', 'flash_bolt_slam', 'thunderChainDash']),
+    p2: Object.freeze(['thunderChainDash', 'flash_blink_ambush']),
+    p3: Object.freeze(['thunderChainDash', 'flash_bolt_slam'])
   }),
   trial_flame: Object.freeze({
-    p1: Object.freeze(['vermilionWheel', 'pizza', 'vortexPull', 'sweep']),
-    p2: Object.freeze(['meteor', 'vermilionWheel']),
-    p3: Object.freeze(['vermilionWheel', 'kiai'])
+    p1: Object.freeze(['flame_cinder_dash', 'flame_wing_sweep', 'flame_pyre_slam', 'vermilionWheel']),
+    p2: Object.freeze(['vermilionWheel', 'flame_cinder_dash']),
+    p3: Object.freeze(['vermilionWheel', 'flame_pyre_slam'])
   }),
   trial_frost: Object.freeze({
-    p1: Object.freeze(['frostPrismCage', 'donut', 'safetyDance', 'soak']),
-    p2: Object.freeze(['kiai', 'frostPrismCage']),
-    p3: Object.freeze(['frostPrismCage', 'wardRing'])
+    p1: Object.freeze(['frost_icicle_volley', 'frost_avalanche_slam', 'frost_chill_sweep', 'frostPrismCage']),
+    p2: Object.freeze(['frostPrismCage', 'frost_avalanche_slam']),
+    p3: Object.freeze(['frostPrismCage', 'frost_icicle_volley'])
   }),
   trial_poison: Object.freeze({
-    p1: Object.freeze(['centipedeVenomRing', 'soulOrbs', 'volley', 'wardRing']),
-    p2: Object.freeze(['pizza', 'centipedeVenomRing']),
-    p3: Object.freeze(['centipedeVenomRing', 'meteor'])
+    p1: Object.freeze(['poison_fang_dash', 'poison_spit_volley', 'poison_mire_slam', 'centipedeVenomRing']),
+    p2: Object.freeze(['centipedeVenomRing', 'poison_fang_dash']),
+    p3: Object.freeze(['centipedeVenomRing', 'poison_mire_slam'])
   }),
   trial_shadow: Object.freeze({
-    p1: Object.freeze(['shadowInkAmbush', 'gaze', 'crossSlash', 'charge']),
-    p2: Object.freeze(['kiai', 'shadowInkAmbush']),
-    p3: Object.freeze(['shadowInkAmbush', 'laserSweep'])
+    p1: Object.freeze(['shadow_clone_dash', 'shadow_ink_volley', 'shadow_crescent_sweep', 'shadowInkAmbush']),
+    p2: Object.freeze(['shadowInkAmbush', 'shadow_clone_dash']),
+    p3: Object.freeze(['shadowInkAmbush', 'shadow_crescent_sweep'])
   })
 });
 
@@ -161,6 +162,7 @@ const GIMMICK_META = Object.freeze({
 
 export function buildDungeonGimmickBanner(z) {
   if (!z || z.state !== 'dungeonGimmick' || !z.dg) return null;
+  if (isSignatureSkillId(z.dg.id)) return buildSignatureBanner(z);
   const g = z.dg;
   const meta = GIMMICK_META[g.id];
   if (!meta) return null;
@@ -221,6 +223,7 @@ function countZoneSpirits(rt, tag) {
 }
 
 export function startDungeonGimmick(rt, z, id, helpers) {
+  if (isSignatureSkillId(id)) return startSignatureSkill(rt, z, id, helpers);
   const meta = GIMMICK_META[id];
   if (!meta) return false;
   const mul = z.teleMul || 1;
@@ -287,6 +290,7 @@ export function startDungeonGimmick(rt, z, id, helpers) {
 
 export function breakDungeonGimmick(rt, z, helpers, reason) {
   if (!z || z.state !== 'dungeonGimmick' || !z.dg || z.dg.done) return false;
+  if (isSignatureSkillId(z.dg.id)) return breakSignatureSkill(rt, z, helpers, reason);
   const g = z.dg;
   const meta = GIMMICK_META[g.id] || { rgb: [255, 224, 128], colorHex: 0xffe080, name: '비경 기믹' };
   g.done = true;
@@ -328,6 +332,7 @@ export function breakDungeonGimmick(rt, z, helpers, reason) {
 
 export function stepDungeonGimmick(rt, z, dt, helpers) {
   const g = z.dg;
+  if (g && isSignatureSkillId(g.id)) return stepSignatureSkill(rt, z, dt, helpers);
   if (!g) { z.state = 'walk'; z.stateT = 0; return true; }
   const meta = GIMMICK_META[g.id];
   const hero = rt.S.hero;

@@ -56,6 +56,15 @@ import {
 import { canUpgradeCodexNode } from '../v2/js/modules/codexSkillTree.js';
 import { BOSS_SEALS, bossSealBonuses } from '../v2/js/modules/samsaraRanks.js';
 import {
+  SAMSARA_SINK_DEFS,
+  isSamsaraSinkUnlocked,
+  samsaraSinkLv,
+  samsaraSinkCost,
+  samsaraSinkBonuses,
+  upgradeSamsaraSink,
+  smeltSamsaraMat
+} from '../v2/js/modules/samsaraSink.js';
+import {
   bumpDailyProgress,
   claimAllRetentionRewards
 } from '../v2/js/modules/retention.js';
@@ -95,8 +104,9 @@ function extractCombatStats(save) {
 
   /* 1. Codex Tree */
   const ct = codexTreeBonuses(save);
-  /* 2. Boss Seals */
+  /* 2. Boss Seals + 2b. Late-game Samsara Sink */
   const bs = bossSealBonuses(save);
+  const ss = samsaraSinkBonuses(save);
   /* 3. Sword + Forge + Finisher */
   const eqSwordId = (save.swords && save.swords.equipped) || 'muk';
   const swDef = SWORDS.find((w) => w.id === eqSwordId) || SWORDS[0];
@@ -123,15 +133,16 @@ function extractCombatStats(save) {
   const relicBloodOn = hasRelic('blood');    /* +25% dmg when hp < 50% */
 
   /* Combined multipliers matching saveHud.js & bossEngine.js */
-  const maxHp = BALANCE_V049.hpBase + hpLv * BALANCE_V049.hpStep + (ct.hpAdd || 0);
+  const maxHp = BALANCE_V049.hpBase + hpLv * BALANCE_V049.hpStep + (ct.hpAdd || 0) + (ss.hpAdd || 0);
   const baseAtkMul = (1 + atkLv * BALANCE_V049.atkStep + engraveAtkAdd)
     * (1 + flv * 0.06)
     * (ct.dmgMul || 1)
     * (bs.dmgMul || 1)
+    * (ss.dmgMul || 1)
     * swPassiveDmgMul
     * relicDmgMul;
-  const critChance = Math.min(0.65, 0.08 + (ct.critAdd || 0) + (bs.critAdd || 0));
-  const bossWeakMul = 1.85 + gapLv * 0.03 + (ct.bossGapAdd || 0) + swBossGapAdd;
+  const critChance = Math.min(0.65, 0.08 + (ct.critAdd || 0) + (bs.critAdd || 0) + (ss.critAdd || 0));
+  const bossWeakMul = 1.85 + gapLv * 0.03 + (ct.bossGapAdd || 0) + (ss.bossGapAdd || 0) + swBossGapAdd;
   const chargeGainMul = 1 + (ct.chargeAdd || 0) + (bs.chargeAdd || 0);
   const coinBonusMul = Math.min(2.75, 1 + coinLv * 0.08 + (ct.coinAdd || 0));
 
@@ -145,7 +156,8 @@ function extractCombatStats(save) {
       engraveAtk: +(1 + engraveAtkAdd).toFixed(2),
       relicPassive: +relicDmgMul.toFixed(2),
       codexMul: +(ct.dmgMul || 1).toFixed(2),
-      sealMul: +(bs.dmgMul || 1).toFixed(2)
+      sealMul: +(bs.dmgMul || 1).toFixed(2),
+      sinkMul: +(ss.dmgMul || 1).toFixed(2)
     }
   };
 }
@@ -404,6 +416,40 @@ function autoSpendAllPillars(save) {
     }
     if (!bought) break;
   }
+  /* 7. Late-game Samsara Sink (16장 돌파 이후 잉여 엽전·먹묵·백련철·영옥 흡수) */
+  if (isSamsaraSinkUnlocked(save)) {
+    const coreMaxed = (save.atkLv || 0) >= 30 && (save.hpLv || 0) >= 30 && swordForgeLv(save, eqSw) >= 6;
+    for (let iter = 0; iter < 40; iter++) {
+      let prog = false;
+      for (const def of SAMSARA_SINK_DEFS) {
+        const res = upgradeSamsaraSink(save, def.id);
+        if (res.ok) { spentEvents++; prog = true; }
+      }
+      if (!prog && coreMaxed) {
+        /* 잉여 엽전으로 부족 재료 정련(먹묵 350엽전/5개, 백련철·영옥 20000엽전/5개) */
+        let smelted = false;
+        for (const def of SAMSARA_SINK_DEFS) {
+          const lv = samsaraSinkLv(save, def.id);
+          const cost = samsaraSinkCost(def.id, lv);
+          if (!cost) continue;
+          if (cost.ink > (save.ink || 0) && (save.coins || 0) >= cost.coins + 350) {
+            const needBatches = Math.ceil((cost.ink - (save.ink || 0)) / 5);
+            const afford = Math.floor(((save.coins || 0) - cost.coins) / 350);
+            const take = Math.min(needBatches, afford);
+            if (take > 0) { save.coins -= take * 350; save.ink = (save.ink || 0) + take * 5; smelted = true; }
+          }
+          if (cost.steel > (save.steel || 0) && (save.coins || 0) >= cost.coins + 20000) {
+            if (smeltSamsaraMat(save, 'smelt_steel').ok) smelted = true;
+          }
+          if (cost.jade > (save.jade || 0) && (save.coins || 0) >= cost.coins + 20000) {
+            if (smeltSamsaraMat(save, 'smelt_jade').ok) smelted = true;
+          }
+        }
+        if (smelted) continue;
+      }
+      if (!prog) break;
+    }
+  }
   return spentEvents;
 }
 
@@ -534,7 +580,8 @@ function runOrganic30Day(tuning = {}) {
         sword: save.swords.equipped, forge: swordForgeLv(save),
         relics: save.relics.equipped,
         engrave: save.relics.engrave,
-        codexLvs: Object.values(save.codexTree).reduce((a, b) => a + b, 0)
+        codexLvs: Object.values(save.codexTree).reduce((a, b) => a + b, 0),
+        samsaraSink: save.samsaraSink || { blade: 0, aegis: 0, insight: 0 }
       },
       leftover: { coins: save.coins, ink: save.ink, steel: save.steel, jade: save.jade },
       wins: totalWins, fails: totalFails,

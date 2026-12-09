@@ -1,5 +1,5 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v503';
+import { devWarn } from './combatJuice.js?v=v504';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -8,7 +8,8 @@ function gapBonus() { return rt.computeGapBonus(rt.save.gapLv); }
 function poiseBonus() { return rt.computePoiseBonus(rt.save.poiseLv); }
 function maxHp() {
   const ctHp = (rt.codexTreeBonuses && rt.save) ? (rt.codexTreeBonuses(rt.save).hpAdd || 0) : 0;
-  return rt.computeMaxHp({ hpLv: rt.save.hpLv, runHp: ((rt.S && rt.S.runHp) || 0) + ctHp, beadsRelicOn: false, cfg: rt.CFG });
+  const ssHp = (rt.samsaraSinkBonuses && rt.save) ? (rt.samsaraSinkBonuses(rt.save).hpAdd || 0) : 0;
+  return rt.computeMaxHp({ hpLv: rt.save.hpLv, runHp: ((rt.S && rt.S.runHp) || 0) + ctHp + ssHp, beadsRelicOn: false, cfg: rt.CFG });
 }
 /* v0.70 엽전 배율 = 상점(심안) × 런 강화 × 도감 보너스 (안개 바늘은 링 안 피해 +15%로 이관) */
 function coinMult() {
@@ -91,7 +92,7 @@ function loadSave() {
 function migrateSave(o) {
   const META_KEYS = ['coins', 'ink', 'atkLv', 'hpLv', 'gapLv', 'poiseLv', 'coinLv', 'lastSeen', 'runs', 'stage', 'stars', 'bestScore', 'totemTip', 'muted',
     'mode', 'tutorialDone', 'bossTutDone', 'moments', 'a11y', 'streak', 'trainOffered', 'levelMode', 'codex',
-    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'runBlessing', 'daily', 'attend', 'energy', 'steel', 'jade', 'dailyDungeon', 'codexEssence', 'dungeonLoadouts', 'dungeonSelectedTier', 'train', 'records', 'challenge'];
+    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'samsaraSink', 'runBlessing', 'daily', 'attend', 'energy', 'steel', 'jade', 'dailyDungeon', 'codexEssence', 'dungeonLoadouts', 'dungeonSelectedTier', 'train', 'records', 'challenge'];
   const from = o.version | 0;
   Object.keys(o).forEach(function (k) { if (o[k] != null) rt.save[k] = o[k]; });
   if (from < rt.SAVE_VERSION) {
