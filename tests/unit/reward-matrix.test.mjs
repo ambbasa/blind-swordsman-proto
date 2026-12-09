@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { DAILY_QUESTS, STAR_CHESTS, CODEX_MILESTONES, ATTENDANCE_REWARDS } from '../../v2/js/meta.js';
 import { claimDailyQuestReward, claimCodexMilestoneReward, claimStarChestReward, claimAttendanceReward } from '../../v2/js/modules/retention.js';
+import { ENERGY_DAILY_QUEST_BONUS } from '../../v2/js/modules/energySystem.js';
 
 import { RUN_UPGRADES } from '../../v2/js/modules/upgrades.js';
 import { rollUpgradePicks } from '../../v2/js/modules/runUpgrades.js';
@@ -8,7 +9,7 @@ import { rollUpgradePicks } from '../../v2/js/modules/runUpgrades.js';
 const day = '2026-12-01';
 const progress = Object.fromEntries(DAILY_QUESTS.map(q => [q.id, q.goal]));
 const stars = Object.fromEntries(Array.from({length: 16}, (_, i) => [i + 1, 3]));
-const rewards = DAILY_QUESTS.map(q => ({ reward: q, claim: save => claimDailyQuestReward(save, day, q.id) }));
+const rewards = DAILY_QUESTS.map(q => ({ reward: { ...q, energy: ENERGY_DAILY_QUEST_BONUS }, claim: save => claimDailyQuestReward(save, day, q.id) }));
 for (let act = 1; act <= 4; act++) {
   for (const chest of STAR_CHESTS) {
     rewards.push({reward: chest, claim: save => claimStarChestReward(save, day, act, chest.stars)});
@@ -27,7 +28,7 @@ for (let mask = 0; mask < 2 ** rewards.length; mask++) {
     const i = mask % 2 ? rewards.length - 1 - j : j;
     if (!(mask & (1 << i))) continue;
     const {reward, claim} = rewards[i];
-    assert.equal(claim(save), reward);
+    assert.deepEqual(claim(save), reward);
     assert.equal(claim(save), null);
     coins += reward.coins || 0; ink += reward.ink || 0;
   }
