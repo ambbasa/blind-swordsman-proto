@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v498';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v500';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v498';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v498';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v500';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v500';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -84,7 +84,8 @@ function startReadyRun(opts) {
   const _curAct = rt.actOf(stageNo);
   rt.hudCtrl.syncActTheme(_curAct);
   if (rt.actMonsterPreloadKeys) {
-    const _actKeys = rt.actMonsterPreloadKeys(_curAct);
+    const _actKeys = rt.actMonsterPreloadKeys(_curAct).slice();
+    if (st && st.bossGlbKey && _actKeys.indexOf(st.bossGlbKey) < 0) _actKeys.push(st.bossGlbKey);
     for (let _pi = 0; _pi < _actKeys.length; _pi++) {
       const _mk = _actKeys[_pi];
       if (_pi < 2) rt.preloadMonsterGlb(_mk);
@@ -842,7 +843,8 @@ function spawnBoss(opts) {
   rt.S.bossVar = BV.var;
   rt.S.bossAct = bossAct;
   const dungeonGlbKey = (rt.S && rt.S.dailyDungeon && rt.S.dungeonBossKey) ? ('dungeon_' + rt.S.dungeonBossKey) : null;
-  e.obj = rt.addEntityVisual('boss', vis, { bossVar: BV.var, bossScale: BV.scale, bossAct: bossAct, bossGlbKey: dungeonGlbKey });
+  const stageBossGlbKey = dungeonGlbKey || (rt.S && rt.S.stage && rt.S.stage.bossGlbKey) || null;
+  e.obj = rt.addEntityVisual('boss', vis, { bossVar: BV.var, bossScale: BV.scale, bossAct: bossAct, bossGlbKey: stageBossGlbKey });
   rt.applySkin(e.obj);
   if (rt.art && rt.art.applyMonsterAct && rt.S && rt.S.stage) rt.art.applyMonsterAct(e.obj, rt.actOf(rt.S.stage.id));
   rt.placeGroup(e.obj, e.x, e.z);
