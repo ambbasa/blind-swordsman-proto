@@ -5,26 +5,28 @@
 import * as THREE from 'three';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v497', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v497', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v497', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v497', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v497', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v497', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v497', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v497', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v497', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v497', import.meta.url).href,
-  dungeon_wep_vault_mace:      new URL('../assets/models/weapons/dungeon_wep_vault_mace.glb?v=v497', import.meta.url).href,
-  dungeon_wep_furnace_axe:     new URL('../assets/models/weapons/dungeon_wep_furnace_axe.glb?v=v497', import.meta.url).href,
-  dungeon_wep_archive_glaive:  new URL('../assets/models/weapons/dungeon_wep_archive_glaive.glb?v=v497', import.meta.url).href,
-  dungeon_wep_archive_mirror:  new URL('../assets/models/weapons/dungeon_wep_archive_mirror.glb?v=v497', import.meta.url).href,
-  dungeon_wep_flash_blade:     new URL('../assets/models/weapons/dungeon_wep_flash_blade.glb?v=v497', import.meta.url).href,
-  dungeon_wep_flame_fan:       new URL('../assets/models/weapons/dungeon_wep_flame_fan.glb?v=v497', import.meta.url).href,
-  dungeon_wep_frost_scythe:    new URL('../assets/models/weapons/dungeon_wep_frost_scythe.glb?v=v497', import.meta.url).href,
-  dungeon_wep_frost_crystal:   new URL('../assets/models/weapons/dungeon_wep_frost_crystal.glb?v=v497', import.meta.url).href,
-  dungeon_wep_poison_scythe:   new URL('../assets/models/weapons/dungeon_wep_poison_scythe.glb?v=v497', import.meta.url).href,
-  dungeon_wep_shadow_dagger:   new URL('../assets/models/weapons/dungeon_wep_shadow_dagger.glb?v=v497', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v498', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v498', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v498', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v498', import.meta.url).href,
+  gumiho_fan:      new URL('../assets/models/weapons/gumiho_fan.glb?v=v498', import.meta.url).href,
+  imugi_kin_dagger: new URL('../assets/models/weapons/imugi_kin_dagger.glb?v=v498', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v498', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v498', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v498', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v498', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v498', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v498', import.meta.url).href,
+  dungeon_wep_vault_mace:      new URL('../assets/models/weapons/dungeon_wep_vault_mace.glb?v=v498', import.meta.url).href,
+  dungeon_wep_furnace_axe:     new URL('../assets/models/weapons/dungeon_wep_furnace_axe.glb?v=v498', import.meta.url).href,
+  dungeon_wep_archive_glaive:  new URL('../assets/models/weapons/dungeon_wep_archive_glaive.glb?v=v498', import.meta.url).href,
+  dungeon_wep_archive_mirror:  new URL('../assets/models/weapons/dungeon_wep_archive_mirror.glb?v=v498', import.meta.url).href,
+  dungeon_wep_flash_blade:     new URL('../assets/models/weapons/dungeon_wep_flash_blade.glb?v=v498', import.meta.url).href,
+  dungeon_wep_flame_fan:       new URL('../assets/models/weapons/dungeon_wep_flame_fan.glb?v=v498', import.meta.url).href,
+  dungeon_wep_frost_scythe:    new URL('../assets/models/weapons/dungeon_wep_frost_scythe.glb?v=v498', import.meta.url).href,
+  dungeon_wep_frost_crystal:   new URL('../assets/models/weapons/dungeon_wep_frost_crystal.glb?v=v498', import.meta.url).href,
+  dungeon_wep_poison_scythe:   new URL('../assets/models/weapons/dungeon_wep_poison_scythe.glb?v=v498', import.meta.url).href,
+  dungeon_wep_shadow_dagger:   new URL('../assets/models/weapons/dungeon_wep_shadow_dagger.glb?v=v498', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -34,7 +36,9 @@ const WEAPON_GLOW_MODE = {
   susal_spear:     'jade',
   dokkaebi_kanabo: 'fire',
   baekgol_glaive:  'fire',
-  jeoseung_scythe: 'fire',
+  jeoseung_scythe: 'talisman',
+  gumiho_fan:      'fire',
+  imugi_kin_dagger: 'jade',
   gwibul_talisman: 'talisman',
   cheonyeo_flame:  'flame',
   mudang_fan:      'gold',
@@ -77,7 +81,7 @@ const MONSTER_WEAPON_SPECS = {
     {
       weaponId: 'dokkaebi_kanabo', hand: 'hand_r',
       dirW: [0.10, 0.16, 0.98], edgeW: [0.88, 0.44, -0.18], palmY: 0.0, scaleMul: 1.06,
-      modelOff: [0.038, -0.255, 0.063],
+      modelOff: [0.0661, -0.1485, 0.0269],
       trail: { baseY: 0.45, tipY: 1.72, col: 0xffd680, tail: 0xe0301c, glint: 0xff6238, scale: 1.55 }
     }
   ],
@@ -183,12 +187,40 @@ const MONSTER_WEAPON_SPECS = {
       trail: { baseY: 0.55, tipY: 1.36, col: 0xd0fff8, tail: 0x20bca8, glint: 0x72fff0, scale: 1.10 }
     }
   ],
+  gumiho_boss: [
+    {
+      weaponId: 'gumiho_fan', hand: 'hand_r',
+      dirW: [0.32, 0.42, 0.85], edgeW: [0.18, -0.88, 0.44], palmY: 0.0, scaleMul: 1.08,
+      modelOff: [0.0166, -0.2384, -0.0150],
+      trail: { baseY: 0.14, tipY: 0.72, col: 0xffa852, tail: 0xd92418, glint: 0xff4e24, scale: 1.42 }
+    },
+    {
+      weaponId: 'gumiho_fan', hand: 'hand_l',
+      dirW: [-0.32, 0.42, 0.85], edgeW: [-0.18, -0.88, 0.44], palmY: 0.0, scaleMul: 1.08,
+      modelOff: [-0.0317, -0.1668, -0.0231],
+      trail: { baseY: 0.14, tipY: 0.72, col: 0xffa852, tail: 0xd92418, glint: 0xff4e24, scale: 1.42 }
+    }
+  ],
   jeoseung_boss: [
     {
       weaponId: 'jeoseung_scythe', hand: 'hand_r',
-      dirW: [0.14, 0.46, 0.87], edgeW: [-0.62, -0.60, 0.50], palmY: 0.0, scaleMul: 0.94,
-      modelOff: [-0.089, -0.173, 0.042],
-      trail: { baseY: 1.20, tipY: 1.52, tipZ: 0.85, col: 0xffa088, tail: 0xc8141c, glint: 0xff3c28, scale: 1.65 }
+      dirW: [0.14, 0.46, 0.87], edgeW: [-0.62, -0.60, 0.50], palmY: 0.0, scaleMul: 0.96,
+      modelOff: [0.0548, -0.0839, 0.0180],
+      trail: { baseY: 1.15, tipY: 1.56, tipZ: 0.82, col: 0xd8a8ff, tail: 0x6b28b8, glint: 0xb266ff, scale: 1.65 }
+    }
+  ],
+  imugi_kin: [
+    {
+      weaponId: 'imugi_kin_dagger', hand: 'hand_r',
+      dirW: [0.24, 0.28, 0.93], edgeW: [0.88, 0.35, -0.32], palmY: 0.0, scaleMul: 1.12,
+      modelOff: [0.0242, -0.1677, 0.0405],
+      trail: { baseY: 0.16, tipY: 0.76, col: 0x8ef5e4, tail: 0x1ca898, glint: 0x62ffe4, scale: 1.28 }
+    },
+    {
+      weaponId: 'imugi_kin_dagger', hand: 'hand_l',
+      dirW: [-0.24, 0.28, 0.93], edgeW: [-0.88, 0.35, -0.32], palmY: 0.0, scaleMul: 1.12,
+      modelOff: [-0.0300, -0.1671, 0.0338],
+      trail: { baseY: 0.16, tipY: 0.76, col: 0x8ef5e4, tail: 0x1ca898, glint: 0x62ffe4, scale: 1.28 }
     }
   ],
   imugi_king_boss: [
@@ -196,7 +228,7 @@ const MONSTER_WEAPON_SPECS = {
       weaponId: 'imugi_trident', hand: 'hand_r',
       /* 2D 일러스트 고증(우측 손 hand_r) + 실제 조형 용 발톱 정중앙(glTF +1.225, 1.372, +0.486) 밀착 + 웅장한 장창 비례! */
       dirW: [0.14, 0.86, 0.49], edgeW: [0.0, -0.49, 0.86], palmY: 0.0, scaleMul: 1.00,
-      modelOff: [-0.119, -0.812, 0.486],
+      modelOff: [0.0753, -0.1369, 0.0307],
       trail: { baseY: 0.55, tipY: 1.44, col: 0xa4fff0, tail: 0x1ca898, glint: 0x62ffe4, scale: 1.75 }
     }
   ],
