@@ -1550,7 +1550,7 @@ import { auditGlslSource, auditGlslDir, formatGlslViolations } from '../../scrip
 }
 
 // Static JS undeclared-identifier (no-undef) & _rt runtime contract gate
-import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJsViolations } from '../../scripts/js_static_audit.mjs';
+import { auditUndeclaredSource, auditRuntimeContractSource, auditUnusedImportsForSource, auditJsDir, formatJsViolations } from '../../scripts/js_static_audit.mjs';
 {
   const bStun = buildBossBannerInfo({ alive: true, state: 'stun', stateT: 0.3, stunT: 1.5 }, {}, { stunT: 1.2 }, 1);
   assert.equal(bStun.stateKey, 'stun');
@@ -1577,6 +1577,11 @@ import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJs
   );
   assert.equal(rtCheck.violations.length, 1);
   assert.equal(rtCheck.violations[0].name, 'rt.missingProp');
+
+  const unusedBad = auditUnusedImportsForSource("import { usedFn, deadFn } from './a.js';\nexport function g() { return usedFn(); }", 'fixture.js');
+  assert.equal(unusedBad.length, 1);
+  assert.equal(unusedBad[0].rule, 'unused-import');
+  assert.equal(unusedBad[0].name, 'deadFn');
 
   const { filesScanned, definedKeyCount, violations } = auditJsDir(path.resolve('v2/js'));
   assert.ok(filesScanned > 50 && definedKeyCount > 100);

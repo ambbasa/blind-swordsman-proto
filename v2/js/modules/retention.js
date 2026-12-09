@@ -1,19 +1,16 @@
 /* v2/js/modules/retention.js — 심안: 묵검 v1.21 오늘의 수련 · 7일 출석 · 막별 별 상자 · 도감 마일스톤 */
 
 import {
-  DAILY_QUESTS,
   DAILY_QUEST_POOL,
   dailyQuestsForDate,
   ATTENDANCE_REWARDS,
   STAR_CHESTS,
   CODEX_MILESTONES
 } from '../meta.js';
-import { ACT_NAMES } from './stages.js';
-import { getCosmeticSvg } from './itemArt.js';
 import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v505';
 import { CODEX_ESSENCE_DEFS, ensureCodexEssence } from '../meta.js';
 import { computeCombatPower } from './economy.js';
-import { DAILY_DUNGEONS, DUNGEON_MAX_STEP, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, isDungeonUnlocked, dungeonUnlockedStep, dungeonSelectedStep, setDungeonSelectedStep, trialScheduleForDate, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v505';
+import { DAILY_DUNGEONS, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, isDungeonUnlocked, dungeonUnlockedStep, dungeonSelectedStep, setDungeonSelectedStep, trialScheduleForDate, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v505';
 import { medallionUrl, medallionMeta } from './levelUpUi.js?v=v505';
 import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v505';
 

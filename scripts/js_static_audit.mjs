@@ -1268,6 +1268,75 @@ export function auditRuntimeContractSource(moduleSources, gameSrc) {
   return { definedKeyCount: definedKeys.size, violations };
 }
 
+
+export function auditUnusedImportsForSource(source, filePath = '<memory>') {
+  const tokens = tokenize(source);
+  const violations = [];
+  const imports = []; // { name, line, tokenIdx }
+  const importTokenRanges = [];
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type !== 'keyword' || t.value !== 'import') continue;
+    const next = tokens[i + 1];
+    if (!next || (next.type === 'punct' && (next.value === '.' || next.value === '(')) || next.type === 'string') continue;
+    let k = i + 1;
+    if (tokens[k]?.type === 'ident') {
+      k++;
+      if (tokens[k]?.type === 'punct' && tokens[k].value === ',') k++;
+    }
+    if (tokens[k]?.type === 'punct' && tokens[k].value === '{') {
+      const start = k;
+      k++;
+      while (k < tokens.length && !(tokens[k].type === 'punct' && tokens[k].value === '}')) {
+        const cur = tokens[k];
+        if (cur.type === 'ident' || cur.type === 'keyword') {
+          if (tokens[k + 1]?.type === 'ident' && tokens[k + 1].value === 'as' && tokens[k + 2]?.type === 'ident') {
+            imports.push({ name: tokens[k + 2].value, line: tokens[k + 2].line });
+            k += 3;
+            continue;
+          }
+          imports.push({ name: cur.value, line: cur.line });
+        }
+        k++;
+      }
+      if (tokens[k]?.type === 'punct' && tokens[k].value === '}') k++;
+      importTokenRanges.push([i, k + 2]);
+    }
+  }
+  if (imports.length === 0) return violations;
+
+  const used = new Set();
+  for (let i = 0; i < tokens.length; i++) {
+    let inImp = false;
+    for (let r = 0; r < importTokenRanges.length; r++) {
+      if (i >= importTokenRanges[r][0] && i <= importTokenRanges[r][1]) { inImp = true; break; }
+    }
+    if (inImp) continue;
+    const t = tokens[i];
+    if (t.type === 'ident') {
+      // Skip property access `obj.prop`
+      const prev = i > 0 ? tokens[i - 1] : null;
+      if (prev && prev.type === 'punct' && prev.value === '.') continue;
+      used.add(t.value);
+    }
+  }
+
+  for (const imp of imports) {
+    if (!used.has(imp.name)) {
+      violations.push({
+        file: filePath,
+        line: imp.line,
+        rule: 'unused-import',
+        name: imp.name,
+        message: `Imported symbol '${imp.name}' is never used`,
+        fix: `Remove unused import '${imp.name}' in ${filePath}:${imp.line}`
+      });
+    }
+  }
+  return violations;
+}
+
 function walkJs(dir) {
   const out = [];
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -1288,6 +1357,7 @@ export function auditJsDir(jsDir = path.resolve('v2/js')) {
     const src = fs.readFileSync(fp, 'utf8');
     const rel = path.relative(process.cwd(), fp).replace(/\\/g, '/');
     violations.push(...auditUndeclaredSource(src, rel));
+    violations.push(...auditUnusedImportsForSource(src, rel));
     if (rel === 'v2/js/game.js') gameSrc = src;
     else if (rel.startsWith('v2/js/modules/')) moduleSources.push({ file: rel, source: src });
   }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { applyForgedMetal, getMetalStudioEnv } from './modules/metalStudioEnv.js';
+import { applyForgedMetal } from './modules/metalStudioEnv.js';
 import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v505';
 import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v505';
 import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v505';

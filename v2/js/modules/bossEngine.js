@@ -1,6 +1,6 @@
 import { createCombatJuice } from './combatJuice.js?v=v505';
-import { createTrial, advanceTrial } from './actTrials.js?v=v505';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v505';
+import { advanceTrial } from './actTrials.js?v=v505';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v505';
 import { createBossGimmickStep } from './bossGimmickStep.js?v=v505';
 import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v505';
 import { createBossOverlay } from './bossOverlay.js?v=v505';
