@@ -338,7 +338,7 @@ export const STAGES = [
     waves: buildWaves([28, 68, 110, 152, 182], 30, [{ imp: 0.6, brute: 0.3, charger: 0.1 }, { imp: 0.5, brute: 0.28, charger: 0.14, stone: 0.08 }, { imp: 0.42, brute: 0.26, charger: 0.18, thrower: 0.08, stone: 0.06 }], 2),
     spawn: { ms: 680, max: 44, earlyMax: 12, earlyMinMs: 1050 },
     boss: { telegraph: 1.15, charge: 19, adds: 0, hazard: 2, patterns: ['donut'], phase2: ['gaze'], seal: true },
-    starCombo: 30, star3: { kind: 'style', need: 42, rankLabel: '갑', text: '기예 랭크 「갑」 달성' }, bossVisual: { var: 3, scale: 0.96 }, bossName: '탑을 감은 안개', bossPortrait: 'portrait_bell_pagoda_midboss', bossLine: '구름에 잠긴 탑의 종지기',
+    starCombo: 30, star3: { kind: 'style', need: 42, rankLabel: '갑', text: '기예 랭크 「갑」 달성' }, bossVisual: { var: 3, scale: 0.96 }, bossName: '탑을 감은 안개', bossPortrait: 'portrait_bell_pagoda_midboss', bossGlbKey: 'bell_pagoda_midboss', bossLine: '구름에 잠긴 탑의 종지기',
     atmo: { clear: 0x101a1e, fogCol: [14, 24, 28], fog: 0.032, moon: 17.0, amb: 5.2, hemiI: 6.4, fill: 3.4, hemi: 0x6f8a92, ground: 0x0d1417, moonCol: 0xbcd8dc, tint: 'linear-gradient(180deg, rgba(38,86,96,0.20) 0%, rgba(6,20,26,0.30) 100%)' }
   },
   {
@@ -353,7 +353,7 @@ export const STAGES = [
     waves: buildWaves([30, 74, 120, 166, 204], 32, [{ imp: 0.54, brute: 0.28, thrower: 0.18 }, { imp: 0.44, brute: 0.26, thrower: 0.16, stone: 0.14 }, { imp: 0.36, brute: 0.24, thrower: 0.18, charger: 0.12, stone: 0.1 }], 2),
     spawn: { ms: 620, max: 46, earlyMax: 12, earlyMinMs: 1000 },
     boss: { telegraph: 1.05, charge: 20, adds: 0, hazard: 3, patterns: ['soak'], phase2: ['chant'], seal: true },
-    starCombo: 34, star3: { kind: 'poise', need: 1, text: '보스 자세 붕괴 1회' }, bossVisual: { var: 3, scale: 0.98 }, bossName: '눈 밑의 중', bossPortrait: 'portrait_frost_monk_midboss', bossLine: '향을 끊지 못한 채 눈에 덮인 자',
+    starCombo: 34, star3: { kind: 'poise', need: 1, text: '보스 자세 붕괴 1회' }, bossVisual: { var: 3, scale: 0.98 }, bossName: '눈 밑의 중', bossPortrait: 'portrait_frost_monk_midboss', bossGlbKey: 'frost_monk_midboss', bossLine: '향을 끊지 못한 채 눈에 덮인 자',
     atmo: { clear: 0x161d25, fogCol: [22, 30, 40], fog: 0.034, moon: 16.0, amb: 5.4, hemiI: 6.8, fill: 3.6, hemi: 0x8aa0b4, ground: 0x11161d, moonCol: 0xdcecf8, tint: 'linear-gradient(180deg, rgba(120,160,200,0.20) 0%, rgba(14,24,38,0.30) 100%)' }
   },
   {
@@ -368,7 +368,7 @@ export const STAGES = [
     waves: buildWaves([28, 70, 114, 156, 194, 222], 34, [{ imp: 0.5, brute: 0.28, bomber: 0.22 }, { imp: 0.4, brute: 0.26, bomber: 0.18, charger: 0.16 }, { imp: 0.32, brute: 0.24, bomber: 0.18, charger: 0.16, stone: 0.1 }], 2),
     spawn: { ms: 580, max: 48, earlyMax: 13, earlyMinMs: 980 },
     boss: { telegraph: 1.0, charge: 21, adds: 0, hazard: 3, patterns: ['soulOrbs'], phase2: ['shuffle'], seal: true },
-    starCombo: 38, star3: { kind: 'cleave', need: 3, text: '참 필살기 3회 발동' }, bossVisual: { var: 3, scale: 1.0 }, bossName: '고목에 깃든 것', bossPortrait: 'portrait_gnarled_treant_midboss', bossLine: '잎이 진 나무에 뿌리내린 원혼',
+    starCombo: 38, star3: { kind: 'cleave', need: 3, text: '참 필살기 3회 발동' }, bossVisual: { var: 3, scale: 1.0 }, bossName: '고목에 깃든 것', bossPortrait: 'portrait_gnarled_treant_midboss', bossGlbKey: 'gnarled_treant_midboss', bossLine: '잎이 진 나무에 뿌리내린 원혼',
     atmo: { clear: 0x121a14, fogCol: [16, 24, 18], fog: 0.030, moon: 17.5, amb: 5.3, hemiI: 6.2, fill: 3.4, hemi: 0x74886e, ground: 0x0f1410, moonCol: 0xbfd6bc, tint: 'linear-gradient(180deg, rgba(46,84,52,0.20) 0%, rgba(8,20,10,0.30) 100%)' }
   },
   {

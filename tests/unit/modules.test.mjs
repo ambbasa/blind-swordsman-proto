@@ -614,8 +614,8 @@ import { CODEX_SPECIES, CODEX_ANIM_KO } from '../../v2/js/modules/codexView.js';
   const cm = claimCodexMilestoneReward(rs, '2026-11-24', CODEX_MILESTONES[0].pct, 100);
   assert.ok(cm && cm.pct === CODEX_MILESTONES[0].pct);
 
-  // codexView.js metadata integrity (hero + 15 Eastern monsters + 8 dungeon bosses + 3 Act 1 midbosses = 27)
-  assert.equal(CODEX_SPECIES.length, 27);
+  // codexView.js metadata integrity (hero + 15 Eastern monsters + 8 dungeon bosses + 6 Act 1-2 midbosses = 30)
+  assert.equal(CODEX_SPECIES.length, 30);
   assert.equal(CODEX_ANIM_KO.stagger, '자세 붕괴');
   console.log('v1.21 MODULES (stageTerrain, retention, codexView) PASSED');
 }
