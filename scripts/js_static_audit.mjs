@@ -1268,6 +1268,262 @@ export function auditRuntimeContractSource(moduleSources, gameSrc) {
   return { definedKeyCount: definedKeys.size, violations };
 }
 
+
+function stripSpecifierQuery(spec) {
+  return spec.replace(/[?#].*$/, '');
+}
+
+function unquoteStringToken(val) {
+  if (!val || val.length < 2) return '';
+  return val.slice(1, -1);
+}
+
+function collectDeclNames(tokens, startIdx) {
+  const names = [];
+  let i = startIdx;
+  let depth = 0;
+  let expectingBinding = true;
+  while (i < tokens.length) {
+    const t = tokens[i];
+    if (depth === 0 && t.type === 'punct' && t.value === ';') break;
+    if (t.type === 'punct' && (t.value === '(' || t.value === '[' || t.value === '{')) {
+      if (depth === 0 && expectingBinding && (t.value === '{' || t.value === '[')) {
+        // Destructuring binding at top level
+        let bd = 1;
+        let j = i + 1;
+        while (j < tokens.length && bd > 0) {
+          const bt = tokens[j];
+          if (bt.type === 'punct' && (bt.value === '{' || bt.value === '[' || bt.value === '(')) bd++;
+          else if (bt.type === 'punct' && (bt.value === '}' || bt.value === ']' || bt.value === ')')) bd--;
+          else if (bd === 1 && bt.type === 'ident') {
+            const next = tokens[j + 1];
+            if (!next || next.type !== 'punct' || next.value !== ':') names.push(bt.value);
+          }
+          j++;
+        }
+        i = j;
+        expectingBinding = false;
+        continue;
+      }
+      depth++; i++; continue;
+    }
+    if (t.type === 'punct' && (t.value === ')' || t.value === ']' || t.value === '}')) {
+      if (depth > 0) depth--;
+      i++; continue;
+    }
+    if (depth === 0) {
+      if (expectingBinding && t.type === 'ident') {
+        names.push(t.value);
+        expectingBinding = false;
+      } else if (t.type === 'punct' && t.value === ',') {
+        expectingBinding = true;
+      } else if (t.type === 'keyword' && (t.value === 'export' || t.value === 'import' || t.value === 'function' || t.value === 'class' || t.value === 'const' || t.value === 'let' || t.value === 'var' || t.value === 'return')) {
+        if (!expectingBinding) break;
+      }
+    }
+    i++;
+  }
+  return { names, nextIdx: i };
+}
+
+export function extractModuleExports(source, absPath = null, cache = new Map(), visiting = new Set()) {
+  const named = new Set();
+  let hasDefault = false;
+  const tokens = tokenize(source);
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type !== 'keyword' || t.value !== 'export') continue;
+    const n1 = tokens[i + 1];
+    if (!n1) break;
+    if (n1.type === 'keyword' && n1.value === 'default') {
+      hasDefault = true;
+      named.add('default');
+      continue;
+    }
+    if (n1.type === 'ident' && n1.value === 'async' && tokens[i + 2]?.type === 'keyword' && tokens[i + 2].value === 'function') {
+      let k = i + 3;
+      if (tokens[k]?.type === 'punct' && tokens[k].value === '*') k++;
+      if (tokens[k]?.type === 'ident') named.add(tokens[k].value);
+      continue;
+    }
+    if (n1.type === 'keyword' && (n1.value === 'function' || n1.value === 'class')) {
+      let k = i + 2;
+      if (n1.value === 'function' && tokens[k]?.type === 'punct' && tokens[k].value === '*') k++;
+      if (tokens[k]?.type === 'ident') named.add(tokens[k].value);
+      continue;
+    }
+    if (n1.type === 'keyword' && (n1.value === 'const' || n1.value === 'let' || n1.value === 'var')) {
+      const res = collectDeclNames(tokens, i + 2);
+      for (const nm of res.names) named.add(nm);
+      continue;
+    }
+    if (n1.type === 'punct' && n1.value === '{') {
+      let k = i + 2;
+      while (k < tokens.length && !(tokens[k].type === 'punct' && tokens[k].value === '}')) {
+        const cur = tokens[k];
+        if (cur.type === 'ident' || cur.type === 'keyword') {
+          if (tokens[k + 1]?.type === 'ident' && tokens[k + 1].value === 'as' && tokens[k + 2] && (tokens[k + 2].type === 'ident' || tokens[k + 2].type === 'keyword')) {
+            const exportedName = tokens[k + 2].value;
+            named.add(exportedName);
+            if (exportedName === 'default') hasDefault = true;
+            k += 3;
+            continue;
+          }
+          named.add(cur.value);
+          if (cur.value === 'default') hasDefault = true;
+        }
+        k++;
+      }
+      continue;
+    }
+    if (n1.type === 'punct' && n1.value === '*') {
+      if (tokens[i + 2]?.type === 'ident' && tokens[i + 2].value === 'as' && tokens[i + 3]?.type === 'ident') {
+        named.add(tokens[i + 3].value);
+      } else if (tokens[i + 2]?.type === 'ident' && tokens[i + 2].value === 'from' && tokens[i + 3]?.type === 'string' && absPath) {
+        const relSpec = stripSpecifierQuery(unquoteStringToken(tokens[i + 3].value));
+        if (relSpec.startsWith('.')) {
+          const target = path.resolve(path.dirname(absPath), relSpec);
+          if (fs.existsSync(target) && !visiting.has(target)) {
+            const sub = getExportsForFile(target, cache, visiting);
+            for (const nm of sub.named) {
+              if (nm !== 'default') named.add(nm);
+            }
+          }
+        }
+      }
+    }
+  }
+  return { named, hasDefault };
+}
+
+function getExportsForFile(absPath, cache, visiting) {
+  const norm = path.resolve(absPath);
+  if (cache.has(norm)) return cache.get(norm);
+  visiting.add(norm);
+  const src = fs.readFileSync(norm, 'utf8');
+  const res = extractModuleExports(src, norm, cache, visiting);
+  visiting.delete(norm);
+  cache.set(norm, res);
+  return res;
+}
+
+export function auditEsmImportsForSource(source, filePath, absPath, exportCache = new Map()) {
+  const violations = [];
+  const tokens = tokenize(source);
+  const baseDir = path.dirname(path.resolve(absPath));
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type !== 'keyword' || t.value !== 'import') continue;
+    const next = tokens[i + 1];
+    if (!next) break;
+    // Skip import.meta
+    if (next.type === 'punct' && next.value === '.') continue;
+    // Dynamic import('./foo.js')
+    if (next.type === 'punct' && next.value === '(') {
+      const arg = tokens[i + 2];
+      const close = tokens[i + 3];
+      if (arg?.type === 'string' && close?.type === 'punct' && close.value === ')') {
+        const spec = stripSpecifierQuery(unquoteStringToken(arg.value));
+        if (spec.startsWith('.')) {
+          const target = path.resolve(baseDir, spec);
+          if (!fs.existsSync(target)) {
+            violations.push({
+              file: filePath,
+              line: arg.line,
+              rule: 'esm-missing-file',
+              name: spec,
+              message: `Dynamic import target '${spec}' does not exist`,
+              fix: `Fix the relative path '${spec}' in ${filePath}:${arg.line} or create the missing module`
+            });
+          }
+        }
+      }
+      continue;
+    }
+
+    // Static import: side-effect `import './foo.js'`
+    let wantDefault = false;
+    const wantNamed = [];
+    let specTok = null;
+    if (next.type === 'string') {
+      specTok = next;
+    } else {
+      let k = i + 1;
+      if (tokens[k]?.type === 'ident') {
+        wantDefault = true;
+        k++;
+        if (tokens[k]?.type === 'punct' && tokens[k].value === ',') k++;
+      }
+      if (tokens[k]?.type === 'punct' && tokens[k].value === '*') {
+        // namespace import `* as ns`
+        while (k < tokens.length && !(tokens[k].type === 'ident' && tokens[k].value === 'from')) k++;
+      } else if (tokens[k]?.type === 'punct' && tokens[k].value === '{') {
+        k++;
+        while (k < tokens.length && !(tokens[k].type === 'punct' && tokens[k].value === '}')) {
+          const cur = tokens[k];
+          if (cur.type === 'ident' || cur.type === 'keyword') {
+            wantNamed.push({ name: cur.value, line: cur.line });
+            if (tokens[k + 1]?.type === 'ident' && tokens[k + 1].value === 'as' && tokens[k + 2]) {
+              k += 3;
+              continue;
+            }
+          }
+          k++;
+        }
+        if (tokens[k]?.type === 'punct' && tokens[k].value === '}') k++;
+      }
+      if (tokens[k]?.type === 'ident' && tokens[k].value === 'from' && tokens[k + 1]?.type === 'string') {
+        specTok = tokens[k + 1];
+      }
+    }
+
+    if (!specTok) continue;
+    const rawSpec = unquoteStringToken(specTok.value);
+    const cleanSpec = stripSpecifierQuery(rawSpec);
+    if (!cleanSpec.startsWith('.')) continue;
+
+    const targetAbs = path.resolve(baseDir, cleanSpec);
+    const targetRel = path.relative(process.cwd(), targetAbs).replace(/\\/g, '/');
+    if (!fs.existsSync(targetAbs)) {
+      violations.push({
+        file: filePath,
+        line: specTok.line,
+        rule: 'esm-missing-file',
+        name: cleanSpec,
+        message: `Imported module '${cleanSpec}' does not exist (resolved: ${targetRel})`,
+        fix: `Correct the import path in ${filePath}:${specTok.line} or create '${targetRel}'`
+      });
+      continue;
+    }
+
+    const exportsInfo = getExportsForFile(targetAbs, exportCache, new Set());
+    if (wantDefault && !exportsInfo.hasDefault) {
+      violations.push({
+        file: filePath,
+        line: specTok.line,
+        rule: 'esm-missing-default',
+        name: 'default',
+        message: `Module '${targetRel}' has no default export`,
+        fix: `Use named import from '${cleanSpec}' or add 'export default' in ${targetRel}`
+      });
+    }
+    for (const item of wantNamed) {
+      if (!exportsInfo.named.has(item.name)) {
+        violations.push({
+          file: filePath,
+          line: item.line,
+          rule: 'esm-missing-export',
+          name: item.name,
+          message: `'${item.name}' is not exported by '${targetRel}' (imported from '${cleanSpec}')`,
+          fix: `Export '${item.name}' from ${targetRel} or import it from the module that actually exports it`
+        });
+      }
+    }
+  }
+  return violations;
+}
+
 function walkJs(dir) {
   const out = [];
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -1282,12 +1538,14 @@ export function auditJsDir(jsDir = path.resolve('v2/js')) {
   const files = walkJs(jsDir);
   const violations = [];
   const moduleSources = [];
+  const exportCache = new Map();
   let gameSrc = null;
 
   for (const fp of files) {
     const src = fs.readFileSync(fp, 'utf8');
     const rel = path.relative(process.cwd(), fp).replace(/\\/g, '/');
     violations.push(...auditUndeclaredSource(src, rel));
+    violations.push(...auditEsmImportsForSource(src, rel, fp, exportCache));
     if (rel === 'v2/js/game.js') gameSrc = src;
     else if (rel.startsWith('v2/js/modules/')) moduleSources.push({ file: rel, source: src });
   }
@@ -1317,5 +1575,5 @@ if (isMain) {
     console.error(formatJsViolations(violations));
     process.exit(1);
   }
-  console.log(`JS STATIC AUDIT PASSED: 0 undeclared-identifier or _rt contract violations (${filesScanned} files, ${definedKeyCount} _rt keys).`);
+  console.log(`JS STATIC AUDIT PASSED: 0 undeclared-identifier, _rt contract, or ESM import/export violations (${filesScanned} files, ${definedKeyCount} _rt keys).`);
 }

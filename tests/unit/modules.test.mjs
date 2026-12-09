@@ -1550,7 +1550,7 @@ import { auditGlslSource, auditGlslDir, formatGlslViolations } from '../../scrip
 }
 
 // Static JS undeclared-identifier (no-undef) & _rt runtime contract gate
-import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJsViolations } from '../../scripts/js_static_audit.mjs';
+import { auditUndeclaredSource, auditRuntimeContractSource, auditEsmImportsForSource, auditJsDir, formatJsViolations } from '../../scripts/js_static_audit.mjs';
 {
   const bStun = buildBossBannerInfo({ alive: true, state: 'stun', stateT: 0.3, stunT: 1.5 }, {}, { stunT: 1.2 }, 1);
   assert.equal(bStun.stateKey, 'stun');
@@ -1577,6 +1577,38 @@ import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJs
   );
   assert.equal(rtCheck.violations.length, 1);
   assert.equal(rtCheck.violations[0].name, 'rt.missingProp');
+
+  const esmBadExport = auditEsmImportsForSource(
+    "import { FX_COLORS } from '../palette.js';",
+    'v2/js/modules/fixture.js',
+    path.resolve('v2/js/modules/fixture.js')
+  );
+  assert.equal(esmBadExport.length, 1);
+  assert.equal(esmBadExport[0].rule, 'esm-missing-export');
+  assert.equal(esmBadExport[0].name, 'FX_COLORS');
+
+  const esmBadFile = auditEsmImportsForSource(
+    "import { x } from './does_not_exist_12345.js?v=v505';",
+    'v2/js/modules/fixture.js',
+    path.resolve('v2/js/modules/fixture.js')
+  );
+  assert.equal(esmBadFile.length, 1);
+  assert.equal(esmBadFile[0].rule, 'esm-missing-file');
+
+  const esmBadDefault = auditEsmImportsForSource(
+    "import Palette from '../palette.js';",
+    'v2/js/modules/fixture.js',
+    path.resolve('v2/js/modules/fixture.js')
+  );
+  assert.equal(esmBadDefault.length, 1);
+  assert.equal(esmBadDefault[0].rule, 'esm-missing-default');
+
+  const esmOk = auditEsmImportsForSource(
+    "import { FX_COLORS } from '../inkfx.js?v=v505';\nimport * as THREE from 'three';",
+    'v2/js/modules/fixture.js',
+    path.resolve('v2/js/modules/fixture.js')
+  );
+  assert.deepEqual(esmOk, []);
 
   const { filesScanned, definedKeyCount, violations } = auditJsDir(path.resolve('v2/js'));
   assert.ok(filesScanned > 50 && definedKeyCount > 100);
