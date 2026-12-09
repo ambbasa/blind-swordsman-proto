@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { moteTexture, emberTexture, leafTexture } from './inkbake.js';
 import { WF } from './cardstock.js';
-import { color as palColor, hex as palHex } from './palette.js';
+import { hex as palHex } from './palette.js';
 
 /* v0.39: 입자도 월드 안개를 따른다 — 영웅에서 먼 티끌은 먹에 잠긴다(재질 패치 대신 셰이더 안에서). */
 const FADE_GLSL = /* glsl */`

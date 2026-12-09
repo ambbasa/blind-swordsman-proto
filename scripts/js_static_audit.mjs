@@ -1524,6 +1524,147 @@ export function auditEsmImportsForSource(source, filePath, absPath, exportCache 
   return violations;
 }
 
+
+export function auditUnreachableAfterReturn(source, filePath = '<memory>') {
+  const tokens = tokenize(source);
+  const violations = [];
+  const stack = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const prev = i > 0 ? tokens[i - 1] : null;
+    if (t.type === 'punct' && t.value === '{') {
+      const isObj = prev && ((prev.type === 'punct' && ['=', '(', '[', ',', ':', '?', '&&', '||', '??', '+', '-', '!'].includes(prev.value)) || (prev.type === 'keyword' && ['return', 'case', 'in', 'of', 'typeof', 'void', 'delete', 'throw', 'yield', 'await'].includes(prev.value)));
+      const isSwitch = prev && prev.type === 'punct' && prev.value === ')' && (() => {
+        let d = 0;
+        for (let k = i - 1; k >= 0; k--) {
+          if (tokens[k].type === 'punct' && tokens[k].value === ')') d++;
+          else if (tokens[k].type === 'punct' && tokens[k].value === '(') {
+            d--;
+            if (d === 0) return tokens[k - 1]?.type === 'keyword' && tokens[k - 1].value === 'switch';
+          }
+        }
+        return false;
+      })();
+      stack.push({ isStmtBlock: !isObj && !isSwitch, depthParen: 0, terminated: false, reported: false });
+      continue;
+    }
+    if (t.type === 'punct' && t.value === '}') {
+      if (stack.length) stack.pop();
+      continue;
+    }
+    const top = stack.length ? stack[stack.length - 1] : null;
+    if (!top || !top.isStmtBlock) continue;
+    if (t.type === 'punct' && (t.value === '(' || t.value === '[')) { top.depthParen++; continue; }
+    if (t.type === 'punct' && (t.value === ')' || t.value === ']')) { if (top.depthParen > 0) top.depthParen--; continue; }
+    if (top.depthParen > 0) continue;
+
+    if (top.terminated) {
+      if (t.type === 'punct' && t.value === ';') continue;
+      if (t.type === 'keyword' && t.value === 'function') {
+        top.terminated = false;
+        continue;
+      }
+      if (!top.reported) {
+        top.reported = true;
+        violations.push({
+          file: filePath,
+          line: t.line,
+          rule: 'unreachable-after-return',
+          name: t.value,
+          message: `Unreachable code after unconditional 'return' statement`,
+          fix: `Delete the dead code after 'return' in ${filePath}:${t.line}`
+        });
+      }
+      continue;
+    }
+
+    if (t.type === 'keyword' && t.value === 'return') {
+      const isUncond = !prev || (prev.type === 'punct' && (prev.value === '{' || prev.value === ';' || prev.value === '}'));
+      if (!isUncond) continue;
+      let j = i + 1;
+      let d = 0;
+      const retLine = t.line;
+      while (j < tokens.length) {
+        const tk = tokens[j];
+        if (d === 0 && tk.type === 'punct' && tk.value === ';') { i = j; break; }
+        if (d === 0 && tk.type === 'punct' && tk.value === '}') { i = j - 1; break; }
+        if (d === 0 && j === i + 1 && tk.line > retLine) { i = j - 1; break; }
+        if (tk.type === 'punct' && (tk.value === '(' || tk.value === '[' || tk.value === '{')) d++;
+        else if (tk.type === 'punct' && (tk.value === ')' || tk.value === ']' || tk.value === '}')) { if (d > 0) d--; }
+        j++;
+      }
+      top.terminated = true;
+    }
+  }
+  return violations;
+}
+
+export function auditUnusedImportsForSource(source, filePath = '<memory>') {
+  const tokens = tokenize(source);
+  const violations = [];
+  const imports = [];
+  const importTokenRanges = [];
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type !== 'keyword' || t.value !== 'import') continue;
+    const next = tokens[i + 1];
+    if (!next || (next.type === 'punct' && (next.value === '.' || next.value === '(')) || next.type === 'string') continue;
+    let k = i + 1;
+    if (tokens[k]?.type === 'ident') {
+      k++;
+      if (tokens[k]?.type === 'punct' && tokens[k].value === ',') k++;
+    }
+    if (tokens[k]?.type === 'punct' && tokens[k].value === '{') {
+      k++;
+      while (k < tokens.length && !(tokens[k].type === 'punct' && tokens[k].value === '}')) {
+        const cur = tokens[k];
+        if (cur.type === 'ident' || cur.type === 'keyword') {
+          if (tokens[k + 1]?.type === 'ident' && tokens[k + 1].value === 'as' && tokens[k + 2]?.type === 'ident') {
+            imports.push({ name: tokens[k + 2].value, line: tokens[k + 2].line });
+            k += 3;
+            continue;
+          }
+          imports.push({ name: cur.value, line: cur.line });
+        }
+        k++;
+      }
+      if (tokens[k]?.type === 'punct' && tokens[k].value === '}') k++;
+      importTokenRanges.push([i, k + 2]);
+    }
+  }
+  if (imports.length === 0) return violations;
+
+  const used = new Set();
+  for (let i = 0; i < tokens.length; i++) {
+    let inImp = false;
+    for (let r = 0; r < importTokenRanges.length; r++) {
+      if (i >= importTokenRanges[r][0] && i <= importTokenRanges[r][1]) { inImp = true; break; }
+    }
+    if (inImp) continue;
+    const t = tokens[i];
+    if (t.type === 'ident') {
+      const prev = i > 0 ? tokens[i - 1] : null;
+      if (prev && prev.type === 'punct' && prev.value === '.') continue;
+      used.add(t.value);
+    }
+  }
+
+  for (const imp of imports) {
+    if (!used.has(imp.name)) {
+      violations.push({
+        file: filePath,
+        line: imp.line,
+        rule: 'unused-import',
+        name: imp.name,
+        message: `Imported symbol '${imp.name}' is never used`,
+        fix: `Remove unused import '${imp.name}' in ${filePath}:${imp.line}`
+      });
+    }
+  }
+  return violations;
+}
+
 function walkJs(dir) {
   const out = [];
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -1545,6 +1686,8 @@ export function auditJsDir(jsDir = path.resolve('v2/js')) {
     const src = fs.readFileSync(fp, 'utf8');
     const rel = path.relative(process.cwd(), fp).replace(/\\/g, '/');
     violations.push(...auditUndeclaredSource(src, rel));
+    violations.push(...auditUnreachableAfterReturn(src, rel));
+    violations.push(...auditUnusedImportsForSource(src, rel));
     violations.push(...auditEsmImportsForSource(src, rel, fp, exportCache));
     if (rel === 'v2/js/game.js') gameSrc = src;
     else if (rel.startsWith('v2/js/modules/')) moduleSources.push({ file: rel, source: src });

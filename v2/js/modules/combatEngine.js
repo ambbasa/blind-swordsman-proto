@@ -1,13 +1,12 @@
-import { createCombatJuice } from './combatJuice.js?v=v505';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v505';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v505';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v505';
-import { RUN_UPGRADES } from './upgrades.js';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v505';
-import { createCombatSummons } from './combatSummons.js?v=v505';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v505';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v505';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v505';
+import { createCombatJuice } from './combatJuice.js?v=v506';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v506';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v506';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v506';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v506';
+import { createCombatSummons } from './combatSummons.js?v=v506';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v506';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v506';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v506';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -523,69 +522,8 @@ function setEnemyShape(z, shape, label) {
   rt.telemetry.event('break', { kind: z.type, stage: rt.S && rt.S.stageNo, to: shape });
 }
 /** 그은 획에만 적용되는 파훼 규칙. null이면 평소 피해. */
-function breakHit(z, rec, amount) {
+function breakHit() {
   /* v2.01: 자유 꺾기 일섬 전용 — 기존 제스처 문양 파훼/튕김 비활성화 */
-  return null;
-  const shape = rec && rec.type;
-  if (!shape) return null;
-  /* 장정: 첫 일섬은 갑옷만 깨고(피해 0.5) 혼령 무늬가 다른 무늬로 바뀐다. 바뀐 무늬로 베면 즉사. */
-  if (z.type === 'brute' && z.armored) {
-    if ((z.armor || 0) > 0) {
-      z.armor = 0;
-      setEnemyShape(z, otherShape(shape), '갑옷 파훼!');
-      addShake(0.3);
-      if (rt.audio) rt.audio.breakCue();
-      return { dmg: rt.CFG.armorDmg || 0.5, why: 'break' };
-    }
-    if (z.shapeOv && shape === z.shapeOv) {
-      rt.showJudge('갑옷 틈 — 즉사!');
-      rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.2);
-      return { dmg: 9999, why: 'break' };
-    }
-    return null;
-  }
-  /* 돌덩이: 서로 다른 무늬 2번이면 갈라진다. 같은 무늬를 반복하면 피해 ×0.5. */
-  if (z.type === 'stone' && z.hasCracks) {
-    if (z.lastShape && shape === z.lastShape) return { dmg: amount * (rt.CFG.crackSameMul || 0.5), why: 'crack-same' };
-    z.lastShape = shape;
-    z.cracks = (z.cracks || 0) + 1;
-    if (z.cracks >= (rt.CFG.crackStages || 2)) {
-      rt.showJudge('돌이 갈라졌다!');
-      if (rt.audio) rt.audio.breakCue();
-      spawnArtFx('ink-splat', z.x, z.z, 2.4);
-      addShake(0.35);
-      rt.telemetry.event('break', { kind: 'stone', stage: rt.S.stageNo, cracks: z.cracks });
-      return { dmg: 9999, why: 'crack' };
-    }
-    setEnemyShape(z, otherShape(shape), '금이 갔다 · ' + (rt.CFG.crackStages || 2) + '단계 중 ' + z.cracks);
-    return null;
-  }
-  /* v0.74 정예: 머리 위 무늬 3개를 순서대로 완성해야 처치(틀린 획은 15% 경감 & HP 1 하한 보호). */
-  if (z.eliteSeq && z.seq && z.seq.length && z.seqI < z.seq.length) {
-    if (shape !== z.seq[z.seqI]) {
-      const needMark = rt.SHAPE_MARK[z.seq[z.seqI]] || z.seq[z.seqI];
-      rt.showJudge('봉인 순서: ' + needMark);
-      if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnBarrierPulse(z.x, z.z, { r0: 0.75, r1: 1.45, colorHex: 0x6288d8, rimHex: 0xd8ecff, dur: 0.32 });
-      return { dmg: Math.min(amount * 0.15, Math.max(0, z.hp - 1)), why: 'seal-wrong' };
-    }
-    z.seqI += 1;
-    if (z.seqI >= z.seq.length) {
-      rt.showJudge('봉인 순서 완성 — 즉사!');
-      addCharge(rt.CFG.eliteSeqCharge || 20);
-      rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.24);
-      if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: 4.8, colorHex: 0xffd258, coreHex: 0xfffce8, dur: 0.42 });
-      rt.telemetry.event('break', { kind: 'elite', stage: rt.S.stageNo, result: 'sealed' });
-      return { dmg: 9999, why: 'seal-break' };
-    }
-    z.rimFlash = rt.CFG.breakRimT || 0.3;
-    refreshEnemyShape(z);
-    if (rt.audio && rt.audio.bell) rt.audio.bell(0, shape);
-    rt.showJudge('봉인 ' + z.seqI + '/' + z.seq.length);
-    /* 1·2번째 봉인 단계에서는 HP 1 이상을 유지해 반드시 3번째 봉인까지 이어지게 보장 */
-    return { dmg: Math.min(amount * 0.4, Math.max(0, z.hp - 1)), why: 'seal-step' };
-  }
   return null;
 }
 /* v0.31 §5.3: 자동 피해(호신부·벼락부적)는 총 피해의 25%를 넘지 않는다. */

@@ -1,14 +1,14 @@
-import { createCombatJuice } from './combatJuice.js?v=v505';
-import { createTrial, advanceTrial } from './actTrials.js?v=v505';
-import { newSignature, signatureHint, tickSignature } from './signatureRites.js?v=v505';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v505';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v505';
-import { createBossOverlay } from './bossOverlay.js?v=v505';
-import { createBossProjectiles } from './bossProjectiles.js?v=v505';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v505';
-import { createEnemySpecials } from './enemySpecials.js?v=v505';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v505';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v505';
+import { createCombatJuice } from './combatJuice.js?v=v506';
+import { advanceTrial } from './actTrials.js?v=v506';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v506';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v506';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v506';
+import { createBossOverlay } from './bossOverlay.js?v=v506';
+import { createBossProjectiles } from './bossProjectiles.js?v=v506';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v506';
+import { createEnemySpecials } from './enemySpecials.js?v=v506';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v506';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v506';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -589,59 +589,13 @@ function bossActiveShape(z) {
   if (z.state === 'seal' || z.state === 'sealing') return 'star';
   return z.shape || (z.seq && z.seq[z.seqI]) || 'hline';
 }
-function spawnZoneSpirit(x, z, tag, ttl, preferredShape) {
+function spawnZoneSpirit() {
   /* v2.01: 자유 꺾기 전용 — 보스 기믹 혼령 생성 비활성화 */
   return null;
-  const used = [];
-  if (rt.S.boss && rt.S.boss.alive) used.push(bossActiveShape(rt.S.boss));
-  (rt.S.spirits || []).forEach(function (sp) {
-    if (sp && sp.alive && (sp.orbitSlot != null || sp.zoneTag)) {
-      used.push(sp.shape || rt.spiritShape(sp));
-    }
-  });
-  const sh = rt.pickZoneSpiritShape(preferredShape, used, rt.S.pool, rt.SHAPE_UNLOCK, rt.TOTEM_SHAPES);
-  const c = rt.clampPointToArena(x, z, 1.2);
-  return rt.spawnSpirit({ worldAnchor: true, wx: c.x, wz: c.z, shape: sh, zoneTag: tag, zoneTtl: ttl || 3.5 });
 }
-/* v1.03 / v1.22 보스 중심 삼각형 대형 시계방향 회전 혼령 3개 — 보스 무늬 및 3개 상호 중복 완전 차단 */
-function syncBossOrbitSpirits(dt) {
+function syncBossOrbitSpirits() {
   /* v2.01: 자유 꺾기 전용 — 보스 주변 회전 혼령 비활성화 */
   return;
-  const z = rt.S.boss;
-  const orbitR = 5.8; /* 보스 내려찍기(3.4m)·도넛 내부(3.3m)보다 넉넉히 큰 안전 탈출 반경 */
-  if (dt) rt.S.bossOrbitAng = (rt.S.bossOrbitAng || 0) + 0.34 * dt; /* 시계방향 천천히 회전 */
-  const bossSh = bossActiveShape(z);
-  const baseShapes = rt.pickBossOrbitShapes(bossSh, rt.S.pool, rt.SHAPE_UNLOCK, rt.TOTEM_SHAPES);
-  const existing = [null, null, null];
-  for (let i = 0; i < (rt.S.spirits || []).length; i++) {
-    const sp = rt.S.spirits[i];
-    if (sp && sp.alive && sp.orbitSlot != null && sp.orbitSlot >= 0 && sp.orbitSlot < 3) {
-      existing[sp.orbitSlot] = sp;
-    }
-    if (dt && sp && sp.alive && sp.zoneTag && sp.zoneTtl > 0) {
-      sp.zoneTtl -= dt;
-      if (sp.zoneTtl <= 0) {
-        sp.alive = false;
-        detachSceneObj(sp);
-      }
-    }
-  }
-  for (let slot = 0; slot < 3; slot++) {
-    const a = (rt.S.bossOrbitAng || 0) + slot * ((Math.PI * 2) / 3);
-    const pt = rt.clampPointToArena(z.x + Math.cos(a) * orbitR, z.z + Math.sin(a) * orbitR, 1.2);
-    const desired = baseShapes[slot];
-    let sp = existing[slot];
-    if (!sp) {
-      sp = rt.spawnSpirit({ worldAnchor: true, wx: pt.x, wz: pt.z, shape: desired, orbitSlot: slot });
-    } else {
-      if (sp.shape !== desired) {
-        sp.shape = desired;
-        if (sp.obj && rt.art && rt.art.setSpiritShape) rt.art.setSpiritShape(sp.obj, desired);
-      }
-      sp.wx = pt.x; sp.wz = pt.z;
-      rt.placeSpirit(sp);
-    }
-  }
 }
 function spawnDonutZoneSpirit(z, dn) {
   clearZoneSpirits('donut');
