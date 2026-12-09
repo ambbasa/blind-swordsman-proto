@@ -544,66 +544,8 @@ function releaseSpirit(s) {
    nearest zombie inside the mind's-eye ring that has no spirit yet, the boss first. */
 const _astHeld = new Set(), _astPool = [], _astOnPool = [];
 function assignSpiritTargets() {
-  /* v2.01: 자유 꺾기 일섬 전용 전환 — 기존 혼령 마크 자동 부착 비활성화 */
+  /* v2.01: 자유 꺾기 일섬 전용 전환 — 혼령 마크 자동 부착 비활성화 */
   return;
-  const R = rt.arenaActive() ? rt.arenaR()+rt.dist(rt.S.hero,rt.S.arena)+1 : ringR();
-  const capBase = Math.min(rt.CFG.spiritMax || 5, rt.S.spiritCap || rt.CFG.spiritCapStart || 3);
-  let extraCap = 0;
-  const zsAll = rt.S.zombies || [];
-  for (let i = 0; i < zsAll.length; i++) { const z = zsAll[i]; if (z && z.alive && (z.isClone || z.isPillar)) extraCap++; }
-  /* 보스전에는 보스와 소환 잡귀 모두에 혼령이 붙어야 피할 곳이 생긴다. */
-  const cap = ((rt.S.boss && rt.S.boss.alive) ? Math.max(capBase, 1 + ((rt.CFG.bossPat || {}).summon || {}).keep || 0) : capBase) + extraCap;
-  const outR = R * (rt.CFG.spiritReleaseMul || 1.15);
-  const inR = R * (rt.CFG.spiritAcquireMul || 1.02);
-  /* 1) 대상이 죽었거나 안개 밖(1.15R)으로 벗어난 혼령은 즉시 회수한다. */
-  const lm1 = livingMarks();
-  for (let i = lm1.length - 1; i >= 0; i--) {
-    const s = lm1[i];
-    if (s.free) continue;
-    if (!s.target || !s.target.alive) { rt.destroySpirit(s); continue; }
-    if (rt.cloneHeld(s)) continue;
-    if (rt.dist(s.target, rt.S.hero) > outR * (s.far ? 1.9 : 1)) releaseSpirit(s);
-  }
-  /* 2) 화면 밖으로 나간 대상은 '화면 안 대체 대상'이 있을 때만 회수한다(획득-회수 진동 방지). */
-  _astHeld.clear();
-  const lm2 = livingMarks();
-  for (let i = 0; i < lm2.length; i++) { const s = lm2[i]; if (!s.free && s.target && s.target.alive) _astHeld.add(s.target); }
-  let hasOnFree = false;
-  const stList = screenThreats();
-  for (let i = 0; i < stList.length; i++) { if (stList[i].alive && !_astHeld.has(stList[i])) { hasOnFree = true; break; } }
-  if (hasOnFree) {
-    for (let i = lm2.length - 1; i >= 0; i--) {
-      const s = lm2[i];
-      if (s.free || !s.target || !s.target.alive || rt.cloneHeld(s)) continue;
-      if (!isOnScreen(s.target, 40)) releaseSpirit(s);
-    }
-  }
-  _astHeld.clear();
-  let boundCount = 0;
-  const lm3 = livingMarks();
-  for (let i = 0; i < lm3.length; i++) {
-    const s = lm3[i];
-    if (!s.free) { boundCount++; if (s.target) _astHeld.add(s.target); }
-  }
-  let room = cap - boundCount;
-  if (room <= 0) { bossClaimsSpirit(); return; }
-  _astPool.length = 0; _astOnPool.length = 0;
-  const lt = livingThreats();
-  for (let i = 0; i < lt.length; i++) {
-    const z = lt[i];
-    if (_astHeld.has(z) || rt.dist(z, rt.S.hero) >= inR) continue;
-    _astPool.push(z);
-    if (isOnScreen(z, 40)) _astOnPool.push(z);
-  }
-  const use = _astOnPool.length ? _astOnPool : _astPool;
-  use.sort(function (a, b) {
-    if (a.isBoss && !b.isBoss) return -1;
-    if (b.isBoss && !a.isBoss) return 1;
-    return rt.dist(a, rt.S.hero) - rt.dist(b, rt.S.hero);
-  });
-  for (let i = 0; i < use.length && room > 0; i++, room--) spawnSpirit({ x: use[i].x, z: use[i].z, target: use[i] });
-  bossClaimsSpirit();
-  ensureMarks();
 }
 /* 심안 안에 그을 혼령이 하나도 없으면(떼를 다 벨고 다음 무리가 아직 먼 순간) 가장 가까운 귀물을 붙잡아 준다.
    '그을 게 없는' 빈 화면이 길게 이어지는 것을 막는다. */
@@ -774,45 +716,9 @@ function setSpiritCount(n) {
   else assignSpiritTargets();
   return livingMarks();
 }
-function spawnSpirit(opts) {
-  /* v2.02: 자유 꺾기 일섬 전용 — 보스 소환 기물(3개)·분신·일반 몹 포함 모든 혼령 생성 원천 차단 */
+function spawnSpirit() {
+  /* v2.02: 자유 꺾기 일섬 전용 — 모든 혼령 생성 비활성화 */
   return null;
-  if (opts.boss) return spawnBoss(opts);
-  if (!rt.S) return null;
-  const shape = opts.shape || leastUsedShape();
-  let angle;
-  if (opts.angle != null) angle = opts.angle;
-  else if (opts.x != null && opts.z != null) {
-    const hs = heroScreen();
-    const tp = projectXZ(opts.x, opts.z, 0.8);
-    angle = screenAngleTo(tp.x, tp.y, hs);
-  } else {
-    const n = livingMarks().length;
-    angle = (n * 1.134) + Math.random() * 0.4;
-  }
-  const e = {
-    id: ++rt.S._id, kind: 'spirit', shape: shape, angle: angNorm(angle),
-    x: 0, z: 0, r: 0.7, alive: true, hp: 1, isBoss: false, target: opts.target || null, avoid: 0,
-    free: !opts.target,
-    worldAnchor: !!opts.worldAnchor, wx: opts.wx != null ? opts.wx : null, wz: opts.wz != null ? opts.wz : null,
-    orbitSlot: opts.orbitSlot != null ? opts.orbitSlot : null,
-    zoneTag: opts.zoneTag || null, zoneTtl: opts.zoneTtl || 0
-  };
-  /* Show the shape the spirit answers to: the one-bell shape, or the boss's current shape. */
-  e.obj = rt.addEntityVisual('spirit', spiritShape(e));
-  if (rt.S.bellT > 0 && rt.art.setAura) rt.art.setAura(e.obj, true);
-  placeSpirit(e);
-  rt.S.spirits.push(e);
-  if (rt.S.practiceSpawns > 0 && rt.S.practiceShape && e.shape === rt.S.practiceShape) rt.S.practiceSpawns--;
-  /* §8.2 새 무늬를 처음 보는 장: 그 무늬 첫 혼령 위에 0.8초 유도 획. */
-  if (rt.S.newShape && rt.S.newShape.need > 0 && e.shape === rt.S.newShape.shape) {
-    rt.S.newShape.need--;
-    rt.S.newShape.guide = rt.CFG.firstShapeGuide || 0.8;
-    rt.telemetry.event('first_moment', { kind: 'shape', shape: e.shape, stage: rt.S.stageNo });
-  }
-  setSpiritAlpha(e);
-  if (e.target) rt.ringSpiritBell(e);
-  return e;
 }
 function spawnBoss(opts) {
   opts = opts || {};

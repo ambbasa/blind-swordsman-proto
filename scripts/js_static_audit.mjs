@@ -1268,6 +1268,88 @@ export function auditRuntimeContractSource(moduleSources, gameSrc) {
   return { definedKeyCount: definedKeys.size, violations };
 }
 
+
+export function auditUnreachableAfterReturn(source, filePath = '<memory>') {
+  const tokens = tokenize(source);
+  const violations = [];
+  // Track brace-block stack: each entry tells whether this `{` is a statement block (function/if/for/while/try/etc.)
+  // vs an object literal / switch / class.
+  const stack = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const prev = i > 0 ? tokens[i - 1] : null;
+    if (t.type === 'punct' && t.value === '{') {
+      const isObj = prev && ((prev.type === 'punct' && ['=', '(', '[', ',', ':', '?', '&&', '||', '??', '+', '-', '!'].includes(prev.value)) || (prev.type === 'keyword' && ['return', 'case', 'in', 'of', 'typeof', 'void', 'delete', 'throw', 'yield', 'await'].includes(prev.value)));
+      const isSwitch = prev && prev.type === 'punct' && prev.value === ')' && (() => {
+        // Check if matching `(` was preceded by `switch`
+        let d = 0;
+        for (let k = i - 1; k >= 0; k--) {
+          if (tokens[k].type === 'punct' && tokens[k].value === ')') d++;
+          else if (tokens[k].type === 'punct' && tokens[k].value === '(') {
+            d--;
+            if (d === 0) return tokens[k - 1]?.type === 'keyword' && tokens[k - 1].value === 'switch';
+          }
+        }
+        return false;
+      })();
+      stack.push({ isStmtBlock: !isObj && !isSwitch, depthParen: 0, terminated: false, reported: false });
+      continue;
+    }
+    if (t.type === 'punct' && t.value === '}') {
+      if (stack.length) stack.pop();
+      continue;
+    }
+    const top = stack.length ? stack[stack.length - 1] : null;
+    if (!top || !top.isStmtBlock) continue;
+    if (t.type === 'punct' && (t.value === '(' || t.value === '[')) { top.depthParen++; continue; }
+    if (t.type === 'punct' && (t.value === ')' || t.value === ']')) { if (top.depthParen > 0) top.depthParen--; continue; }
+    if (top.depthParen > 0) continue;
+
+    if (top.terminated) {
+      // Allow hoisted function declarations or extra semicolons after return
+      if (t.type === 'punct' && t.value === ';') continue;
+      if (t.type === 'keyword' && t.value === 'function') {
+        top.terminated = false;
+        continue;
+      }
+      if (!top.reported) {
+        top.reported = true;
+        violations.push({
+          file: filePath,
+          line: t.line,
+          rule: 'unreachable-after-return',
+          name: t.value,
+          message: `Unreachable code after unconditional 'return' statement`,
+          fix: `Delete the dead code after 'return' in ${filePath}:${t.line}`
+        });
+      }
+      continue;
+    }
+
+    // Detect unconditional `return` statement at top-level of this statement block:
+    // Must be preceded by `{` or `;` or `}` (NOT `)` from if/for/while, NOT `else`, NOT `:` from case/label).
+    if (t.type === 'keyword' && t.value === 'return') {
+      const isUncond = !prev || (prev.type === 'punct' && (prev.value === '{' || prev.value === ';' || prev.value === '}'));
+      if (!isUncond) continue;
+      // Advance to the end of the return statement (`;` at depth 0, or line break if ASI)
+      let j = i + 1;
+      let d = 0;
+      const retLine = t.line;
+      while (j < tokens.length) {
+        const tk = tokens[j];
+        if (d === 0 && tk.type === 'punct' && tk.value === ';') { i = j; break; }
+        if (d === 0 && tk.type === 'punct' && tk.value === '}') { i = j - 1; break; }
+        if (d === 0 && j === i + 1 && tk.line > retLine) { i = j - 1; break; }
+        if (tk.type === 'punct' && (tk.value === '(' || tk.value === '[' || tk.value === '{')) d++;
+        else if (tk.type === 'punct' && (tk.value === ')' || tk.value === ']' || tk.value === '}')) { if (d > 0) d--; }
+        j++;
+      }
+      top.terminated = true;
+    }
+  }
+  return violations;
+}
+
 function walkJs(dir) {
   const out = [];
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -1288,6 +1370,7 @@ export function auditJsDir(jsDir = path.resolve('v2/js')) {
     const src = fs.readFileSync(fp, 'utf8');
     const rel = path.relative(process.cwd(), fp).replace(/\\/g, '/');
     violations.push(...auditUndeclaredSource(src, rel));
+    violations.push(...auditUnreachableAfterReturn(src, rel));
     if (rel === 'v2/js/game.js') gameSrc = src;
     else if (rel.startsWith('v2/js/modules/')) moduleSources.push({ file: rel, source: src });
   }

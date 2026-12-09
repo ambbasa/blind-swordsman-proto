@@ -1550,7 +1550,7 @@ import { auditGlslSource, auditGlslDir, formatGlslViolations } from '../../scrip
 }
 
 // Static JS undeclared-identifier (no-undef) & _rt runtime contract gate
-import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJsViolations } from '../../scripts/js_static_audit.mjs';
+import { auditUndeclaredSource, auditRuntimeContractSource, auditUnreachableAfterReturn, auditJsDir, formatJsViolations } from '../../scripts/js_static_audit.mjs';
 {
   const bStun = buildBossBannerInfo({ alive: true, state: 'stun', stateT: 0.3, stunT: 1.5 }, {}, { stunT: 1.2 }, 1);
   assert.equal(bStun.stateKey, 'stun');
@@ -1577,6 +1577,12 @@ import { auditUndeclaredSource, auditRuntimeContractSource, auditJsDir, formatJs
   );
   assert.equal(rtCheck.violations.length, 1);
   assert.equal(rtCheck.violations[0].name, 'rt.missingProp');
+
+  const deadBad = auditUnreachableAfterReturn('function f() { return null; const x = 1; return x; }', 'fixture.js');
+  assert.equal(deadBad.length, 1);
+  assert.equal(deadBad[0].rule, 'unreachable-after-return');
+  const deadOk = auditUnreachableAfterReturn('function f(a) { if (a) return 1; return 2; }', 'fixture.js');
+  assert.deepEqual(deadOk, []);
 
   const { filesScanned, definedKeyCount, violations } = auditJsDir(path.resolve('v2/js'));
   assert.ok(filesScanned > 50 && definedKeyCount > 100);
