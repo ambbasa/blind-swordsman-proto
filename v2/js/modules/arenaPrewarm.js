@@ -1,5 +1,5 @@
 /* v2/js/modules/arenaPrewarm.js — 보스 결계(아레나) 3D 연출·레이아웃 소품·셰이더/타이틀 유휴 예열 모듈 (stageFlow.js 분리) */
-import { devWarn } from './combatJuice.js?v=v521';
+import { devWarn } from './combatJuice.js?v=v522';
 
 export function createArenaPrewarm(rt) {
   let _arenaLayoutCache = {};

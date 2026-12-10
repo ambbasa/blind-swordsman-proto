@@ -1,8 +1,8 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v521';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v521';
+import { clamp01 } from './mathUtil.js?v=v522';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v522';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
