@@ -1,7 +1,7 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v517';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v517';
-import { createQuarksVfx } from './quarksVfx.js?v=v517';
+import { devWarn } from './combatJuice.js?v=v518';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v518';
+import { createQuarksVfx } from './quarksVfx.js?v=v518';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -258,7 +258,7 @@ async function makeWorld() {
     if (_usePmndrs) {
       world.bloom = createStudioPostComposer(rt.THREE, renderer, scene, camera, {
         quality: (rt.IS_MOBILE && rt.fxQ !== 'high') ? 'off' : rt.fxQ,
-        strength: 0.42, threshold: 1.12, radius: 0.58
+        strength: 0.36, threshold: 0.88, radius: 0.56
       });
     } else
     /* post() 는 build() 때마다 다시 불리므로(품질 변경) 패스도 매번 새로 만든다 — dispose 된 패스를 재사용하지 않게. */

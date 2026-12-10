@@ -1,15 +1,15 @@
-import { createCombatJuice } from './combatJuice.js?v=v517';
-import { advanceTrial } from './actTrials.js?v=v517';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v517';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v517';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v517';
-import { createBossOverlay } from './bossOverlay.js?v=v517';
-import { createBossProjectiles } from './bossProjectiles.js?v=v517';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v517';
-import { createEnemySpecials } from './enemySpecials.js?v=v517';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v517';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v517';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v517';
+import { createCombatJuice } from './combatJuice.js?v=v518';
+import { advanceTrial } from './actTrials.js?v=v518';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v518';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v518';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v518';
+import { createBossOverlay } from './bossOverlay.js?v=v518';
+import { createBossProjectiles } from './bossProjectiles.js?v=v518';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v518';
+import { createEnemySpecials } from './enemySpecials.js?v=v518';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v518';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v518';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v518';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -239,6 +239,7 @@ function stepBoss(z, dt) {
       if (rt.audio && rt.audio.teleCue) rt.audio.teleCue('parry');
       if (rt.three && rt.three.lights) rt.three.lights.burst(gx, 1.75, gz, { color: 0xfff4d4, intensity: 6.5, duration: 0.20, distance: 10 });
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(gx, gz, 10, { color: 0xfff6dc, speed: 6.8 });
+      if (rt.three && rt.three.quarks) rt.three.quarks.burst(gx, 1.75, gz, 'parry');
     }
     if (!m.hit && z.stateT >= m.tell) {
       m.hit = true;
@@ -252,7 +253,6 @@ function stepBoss(z, dt) {
           const ang = m.aimA + (cnt > 1 ? (bi - (cnt - 1) * 0.5) * rp.spread : 0);
           spawnShot({ x: sx, z: sz }, { ang: ang, speed: rp.speed, style: rp.style, dmg: m.dmg, y: 1.05, life: 2.8 });
         }
-        if (rt.three && rt.three.quarks) rt.three.quarks.burst(sx, 1.05, sz, rp.quarks || 'flame');
       } else {
       if (rt.audio && rt.audio.slash) rt.audio.slash(0.70, 0);
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sx, sz, 14, { color: 0xffc86b, speed: 6.4 });

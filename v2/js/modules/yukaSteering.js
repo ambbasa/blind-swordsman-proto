@@ -1,4 +1,4 @@
-/* v2/js/modules/yukaSteering.js — v514: Yuka tactical kiting for ranged bosses & flanking separation for mobs */
+/* v2/js/modules/yukaSteering.js — v518: Yuka tactical kiting (wall-aware orbit) for ranged bosses & bounded flanking separation for mobs */
 
 let _YUKA = null;
 if (typeof document !== 'undefined') {
@@ -15,10 +15,12 @@ const RANGED_BOSS_PROFILES = {
   gumiho_boss:              { arch: 'fan',    minR: 4.8, optR: 7.4, maxR: 10.4, style: 'foxorb',     quarks: 'foxfire',  speed: 9.8,  tell: 0.42, dur: 0.86, burst: 2, p2Burst: 3, spread: 0.28, strafe: 1.25 },
   dungeon_trial_flame:      { arch: 'fan',    minR: 4.8, optR: 7.4, maxR: 10.4, style: 'fanblade',   quarks: 'flame',    speed: 10.2, tell: 0.42, dur: 0.86, burst: 2, p2Burst: 3, spread: 0.28, strafe: 1.20 }
 };
+/* Alias so Act 2 boss ('boss_act2') always resolves to gumiho_boss before glbKey hydration */
+RANGED_BOSS_PROFILES.boss_act2 = RANGED_BOSS_PROFILES.gumiho_boss;
 
 export function getBossRangedProfile(boss) {
   if (!boss) return null;
-  const k = boss.glbKey || boss.bossGlbKey || boss.kind || '';
+  const k = boss.glbKey || boss.bossGlbKey || boss.species || boss.kind || '';
   return RANGED_BOSS_PROFILES[k] || null;
 }
 
@@ -42,8 +44,8 @@ function ensureBossVehicle(boss, prof) {
 }
 
 /**
- * Steps a ranged boss using Yuka Arrive + Flee + smooth perpendicular strafe orbit
- * so bow/caster/fan bosses hold their optimal range and kite when rushed.
+ * Steps a ranged boss using Yuka Arrive + Flee + wall-aware perpendicular strafe orbit
+ * so bow/caster/fan bosses hold their optimal range and circle inward instead of pinning to walls.
  */
 export function stepBossKite(boss, hero, dt, clipBound) {
   const prof = getBossRangedProfile(boss);
@@ -64,10 +66,24 @@ export function stepBossKite(boss, hero, dt, clipBound) {
   const dist = Math.hypot(dx, dz) || 1;
   const nx = dx / dist;
   const nz = dz / dist;
-  const tx = -nz * boss._yukaStrafeDir;
-  const tz = nx * boss._yukaStrafeDir;
-  const targetX = hero.x + nx * prof.optR + tx * prof.strafe * 2.2;
-  const targetZ = hero.z + nz * prof.optR + tz * prof.strafe * 2.2;
+  let tx = -nz * boss._yukaStrafeDir;
+  let tz = nx * boss._yukaStrafeDir;
+  let targetX = hero.x + nx * prof.optR + tx * prof.strafe * 2.2;
+  let targetZ = hero.z + nz * prof.optR + tz * prof.strafe * 2.2;
+
+  /* Wall-aware bounce: if ideal kite target falls outside arena, reverse strafe & curve inward toward center */
+  if (clipBound) {
+    const chk = clipBound({ x: targetX, z: targetZ });
+    if (Math.hypot(chk.x - targetX, chk.z - targetZ) > 0.65) {
+      boss._yukaStrafeDir = -(boss._yukaStrafeDir || 1);
+      boss._yukaStrafeT = 1.6;
+      tx = -tx;
+      tz = -tz;
+      targetX = chk.x * 0.72 + tx * prof.strafe * 2.0;
+      targetZ = chk.z * 0.72 + tz * prof.strafe * 2.0;
+    }
+  }
+
   const stepDt = Math.min(0.05, dt);
   const spd = Math.max(2.4, (boss.spd || 2.8) * 1.18);
 
@@ -97,19 +113,22 @@ export function stepBossKite(boss, hero, dt, clipBound) {
 }
 
 /**
- * Lightweight flanking separation for non-boss mobs so enemies
- * fan out around the hero instead of collapsing onto a single overlap point.
+ * Bounded flanking separation for non-boss mobs so enemies fan out into an
+ * encirclement ring around the hero without overlapping or drifting past arena bounds.
  */
-export function applyMobFlankSteering(enemies, dt) {
+export function applyMobFlankSteering(enemies, dt, hero, clipBound) {
   if (!enemies || enemies.length < 2 || !(dt > 0)) return;
   const n = enemies.length;
-  const push = Math.min(0.05, dt) * 2.6;
+  const stepDt = Math.min(0.05, dt);
+  const push = stepDt * 2.5;
+  const flankPush = stepDt * 0.95;
   for (let i = 0; i < n; i++) {
     const a = enemies[i];
     if (!a || a.dead || a.isBoss) continue;
     let sx = 0, sz = 0;
     const minSep = (a.r || 0.7) * 2.15;
     const minSep2 = minSep * minSep;
+    let crowded = 0;
     for (let j = 0; j < n; j++) {
       if (i === j) continue;
       const b = enemies[j];
@@ -122,11 +141,29 @@ export function applyMobFlankSteering(enemies, dt) {
         const w = (minSep - d) / minSep;
         sx += (dx / d) * w;
         sz += (dz / d) * w;
+        crowded++;
+      }
+    }
+    if (crowded > 0 && hero) {
+      const hdx = a.x - hero.x;
+      const hdz = a.z - hero.z;
+      const hd = Math.hypot(hdx, hdz) || 1;
+      if (hd < 3.8) {
+        const sign = (i & 1) ? 1 : -1;
+        sx += (-hdz / hd) * sign * (flankPush / Math.max(1e-4, push));
+        sz += (hdx / hd) * sign * (flankPush / Math.max(1e-4, push));
       }
     }
     if (sx !== 0 || sz !== 0) {
-      a.x += sx * push;
-      a.z += sz * push;
+      let nx = a.x + sx * push;
+      let nz = a.z + sz * push;
+      if (clipBound) {
+        const c = clipBound({ x: nx, z: nz });
+        nx = c.x;
+        nz = c.z;
+      }
+      a.x = nx;
+      a.z = nz;
     }
   }
 }

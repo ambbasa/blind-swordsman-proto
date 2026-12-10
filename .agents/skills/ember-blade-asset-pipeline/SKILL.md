@@ -67,3 +67,11 @@ Always produce and obtain user approval on 2D art before running any 3D generati
 - **Meshopt re-import in Blender**: Always decompress via `gltf-transform copy <in> <tmp>` before opening a final GLB in Blender.
 - **Headless Cycles rendering**: Always use `CYCLES` on `CPU` with `view_transform='Standard'` and `look='None'`.
 - **Token hygiene**: Never write HuggingFace tokens to disk or git.
+
+### Blender 4.2 Mocap Retargeting & Jiggle Physics Rules (v515–v518)
+- **Never export with `rotation_mode = 'XYZ'`**: Retargeting addons (`Mwni/blender-animation-retargeting`) switch pose bones to `'XYZ'`, causing Blender's glTF exporter to ignore existing `QUATERNION` fcurves on untouched clips (`Idle`, `Walk`, `Slam`, `Cast`, `Stagger`, `Die`). Always author/bake in pure `QUATERNION` mode and re-import every exported GLB to assert `moving_bones >= 5` on all 8 clips.
+- **Pose-Space + X-Mirror Transfer for `hero.glb`**: `hero.glb` carries a `+90° X` pose rotation on `root` and already faces `-Y` with its sword hand on `-X`, while bosses face `-Y` with `hand_r` on `+X`. Always sample `hero.glb` in evaluated `POSE` space (never `REST` space) and mirror X (`-x, y, z`) without rotating `Z=180°`, then verify `min(hand_r.y) < -0.35` in `Attack`.
+- **Runtime VFX / PostFX / Steering Tuning**:
+  - `quarksVfx.js`: Use 2–3 slot ring-buffered `ParticleSystem` pools per preset so overlapping multi-shot bursts and projectile `trail()` calls never cancel active particles.
+  - `postfxStudio.js`: Set `pmndrs/postprocessing` `BloomEffect` `luminanceThreshold` to `0.88` (`intensity: 0.36`) so SDR `MeshBasicMaterial` ink/quarks sprites catch soft bloom; keep Studio PMREM `environmentIntensity: 0.90`.
+  - `yukaSteering.js`: Include `boss_act2 -> gumiho_boss` alias, wall-aware inward orbit bounce on `clipBound` clamping, and pass `(enemies, dt, hero, clipBound)` to `applyMobFlankSteering`.

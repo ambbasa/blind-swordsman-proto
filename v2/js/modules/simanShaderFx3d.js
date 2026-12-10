@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v517';
+const FX_VER = '?v=v518';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`

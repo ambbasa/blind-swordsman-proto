@@ -286,7 +286,9 @@ export function createBossProjectiles(deps) {
     rt.S.shots.push(shot);
     if (rt.three.lights) rt.three.lights.burst(from.x, y0, from.z, { color: styleCfg.outer, intensity: 3.4, duration: 0.16, distance: 7 });
     if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(from.x, from.z, 5, { color: styleCfg.spark, speed: 3.8 });
-    if (rt.three.quarks) rt.three.quarks.burst(from.x, y0, from.z, styleCfg.quarks || (styleKey === 'foxorb' ? 'foxfire' : (styleKey === 'talisman' || styleKey === 'gold' ? 'talisman' : 'flame')));
+    const _qPreset = styleCfg.quarks || (styleKey === 'foxorb' ? 'foxfire' : (styleKey === 'talisman' || styleKey === 'gold' ? 'talisman' : 'flame'));
+    shot.quarksPreset = _qPreset;
+    if (rt.three.quarks) rt.three.quarks.burst(from.x, y0, from.z, _qPreset);
     return shot;
   }
   function stepShots(dt) {
@@ -332,6 +334,7 @@ export function createBossProjectiles(deps) {
       if (sh.sparkT >= 0.08 && sh.mesh && sh.mesh.visible && rt.three && rt.three.vfx3d) {
         sh.sparkT = 0;
         rt.three.vfx3d.spawnSparks(sh.x, sh.z, 2, { color: sh.sparkHex || 0xc9a6ff, speed: 1.8 });
+        if (rt.three.quarks && sh.quarksPreset) rt.three.quarks.trail(sh.x, py, sh.z, sh.quarksPreset);
       }
       const reached = Math.hypot(rt.S.hero.x - sh.x, rt.S.hero.z - sh.z) <= (sh.r || rt.CFG.shotR || 0.42) + 0.55;
       if (reached) {

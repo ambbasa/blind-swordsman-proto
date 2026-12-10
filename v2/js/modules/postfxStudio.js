@@ -1,9 +1,9 @@
-/* v2/js/modules/postfxStudio.js — v514: Studio PMREM PBR EnvMap + pmndrs/postprocessing (Mipmap Bloom + SMAA + ACES) */
+/* v2/js/modules/postfxStudio.js — v518: Studio PMREM PBR EnvMap (Joseon Ember & Jade) + pmndrs/postprocessing Mipmap Bloom/SMAA/ACES */
 
 /**
  * Installs a dark-studio HDRI light-card PMREM environment on `scene.environment`
- * so metallic boss weapons, armor plates, gold ornaments, and Hunyuan3D 2.1 PBR
- * maps catch crisp warm/cool specular highlights instead of looking like matte plastic.
+ * tuned for Joseon dark-fantasy ink/lacquer/forged-steel contrast so metallic boss
+ * weapons, armor plates, gold ornaments, and Hunyuan3D 2.1 PBR catch crisp highlights.
  */
 export function installStudioPbrEnv(THREE, renderer, scene) {
   if (!THREE || !renderer || !scene || typeof THREE.PMREMGenerator !== 'function') return null;
@@ -11,7 +11,7 @@ export function installStudioPbrEnv(THREE, renderer, scene) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x090b12);
+    envScene.background = new THREE.Color(0x080a11);
 
     const addCard = (w, h, colorHex, intensity, pos, lookAt) => {
       const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex).multiplyScalar(intensity), side: THREE.DoubleSide });
@@ -21,18 +21,18 @@ export function installStudioPbrEnv(THREE, renderer, scene) {
       envScene.add(mesh);
     };
 
-    // Key warm torch/lantern studio card (front-right-high)
-    addCard(6.5, 4.5, 0xffd6a5, 3.2, [5.5, 4.8, 5.2], [0, 0, 0]);
-    // Cool moonlit rim card (back-left-high) for sharp metallic edge separation
-    addCard(7.0, 4.2, 0x8cb8ff, 2.8, [-6.0, 4.5, -5.5], [0, 0, 0]);
-    // Crimson ember bounce strip (low-back) for dark-fantasy Eastern lacquer & bronze
-    addCard(8.0, 1.8, 0xff5a36, 1.4, [0.0, -1.8, -6.5], [0, 0, 0]);
-    // Soft overhead skylight strip
-    addCard(5.0, 5.0, 0xd8e4ff, 1.5, [0.0, 7.2, 0.5], [0, 0, 0]);
+    // Warm torch-gold key card (front-right-high) for forged steel & brass ornaments
+    addCard(6.8, 4.6, 0xffd49a, 3.6, [5.5, 4.8, 5.2], [0, 0, 0]);
+    // Cool moonlit-jade rim card (back-left-high) for crisp silhouette separation against dark arena
+    addCard(7.2, 4.4, 0x8ad8ff, 3.1, [-6.0, 4.5, -5.5], [0, 0, 0]);
+    // Crimson ember under-bounce strip (low-back) for dark lacquer & bronze sheen
+    addCard(8.2, 2.0, 0xff5430, 1.65, [0.0, -1.8, -6.5], [0, 0, 0]);
+    // Soft zenith skylight fill
+    addCard(5.2, 5.2, 0xdbe6ff, 1.6, [0.0, 7.2, 0.5], [0, 0, 0]);
 
-    const rt = pmrem.fromScene(envScene, 0.035);
+    const rt = pmrem.fromScene(envScene, 0.032);
     scene.environment = rt.texture;
-    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.78;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.90;
     envScene.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       if (o.material) o.material.dispose();
@@ -49,7 +49,8 @@ export function installStudioPbrEnv(THREE, renderer, scene) {
 
 /**
  * Creates a pmndrs/postprocessing EffectComposer (async browser loader) with single-pass
- * Mipmap Blur Bloom + SMAA + ACES Filmic ToneMapping + subtle Vignette.
+ * Mipmap Blur Bloom (threshold tuned to 0.88 so SDR emissive ink/quarks sprites catch glow)
+ * + SMAA + ACES Filmic ToneMapping + subtle Vignette.
  */
 export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
   const o = opts || {};
@@ -65,15 +66,15 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
       composer.addPass(new PP.RenderPass(scene, camera));
       bloom = new PP.BloomEffect({
         mipmapBlur: true,
-        luminanceThreshold: o.threshold != null ? o.threshold : 1.12,
-        luminanceSmoothing: 0.18,
-        intensity: q === 'off' ? 0 : (o.strength != null ? o.strength : 0.42),
-        radius: o.radius != null ? o.radius : 0.58,
+        luminanceThreshold: o.threshold != null ? o.threshold : 0.88,
+        luminanceSmoothing: 0.22,
+        intensity: q === 'off' ? 0 : (o.strength != null ? o.strength : 0.36),
+        radius: o.radius != null ? o.radius : 0.56,
         kernelSize: PP.KernelSize.MEDIUM
       });
       const smaa = new PP.SMAAEffect();
       const tone = new PP.ToneMappingEffect({ mode: PP.ToneMappingMode.ACES_FILMIC });
-      const vig = new PP.VignetteEffect({ eskil: false, offset: 0.24, darkness: 0.42 });
+      const vig = new PP.VignetteEffect({ eskil: false, offset: 0.26, darkness: 0.38 });
       composer.addPass(new PP.EffectPass(camera, smaa, bloom, tone, vig));
       const sz = renderer.getSize(new THREE.Vector2());
       composer.setSize(sz.x, sz.y);
@@ -93,7 +94,7 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
     setSize(w, h) { if (composer) composer.setSize(w, h); },
     setQuality(nq) {
       q = nq;
-      if (bloom) bloom.intensity = nq === 'off' ? 0 : (nq === 'low' ? 0.28 : (o.strength != null ? o.strength : 0.42));
+      if (bloom) bloom.intensity = nq === 'off' ? 0 : (nq === 'low' ? 0.24 : (o.strength != null ? o.strength : 0.36));
     },
     setStrength(s) { if (bloom) bloom.intensity = s; },
     dispose() { disposed = true; if (composer) composer.dispose(); composer = null; }
