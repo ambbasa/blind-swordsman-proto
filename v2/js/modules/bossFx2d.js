@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v518';
+import { clamp } from './mathUtil.js?v=v519';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
