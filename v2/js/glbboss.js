@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v519';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v519';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v519';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v519';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v520';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v520';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v520';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v520';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -29,7 +29,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v519', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v520', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -442,7 +442,7 @@ function playOnly(G, name, fade, from, timeScale) {
 
 function once(G, name, from, timeScale, maxLock) {
   const ts = timeScale || 1;
-  if (!playOnly(G, name, name === 'hit' || name === 'attack' ? 0.05 : 0.14, from, ts)) return;
+  if (!playOnly(G, name, name === 'hit' || name === 'attack' || name === 'slam' ? 0.06 : 0.14, from, ts)) return;
   const dur = (G.actions[name].getClip().duration - (from || 0)) / ts - 0.08;
   G.lockT = Math.max(0.14, maxLock != null ? Math.min(maxLock, dur) : dur);
 }
@@ -459,7 +459,7 @@ export function tickBossGlb(G, H, dt) {
     once(G, G.actions.stagger ? 'stagger' : 'hit', 0, 1.0);
   } else if (H.glbKick || enter('hit')) {
     /* 보스·중갑·석상은 공격/시전 중 슈퍼아머로 캔슬되지 않고, 평타 피격 시에도 넘어지지 않고 짧은 상체 움찔만 재생 */
-    const busyArmor = isHeavyArmor && G.lockT > 0.06 && (G.cur === 'attack' || G.cur === 'cast' || G.cur === 'stagger');
+    const busyArmor = isHeavyArmor && G.lockT > 0.06 && (G.cur === 'attack' || G.cur === 'slam' || G.cur === 'cast' || G.cur === 'stagger');
     if (!busyArmor && G.cur !== 'death') {
       if (isBoss) once(G, 'hit', 0, 1.65, 0.18);
       else if (isHeavyArmor) once(G, 'hit', 0, 1.40, 0.22);
@@ -468,7 +468,7 @@ export function tickBossGlb(G, H, dt) {
   } else if ((enter('strike') || enter('attack') || enter('slash') || (isBoss && enter('charge'))) && G.actions.attack) {
     const useSlam = isBoss && G.actions.slam && (H.st === 'boss:leap' || H.st === 'boss:slam' || ((G.atkAlt++) % 2 === 1));
     const pMul = (isBoss && (G.phase || 1) >= 3) ? 1.28 : (isBoss ? 1.15 : 1.10);
-    once(G, useSlam ? 'slam' : 'attack', 0.10, pMul);
+    once(G, useSlam ? 'slam' : 'attack', 0.0, pMul);
     G.impactFired = false;
     G.atkElapsed = 0;
     if (G.trail) flashWeaponGlint(G.trail, useSlam ? 0xff4830 : 0xffd27a, 0.28);
@@ -510,7 +510,7 @@ export function tickBossGlb(G, H, dt) {
   }
   if (G.cur === 'attack' || G.cur === 'slam') {
     G.atkElapsed = (G.atkElapsed || 0) + dt;
-    const hitT = G.cur === 'slam' ? 0.42 : (G.species === 'stone' ? 0.58 : 0.36);
+    const hitT = G.cur === 'slam' ? 0.50 : (G.species === 'stone' ? 0.58 : 0.44);
     if (!G.impactFired && G.atkElapsed >= hitT) {
       G.impactFired = true;
       if (typeof window !== 'undefined' && window.__simanOnWeaponImpact) {
