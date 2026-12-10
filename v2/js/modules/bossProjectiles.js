@@ -12,7 +12,10 @@ const SHOT_STYLES = {
   foxorb:     { core: 0xe8fff8, body: 0x2a1052, outer: 0xa45eff, ring: 0x58f4cc, spark: 0xb88cff, scale: 1.14, msg: '구미호의 여우구슬에 맞았습니다.' },
   jadebreath: { core: 0xe0fff4, body: 0x083e2c, outer: 0x1ee092, ring: 0x78ffd4, spark: 0x4ef5bc, scale: 1.18, msg: '이무기의 독룡탄에 맞았습니다.' },
   gold:       { core: 0xfffbe0, body: 0x7a5408, outer: 0xffcf38, ring: 0xffe88c, spark: 0xffda68, scale: 1.16, msg: '금빛 부적에 맞았습니다.' },
-  wave:       { core: 0xfff0cc, body: 0x5a0e0a, outer: 0xf23828, ring: 0xffaa44, spark: 0xff6b3c, scale: 1.25, msg: '언월 검기 파동에 맞았습니다.' }
+  wave:       { core: 0xfff0cc, body: 0x5a0e0a, outer: 0xf23828, ring: 0xffaa44, spark: 0xff6b3c, quarks: 'flame', scale: 1.25, msg: '언월 검기 파동에 맞았습니다.' },
+  arrow:      { core: 0xffe8d6, body: 0x5c0c14, outer: 0xff3b2f, ring: 0xff926b, spark: 0xff4e3b, quarks: 'arrow', scale: 1.18, msg: '혈월 화살에 맞았습니다.' },
+  frostshard: { core: 0xf0ffff, body: 0x164a78, outer: 0x5ce0ff, ring: 0xbef4ff, spark: 0x80e8ff, quarks: 'frost', scale: 1.16, msg: '빙결 창 파편에 맞았습니다.' },
+  fanblade:   { core: 0xfff4cc, body: 0x6b1408, outer: 0xff6a1a, ring: 0xffcc52, spark: 0xff8838, quarks: 'flame', scale: 1.22, msg: '화염 부채 검기에 맞았습니다.' }
 };
 
 function makeTalismanCanvasTex(THREE, isGold) {
@@ -46,7 +49,7 @@ export function createBossProjectiles(deps) {
   const hurtForce = heroHurtForce || heroHurt;
 
   let _coreGeo = null, _orbGeo = null, _flameConeGeo = null, _wispGeo = null, _ringGeo = null, _ring2Geo = null;
-  let _talismanGeo = null, _featherGeo = null, _waveGeo = null, _hazGeo = null, _trailMat = null;
+  let _talismanGeo = null, _featherGeo = null, _waveGeo = null, _arrowGeo = null, _frostGeo = null, _hazGeo = null, _trailMat = null;
   let _talTexRed = null, _talTexGold = null;
   const _styleMats = {};
   const shotPool = [];
@@ -76,6 +79,16 @@ export function createBossProjectiles(deps) {
       _waveGeo = new T.RingGeometry(0.62, 1.22, 24, 1, -Math.PI * 0.44, Math.PI * 0.88);
       _waveGeo.rotateX(-Math.PI * 0.5);
       _waveGeo.rotateY(-Math.PI * 0.5);
+    }
+    if (!_arrowGeo) {
+      /* v514: 3D 혈월 화살 (유선형 화살대 + 예리한 촉, +Z 비행 방향) */
+      _arrowGeo = new T.ConeGeometry(0.11, 1.38, 6);
+      _arrowGeo.rotateX(Math.PI * 0.5);
+    }
+    if (!_frostGeo) {
+      /* v514: 3D 빙결 창/얼음 파편 */
+      _frostGeo = new T.OctahedronGeometry(0.26, 0);
+      _frostGeo.scale(0.58, 0.58, 2.45);
     }
   }
   function shotGeo() { ensureShotGeos(); return _orbGeo; }
@@ -136,8 +149,10 @@ export function createBossProjectiles(deps) {
     u.talisman.material = mats.tal || mats.outer;
     u.feather.material = mats.body;
     u.wave.material = mats.outer;
+    if (u.arrow) u.arrow.material = mats.body;
+    if (u.frost) u.frost.material = mats.body;
 
-    u.core.visible = (k !== 'wave' && k !== 'talisman' && k !== 'gold');
+    u.core.visible = (k !== 'wave' && k !== 'fanblade' && k !== 'talisman' && k !== 'gold');
     u.orb.visible = false;
     u.flame.visible = false;
     u.wisp.visible = false;
@@ -146,6 +161,8 @@ export function createBossProjectiles(deps) {
     u.talisman.visible = false;
     u.feather.visible = false;
     u.wave.visible = false;
+    if (u.arrow) u.arrow.visible = false;
+    if (u.frost) u.frost.visible = false;
 
     if (k === 'fire' || k === 'soul') {
       /* 귀불 화염구 & 처녀귀신 원혼불: 동일한 3D 유선형 화염구 모형 (색상만 종족별 유지) */
@@ -179,9 +196,18 @@ export function createBossProjectiles(deps) {
       u.flame.visible = true;
       u.flame.scale.set(1.0, 1.0, 1.35);
       u.ring.visible = false;
-    } else if (k === 'wave') {
-      /* 보스 언월 횡참 초승달 3D 검기 파동 */
+    } else if (k === 'wave' || k === 'fanblade') {
+      /* 보스 언월 횡참 / 쌍부채 초승달 3D 검기 파동 */
       u.wave.visible = true;
+    } else if (k === 'arrow') {
+      /* 혈월 궁수 3D 화살 + 후미 불꽃 꼬리 */
+      if (u.arrow) u.arrow.visible = true;
+      u.flame.visible = true;
+      u.flame.scale.set(0.55, 0.55, 1.45);
+    } else if (k === 'frostshard') {
+      /* 빙승·빙결시련 3D 얼음 창 파편 */
+      if (u.frost) u.frost.visible = true;
+      u.ring.visible = true;
     }
     if (k !== 'soul') u.orb.position.set(0, 0, 0);
     grp.scale.setScalar(cfg.scale);
@@ -207,10 +233,12 @@ export function createBossProjectiles(deps) {
       talisman.rotation.x = Math.PI * 0.32;
       const feather = new rt.THREE.Mesh(_featherGeo, mats.body);
       const wave = new rt.THREE.Mesh(_waveGeo, mats.outer);
-      grp.add(core, orb, flame, wisp, ring, ring2, talisman, feather, wave);
+      const arrow = new rt.THREE.Mesh(_arrowGeo, mats.body);
+      const frost = new rt.THREE.Mesh(_frostGeo, mats.body);
+      grp.add(core, orb, flame, wisp, ring, ring2, talisman, feather, wave, arrow, frost);
       grp.userData = {
         pooled: true, style: 'talisman',
-        core, orb, flame, wisp, ring, ring2, talisman, feather, wave
+        core, orb, flame, wisp, ring, ring2, talisman, feather, wave, arrow, frost
       };
     }
     applyShotStyle(grp, styleKey);
@@ -258,6 +286,7 @@ export function createBossProjectiles(deps) {
     rt.S.shots.push(shot);
     if (rt.three.lights) rt.three.lights.burst(from.x, y0, from.z, { color: styleCfg.outer, intensity: 3.4, duration: 0.16, distance: 7 });
     if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(from.x, from.z, 5, { color: styleCfg.spark, speed: 3.8 });
+    if (rt.three.quarks) rt.three.quarks.burst(from.x, y0, from.z, styleCfg.quarks || (styleKey === 'foxorb' ? 'foxfire' : (styleKey === 'talisman' || styleKey === 'gold' ? 'talisman' : 'flame')));
     return shot;
   }
   function stepShots(dt) {

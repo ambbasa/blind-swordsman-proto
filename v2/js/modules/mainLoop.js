@@ -389,6 +389,7 @@ function loop(ts) {
     if (rt.three.traces) rt.three.traces.update(dt);
     if (rt.three.lights) rt.three.lights.update(dt);
     if (rt.three.vfx3d) rt.three.vfx3d.update(dt);
+    if (rt.three.quarks) rt.three.quarks.update(dt);
     const _vfxDt = (rt.S && rt.S.paused === 'bossIntro') ? real : dt;
     if (rt.three.shaderFx3d) {
       if (rt.S && rt.S.hero) rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, !!(rt.S.playing && (((rt.S.wardHp || 0) > 0) || (rt.relicOn(rt.save, 'mirror') && !rt.S.mirrorUsed))), false);

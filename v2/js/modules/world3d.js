@@ -1,5 +1,7 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v513';
+import { devWarn } from './combatJuice.js?v=v514';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v514';
+import { createQuarksVfx } from './quarksVfx.js?v=v514';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -248,12 +250,23 @@ async function makeWorld() {
      상시 visible(강도 0) 점광원은 모든 조명 재질의 프래그먼트 비용이므로, 품질이 high 가 아니면 2개만 만든다. */
   world.lights = new rt.InkLightPool(scene, { maxLights: rt.fxQ === 'high' ? 4 : 2, distance: 13 });
   world.inkUniforms = rt.createWorldInkUniforms();
+  /* v514: Studio PMREM HDRI light-card envMap so metallic weapons/armor & Hunyuan3D 2.1 PBR catch crisp reflections */
+  world.studioEnv = installStudioPbrEnv(rt.THREE, renderer, scene);
+  world.quarks = createQuarksVfx(rt.THREE, scene, { quality: rt.fxQ });
   try {
+    const _usePmndrs = typeof location !== 'undefined' && location.search.includes('postfx=studio');
+    if (_usePmndrs) {
+      world.bloom = createStudioPostComposer(rt.THREE, renderer, scene, camera, {
+        quality: (rt.IS_MOBILE && rt.fxQ !== 'high') ? 'off' : rt.fxQ,
+        strength: 0.42, threshold: 1.12, radius: 0.58
+      });
+    } else
     /* post() 는 build() 때마다 다시 불리므로(품질 변경) 패스도 매번 새로 만든다 — dispose 된 패스를 재사용하지 않게. */
     world.bloom = rt.setupBloom(renderer, scene, camera, {
       quality: (rt.IS_MOBILE && rt.fxQ !== 'high') ? 'off' : rt.fxQ,
       depth: true,
-      override: { strength: 0.18, threshold: 1.42, radius: 0.24 },
+      fxaa: !rt.IS_MOBILE,
+      override: { strength: 0.22, threshold: 1.32, radius: 0.28 },
       post: function () {
         if (rt.PIXEL_LOOK) {
           const px = rt.createPixelLookPass();

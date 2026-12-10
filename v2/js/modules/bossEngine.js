@@ -1,14 +1,15 @@
-import { createCombatJuice } from './combatJuice.js?v=v513';
-import { advanceTrial } from './actTrials.js?v=v513';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v513';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v513';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v513';
-import { createBossOverlay } from './bossOverlay.js?v=v513';
-import { createBossProjectiles } from './bossProjectiles.js?v=v513';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v513';
-import { createEnemySpecials } from './enemySpecials.js?v=v513';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v513';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v513';
+import { createCombatJuice } from './combatJuice.js?v=v514';
+import { advanceTrial } from './actTrials.js?v=v514';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v514';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v514';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v514';
+import { createBossOverlay } from './bossOverlay.js?v=v514';
+import { createBossProjectiles } from './bossProjectiles.js?v=v514';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v514';
+import { createEnemySpecials } from './enemySpecials.js?v=v514';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v514';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v514';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v514';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -174,12 +175,14 @@ function stepBoss(z, dt) {
         if (rt.audio && !z.stun) rt.audio.bell(0, 'hline');
       }
     } else z.gapRangAt = null;
+    const _rProf = getBossRangedProfile(z);
+    const _kited = _rProf ? stepBossKite(z, rt.S.hero, dt, rt.clipBound) : false;
     const _hdAtk = rt.S.hero ? rt.dist(z, rt.S.hero) : 99;
-    const _atkRange = Math.max(4.2, (z.r || 1.25) + 2.9);
-    const _minWalk = z.firstWalk ? 0.35 : 0.25;
+    const _atkRange = _rProf ? _rProf.maxR : Math.max(4.2, (z.r || 1.25) + 2.9);
+    const _minWalk = z.firstWalk ? 0.35 : (_rProf ? 0.55 : 0.25);
     const _inAtkRange = !(z.stun > 0) && _hdAtk <= _atkRange && z.stateT >= _minWalk;
     if (_inAtkRange && (z._meleeStreak || 0) < 2) {
-      /* boss-design & attack-tell(pose-audio): 근접 사거리 진입 시 일반 공격(평타) 2회 후 스킬 교대 */
+      /* boss-design & attack-tell(pose-audio): 무기군별 적정 사거리(근접/원거리) 진입 시 평타 2회 후 스킬 교대 */
       z._meleeStreak = (z._meleeStreak || 0) + 1;
       z.firstWalk = false;
       const aimA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
@@ -189,12 +192,13 @@ function stepBoss(z, dt) {
       z._strikeAnim = 'wind';
       z.melee = {
         aimA: aimA,
-        tell: 0.42,
-        dur: 0.86,
+        tell: _rProf ? _rProf.tell : 0.42,
+        dur: _rProf ? _rProf.dur : 0.86,
         hit: false,
+        ranged: _rProf || null,
         range: Math.max(5.8, _atkRange + 1.6),
         halfArc: 1.45,
-        dmg: Math.round((rt.CFG.bossDmg || 25) * 0.72)
+        dmg: Math.round((rt.CFG.bossDmg || 25) * (_rProf ? 0.65 : 0.72))
       };
       if (rt.audio && rt.audio.teleCue) rt.audio.teleCue('danger'); else if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
       return true;
@@ -210,7 +214,7 @@ function stepBoss(z, dt) {
         nextBossPattern(z);
         return true;
       }
-      return false;
+      return _kited;
     }
     if (_inAtkRange || (!_closingForMelee && z.stateT > walkT)) {
       z._meleeStreak = 0;
@@ -221,7 +225,7 @@ function stepBoss(z, dt) {
       if (rt.audio) rt.audio.drum();
       return true;
     }
-    return false;
+    return _kited;
   }
   if (z.state === 'melee') {
     const m = z.melee;
@@ -238,10 +242,21 @@ function stepBoss(z, dt) {
     }
     if (!m.hit && z.stateT >= m.tell) {
       m.hit = true;
-      const sx = z.x + Math.cos(m.aimA) * 1.6;
-      const sz = z.z + Math.sin(m.aimA) * 1.6;
+      const sx = z.x + Math.cos(m.aimA) * 1.5;
+      const sz = z.z + Math.sin(m.aimA) * 1.5;
+      if (m.ranged) {
+        const rp = m.ranged;
+        const cnt = (z.phase2 || z.phase3) ? rp.p2Burst : rp.burst;
+        if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+        for (let bi = 0; bi < cnt; bi++) {
+          const ang = m.aimA + (cnt > 1 ? (bi - (cnt - 1) * 0.5) * rp.spread : 0);
+          spawnShot({ x: sx, z: sz }, { ang: ang, speed: rp.speed, style: rp.style, dmg: m.dmg, y: 1.05, life: 2.8 });
+        }
+        if (rt.three && rt.three.quarks) rt.three.quarks.burst(sx, 1.05, sz, rp.quarks || 'flame');
+      } else {
       if (rt.audio && rt.audio.slash) rt.audio.slash(0.70, 0);
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sx, sz, 14, { color: 0xffc86b, speed: 6.4 });
+      if (rt.three && rt.three.quarks) rt.three.quarks.burst(sx, 0.9, sz, 'slam');
       if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(sx, sz, { r0: 0.6, r1: Math.min(4.6, (m.range || 5.8) * 0.65), colorHex: 0xff5a3c, coreHex: 0xffe4b8, dur: 0.26 });
       if (rt.S.hero) {
         const hd = rt.dist(z, rt.S.hero);
@@ -276,6 +291,7 @@ function stepBoss(z, dt) {
         if (rt.developerMode && typeof console !== 'undefined' && console.info) {
           console.info('[심안][boss:melee] ' + outcome + ' dist=' + hd.toFixed(2) + '/' + m.range.toFixed(2) + ' ang=' + Math.abs(diff).toFixed(2) + '/' + m.halfArc.toFixed(2) + ' hp=' + hpBefore + '->' + rt.S.hp);
         }
+      }
       }
     }
     if (z.stateT >= m.dur) {
