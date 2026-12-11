@@ -1,6 +1,6 @@
 /**
  * v2/js/modules/stages.js
- * 심안(SIMAN) v2.06 — 4막 16장 수제작 캠페인(2분30초~5분 페이싱) + 17장~∞ 시드 기반 무한 챕터 생성기.
+ * 심안(SIMAN) v2.06 — 4막 16장 수제작 캠페인(1분55초~3분30초 페이싱) + 17장~∞ 시드 기반 무한 챕터 생성기.
  *
  * Node.js 단위 테스트에서 Three.js 없이도 로드·검증할 수 있도록 순수 JS 데이터로 분리했습니다.
  */
@@ -245,7 +245,7 @@ export function formatStageTime(sec) {
   return m + ':' + String(r).padStart(2, '0');
 }
 
-/* v2.06: 4~5분(240~300초) 페이싱 웨이브 생성 헬퍼 */
+/* v528: 1분55초~3분40초(115~220초) 페이싱 웨이브 생성 헬퍼 */
 function buildWaves(times, baseN, mixStages, eliteAfterIdx) {
   const FORMS = ['circle', 'pincer', 'rows'];
   return times.map(function (t, i) {
@@ -263,7 +263,7 @@ function buildWaves(times, baseN, mixStages, eliteAfterIdx) {
 }
 
 export const STAGES = [
-  /* ---------- 제1막 「폐허의 도성」 (입문 온보딩: 2분30초 → 4분) ---------- */
+  /* ---------- 제1막 「폐허의 도성」 (입문 온보딩: 1분55초 → 3분) ---------- */
   {
     id: 1, act: 1, name: '잿빛 장터', sub: '불탄 기와집, 첫 번째 일섬', map: 'map1', tag: '쾌속 토벌', role: '쾌속 토벌',
     goal: '원하는 방향으로 자유롭게 그어 귀물을 베고, 1분 15초에 나타나는 보스를 처치하세요.',
@@ -296,7 +296,7 @@ export const STAGES = [
   },
   {
     id: 3, act: 1, name: '대나무 골', sub: '서낭당 너머로 우는 소리', map: 'map3', tag: '포위 돌파', role: '포위 돌파',
-    goal: 'ㄷ·Z로 꺾이는 다단 일섬으로 포위 링을 가르며 2분 45초 보스전까지 버티세요.',
+    goal: 'ㄷ·Z로 꺾이는 다단 일섬으로 포위 링을 가르며 1분 55초 보스전까지 버티세요.',
     tip: '게이지가 차면 우측 하단 불꽃을 눌러 주변 귀물을 한꺼번에 베는 참을 해방하세요.',
     time: 160, eliteAt: 42, elites: [42, 90], bossAt: 115, bossShapes: 4, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee'], spiritCap: 2,
@@ -311,7 +311,7 @@ export const STAGES = [
   },
   {
     id: 4, act: 1, name: '붉은 달', sub: '제1막의 마지막 밤', map: 'map1', tag: '제1막 결전', role: '막 보스 결전',
-    goal: '4분 결전입니다. 정예 상자 2개로 빌드를 완성하고 보스를 쓰러뜨려 제2막을 여세요.',
+    goal: '3분 결전입니다. 정예 상자 2개로 빌드를 완성하고 보스를 쓰러뜨려 제2막을 여세요.',
     tip: '보스가 등장하면 타이머가 멈춥니다. 서두르지 말고 예고선을 보고 꺾기 일섬으로 파고드세요.',
     time: 180, eliteAt: 45, elites: [45, 100], bossAt: 135, bossShapes: 6, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 2,
@@ -325,10 +325,10 @@ export const STAGES = [
     atmo: { clear: 0x1c0f12, fogCol: [30, 10, 11], fog: 0.028, moon: 21.0, amb: 6.0, hemiI: 5.8, fill: 4.0, hemi: 0x8a5a52, ground: 0x1e1210, moonCol: 0xff9c84, tint: 'linear-gradient(180deg, rgba(150,32,28,0.22) 0%, rgba(52,6,8,0.28) 100%)' }
   },
 
-  /* ---------- 제2막 「안개 산사」 (본격 4분 → 5분 풀코스) ---------- */
+  /* ---------- 제2막 「안개 산사」 (본격 3분 → 3분30초 풀코스) ---------- */
   {
     id: 5, act: 2, name: '안개 석탑', sub: '구름에 잠긴 탑, 흔들리는 종소리', map: 'map5', tag: '쾌속 토벌', role: '쾌속 토벌',
-    goal: '안개 산사의 첫 관문입니다. 돌진형 원귀를 피하며 4분간 석탑을 지켜내세요.',
+    goal: '안개 산사의 첫 관문입니다. 돌진형 원귀를 피하며 3분간 석탑을 지켜내세요.',
     tip: '푸른 테의 원귀가 붉게 웅크리면 곧 달려옵니다 — 꺾기 일섬으로 측면을 베고 빠져나가세요.',
     time: 180, eliteAt: 42, elites: [42, 98], bossAt: 135, bossShapes: 5, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 2,
@@ -343,7 +343,7 @@ export const STAGES = [
   },
   {
     id: 6, act: 2, name: '설산 폐사찰', sub: '눈에 덮인 부처, 꺼지지 않은 향', map: 'map6', tag: '기믹 시험', role: '기믹 시험',
-    goal: '4분 30초 사찰 방어전입니다. 원거리 투척 원귀를 긴 꺾기 일섬으로 먼저 끊으세요.',
+    goal: '3분 20초 사찰 방어전입니다. 원거리 투척 원귀를 긴 꺾기 일섬으로 먼저 끊으세요.',
     tip: '심안 반경을 넓히면 일섬 최대 사거리도 함께 늘어나 멀리 있는 원귀를 단번에 찌릅니다.',
     time: 200, eliteAt: 45, elites: [45, 106], bossAt: 150, bossShapes: 6, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 2,
@@ -358,7 +358,7 @@ export const STAGES = [
   },
   {
     id: 7, act: 2, name: '고목 골', sub: '잎이 진 나무들이 길을 막는다', map: 'map7', tag: '포위 섬멸', role: '포위 섬멸',
-    goal: '정예 3체가 차례로 몰려오는 4분 45초 섬멸전입니다. 저주 기물을 스쳐 지나며 연격을 쌓으세요.',
+    goal: '정예 3체가 차례로 몰려오는 3분 30초 섬멸전입니다. 저주 기물을 스쳐 지나며 연격을 쌓으세요.',
     tip: '몸이 주황으로 부풀어 오르는 자폭 원귀는 붙기 전에 긴 일섬으로 스치듯 베세요.',
     time: 210, eliteAt: 42, elites: [42, 96, 140], bossAt: 160, bossShapes: 7, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 3,
@@ -387,10 +387,10 @@ export const STAGES = [
     atmo: { clear: 0x171a22, fogCol: [24, 26, 34], fog: 0.036, moon: 15.5, amb: 5.6, hemiI: 7.0, fill: 3.8, hemi: 0x8c8ea4, ground: 0x13151b, moonCol: 0xd6d2e8, tint: 'linear-gradient(180deg, rgba(92,86,150,0.18) 0%, rgba(14,14,30,0.30) 100%)' }
   },
 
-  /* ---------- 제3막 「혈월의 나락」 (4분 → 5분) ---------- */
+  /* ---------- 제3막 「혈월의 나락」 (3분 → 3분30초) ---------- */
   {
     id: 9, act: 3, name: '혈석 제단', sub: '붉은 돌이 숨 쉬는 제단', map: 'map9', tag: '쾌속 토벌', role: '쾌속 토벌',
-    goal: '혈월의 나락 첫 관문입니다. 4분간 돌진 무리를 꺾기 일섬으로 뚫고 제관을 베세요.',
+    goal: '혈월의 나락 첫 관문입니다. 3분간 돌진 무리를 꺾기 일섬으로 뚫고 제관을 베세요.',
     tip: '다중 장판이 깔리면 빛나는 땅을 피해 ㄷ·Z자로 빠져나오며 반격하세요.',
     time: 180, eliteAt: 42, elites: [42, 98], bossAt: 135, bossShapes: 8, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 3,
@@ -405,7 +405,7 @@ export const STAGES = [
   },
   {
     id: 10, act: 3, name: '뼈의 강', sub: '마른 강바닥에 쌓인 뼈', map: 'map10', tag: '기믹 시험', role: '기믹 시험',
-    goal: '4분 30초 어둠의 나루입니다. 초반 60초 좁아진 심안 속에서 원귀들을 끊어내세요.',
+    goal: '3분 20초 어둠의 나루입니다. 초반 60초 좁아진 심안 속에서 원귀들을 끊어내세요.',
     tip: '어둠 구간에서도 다단 꺾기 연격을 유지하면 막대한 기예 점수를 얻습니다.',
     time: 200, eliteAt: 45, elites: [45, 106], bossAt: 150, bossShapes: 9, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 4,
@@ -420,7 +420,7 @@ export const STAGES = [
   },
   {
     id: 11, act: 3, name: '혈월 성채', sub: '달이 가장 가까운 성벽', map: 'map11', tag: '포위 섬멸', role: '포위 섬멸',
-    goal: '정예 3체가 쏟아지는 4분 45초 성벽전입니다. 처치할수록 제한 시간이 늘어납니다.',
+    goal: '정예 3체가 쏟아지는 3분 30초 성벽전입니다. 처치할수록 제한 시간이 늘어납니다.',
     tip: '정예 원귀의 부적 상자를 모두 회수해 일섬 횟수와 속성을 최대치로 끌어올리세요.',
     time: 210, eliteAt: 42, elites: [42, 96, 140], bossAt: 160, bossShapes: 10, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 4,
@@ -449,10 +449,10 @@ export const STAGES = [
     atmo: { clear: 0x2a0709, fogCol: [40, 8, 12], fog: 0.028, moon: 26.0, amb: 8.4, hemiI: 7.2, fill: 5.4, hemi: 0xc08a80, ground: 0x2a0b10, moonCol: 0xff7a5c, tint: 'linear-gradient(180deg, rgba(150,16,26,0.20) 0%, rgba(44,2,8,0.24) 100%)' }
   },
 
-  /* ---------- 제4막 「무간의 심연」 (4분 → 5분 최종 결전) ---------- */
+  /* ---------- 제4막 「무간의 심연」 (3분 → 3분30초 최종 결전) ---------- */
   {
     id: 13, act: 4, name: '무간의 회랑', sub: '끝없는 핏빛 안개 회랑', map: 'map9', tag: '쾌속 토벌', role: '쾌속 토벌',
-    goal: '4막의 첫 관문입니다. 4분간 심연의 무리를 돌파해 수문장을 베어내세요.',
+    goal: '4막의 첫 관문입니다. 3분간 심연의 무리를 돌파해 수문장을 베어내세요.',
     tip: '연속 꺾기 일섬으로 포위를 뚫고 보스 장판이 좁혀올 때 안쪽으로 파고드세요.',
     time: 180, eliteAt: 42, elites: [42, 98], bossAt: 135, bossShapes: 10, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 4,
@@ -467,7 +467,7 @@ export const STAGES = [
   },
   {
     id: 14, act: 4, name: '망각의 나루', sub: '검은 물결이 흐르는 강', map: 'map10', tag: '기믹 시험', role: '기믹 시험',
-    goal: '4분 30초 어둠의 나루입니다. 짙은 먹안개 속에서 원귀와 보스를 베어내세요.',
+    goal: '3분 20초 어둠의 나루입니다. 짙은 먹안개 속에서 원귀와 보스를 베어내세요.',
     tip: '어둠 구간이 끝나면 심안이 확 열립니다 — 그때 우측 하단 불꽃 참으로 반격하세요.',
     time: 200, eliteAt: 45, elites: [45, 106], bossAt: 150, bossShapes: 10, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 4,
@@ -482,7 +482,7 @@ export const STAGES = [
   },
   {
     id: 15, act: 4, name: '검은 누각', sub: '검게 탄 성채, 교차하는 칼날', map: 'map11', tag: '포위 섬멸', role: '포위 섬멸',
-    goal: '4분 45초 누각 공성전입니다. 정예 3기를 격파하고 칠흑의 장수를 쓰러뜨리세요.',
+    goal: '3분 30초 누각 공성전입니다. 정예 3기를 격파하고 칠흑의 장수를 쓰러뜨리세요.',
     tip: '4~5꺾기 연쇄 일섬은 마지막 타격에 최대 1.85배 피해가 들어갑니다.',
     time: 210, eliteAt: 42, elites: [42, 96, 140], bossAt: 160, bossShapes: 11, bossFreezeTimer: true,
     shapes: ['hline', 'vline', 'vee', 'bolt'], spiritCap: 4,
