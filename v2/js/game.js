@@ -31,55 +31,55 @@ import { paintSkill } from './fieldart.js';
           혼령 영혼 흐름 얇고 연하게 · 5~12장 보스 패턴·봉인 · 걷는 보스 무적(빈틈 공략) ·
           첫 진입/참(O)/기물 안내 · 보스 윤곽광·12장 대비 · 제스처 완화(O 40° 열림·얕은 V·좁은 ⚡·U 반달) */
 import { CLUB_IMPACT_TIME } from './inkmodels3d.js';
-import { makeBossGlb, preloadMonsterGlb, evictUnusedMonsterGlbs } from './glbboss.js?v=v532';
-import { createCleaveFlameHud3D } from './weapons3d.js?v=v532';
+import { makeBossGlb, preloadMonsterGlb, evictUnusedMonsterGlbs } from './glbboss.js?v=v533';
+import { createCleaveFlameHud3D } from './weapons3d.js?v=v533';
 import * as THREE from 'three';
-import { probeAssets, buildArt } from './art.js?v=v532';
+import { probeAssets, buildArt } from './art.js?v=v533';
 import * as Anim from './anim.js';
-import { createAudio } from './audio.js?v=v532';
-import { startLobby3d, stopLobby3d, syncLobby3dStyle, startCodex3d, playCodexAnim3d, stopCodex3d } from './lobbyPreview3d.js?v=v532';
-import { PAT_CUE, getActPhaseFx, getActSkillNames, bossPatternMean, buildBossBannerInfo, pickBossOrbitShapes, pickZoneSpiritShape } from './modules/bossPatterns.js?v=v532';
-import { TERRAIN_CFG, tHash, tPatchesNear, tRootAt } from './modules/stageTerrain.js?v=v532';
-import { ensureDailyFresh as ensureDailyFreshState, bumpDailyProgress, actStarTotalOf, hasClaimableRetentionOf, claimAttendanceReward, claimDailyQuestReward, claimStarChestReward, claimAllRetentionRewards, claimCodexMilestoneReward, renderDailyView } from './modules/retention.js?v=v532';
-import { renderCodexView } from './modules/codexView.js?v=v532';
-import { renderShopOverview, renderShopTabView, renderCosmeticView } from './modules/shopView.js?v=v532';
-import { createTrainController } from './modules/trainView.js?v=v532';
-import { computeStar3Info, computeStarsFor } from './modules/starRating.js?v=v532';
-import { rollRunMissions, evalRunMissions, computeStyleKillPoints, liveStyleRankOf } from './modules/runMissions.js?v=v532';
-import { createStageGoalController } from './modules/stageGoal.js?v=v532';
-import { createChallengeController } from './modules/challengeMode.js?v=v532';
-import { clamp } from './modules/mathUtil.js?v=v532';
-import { isElemKey, cardNameOfKey, rollUpgradePicks, evoPartsOf, evoMatInfoFor, evoHintsFor, pickRecommendedId, computeSchoolSynergies, SCHOOL_SYNERGIES } from './modules/runUpgrades.js?v=v532';
-import { createQaBridge } from './modules/qaBridge.js?v=v532';
-import { createOverlay2d } from './modules/overlay2d.js?v=v532';
-import { createWorld3d } from './modules/world3d.js?v=v532';
-import { createUiBindings } from './modules/uiBindings.js?v=v532';
-import { createShopLogic } from './modules/shopLogic.js?v=v532';
-import { createMainLoop } from './modules/mainLoop.js?v=v532';
-import { createSaveHud } from './modules/saveHud.js?v=v532';
-import { createTerrainRuntime } from './modules/terrainRuntime.js?v=v532';
-import { createTutorialSys } from './modules/tutorialSys.js?v=v532';
-import { createRunLoop } from './modules/runLoop.js?v=v532';
-import { createStrokeInput } from './modules/strokeInput.js?v=v532';
-import { createStageFlow } from './modules/stageFlow.js?v=v532';
-import { createCutscenePlayer } from './modules/cutscenePlayer.js?v=v532';
-import { createBossCinematic } from './modules/bossCinematic.js?v=v532';
-import { createCamOccluderFade } from './modules/camOccluderFade.js?v=v532';
-import { createLootPillar3d } from './modules/lootPillar3d.js?v=v532';
-import { createLocalHitstop } from './modules/localHitstop.js?v=v532';
-import { isBackstabHit, countActiveStatuses, calcTacticalBonus, evalWallSlam } from './modules/combatTactics.js?v=v532';
-import { SAMSARA_MILESTONES, recordBossRank, grantSamsaraMilestones, activeTitleOf, equipTitle, unlockBossSeal, bossSealBonuses } from './modules/samsaraRanks.js?v=v532';
-import { createCombatEngine } from './modules/combatEngine.js?v=v532';
-import { createBossEngine } from './modules/bossEngine.js?v=v532';
-import { preloadHeroGlb, heroGlbReady } from './glbhero.js?v=v532';
+import { createAudio } from './audio.js?v=v533';
+import { startLobby3d, stopLobby3d, syncLobby3dStyle, startCodex3d, playCodexAnim3d, stopCodex3d } from './lobbyPreview3d.js?v=v533';
+import { PAT_CUE, getActPhaseFx, getActSkillNames, bossPatternMean, buildBossBannerInfo, pickBossOrbitShapes, pickZoneSpiritShape } from './modules/bossPatterns.js?v=v533';
+import { TERRAIN_CFG, tHash, tPatchesNear, tRootAt } from './modules/stageTerrain.js?v=v533';
+import { ensureDailyFresh as ensureDailyFreshState, bumpDailyProgress, actStarTotalOf, hasClaimableRetentionOf, claimAttendanceReward, claimDailyQuestReward, claimStarChestReward, claimAllRetentionRewards, claimCodexMilestoneReward, renderDailyView } from './modules/retention.js?v=v533';
+import { renderCodexView } from './modules/codexView.js?v=v533';
+import { renderShopOverview, renderShopTabView, renderCosmeticView } from './modules/shopView.js?v=v533';
+import { createTrainController } from './modules/trainView.js?v=v533';
+import { computeStar3Info, computeStarsFor } from './modules/starRating.js?v=v533';
+import { rollRunMissions, evalRunMissions, computeStyleKillPoints, liveStyleRankOf } from './modules/runMissions.js?v=v533';
+import { createStageGoalController } from './modules/stageGoal.js?v=v533';
+import { createChallengeController } from './modules/challengeMode.js?v=v533';
+import { clamp } from './modules/mathUtil.js?v=v533';
+import { isElemKey, cardNameOfKey, rollUpgradePicks, evoPartsOf, evoMatInfoFor, evoHintsFor, pickRecommendedId, computeSchoolSynergies, SCHOOL_SYNERGIES } from './modules/runUpgrades.js?v=v533';
+import { createQaBridge } from './modules/qaBridge.js?v=v533';
+import { createOverlay2d } from './modules/overlay2d.js?v=v533';
+import { createWorld3d } from './modules/world3d.js?v=v533';
+import { createUiBindings } from './modules/uiBindings.js?v=v533';
+import { createShopLogic } from './modules/shopLogic.js?v=v533';
+import { createMainLoop } from './modules/mainLoop.js?v=v533';
+import { createSaveHud } from './modules/saveHud.js?v=v533';
+import { createTerrainRuntime } from './modules/terrainRuntime.js?v=v533';
+import { createTutorialSys } from './modules/tutorialSys.js?v=v533';
+import { createRunLoop } from './modules/runLoop.js?v=v533';
+import { createStrokeInput } from './modules/strokeInput.js?v=v533';
+import { createStageFlow } from './modules/stageFlow.js?v=v533';
+import { createCutscenePlayer } from './modules/cutscenePlayer.js?v=v533';
+import { createBossCinematic } from './modules/bossCinematic.js?v=v533';
+import { createCamOccluderFade } from './modules/camOccluderFade.js?v=v533';
+import { createLootPillar3d } from './modules/lootPillar3d.js?v=v533';
+import { createLocalHitstop } from './modules/localHitstop.js?v=v533';
+import { isBackstabHit, countActiveStatuses, calcTacticalBonus, evalWallSlam } from './modules/combatTactics.js?v=v533';
+import { SAMSARA_MILESTONES, recordBossRank, grantSamsaraMilestones, activeTitleOf, equipTitle, unlockBossSeal, bossSealBonuses } from './modules/samsaraRanks.js?v=v533';
+import { createCombatEngine } from './modules/combatEngine.js?v=v533';
+import { createBossEngine } from './modules/bossEngine.js?v=v533';
+import { preloadHeroGlb, heroGlbReady } from './glbhero.js?v=v533';
 import { createInkSlash, prewarmInkSlash } from '../../assets/v2/fx-ink/code/inkSlashMaterial.js';
 import { InkParticles } from '../../assets/v2/fx-ink/code/inkParticles.js';
 import { setupBloom, AutoQuality } from '../../assets/v2/fx-ink/code/bloomSetup.js';
-import { createInkWashPass } from './inkwash.js?v=v532';
+import { createInkWashPass } from './inkwash.js?v=v533';
 import { createTiltShiftPass, createDepthCapture, focusDistance } from './doftilt.js';
 import { foldPop, tickFolds } from './foldspring.js';
 import { PIXEL_LOOK, createPixelLookPass } from './pixellook.js';
-import { createCinematicPass, pulseImpactChroma } from './inkcinematic.js?v=v532';
+import { createCinematicPass, pulseImpactChroma } from './inkcinematic.js?v=v533';
 import { createSlashArc } from './inkslash3d.js';
 import { PaperFx, fxInfo as fxSheetInfo } from './inkfx3d.js';
 import { TraceField } from './traces.js';
@@ -87,12 +87,12 @@ import { StageAtmosphere } from './inkatmos.js';
 import { paperPropCanvas } from './inkpaper.js';
 import { preload as preloadFigures, poseInfo as figurePoseInfo } from './inkchars3d.js';
 import { preloadDiorama, dioramaInfo } from './inkdiorama.js';
-import { createChunkWorld, buildChunkData, chunkOf, prebakeGroundStage, floorStatus } from './inkchunks.js?v=v532';
+import { createChunkWorld, buildChunkData, chunkOf, prebakeGroundStage, floorStatus } from './inkchunks.js?v=v533';
 import { warmScene, isWarmed as shadersWarmed, info as warmInfo, materialVariants } from './prewarm.js';
 import { InkFx, FX_COLORS } from './inkfx.js';
-import { BossFx } from './bossFx.js?v=v532';
+import { BossFx } from './bossFx.js?v=v533';
 import { createTelemetry } from './telemetry.js';
-import { applyHeroCloak3D } from './inkhero3d.js?v=v532';
+import { applyHeroCloak3D } from './inkhero3d.js?v=v533';
 import {
   SAVE_VERSION, STAT_DEFS, SWORDS, RELICS, COSMETIC_CLOAKS, COSMETIC_TRAILS,
   CODEX_MILESTONES, MON_CODE, EVO_SLOTS, PAT_SLOTS,
@@ -104,15 +104,15 @@ import { InkLightPool, createWorldInkUniforms, attachGroundInkShader } from './i
 import { initOverlayShell } from './ui/overlayShell.js';
 import { installCssVars, color as palColor, hex as palHex } from './palette.js';
 import { WF, paint as paintCard, updateFade as updateWorldFade, stats as cardStats } from './cardstock.js';
-import { SHAPE_MARK, TOTEM_SHAPES, SHAPE_UNLOCK, SHAPE_HINT, SHAPE_STYLE, CFG } from './modules/gameConfig.js?v=v532';
+import { SHAPE_MARK, TOTEM_SHAPES, SHAPE_UNLOCK, SHAPE_HINT, SHAPE_STYLE, CFG } from './modules/gameConfig.js?v=v533';
 import {
   statUpgradeCost, resetAllStats,
   computeCombatPower, stageRecommendedPower, forgeCostOf,
   purchaseStatUpgrade, actCoinMul, computeNextGoalProgress
 } from './modules/economy.js';
-import { ENERGY_MAX, ENERGY_CAMPAIGN_COST, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS, syncEnergy, nextEnergyRegenMs, formatRegenTimer, canEnterRun, consumeEnergyOnClear, grantEnergy, buyEnergyWithCoins } from './modules/energySystem.js?v=v532';
-import { DAILY_DUNGEON_TIME_SEC, dungeonDef, ensureDungeonState, canEnterDailyDungeon, completeDailyDungeon, formatDungeonRewardLabel, engraveRelic, equippedRelicEngraveAtkBonus } from './modules/dailyDungeon.js?v=v532';
-import { samsaraSinkBonuses, upgradeSamsaraSink, smeltSamsaraMat } from './modules/samsaraSink.js?v=v532';
+import { ENERGY_MAX, ENERGY_CAMPAIGN_COST, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS, syncEnergy, nextEnergyRegenMs, formatRegenTimer, canEnterRun, consumeEnergyOnClear, grantEnergy, buyEnergyWithCoins } from './modules/energySystem.js?v=v533';
+import { DAILY_DUNGEON_TIME_SEC, dungeonDef, ensureDungeonState, canEnterDailyDungeon, completeDailyDungeon, formatDungeonRewardLabel, engraveRelic, equippedRelicEngraveAtkBonus } from './modules/dailyDungeon.js?v=v533';
+import { samsaraSinkBonuses, upgradeSamsaraSink, smeltSamsaraMat } from './modules/samsaraSink.js?v=v533';
 import {
   computeAtkBonus, computeGapBonus, computePoiseBonus,
   computeComboMul, computeDashDmg, computeMaxHp
@@ -122,13 +122,13 @@ import { MODES, MODE_ORDER, MODE_NOTE, modeOf, CHALLENGES, challengeOf } from '.
 import { PAT_CODE, getPatternMeta, patternGimmickIconOf } from './modules/bossCatalog.js';
 import { createInputQueue, createDashLatencyTracker } from './modules/inputQueue.js';
 import { createRunState, resetRunStateOnQuit } from './modules/state.js';
-import { createHudController } from './modules/hudController.js?v=v532';
-import { createUiRouter } from './modules/uiRouter.js?v=v532';
+import { createHudController } from './modules/hudController.js?v=v533';
+import { createUiRouter } from './modules/uiRouter.js?v=v533';
 import { syncSceneActTheme3D } from './modules/actTheme3d.js';
-import { SimanVfx3D } from './modules/simanVfx3d.js?v=v532';
-import { SimanShaderFx3D } from './modules/simanShaderFx3d.js?v=v532';
-import { VfxLabFx3D } from './modules/vfxLabFx.js?v=v532';
-import { devWarn } from './modules/combatJuice.js?v=v532';
+import { SimanVfx3D } from './modules/simanVfx3d.js?v=v533';
+import { SimanShaderFx3D } from './modules/simanShaderFx3d.js?v=v533';
+import { VfxLabFx3D } from './modules/vfxLabFx.js?v=v533';
+import { devWarn } from './modules/combatJuice.js?v=v533';
 /* v0.39 1단계: 팔레트 토큰을 CSS 변수로 내린다(빌드 없이 단일 소스). */
 installCssVars();
 const hudCtrl = createHudController(document);
@@ -1098,24 +1098,28 @@ function wireShopTabs() {
   });
   const _bgmSliders = [$('volBgm'), $('volBgmLobby')].filter(Boolean);
   const _sfxSliders = [$('volSfx'), $('volSfxLobby')].filter(Boolean);
-  const _initBgm = Number(localStorage.getItem('siman_vol_bgm') ?? 100);
+  let _initBgm = 100;
+  try { _initBgm = Number(localStorage.getItem('siman_vol_bgm') ?? 100); } catch (e) { _initBgm = 100; }
+  if (!Number.isFinite(_initBgm)) _initBgm = 100;
   if (audio && audio.setBgmVol) audio.setBgmVol(_initBgm / 100);
   _bgmSliders.forEach(function (el) {
     el.value = String(_initBgm);
     el.addEventListener('input', function () {
       const v = Number(el.value || 0);
-      localStorage.setItem('siman_vol_bgm', String(v));
+      try { localStorage.setItem('siman_vol_bgm', String(v)); } catch (e) { /* non-fatal fallback */ }
       _bgmSliders.forEach(function (o) { if (o !== el) o.value = String(v); });
       if (audio && audio.setBgmVol) audio.setBgmVol(v / 100);
     });
   });
-  const _initSfx = Number(localStorage.getItem('siman_vol_sfx') ?? 100);
+  let _initSfx = 100;
+  try { _initSfx = Number(localStorage.getItem('siman_vol_sfx') ?? 100); } catch (e) { _initSfx = 100; }
+  if (!Number.isFinite(_initSfx)) _initSfx = 100;
   if (audio && audio.setSfxVol) audio.setSfxVol(_initSfx / 100);
   _sfxSliders.forEach(function (el) {
     el.value = String(_initSfx);
     el.addEventListener('input', function () {
       const v = Number(el.value || 0);
-      localStorage.setItem('siman_vol_sfx', String(v));
+      try { localStorage.setItem('siman_vol_sfx', String(v)); } catch (e) { /* non-fatal fallback */ }
       _sfxSliders.forEach(function (o) { if (o !== el) o.value = String(v); });
       if (audio && audio.setSfxVol) audio.setSfxVol(v / 100);
     });
