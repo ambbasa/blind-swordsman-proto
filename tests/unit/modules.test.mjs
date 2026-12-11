@@ -1950,8 +1950,10 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modul
   const pHp10 = computeCombatPower({ ...baseSave, hpLv: 10 });
   assert.equal(pAtk10, 160, 'atkLv +10 must match atkStep=0.06 (+60%)');
   assert.ok(Math.abs(pAtk10 - pHp10) <= 5, `atkLv +10 (${pAtk10}) and hpLv +10 (${pHp10}) must be balanced`);
+  const pForge5 = computeCombatPower({ ...baseSave, swords: { owned: { muk: 1 }, equipped: 'muk', forge: { muk: 5 } } });
+  assert.equal(pForge5, 120, 'forge +5 must match +4%/Lv (+20%)');
   const pForge10 = computeCombatPower({ ...baseSave, swords: { owned: { muk: 1 }, equipped: 'muk', forge: { muk: 10 } } });
-  assert.equal(pForge10, 140, 'forge +10 must match +4%/Lv (+40%)');
+  assert.equal(pForge10, 182, 'forge +10 must include +40% forge and +30% transcendence');
   const pBreaker = computeCombatPower({ ...baseSave, swords: { owned: { breaker: 1 }, equipped: 'breaker', forge: { breaker: 0 } } });
   assert.ok(pBreaker > 110, `Top-tier sword must raise combat power, got ${pBreaker}`);
   const pRelic = computeCombatPower({ ...baseSave, relics: { owned: { needle: 1, oldbell: 1 }, equipped: ['needle', 'oldbell'], engrave: { needle: 5, oldbell: 5 } } });
@@ -2016,4 +2018,15 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   const audSrc = fs.readFileSync(new URL('../../v2/js/audio.js', import.meta.url), 'utf8');
   assert.ok(audSrc.includes('comboChime:'), 'audio.js must expose comboChime for saveHud & tutorialSys');
   console.log('DUNGEON GIMMICK PARITY & AUDIO CHIME TESTS PASSED');
+}
+
+// v531 Codex Skill Tree all combat nodes CP reflection contract test
+{
+  const baseSave = { atkLv: 0, hpLv: 0, gapLv: 0, poiseLv: 0, swords: { owned: { muk: 1 }, equipped: 'muk', forge: { muk: 0 } }, relics: { owned: {}, equipped: [], engrave: {} }, codexTree: {} };
+  const p0 = computeCombatPower(baseSave);
+  for (const nodeId of ['flash_crit', 'flash_chg', 'flame_rip', 'frost_parry', 'shadow_back', 'poison_dot', 'poison_fin', 'poison_critdmg']) {
+    const p1 = computeCombatPower({ ...baseSave, codexTree: { [nodeId]: 5 } });
+    assert.ok(p1 > p0, `Combat codex node ${nodeId} Lv5 must increase combat power (got ${p1} vs ${p0})`);
+  }
+  console.log('CODEX COMBAT POWER REFLECTION TESTS PASSED');
 }

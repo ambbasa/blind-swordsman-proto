@@ -4,8 +4,8 @@
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v530';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v530';
+import { bossSealBonuses } from './samsaraRanks.js?v=v531';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v531';
 import { BALANCE_V049 } from './balance.js';
 
 export const POWER_COEFFS = Object.freeze({
@@ -99,15 +99,23 @@ export function computeCombatPower(saveObj = {}) {
   const relicEquip = Math.min(3, eqRelics.length) * POWER_COEFFS.relicEquipStep;
   const relicEngrave = relEngraveSum * POWER_COEFFS.relicEngraveStep;
 
+  const transcendMul = forge >= 6 ? (1 + (forge - 5) * 0.06) : 1;
   const offense = (1 + atk * POWER_COEFFS.atkStep + forge * POWER_COEFFS.forgeAtkStep + swordTier + relicEquip + relicEngrave)
-    * (ct.dmgMul || 1) * (bs.dmgMul || 1) * (ss.dmgMul || 1);
+    * transcendMul * (ct.dmgMul || 1) * (bs.dmgMul || 1) * (ss.dmgMul || 1);
   const maxHp = BALANCE_V049.hpBase + hp * BALANCE_V049.hpStep + (ct.hpAdd || 0) + (ss.hpAdd || 0);
   const surv = Math.pow(Math.max(1, maxHp) / BALANCE_V049.hpBase, POWER_COEFFS.hpExponent);
   const tech = 1
     + (gap * 0.015 + poise * 0.018)
     + ((ct.bossGapAdd || 0) + (ss.bossGapAdd || 0)) * 0.4
     + ((ct.poiseAdd || 0) + (bs.poiseAdd || 0) + (ss.poiseAdd || 0)) * 0.4
-    + (ss.critAdd || 0) * 0.6;
+    + ((ct.critAdd || 0) + (ss.critAdd || 0)) * 0.6
+    + (ct.chargeAdd || 0) * 0.35
+    + (ct.riposteAdd || 0) * 0.30
+    + (ct.parryDmgAdd || 0) * 0.25
+    + (ct.backstabAdd || 0) * 0.35
+    + (ct.poisonDotAdd || 0) * 0.30
+    + (ct.finisherAdd || 0) * 0.40
+    + (ct.critDmgAdd || 0) * 0.25;
   return Math.round(100 * offense * surv * tech);
 }
 
