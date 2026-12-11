@@ -17,7 +17,7 @@
 #ov-title.lobby-ov {
   background:
     linear-gradient(180deg, rgba(8, 9, 14, 0.42) 0%, rgba(10, 11, 16, 0.12) 38%, rgba(8, 9, 13, 0.78) 82%, rgba(7, 8, 11, 0.96) 100%),
-    url('../assets/ui/bg_lobby_moon.webp?v=v527') center top / cover no-repeat !important;
+    url('../assets/ui/bg_lobby_moon.webp?v=v528') center top / cover no-repeat !important;
 }
 
 #ov-title .lobby-topbar {
@@ -98,7 +98,7 @@
   border: none !important;
   border-radius: 10px !important;
   padding: 6px 12px !important;
-  background: url('../assets/ui/frame_chapter_plaque.webp?v=v527') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/frame_chapter_plaque.webp?v=v528') center / 100% 100% no-repeat !important;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.68);
 }
 #ov-title .chap-arrow {
@@ -118,7 +118,7 @@
   min-height: 58px;
   border: none;
   border-radius: 10px;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v527') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v528') center / 100% 100% no-repeat !important;
   box-shadow: 0 12px 28px rgba(130, 18, 12, 0.56), 0 4px 10px rgba(0, 0, 0, 0.7);
   color: #fff6e2;
   font-size: 20px;
@@ -148,7 +148,7 @@
   border: none !important;
   border-radius: 14px 14px 10px 10px !important;
   background:
-    url('../assets/ui/frame_dock_lacquer.webp?v=v527') center top / 100% 100% no-repeat,
+    url('../assets/ui/frame_dock_lacquer.webp?v=v528') center top / 100% 100% no-repeat,
     #0d0d12 !important;
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.72);
 }
@@ -186,7 +186,7 @@
   border-style: solid;
   border-width: 10px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v527');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v528');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   background-color: #121318;
@@ -413,7 +413,7 @@
   border: 1px solid color-mix(in srgb, var(--st-accent, #5be8d2) 40%, rgba(230, 189, 107, 0.26));
   background:
     radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--st-accent, #5be8d2) 16%, transparent), transparent 68%),
-    url('../assets/ui/bg_skilltree_scroll.webp?v=v527') center / cover no-repeat;
+    url('../assets/ui/bg_skilltree_scroll.webp?v=v528') center / cover no-repeat;
   box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
 }
 .st-tier-track { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
@@ -457,7 +457,7 @@
   height: 62px;
   display: grid;
   place-items: center;
-  background: url('../assets/ui/node_ring_medal.webp?v=v527') center / contain no-repeat;
+  background: url('../assets/ui/node_ring_medal.webp?v=v528') center / contain no-repeat;
   color: rgba(220, 215, 205, 0.58);
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
   transition: filter 160ms ease-out, color 160ms ease-out;
@@ -465,7 +465,7 @@
 .st-node.keystone .st-node-medal {
   width: 68px;
   height: 68px;
-  background-image: url('../assets/ui/node_keystone_oct.webp?v=v527');
+  background-image: url('../assets/ui/node_keystone_oct.webp?v=v528');
 }
 .st-node.ready .st-node-medal,
 .st-node.active .st-node-medal {

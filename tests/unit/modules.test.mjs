@@ -163,12 +163,12 @@ assert.equal(stageOf(0).id, 1);
 assert.equal(stageOf(16).id, 16);
 for (const id of [8, 12, 16]) {
   const stage = stageOf(id);
-  assert.equal(stage.bossAt, 210);
+  assert.equal(stage.bossAt, 145);
   assert.equal(stage.time - stage.bossAt, 50);
   assert.ok(stage.elites.every(time => time < stage.bossAt));
   assert.ok(stage.boss.openingWalk < 1);
 }
-assert.equal(stageOf(1).time, 150, 'Stage 1 onboarding is 2m30s');
+assert.equal(stageOf(1).time, 115, 'Stage 1 onboarding is compressed to 1m55s (bossAt 75s)');
 assert.ok(stageOf(8).elites && stageOf(8).elites.length === 3, 'Act finale retains 3 mid-elites');
 assert.equal(stageOf(99).id, 99, 'stageOf generates infinite chapters past 16');
 assert.equal(stageOf(9999).id, MAX_STAGE, 'stageOf clamps at MAX_STAGE');
