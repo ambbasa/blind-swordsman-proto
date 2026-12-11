@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v526';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v526';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v526';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v526';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v526';
-import { createCombatSummons } from './combatSummons.js?v=v526';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v526';
+import { createCombatJuice } from './combatJuice.js?v=v527';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v527';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v527';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v527';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v527';
+import { createCombatSummons } from './combatSummons.js?v=v527';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v527';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v526';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v526';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v527';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v527';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -596,7 +596,9 @@ function hurtZombie(z, amount, why, rec) {
     const isWeak = (z.openUntil > nowT) || z.state === 'groggy';
     const isAuto = (why === 'bolt' || why === 'ward' || why === 'poison' || why === 'burn' || why === 'cloud' || why === 'ring' || why === 'inkstep');
     const _dgModB = (rt.S && rt.S.dungeonBossMod) || {};
-    const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0) + (_dgModB.weakBonus || 0)) * (1 + (swordF.gapDmgMul || 0))) : 1;
+    const _eyeWeakAdd = (rt.relicOn && rt.relicOn(rt.save, 'eye')) ? 0.15 : 0;
+    const _towerGroggyAdd = (z.state === 'groggy' && rt.relicOn && rt.relicOn(rt.save, 'tower')) ? 0.20 : 0;
+    const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0) + (_dgModB.weakBonus || 0) + _eyeWeakAdd + _towerGroggyAdd) * (1 + (swordF.gapDmgMul || 0))) : 1;
     /* v484: 기믹 파훼 공략감 극대화 — 시전 금강호체 0.08배 · 평상 0.16배 vs 기믹 파훼 빈틈·그로기 극딜 2.85배 (17.8배 대비) */
     const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy');
     const baseMul = isCasting ? 0.08 : 0.16;

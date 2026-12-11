@@ -217,7 +217,8 @@ function afterimages(from, to) {
 function cutBoss(s) { cutSpirit(s); }
 /* §4.2 빈틈 고리: 걷는 보스의 빈틈은 1.6초에 한 번 열린다. 다음 빈틈까지의 진행을 돌려준다. */
 function gapInfo(s) {
-  const period = rt.CFG.gapPeriod || 1.6;
+  const basePeriod = rt.CFG.gapPeriod || 1.6;
+  const period = basePeriod * ((rt.relicOn && rt.relicOn(rt.save, 'eye')) ? 0.8 : 1);
   const t = (rt.S.elapsed || 0) - ((s && s.walkCutAt != null) ? s.walkCutAt : -9);
   const u = rt.clamp(t / period, 0, 1);
   return { open: u >= 1, progress: u, readyIn: Math.max(0, period - t), period: period };

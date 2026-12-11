@@ -1958,3 +1958,16 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modul
   assert.ok(pRelic >= 140, `Equipped engraved relics must raise combat power, got ${pRelic}`);
   console.log('COMBAT POWER FORMULA CONTRACT TESTS PASSED');
 }
+
+// v527 Relic parity (sheath/eye/tower) & POWER_COEFFS SSOT contract tests
+import { POWER_COEFFS } from '../../v2/js/modules/economy.js';
+{
+  const sheathMeta = RELICS.find((r) => r.id === 'sheath');
+  assert.ok(sheathMeta && sheathMeta.desc.includes('+0.06초') && !sheathMeta.desc.includes('+0.12초'), 'sheath desc must match actual +0.06s parry bonus');
+  const eyeMeta = RELICS.find((r) => r.id === 'eye');
+  assert.ok(eyeMeta && eyeMeta.desc.includes('빈틈 주기') && eyeMeta.desc.includes('+15%'), 'eye desc must reflect active gap period & weak/groggy bonus');
+  const towerMeta = RELICS.find((r) => r.id === 'tower');
+  assert.ok(towerMeta && towerMeta.desc.includes('+20%') && !towerMeta.desc.includes('+10'), 'tower desc must reflect proportional +20% taken damage & groggy bonus');
+  assert.equal(POWER_COEFFS.atkStep, BALANCE_V049.atkStep, 'POWER_COEFFS.atkStep must stay SSOT-synced with BALANCE_V049.atkStep');
+  console.log('RELIC PARITY & POWER_COEFFS SSOT TESTS PASSED');
+}
