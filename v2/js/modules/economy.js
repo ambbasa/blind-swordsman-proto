@@ -4,8 +4,18 @@
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v526';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v526';
+import { bossSealBonuses } from './samsaraRanks.js?v=v527';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v527';
+import { BALANCE_V049 } from './balance.js';
+
+export const POWER_COEFFS = Object.freeze({
+  atkStep: BALANCE_V049.atkStep,
+  forgeAtkStep: 0.04,
+  swordTierMax: 0.18,
+  relicEquipStep: 0.08,
+  relicEngraveStep: 0.03,
+  hpExponent: 0.55
+});
 
 export const SHOP_TAB_NOTES = Object.freeze({
   stat: '엽전으로 5대 기량(공력·체력·빈틈·파세·재물운)을 단련합니다. 언제든 무료 초기화로 배분을 바꿀 수 있습니다.',
@@ -77,7 +87,7 @@ export function computeCombatPower(saveObj = {}) {
 
   const eqSwordId = saveObj.swords && saveObj.swords.equipped ? saveObj.swords.equipped : 'muk';
   const swObj = SWORDS.find((s) => s.id === eqSwordId);
-  const swordTier = swObj && swObj.price > 0 ? Math.min(0.18, (swObj.price / 2600) * 0.18) : 0;
+  const swordTier = swObj && swObj.price > 0 ? Math.min(POWER_COEFFS.swordTierMax, (swObj.price / 2600) * POWER_COEFFS.swordTierMax) : 0;
 
   const relObj = saveObj.relics || {};
   const eqRelics = Array.isArray(relObj.equipped) ? relObj.equipped : [];
@@ -86,13 +96,13 @@ export function computeCombatPower(saveObj = {}) {
   for (let i = 0; i < eqRelics.length; i++) {
     relEngraveSum += Math.max(0, Math.min(5, Number(engMap[eqRelics[i]] || 0)));
   }
-  const relicEquip = Math.min(3, eqRelics.length) * 0.08;
-  const relicEngrave = relEngraveSum * 0.03;
+  const relicEquip = Math.min(3, eqRelics.length) * POWER_COEFFS.relicEquipStep;
+  const relicEngrave = relEngraveSum * POWER_COEFFS.relicEngraveStep;
 
-  const offense = (1 + atk * 0.06 + forge * 0.04 + swordTier + relicEquip + relicEngrave)
+  const offense = (1 + atk * POWER_COEFFS.atkStep + forge * POWER_COEFFS.forgeAtkStep + swordTier + relicEquip + relicEngrave)
     * (ct.dmgMul || 1) * (bs.dmgMul || 1) * (ss.dmgMul || 1);
-  const maxHp = 150 + hp * 20 + (ct.hpAdd || 0) + (ss.hpAdd || 0);
-  const surv = Math.pow(Math.max(1, maxHp) / 150, 0.55);
+  const maxHp = BALANCE_V049.hpBase + hp * BALANCE_V049.hpStep + (ct.hpAdd || 0) + (ss.hpAdd || 0);
+  const surv = Math.pow(Math.max(1, maxHp) / BALANCE_V049.hpBase, POWER_COEFFS.hpExponent);
   const tech = 1
     + (gap * 0.015 + poise * 0.018)
     + ((ct.bossGapAdd || 0) + (ss.bossGapAdd || 0)) * 0.4

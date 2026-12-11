@@ -1,5 +1,5 @@
 import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
-import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v526';
+import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v527';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)
@@ -182,11 +182,11 @@ export const RELICS = [
   { id: 'oldbell',    name: '묵은 방울',   price: 400,  unlock: 2,  rarity: '희귀', desc: '원 밖 위험 방향 0.5초 조기 표시 + 5콤보 이상 일섬 시 피해 +12%.' },
   { id: 'mirror',     name: '청동 거울',   price: 400,  unlock: 3,  rarity: '희귀', desc: '피격을 1회 완전히 막아내며 45초마다 보호막이 재생됩니다.' },
   { id: 'needle',     name: '안개 바늘',   price: 600,  unlock: 5,  rarity: '희귀', desc: '심안 반경 −6%, 대신 원 안의 모든 일섬 피해 +20%.' },
-  { id: 'sheath',     name: '금실 칼집',   price: 650,  unlock: 5,  rarity: '영웅', desc: '모든 보스 패링·간발 회피 판정 창 +0.12초, 성공 시 강인도 추가 −0.8.' },
+  { id: 'sheath',     name: '금실 칼집',   price: 650,  unlock: 5,  rarity: '영웅', desc: '모든 보스 패링·간발 회피 판정 창 +0.06초, 성공 시 강인도 추가 −0.8.' },
   { id: 'echo_bell',  name: '여음 청',     price: 750,  unlock: 6,  rarity: '영웅', desc: '반격 일섬 또는 3연쇄 이상 명중 시 주변 3.8m 적에게 40% 공명 피해.' },
   { id: 'blood',      name: '혈월 부적',   price: 750,  unlock: 7,  rarity: '영웅', desc: '체력이 절반 아래일 때 일섬 피해 +25%.' },
-  { id: 'tower',      name: '거꾸로 된 탑', price: 850,  unlock: 8,  rarity: '영웅', desc: '보스 자세(강인도) 피해 +25% · 봉인 무늬 −1, 대신 받는 피해 +10 (고위험 속공).' },
-  { id: 'eye',        name: '세 번째 눈',  price: 900,  unlock: 10, rarity: '영웅', desc: '모든 보스 예고 방울 간격 −20%, 빈틈 노출 시간 +0.25초.' },
+  { id: 'tower',      name: '거꾸로 된 탑', price: 850,  unlock: 8,  rarity: '영웅', desc: '보스 강인도 피해 +25% · 그로기 피해 +20% · 봉인 무늬 −1, 대신 받는 피해 +20% (고위험 속공).' },
+  { id: 'eye',        name: '세 번째 눈',  price: 900,  unlock: 10, rarity: '영웅', desc: '보스 빈틈 주기 −20% · 그로기 지속 +0.25초 · 빈틈/그로기 피해 +15%.' },
   { id: 'mono_seal',  name: '획고 인장',   price: 1000, unlock: 11, rarity: '전설', mutex: 'multi_seal', desc: '직선(1단) 일섬 연속 명중 시 피해 +10% 중첩 (최대 +30%). 만획 인장과 동시 장착 불가.' },
   { id: 'multi_seal', name: '만획 인장',   price: 1100, unlock: 14, rarity: '전설', mutex: 'mono_seal',  desc: '꺾기(2단+) 또는 단수 전환 일섬 3연속 시 피해 +18% · 일섬 폭 +15% · 콤보 유지 +0.4초. 획고 인장과 동시 장착 불가.' }
 ];

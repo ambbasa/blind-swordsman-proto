@@ -177,8 +177,9 @@ function mirrorSave(why) {
   rt.telemetry.event('relic', { id: 'mirror', stage: rt.S.stageNo, why: why || null });
   return true;
 }
-/* §9.4 거꾸로 된 탑: 받는 피해 +10 */
-function relicDmgAdd() { return rt.relicOn(rt.save, 'tower') ? 10 : 0; }
+/* v527 거꾸로 된 탑: 받는 피해 고정 +10 → 비율 +20%로 전 구간 일관화 (relicDmgAdd는 하위 호환 0 반환) */
+function relicDmgAdd() { return 0; }
+function relicTakenMul() { return (rt.relicOn && rt.relicOn(rt.save, 'tower')) ? 1.20 : 1.0; }
 /* v2.29 1~16장 적 공격력 스케일(1.00x → 2.20x) + 모드 배율 + 취약 중첩(+25%/+50%) 단일 피격 계산 */
 function enemyAtkScale() {
   const st = rt.S && rt.S.stage;
@@ -189,7 +190,7 @@ function enemyAtkScale() {
 }
 function calcHeroDamage(n) {
   const scaled = Math.max(1, Math.round((n || 10) * enemyAtkScale()));
-  const base = Math.round((rt.modeDmg(scaled) + relicDmgAdd()) * ((rt.S && rt.S.altarTakenMul) || 1));
+  const base = Math.round((rt.modeDmg(scaled) + relicDmgAdd()) * relicTakenMul() * ((rt.S && rt.S.altarTakenMul) || 1));
   const vSt = (rt.S && (rt.S.vulnStacks || 0) > 0 && (rt.S.vulnT || 0) > 0) ? rt.S.vulnStacks : 0;
   const vMul = vSt >= 3 ? 1.75 : (vSt === 2 ? 1.45 : (vSt === 1 ? 1.20 : 1.0));
   const enr = (rt.S && rt.S.boss && rt.S.boss.enrageStacks) ? (1 + 0.15 * rt.S.boss.enrageStacks) : 1.0;
