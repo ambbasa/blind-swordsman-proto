@@ -1995,3 +1995,25 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   }
   console.log('SWORD FX PARITY & DUNGEON LOADOUT CLEANUP TESTS PASSED');
 }
+
+// v530 Dungeon boss gimmick parity (all 9 mod keys), boss backstab codex+dungeon wiring, and audio.comboChime contract tests
+{
+  const modSources = [
+    fs.readFileSync(new URL('../../v2/js/modules/combatEngine.js', import.meta.url), 'utf8'),
+    fs.readFileSync(new URL('../../v2/js/modules/bossPhaseRites.js', import.meta.url), 'utf8'),
+    fs.readFileSync(new URL('../../v2/js/modules/combatVisualLoot.js', import.meta.url), 'utf8'),
+    fs.readFileSync(new URL('../../v2/js/modules/dashController.js', import.meta.url), 'utf8'),
+  ].join('\n');
+  const allModKeys = new Set();
+  for (const prof of Object.values(DUNGEON_BOSS_PROFILES)) {
+    for (const k of Object.keys(prof.mod || {})) allModKeys.add(k);
+  }
+  for (const k of allModKeys) {
+    assert.ok(modSources.includes('.' + k), `Dungeon boss mod key .${k} must be wired in combat runtime`);
+  }
+  const ceSrc = fs.readFileSync(new URL('../../v2/js/modules/combatEngine.js', import.meta.url), 'utf8');
+  assert.ok(ceSrc.includes('_bossTacticMul') && ceSrc.includes('_dgModB.backstabBonus'), 'Boss damage must apply codex backstabAdd and dungeon backstabBonus');
+  const audSrc = fs.readFileSync(new URL('../../v2/js/audio.js', import.meta.url), 'utf8');
+  assert.ok(audSrc.includes('comboChime:'), 'audio.js must expose comboChime for saveHud & tutorialSys');
+  console.log('DUNGEON GIMMICK PARITY & AUDIO CHIME TESTS PASSED');
+}

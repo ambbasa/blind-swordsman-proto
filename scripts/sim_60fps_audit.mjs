@@ -39,9 +39,15 @@ function simulateStageV2(stNo, profile, seed) {
     poiseLv: Math.min(10, profile.metaLv), coinLv: Math.min(15, profile.metaLv),
     forgeLv: { muk: profile.forgeLv }
   };
-  const maxHp = BALANCE_V049.hpBase + save.hpLv * BALANCE_V049.hpStep;
+  const samsaraTier = Math.max(0, stNo - 16);
+  const engraveHpMul = 1 + (profile.engraveLv || 0) * 0.04;
+  const codexHpAdd = (profile.codexLv || 0) * 8;
+  const maxHp = Math.round((BALANCE_V049.hpBase + save.hpLv * BALANCE_V049.hpStep + codexHpAdd) * engraveHpMul);
   let hp = maxHp;
-  let atkMul = 1 + save.atkLv * BALANCE_V049.atkStep;
+  const forgeMul = 1 + (profile.forgeLv || 0) * 0.04;
+  const codexDmgMul = 1 + (profile.codexLv || 0) * 0.03;
+  const engraveAtkMul = 1 + (profile.engraveLv || 0) * 0.03;
+  let atkMul = (1 + save.atkLv * BALANCE_V049.atkStep) * forgeMul * codexDmgMul * engraveAtkMul * (samsaraTier > 0 ? 1.12 : 1);
   let dashCount = 1;
   let runDmgAdd = 0;
   let statusMul = 1.0;
@@ -169,7 +175,9 @@ function profileForStage(stNo, tier) {
     bossHitChance: (tele) => Math.max(0.20, 0.52 - (tele - 0.85) * 0.45)
   };
   if (tier === 'normal') return {
-    metaLv: baseLv, forgeLv: stNo >= 12 ? 2 : (stNo >= 6 ? 1 : 0),
+    metaLv: baseLv, forgeLv: stNo >= 17 ? Math.min(10, 3 + Math.floor((stNo - 16) / 3)) : (stNo >= 12 ? 2 : (stNo >= 6 ? 1 : 0)),
+    codexLv: stNo >= 17 ? Math.min(18, 4 + Math.floor((stNo - 16) * 0.7)) : Math.floor(stNo / 4),
+    engraveLv: stNo >= 17 ? Math.min(15, 2 + Math.floor((stNo - 16) * 0.6)) : (stNo >= 10 ? 1 : 0),
     avgSegs: 3, cleaveEff: 1.45, dashCadence: 0.62, weakRate: 0.40, mobHitPerSec: 0.12,
     bossHitChance: (tele) => Math.max(0.10, 0.32 - (tele - 0.85) * 0.40)
   };

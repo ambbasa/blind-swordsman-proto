@@ -1,5 +1,5 @@
 /* v2/js/modules/qaBridge.js — 심안: 묵검 v1.26 QA/디버그 프로브 브리지 */
-import { devWarn } from './combatJuice.js?v=v529';
+import { devWarn } from './combatJuice.js?v=v530';
 
 export function createQaBridge(ctx) {
   const $ = ctx.$;
@@ -495,9 +495,9 @@ export function createQaBridge(ctx) {
   setSaveRaw: function (raw) { try { localStorage.setItem(ctx.SAVE_KEY, raw); } catch (e) { devWarn('[qaBridge] setSaveRaw', e); } return true; },
   reloadSave: function () { ctx.loadSave(); return this.saveInfo(); },
   relicProbe: function () {
-    return { kiaiWin: ctx.bossPat().kiai ? +ctx.kiaiWin(ctx.bossPat().kiai).toFixed(2) : null, summonKeep: (((ctx.CFG.bossPat || {}).summon || {}).keep || 3) + (ctx.relicOn(ctx.save, 'totem') ? 1 : 0),
-      bellVol: ctx.relicOn(ctx.save, 'oldbell') ? 1.5 : 1, perfectThresh: (ctx.CFG.perfectThresh || 0.8) - (ctx.relicOn(ctx.save, 'brush') ? 0.05 : 0),
-      jarDouble: ctx.relicOn(ctx.save, 'jar'), eyeBell: ctx.relicOn(ctx.save, 'eye') ? 0.7 : 1, mirrorUsed: !!(ctx.S && ctx.S.mirrorUsed), beadsSlots: ctx.relicSlots(ctx.save) };
+    return { kiaiWin: ctx.bossPat().kiai ? +ctx.kiaiWin(ctx.bossPat().kiai).toFixed(2) : null, summonKeep: (((ctx.CFG.bossPat || {}).summon || {}).keep || 3),
+      bellVol: ctx.relicOn(ctx.save, 'oldbell') ? 1.5 : 1, eyeGapMul: ctx.relicOn(ctx.save, 'eye') ? 0.8 : 1,
+      mirrorUsed: !!(ctx.S && ctx.S.mirrorUsed), beadsSlots: ctx.relicSlots(ctx.save) };
   },
   hurtProbe: function (n) { const h0 = ctx.S ? ctx.S.hp : 0; ctx.heroHurt(n || 1, 'QA'); return { hp0: h0, hp1: ctx.S ? ctx.S.hp : 0, lost: +(h0 - (ctx.S ? ctx.S.hp : 0)).toFixed(2), hits: ctx.S ? ctx.S.hits : 0 }; },
   breakJarProbe: function () { if (!ctx.three || !ctx.three.chunks) return null; const j = ctx.three.chunks.jars.filter(function (x) { return x.alive; })[0]; if (!j) return null; const n0 = (ctx.S.items || []).length; ctx.breakJar(j); return { items: (ctx.S.items || []).length - n0 }; },

@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v529';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v529';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v529';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v529';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v529';
-import { createCombatSummons } from './combatSummons.js?v=v529';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v529';
+import { createCombatJuice } from './combatJuice.js?v=v530';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v530';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v530';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v530';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v530';
+import { createCombatSummons } from './combatSummons.js?v=v530';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v530';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v529';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v529';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v530';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v530';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -618,7 +618,9 @@ function hurtZombie(z, amount, why, rec) {
       if (!isWeak && why === 'slash' && (rt.S._bossDashSpamN || 0) >= 3 &&
           rt.dist(z, rt.S.hero) <= 2.75) multiHitMul = Math.min(multiHitMul, 0.50);
     }
-    let dealt = Math.min(z.hp, amount * mult * tactic.mul * multiHitMul);
+    const _bossTacticMul = tactic.mul + (tactic.backstab ? ((_ctB.backstabAdd || 0) + (_dgModB.backstabBonus || 0)) : 0);
+    const _echoDgMul = (why === 'echo' && _dgModB.backstabBonus) ? (1 + _dgModB.backstabBonus) : 1;
+    let dealt = Math.min(z.hp, amount * mult * _bossTacticMul * _echoDgMul * multiHitMul);
     /* v0.70 귀문검(gapCharge): 보스 빈틈·그로기 타격 시 참 게이지 즉시 충전 */
     if (isWeak && !isAuto && swordF.gapCharge > 0 && rt.S) {
       rt.S.charge = Math.min(rt.CFG.cleaveCharge || 100, (rt.S.charge || 0) + swordF.gapCharge);

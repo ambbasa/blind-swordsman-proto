@@ -461,7 +461,8 @@ function addCharge(n) {
   const max = rt.CFG.cleaveCharge || 100;
   const before = rt.S.charge || 0;
   const _srMul = rt.liveStyleRankOf ? (rt.liveStyleRankOf(rt.S.styleLive || 0).chargeMul || 1) : 1;
-  const mul = (1 + 0.10 * (rt.S.chargeLv || 0) + (codexB().chargeAdd || 0)) * _srMul;
+  const _dgCharge = (rt.S.dungeonBossMod && rt.S.dungeonBossMod.chargeBonus) || 0;
+  const mul = (1 + 0.10 * (rt.S.chargeLv || 0) + (codexB().chargeAdd || 0) + _dgCharge) * _srMul;
   rt.S.charge = Math.min(max, before + n * mul);
   if (before < max && rt.S.charge >= max) { rt.showJudge('참 준비'); if (rt.audio) rt.audio.bell(0, 'bolt'); }
 }
