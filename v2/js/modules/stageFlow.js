@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v529';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v530';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v529';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v529';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v530';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v530';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -796,7 +796,7 @@ function spawnBoss(opts) {
   rt.S.summonT = 0;
   const hasNewGimmick = rt.bossHasNewGimmick();
   const keepN = hasNewGimmick ? 1 : (((rt.CFG.bossPat || {}).summon || {}).keep || 3);
-  for (let i = 0; i < keepN + (rt.relicOn(rt.save, 'totem') ? 1 : 0); i++) rt.summonDodgeTarget(e);
+  for (let i = 0; i < keepN; i++) rt.summonDodgeTarget(e);
   if (!rt.S.totemSeen && !rt.save.totemTip) {
     rt.S.totemSeen = true;
     rt.save.totemTip = true; rt.persist();

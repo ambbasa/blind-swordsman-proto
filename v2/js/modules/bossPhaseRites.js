@@ -1,6 +1,6 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { newSignature, signatureHint } from './signatureRites.js?v=v529';
-import { createTrial } from './actTrials.js?v=v529';
+import { newSignature, signatureHint } from './signatureRites.js?v=v530';
+import { createTrial } from './actTrials.js?v=v530';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -74,7 +74,8 @@ function bossJustDodge(z) {
   if (z.pat) notePatSeen(z.pat, 'dodge');
   rt.telemetry.event('boss_pattern', { p: z.pat || null, result: 'dodge', t: +(z.stateT || 0).toFixed(2) });
   if (rt.three && rt.three.shaderFx3d && rt.S && rt.S.hero) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.7, r1: 4.6, colorHex: 0x7ef2d0, coreHex: 0xf4fffc, dur: 0.36 });
-  bossPoise(z, (2.2 + (rt.swordFx(rt.save).parryPoiseAdd || 0) + (rt.relicOn(rt.save, 'sheath') ? 0.8 : 0)) * (1 + rt.poiseBonus()));
+  const _dgParryPoise = (rt.S && rt.S.dungeonBossMod && rt.S.dungeonBossMod.parryPoiseBonus) || 0;
+  bossPoise(z, (2.2 + (rt.swordFx(rt.save).parryPoiseAdd || 0) + (rt.relicOn(rt.save, 'sheath') ? 0.8 : 0)) * (1 + rt.poiseBonus() + _dgParryPoise));
 }
 /** Deterministic poise pool decrement with idempotent single-event stagger transition. */
 function bossPoise(z, n) {
