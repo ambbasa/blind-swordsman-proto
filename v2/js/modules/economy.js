@@ -64,7 +64,7 @@ export function resetAllStats(saveObj, cfg = {}) {
   return { ok: true, refund, coins: saveObj.coins };
 }
 
-/** 현재 전투력 계산 (공력 · 체력 · 빈틈 · 파세 · 무구 벼림 단계 반영) */
+/** 현재 전투력 계산 (v526 개편: 실제 계수 일치 · 검 티어 · 유물 장착/각인 · 체력 지수 감쇄 0.55) */
 export function computeCombatPower(saveObj = {}) {
   const atk = Math.max(0, Number(saveObj.atkLv || 0));
   const hp = Math.max(0, Number(saveObj.hpLv || 0));
@@ -74,18 +74,40 @@ export function computeCombatPower(saveObj = {}) {
   const ct = codexTreeBonuses(saveObj);
   const bs = bossSealBonuses(saveObj);
   const ss = samsaraSinkBonuses(saveObj);
+
+  const eqSwordId = saveObj.swords && saveObj.swords.equipped ? saveObj.swords.equipped : 'muk';
+  const swObj = SWORDS.find((s) => s.id === eqSwordId);
+  const swordTier = swObj && swObj.price > 0 ? Math.min(0.18, (swObj.price / 2600) * 0.18) : 0;
+
+  const relObj = saveObj.relics || {};
+  const eqRelics = Array.isArray(relObj.equipped) ? relObj.equipped : [];
+  const engMap = relObj.engrave || {};
+  let relEngraveSum = 0;
+  for (let i = 0; i < eqRelics.length; i++) {
+    relEngraveSum += Math.max(0, Math.min(5, Number(engMap[eqRelics[i]] || 0)));
+  }
+  const relicEquip = Math.min(3, eqRelics.length) * 0.08;
+  const relicEngrave = relEngraveSum * 0.03;
+
+  const offense = (1 + atk * 0.06 + forge * 0.04 + swordTier + relicEquip + relicEngrave)
+    * (ct.dmgMul || 1) * (bs.dmgMul || 1) * (ss.dmgMul || 1);
   const maxHp = 150 + hp * 20 + (ct.hpAdd || 0) + (ss.hpAdd || 0);
-  const val = 100 * (1 + atk * 0.05) * (ct.dmgMul || 1) * (bs.dmgMul || 1) * (ss.dmgMul || 1) * (maxHp / 150) * (1 + (gap * 0.015 + poise * 0.018) + ((ct.bossGapAdd || 0) + (ss.bossGapAdd || 0)) * 0.4 + ((ct.poiseAdd || 0) + (bs.poiseAdd || 0) + (ss.poiseAdd || 0)) * 0.4) * (1 + forge * 0.06);
-  return Math.round(val);
+  const surv = Math.pow(Math.max(1, maxHp) / 150, 0.55);
+  const tech = 1
+    + (gap * 0.015 + poise * 0.018)
+    + ((ct.bossGapAdd || 0) + (ss.bossGapAdd || 0)) * 0.4
+    + ((ct.poiseAdd || 0) + (bs.poiseAdd || 0) + (ss.poiseAdd || 0)) * 0.4
+    + (ss.critAdd || 0) * 0.6;
+  return Math.round(100 * offense * surv * tech);
 }
 
-/** 스테이지별 권장 전투력 (1~16장 수제작 + 17장~∞ 무한 윤회 스케일링) */
+/** 스테이지별 권장 전투력 (v526 개편 공식 기준 1~16장 수제작 + 17장~∞ 무한 윤회 스케일링) */
 export function stageRecommendedPower(stageNo) {
-  const tbl = [90, 115, 145, 180, 225, 275, 330, 395, 470, 560, 660, 770, 890, 1020, 1160, 1320];
+  const tbl = [95, 115, 155, 195, 215, 260, 305, 365, 415, 485, 550, 590, 665, 765, 825, 910];
   const n = Math.max(1, (Number(stageNo || 1) | 0));
   if (n <= tbl.length) return tbl[n - 1];
   const over = n - tbl.length;
-  return Math.round(tbl[tbl.length - 1] + over * 135 + Math.pow(over, 1.35) * 14);
+  return Math.round(tbl[tbl.length - 1] + over * 95 + Math.pow(over, 1.25) * 9);
 }
 
 export function forgeCostOf(currentForgeLv) {

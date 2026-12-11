@@ -1941,3 +1941,20 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modul
   assert.ok(PAT_COST.shuffle[0] <= 6.0, `shuffle duration ${PAT_COST.shuffle[0]}s exceeds 6.0s tempo budget`);
   console.log('EXPERIENCE ENGINE AUDIT CONTRACT TESTS PASSED');
 }
+
+// v526 Combat Power formula contract tests (atk/hp parity, sword tier, relic+engrave reflection, forge 0.04 parity)
+{
+  const baseSave = { atkLv: 0, hpLv: 0, gapLv: 0, poiseLv: 0, swords: { owned: { muk: 1 }, equipped: 'muk', forge: { muk: 0 } }, relics: { owned: {}, equipped: [], engrave: {} } };
+  assert.equal(computeCombatPower(baseSave), 100, 'Base Lv0 combat power must be 100');
+  const pAtk10 = computeCombatPower({ ...baseSave, atkLv: 10 });
+  const pHp10 = computeCombatPower({ ...baseSave, hpLv: 10 });
+  assert.equal(pAtk10, 160, 'atkLv +10 must match atkStep=0.06 (+60%)');
+  assert.ok(Math.abs(pAtk10 - pHp10) <= 5, `atkLv +10 (${pAtk10}) and hpLv +10 (${pHp10}) must be balanced`);
+  const pForge10 = computeCombatPower({ ...baseSave, swords: { owned: { muk: 1 }, equipped: 'muk', forge: { muk: 10 } } });
+  assert.equal(pForge10, 140, 'forge +10 must match +4%/Lv (+40%)');
+  const pBreaker = computeCombatPower({ ...baseSave, swords: { owned: { breaker: 1 }, equipped: 'breaker', forge: { breaker: 0 } } });
+  assert.ok(pBreaker > 110, `Top-tier sword must raise combat power, got ${pBreaker}`);
+  const pRelic = computeCombatPower({ ...baseSave, relics: { owned: { needle: 1, oldbell: 1 }, equipped: ['needle', 'oldbell'], engrave: { needle: 5, oldbell: 5 } } });
+  assert.ok(pRelic >= 140, `Equipped engraved relics must raise combat power, got ${pRelic}`);
+  console.log('COMBAT POWER FORMULA CONTRACT TESTS PASSED');
+}

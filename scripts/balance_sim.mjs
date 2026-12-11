@@ -31,12 +31,16 @@ function makeProgressionSave(s) {
   const relEngrave = Math.min(5, Math.round(t * 4.5 + over * 0.05));
   const swords = ['muk', 'seori', 'hwa', 'cheong', 'gwi', 'thunder', 'breaker'];
   const sw = swords[Math.min(swords.length - 1, Math.floor(t * swords.length))];
+  const relList = s < 3 ? [] : (s < 8 ? ['oldbell'] : ['oldbell', 'needle']);
+  const relEngMap = {};
+  for (const r of relList) relEngMap[r] = relEngrave;
   const save = {
     stage: s, atkLv, hpLv, gapLv, poiseLv, coinLv,
     swords: { owned: { [sw]: 1 }, equipped: sw, forge: { [sw]: forgeLv } },
-    relics: { owned: s >= 3 ? { oldbell: 1, needle: 1 } : {}, equipped: s >= 3 ? ['oldbell', 'needle'] : [], engrave: s >= 3 ? { oldbell: relEngrave, needle: relEngrave } : {} },
+    relics: { owned: Object.fromEntries(relList.map((r) => [r, 1])), equipped: relList, engrave: relEngMap },
     codexTree: {},
-    codexEssence: { flash: 0, flame: 0, frost: 0, poison: 0, shadow: 0 }
+    codexEssence: { flash: 0, flame: 0, frost: 0, poison: 0, shadow: 0 },
+    samsaraSink: over > 0 ? { blade: Math.min(30, Math.round(over * 1.1)), aegis: Math.min(30, Math.round(over * 1.1)), insight: Math.min(25, Math.round(over * 0.9)) } : {}
   };
   const nodes = ['flash_atk', 'flame_dmg', 'frost_poise', 'poison_fin', 'shadow_back'];
   let rem = codexPts;
