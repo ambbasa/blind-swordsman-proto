@@ -1,5 +1,5 @@
 import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
-import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v532';
+import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v533';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)

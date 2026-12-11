@@ -2061,5 +2061,11 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   assert.ok(uiBindingsSrc.includes("alOv.classList.contains('show')"), 'ov-altar shortcut checks .show');
   // 8) No pentagram symbol in SHAPE_MARK
   assert.ok(!JSON.stringify(SHAPE_MARK).includes('⛤'), 'SHAPE_MARK must not contain non-Joseon pentagram');
+  // 9) game.js volume localStorage calls must be try/catch guarded (Safari Private Mode safe)
+  const gameBootSrc = fs.readFileSync(new URL('../../v2/js/game.js', import.meta.url), 'utf8');
+  for (const m of gameBootSrc.matchAll(/localStorage\.(getItem|setItem)/g)) {
+    const ctx = gameBootSrc.slice(Math.max(0, m.index - 80), m.index);
+    assert.ok(ctx.includes('try'), 'game.js localStorage call must be wrapped in try/catch');
+  }
   console.log('UX/UI DESIGN.MD & A11Y CONTRACT TESTS PASSED');
 }
