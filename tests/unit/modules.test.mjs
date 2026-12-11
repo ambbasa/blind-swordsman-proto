@@ -1920,3 +1920,24 @@ import { createCombatJuice } from '../../v2/js/modules/combatJuice.js';
   assert.equal(rtA11y.S.recoil, null, 'addDirRecoil must suppress recoil when a11yShake is enabled');
   console.log('COMBAT JUICE CONTRACT TESTS PASSED');
 }
+
+// v526 Experience Engine audit contract tests (iframe split, additive damage bucket + soft-cap, boss pattern tempo)
+import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modules/combat.js';
+{
+  assert.equal(BALANCE_V049.bossIframeMs, 520, 'bossIframeMs must be 520ms to prevent boss face-tanking');
+  assert.equal(BALANCE_V049.mobIframeMs, 380, 'mobIframeMs must be 380ms for mob crowd forgiveness');
+  assert.ok(BALANCE_V049.bossIframeMs < BALANCE_V049.iframeMs, 'bossIframeMs must be strictly tighter than legacy iframeMs');
+
+  const bucket = computeConditionalDmgMul({ needleAdd: 0.20, multiSealAdd: 0.18, bellAdd: 0.12 });
+  assert.ok(Math.abs(bucket - 1.50) < 1e-6, `Expected additive bucket 1.50, got ${bucket}`);
+  const cappedBucket = computeConditionalDmgMul({ maengAdd: 0.5, emberAdd: 0.5, multiSealAdd: 0.5, needleAdd: 0.5, frostAdd: 0.5 });
+  assert.equal(cappedBucket, 2.2, 'Conditional additive bucket must cap at 2.2x');
+
+  assert.equal(applyDashDmgSoftCap(3.8), 3.8, 'Soft-cap must not attenuate <= 4.5x multipliers');
+  const highMul = applyDashDmgSoftCap(12.0);
+  assert.ok(highMul > 4.5 && highMul < 6.0, `Expected soft-capped 12x in (4.5, 6.0), got ${highMul}`);
+
+  assert.ok(PAT_COST.clones[0] <= 6.0, `clones duration ${PAT_COST.clones[0]}s exceeds 6.0s tempo budget`);
+  assert.ok(PAT_COST.shuffle[0] <= 6.0, `shuffle duration ${PAT_COST.shuffle[0]}s exceeds 6.0s tempo budget`);
+  console.log('EXPERIENCE ENGINE AUDIT CONTRACT TESTS PASSED');
+}

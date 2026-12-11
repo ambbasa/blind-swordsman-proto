@@ -1,12 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v525';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v525';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v525';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v525';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v525';
-import { createCombatSummons } from './combatSummons.js?v=v525';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v525';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v525';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v525';
+import { createCombatJuice } from './combatJuice.js?v=v526';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v526';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v526';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v526';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v526';
+import { createCombatSummons } from './combatSummons.js?v=v526';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v526';
+import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v526';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v526';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -382,20 +383,22 @@ function applyPath(from, to, rec, skip) {
   const swordF = rt.swordFx(rt.save);
   const nowEl = (rt.S && rt.S.elapsed) || 0;
   /* v0.98 맹종검(bellDashMul): 방울 0.8초 내 일섬 시 피해 증가 */
-  const maengMul = (swordF.bellDashMul && rt.S && rt.S.lastBellT != null && (nowEl - rt.S.lastBellT) <= 0.8) ? (1 + swordF.bellDashMul) : 1;
+  const maengAdd = (swordF.bellDashMul && rt.S && rt.S.lastBellT != null && (nowEl - rt.S.lastBellT) <= 0.8) ? swordF.bellDashMul : 0;
   /* v0.98 화살검(emberMul): 불씨 유지 후 다음 일섬 피해 증가 */
-  const emberMul = (rt.S && rt.S.emberBuffMul > 1) ? (function () { const m = rt.S.emberBuffMul; rt.S.emberBuffMul = 1; return m; })() : 1;
-  const multiSealMul = (rt.relicOn(rt.save, 'multi_seal') && (rt.S.multiSealStreak || 0) >= 3) ? 1.18 : 1;
-  const cheongMul = (swordF.chainDmgMul && rec && (rec.chained || (rec.freeSegCount || 1) >= 2)) ? (1 + swordF.chainDmgMul) : 1;
-  const mul = (perfect ? ((rt.CFG.perfectDmgMul || 1.5) + (rt.CFG.perfectStep || 0.15) * Math.max(0, pLv - 1)) : 1) * maengMul * emberMul * multiSealMul * cheongMul;
-  const dmg = rt.dashDmg() * mul * ((rec && rec.dmgMul) || 1);
+  const emberAdd = (rt.S && rt.S.emberBuffMul > 1) ? (function () { const m = rt.S.emberBuffMul - 1; rt.S.emberBuffMul = 1; return m; })() : 0;
+  const multiSealAdd = (rt.relicOn(rt.save, 'multi_seal') && (rt.S.multiSealStreak || 0) >= 3) ? 0.18 : 0;
+  const cheongAdd = (swordF.chainDmgMul && rec && (rec.chained || (rec.freeSegCount || 1) >= 2)) ? swordF.chainDmgMul : 0;
+  const perfectMul = perfect ? ((rt.CFG.perfectDmgMul || 1.5) + (rt.CFG.perfectStep || 0.15) * Math.max(0, pLv - 1)) : 1;
+  const baseUnitDash = Math.max(0.1, (rt.S && rt.S.dashDmg) || rt.CFG.dashDmg || 2.5);
+  const coreDashDmg = rt.dashDmg();
+  const recDmgMul = (rec && rec.dmgMul) || 1;
   if (perfect && rec) { rec.perfect = true; rt.showJudge('정확한 획'); }
   const dx = to.x - from.x, dz = to.z - from.z, L2 = dx * dx + dz * dz || 1;
-  /* v277: 분신 스킬 중 자유 일섬 경로에 가짜 분신이 닿으면 보스 강화 발동 (본체만 베면 패널티 없음) */
+  /* v277/v526: 분신 스킬 중 가짜 분신 스침 판정 반경 축소(본체 조준 시 억울한 강화 완화) */
   if (rt.S && rt.S.boss && rt.S.boss.alive && rt.S.boss.state === 'clones') {
     for (let ci = 0; ci < rt.S.zombies.length; ci++) {
       const cz = rt.S.zombies[ci];
-      if (cz && cz.alive && cz.isClone && rt.segDist(cz.x, cz.z, from.x, from.z, to.x, to.z) <= r + cz.r) {
+      if (cz && cz.alive && cz.isClone && rt.segDist(cz.x, cz.z, from.x, from.z, to.x, to.z) <= r * 0.65 + cz.r * 0.75) {
         if (rt.popClone) rt.popClone(cz, true);
       }
     }
@@ -419,11 +422,14 @@ function applyPath(from, to, rec, skip) {
     /* v0.98 안개 바늘: 1타 지연 버그 수정 — 타격 대상별 즉시 원 안 판정(+15%) */
     const inRing = rt.S && rt.S.hero && rt.dist(z, rt.S.hero) <= rt.ringR() * 1.05;
     if (rt.S) rt.S.lastTargetInRing = !!inRing;
-    const needleMul = (rt.relicOn(rt.save, 'needle') && inRing) ? 1.20 : 1;
+    const needleAdd = (rt.relicOn(rt.save, 'needle') && inRing) ? 0.20 : 0;
     /* v359 묵은 방울: 5콤보 이상 또는 방울 0.8초 내 일섬 시 피해 +12% */
-    const bellBonus = (rt.relicOn(rt.save, 'oldbell') && (((rt.S && rt.S.combo) || 0) >= 5 || (z.bellMarkedAt != null && (nowEl - z.bellMarkedAt) <= 0.8))) ? 1.12 : 1;
-    const _frostBonus = (swordF.frostBonusMul && ((z.frozen || 0) > 0 || (z.slowT || 0) > 0 || z.chilled)) ? (1 + swordF.frostBonusMul) : 1;
-    const hitDmg = dmg * needleMul * bellBonus * _frostBonus * Math.pow(effFalloff, k);
+    const bellAdd = (rt.relicOn(rt.save, 'oldbell') && (((rt.S && rt.S.combo) || 0) >= 5 || (z.bellMarkedAt != null && (nowEl - z.bellMarkedAt) <= 0.8))) ? 0.12 : 0;
+    const frostAdd = (swordF.frostBonusMul && ((z.frozen || 0) > 0 || (z.slowT || 0) > 0 || z.chilled)) ? swordF.frostBonusMul : 0;
+    const condMul = computeConditionalDmgMul({ maengAdd, emberAdd, multiSealAdd, cheongAdd, needleAdd, bellAdd, frostAdd });
+    const rawTotalMul = (coreDashDmg / baseUnitDash) * perfectMul * condMul * recDmgMul;
+    const cappedMul = applyDashDmgSoftCap(rawTotalMul);
+    const hitDmg = baseUnitDash * cappedMul * Math.pow(effFalloff, k);
     const _hadRiposte = !!(rt.S && (rt.S.parryRiposteT || 0) > 0);
     hurtZombie(z, hitDmg, 'slash', rec);
     /* v359 여음 청: 반격 일섬 또는 3연쇄+(k>=2) 명중 시 주변 3.8m 적에게 40% 공명 피해 */
@@ -444,7 +450,7 @@ function applyPath(from, to, rec, skip) {
         .sort(function (a, b) { return rt.dist(a, z) - rt.dist(b, z); })
         .slice(0, chainMax);
       nears.forEach(function (near) {
-        hurtZombie(near, dmg * 0.55, 'bolt', rec);
+        hurtZombie(near, hitDmg * 0.55, 'bolt', rec);
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 0.9, z: z.z }, { x: near.x, y: 0.5, z: near.z }, { color: 0x7ab4ff, core: 0xf4f9ff, hold: 0.12, fade: 0.16, sparks: 6 });
       });
       if (swordChain > 0 && rt.three && rt.three.vfxLab && (!rt.S._lastThunderFxT || (nowEl - rt.S._lastThunderFxT) >= 0.35)) {

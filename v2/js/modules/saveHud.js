@@ -1,5 +1,5 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v525';
+import { devWarn } from './combatJuice.js?v=v526';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -357,9 +357,10 @@ function renderHud() {
       const nextTodo = mev.items.find(function (x) { return !x.done && !isMaintain(x); }) || mev.items.find(function (x) { return !x.done; });
       const todoTag = nextTodo ? (nextTodo.label + (isMaintain(nextTodo) ? ' (유지 실패)' : (' ' + nextTodo.prog))) : '';
       const mTxt = mev.doneCount >= 3 ? '임무 3/3 완료' : ('임무 ' + mev.doneCount + '/3 · ' + todoTag);
-      mh.hidden = false;
+      const _bossActive = !!(rt.S.boss && rt.S.boss.alive);
+      mh.hidden = _bossActive;
       mh.classList.toggle('done', mev.doneCount >= 3);
-      setHudText(mh, mTxt);
+      if (!_bossActive) setHudText(mh, mTxt);
     } else {
       mh.hidden = true;
     }
@@ -367,7 +368,8 @@ function renderHud() {
   const sh = $('styleHud');
   if (sh) {
     const sc = rt.S.styleScore || 0;
-    if (sc > 0) {
+    const _rankActive = (rt.S.styleLive || 0) >= 1;
+    if (sc > 0 && !_rankActive) {
       sh.hidden = false;
       setHudText(sh, '점수 ' + sc.toLocaleString());
     } else {
