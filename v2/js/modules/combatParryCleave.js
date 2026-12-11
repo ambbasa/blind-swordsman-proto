@@ -12,7 +12,7 @@ export function createCombatParryCleave(deps) {
 
 function incomingParryThreat(maxWin) {
   if (!rt.S || !rt.S.hero) return null;
-  const W = maxWin || ((rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.12 : 0));
+  const W = maxWin || ((rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.06 : 0));
   const hx = rt.S.hero.x, hz = rt.S.hero.z;
   let best = null, bestT = W + 1e-6;
   (rt.S.zombies || []).forEach(function (z) {
@@ -53,7 +53,7 @@ function incomingParryThreat(maxWin) {
 }
 function preciseTarget() {
   if (!rt.S || !rt.S.hero) return null;
-  const W = (rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.12 : 0);
+  const W = (rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.06 : 0);
   return incomingParryThreat(W);
 }
 // Earliest intersection with the hero's collision circle, not just distance / speed.

@@ -1,15 +1,15 @@
-import { createCombatJuice } from './combatJuice.js?v=v525';
-import { advanceTrial } from './actTrials.js?v=v525';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v525';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v525';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v525';
-import { createBossOverlay } from './bossOverlay.js?v=v525';
-import { createBossProjectiles } from './bossProjectiles.js?v=v525';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v525';
-import { createEnemySpecials } from './enemySpecials.js?v=v525';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v525';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v525';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v525';
+import { createCombatJuice } from './combatJuice.js?v=v526';
+import { advanceTrial } from './actTrials.js?v=v526';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v526';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v526';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v526';
+import { createBossOverlay } from './bossOverlay.js?v=v526';
+import { createBossProjectiles } from './bossProjectiles.js?v=v526';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v526';
+import { createEnemySpecials } from './enemySpecials.js?v=v526';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v526';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v526';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v526';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -410,7 +410,7 @@ const {
 
 function bossPat() { return rt.CFG.bossPat || {}; }
 /* §9.4 금실 칼집: 기모으기 금빛 칸 +0.1초 */
-function kiaiWin(K) { return (K && K.win || 0) + (rt.relicOn(rt.save, 'sheath') ? 0.12 : 0); }
+function kiaiWin(K) { return (K && K.win || 0) + (rt.relicOn(rt.save, 'sheath') ? 0.06 : 0); }
 /** Spirits on the clones and on the boss among them stay bound for the whole pattern, wherever the hero dashes. */
 function cloneHeld(s) { const t = s && s.target; return !!(t && (t.isClone || t.isTotem || t.isPillar || (t.isBoss && t.state === 'clones'))); }
 function ensureCloneSpirits(z) {
@@ -947,7 +947,7 @@ function startMimic(z) {
 }
 function startShuffle(z) {
   z.state = 'shuffle'; z.stateT = 0;
-  z.shuffle = { t: 0, every: rt.CFG.shuffleEvery || 2, win: rt.CFG.shuffleWin || 0.4, dur: rt.CFG.shuffleDur || 8, gold: 0, locked: false };
+  z.shuffle = { t: 0, every: rt.CFG.shuffleEvery || 2, win: rt.CFG.shuffleWin || 0.4, dur: rt.CFG.shuffleDur || 5.5, gold: 0, locked: false };
   z.pat = 'shuffle';
   changeBossShape(z, true);
   bossCue(z, 'jade', 'shuffle');

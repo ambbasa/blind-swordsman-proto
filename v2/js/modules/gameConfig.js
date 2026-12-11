@@ -84,7 +84,7 @@ export const CFG = {
     walk: 2.6, poise: 3, groggyT: 3.0, dodgeSlow: 0.5, dodgeR: 1.4,
     kiai: { t: 2.4, win: 0.55, grace: 0.12, dmg: 38, charge: 20 },
     slam: { tele: 1.15, r: 3.0, dmg: 32, stun: 1.0 },
-    clones: { n: 3, t: 8, r: 0.72, dmg: 22, bell: 0.9 },
+    clones: { n: 3, t: 5.5, r: 0.72, dmg: 22, bell: 0.9 },
     veil: { t: 5, bell: 1.0, cone: 0.82, ambushTele: 0.7, dist: [6, 9] },
     volley: { n: 7, spread: 1.0, gold: 2, tele: 0.8, speed: 7.5 },
     chant: { n: 3, t: 4.5, dmg: 40, stun: 1.6 },

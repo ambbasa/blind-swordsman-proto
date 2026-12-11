@@ -19,14 +19,14 @@ export const DUNGEON_LOADOUT_SKILLS = Object.freeze(
 
 /* 일일 비경 1~8단계(index 0~7) 기준 보스 체력·강인도·공격력·권장 전투력 */
 export const DUNGEON_TIER_BALANCE = Object.freeze([
-  Object.freeze({ tier: 0, step: 1, name: '1단계', points: 8,  baseHp: 3800,  poise: 5.5,  dmgMul: 0.72, recPower: 130 }),
-  Object.freeze({ tier: 1, step: 2, name: '2단계', points: 10, baseHp: 5800,  poise: 6.2,  dmgMul: 0.76, recPower: 220 }),
-  Object.freeze({ tier: 2, step: 3, name: '3단계', points: 12, baseHp: 8400,  poise: 7.0,  dmgMul: 0.80, recPower: 340 }),
-  Object.freeze({ tier: 3, step: 4, name: '4단계', points: 14, baseHp: 11800, poise: 7.8,  dmgMul: 0.85, recPower: 500 }),
-  Object.freeze({ tier: 4, step: 5, name: '5단계', points: 16, baseHp: 16000, poise: 8.8,  dmgMul: 0.90, recPower: 720 }),
-  Object.freeze({ tier: 5, step: 6, name: '6단계', points: 18, baseHp: 21000, poise: 9.8,  dmgMul: 0.94, recPower: 1000 }),
-  Object.freeze({ tier: 6, step: 7, name: '7단계', points: 20, baseHp: 26200, poise: 10.8, dmgMul: 0.98, recPower: 1340 }),
-  Object.freeze({ tier: 7, step: 8, name: '8단계', points: 22, baseHp: 31500, poise: 11.5, dmgMul: 1.02, recPower: 1720 })
+  Object.freeze({ tier: 0, step: 1, name: '1단계', points: 8,  baseHp: 3800,  poise: 5.5,  dmgMul: 0.72, recPower: 120 }),
+  Object.freeze({ tier: 1, step: 2, name: '2단계', points: 10, baseHp: 5800,  poise: 6.2,  dmgMul: 0.76, recPower: 190 }),
+  Object.freeze({ tier: 2, step: 3, name: '3단계', points: 12, baseHp: 8400,  poise: 7.0,  dmgMul: 0.80, recPower: 260 }),
+  Object.freeze({ tier: 3, step: 4, name: '4단계', points: 14, baseHp: 11800, poise: 7.8,  dmgMul: 0.85, recPower: 370 }),
+  Object.freeze({ tier: 4, step: 5, name: '5단계', points: 16, baseHp: 16000, poise: 8.8,  dmgMul: 0.90, recPower: 470 }),
+  Object.freeze({ tier: 5, step: 6, name: '6단계', points: 18, baseHp: 21000, poise: 9.8,  dmgMul: 0.94, recPower: 610 }),
+  Object.freeze({ tier: 6, step: 7, name: '7단계', points: 20, baseHp: 26200, poise: 10.8, dmgMul: 0.98, recPower: 730 }),
+  Object.freeze({ tier: 7, step: 8, name: '8단계', points: 22, baseHp: 31500, poise: 11.5, dmgMul: 1.02, recPower: 930 })
 ]);
 
 /* 보스(비경)별 고유 기믹 및 전투 보정 */

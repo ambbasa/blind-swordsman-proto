@@ -1,6 +1,6 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { newSignature, signatureHint } from './signatureRites.js?v=v525';
-import { createTrial } from './actTrials.js?v=v525';
+import { newSignature, signatureHint } from './signatureRites.js?v=v526';
+import { createTrial } from './actTrials.js?v=v526';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -40,8 +40,9 @@ function heroHurtForce(n, why, opts) {
   rt.S.hp -= dmg;
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why;
-  rt.S.iframe = rt.CFG.iframeMs / 1000;
-  rt.S.hitIframe = rt.CFG.iframeMs / 1000;
+  const _bIfr = (isBossGimmick ? (rt.CFG.bossIframeMs || 520) : (rt.CFG.iframeMs || 850)) / 1000;
+  rt.S.iframe = _bIfr;
+  rt.S.hitIframe = _bIfr;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
   addShake(0.8);
   addCamPunch(2.6);

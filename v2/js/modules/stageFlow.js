@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v525';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v526';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v525';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v525';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v526';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v526';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -739,7 +739,7 @@ function spawnBoss(opts) {
   const _bTbl = [820,1020,1280,1780,2100,2480,2900,3380,3900,4450,5050,5750,6450,7200,8050,8950];
   const _stId = (rt.S.stage && rt.S.stage.id) || 1;
   const _baseBossHp = _stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09)));
-  const _bossLvMul = 1 + Math.max(0, ((rt.S && rt.S.level) || 1) - 1) * 0.16;
+  const _bossLvMul = 1 + Math.min(10, Math.max(0, ((rt.S && rt.S.level) || 1) - 1)) * 0.16;
   applyDungeonBossOverride(rt, e, opts, opts.hp ?? Math.round(_baseBossHp * _bossLvMul));
   e.hp=e.maxHp; rt.S.autoDmg=0; rt.S.manualDmg=0;
   const vis = e.shape;

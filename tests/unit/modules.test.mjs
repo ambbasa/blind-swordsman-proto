@@ -1920,3 +1920,41 @@ import { createCombatJuice } from '../../v2/js/modules/combatJuice.js';
   assert.equal(rtA11y.S.recoil, null, 'addDirRecoil must suppress recoil when a11yShake is enabled');
   console.log('COMBAT JUICE CONTRACT TESTS PASSED');
 }
+
+// v526 Experience Engine audit contract tests (iframe split, additive damage bucket + soft-cap, boss pattern tempo)
+import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modules/combat.js';
+{
+  assert.equal(BALANCE_V049.bossIframeMs, 520, 'bossIframeMs must be 520ms to prevent boss face-tanking');
+  assert.equal(BALANCE_V049.mobIframeMs, 380, 'mobIframeMs must be 380ms for mob crowd forgiveness');
+  assert.ok(BALANCE_V049.bossIframeMs < BALANCE_V049.iframeMs, 'bossIframeMs must be strictly tighter than legacy iframeMs');
+
+  const bucket = computeConditionalDmgMul({ needleAdd: 0.20, multiSealAdd: 0.18, bellAdd: 0.12 });
+  assert.ok(Math.abs(bucket - 1.50) < 1e-6, `Expected additive bucket 1.50, got ${bucket}`);
+  const cappedBucket = computeConditionalDmgMul({ maengAdd: 0.5, emberAdd: 0.5, multiSealAdd: 0.5, needleAdd: 0.5, frostAdd: 0.5 });
+  assert.equal(cappedBucket, 2.2, 'Conditional additive bucket must cap at 2.2x');
+
+  assert.equal(applyDashDmgSoftCap(3.8), 3.8, 'Soft-cap must not attenuate <= 4.5x multipliers');
+  const highMul = applyDashDmgSoftCap(12.0);
+  assert.ok(highMul > 4.5 && highMul < 6.0, `Expected soft-capped 12x in (4.5, 6.0), got ${highMul}`);
+
+  assert.ok(PAT_COST.clones[0] <= 6.0, `clones duration ${PAT_COST.clones[0]}s exceeds 6.0s tempo budget`);
+  assert.ok(PAT_COST.shuffle[0] <= 6.0, `shuffle duration ${PAT_COST.shuffle[0]}s exceeds 6.0s tempo budget`);
+  console.log('EXPERIENCE ENGINE AUDIT CONTRACT TESTS PASSED');
+}
+
+// v526 Combat Power formula contract tests (atk/hp parity, sword tier, relic+engrave reflection, forge 0.04 parity)
+{
+  const baseSave = { atkLv: 0, hpLv: 0, gapLv: 0, poiseLv: 0, swords: { owned: { muk: 1 }, equipped: 'muk', forge: { muk: 0 } }, relics: { owned: {}, equipped: [], engrave: {} } };
+  assert.equal(computeCombatPower(baseSave), 100, 'Base Lv0 combat power must be 100');
+  const pAtk10 = computeCombatPower({ ...baseSave, atkLv: 10 });
+  const pHp10 = computeCombatPower({ ...baseSave, hpLv: 10 });
+  assert.equal(pAtk10, 160, 'atkLv +10 must match atkStep=0.06 (+60%)');
+  assert.ok(Math.abs(pAtk10 - pHp10) <= 5, `atkLv +10 (${pAtk10}) and hpLv +10 (${pHp10}) must be balanced`);
+  const pForge10 = computeCombatPower({ ...baseSave, swords: { owned: { muk: 1 }, equipped: 'muk', forge: { muk: 10 } } });
+  assert.equal(pForge10, 140, 'forge +10 must match +4%/Lv (+40%)');
+  const pBreaker = computeCombatPower({ ...baseSave, swords: { owned: { breaker: 1 }, equipped: 'breaker', forge: { breaker: 0 } } });
+  assert.ok(pBreaker > 110, `Top-tier sword must raise combat power, got ${pBreaker}`);
+  const pRelic = computeCombatPower({ ...baseSave, relics: { owned: { needle: 1, oldbell: 1 }, equipped: ['needle', 'oldbell'], engrave: { needle: 5, oldbell: 5 } } });
+  assert.ok(pRelic >= 140, `Equipped engraved relics must raise combat power, got ${pRelic}`);
+  console.log('COMBAT POWER FORMULA CONTRACT TESTS PASSED');
+}
