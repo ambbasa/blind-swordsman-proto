@@ -1,7 +1,7 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v531';
-import { devWarn } from './combatJuice.js?v=v531';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v532';
+import { devWarn } from './combatJuice.js?v=v532';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -30,7 +30,7 @@ function guardEvents() {
     if (e.key !== 'Escape') return;
     /* 상점·도감·수련장 같은 메뉴 오버레이가 열려 있으면 ESC는 그 오버레이 닿기(overlayShell)만 맡는다.
        예전에는 같은 ESC가 상점을 닫은 뒤 일시정지까지 열어, 메뉴를 닫을 때 판이 멈춰 있었다. */
-    const menus = ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-codex', 'ov-train', 'ov-level', 'ov-stage', 'ov-result', 'ov-title'];
+    const menus = ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-loadout', 'ov-codex', 'ov-train', 'ov-level', 'ov-altar', 'ov-stage', 'ov-result', 'ov-title'];
     for (let i = 0; i < menus.length; i++) {
       const el = $(menus[i]);
       if (el && el.classList.contains('show')) return;
@@ -405,7 +405,7 @@ function bindUi() {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     const lvOv = $('ov-level');
-    if (lvOv && lvOv.classList.contains('on')) {
+    if (lvOv && lvOv.classList.contains('show')) {
       if (e.key === '1' || e.key === '2' || e.key === '3') {
         const orbs = lvOv.querySelectorAll('#levelChoices button');
         const idx = Number(e.key) - 1;
@@ -429,7 +429,7 @@ function bindUi() {
       return;
     }
     const alOv = $('ov-altar');
-    if (alOv && alOv.classList.contains('on')) {
+    if (alOv && alOv.classList.contains('show')) {
       if (e.key === '1') { const b = $('btnAltarA'); if (b) { e.preventDefault(); b.click(); } }
       else if (e.key === '2') { const b = $('btnAltarB'); if (b) { e.preventDefault(); b.click(); } }
       else if (e.key === 'Escape') { const b = $('btnAltarSkip'); if (b) { e.preventDefault(); b.click(); } }
@@ -445,18 +445,15 @@ function bindUi() {
     });
   });
   [
-    ['ov-stages', 'btnStagesClose'],
-    ['ov-shop', 'btnShopClose'],
-    ['ov-cosmetic', 'btnCosClose'],
-    ['ov-daily', 'btnDailyClose'],
-    ['ov-codex', 'btnCodexClose'],
-    ['ov-train', 'btnTrainClose']
+    ['ov-stages', 'btnStagesClose'], ['ov-shop', 'btnShopClose'], ['ov-cosmetic', 'btnCosClose'],
+    ['ov-daily', 'btnDailyClose'], ['ov-codex', 'btnCodexClose'], ['ov-train', 'btnTrainClose'],
+    ['ov-loadout', '.ld-close-btn']
   ].forEach(function (pair) {
     const ovEl = $(pair[0]);
     if (!ovEl) return;
     ovEl.addEventListener('click', function (e) {
       if (e.target !== ovEl) return;
-      const cb = $(pair[1]);
+      const cb = pair[1][0] === '.' ? ovEl.querySelector(pair[1]) : $(pair[1]);
       if (cb) cb.click();
     });
   });

@@ -8,13 +8,13 @@ import {
   stepDrill,
   handleDrillInput,
   drawDrillCanvas
-} from './trainingDrills.js?v=v531';
+} from './trainingDrills.js?v=v532';
 
 export const TRAIN_SHAPES = Object.freeze(['hline', 'vline', 'vee', 'bolt', 'circle', 'square', 'tri', 'arc', 'star', 'tap']);
 
 export const SHAPE_LABEL = Object.freeze({
   hline: '—', vline: 'ㅣ', vee: 'V', bolt: 'Z', circle: 'O',
-  star: '⛤', square: 'ㅁ', tri: '△', arc: '◡', spiral: '@', tap: '•'
+  star: '별', square: 'ㅁ', tri: '△', arc: '◡', spiral: '@', tap: '•'
 });
 
 export const SHAPE_TIP = Object.freeze({
@@ -27,7 +27,7 @@ export const SHAPE_TIP = Object.freeze({
   tri: '세 변을 한 번에. 마지막 변을 짧게 끝내세요.',
   arc: '반달을 옆으로 눕힌 모양. 위로 볼록하게.',
   spiral: '안에서 밖으로 말아 올리며 두 바퀴.',
-  star: '한붓으로 다섯 꼭짓점을 교차해 별(⛤)을 그립니다.',
+  star: '한붓으로 다섯 꼭짓점을 교차해 별(오각)을 그립니다.',
   tap: '제자리에서 짧게 콕 — 패링입니다.'
 });
 
