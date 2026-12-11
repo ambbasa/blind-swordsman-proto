@@ -658,7 +658,7 @@ import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf,
 
 {
   assert.equal(TRAIN_SHAPES.length, 10);
-  assert.equal(SHAPE_LABEL.star, '⛤');
+  assert.equal(SHAPE_LABEL.star, '별');
   const st = trainStatsOfSave({ train: { stats: { hline: [1, 0, 1, 1] } } }, 'hline');
   assert.equal(st.n, 4);
   assert.equal(st.hit, 3);
@@ -768,7 +768,7 @@ import { createMainLoop } from '../../v2/js/modules/mainLoop.js';
 import { createShopLogic } from '../../v2/js/modules/shopLogic.js';
 
 {
-  assert.ok(CFG.hpBase === 150 && SHAPE_UNLOCK.length === 4 && TOTEM_SHAPES.length === 3 && SHAPE_MARK.star === '⛤');
+  assert.ok(CFG.hpBase === 150 && SHAPE_UNLOCK.length === 4 && TOTEM_SHAPES.length === 3 && SHAPE_MARK.star === '별');
   const mkVec = class { constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;} normalize(){return this;} };
   const dummyRt = new Proxy({ THREE: { Vector2: mkVec, Vector3: mkVec, Color: mkVec }, WF: {} }, {
     get: (t, k) => (k in t ? t[k] : () => ({}))
@@ -2029,4 +2029,37 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
     assert.ok(p1 > p0, `Combat codex node ${nodeId} Lv5 must increase combat power (got ${p1} vs ${p0})`);
   }
   console.log('CODEX COMBAT POWER REFLECTION TESTS PASSED');
+}
+
+// v532 UX/UI DESIGN.md & A11y contract tests (no glassmorphism blur, aria-modal on all dialogs, accessible names, Joseon symbol hygiene)
+{
+  const htmlSrc = fs.readFileSync(new URL('../../v2/index.html', import.meta.url), 'utf8');
+  const dialogs = [...htmlSrc.matchAll(/<div\b([^>]*role="dialog"[^>]*)>/g)];
+  assert.ok(dialogs.length >= 14, 'Expected at least 14 dialog overlays');
+  for (const d of dialogs) {
+    assert.ok(/aria-modal="true"/.test(d[1]), `Dialog missing aria-modal="true": ${d[0].slice(0, 80)}`);
+  }
+  const btns = [...htmlSrc.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
+  for (const b of btns) {
+    const inner = b[2].replace(/<[^>]+>/g, '').trim();
+    assert.ok(inner || /aria-label=/.test(b[1]) || /title=/.test(b[1]), `Button missing accessible name: ${b[0].slice(0, 80)}`);
+  }
+  const simanCss = fs.readFileSync(new URL('../../v2/css/siman.css', import.meta.url), 'utf8');
+  assert.ok(!/backdrop-filter:\s*blur\(/.test(simanCss), 'DESIGN.md forbids glassmorphism backdrop-filter: blur() in siman.css');
+  const tvSrc = fs.readFileSync(new URL('../../v2/js/modules/trainView.js', import.meta.url), 'utf8');
+  assert.ok(!tvSrc.includes('⛤'), 'trainView.js must not use non-Joseon pentagram symbol');
+  // 6) overlayShell covers all lobby modals + ov-loadout + schoolDetailPop on ESC
+  const overlayShellSrc = fs.readFileSync(new URL('../../v2/js/ui/overlayShell.js', import.meta.url), 'utf8');
+  for (const ovId of ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-codex', 'ov-train', 'ov-loadout', 'schoolDetailPop']) {
+    assert.ok(overlayShellSrc.includes(ovId), `overlayShell.js must handle ESC for ${ovId}`);
+  }
+  // 7) uiBindings keyboard shortcuts for ov-level & ov-altar must check .show (not dead .on)
+  const uiBindingsSrc = fs.readFileSync(new URL('../../v2/js/modules/uiBindings.js', import.meta.url), 'utf8');
+  assert.ok(!/lvOv\.classList\.contains\(['"]on['"]\)/.test(uiBindingsSrc), 'ov-level shortcut must check .show, not .on');
+  assert.ok(!/alOv\.classList\.contains\(['"]on['"]\)/.test(uiBindingsSrc), 'ov-altar shortcut must check .show, not .on');
+  assert.ok(uiBindingsSrc.includes("lvOv.classList.contains('show')"), 'ov-level shortcut checks .show');
+  assert.ok(uiBindingsSrc.includes("alOv.classList.contains('show')"), 'ov-altar shortcut checks .show');
+  // 8) No pentagram symbol in SHAPE_MARK
+  assert.ok(!JSON.stringify(SHAPE_MARK).includes('⛤'), 'SHAPE_MARK must not contain non-Joseon pentagram');
+  console.log('UX/UI DESIGN.MD & A11Y CONTRACT TESTS PASSED');
 }

@@ -2,7 +2,7 @@
 
 import { applyBalanceV049 } from './balance.js';
 
-export const SHAPE_MARK = { hline: '—', vline: 'ㅣ', vee: 'V', bolt: 'Z', star: '⛤', square: 'ㅁ', tri: '△', arc: '◡', spiral: '@' };
+export const SHAPE_MARK = { hline: '—', vline: 'ㅣ', vee: 'V', bolt: 'Z', star: '별', square: 'ㅁ', tri: '△', arc: '◡', spiral: '@' };
 /* 기물 전용 제스처: 보스 무늬(장의 무늬)와 겹치지 않고, 기물끼리도 하나씩 나눠 가진다. */
 export const TOTEM_SHAPES = ['tri', 'square', 'spiral'];
 export const SHAPE_KEY = { hline: 'H', vline: 'I', vee: 'V', bolt: 'Z' };

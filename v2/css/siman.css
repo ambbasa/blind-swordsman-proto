@@ -127,7 +127,7 @@ h2 { margin: 0 0 8px; font-size: 20px; }
   transition: opacity 0.16s linear;
 }
 #app.ink-burst #inkBurst { opacity: 1; }
-#app:has(.ov.show) #hud { opacity: 0; pointer-events: none; }
+#app:has(.ov.show) #hud, #app:has(.ov.show) .school-hud-bar, #app:has(.ov.show) .style-rank-hud, #app:has(.ov.show) .boss-dev-bar { opacity: 0; pointer-events: none; }
 
 #marks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
 #onebellInk, #onebellPaper, #onebellBurst {
@@ -536,7 +536,6 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
   border-radius: 50%; color: var(--paper); font-size: 15px; line-height: 40px;
   background: rgba(8, 7, 6, .62); box-shadow: inset 0 0 0 1px rgba(217,180,90,.38);
   font-family: "InkSerif", serif; letter-spacing: 0;
-  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
 }
 #hudBtns button.off { opacity: .45; }
 #hudBtns button:active { background: rgba(200,40,30,.5); }
@@ -560,7 +559,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
   word-break: keep-all; overflow-wrap: break-word; hyphens: none;
 }
 .shop-item:disabled, .choices .btn:disabled {
-  opacity: .62; color: rgba(239,228,204,.62);
+  opacity: .78; color: rgba(239,228,204,.85);
   box-shadow: inset 3px 0 0 rgba(217,180,90,.32), inset 0 0 0 1px rgba(239,228,204,.12);
 }
 .pause-card { width: min(300px, 100%); }
@@ -667,7 +666,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 .codex-cell b { display: block; font-size: 11px; line-height: 1.25; color: var(--paper); }
 .codex-cell span { display: block; font-size: 10.5px; line-height: 1.3; color: var(--paper-dim); margin-top: 2px; }
 .codex-cell.on { border-color: rgba(217,180,90,.6); background: rgba(217,180,90,.08); }
-.codex-cell.unknown b { color: rgba(239,228,204,.28); }
+.codex-cell.unknown b { color: rgba(239,228,204,.55); }
 .codex-cell.unknown span { color: transparent; }
 
 .train-card { width: min(360px, 96%); }
@@ -1051,8 +1050,6 @@ body.drawing-active #hud, body.drawing-active #btnSkip {
 /* 옻칠 오버레이 & 카드 통합 */
 .ov {
   background: radial-gradient(circle at 50% 34%, rgba(28, 22, 18, 0.72), rgba(7, 6, 5, 0.94));
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   padding: max(12px, env(safe-area-inset-top, 12px)) 14px max(12px, env(safe-area-inset-bottom, 12px));
 }
 
@@ -1207,7 +1204,7 @@ body.drawing-active #hud, body.drawing-active #btnSkip {
 #app[data-act="4"] { --chapter-accent: #c9a6ff; }
 html, body, button, input, select, textarea { font-family: var(--font-body); font-variant-emoji: text; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.05em; }
-.ov { background: radial-gradient(circle at 50% 35%, rgba(24,19,15,0.72), rgba(7,6,5,0.94)); backdrop-filter: blur(5px); padding: max(14px, env(safe-area-inset-top, 14px)) 14px max(14px, env(safe-area-inset-bottom, 14px)); }
+.ov { background: radial-gradient(circle at 50% 35%, rgba(24,19,15,0.72), rgba(7,6,5,0.94)); padding: max(14px, env(safe-area-inset-top, 14px)) 14px max(14px, env(safe-area-inset-bottom, 14px)); }
 .ov .card {
   position: relative;
   background: var(--svg-corner) top 8px left 8px / 24px 24px no-repeat, radial-gradient(ellipse at 50% 45%, rgba(44,37,29,0.96) 0%, rgba(21,17,13,0.99) 74%, rgba(11,9,7,1) 100%);
@@ -2132,7 +2129,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 #ov-train .train-drills[hidden] { display: none; }
 #ov-train .train-drills button {
-  min-height: 34px;
+  min-height: 44px;
   padding: 4px 4px;
   border-radius: 2px;
   font-family: var(--font-body);
@@ -2468,7 +2465,6 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   background: rgba(8, 13, 16, 0.52);
   border: 1px solid rgba(110, 210, 200, 0.18);
   box-shadow: none;
-  backdrop-filter: blur(2px);
 }
 
 /* === v1.38 엠버 앤 블레이드식 4코너 분산 HUD (상단 3줄 텍스트 벽 해체 -> 중앙 85%+ 개방) === */
@@ -2553,10 +2549,10 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   gap: 8px;
 }
 #hud #hudBtns button {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
   background: rgba(8, 14, 18, 0.78);
   border: 1px solid rgba(140, 210, 210, 0.38);
 }
@@ -2716,7 +2712,6 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* ===== v1.52 엠버 앤 블레이드식 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI ===== */
 #ov-level.eb-level-ov {
   background: radial-gradient(ellipse at 50% 38%, rgba(16, 20, 28, 0.56), rgba(4, 6, 10, 0.88) 78%);
-  backdrop-filter: blur(4px);
 }
 .eb-stage {
   width: min(408px, 95vw);
@@ -2796,7 +2791,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v531') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v532') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3084,7 +3079,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   align-items: center;
   justify-content: center;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.2);
+  color: rgba(239, 228, 204, 0.68);
 }
 .eb-evo-slot.on {
   border-color: #c878ff;
@@ -3965,7 +3960,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .stat-mul-btns { display: flex; gap: 5px; }
 .stat-mul-btn {
   min-width: 44px;
-  min-height: 30px;
+  min-height: 44px;
   padding: 3px 10px;
   border-radius: 4px;
   border: 1px solid rgba(217, 180, 90, 0.32);
@@ -4243,8 +4238,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 /* 1) 공용 모달 백드롭 & 흑칠 금선 현판 카드 통일 */
 .ov:not(.lobby-ov):not(.eb-level-ov):not(.cs-ov) {
   background: radial-gradient(ellipse at 50% 35%, rgba(16, 18, 26, 0.78), rgba(5, 6, 10, 0.94)) !important;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 .ov .card {
   background: linear-gradient(180deg, rgba(18, 21, 30, 0.97) 0%, rgba(9, 11, 16, 0.99) 100%) !important;
@@ -4852,7 +4845,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-size: 11px;
   letter-spacing: .14em;
   padding-left: .14em;
-  color: rgba(239, 228, 204, .64);
+  color: rgba(239, 228, 204, .78);
 }
 
 #bossCard {
@@ -5705,7 +5698,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   z-index: 12;
   background: rgba(11, 12, 18, 0.95);
   padding: 6px 0;
-  backdrop-filter: blur(6px);
 }
 #ov-result .result-actions {
   position: sticky;
@@ -5719,7 +5711,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 #ov-shop .shop-tabs button,
 #ov-cosmetic .shop-tabs button,
 .codex-tabs button {
-  min-height: 42px;
+  min-height: 44px;
 }
 .stat-mul-btn,
 .meta-actions .btn.mini,
@@ -5730,7 +5722,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 #ov-codex .codex-sp-btn,
 .btn-reset-stats,
 .result-sub-actions .btn.small {
-  min-height: 40px;
+  min-height: 44px;
 }
 .train-shapes button .hanji-chip {
   min-height: 42px;
@@ -5853,7 +5845,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 .school-hud-bar[hidden] { display: none; }
 .school-hud-bar .sh-pill {
-  min-height: 28px;
+  min-height: 36px;
   padding: 3px 10px;
   font-size: 11.5px;
   font-weight: 800;
@@ -5901,10 +5893,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   color: var(--sdp-accent);
 }
 .sdp-close {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  min-height: 34px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
