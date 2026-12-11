@@ -782,6 +782,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: 44px;
   gap: 2px;
   padding: 4px 2px;
   border-radius: 7px;
@@ -1162,6 +1164,11 @@
   flex: 1 1 auto;
   text-align: left;
 }
+#ov-stages .stages-modal-card, #ov-train .train-card {
+  width: min(96vw, 520px) !important;
+  min-width: min(96vw, 520px) !important;
+  max-width: min(96vw, 520px) !important;
+}
 #ov-daily .daily-card, #ov-cosmetic .cosmetic-card, #ov-codex .codex-card {
   width: min(96vw, 520px) !important;
   min-width: min(96vw, 520px) !important;
@@ -1266,9 +1273,9 @@
   width: 88px !important;
   min-width: 88px !important;
   max-width: 88px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  max-height: 40px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
   padding: 0 6px !important;
   font-size: 13px !important;
   line-height: 1 !important;
@@ -1279,22 +1286,22 @@
   white-space: nowrap !important;
 }
 .g3-sec-btn {
-  min-height: 40px !important;
+  min-height: 44px !important;
   padding: 0 4px !important;
   width: 54px !important;
   min-width: 54px !important;
   max-width: 54px !important;
-  height: 40px !important;
-  max-height: 40px !important;
+  height: 44px !important;
+  max-height: 44px !important;
   font-size: 12px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
 }
 .dq-row .btn {
-  width: 72px !important;
-  min-width: 72px !important;
-  max-width: 72px !important;
+  width: 88px !important;
+  min-width: 88px !important;
+  max-width: 88px !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;

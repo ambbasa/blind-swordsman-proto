@@ -569,7 +569,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 #ov-pause .btn.primary { font-size: 22px; }
 /* v0.29 §13: 일시정지 창의 기록(동의·내보내기) 한 줄 — 작게, 방해하지 않게 */
 .rec-row { display: flex; gap: 6px; margin-top: 10px; }
-.rec-row .btn { flex: 1 1 0; margin: 0; padding: 7px 6px; font-size: 11.5px; }
+#ov-pause .rec-row .btn { flex: 1 1 0; min-width: 0; width: auto; margin: 0; padding: 7px 6px; font-size: 11.5px; }
 .rec-note { margin: 6px 0 2px; font-size: 10.5px; line-height: 1.35; opacity: .8; }
 
 /* 가로·낮은 화면: HUD를 한 단 더 낮춰 시야를 지킨다 */
@@ -3573,10 +3573,10 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .boss-cinema.mode-phase .bcin-name { font-size: 36px; }
 
 /* v346: 수묵 제단 하이리스크 2택 기연 */
-.altar-card { max-width: 380px; text-align: center; background: linear-gradient(180deg, rgba(16,14,20,0.96), rgba(10,10,14,0.98)); border: 1px solid rgba(212,182,120,0.38); }
+.altar-card { width: min(92vw, 380px); max-width: 380px; text-align: center; background: linear-gradient(180deg, rgba(16,14,20,0.96), rgba(10,10,14,0.98)); border: 1px solid rgba(212,182,120,0.38); }
 .altar-kicker { margin: 0 0 4px; font-size: 11px; letter-spacing: 0.14em; color: #d4b678; font-weight: 700; }
 .altar-sub { margin: 4px 0 14px; font-size: 12.5px; color: rgba(235,228,215,0.75); }
-.altar-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.altar-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .altar-choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 6px; padding: 13px 12px; border-radius: 12px; background: rgba(24,20,28,0.88); color: #f6efe4; cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
 .altar-choice strong { font-size: 14px; line-height: 1.25; }
 .altar-tag { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: 0.06em; }
@@ -4576,7 +4576,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   top: 8px !important;
   right: 8px !important;
   z-index: 4 !important;
-  min-height: 36px !important;
+  min-height: 44px !important;
   padding: 4px 10px !important;
   border-radius: 4px !important;
   background: rgba(12, 14, 20, 0.88) !important;
@@ -4589,7 +4589,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 #ov-codex .codex-sp-btn {
   border-radius: 4px !important;
-  min-height: 36px !important;
+  min-height: 44px !important;
   font-size: 11.5px !important;
 }
 

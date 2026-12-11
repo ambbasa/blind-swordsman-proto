@@ -181,7 +181,7 @@
   flex-direction: column;
   width: min(96vw, 520px);
   max-height: min(92dvh, 800px);
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
   overflow: hidden;
   border-style: solid;
   border-width: 10px;
@@ -225,9 +225,9 @@
 #ov-cosmetic .shop-res-bar {
   flex: 0 0 auto;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 4px;
-  justify-content: space-between;
+  justify-content: center;
   margin: 0 0 6px;
   padding: 5px 6px;
   border-radius: 10px;
