@@ -1971,3 +1971,27 @@ import { POWER_COEFFS } from '../../v2/js/modules/economy.js';
   assert.equal(POWER_COEFFS.atkStep, BALANCE_V049.atkStep, 'POWER_COEFFS.atkStep must stay SSOT-synced with BALANCE_V049.atkStep');
   console.log('RELIC PARITY & POWER_COEFFS SSOT TESTS PASSED');
 }
+
+// v529 Sword FX parity (cheong chainDmgMul, maeng cleaveMul, gwi desc) & Dungeon legacy card cleanup tests
+import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor } from '../../v2/js/modules/dungeonLoadout.js';
+{
+  const cheong = SWORDS.find((s) => s.id === 'cheong');
+  assert.ok(cheong && cheong.fx.chainDmgMul === 0.15, 'cheong must define active chainDmgMul=0.15');
+  assert.equal(cheong.fx.chainGrace, undefined, 'cheong must not carry dead chainGrace key');
+  assert.ok(cheong.desc.includes('+0.16초') && cheong.desc.includes('+20%'), 'cheong desc must match dashInvuln & widthMul');
+
+  const maeng = SWORDS.find((s) => s.id === 'maeng');
+  assert.ok(maeng && maeng.fx.cleaveMul === 0.25, 'maeng must define cleaveMul=0.25');
+  const cpcSrc = fs.readFileSync(new URL('../../v2/js/modules/combatParryCleave.js', import.meta.url), 'utf8');
+  assert.ok(cpcSrc.includes('.cleaveMul'), 'castCleave must apply swordFx.cleaveMul');
+
+  const gwi = SWORDS.find((s) => s.id === 'gwi');
+  assert.ok(gwi && gwi.desc.includes('+28%') && gwi.desc.includes('반격 +25%'), 'gwi desc must match gapDmgMul=0.28 and riposteAdd=0.25');
+
+  assert.ok(!DUNGEON_LOADOUT_SKILL_IDS.includes('perfect'), 'Legacy gesture card perfect must not be in dungeon loadout skills');
+  for (const key of Object.keys(DUNGEON_BOSS_PROFILES)) {
+    const rec = recommendedLoadoutFor(key, 7);
+    assert.equal(rec.perfect, undefined, `Dungeon ${key} recommended loadout must not contain legacy perfect card`);
+  }
+  console.log('SWORD FX PARITY & DUNGEON LOADOUT CLEANUP TESTS PASSED');
+}

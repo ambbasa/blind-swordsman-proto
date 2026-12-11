@@ -1,5 +1,5 @@
 import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
-import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v528';
+import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v529';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)
@@ -154,8 +154,8 @@ export const SWORDS = [
   { id: 'seori',   name: '서릿검', price: 800,  unlock: 4,  rarity: '희귀', desc: '착지 서리권(−40%) · 빙결/둔화 적 일섬 +20%. 3단+ 피니시: 4.2m 서리 폭발.', fx: { frostField: 0.6, iceDurAdd: 0.5, frostBonusMul: 0.20, finisher: 'frostBurst' } },
   { id: 'hwa',     name: '화살검', price: 1200, unlock: 5,  rarity: '희귀', desc: '콤보 불씨 유지 + 피해 +30%. 3단+ 꺾기 피니시: 부채꼴 3발 화염 검기 사출.', fx: { emberSave: 1, emberMul: 0.30, combo10Mul: 0.15, finisher: 'fireFan' } },
   { id: 'maeng',   name: '맹종검', price: 1200, unlock: 6,  rarity: '희귀', desc: '방울 직후 일섬 +25% · 참 피해 +25% · 쿨 −1.5초. 3단+ 피니시: 종성 공명파.', fx: { bellDashMul: 0.25, bellCharge: 3, cleaveCdSub: 1.5, cleaveMul: 0.25, finisher: 'bellWave' } },
-  { id: 'cheong',  name: '청풍검', price: 1600, unlock: 8,  rarity: '영웅', desc: '일섬 무적 +0.15초 · 2단+ 꺾기/연쇄 피해 +15%. 3단+ 피니시: 질풍 3발 검기 + 무적 +0.18초.', fx: { dashInvuln: 0.16, chainGrace: 0.22, widthMul: 1.20, finisher: 'galeFan' } },
-  { id: 'gwi',     name: '귀문검', price: 2000, unlock: 10, rarity: '영웅', desc: '보스 빈틈 피해 +20% · 참 +5. 3단+ 꺾기 피니시: 귀문 관통 참격 · 참 +8.', fx: { gapCharge: 5, gapDmgMul: 0.28, riposteAdd: 0.25, finisher: 'gateSlash' } },
+  { id: 'cheong',  name: '청풍검', price: 1600, unlock: 8,  rarity: '영웅', desc: '일섬 무적 +0.16초 · 2단+ 꺾기/연쇄 피해 +15% · 일섬 폭 +20%. 3단+ 피니시: 질풍 3발 검기 + 무적 +0.18초.', fx: { dashInvuln: 0.16, chainDmgMul: 0.15, widthMul: 1.20, finisher: 'galeFan' } },
+  { id: 'gwi',     name: '귀문검', price: 2000, unlock: 10, rarity: '영웅', desc: '보스 빈틈 피해 +28% · 반격 +25% · 참 +5. 3단+ 꺾기 피니시: 귀문 관통 참격 · 참 +8.', fx: { gapCharge: 5, gapDmgMul: 0.28, riposteAdd: 0.25, finisher: 'gateSlash' } },
   { id: 'thunder', name: '뇌전검', price: 2200, unlock: 11, rarity: '전설', desc: '3단+ 꺾기 강인도 +35% · 연쇄 전격. 3단+ 꺾기 피니시: 천뢰 낙하(강인도 −1.0).', fx: { boltPoiseMul: 0.35, boltChain: 2, finisher: 'skyBolt' } },
   { id: 'breaker', name: '파세검', price: 2600, unlock: 14, rarity: '전설', desc: '회피·반사 강인도 −1.5 · 붕괴 +0.8초. 3단+ 꺾기 피니시: 파세 대지 강타(강인도 −1.3 · 강넉백).', fx: { parryPoiseAdd: 1.5, groggyAdd: 0.8, riposteAdd: 0.35, finisher: 'earthSmash' } }
 ];
@@ -335,8 +335,8 @@ export function swordFx(save) {
   if (sw.id === 'muk') { base.riposteAdd = +((base.riposteAdd || 0.15) + flv * 0.12).toFixed(2); base.inkShockMul = +(1 + flv * 0.20).toFixed(2); }
   if (base.frostField) base.frostField = +(base.frostField + flv * 0.2).toFixed(2);
   if (base.emberSave) { base.emberSave = flv >= 3 ? 2 : 1; base.emberMul = +(base.emberMul + flv * 0.10).toFixed(2); }
-  if (base.bellDashMul) { base.bellDashMul = +(base.bellDashMul + flv * 0.08).toFixed(2); base.bellCharge = (base.bellCharge || 3) + flv; }
-  if (base.dashInvuln) base.dashInvuln = +(base.dashInvuln + flv * 0.05).toFixed(2);
+  if (base.bellDashMul) { base.bellDashMul = +(base.bellDashMul + flv * 0.08).toFixed(2); base.bellCharge = (base.bellCharge || 3) + flv; if (base.cleaveMul) base.cleaveMul = +(base.cleaveMul + flv * 0.05).toFixed(2); }
+  if (base.dashInvuln) { base.dashInvuln = +(base.dashInvuln + flv * 0.05).toFixed(2); if (base.chainDmgMul) base.chainDmgMul = +(base.chainDmgMul + flv * 0.04).toFixed(2); }
   if (base.gapCharge) { base.gapCharge = base.gapCharge + flv * 3; base.gapDmgMul = +((base.gapDmgMul || 0.2) + flv * 0.05).toFixed(2); }
   if (base.boltPoiseMul) { base.boltPoiseMul = +(base.boltPoiseMul + flv * 0.10).toFixed(2); base.boltChain = (base.boltChain || 2) + (flv >= 2 ? 1 : 0); }
   if (base.parryPoiseAdd) { base.parryPoiseAdd = +(base.parryPoiseAdd + flv * 0.4).toFixed(2); base.groggyAdd = +((base.groggyAdd || 0.8) + flv * 0.25).toFixed(2); }

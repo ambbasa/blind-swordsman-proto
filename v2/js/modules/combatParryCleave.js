@@ -330,7 +330,8 @@ function castCleave(rec) {
   triggerSafeImpactFrame(0.08);
   if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
   const R = rt.CFG.cleaveR || 12;
-  const dmg = rt.dashDmg() * (rt.CFG.cleaveDmgMul || 3);
+  const _swCleaveMul = (rt.swordFx && rt.save && rt.swordFx(rt.save).cleaveMul) || 0;
+  const dmg = rt.dashDmg() * (rt.CFG.cleaveDmgMul || 3) * (1 + _swCleaveMul);
   const hitIds = [];
   const iceCleave = !!rt.S.evo.iceCleave;
   for (let _ci = 0, _clen = rt.S.zombies.length; _ci < _clen; _ci++) {
