@@ -1976,7 +1976,7 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modul
 }
 
 // v527 Relic parity (sheath/eye/tower) & POWER_COEFFS SSOT contract tests
-import { POWER_COEFFS } from '../../v2/js/modules/economy.js';
+import { POWER_COEFFS, lobbyUnlockState } from '../../v2/js/modules/economy.js';
 {
   const sheathMeta = RELICS.find((r) => r.id === 'sheath');
   assert.ok(sheathMeta && sheathMeta.desc.includes('+0.06초') && !sheathMeta.desc.includes('+0.12초'), 'sheath desc must match actual +0.06s parry bonus');
@@ -2092,4 +2092,25 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   assert.ok(cpcSrc.includes('rt.S.vulnStacks = Math.max(0, rt.S.vulnStacks - 1)'), 'perfect parry must cleanse 1 vulnStack');
   assert.ok(esSrc.includes('vSt === 1 ? 1.15'), '1-stack vuln multiplier must be 1.15');
   console.log('PHASE 2 BOSS DUEL PACING CONTRACT TESTS PASSED');
+
+  // Phase 3 Progressive Lobby Disclosure Contract
+  const ulNew = lobbyUnlockState({ stage: 1, best: 1, ink: 0, stars: {} });
+  assert.strictEqual(ulNew.codexTree, false, 'stage 1 must lock codexTree');
+  assert.strictEqual(ulNew.cosmetic, false, 'stage 1 must lock cosmetic');
+  assert.strictEqual(ulNew.codex, false, 'stage 1 must lock codex');
+  assert.strictEqual(ulNew.inkPill, false, 'stage 1 with 0 ink must hide inkPill');
+  assert.strictEqual(ulNew.dungeon, false, 'stage 1 must lock daily dungeon');
+
+  const ulSt2 = lobbyUnlockState({ stage: 2, best: 2, ink: 0, stars: { 1: 3 } });
+  assert.strictEqual(ulSt2.codexTree, true, 'stage 2 must unlock codexTree');
+  assert.strictEqual(ulSt2.cosmetic, true, 'stage 2 must unlock cosmetic');
+  assert.strictEqual(ulSt2.codex, true, 'stage 2 must unlock codex');
+  assert.strictEqual(ulSt2.inkPill, true, 'stage 2 must show inkPill');
+  assert.strictEqual(ulSt2.dungeon, false, 'stage 2 must keep daily dungeon locked');
+
+  const ulAct1Done = lobbyUnlockState({ stage: 4, best: 4, ink: 2, stars: { 4: 1 } });
+  assert.strictEqual(ulAct1Done.dungeon, true, 'clearing stage 4 boss must unlock daily dungeon');
+  const p3HtmlSrc = fs.readFileSync(new URL('../../v2/index.html', import.meta.url), 'utf8');
+  assert.ok(!p3HtmlSrc.includes('id="btnTrain" class="lobby-qbadge" title="수련장" hidden'), 'btnTrain must be visible in lobby for stage 1 training');
+  console.log('PHASE 3 PROGRESSIVE LOBBY DISCLOSURE TESTS PASSED');
 }
