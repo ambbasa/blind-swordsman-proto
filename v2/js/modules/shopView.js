@@ -23,11 +23,11 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v537';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v537';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v537';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v537';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v537';
+import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v538';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v538';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v538';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v538';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v538';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';

@@ -1,7 +1,8 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v537';
-import { devWarn } from './combatJuice.js?v=v537';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v538';
+import { devWarn } from './combatJuice.js?v=v538';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v538';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -324,7 +325,7 @@ function bindUi() {
   });
   if ($('btnSaveExport')) $('btnSaveExport').addEventListener('click', function () {
     try {
-      const code = btoa(unescape(encodeURIComponent(JSON.stringify(rt.save))));
+      const code = encodeSaveCode(rt.save);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(code).then(function () {
           rt.toast('기록 백업 코드를 클립보드에 복사했습니다.');
@@ -461,12 +462,12 @@ function bindUi() {
     const raw = window.prompt('보관해 둔 기록 백업 코드를 붙여넣으세요:');
     if (!raw || !raw.trim()) return;
     try {
-      const parsed = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
-      if (!parsed || typeof parsed !== 'object' || typeof parsed.coins !== 'number') {
-        rt.toast('올바르지 않은 백업 코드입니다.');
+      const res = decodeSaveCode(raw);
+      if (!res.ok) {
+        rt.toast(res.error === 'checksum' ? '손상되거나 잘린 백업 코드입니다.' : '올바르지 않은 백업 코드입니다.');
         return;
       }
-      Object.assign(rt.save, parsed);
+      Object.assign(rt.save, res.data);
       rt.migrateMetaV4(rt.save);
       rt.persist();
       rt.refreshTitleHelp();
