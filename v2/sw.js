@@ -1,5 +1,5 @@
 /* v2/sw.js — 심안: 묵검 v538 2-티어 오프라인 캐시 서비스 워커 (코드 캐시 회전 + 3D/이미지/오디오 영구 캐시) */
-const CACHE_NAME = 'siman-v538';
+const CACHE_NAME = 'siman-v539';
 const ASSET_CACHE = 'siman-assets-v1';
 
 self.addEventListener('install', function (event) {

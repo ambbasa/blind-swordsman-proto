@@ -4,8 +4,8 @@
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v538';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v538';
+import { bossSealBonuses } from './samsaraRanks.js?v=v539';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v539';
 import { BALANCE_V049 } from './balance.js';
 
 export const POWER_COEFFS = Object.freeze({
@@ -274,4 +274,30 @@ export function lobbyUnlockState(save) {
     inkPill: prog >= 2 || Number(s.ink || 0) > 0,
     dungeon: prog >= 5 || maxCleared >= 4
   };
+}
+
+/** Phase 6: 패배 원인 1줄 진단 SSOT (결과창 실패 학습 루프) */
+export function diagnoseDefeatReason(ctx) {
+  const c = ctx || {};
+  if (c.timeUp) {
+    return '시간 초과 — 보스 빈틈에 2~3꺾기 자유베기로 화력을 집중하세요.';
+  }
+  const vuln = Number(c.vulnStacks) || 0;
+  if (vuln >= 2) {
+    return '취약 ' + vuln + '중첩 피격 누적 — 짧은 탭 패링으로 취약 1중첩을 정화하세요.';
+  }
+  if (c.bossGimmickName && c.bossGimmickCounter) {
+    return '[' + c.bossGimmickName + '] 파훼: ' + c.bossGimmickCounter;
+  }
+  const cp = Number(c.cp) || 0;
+  const recCp = Number(c.recCp) || 0;
+  if (recCp > 0 && cp > 0 && (cp / recCp) < 0.85) {
+    return '권장 전투력 부족 (' + cp + '/' + recCp + ') — 성장 상점에서 단련 후 재도전하세요.';
+  }
+  const parries = Number(c.parries) || 0;
+  const hits = Number(c.hits) || 0;
+  if (parries === 0 && hits >= 3) {
+    return '패링 미사용(피격 ' + hits + '회) — 적의 붉은 예고 순간 화면을 짧게 탭하세요.';
+  }
+  return '2~3꺾기 자유베기로 자세를 무너뜨리고, 취약 시 탭 패링으로 반격하세요.';
 }

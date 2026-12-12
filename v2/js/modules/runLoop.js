@@ -1,6 +1,6 @@
-import { applyMobFlankSteering } from './yukaSteering.js?v=v538';
-import { animateResultOverlay } from './uiMotion.js?v=v538';
-import { createPlayAudio } from './combatJuice.js?v=v538';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v539';
+import { animateResultOverlay } from './uiMotion.js?v=v539';
+import { createPlayAudio } from './combatJuice.js?v=v539';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -172,7 +172,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v538" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v539" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -181,7 +181,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v538" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v539" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -234,16 +234,21 @@ function endRun(win, msg) {
     note = '★ 더 받으려면: ' + lack.join(' · ');
   } else if (win && rt.starCap() < 3) {
     note = '수련 모드는 별 2개까지입니다 — 정석에서 세 번째 별을 노리세요.';
-  } else if (!win && timeUp) {
-    note = '시간이 모자랐습니다 — 보스의 빈틈에 집중하거나 모드를 바꿔 보세요.';
   } else if (!win) {
     const _lpId = rt.S && (rt.S.lastBossGimmick || (rt.S.boss && rt.S.boss.pat));
     const _lpMeta = (_lpId && rt.getPatternMeta) ? rt.getPatternMeta(_lpId) : null;
-    if (_lpMeta && (_lpMeta.counter || _lpMeta.hint)) {
-      note = '[' + _lpMeta.name + '] 파훼: ' + (_lpMeta.counter || _lpMeta.hint);
-    } else {
-      note = '보스의 체력을 깎아 쓰러뜨린 뒤 한붓별(★)로 봉인하면 클리어입니다.';
-    }
+    const _cp = rt.computeCombatPower ? rt.computeCombatPower(rt.save) : 0;
+    const _recCp = (rt.stageRecommendedPower && st) ? rt.stageRecommendedPower(st.id || 1) : 0;
+    note = rt.diagnoseDefeatReason ? rt.diagnoseDefeatReason({
+      timeUp: timeUp,
+      vulnStacks: (rt.S && rt.S.vulnStacks) || 0,
+      bossGimmickName: _lpMeta && _lpMeta.name,
+      bossGimmickCounter: _lpMeta && (_lpMeta.counter || _lpMeta.hint),
+      cp: _cp,
+      recCp: _recCp,
+      parries: (rt.S && rt.S.parries) || 0,
+      hits: (rt.S && rt.S.hits) || 0
+    }) : '2~3꺾기 자유베기로 자세를 무너뜨리고, 취약 시 탭 패링으로 반격하세요.';
   }
   $('resultNext').textContent = note;
   /* §7.3 투명성: 이번 판에 어떤 도움이 들어갔는지 결과 화면에 작게 남긴다. */
@@ -269,7 +274,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v538" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v539" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -297,7 +302,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v538" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v539" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';

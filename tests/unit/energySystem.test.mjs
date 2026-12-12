@@ -30,7 +30,7 @@ const DAY2 = '2026-12-08';
 
 /* 1. 기본 상수 및 신규·마이그레이션 세이브 초기화 */
 assert.equal(ENERGY_MAX, 30);
-assert.equal(ENERGY_REGEN_MS, 24 * 60 * 1000);
+assert.equal(ENERGY_REGEN_MS, 8 * 60 * 1000);
 assert.equal(ENERGY_CAMPAIGN_COST, 5);
 assert.equal(ENERGY_ATTEND_BONUS, 10);
 assert.equal(ENERGY_DAILY_QUEST_BONUS, 5);
@@ -61,7 +61,7 @@ const c1 = consumeEnergyOnClear(s, { stage: 1 }, T0, DAY1);
 assert.equal(c1.spent, 5);
 assert.equal(c1.cur, 25);
 assert.equal(nextEnergyRegenMs(s, T0, DAY1), ENERGY_REGEN_MS);
-assert.equal(formatRegenTimer(ENERGY_REGEN_MS), '24:00');
+assert.equal(formatRegenTimer(ENERGY_REGEN_MS), '08:00');
 assert.equal(formatRegenTimer(65_000), '01:05');
 
 /* 무료 모드는 클리어해도 기력 0 소모 */
@@ -69,12 +69,12 @@ const cFree = consumeEnergyOnClear(s, { stage: 1, challenge: 'bossrush' }, T0, D
 assert.equal(cFree.spent, 0);
 assert.equal(cFree.cur, 25);
 
-/* 3. 24분당 +1 자동 회복 · 잔여 시간 보존(드리프트 없음) · 상한 30 캡 · 시계 역전 방어 */
-const after50m = T0 + 50 * 60 * 1000; /* 24*2=48분 → +2 회복, 잔여 22분 */
+/* 3. 8분당 +1 자동 회복 · 잔여 시간 보존(드리프트 없음) · 상한 30 캡 · 시계 역전 방어 */
+const after50m = T0 + 18 * 60 * 1000; /* 8*2=16분 → +2 회복, 잔여 6분 */
 syncEnergy(s, after50m, DAY1);
 assert.equal(s.energy.cur, 27);
-assert.equal(nextEnergyRegenMs(s, after50m, DAY1), 22 * 60 * 1000);
-assert.equal(formatRegenTimer(nextEnergyRegenMs(s, after50m, DAY1)), '22:00');
+assert.equal(nextEnergyRegenMs(s, after50m, DAY1), 6 * 60 * 1000);
+assert.equal(formatRegenTimer(nextEnergyRegenMs(s, after50m, DAY1)), '06:00');
 
 /* 시계 역전 방어 */
 const backInTime = after50m - 600_000;
@@ -94,7 +94,7 @@ const enterCamp = canEnterRun(s, { stage: 2 }, T0 + 60_000, DAY1);
 assert.equal(enterCamp.ok, false);
 assert.equal(enterCamp.cost, 5);
 assert.equal(enterCamp.cur, 4);
-assert.equal(enterCamp.nextMs, 23 * 60 * 1000);
+assert.equal(enterCamp.nextMs, ENERGY_REGEN_MS - 60_000);
 
 const enterTrain = canEnterRun(s, { stage: 2, practice: true }, T0 + 60_000, DAY1);
 assert.equal(enterTrain.ok, true);
