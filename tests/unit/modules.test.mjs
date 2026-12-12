@@ -1976,7 +1976,7 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modul
 }
 
 // v527 Relic parity (sheath/eye/tower) & POWER_COEFFS SSOT contract tests
-import { POWER_COEFFS, lobbyUnlockState } from '../../v2/js/modules/economy.js';
+import { POWER_COEFFS, lobbyUnlockState, diagnoseDefeatReason } from '../../v2/js/modules/economy.js';
 import { pickRecoveredSave } from '../../v2/js/modules/idbMirror.js';
 import { encodeSaveCode, decodeSaveCode } from '../../v2/js/modules/saveCode.js';
 {
@@ -2157,4 +2157,16 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   const decLegacy = decodeSaveCode(legacyB64);
   assert.strictEqual(decLegacy.ok, true, 'legacy raw base64 saveCode must remain backward-compatible');
   console.log('PHASE 5 LOADING, SW 2-TIER CACHE & SAVECODE CONTRACT TESTS PASSED');
+
+  // Phase 6 Flow, Defeat Diagnosis, Cloak Lobby Visual & Act Audio Coloring Contract
+  assert.ok(diagnoseDefeatReason({ timeUp: true }).includes('시간 초과'), 'timeUp must diagnose time pressure');
+  assert.ok(diagnoseDefeatReason({ vulnStacks: 3 }).includes('취약 3중첩'), 'vulnStacks>=2 must diagnose parry cleanse');
+  assert.ok(diagnoseDefeatReason({ bossGimmickName: '도넛 파동', bossGimmickCounter: '안쪽 진입' }).includes('[도넛 파동]'), 'boss gimmick must diagnose counter');
+  assert.ok(diagnoseDefeatReason({ cp: 100, recCp: 200 }).includes('권장 전투력 부족'), 'low power ratio must diagnose shop upgrade');
+  assert.ok(diagnoseDefeatReason({ parries: 0, hits: 4 }).includes('패링 미사용'), 'zero parry with hits must diagnose tap parry');
+  const p6RunLoop = fs.readFileSync(new URL('../../v2/js/modules/runLoop.js', import.meta.url), 'utf8');
+  assert.ok(!p6RunLoop.includes('한붓별(★)'), 'runLoop.js must not contain legacy star-drawing text');
+  const p6MenuCss = fs.readFileSync(new URL('../../v2/css/menu-ux.css', import.meta.url), 'utf8');
+  assert.ok(p6MenuCss.includes('data-cloak="snow_sage"') && p6MenuCss.includes('data-cloak="gilded_eclipse"'), 'menu-ux.css must style equipped cloaks in lobby');
+  console.log('PHASE 6 FLOW, DEFEAT DIAGNOSIS, CLOAK VISUAL & ACT AUDIO TESTS PASSED');
 }

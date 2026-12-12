@@ -3,8 +3,8 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v538';
-import { devWarn } from './modules/combatJuice.js?v=v538';
+import { clamp01 } from './modules/mathUtil.js?v=v539';
+import { devWarn } from './modules/combatJuice.js?v=v539';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -30,7 +30,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v538', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v539', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -770,6 +770,10 @@ export function createAudio() {
   }
   function setAct(n) {
     bgmAct = Math.max(1, Math.min(4, (n | 0) || 1));
+    const ACT_CUTOFF = [9500, 14500, 12000, 5200];
+    if (bgmFilter && ctx) {
+      try { bgmFilter.frequency.setTargetAtTime(ACT_CUTOFF[bgmAct - 1] || 9500, ctx.currentTime, 0.35); } catch (e) { devWarn('[audio] act filter', e); }
+    }
     if (bgmOn && curBgmKey === 'bgm_battle' && curBgmSrc && ctx) {
       try { curBgmSrc.playbackRate.setTargetAtTime(bgmRateFor('bgm_battle'), ctx.currentTime, 0.25); } catch (e) { devWarn('[audio] battle rate', e); }
     }
@@ -982,9 +986,9 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    /* 0.32초 BGM 침묵 덕킹 후 복귀 + 54Hz->28Hz 서브베이스 임팩트 드롭 */
-    setBgmDuck(0.18);
-    groggyDuckUntil = t0 + 0.34;
+    /* 0.36초 BGM 정적(Breath Mark) 덕킹 후 복귀 + 54Hz->28Hz 서브베이스 임팩트 드롭 */
+    setBgmDuck(0.05);
+    groggyDuckUntil = t0 + 0.36;
     if (sfxGain) {
       tone(t0, 56, 0.42, 0.36, 'sine', sfxGain, 26);
       tone(t0 + 0.02, 118, 0.26, 0.18, 'triangle', sfxGain, 48);

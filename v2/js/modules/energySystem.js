@@ -1,7 +1,7 @@
 /* v2/js/modules/energySystem.js — 심안: 묵검 v456 일일 기력(행동력) 5단위 페이싱 시스템 */
 
 export const ENERGY_MAX = 30;
-export const ENERGY_REGEN_MS = 24 * 60 * 1000; /* 24분당 +1 (5 회복 = 2시간, 12시간 풀충전) */
+export const ENERGY_REGEN_MS = 8 * 60 * 1000;  /* 8분당 +1 (5 회복 = 40분, 4시간 풀충전 — 초반 플로우 보호) */
 export const ENERGY_CAMPAIGN_COST = 5;         /* 캠페인·무한 윤회 클리어 시 -5 (패배 0) */
 export const ENERGY_ATTEND_BONUS = 10;         /* 7일 출석 수령 시 +10 (상한 초과 허용) */
 export const ENERGY_DAILY_QUEST_BONUS = 5;     /* 오늘의 수련 완료 수령 시 +5 (상한 초과 허용) */
