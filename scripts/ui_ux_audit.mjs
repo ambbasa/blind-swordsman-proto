@@ -71,7 +71,7 @@ if (html.includes('class="ov-close-x"')) throw new Error('Legacy .ov-close-x but
 
 // 9. Zero duplicate top-level selectors guard in screen-overhaul.css
 {
-  const stripped = soCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  const stripped = soCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@layer\s+[a-zA-Z0-9_-]+\s*\{/, '').replace(/\}\s*$/, '');
   let depth = 0, buf = '', counts = new Map();
   for (let i = 0; i < stripped.length; i++) {
     const ch = stripped[i];
@@ -93,6 +93,14 @@ if (html.includes('class="ov-close-x"')) throw new Error('Legacy .ov-close-x but
   }
 }
 
+// 10. Phase 4 CSS @layer architecture & !important ratchet (707 -> <= 25)
+const menuCss = fs.readFileSync(new URL('../v2/css/menu-ux.css', import.meta.url), 'utf8');
+assert.ok(css.includes('@layer base, theme, menu, overhaul;'), 'siman.css must declare @layer base, theme, menu, overhaul;');
+const totalImportant = (css.match(/!important/g) || []).length
+  + (menuCss.match(/!important/g) || []).length
+  + (soCss.match(/!important/g) || []).length;
+assert.ok(totalImportant <= 25, `CSS !important ratchet exceeded: ${totalImportant} > 25`);
+
 console.log(
-  `UI/UX AUDIT PASSED: ${fontMatches.length} font rules (>=10.5px), ${ovMatches.length} ARIA overlays, ${btnMatches.length} typed buttons, 0 transition:all, DESIGN.md tokens verified.`
+  `UI/UX AUDIT PASSED: ${fontMatches.length} font rules (>=10.5px), ${ovMatches.length} ARIA overlays, ${btnMatches.length} typed buttons, 0 transition:all, ${totalImportant} !important (<=25), DESIGN.md tokens verified.`
 );

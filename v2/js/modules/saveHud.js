@@ -1,5 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v536';
+import { devWarn } from './combatJuice.js?v=v537';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v537';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -43,10 +44,41 @@ function pathR() {
   return r;
 }
 
+function normalizeLoadedSave() {
+  if (!rt.save.stars || typeof rt.save.stars !== 'object') rt.save.stars = {};
+  if (!rt.save.moments || typeof rt.save.moments !== 'object') rt.save.moments = {};
+  if (!rt.save.a11y || typeof rt.save.a11y !== 'object') rt.save.a11y = { colorblind: 0, shake: 0 };
+  rt.save.a11y.colorblind = rt.save.a11y.colorblind ? 1 : 0;
+  rt.save.a11y.shake = rt.save.a11y.shake ? 1 : 0;
+  if (!rt.MODES[rt.save.mode]) rt.save.mode = 'jeongseok';
+  rt.save.levelMode = 'pause';
+  if (rt.save.mode === 'gosu' && !rt.gosuUnlocked()) rt.save.mode = 'jeongseok';
+  rt.save.tutorialDone = rt.save.tutorialDone ? 1 : 0;
+  rt.save.bossTutDone = rt.save.bossTutDone ? 1 : 0;
+  rt.save.stage = rt.clamp(rt.save.stage | 0 || 1, 1, rt.MAX_STAGE || 999);
+  if (rt.syncEnergy) rt.syncEnergy(rt.save, Date.now(), rt.todayKey ? rt.todayKey() : '');
+  if (rt.ensureDungeonState) rt.ensureDungeonState(rt.save, rt.todayKey ? rt.todayKey() : '');
+  rt.save.version = rt.SAVE_VERSION;
+}
+function tryRecoverFromIdb(localRaw) {
+  idbReadSave(rt.SAVE_KEY).then(function (idbRaw) {
+    const rec = pickRecoveredSave(localRaw, idbRaw);
+    if (!rec) return;
+    migrateSave(rec);
+    normalizeLoadedSave();
+    const restoredJson = JSON.stringify(rt.save);
+    try { localStorage.setItem(rt.SAVE_KEY, restoredJson); } catch (e) { devWarn('[saveHud] idb restore write', e); }
+    rt.telemetry.event('save_restore', { from: 'indexeddb' });
+    if (rt.syncLobbyStatus) rt.syncLobbyStatus();
+    if (rt.refreshTitleHelp) rt.refreshTitleHelp();
+    renderHud();
+    if ($('toast')) toast('백업 저장소에서 진행 데이터를 복구했습니다');
+  }).catch(function (e) { devWarn('[saveHud] idb recover', e); });
+}
 function loadSave() {
   const BAK = rt.SAVE_KEY + '.bak';
-  let raw = null, broken = false;
-  try { raw = localStorage.getItem(rt.SAVE_KEY); } catch (e) { return; }
+  let raw = null, broken = false, needsIdbRecover = false;
+  try { raw = localStorage.getItem(rt.SAVE_KEY); } catch (e) { tryRecoverFromIdb(null); return; }
   if (raw) {
     let o = null, restored = false;
     try { o = JSON.parse(raw); } catch (e) { broken = true; }
@@ -62,31 +94,23 @@ function loadSave() {
       migrateSave(o);
       if (restored) {
         rt.telemetry.event('save_restore', { from: 'backup' });
-        /* 되살린 세이브를 정본으로 되돌려 둔다. */
-        try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) { devWarn('[saveHud] restore write', e); }
+        const restoredJson = JSON.stringify(rt.save);
+        try { localStorage.setItem(rt.SAVE_KEY, restoredJson); } catch (e) { devWarn('[saveHud] restore write', e); }
+        idbWriteSave(rt.SAVE_KEY, restoredJson);
       } else {
-        /* 정상 세이브는 바로 백업본으로 돌려 둔다(다음 손상 때 복구). */
+        /* 정상 세이브는 localStorage .bak + IndexedDB 이중 백업 */
         try { localStorage.setItem(BAK, raw); } catch (e) { devWarn('[saveHud] backup write', e); }
+        idbWriteSave(rt.SAVE_KEY, raw);
       }
     } else {
       rt.telemetry.event('save_reset', { reason: 'corrupt-no-backup' });
-      return;
+      needsIdbRecover = true;
     }
+  } else {
+    needsIdbRecover = true;
   }
-  if (!rt.save.stars || typeof rt.save.stars !== 'object') rt.save.stars = {};
-  if (!rt.save.moments || typeof rt.save.moments !== 'object') rt.save.moments = {};
-  if (!rt.save.a11y || typeof rt.save.a11y !== 'object') rt.save.a11y = { colorblind: 0, shake: 0 };
-  rt.save.a11y.colorblind = rt.save.a11y.colorblind ? 1 : 0;
-  rt.save.a11y.shake = rt.save.a11y.shake ? 1 : 0;
-  if (!rt.MODES[rt.save.mode]) rt.save.mode = 'jeongseok';
-  rt.save.levelMode = 'pause';
-  if (rt.save.mode === 'gosu' && !rt.gosuUnlocked()) rt.save.mode = 'jeongseok';
-  rt.save.tutorialDone = rt.save.tutorialDone ? 1 : 0;
-  rt.save.bossTutDone = rt.save.bossTutDone ? 1 : 0;
-  rt.save.stage = rt.clamp(rt.save.stage | 0 || 1, 1, rt.MAX_STAGE || 999);
-  if (rt.syncEnergy) rt.syncEnergy(rt.save, Date.now(), rt.todayKey ? rt.todayKey() : '');
-  if (rt.ensureDungeonState) rt.ensureDungeonState(rt.save, rt.todayKey ? rt.todayKey() : '');
-  rt.save.version = rt.SAVE_VERSION;
+  normalizeLoadedSave();
+  if (needsIdbRecover) tryRecoverFromIdb(raw);
 }
 /* v2 → v3 이전: 예전 세이브에 메타 칸이 없으면 기본값으로 메우고, 도감 구조도 맞춘다. */
 function migrateSave(o) {
@@ -125,7 +149,12 @@ function migrateSave(o) {
 let _persistTimer = null;
 function flushPersist() {
   if (_persistTimer) { clearTimeout(_persistTimer); _persistTimer = null; }
-  try { localStorage.setItem(rt.SAVE_KEY, JSON.stringify(rt.save)); } catch (e) { devWarn('[saveHud] persist write', e); }
+  let payload = '';
+  try {
+    payload = JSON.stringify(rt.save);
+    localStorage.setItem(rt.SAVE_KEY, payload);
+  } catch (e) { devWarn('[saveHud] persist write', e); }
+  if (payload) idbWriteSave(rt.SAVE_KEY, payload);
 }
 if (typeof window !== 'undefined' && !window.__simanSaveFlushBound) {
   window.__simanSaveFlushBound = true;

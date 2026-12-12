@@ -1,3 +1,5 @@
+@layer base, theme, menu, overhaul;
+@layer base {
 /* ==========================================================================
    심안: 묵검 (Siman: Ink Blade) — Master Stylesheet (Single HTTP Request)
    Index:
@@ -59,7 +61,7 @@ html, body, #app, canvas { touch-action: none; }
 #view canvas { display: block; width: 100%; height: 100%; }
 #ink { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
 #hud {
-  position: absolute; left: 0; right: 0; top: 0; z-index: 8; pointer-events: none;
+  position: fixed; left: 0; right: 0; top: 0; z-index: 8; pointer-events: none;
   padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 26px;
   background: linear-gradient(to bottom, rgba(5,4,4,.88) 0%, rgba(5,4,4,.55) 55%, rgba(5,4,4,0) 100%);
   text-shadow: none;
@@ -74,7 +76,7 @@ html, body, #app, canvas { touch-action: none; }
 #xpFill { height: 100%; width: 0; background: #c9a24a; }
 
 #toast {
-  position: absolute; left: 50%; top: 20%; transform: translateX(-50%);
+  position: fixed; left: 50%; top: 20%; transform: translateX(-50%);
   z-index: 8; max-width: 86%; padding: 8px 14px; border-radius: 6px;
   background: rgba(10, 8, 8, .88); color: #f4efe4; font-size: 14px; font-weight: 700;
   text-align: center; pointer-events: none; line-height: 1.35;
@@ -169,7 +171,7 @@ h2 { margin: 0 0 8px; font-size: 20px; }
   transition: box-shadow 0.06s linear;
 }
 #judgeFlash {
-  position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+  position: fixed; top: 22%; left: 50%; transform: translateX(-50%);
   z-index: 6; pointer-events: none;
   font: 800 28px/1.1 "Noto Serif KR", serif;
   color: #F4E8D0;
@@ -541,7 +543,7 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 #hudBtns button:active { background: rgba(200,40,30,.5); }
 
 #guide {
-  position: absolute; left: 50%; top: calc(72px + env(safe-area-inset-top, 0px));
+  position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top, 0px));
   transform: translateX(-50%); z-index: 8; pointer-events: none;
   max-width: 92%; padding: 6px 14px; border-radius: 999px;
   background: rgba(8, 7, 6, .74); color: var(--paper);
@@ -2429,15 +2431,15 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 #hpPips .hp-bar-fill, .hp-bar-fill {position:absolute;top:0;left:0;bottom:0;display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#c82a22,#ff644c);transition:width .14s ease}
 #hpPips .hp-bar-shield, .hp-bar-shield {position:absolute;top:0;left:0;bottom:0;display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(98,186,255,0.78),rgba(176,232,255,0.94));transition:width .14s ease;pointer-events:none}
 .lobby-play-row {display:flex;gap:8px;width:100%;align-items:center}
-.lobby-play-row #btnStart.lobby-play-btn {flex:1 1 auto;width:auto !important;min-width:0;min-height:48px;height:48px;margin:0;padding:0 16px;font-size:19px;white-space:nowrap}
-.lobby-play-row #btnBossRush.lobby-boss-btn {flex:0 0 auto;width:auto !important;min-width:86px;min-height:48px;height:48px;margin:0;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid rgba(255,104,84,0.68);background:linear-gradient(180deg,rgba(98,20,24,0.92),rgba(48,10,14,0.95));color:#ffe2b0;font:700 13px "InkSerif",serif;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.lobby-play-row #btnStart.lobby-play-btn {flex:1 1 auto;width:auto;min-width:0;min-height:48px;height:48px;margin:0;padding:0 16px;font-size:19px;white-space:nowrap}
+.lobby-play-row #btnBossRush.lobby-boss-btn {flex:0 0 auto;width:auto;min-width:86px;min-height:48px;height:48px;margin:0;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid rgba(255,104,84,0.68);background:linear-gradient(180deg,rgba(98,20,24,0.92),rgba(48,10,14,0.95));color:#ffe2b0;font:700 13px "InkSerif",serif;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
 .lobby-play-row #btnBossRush.lobby-boss-btn:active {transform:scale(.97)}
 .boss-dev-bar {position:fixed;bottom:136px;right:12px;z-index:26;display:flex;gap:6px;pointer-events:auto}
 .boss-dev-bar[hidden] {display:none !important}
 .bdb-btn {padding:5px 9px;border-radius:8px;border:1px solid rgba(255,216,120,0.55);background:rgba(16,12,10,0.86);color:#ffe4a0;font:700 11px "InkSerif",sans-serif;cursor:pointer;white-space:nowrap}
 .bdb-btn:active {transform:scale(.95)}
-#hpWrap {flex-wrap:nowrap !important}
-#hpMore {white-space:nowrap !important;flex-shrink:0;font-variant-numeric:tabular-nums}
+#hpWrap {flex-wrap:nowrap}
+#hpMore {white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
 @media (max-width:420px) {#hpPips .hp-bar-wrap, .hp-bar-wrap {width:88px}}
 .mission-hud {font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(98,242,200,0.14);border:1px solid rgba(98,242,200,0.36);color:#9bf7dc;letter-spacing:.02em}
 .mission-hud.done {background:rgba(242,200,98,0.2);border-color:rgba(242,200,98,0.58);color:#ffe49c}
@@ -2647,7 +2649,6 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   pointer-events: none;
 }
 #hud #chargeText {
-  position: static;
   margin-top: -2px;
   font-size: 11.5px;
   font-weight: 700;
@@ -2794,7 +2795,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v536') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v537') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3112,16 +3113,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   }
 }
 
-/* Unlayered global guardrails: HTML [hidden] and reduced-motion accessibility */
-[hidden] {
-  display: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ov.show .card, .ov.show .card *, #bossCard {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
-}
+
 
 /* v1.91 수묵 시네마틱 컷씬 플레이어 (#ov-cutscene) & 도감 이야기 탭 */
 .cs-ov {
@@ -3606,7 +3598,8 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   letter-spacing: .02em;
 }
 .result-next { margin: 2px 0 10px; font-size: 12px; color: rgba(235,212,158,.88); }
-
+}
+@layer theme {
 /* v350 Phase 10: 전 화면 UI 미니멀 다이어트 · 노치 안전영역 · 고정폭 숫자 통일 */
 #hud { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
 .lobby-shell {
@@ -3650,21 +3643,21 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* ==================== v372 UI/UX 전수 교정 (겹침 0 · 줄바꿈 안전 · 2열 단련 보조 · 일시정지 볼륨) ==================== */
 /* 1) 토스트: top+bottom 동시 충돌 완전 제거 -> 하단 엄지 위 고정 */
 #toast {
-  top: auto !important;
-  bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+  top: auto;
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px));
   max-width: min(88vw, 420px);
   white-space: normal;
   word-break: keep-all;
 }
 #app.boss-active #toast {
-  top: auto !important;
-  bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+  top: auto;
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px));
 }
 
 /* 2) 판정 문구: 보스전 시 아래로 안전 분리 + 좁은 폰 자동 줄바꿈 */
-#judgeFlash { top: max(108px, 16%) !important; bottom: auto !important; }
+#judgeFlash { top: max(108px, 16%); bottom: auto; }
 #app.boss-active #judgeFlash {
-  top: max(152px, 24%) !important;
+  top: max(152px, 24%);
 }
 
 /* 3) 보스전 상단 4중 충돌 해소: 보스전 중 좌상단 임무·부목표 숨김 + 콤보 우하단/여유 배치 */
@@ -3753,11 +3746,11 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 
 /* ==================== v373 소형 모바일 가독성 하한(>=10.5px) · 자간 정돈 · 모달 스크롤 안전망 ==================== */
 .act-tab span, .act-tab i, .stage-chip .st, .stage-chip .tm, .mode-btn span, .codex-cell span {
-  font-size: 10.5px !important;
-  letter-spacing: 0.02em !important;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
 }
 .result-kicker, #bossCard .bc-kicker {
-  letter-spacing: 0.14em !important;
+  letter-spacing: 0.14em;
 }
 .ov .card {
   max-height: calc(100dvh - 28px);
@@ -3768,43 +3761,43 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* ==================== v374 실기기 스크린샷 기반 HUD 정밀 정렬 ==================== */
 /* 1) 우상단 타이머 · 일시정지 · 콤보 겹침 완전 해소 */
 #hud #hudBtns {
-  top: calc(8px + env(safe-area-inset-top, 0px)) !important;
-  right: 12px !important;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: 12px;
 }
 #hud #timer {
-  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
-  right: 62px !important;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 62px;
 }
 #hud #comboLabel {
-  top: calc(56px + env(safe-area-inset-top, 0px)) !important;
-  right: 12px !important;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  right: 12px;
 }
 #app.boss-active #comboLabel {
-  top: calc(108px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(108px + env(safe-area-inset-top, 0px));
 }
 
 /* 2) 우하단 엽전 · 스타일 등급을 좌하단 HP 바(bottom: 14px)에 바닥 정렬 */
 #hud #coinLabel {
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
-  right: 92px !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  right: 92px;
 }
 #hud #styleHud {
-  bottom: calc(42px + env(safe-area-inset-bottom, 0px)) !important;
-  right: 92px !important;
+  bottom: calc(42px + env(safe-area-inset-bottom, 0px));
+  right: 92px;
 }
 
 /* 3) 참 불꽃 버튼: 수치를 불꽃 중앙 안에 넣고 하단 라인을 HP 바에 정렬 + 완충 시 비취색 이글이글 */
-#hud #btnCleave.cleave-flame-btn { width: 74px !important; height: 74px !important; min-width: 74px !important; min-height: 74px !important; justify-content: center !important; }
+#hud #btnCleave.cleave-flame-btn { width: 74px; height: 74px; min-width: 74px; min-height: 74px; justify-content: center; }
 #hud #chargeWrap.cleave-flame-wrap {
-  width: 74px !important;
-  height: 74px !important;
+  width: 74px;
+  height: 74px;
 }
-#hud #chargeText { position: absolute !important; inset: 0; margin: 0 !important; padding: 6px 4px 0 0; display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 16px !important; font-weight: 900 !important; color: #0b1618 !important; text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.85) !important; z-index: 2; }
+#hud #chargeText { position: absolute; inset: 0; margin: 0; padding: 6px 4px 0 0; display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 16px; font-weight: 900; color: #0b1618; text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.85); z-index: 2; }
 #hud #btnCleave.full {
   filter: drop-shadow(0 0 12px rgba(42, 245, 198, 0.92)) drop-shadow(0 0 22px rgba(24, 210, 168, 0.65));
   animation: cleaveJadeBlaze 0.72s ease-in-out infinite alternate;
 }
-#hud #btnCleave.full #chargeText { padding: 4px 4px 0 0; font-family: "InkBrush", "InkSerif", serif !important; font-size: 24px !important; }
+#hud #btnCleave.full #chargeText { padding: 4px 4px 0 0; font-family: "InkBrush", "InkSerif", serif; font-size: 24px; }
 @keyframes cleaveJadeBlaze {
   0% { transform: scale(1.00); filter: drop-shadow(0 0 10px rgba(42, 245, 198, 0.85)); }
   100% { transform: scale(1.07); filter: drop-shadow(0 0 18px rgba(72, 255, 214, 1.0)) drop-shadow(0 0 28px rgba(28, 220, 178, 0.75)); }
@@ -3813,93 +3806,93 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* ==================== v376 불꽃 WebGL 뷰포트 정밀 정렬 · 레벨업 모달 가로 넘침 수정 · 모달 중 안내 숨김 ==================== */
 /* 1) 모달(.ov.show) 열려 있을 때 상단 안내문(#guide) · 토스트(#toast) 완전 숨김 */
 #app:has(.ov.show) #guide, #app.overlay-open #guide, #app:has(.ov.show) #toast, #app.overlay-open #toast {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* 2) 레벨업 모달(#ov-level): .btn의 width:100% 상속으로 버튼이 카드 밖으로 튀어나가며 모달이 좌측으로 쏠리는 현상 완전 차단 */
 #ov-level.eb-level-ov {
-  overflow-x: hidden !important;
-  justify-content: center !important;
-  padding: max(12px, env(safe-area-inset-top, 12px)) 10px max(12px, env(safe-area-inset-bottom, 12px)) !important;
+  overflow-x: hidden;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top, 12px)) 10px max(12px, env(safe-area-inset-bottom, 12px));
 }
 #ov-level .eb-stage {
-  width: min(408px, calc(100vw - 20px)) !important;
-  max-width: calc(100vw - 20px) !important;
-  margin: 0 auto !important;
-  box-sizing: border-box !important;
+  width: min(408px, calc(100vw - 20px));
+  max-width: calc(100vw - 20px);
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 #ov-level .eb-orb-row {
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-  gap: clamp(8px, 2.6vw, 14px) !important;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: clamp(8px, 2.6vw, 14px);
 }
 #ov-level .eb-crest {
-  width: clamp(84px, 26vw, 104px) !important;
-  height: clamp(132px, 40vw, 160px) !important;
+  width: clamp(84px, 26vw, 104px);
+  height: clamp(132px, 40vw, 160px);
 }
 #ov-level .eb-detail, #ov-level .eb-owned-bar {
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 #ov-level .eb-act-row {
-  display: grid !important;
-  grid-template-columns: auto minmax(0, 1fr) !important;
-  gap: 8px !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  margin-top: 10px !important;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
 }
 #ov-level .eb-act-row .btn, #ov-level .eb-reroll-btn, #ov-level .eb-confirm-btn {
-  width: auto !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  box-sizing: border-box !important;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
 }
 
 /* 3) 참 3D 불꽃 버튼 바닥 정렬(HP 바 bottom:14px 맞춤) + 숫자·'참' 불꽃 정중앙 배치 */
 #hud #btnCleave.cleave-flame-btn {
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-  right: 12px !important;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  right: 12px;
 }
 #hud #chargeText {
-  padding: 6px 0 0 0 !important;
+  padding: 6px 0 0 0;
 }
-#hud #btnCleave.full #chargeText { padding: 4px 0 0 0 !important; }
+#hud #btnCleave.full #chargeText { padding: 4px 0 0 0; }
 
 /* ==================== v377 참 글씨 min-width:3.6em 우측 쏠림 완전 제거 · 불꽃 정중앙 배치 ==================== */
 #hud #chargeText {
-  min-width: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  left: 0 !important;
-  right: 0 !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  text-align: center !important;
-  letter-spacing: 0 !important;
-  padding: 10px 0 0 0 !important;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  text-align: center;
+  letter-spacing: 0;
+  padding: 10px 0 0 0;
 }
 #hud #btnCleave.full #chargeText {
-  padding: 8px 0 0 0 !important;
-  color: #f6fffc !important;
-  text-shadow: 0 0 6px rgba(8, 56, 48, 0.95), 0 2px 4px rgba(2, 18, 16, 0.98) !important;
+  padding: 8px 0 0 0;
+  color: #f6fffc;
+  text-shadow: 0 0 6px rgba(8, 56, 48, 0.95), 0 2px 4px rgba(2, 18, 16, 0.98);
 }
 
 /* ==================== v380 1·2차 UI/UX 심층 개편 (판정 줄바꿈 · 일시정지 빌드뷰 · 배율 강화 · 레드닷 · 저체력 경고) ==================== */
 /* 1) #judgeFlash 모바일 반응형 줄바꿈 (좌우 잘림 완전 차단) */
 #judgeFlash {
-  width: min(92vw, 420px) !important;
-  max-width: 92vw !important;
-  white-space: normal !important;
-  word-break: keep-all !important;
-  overflow-wrap: break-word !important;
-  font-size: clamp(14px, 4vw, 20px) !important;
-  line-height: 1.32 !important;
-  padding: 6px 14px !important;
+  width: min(92vw, 420px);
+  max-width: 92vw;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  font-size: clamp(14px, 4vw, 20px);
+  line-height: 1.32;
+  padding: 6px 14px;
 }
 
 /* 2) 일시정지(#ov-pause) 현재 빌드·임무 3종 요약 패널 */
@@ -3947,7 +3940,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 
 /* 3) 로비 설정 볼륨 박스 & 도감 레드닷 */
-.lobby-vol-box { grid-column: 1 / -1; width: 100%; margin: 0 0 4px !important; }
+.lobby-vol-box { grid-column: 1 / -1; width: 100%; margin: 0 0 4px; }
 .util-btn { position: relative; }
 .badge-dot.util-dot { top: 3px; right: 3px; }
 
@@ -3980,11 +3973,11 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 
 /* 5) 저체력(30% 이하) HP 바 고대비 맥박 경고 (3·4막 붉은 배경 대응) */
 #hpWrap.low-hp {
-  border-color: #ffd884 !important;
-  box-shadow: 0 0 0 1px #ff5242, 0 0 14px rgba(255, 82, 66, 0.92) !important;
+  border-color: #ffd884;
+  box-shadow: 0 0 0 1px #ff5242, 0 0 14px rgba(255, 82, 66, 0.92);
   animation: hpLowPulse 0.65s ease-in-out infinite alternate;
 }
-#hpWrap.low-hp #hpMore { color: #ffe4a8 !important; font-weight: 800; }
+#hpWrap.low-hp #hpMore { color: #ffe4a8; font-weight: 800; }
 @keyframes hpLowPulse {
   0% { transform: scale(1); box-shadow: 0 0 0 1px #ff5242, 0 0 8px rgba(255, 82, 66, 0.72); }
   100% { transform: scale(1.03); box-shadow: 0 0 0 1.5px #fff0b8, 0 0 18px rgba(255, 96, 72, 1); }
@@ -3993,31 +3986,31 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* ==================== v381 DESIGN.md · a11y-debugging · modern-web-guidance · gemini-frontend-design 정밀 적용 ==================== */
 /* 1) a11y-debugging: 모바일 44~48px 터치 히트 영역 보장 */
 .util-btn, .chap-arrow, .shop-tabs button, .stat-mul-btn {
-  min-height: 44px !important;
-  min-width: 44px !important;
+  min-height: 44px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .lobby-play-btn, .lobby-boss-btn, #ov-level .eb-reroll-btn, #ov-level .eb-confirm-btn {
-  min-height: 48px !important;
+  min-height: 48px;
 }
 
 /* 2) a11y-debugging: WCAG AAA 명암비 보정 (어두운 옻칠 배경 위 보조 설명문 >= 9.5:1) */
 .shop-note, .pause-note, .ad-note, .stat-desc, .util-sub, .d-sub, .stage-note, .mode-note {
-  color: #d8ccb4 !important;
+  color: #d8ccb4;
 }
 
 /* 3) a11y-debugging + gemini-frontend-design: 고대비 키보드 포커스 링 & 경쾌한 촉각 눌림 모션 */
 button:focus-visible, input:focus-visible, summary:focus-visible {
-  outline: 2px solid #f0c972 !important;
-  outline-offset: 2px !important;
+  outline: 2px solid #f0c972;
+  outline-offset: 2px;
 }
 .btn, .dock-btn, .util-btn, .chap-arrow, .stat-mul-btn, .eb-orb, .altar-choice {
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease, border-color 160ms ease !important;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease, border-color 160ms ease;
 }
 .btn:active:not(:disabled), .dock-btn:active, .util-btn:active, .chap-arrow:active, .stat-mul-btn:active, .altar-choice:active {
-  transform: scale(0.97) !important;
+  transform: scale(0.97);
 }
 
 /* 4) modern-web-guidance: 모달 카드 부드러운 진입(180ms GPU 합성) & 스크롤 체이닝 방지 */
@@ -4042,380 +4035,380 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 #ov-title.lobby-ov {
   background:
     radial-gradient(ellipse 76% 48% at 50% 42%, rgba(44, 52, 54, 0.42) 0%, rgba(16, 18, 24, 0.72) 52%, #07080d 100%),
-    linear-gradient(180deg, #0b0c12 0%, #07080d 100%) !important;
-  padding: max(8px, env(safe-area-inset-top, 8px)) 14px max(10px, env(safe-area-inset-bottom, 10px)) !important;
+    linear-gradient(180deg, #0b0c12 0%, #07080d 100%);
+  padding: max(8px, env(safe-area-inset-top, 8px)) 14px max(10px, env(safe-area-inset-bottom, 10px));
 }
 #ov-title .lobby-shell {
-  width: min(100%, 432px) !important;
-  max-height: 100% !important;
-  gap: 4px !important;
+  width: min(100%, 432px);
+  max-height: 100%;
+  gap: 4px;
 }
 
 /* 2) 상단 바: 박스 중첩 제거, 엣지-투-엣지 클린 수묵 헤더 + tabular-nums 재화 */
 #ov-title .lobby-topbar {
-  padding: 2px 0 6px !important;
+  padding: 2px 0 6px;
   border-bottom: 1px solid rgba(232, 192, 104, 0.16);
 }
 #ov-title .lobby-res {
-  gap: 8px !important;
+  gap: 8px;
 }
 #ov-title .res-pill {
-  background: rgba(12, 14, 20, 0.72) !important;
-  border: 1px solid rgba(232, 192, 104, 0.28) !important;
-  border-radius: 4px !important;
-  padding: 5px 9px !important;
-  font-size: 13px !important;
+  background: rgba(12, 14, 20, 0.72);
+  border: 1px solid rgba(232, 192, 104, 0.28);
+  border-radius: 4px;
+  padding: 5px 9px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
 #ov-title .res-pill.ink-pill {
-  border-color: rgba(58, 220, 180, 0.34) !important;
+  border-color: rgba(58, 220, 180, 0.34);
 }
 #ov-title .util-btn {
-  background: transparent !important;
-  border: 1px solid rgba(232, 192, 104, 0.24) !important;
-  border-radius: 4px !important;
-  padding: 0 10px !important;
-  font-size: 12.5px !important;
-  color: #f4ecdc !important;
-  min-height: 44px !important;
+  background: transparent;
+  border: 1px solid rgba(232, 192, 104, 0.24);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  color: #f4ecdc;
+  min-height: 44px;
 }
 #ov-title .util-btn:hover {
-  border-color: rgba(232, 192, 104, 0.62) !important;
-  background: rgba(232, 192, 104, 0.08) !important;
+  border-color: rgba(232, 192, 104, 0.62);
+  background: rgba(232, 192, 104, 0.08);
 }
 
 /* 3) 타이틀 마스트헤드: 테두리 카드 박스 완전 제거 → 낙관 + 대형 붓글씨 '심안' + 깔끔한 전투력 타이포 */
 #ov-title .lobby-hero-head {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 8px 2px 2px !important;
-  gap: 12px !important;
-  align-items: center !important;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 8px 2px 2px;
+  gap: 12px;
+  align-items: center;
 }
 #ov-title .lobby-seal {
   filter: drop-shadow(0 4px 12px rgba(181, 36, 27, 0.45));
 }
 #ov-title .lobby-title-txt h1#titleName {
-  font-family: "InkBrush", "InkSerif", serif !important;
-  font-size: clamp(34px, 9.5vw, 42px) !important;
-  line-height: 0.96 !important;
-  letter-spacing: -0.02em !important;
-  color: #f8f2e4 !important;
-  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85) !important;
+  font-family: "InkBrush", "InkSerif", serif;
+  font-size: clamp(34px, 9.5vw, 42px);
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  color: #f8f2e4;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
 }
 #ov-title .lobby-title-txt .tagline {
-  margin-top: 4px !important;
-  font-size: 13px !important;
-  color: #d8ccb4 !important;
-  letter-spacing: 0.06em !important;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #d8ccb4;
+  letter-spacing: 0.06em;
 }
 #ov-title .lobby-power-pill {
-  background: transparent !important;
-  border: 0 !important;
-  border-left: 1px solid rgba(232, 192, 104, 0.38) !important;
-  border-radius: 0 !important;
-  padding: 2px 2px 2px 12px !important;
-  font-size: 13px !important;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid rgba(232, 192, 104, 0.38);
+  border-radius: 0;
+  padding: 2px 2px 2px 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: #e8c068 !important;
+  color: #e8c068;
   letter-spacing: 0.02em;
 }
 
 /* 4) 중앙 영웅 스테이지: 검객 실루엣과 하단 컨트롤 사이 자연스러운 먹안개 연결 */
 #ov-title .lobby-hero-stage {
   position: relative;
-  min-height: 150px !important;
+  min-height: 150px;
 }
 #ov-title .lobby-hero-mist {
-  background: linear-gradient(180deg, transparent 0%, rgba(7, 8, 13, 0.65) 68%, #07080d 100%) !important;
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 8, 13, 0.65) 68%, #07080d 100%);
 }
 
 /* 5) 하단 엄지 존: 옻칠 현판 챕터 바 + 위계 분명한 출전/보스 CTA + 박스 중첩 없는 4탭 도크 */
 #ov-title .lobby-bottom {
-  gap: 10px !important;
-  padding-top: 2px !important;
+  gap: 10px;
+  padding-top: 2px;
 }
 #ov-title .lobby-chapter-bar {
-  gap: 6px !important;
+  gap: 6px;
 }
 #ov-title .chap-arrow {
-  flex: 0 0 44px !important;
-  width: 44px !important;
-  min-height: 54px !important;
-  border-radius: 4px !important;
-  background: rgba(16, 19, 26, 0.92) !important;
-  border: 1px solid rgba(232, 192, 104, 0.34) !important;
-  color: #e8c068 !important;
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 54px;
+  border-radius: 4px;
+  background: rgba(16, 19, 26, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.34);
+  color: #e8c068;
 }
 #ov-title .chap-center {
-  min-height: 54px !important;
-  border-radius: 4px !important;
-  background: linear-gradient(180deg, rgba(22, 25, 34, 0.94), rgba(12, 14, 20, 0.98)) !important;
-  border: 1px solid rgba(232, 192, 104, 0.44) !important;
-  box-shadow: inset 0 0 0 2px rgba(7, 8, 13, 0.85), 0 6px 18px rgba(0, 0, 0, 0.52) !important;
-  padding: 7px 10px !important;
+  min-height: 54px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(22, 25, 34, 0.94), rgba(12, 14, 20, 0.98));
+  border: 1px solid rgba(232, 192, 104, 0.44);
+  box-shadow: inset 0 0 0 2px rgba(7, 8, 13, 0.85), 0 6px 18px rgba(0, 0, 0, 0.52);
+  padding: 7px 10px;
 }
 #ov-title .chap-title-row strong {
-  font-size: 15px !important;
-  color: #f8f2e4 !important;
+  font-size: 15px;
+  color: #f8f2e4;
   letter-spacing: 0.02em;
 }
 #ov-title .chap-mode-tag {
-  border-radius: 2px !important;
-  font-size: 10.5px !important;
-  padding: 1px 6px !important;
-  background: rgba(181, 36, 27, 0.32) !important;
-  border-color: rgba(255, 107, 90, 0.52) !important;
+  border-radius: 2px;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  background: rgba(181, 36, 27, 0.32);
+  border-color: rgba(255, 107, 90, 0.52);
 }
 #ov-title .chap-sub-row {
-  font-size: 11.5px !important;
-  color: #d8ccb4 !important;
+  font-size: 11.5px;
+  color: #d8ccb4;
 }
 
 /* 출전 CTA(주) vs 보스 직행(보조) 확실한 시각 위계 */
 #ov-title .lobby-play-row {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) !important;
-  gap: 8px !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 8px;
 }
 #ov-title .lobby-play-btn {
-  min-height: 54px !important;
-  border-radius: 4px !important;
-  background: linear-gradient(180deg, #cb2e22 0%, #9b1c14 100%) !important;
-  border: 1.5px solid #e8c068 !important;
-  box-shadow: 0 8px 24px rgba(181, 36, 27, 0.48), inset 0 1px 0 rgba(255, 236, 196, 0.38) !important;
-  font-family: "InkBrush", "InkSerif", serif !important;
-  font-size: 24px !important;
-  letter-spacing: 0.16em !important;
-  color: #fff8eb !important;
-  margin: 0 !important;
+  min-height: 54px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #cb2e22 0%, #9b1c14 100%);
+  border: 1.5px solid #e8c068;
+  box-shadow: 0 8px 24px rgba(181, 36, 27, 0.48), inset 0 1px 0 rgba(255, 236, 196, 0.38);
+  font-family: "InkBrush", "InkSerif", serif;
+  font-size: 24px;
+  letter-spacing: 0.16em;
+  color: #fff8eb;
+  margin: 0;
 }
 #ov-title .lobby-boss-btn {
-  min-height: 54px !important;
-  border-radius: 4px !important;
-  background: linear-gradient(180deg, rgba(24, 26, 34, 0.95), rgba(14, 15, 20, 0.98)) !important;
-  border: 1px solid rgba(232, 192, 104, 0.48) !important;
-  color: #f4ecdc !important;
-  font-family: "InkSerif", serif !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.06em !important;
-  margin: 0 !important;
+  min-height: 54px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(24, 26, 34, 0.95), rgba(14, 15, 20, 0.98));
+  border: 1px solid rgba(232, 192, 104, 0.48);
+  color: #f4ecdc;
+  font-family: "InkSerif", serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin: 0;
 }
 
 /* 4탭 하단 도크: 박스 안의 4개 박스(중첩 케이지) 제거 → 일체형 흑칠 바 + 상단 금선 인디케이터 */
 #ov-title .lobby-dock {
-  background: rgba(12, 14, 20, 0.96) !important;
-  border: 0 !important;
-  border-top: 1px solid rgba(232, 192, 104, 0.34) !important;
-  border-radius: 6px !important;
-  padding: 2px 4px 4px !important;
-  gap: 2px !important;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.55) !important;
+  background: rgba(12, 14, 20, 0.96);
+  border: 0;
+  border-top: 1px solid rgba(232, 192, 104, 0.34);
+  border-radius: 6px;
+  padding: 2px 4px 4px;
+  gap: 2px;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.55);
 }
 #ov-title .dock-btn {
-  background: transparent !important;
-  border: 0 !important;
-  border-top: 2px solid transparent !important;
-  border-radius: 2px !important;
-  min-height: 52px !important;
-  color: #c8bca4 !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
+  background: transparent;
+  border: 0;
+  border-top: 2px solid transparent;
+  border-radius: 2px;
+  min-height: 52px;
+  color: #c8bca4;
+  font-size: 12px;
+  font-weight: 600;
 }
 #ov-title .dock-btn.active {
-  background: linear-gradient(180deg, rgba(232, 192, 104, 0.14), transparent 85%) !important;
-  border-top-color: #e8c068 !important;
-  color: #fff6e0 !important;
-  font-weight: 700 !important;
+  background: linear-gradient(180deg, rgba(232, 192, 104, 0.14), transparent 85%);
+  border-top-color: #e8c068;
+  color: #fff6e0;
+  font-weight: 700;
 }
 #ov-title .dock-btn.dock-cosmetic {
-  border: 0 !important;
-  border-top: 2px solid transparent !important;
-  color: #e4d4b4 !important;
+  border: 0;
+  border-top: 2px solid transparent;
+  color: #e4d4b4;
 }
 
 /* ==================== v383 DESIGN.md 전 화면 통일 (성장·치장·수련표·도감·장선택·결과·일시정지·제단) ==================== */
 /* 1) 공용 모달 백드롭 & 흑칠 금선 현판 카드 통일 */
 .ov:not(.lobby-ov):not(.eb-level-ov):not(.cs-ov) {
-  background: radial-gradient(ellipse at 50% 35%, rgba(16, 18, 26, 0.78), rgba(5, 6, 10, 0.94)) !important;
+  background: radial-gradient(ellipse at 50% 35%, rgba(16, 18, 26, 0.78), rgba(5, 6, 10, 0.94));
 }
 .ov .card {
-  background: linear-gradient(180deg, rgba(18, 21, 30, 0.97) 0%, rgba(9, 11, 16, 0.99) 100%) !important;
-  border: 1px solid rgba(232, 192, 104, 0.44) !important;
-  border-radius: 6px !important;
+  background: linear-gradient(180deg, rgba(18, 21, 30, 0.97) 0%, rgba(9, 11, 16, 0.99) 100%);
+  border: 1px solid rgba(232, 192, 104, 0.44);
+  border-radius: 6px;
   box-shadow:
     0 22px 54px rgba(0, 0, 0, 0.82),
     inset 0 0 0 2px rgba(7, 8, 13, 0.88),
-    inset 0 0 0 3px rgba(232, 192, 104, 0.14) !important;
-  padding: 16px 14px 14px !important;
-  color: #f4ecdc !important;
+    inset 0 0 0 3px rgba(232, 192, 104, 0.14);
+  padding: 16px 14px 14px;
+  color: #f4ecdc;
 }
 .ov .card h2 {
-  font-family: "InkBrush", "InkSerif", serif !important;
-  font-size: 28px !important;
-  line-height: 1.08 !important;
-  letter-spacing: -0.01em !important;
-  color: #f8f2e4 !important;
-  margin: 0 0 10px !important;
-  padding-bottom: 8px !important;
-  border-bottom: 1px solid rgba(232, 192, 104, 0.22) !important;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75) !important;
+  font-family: "InkBrush", "InkSerif", serif;
+  font-size: 28px;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: #f8f2e4;
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(232, 192, 104, 0.22);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
 }
 
 /* 2) 연결형 세그먼트 탭 바 (성장·치장·장선택 — 개별 버튼 벽 제거) */
 #ov-shop .shop-tabs, #ov-cosmetic .shop-tabs, #ov-stages .act-tabs {
-  background: rgba(8, 10, 14, 0.92) !important;
-  border: 1px solid rgba(232, 192, 104, 0.26) !important;
-  border-radius: 4px !important;
-  padding: 3px !important;
-  gap: 3px !important;
-  margin-bottom: 10px !important;
+  background: rgba(8, 10, 14, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.26);
+  border-radius: 4px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 10px;
 }
 #ov-shop .shop-tabs button, #ov-cosmetic .shop-tabs button, #ov-stages .act-tabs .act-tab {
-  background: transparent !important;
-  border: 0 !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 3px !important;
-  color: #c8bca4 !important;
-  font-weight: 600 !important;
-  font-size: 13px !important;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 3px;
+  color: #c8bca4;
+  font-weight: 600;
+  font-size: 13px;
 }
 #ov-shop .shop-tabs button.on, #ov-cosmetic .shop-tabs button.on, #ov-stages .act-tabs .act-tab.on {
-  background: linear-gradient(180deg, rgba(232, 192, 104, 0.22), rgba(232, 192, 104, 0.08)) !important;
-  border-bottom-color: #e8c068 !important;
-  color: #fff6e0 !important;
-  font-weight: 700 !important;
+  background: linear-gradient(180deg, rgba(232, 192, 104, 0.22), rgba(232, 192, 104, 0.08));
+  border-bottom-color: #e8c068;
+  color: #fff6e0;
+  font-weight: 700;
 }
 
 /* 3) 공용 Primary / Secondary CTA 위계 (로비 출전/보스 직행과 완전 통일) */
 .ov .card .btn.primary {
-  min-height: 48px !important;
-  border-radius: 4px !important;
-  background: linear-gradient(180deg, #cb2e22 0%, #9b1c14 100%) !important;
-  border: 1.5px solid #e8c068 !important;
-  box-shadow: 0 6px 20px rgba(181, 36, 27, 0.44), inset 0 1px 0 rgba(255, 236, 196, 0.34) !important;
-  font-family: "InkBrush", "InkSerif", serif !important;
-  font-size: 20px !important;
-  letter-spacing: 0.14em !important;
-  color: #fff8eb !important;
+  min-height: 48px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #cb2e22 0%, #9b1c14 100%);
+  border: 1.5px solid #e8c068;
+  box-shadow: 0 6px 20px rgba(181, 36, 27, 0.44), inset 0 1px 0 rgba(255, 236, 196, 0.34);
+  font-family: "InkBrush", "InkSerif", serif;
+  font-size: 20px;
+  letter-spacing: 0.14em;
+  color: #fff8eb;
 }
 .ov .card .btn:not(.primary):not(.shop-item):not(.shop-util-btn) {
-  border-radius: 4px !important;
-  background: rgba(16, 19, 27, 0.92) !important;
-  border: 1px solid rgba(232, 192, 104, 0.30) !important;
-  color: #f4ecdc !important;
+  border-radius: 4px;
+  background: rgba(16, 19, 27, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.30);
+  color: #f4ecdc;
 }
 
 /* 4) 성장(#ov-shop) & 치장(#ov-cosmetic): 단련·무구·유물·도포 카드 통일 */
 #ov-shop .shop-power-bar {
-  background: rgba(10, 12, 18, 0.88) !important;
-  border: 1px solid rgba(232, 192, 104, 0.24) !important;
-  border-radius: 4px !important;
+  background: rgba(10, 12, 18, 0.88);
+  border: 1px solid rgba(232, 192, 104, 0.24);
+  border-radius: 4px;
   font-variant-numeric: tabular-nums;
 }
 #ov-shop .shop-item.stat-card-v76, #ov-shop .shop-util-btn {
-  border-radius: 4px !important;
-  background: linear-gradient(180deg, rgba(20, 23, 33, 0.94), rgba(12, 14, 21, 0.96)) !important;
-  border: 1px solid rgba(232, 192, 104, 0.24) !important;
-  box-shadow: none !important;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(20, 23, 33, 0.94), rgba(12, 14, 21, 0.96));
+  border: 1px solid rgba(232, 192, 104, 0.24);
+  box-shadow: none;
 }
 #ov-shop .shop-item.stat-card-v76:not(:disabled), #ov-shop .shop-util-btn:not(:disabled) {
-  border-color: rgba(232, 192, 104, 0.46) !important;
+  border-color: rgba(232, 192, 104, 0.46);
 }
 #ov-shop .stat-bar {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-radius: 2px !important;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
 }
 #ov-shop .stat-bar i {
-  background: linear-gradient(90deg, #279c82, #5be8c4) !important;
+  background: linear-gradient(90deg, #279c82, #5be8c4);
 }
 #ov-shop .stat-pill.can {
-  background: rgba(58, 220, 180, 0.16) !important;
-  border-color: rgba(58, 220, 180, 0.56) !important;
-  color: #9bf5df !important;
+  background: rgba(58, 220, 180, 0.16);
+  border-color: rgba(58, 220, 180, 0.56);
+  color: #9bf5df;
   font-variant-numeric: tabular-nums;
 }
 #ov-cosmetic .non-p2w-badge {
-  border-radius: 2px !important;
-  background: rgba(58, 220, 180, 0.14) !important;
-  border: 1px solid rgba(58, 220, 180, 0.42) !important;
-  color: #9bf5df !important;
+  border-radius: 2px;
+  background: rgba(58, 220, 180, 0.14);
+  border: 1px solid rgba(58, 220, 180, 0.42);
+  color: #9bf5df;
 }
 
 /* 5) 수련표(#ov-daily) & 도감(#ov-codex) 행·셀 통일 */
 #ov-daily .daily-sec h3 {
-  font-family: "InkSerif", serif !important;
-  font-size: 13.5px !important;
-  color: #e8c068 !important;
+  font-family: "InkSerif", serif;
+  font-size: 13.5px;
+  color: #e8c068;
   letter-spacing: 0.04em;
   border-bottom: 1px solid rgba(232, 192, 104, 0.18);
   padding-bottom: 4px;
   margin-bottom: 8px;
 }
 #ov-daily .daily-row {
-  background: rgba(14, 17, 24, 0.92) !important;
-  border: 1px solid rgba(232, 192, 104, 0.22) !important;
-  border-radius: 4px !important;
+  background: rgba(14, 17, 24, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.22);
+  border-radius: 4px;
 }
 #ov-codex .codex-cell {
-  background: rgba(14, 17, 24, 0.90) !important;
-  border: 1px solid rgba(232, 192, 104, 0.20) !important;
-  border-radius: 4px !important;
+  background: rgba(14, 17, 24, 0.90);
+  border: 1px solid rgba(232, 192, 104, 0.20);
+  border-radius: 4px;
 }
 #ov-codex .codex-cell.on {
-  border-color: rgba(232, 192, 104, 0.56) !important;
-  background: linear-gradient(180deg, rgba(36, 30, 22, 0.92), rgba(14, 17, 24, 0.96)) !important;
+  border-color: rgba(232, 192, 104, 0.56);
+  background: linear-gradient(180deg, rgba(36, 30, 22, 0.92), rgba(14, 17, 24, 0.96));
 }
 
 /* 6) 결과창(#ov-result) KPI & 액션 정리 */
 #ov-result .result-stats {
-  gap: 6px !important;
+  gap: 6px;
 }
 #ov-result .result-stats li {
-  background: rgba(12, 14, 20, 0.92) !important;
-  border: 1px solid rgba(232, 192, 104, 0.24) !important;
-  border-radius: 4px !important;
+  background: rgba(12, 14, 20, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.24);
+  border-radius: 4px;
   font-variant-numeric: tabular-nums;
 }
 #ov-result .result-sub-actions {
-  gap: 6px !important;
+  gap: 6px;
 }
 #ov-result .result-sub-actions .btn.small {
-  min-height: 44px !important;
+  min-height: 44px;
 }
 
 /* 7) 출전 장 선택(#ov-stages) 칩 & 제단(#ov-altar) 통일 */
 #ov-stages .stage-chip {
-  border-radius: 4px !important;
-  background: rgba(14, 17, 24, 0.92) !important;
-  border: 1px solid rgba(232, 192, 104, 0.24) !important;
+  border-radius: 4px;
+  background: rgba(14, 17, 24, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.24);
 }
 #ov-stages .stage-chip.on {
-  border-color: #e8c068 !important;
-  background: linear-gradient(180deg, rgba(232, 192, 104, 0.22), rgba(20, 18, 16, 0.96)) !important;
+  border-color: #e8c068;
+  background: linear-gradient(180deg, rgba(232, 192, 104, 0.22), rgba(20, 18, 16, 0.96));
 }
 #ov-altar .altar-choice {
-  border-radius: 4px !important;
+  border-radius: 4px;
 }
 
 /* ==================== v384 일시정지·로비 설정 3버튼 1줄 정렬 & 백업/입문 3열 정리 ==================== */
 .a11y-row .btn.small {
-  white-space: nowrap !important;
-  font-size: 12px !important;
-  padding: 8px 4px !important;
-  min-height: 44px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 8px 4px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 #titleA11y .save-backup-row {
   grid-column: 1 / -1;
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 6px !important;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
 }
 
@@ -4439,200 +4432,200 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 /* 3) 360px 소형 모바일 협소 화면 전용 안전망 (결과창 보조 버튼·레벨업 비교·단련 유틸 카드) */
 @media (max-width: 374px) {
   #ov-result .result-sub-actions {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #ov-level .eb-compare {
-    grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
   }
   #ov-level .eb-box {
-    padding: 7px 7px 8px !important;
+    padding: 7px 7px 8px;
   }
   #ov-shop .shop-util-grid {
-    gap: 6px !important;
+    gap: 6px;
   }
 }
 
 /* ==================== v387 실기기 5종 스크린샷 전면 개선 (설정 플로팅 · 치장 도포/검기 · 도감 3D · 결과창) ==================== */
 /* 1) 로비 설정(#titleA11y): 로비 화면을 밀어내지 않도록 상단 바 아래 플로팅 드롭다운으로 전환 */
-#ov-title .lobby-shell { position: relative !important; }
+#ov-title .lobby-shell { position: relative; }
 #ov-title #titleA11y.lobby-a11y-pop {
-  position: absolute !important;
-  top: 52px !important;
-  left: 0 !important;
-  right: 0 !important;
-  z-index: 45 !important;
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 6px !important;
-  padding: 12px !important;
-  border-radius: 6px !important;
-  background: linear-gradient(180deg, rgba(16, 19, 28, 0.98), rgba(9, 11, 16, 0.99)) !important;
-  border: 1px solid rgba(232, 192, 104, 0.56) !important;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.92), inset 0 0 0 2px rgba(7, 8, 13, 0.85) !important;
-  box-sizing: border-box !important;
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(16, 19, 28, 0.98), rgba(9, 11, 16, 0.99));
+  border: 1px solid rgba(232, 192, 104, 0.56);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.92), inset 0 0 0 2px rgba(7, 8, 13, 0.85);
+  box-sizing: border-box;
 }
 #ov-title #titleA11y[hidden] { display: none !important; }
 #ov-title #titleA11y .lobby-vol-box {
-  box-sizing: border-box !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 0 4px !important;
-  padding: 10px !important;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 4px;
+  padding: 10px;
 }
 
 /* 2) 치장(#ov-cosmetic): 검기 카드 텍스트/푸터 삐져나옴 완전 제거 + 도포 4:3 얼굴 잘림 방지 */
 
 #ov-cosmetic .cos-tile {
-  height: auto !important;
-  overflow: visible !important;
-  box-sizing: border-box !important;
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: flex-start !important;
-  border-radius: 6px !important;
-  padding: 8px !important;
+  height: auto;
+  overflow: visible;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  border-radius: 6px;
+  padding: 8px;
 }
 #ov-cosmetic .cos-art {
-  width: 100% !important;
-  flex: 0 0 auto !important;
-  border-radius: 4px !important;
-  overflow: hidden !important;
-  margin-bottom: 7px !important;
-  border: 1px solid rgba(232, 192, 104, 0.26) !important;
-  background: #0a0b10 !important;
+  width: 100%;
+  flex: 0 0 auto;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 7px;
+  border: 1px solid rgba(232, 192, 104, 0.26);
+  background: #0a0b10;
 }
 #ov-cosmetic .cos-art.cloak-art {
-  aspect-ratio: auto !important;
-  height: 116px !important;
+  aspect-ratio: auto;
+  height: 116px;
 }
 #ov-cosmetic .cos-art.trail-art {
-  aspect-ratio: auto !important;
-  height: 76px !important;
+  aspect-ratio: auto;
+  height: 76px;
 }
 #ov-cosmetic .cos-art .art-img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  object-position: center 15% !important;
-  display: block !important;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+  display: block;
 }
 #ov-cosmetic .cos-art .trail-svg {
-  width: 100% !important;
-  height: 100% !important;
-  display: block !important;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 #ov-cosmetic .cos-desc {
-  flex: 1 0 auto !important;
-  height: auto !important;
-  overflow: visible !important;
-  margin: 4px 0 8px !important;
-  font-size: 11px !important;
-  line-height: 1.44 !important;
-  color: #d8ccb4 !important;
-  word-break: keep-all !important;
-  overflow-wrap: break-word !important;
+  flex: 1 0 auto;
+  height: auto;
+  overflow: visible;
+  margin: 4px 0 8px;
+  font-size: 11px;
+  line-height: 1.44;
+  color: #d8ccb4;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 #ov-cosmetic .cos-foot {
-  flex: 0 0 auto !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  margin-top: auto !important;
-  padding-top: 6px !important;
-  font-size: 11px !important;
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 11px;
 }
 
 /* 3) 도감(#ov-codex): 촌스러운 타원 마일스톤 → 각진 흑칠 금선 바 + 3D 뷰어 상단 배치 */
 #ov-codex .codex-milestones {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 5px !important;
-  margin-bottom: 8px !important;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
 }
 #ov-codex .codex-ms-btn {
-  border-radius: 4px !important;
-  min-height: 44px !important;
-  padding: 5px 4px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 2px !important;
-  background: rgba(14, 17, 24, 0.92) !important;
-  border: 1px solid rgba(232, 192, 104, 0.26) !important;
+  border-radius: 4px;
+  min-height: 44px;
+  padding: 5px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: rgba(14, 17, 24, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.26);
 }
 #ov-codex .codex-ms-btn.ready {
-  background: linear-gradient(180deg, rgba(232, 192, 104, 0.24), rgba(74, 52, 18, 0.88)) !important;
-  border-color: #e8c068 !important;
-  color: #fff6dc !important;
+  background: linear-gradient(180deg, rgba(232, 192, 104, 0.24), rgba(74, 52, 18, 0.88));
+  border-color: #e8c068;
+  color: #fff6dc;
 }
 #ov-codex .codex-3d-stage {
-  position: relative !important;
-  height: 205px !important;
-  margin-bottom: 8px !important;
-  border-radius: 6px !important;
-  border: 1px solid rgba(232, 192, 104, 0.30) !important;
-  background: radial-gradient(ellipse at 50% 45%, rgba(36, 40, 48, 0.55), #090b10 85%) !important;
+  position: relative;
+  height: 205px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(232, 192, 104, 0.30);
+  background: radial-gradient(ellipse at 50% 45%, rgba(36, 40, 48, 0.55), #090b10 85%);
 }
 #ov-codex .codex-3d-anim-btn {
-  position: absolute !important;
-  top: 8px !important;
-  right: 8px !important;
-  z-index: 4 !important;
-  min-height: 44px !important;
-  padding: 4px 10px !important;
-  border-radius: 4px !important;
-  background: rgba(12, 14, 20, 0.88) !important;
-  border: 1px solid rgba(232, 192, 104, 0.45) !important;
-  color: #f4ecdc !important;
-  font-size: 11.5px !important;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(12, 14, 20, 0.88);
+  border: 1px solid rgba(232, 192, 104, 0.45);
+  color: #f4ecdc;
+  font-size: 11.5px;
 }
 #ov-codex .codex-3d-grid {
-  gap: 5px !important;
+  gap: 5px;
 }
 #ov-codex .codex-sp-btn {
-  border-radius: 4px !important;
-  min-height: 44px !important;
-  font-size: 11.5px !important;
+  border-radius: 4px;
+  min-height: 44px;
+  font-size: 11.5px;
 }
 
 /* ==================== v388 전 메뉴 일관성 마감 (치장 카드 완전 안정화 · 공용 배지/탭 각진 옻칠 통일) ==================== */
 #ov-cosmetic .cosmetic-grid {
-  grid-auto-rows: auto !important;
-  align-items: stretch !important;
-  gap: 10px !important;
+  grid-auto-rows: auto;
+  align-items: stretch;
+  gap: 10px;
 }
 #ov-cosmetic .cos-rar {
-  border-radius: 2px !important;
-  margin-bottom: 5px !important;
+  border-radius: 2px;
+  margin-bottom: 5px;
 }
 #ov-shop .res-pill, #ov-cosmetic .res-pill, #ov-daily .res-pill, #ov-codex .codex-summary-bar {
-  border-radius: 4px !important;
-  background: rgba(12, 14, 20, 0.88) !important;
-  border: 1px solid rgba(232, 192, 104, 0.30) !important;
+  border-radius: 4px;
+  background: rgba(12, 14, 20, 0.88);
+  border: 1px solid rgba(232, 192, 104, 0.30);
   font-variant-numeric: tabular-nums;
 }
 #ov-codex .codex-tabs {
-  background: rgba(8, 10, 14, 0.92) !important;
-  border: 1px solid rgba(232, 192, 104, 0.26) !important;
-  border-radius: 4px !important;
-  padding: 3px !important;
-  gap: 3px !important;
-  margin-bottom: 10px !important;
+  background: rgba(8, 10, 14, 0.92);
+  border: 1px solid rgba(232, 192, 104, 0.26);
+  border-radius: 4px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 10px;
 }
 #ov-codex .codex-tabs button {
-  background: transparent !important;
-  border: 0 !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 3px !important;
-  color: #c8bca4 !important;
-  font-weight: 600 !important;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 3px;
+  color: #c8bca4;
+  font-weight: 600;
 }
 #ov-codex .codex-tabs button.on {
-  background: linear-gradient(180deg, rgba(232, 192, 104, 0.22), rgba(232, 192, 104, 0.08)) !important;
-  border-bottom-color: #e8c068 !important;
-  color: #fff6e0 !important;
-  font-weight: 700 !important;
+  background: linear-gradient(180deg, rgba(232, 192, 104, 0.22), rgba(232, 192, 104, 0.08));
+  border-bottom-color: #e8c068;
+  color: #fff6e0;
+  font-weight: 700;
 }
 
 /* v396: 튜토리얼 4단계 참 버튼 맥동 강조 */
@@ -5814,7 +5807,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   }
 }
 #ov-result .result-card > * {
-  flex: 0 0 auto !important;
+  flex: 0 0 auto;
 }
 .result-goal-box,
 .result-seal-banner,
@@ -5823,9 +5816,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  height: auto !important;
-  flex: 0 0 auto !important;
-  overflow: visible !important;
+  height: auto;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 .result-defeat-review {
   align-items: flex-start;
@@ -5981,3 +5974,14 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 .res-pill.steel-pill strong { color: #cfe6ff; }
 .res-pill.jade-pill { border-color: rgba(126, 232, 178, 0.56); }
 .res-pill.jade-pill strong { color: #9bf5c8; }
+}
+/* Unlayered global guardrails: HTML [hidden] and reduced-motion accessibility */
+[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov.show .card, .ov.show .card *, #bossCard {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
