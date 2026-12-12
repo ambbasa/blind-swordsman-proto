@@ -1,6 +1,6 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { newSignature, signatureHint } from './signatureRites.js?v=v534';
-import { createTrial } from './actTrials.js?v=v534';
+import { newSignature, signatureHint } from './signatureRites.js?v=v535';
+import { createTrial } from './actTrials.js?v=v535';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -108,7 +108,7 @@ function bossGroggy(z) {
   }
   rt.haptic([28, 36, 52]);
   const gt = ((bossPat() && bossPat().groggyT) || 3.4) + (rt.swordFx(rt.save).groggyAdd || 0) + (rt.relicOn(rt.save, 'eye') ? 0.25 : 0);
-  z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0;
+  z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0; z.groggyDmgTaken = 0; z.groggyDmgCap = Math.max(1, Math.round((z.maxHp || 100) * 0.38));
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 2.2; rt.S.camZoomAmt = 4.2; }
   z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + gt);
   addShake(0.72);
