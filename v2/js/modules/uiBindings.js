@@ -1,8 +1,8 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v539';
-import { devWarn } from './combatJuice.js?v=v539';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v539';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v540';
+import { devWarn } from './combatJuice.js?v=v540';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v540';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -289,7 +289,7 @@ function bindUi() {
       rt.toast(next === 'light' ? '그래픽: 가볍게 (최고 프레임 · 그림자/블룸 끔)' : (next === 'high' ? '그래픽: 높음 (고해상도 · 풀 이펙트)' : '그래픽: 보통 (모바일 권장 균형)'));
     });
   });
-  [['btnCb', 'colorblind'], ['btnCb1', 'colorblind'], ['btnShake', 'shake'], ['btnShake1', 'shake']].forEach(function (p) {
+  [['btnCb', 'colorblind'], ['btnCb1', 'colorblind'], ['btnShake', 'shake'], ['btnShake1', 'shake'], ['btnFlash', 'noFlash'], ['btnFlash1', 'noFlash']].forEach(function (p) {
     const b = $(p[0]);
     if (!b) return;
     b.addEventListener('click', function (e) {

@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v539';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v540';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v539';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v539';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v540';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v540';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -115,6 +115,20 @@ function startReadyRun(opts) {
     rt.S.charge = Math.max(rt.S.charge || 0, Math.round((rt.CFG.cleaveCharge || 100) * 0.5));
     if (rt.persist) rt.persist();
     if (rt.toast) rt.toast('출정 축복 발동! 리롤 +2 · 시작 참 50%');
+  }
+  if (rt.save && rt.save.storyBlessing && !opts.practice && !opts.sandbox) {
+    const sb = rt.save.storyBlessing;
+    rt.save.storyBlessing = '';
+    if (sb === 'purify') {
+      rt.S.wardHp = (rt.S.wardHp || 0) + 25;
+      rt.S.rerolls = (rt.S.rerolls || 2) + 1;
+      if (rt.toast) rt.toast('정화 봉인 축복 발동! 보호막 +25 · 리롤 +1');
+    } else if (sb === 'absorb') {
+      rt.S.charge = Math.max(rt.S.charge || 0, Math.round((rt.CFG.cleaveCharge || 100) * 0.6));
+      rt.S.dashDmg = Math.round(((rt.S.dashDmg || rt.CFG.dashDmg) * 1.15));
+      if (rt.toast) rt.toast('먹기 흡수 축복 발동! 시작 참 60% · 공력 +15%');
+    }
+    if (rt.persist) rt.persist();
   }
   rt.S.runNo = opts.sandbox ? rt.SHAPE_UNLOCK.length : stageNo;
   rt.S.pool = opts.sandbox ? rt.SHAPE_UNLOCK.slice() : (st.shapes || rt.SHAPE_UNLOCK.slice()).slice();

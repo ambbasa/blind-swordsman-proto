@@ -7,6 +7,7 @@ export function createTutorialSys(rt) {
 function a11yCb() { return !!(rt.save.a11y && rt.save.a11y.colorblind); }
 /** 화면 흔들림을 줄이는 설정(켜면 흔들림 ×0.3, 느린 화면은 0.6배까지). */
 function a11yShake() { return !!(rt.save.a11y && rt.save.a11y.shake); }
+function a11yNoFlash() { return !!(rt.save.a11y && rt.save.a11y.noFlash); }
 function haptic(pat) {
   if (typeof navigator !== 'undefined' && navigator.vibrate && !a11yShake() && !reducedMotion()) {
     try { navigator.vibrate(pat); } catch (_) { /* non-fatal fallback */ }
@@ -37,6 +38,11 @@ function syncA11yUi() {
   [['btnShake', '흔들림'], ['btnShake1', '흔들림']].forEach(function (p) {
     const b = $(p[0]); if (b) { b.textContent = p[1] + ': ' + (sh ? '줄임' : '켬'); b.classList.toggle('on', sh); }
   });
+  const nf = a11yNoFlash();
+  [['btnFlash', '섬광'], ['btnFlash1', '섬광']].forEach(function (p) {
+    const b = $(p[0]); if (b) { b.textContent = p[1] + ': ' + (nf ? '줄임' : '켬'); b.classList.toggle('on', nf); }
+  });
+  if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('reduce-flash', nf);
   const gfxMode = (rt.save.a11y && rt.save.a11y.gfx) || 'normal';
   const gfxTxt = gfxMode === 'light' ? '가볍게' : (gfxMode === 'high' ? '높음' : '보통');
   ['btnGfx', 'btnGfx1'].forEach(function (id) {
