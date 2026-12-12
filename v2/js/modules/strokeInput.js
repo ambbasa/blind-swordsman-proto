@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v535';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v535';
+import { signatureInput } from './signatureRites.js?v=v536';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v536';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -362,12 +362,38 @@ function syncLobbyStatus() {
     tbEl.textContent = actT ? ('✦ ' + actT) : '';
     tbEl.hidden = !actT;
   }
+  if (rt.lobbyUnlockState) {
+    const ul = rt.lobbyUnlockState(rt.save);
+    const inkPill = document.querySelector('#ov-title .ink-pill');
+    if (inkPill) inkPill.hidden = !ul.inkPill;
+    const lockMap = [
+      ['btnDockCodexTree', !ul.codexTree, '2장'],
+      ['btnCosmetic', !ul.cosmetic, '2장'],
+      ['btnCodex', !ul.codex, '2장'],
+      ['btnDaily', !ul.dungeon, '4장 돌파']
+    ];
+    for (let i = 0; i < lockMap.length; i++) {
+      const el = $(lockMap[i][0]);
+      if (!el) continue;
+      const locked = lockMap[i][1];
+      el.classList.toggle('is-locked', locked);
+      if (locked) {
+        el.setAttribute('aria-disabled', 'true');
+        el.dataset.lockHint = lockMap[i][2];
+      } else {
+        el.removeAttribute('aria-disabled');
+        delete el.dataset.lockHint;
+      }
+    }
+    if (!ul.codex && $('codexDot')) $('codexDot').hidden = true;
+    if (!ul.dungeon && $('dailyDot')) $('dailyDot').hidden = true;
+  }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v535',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v535',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v535',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v535'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v536',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v536',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v536',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v536'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

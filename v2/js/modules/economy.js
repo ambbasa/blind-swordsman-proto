@@ -4,8 +4,8 @@
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v535';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v535';
+import { bossSealBonuses } from './samsaraRanks.js?v=v536';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v536';
 import { BALANCE_V049 } from './balance.js';
 
 export const POWER_COEFFS = Object.freeze({
@@ -251,4 +251,27 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
   if (!candidates.length) return null;
   candidates.sort((a, b) => (a.prio - b.prio) || (b.pct - a.pct));
   return candidates[0];
+}
+
+/** Phase 3: 초반 로비 단계적 해금(Progressive Disclosure) SSOT
+ * - 1장: 전투·성장·수련장·출석 + 엽전·기력
+ * - 2장+: 비전서·치장·도감 + 먹물
+ * - 1막(4장) 돌파(stage>=5 또는 4장 별 보유): 일일 비경·진법
+ */
+export function lobbyUnlockState(save) {
+  const s = save || {};
+  let maxCleared = 0;
+  const stars = s.stars || {};
+  for (const k in stars) {
+    if (Number(stars[k] || 0) > 0) maxCleared = Math.max(maxCleared, Number(k) || 0);
+  }
+  const prog = Math.max(Number(s.stage || 1), Number(s.best || 1), maxCleared + 1);
+  return {
+    prog: prog,
+    codexTree: prog >= 2,
+    cosmetic: prog >= 2,
+    codex: prog >= 2,
+    inkPill: prog >= 2 || Number(s.ink || 0) > 0,
+    dungeon: prog >= 5 || maxCleared >= 4
+  };
 }
