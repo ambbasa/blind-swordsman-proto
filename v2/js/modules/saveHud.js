@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v540';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v540';
+import { devWarn } from './combatJuice.js?v=v541';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v541';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -359,9 +359,17 @@ function renderHud() {
       if (_shEl.hidden) _shEl.hidden = false;
       if (_shEl._lastKey !== _shKey) {
         _shEl._lastKey = _shKey;
+        const _shIcons = {
+          flash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2L5 13.5h6l-1.5 8.5L19 10.5h-6L13.5 2z" fill="currentColor"/></svg>',
+          flame: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5C15.8 6 18 9.2 18 13a6 6 0 1 1-12 0c0-2.6 1.5-5 3.3-6.6-.2 2 .8 3.2 1.9 3.6-.5-2.3.3-5.2 1.3-7.5z" fill="currentColor"/></svg>',
+          frost: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+          shadow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.8A7.8 7.8 0 0 1 9.2 4.5a7.8 7.8 0 1 0 10.3 10.3z" fill="currentColor"/></svg>'
+        };
         _shEl.innerHTML = _activeS.map(function (s) {
           const shortN = s.name.replace(' 유파', '');
-          return '<button type="button" class="sh-pill' + (s.tier >= 2 ? ' max' : '') + '" data-school="' + s.id + '" style="border-color:' + s.accent + ';color:' + (s.tier >= 2 ? '#fff8df' : s.accent) + '">' + shortN + (s.tier >= 2 ? ' 각성' : ' 입문') + '</button>';
+          const lbl = shortN + (s.tier >= 2 ? ' 각성' : ' 입문');
+          const ico = _shIcons[s.id] || shortN.slice(0, 1);
+          return '<button type="button" class="sh-pill' + (s.tier >= 2 ? ' max' : '') + '" data-school="' + s.id + '" aria-label="' + lbl + '" title="' + lbl + '" style="border-color:' + s.accent + ';color:' + s.accent + '">' + ico + '</button>';
         }).join('');
       }
     } else if (!_shEl.hidden) {

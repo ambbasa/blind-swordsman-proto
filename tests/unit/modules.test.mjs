@@ -2182,4 +2182,9 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   const p7Sf = fs.readFileSync(new URL('../../v2/js/modules/stageFlow.js', import.meta.url), 'utf8');
   assert.ok(p7Sf.includes('storyBlessing'), 'stageFlow.js must apply storyBlessing on next run');
   console.log('PHASE 7 NARRATIVE CHOICE & REDUCE-FLASHING A11Y TESTS PASSED');
+  const shSrc = fs.readFileSync(new URL('../../v2/js/modules/saveHud.js', import.meta.url), 'utf8');
+  assert.ok(shSrc.includes('_shIcons') && shSrc.includes('aria-label='), 'schoolHud pills must render compact SVG icons with aria-label');
+  const shCss = fs.readFileSync(new URL('../../v2/css/menu-ux.css', import.meta.url), 'utf8');
+  assert.ok(shCss.includes('.school-hud-bar .sh-pill svg') && shCss.includes('.style-rank-hud .sr-meta'), 'menu-ux.css must compact schoolHud and styleRankHud');
+  console.log('COMPACT HUD BADGE CONTRACT TESTS PASSED');
 }
