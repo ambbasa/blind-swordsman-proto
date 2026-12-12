@@ -1977,6 +1977,7 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modul
 
 // v527 Relic parity (sheath/eye/tower) & POWER_COEFFS SSOT contract tests
 import { POWER_COEFFS, lobbyUnlockState } from '../../v2/js/modules/economy.js';
+import { pickRecoveredSave } from '../../v2/js/modules/idbMirror.js';
 {
   const sheathMeta = RELICS.find((r) => r.id === 'sheath');
   assert.ok(sheathMeta && sheathMeta.desc.includes('+0.06초') && !sheathMeta.desc.includes('+0.12초'), 'sheath desc must match actual +0.06s parry bonus');
@@ -2113,4 +2114,20 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   const p3HtmlSrc = fs.readFileSync(new URL('../../v2/index.html', import.meta.url), 'utf8');
   assert.ok(!p3HtmlSrc.includes('id="btnTrain" class="lobby-qbadge" title="수련장" hidden'), 'btnTrain must be visible in lobby for stage 1 training');
   console.log('PHASE 3 PROGRESSIVE LOBBY DISCLOSURE TESTS PASSED');
+
+  // Phase 4 IndexedDB Save Mirror Recovery & CSS @layer Contract
+  const idbBackup = JSON.stringify({ stage: 5, coins: 420, runs: 8, stars: { 1: 3, 2: 3, 3: 2, 4: 3 } });
+  const freshEmpty = JSON.stringify({ stage: 1, coins: 0, runs: 0, stars: {} });
+  const progressedLocal = JSON.stringify({ stage: 6, coins: 900, runs: 12, stars: { 1: 3, 4: 3, 5: 2 } });
+  assert.strictEqual(pickRecoveredSave(null, idbBackup)?.stage, 5, 'missing localStorage must recover from IndexedDB mirror');
+  assert.strictEqual(pickRecoveredSave('{corrupt', idbBackup)?.stage, 5, 'corrupt localStorage must recover from IndexedDB mirror');
+  assert.strictEqual(pickRecoveredSave(freshEmpty, idbBackup)?.stage, 5, 'wiped empty localStorage must recover progressed IndexedDB mirror');
+  assert.strictEqual(pickRecoveredSave(progressedLocal, idbBackup), null, 'progressed localStorage must not be overwritten by IndexedDB mirror');
+  const p4Siman = fs.readFileSync(new URL('../../v2/css/siman.css', import.meta.url), 'utf8');
+  const p4Menu = fs.readFileSync(new URL('../../v2/css/menu-ux.css', import.meta.url), 'utf8');
+  const p4So = fs.readFileSync(new URL('../../v2/css/screen-overhaul.css', import.meta.url), 'utf8');
+  assert.ok(p4Siman.includes('@layer base, theme, menu, overhaul;'), 'siman.css must declare cascade layers');
+  const p4ImpCount = (p4Siman.match(/!important/g) || []).length + (p4Menu.match(/!important/g) || []).length + (p4So.match(/!important/g) || []).length;
+  assert.ok(p4ImpCount <= 25, 'CSS !important total must stay <= 25 (got ' + p4ImpCount + ')');
+  console.log('PHASE 4 IDB MIRROR & CSS LAYER CONTRACT TESTS PASSED (!important=' + p4ImpCount + ')');
 }

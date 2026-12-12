@@ -24,6 +24,10 @@ export function auditCssPositionSource(source, file = '<memory>') {
   // Strip /* ... */ comments while preserving newlines so line numbers stay exact
   const clean = source.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
 
+  // Unwrap top-level `@layer name { ... }` wrappers so rules inside layers are still audited
+  const layerUnwrapped = clean
+    .replace(/@layer\s+[^{;]+;/g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/@layer\s+[a-zA-Z0-9_-]+\s*\{/g, (m) => m.replace(/[^\n]/g, ' '));
   // Track top-level rules (brace depth 0 -> 1); skip @media / @keyframes / @supports blocks
   const seen = new Map(); // normalized selector -> { value, line }
   let depth = 0;
@@ -33,11 +37,11 @@ export function auditCssPositionSource(source, file = '<memory>') {
   let curSelectors = [];
   let bodyStart = 0;
 
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
+  for (let i = 0; i < layerUnwrapped.length; i++) {
+    const ch = layerUnwrapped[i];
     if (ch === '{') {
       if (depth === 0) {
-        const header = clean.slice(selStart, i).trim();
+        const header = layerUnwrapped.slice(selStart, i).trim();
         if (header.startsWith('@')) {
           inAtBlock = true;
           atDepth = 1;
@@ -53,6 +57,10 @@ export function auditCssPositionSource(source, file = '<memory>') {
       }
       depth++;
     } else if (ch === '}') {
+      if (depth === 0) {
+        selStart = i + 1;
+        continue;
+      }
       depth = Math.max(0, depth - 1);
       if (inAtBlock) {
         atDepth--;
@@ -61,7 +69,7 @@ export function auditCssPositionSource(source, file = '<memory>') {
           selStart = i + 1;
         }
       } else if (depth === 0) {
-        const body = clean.slice(bodyStart, i);
+        const body = layerUnwrapped.slice(bodyStart, i);
         // Check for top-level `position: <val>` inside this rule body
         for (const m of body.matchAll(/(?:^|[;\s])position\s*:\s*([a-zA-Z-]+)\s*(?:!important)?\s*(?:;|$)/g)) {
           const val = m[1].toLowerCase();

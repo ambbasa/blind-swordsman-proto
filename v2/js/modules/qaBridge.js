@@ -1,5 +1,6 @@
 /* v2/js/modules/qaBridge.js — 심안: 묵검 v1.26 QA/디버그 프로브 브리지 */
-import { devWarn } from './combatJuice.js?v=v536';
+import { devWarn } from './combatJuice.js?v=v537';
+import { idbDeleteSave } from './idbMirror.js?v=v537';
 
 export function createQaBridge(ctx) {
   const $ = ctx.$;
@@ -18,6 +19,7 @@ export function createQaBridge(ctx) {
     ctx.save.mode = 'jeongseok'; ctx.save.tutorialDone = 0; ctx.save.moments = {};
     ctx.save.streak = null; ctx.save.trainOffered = null;
     try { localStorage.removeItem(ctx.SAVE_KEY); } catch (e) { devWarn('[qaBridge] resetSave removeItem', e); }
+    idbDeleteSave(ctx.SAVE_KEY);
     ctx.persist(); ctx.renderHud(); ctx.refreshTitleHelp(); ctx.syncA11yUi();
   },
   setQa: function (o) { Object.keys(o || {}).forEach(function (k) { ctx.qa[k] = o[k]; }); if (ctx.audio) ctx.audio.setQuiet(ctx.qa.mute, ctx.qa.noDelay); },
