@@ -2082,4 +2082,14 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
     assert.ok(ctx.includes('try'), 'game.js localStorage call must be wrapped in try/catch');
   }
   console.log('UX/UI DESIGN.MD & A11Y CONTRACT TESTS PASSED');
+  // Phase 2 Boss Duel Pacing Contract (groggy 38% cap + perfect parry vuln cleanse + 1.15x vuln1)
+  const bprSrc = fs.readFileSync(new URL('../../v2/js/modules/bossPhaseRites.js', import.meta.url), 'utf8');
+  const ceSrc = fs.readFileSync(new URL('../../v2/js/modules/combatEngine.js', import.meta.url), 'utf8');
+  const cpcSrc = fs.readFileSync(new URL('../../v2/js/modules/combatParryCleave.js', import.meta.url), 'utf8');
+  const esSrc = fs.readFileSync(new URL('../../v2/js/modules/enemySpecials.js', import.meta.url), 'utf8');
+  assert.ok(bprSrc.includes('groggyDmgCap') && bprSrc.includes('0.38'), 'bossGroggy must initialize 38% groggyDmgCap');
+  assert.ok(ceSrc.includes('_hitGroggyCap') && ceSrc.includes('_isMultiTurnSlash'), 'combatEngine must enforce groggyDmgCap and multi-turn slash reward');
+  assert.ok(cpcSrc.includes('rt.S.vulnStacks = Math.max(0, rt.S.vulnStacks - 1)'), 'perfect parry must cleanse 1 vulnStack');
+  assert.ok(esSrc.includes('vSt === 1 ? 1.15'), '1-stack vuln multiplier must be 1.15');
+  console.log('PHASE 2 BOSS DUEL PACING CONTRACT TESTS PASSED');
 }

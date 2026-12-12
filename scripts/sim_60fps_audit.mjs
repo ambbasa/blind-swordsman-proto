@@ -233,7 +233,8 @@ function simBossDuelV280(stNo, mode, seed) {
   let bHp = REAL_BOSS_HP[stNo - 1];
   const atkSc = enemyAtkScale(stNo, st);
   let hitIframe = 0, vulnStacks = 0, vulnT = 0, firstForced = false;
-  let bState = 'walk', bStateT = 0, openUntil = 0, elapsed = 0, dashCd = 0;
+  let bState = 'walk', bStateT = 0, openUntil = 0, elapsed = 0, dashCd = 0, groggyTaken = 0;
+  const groggyCap = Math.round(REAL_BOSS_HP[stNo - 1] * 0.38);
   let hugT = 0, hugWarnT = 0;
 
   for (let tick = 0; tick < 60 * 180; tick++) {
@@ -275,6 +276,7 @@ function simBossDuelV280(stNo, mode, seed) {
         const dodged = mode === 'gimmick' ? (rand() < 0.88) : false;
         if (dodged) {
           openUntil = elapsed + 3.0;
+          groggyTaken = 0;
           bState = 'open'; bStateT = 0;
         } else {
           if (hitIframe <= 0.05) {
@@ -310,7 +312,13 @@ function simBossDuelV280(stNo, mode, seed) {
         let segSum = 0;
         for (let s = 0; s < segs; s++) segSum += base * CHAIN_DMG_MUL[s];
         const mul = isWeak ? 2.35 * 1.15 : (isCasting ? 0.12 : 0.32);
-        bHp -= segSum * mul;
+        let dealt = segSum * mul;
+        if (isWeak && bHp > REAL_BOSS_HP[stNo - 1] * 0.15) {
+          const rem = Math.max(0, groggyCap - groggyTaken);
+          if (dealt >= rem) { dealt = rem; openUntil = 0; }
+          groggyTaken += dealt;
+        }
+        bHp -= dealt;
         dashCd = mode === 'facetank' ? 0.52 : 0.58;
         if (bHp <= 0) return { win: true, hpPct: +(hp / maxHp * 100).toFixed(0), t: +elapsed.toFixed(1) };
       }

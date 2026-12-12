@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v534';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v534';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v534';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v534';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v534';
-import { createCombatSummons } from './combatSummons.js?v=v534';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v534';
+import { createCombatJuice } from './combatJuice.js?v=v535';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v535';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v535';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v535';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v535';
+import { createCombatSummons } from './combatSummons.js?v=v535';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v535';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v534';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v534';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v535';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v535';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -621,6 +621,16 @@ function hurtZombie(z, amount, why, rec) {
     const _bossTacticMul = tactic.mul + (tactic.backstab ? ((_ctB.backstabAdd || 0) + (_dgModB.backstabBonus || 0)) : 0);
     const _echoDgMul = (why === 'echo' && _dgModB.backstabBonus) ? (1 + _dgModB.backstabBonus) : 1;
     let dealt = Math.min(z.hp, amount * mult * _bossTacticMul * _echoDgMul * multiHitMul);
+    /* v535 Phase 2: 단일 그로기 1회 피해 상한(38% maxHp, 마무리 <=15% HP 구간 제외)으로 2~3회 공방 호흡 확보 */
+    let _hitGroggyCap = false;
+    if (z.state === 'groggy' && z.groggyDmgCap > 0 && z.hp > z.maxHp * 0.15) {
+      const _gRem = Math.max(0, z.groggyDmgCap - (z.groggyDmgTaken || 0));
+      if (dealt >= _gRem) {
+        dealt = Math.min(dealt, _gRem);
+        _hitGroggyCap = true;
+      }
+      z.groggyDmgTaken = (z.groggyDmgTaken || 0) + dealt;
+    }
     /* v0.70 귀문검(gapCharge): 보스 빈틈·그로기 타격 시 참 게이지 즉시 충전 */
     if (isWeak && !isAuto && swordF.gapCharge > 0 && rt.S) {
       rt.S.charge = Math.min(rt.CFG.cleaveCharge || 100, (rt.S.charge || 0) + swordF.gapCharge);
@@ -649,11 +659,20 @@ function hurtZombie(z, amount, why, rec) {
     }
     z.hpTrail = Math.max(z.hpTrail || z.hp, z.hp);
     z.hp -= dealt;
+    if (_hitGroggyCap && z.hp > z.maxHp * 0.15 && z.state === 'groggy') {
+      z.state = 'walk'; z.stateT = 0; z.openUntil = 0;
+      z.poise = Math.max(z.poise || 0, Math.round((z.poiseMax || 6) * 0.55));
+      rt.showJudge('자세 회복 · 다음 공방!');
+      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 4.8, colorHex: 0xe8c068, coreHex: 0xfff8e2, dur: 0.36 });
+    }
     const isCombo3 = (why === 'slash') && rt.art && rt.art.heroComboStep && rt.three && rt.three.hero && rt.art.heroComboStep(rt.three.hero) === 3;
     /* v284: 시전(금강 호체) 중 생 일섬으로는 강인도 파괴·기믹 캔슬 불가! 평시도 1회 꺾기당 최대 1.1 상한 */
     if (!isAuto && !isWeak && (!isCasting || why === 'bang')) {
       const sh = rec && (rec.shape || rec.type);
-      let pDmg = why === 'bang' ? 3.5 : ((sh && sh !== 'hline' && sh !== 'vline') ? 1.1 : 0.65);
+      const _isMultiTurnSlash = !!(why === 'slash' && rec && rec.freeSlash && ((rec._segCount || 0) >= 2 || (rec.segIdx || 0) >= 1));
+      if (_isMultiTurnSlash && rt.S && (rt.S._bossDashSpamN || 0) > 0) rt.S._bossDashSpamN = 0;
+      let pDmg = why === 'bang' ? 3.5 : ((_isMultiTurnSlash || (sh && sh !== 'hline' && sh !== 'vline')) ? 1.1 : 0.65);
+      if (_isMultiTurnSlash) pDmg *= 1.25;
       if (isCombo3) pDmg *= 1.2;
       pDmg *= (1 + rt.poiseBonus() + (_ctB.poiseAdd || 0));
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);

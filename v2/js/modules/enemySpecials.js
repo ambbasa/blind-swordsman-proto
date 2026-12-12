@@ -192,7 +192,7 @@ function calcHeroDamage(n) {
   const scaled = Math.max(1, Math.round((n || 10) * enemyAtkScale()));
   const base = Math.round((rt.modeDmg(scaled) + relicDmgAdd()) * relicTakenMul() * ((rt.S && rt.S.altarTakenMul) || 1));
   const vSt = (rt.S && (rt.S.vulnStacks || 0) > 0 && (rt.S.vulnT || 0) > 0) ? rt.S.vulnStacks : 0;
-  const vMul = vSt >= 3 ? 1.75 : (vSt === 2 ? 1.45 : (vSt === 1 ? 1.20 : 1.0));
+  const vMul = vSt >= 3 ? 1.75 : (vSt === 2 ? 1.45 : (vSt === 1 ? 1.15 : 1.0));
   const enr = (rt.S && rt.S.boss && rt.S.boss.enrageStacks) ? (1 + 0.15 * rt.S.boss.enrageStacks) : 1.0;
   return Math.max(1, Math.round(base * vMul * enr));
 }

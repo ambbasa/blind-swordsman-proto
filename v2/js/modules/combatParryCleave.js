@@ -78,7 +78,14 @@ function preciseParry(prec, rec) {
   rt.S.parryHits = [];
   rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
   if (rt.bumpDaily) rt.bumpDaily('q_parry', 1);
-  if (isJust) rt.S.justParryN = (rt.S.justParryN || 0) + 1;
+  if (isJust) {
+    rt.S.justParryN = (rt.S.justParryN || 0) + 1;
+    if ((rt.S.vulnStacks || 0) > 0) {
+      rt.S.vulnStacks = Math.max(0, rt.S.vulnStacks - 1);
+      if (rt.S.vulnStacks <= 0) rt.S.vulnT = 0;
+      if (rt.renderVulnBadge) rt.renderVulnBadge();
+    }
+  }
   addShake(isJust ? 0.62 : 0.5);
   addCamPunch(isJust ? 3.8 : 2.2);
   addGoldEdge(isJust ? 0.24 : 0.12);
