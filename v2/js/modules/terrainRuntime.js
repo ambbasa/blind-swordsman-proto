@@ -1,9 +1,9 @@
 /* v2/js/modules/terrainRuntime.js — 장별 3D 지형·강물 초기화 및 착지/경로/주기 지형 규칙 런타임 (game.js 분리) */
-import { devWarn } from './combatJuice.js?v=v533';
-import { TERRAIN_CFG, tPatchesNear, getRiverCfg, tWaterCenter as terrainWaterCenter, tWaterAt as terrainWaterAt, resolveZoneAt, resolveSegZone } from './stageTerrain.js?v=v533';
+import { devWarn } from './combatJuice.js?v=v534';
+import { TERRAIN_CFG, tPatchesNear, getRiverCfg, tWaterCenter as terrainWaterCenter, tWaterAt as terrainWaterAt, resolveZoneAt, resolveSegZone } from './stageTerrain.js?v=v534';
 import { STAGE_SCENERY, groundPoint } from './stageScenery.js';
 import { createInkTerrain3D } from './inkTerrain3d.js';
-import { createInkRiver3D } from './inkWater3d.js?v=v533';
+import { createInkRiver3D } from './inkWater3d.js?v=v534';
 import { FX_COLORS } from '../inkfx.js';
 
 export function createTerrainRuntime(rt, extra) {
