@@ -7,16 +7,16 @@
  * - 일반 스테이지 비차단 심리스 타이틀 배너
  */
 
-import { getStoryCutscene } from './storyData.js';
-import { createPortraitRelight } from './portraitRelight.js?v=v539';
+import { getStoryCutscene, STORY_SEAL_CHOICES } from './storyData.js';
+import { createPortraitRelight } from './portraitRelight.js?v=v540';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v539',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v539',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v539',
-  4: 'assets/portraits/portrait_imugi.webp?v=v539'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v540',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v540',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v540',
+  4: 'assets/portraits/portrait_imugi.webp?v=v540'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v539';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v540';
 
 const CAM_DIRS = ['cam-zoom-in', 'cam-pan-right', 'cam-zoom-out', 'cam-pan-left'];
 
@@ -166,6 +166,7 @@ export function createCutscenePlayer(rt) {
     if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
     const cur = active;
     active = null;
+    const cr = $('csChoiceRow'); if (cr) cr.hidden = true;
     const ov = $('ov-cutscene');
     if (ov) {
       ov.classList.remove('show', 'mood-ash', 'mood-frost', 'mood-blood', 'mood-abyss', 'mood-dawn', 'cs-shake', 'cs-flash');
@@ -266,8 +267,18 @@ export function createCutscenePlayer(rt) {
     if (progFill) {
       progFill.style.width = Math.round(((idx + 1) / Math.max(1, scene.beats.length)) * 100) + '%';
     }
+    const choiceRow = $('csChoiceRow');
+    const isSealChoiceBeat = /^act_clear_\d+$/.test(scene.id || '') && (idx + 1 >= scene.beats.length) && !active.choicePicked;
+    if (choiceRow) {
+      choiceRow.hidden = !isSealChoiceBeat;
+      if (isSealChoiceBeat && STORY_SEAL_CHOICES.length >= 2) {
+        const bA = $('btnCsChoiceA'), bB = $('btnCsChoiceB');
+        if (bA) bA.textContent = STORY_SEAL_CHOICES[0].label + ' · ' + STORY_SEAL_CHOICES[0].desc;
+        if (bB) bB.textContent = STORY_SEAL_CHOICES[1].label + ' · ' + STORY_SEAL_CHOICES[1].desc;
+      }
+    }
     if (nextEl) {
-      nextEl.textContent = (idx + 1 >= scene.beats.length) ? '탭하여 계속' : (autoMode ? '자동 진행 중 · 탭하여 즉시 다음' : '탭하여 다음');
+      nextEl.textContent = isSealChoiceBeat ? '봉인 방식을 선택하세요' : ((idx + 1 >= scene.beats.length) ? '탭하여 계속' : (autoMode ? '자동 진행 중 · 탭하여 즉시 다음' : '탭하여 다음'));
     }
 
     playSfx(beat.sfx);
@@ -316,6 +327,9 @@ export function createCutscenePlayer(rt) {
       if (nh) nh.classList.add('typing-done');
       scheduleAutoAdvance();
       return true;
+    }
+    if (/^act_clear_\d+$/.test((active.scene && active.scene.id) || '') && (active.idx + 1 >= active.scene.beats.length) && !active.choicePicked) {
+      return false;
     }
     active.idx += 1;
     if (active.idx >= active.scene.beats.length) {
@@ -383,7 +397,28 @@ export function createCutscenePlayer(rt) {
     return true;
   }
 
+  let _choiceWired = false;
+  function wireSealChoices() {
+    if (_choiceWired) return;
+    _choiceWired = true;
+    [['btnCsChoiceA', 0], ['btnCsChoiceB', 1]].forEach(function (pair) {
+      const btn = $(pair[0]);
+      if (!btn) return;
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!active) return;
+        const ch = STORY_SEAL_CHOICES[pair[1]];
+        if (!ch) return;
+        active.choicePicked = ch.id;
+        if (rt.save) { rt.save.storyBlessing = ch.id; if (rt.persist) rt.persist(); }
+        playSfx('ui');
+        if (rt.toast) rt.toast(ch.toast);
+        closeCutscene(false);
+      });
+    });
+  }
   function playStoryCutscene(id, opts) {
+    wireSealChoices();
     opts = opts || {};
     const scene = getStoryCutscene(id);
     const onDone = typeof opts.onDone === 'function' ? opts.onDone : null;
@@ -421,7 +456,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v539', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v540', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;

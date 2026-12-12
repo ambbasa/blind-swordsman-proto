@@ -1979,6 +1979,7 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modul
 import { POWER_COEFFS, lobbyUnlockState, diagnoseDefeatReason } from '../../v2/js/modules/economy.js';
 import { pickRecoveredSave } from '../../v2/js/modules/idbMirror.js';
 import { encodeSaveCode, decodeSaveCode } from '../../v2/js/modules/saveCode.js';
+import { STORY_SEAL_CHOICES } from '../../v2/js/modules/storyData.js';
 {
   const sheathMeta = RELICS.find((r) => r.id === 'sheath');
   assert.ok(sheathMeta && sheathMeta.desc.includes('+0.06초') && !sheathMeta.desc.includes('+0.12초'), 'sheath desc must match actual +0.06s parry bonus');
@@ -2169,4 +2170,16 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   const p6MenuCss = fs.readFileSync(new URL('../../v2/css/menu-ux.css', import.meta.url), 'utf8');
   assert.ok(p6MenuCss.includes('data-cloak="snow_sage"') && p6MenuCss.includes('data-cloak="gilded_eclipse"'), 'menu-ux.css must style equipped cloaks in lobby');
   console.log('PHASE 6 FLOW, DEFEAT DIAGNOSIS, CLOAK VISUAL & ACT AUDIO TESTS PASSED');
+
+  // Phase 7 Narrative Seal 2-Choice Blessing & WCAG 2.3.1 Reduce Flashing Contract
+  assert.strictEqual(STORY_SEAL_CHOICES.length, 2, 'STORY_SEAL_CHOICES must define 2 narrative choices');
+  assert.strictEqual(STORY_SEAL_CHOICES[0].id, 'purify', 'choice 0 must be purify');
+  assert.strictEqual(STORY_SEAL_CHOICES[1].id, 'absorb', 'choice 1 must be absorb');
+  const p7Html = fs.readFileSync(new URL('../../v2/index.html', import.meta.url), 'utf8');
+  assert.ok(p7Html.includes('id="csChoiceRow"') && p7Html.includes('id="btnFlash"') && p7Html.includes('id="btnFlash1"'), 'index.html must include cutscene choice row and flash toggle buttons');
+  const p7Menu = fs.readFileSync(new URL('../../v2/css/menu-ux.css', import.meta.url), 'utf8');
+  assert.ok(p7Menu.includes('body.reduce-flash'), 'menu-ux.css must style body.reduce-flash');
+  const p7Sf = fs.readFileSync(new URL('../../v2/js/modules/stageFlow.js', import.meta.url), 'utf8');
+  assert.ok(p7Sf.includes('storyBlessing'), 'stageFlow.js must apply storyBlessing on next run');
+  console.log('PHASE 7 NARRATIVE CHOICE & REDUCE-FLASHING A11Y TESTS PASSED');
 }

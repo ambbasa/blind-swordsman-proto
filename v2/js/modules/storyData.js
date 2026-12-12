@@ -668,3 +668,19 @@ export const STORY_ORDER = Object.freeze([
 export function getStoryCutscene(id) {
   return (id && STORY_CUTSCENES[id]) || null;
 }
+
+/** Phase 7: 막 보스 봉인 컷씬 2지선다 서사 축복 (다음 판 버프 연동) */
+export const STORY_SEAL_CHOICES = Object.freeze([
+  Object.freeze({
+    id: 'purify',
+    label: '정화 봉인',
+    desc: '다음 판 보호막 +25 · 리롤 +1',
+    toast: '정화 봉인 선택 — 다음 판 보호막 +25 · 리롤 +1'
+  }),
+  Object.freeze({
+    id: 'absorb',
+    label: '먹기 흡수',
+    desc: '다음 판 시작 참 60% · 공력 +15%',
+    toast: '먹기 흡수 선택 — 다음 판 시작 참 60% · 공력 +15%'
+  })
+]);

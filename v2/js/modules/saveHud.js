@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v539';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v539';
+import { devWarn } from './combatJuice.js?v=v540';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v540';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -50,6 +50,7 @@ function normalizeLoadedSave() {
   if (!rt.save.a11y || typeof rt.save.a11y !== 'object') rt.save.a11y = { colorblind: 0, shake: 0 };
   rt.save.a11y.colorblind = rt.save.a11y.colorblind ? 1 : 0;
   rt.save.a11y.shake = rt.save.a11y.shake ? 1 : 0;
+  rt.save.a11y.noFlash = rt.save.a11y.noFlash ? 1 : 0;
   if (!rt.MODES[rt.save.mode]) rt.save.mode = 'jeongseok';
   rt.save.levelMode = 'pause';
   if (rt.save.mode === 'gosu' && !rt.gosuUnlocked()) rt.save.mode = 'jeongseok';
@@ -116,7 +117,7 @@ function loadSave() {
 function migrateSave(o) {
   const META_KEYS = ['coins', 'ink', 'atkLv', 'hpLv', 'gapLv', 'poiseLv', 'coinLv', 'lastSeen', 'runs', 'stage', 'stars', 'bestScore', 'totemTip', 'muted',
     'mode', 'tutorialDone', 'bossTutDone', 'moments', 'a11y', 'streak', 'trainOffered', 'levelMode', 'codex',
-    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'samsaraSink', 'runBlessing', 'daily', 'attend', 'energy', 'steel', 'jade', 'dailyDungeon', 'codexEssence', 'dungeonLoadouts', 'dungeonSelectedTier', 'train', 'records', 'challenge'];
+    'version', 'swords', 'relics', 'cloaks', 'trails', 'starChests', 'codexClaimed', 'codexTree', 'bossSeals', 'bossRanks', 'titles', 'equippedTitle', 'samsaraRewards', 'samsaraSink', 'runBlessing', 'storyBlessing', 'daily', 'attend', 'energy', 'steel', 'jade', 'dailyDungeon', 'codexEssence', 'dungeonLoadouts', 'dungeonSelectedTier', 'train', 'records', 'challenge'];
   const from = o.version | 0;
   Object.keys(o).forEach(function (k) { if (o[k] != null) rt.save[k] = o[k]; });
   if (from < rt.SAVE_VERSION) {
