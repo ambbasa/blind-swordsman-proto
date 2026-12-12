@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v537';
+import { createDashController } from './dashController.js?v=v538';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1475,7 +1475,7 @@ function secondScore(rec) {
   return +(vals[1] || 0).toFixed(2);
 }
 function failHint() {
-  if (!rt.S) return 'ㅣ — V 중에 그려 보세요';
+  if (!rt.S) return '검객에서 적을 가로질러 베어 보세요';
   if (rt.S.practiceShape && (rt.S.practiceT > 0 || rt.S.practiceSpawns > 0) && rt.SHAPE_HINT[rt.S.practiceShape]) {
     return rt.SHAPE_HINT[rt.S.practiceShape];
   }

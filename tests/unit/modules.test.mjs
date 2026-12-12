@@ -1978,6 +1978,7 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from '../../v2/js/modul
 // v527 Relic parity (sheath/eye/tower) & POWER_COEFFS SSOT contract tests
 import { POWER_COEFFS, lobbyUnlockState } from '../../v2/js/modules/economy.js';
 import { pickRecoveredSave } from '../../v2/js/modules/idbMirror.js';
+import { encodeSaveCode, decodeSaveCode } from '../../v2/js/modules/saveCode.js';
 {
   const sheathMeta = RELICS.find((r) => r.id === 'sheath');
   assert.ok(sheathMeta && sheathMeta.desc.includes('+0.06초') && !sheathMeta.desc.includes('+0.12초'), 'sheath desc must match actual +0.06s parry bonus');
@@ -2130,4 +2131,30 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   const p4ImpCount = (p4Siman.match(/!important/g) || []).length + (p4Menu.match(/!important/g) || []).length + (p4So.match(/!important/g) || []).length;
   assert.ok(p4ImpCount <= 25, 'CSS !important total must stay <= 25 (got ' + p4ImpCount + ')');
   console.log('PHASE 4 IDB MIRROR & CSS LAYER CONTRACT TESTS PASSED (!important=' + p4ImpCount + ')');
+
+  // Phase 5 SW 2-Tier Cache, Lazy qaBridge, Defer gestures & Checksummed SaveCode Contract
+  const swSrc = fs.readFileSync(new URL('../../v2/sw.js', import.meta.url), 'utf8');
+  assert.ok(swSrc.includes("ASSET_CACHE = 'siman-assets-v1'"), 'sw.js must separate persistent ASSET_CACHE');
+  assert.ok(swSrc.includes('mp3|wav'), 'sw.js must cache audio assets in ASSET_CACHE');
+  const gSrc = fs.readFileSync(new URL('../../v2/js/game.js', import.meta.url), 'utf8');
+  assert.ok(!/^import\s+\{\s*createQaBridge\s*\}/m.test(gSrc), 'game.js must lazy-load qaBridge.js instead of eager static import');
+  assert.ok(gSrc.includes('loadSimanQa'), 'game.js must expose lazy loadSimanQa loader');
+  const p5Html = fs.readFileSync(new URL('../../v2/index.html', import.meta.url), 'utf8');
+  assert.ok(p5Html.includes('<script defer src="js/gestures.js?v='), 'index.html must defer gestures.js');
+  const p5Ov = fs.readFileSync(new URL('../../v2/js/modules/overlay2d.js', import.meta.url), 'utf8');
+  assert.ok(!p5Ov.includes('ㅣ — V 중에 그려 보세요'), 'overlay2d.js must not contain legacy shape prompt');
+  const sampleSave = { coins: 777, stage: 6, stars: { 1: 3, 4: 2 }, name: '심안검객' };
+  const encoded = encodeSaveCode(sampleSave);
+  assert.ok(encoded.startsWith('SIMAN1:'), 'encodeSaveCode must emit SIMAN1 checksummed format');
+  const decOk = decodeSaveCode(encoded);
+  assert.strictEqual(decOk.ok, true, 'valid saveCode must decode');
+  assert.strictEqual(decOk.data.coins, 777, 'decoded coins must match');
+  assert.strictEqual(decOk.data.name, '심안검객', 'UTF-8 Korean strings must round-trip');
+  const decCorrupt = decodeSaveCode(encoded.slice(0, -3) + 'AAA');
+  assert.strictEqual(decCorrupt.ok, false, 'tampered saveCode must fail checksum');
+  assert.strictEqual(decCorrupt.error, 'checksum', 'tampered saveCode must report checksum error');
+  const legacyB64 = Buffer.from(JSON.stringify(sampleSave), 'utf8').toString('base64');
+  const decLegacy = decodeSaveCode(legacyB64);
+  assert.strictEqual(decLegacy.ok, true, 'legacy raw base64 saveCode must remain backward-compatible');
+  console.log('PHASE 5 LOADING, SW 2-TIER CACHE & SAVECODE CONTRACT TESTS PASSED');
 }
