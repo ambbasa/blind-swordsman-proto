@@ -652,14 +652,28 @@ import { STAT_ICONS } from '../../v2/js/modules/shopView.js';
 }
 
 /* --- v1.24 수련장 컨트롤러·별점 계산 모듈 검증: trainView.js, starRating.js --- */
-import { TRAIN_SHAPES, SHAPE_LABEL, trainStatsOfSave } from '../../v2/js/modules/trainView.js';
+import { TRAIN_SHAPES, SHAPE_LABEL, SHAPE_TIP, evaluateFreeTrainStroke, trainStatsOfSave } from '../../v2/js/modules/trainView.js';
 import { computeStar3Info, computeStarsFor } from '../../v2/js/modules/starRating.js';
 import { rollRunMissions, evalRunMissions, computeStyleKillPoints, styleGradeOf, liveStyleRankOf } from '../../v2/js/modules/runMissions.js';
 
 {
-  assert.equal(TRAIN_SHAPES.length, 10);
-  assert.equal(SHAPE_LABEL.star, '별');
-  const st = trainStatsOfSave({ train: { stats: { hline: [1, 0, 1, 1] } } }, 'hline');
+  assert.equal(TRAIN_SHAPES.length, 5);
+  assert.deepEqual([...TRAIN_SHAPES], ['slash1', 'slash2', 'slash3', 'ward', 'tap']);
+  assert.equal(SHAPE_LABEL.slash1, '일섬');
+  // Free-slash training evaluator parity checks
+  assert.equal(evaluateFreeTrainStroke('tap', [{ x: 100, y: 100 }, { x: 104, y: 102 }]).ok, true);
+  assert.equal(evaluateFreeTrainStroke('tap', [{ x: 40, y: 100 }, { x: 160, y: 100 }]).ok, false);
+  assert.equal(evaluateFreeTrainStroke('slash1', [{ x: 40, y: 115 }, { x: 260, y: 115 }]).ok, true);
+  assert.equal(evaluateFreeTrainStroke('slash2', [{ x: 50, y: 160 }, { x: 160, y: 60 }, { x: 270, y: 160 }]).ok, true);
+  assert.equal(evaluateFreeTrainStroke('slash2', [{ x: 50, y: 115 }, { x: 260, y: 115 }]).ok, false);
+  assert.equal(evaluateFreeTrainStroke('slash3', [{ x: 50, y: 60 }, { x: 220, y: 60 }, { x: 80, y: 170 }, { x: 250, y: 170 }]).ok, true);
+  assert.equal(evaluateFreeTrainStroke('ward', [{ x: 50, y: 115 }, { x: 270, y: 115 }], 320, 230).ok, false);
+  assert.equal(evaluateFreeTrainStroke('ward', [{ x: 50, y: 160 }, { x: 50, y: 40 }, { x: 270, y: 40 }, { x: 270, y: 160 }], 320, 230).ok, true);
+  // Zero legacy shape tips in trainView
+  for (const tip of Object.values(SHAPE_TIP)) {
+    assert.ok(!/오각|한 바퀴|네 모서리|세 변|반달/.test(tip), `legacy shape tip found: ${tip}`);
+  }
+  const st = trainStatsOfSave({ train: { stats: { slash1: [1, 0, 1, 1] } } }, 'slash1');
   assert.equal(st.n, 4);
   assert.equal(st.hit, 3);
   assert.equal(st.rate, 0.75);

@@ -4,8 +4,8 @@
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v533';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v533';
+import { bossSealBonuses } from './samsaraRanks.js?v=v534';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v534';
 import { BALANCE_V049 } from './balance.js';
 
 export const POWER_COEFFS = Object.freeze({

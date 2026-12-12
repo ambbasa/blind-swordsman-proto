@@ -3,13 +3,13 @@
  */
 
 export const GIMMICK_DRILLS = Object.freeze([
-  { id: 'parry',  name: '완벽 막기', color: '#5FE8C2', tip: '옥빛 링이 안쪽 원에 닿는 순간(0.18초) 화면을 탭하세요.' },
-  { id: 'donut',  name: '도넛 결계', color: '#4DD4FF', tip: '청록 안전지대의 혼령을 탭/일섬해 주홍 폭발을 피하세요.' },
-  { id: 'soak',   name: '결계 기둥', color: '#F2B84B', tip: '빛나는 호박빛 기둥 혼령 2곳을 시간 안에 차례로 밟으세요.' },
+  { id: 'parry',  name: '완벽 막기', color: '#5FE8C2', tip: '옥빛 링이 안쪽 원에 닿는 순간(0.18초) 화면을 짧게 탭하세요.' },
+  { id: 'donut',  name: '도넛 결계', color: '#4DD4FF', tip: '주홍 폭발을 피해 청록 안전지대 표적으로 일섬(드래그)하세요.' },
+  { id: 'soak',   name: '결계 기둥', color: '#F2B84B', tip: '빛나는 호박빛 결계 기둥 2곳을 시간 안에 일섬으로 차례로 지나가세요.' },
   { id: 'rhythm', name: '삼연격',    color: '#5FE8C2', tip: '세 박자 수축 링에 맞춰 연속 3회 탭해 완벽 막기하세요.' },
-  { id: 'tether', name: '혈사슬',    color: '#FF4D3D', tip: '보스와 이어진 붉은 사슬을 끊으려면 외곽 청록 혼령을 탭하세요.' },
-  { id: 'gaze',   name: '붉은 시선', color: '#FF4D3D', tip: '보스 정면 시선 부채꼴을 피해 등 뒤 청록 혼령으로 이동하세요.' },
-  { id: 'pizza',  name: '부채꼴',    color: '#4DD4FF', tip: '6조각 중 붉은 위험 구역을 피해 청록 안전 칸 혼령으로 일섬하세요.' }
+  { id: 'tether', name: '혈사슬',    color: '#FF4D3D', tip: '보스와 이어진 붉은 사슬을 끊으려면 외곽 청록 지점으로 일섬하세요.' },
+  { id: 'gaze',   name: '붉은 시선', color: '#FF4D3D', tip: '보스 정면 시선 부채꼴을 피해 등 뒤 청록 지점으로 일섬하세요.' },
+  { id: 'pizza',  name: '부채꼴',    color: '#4DD4FF', tip: '6조각 중 붉은 위험 구역을 피해 청록 안전 칸으로 일섬하세요.' }
 ]);
 
 export function getDrillDef(id) {

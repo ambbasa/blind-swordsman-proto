@@ -1,5 +1,9 @@
-/* v2/js/modules/trainView.js — 심안: 묵검 v1.24 무늬 수련장 · 기믹/패링 훈련 컨트롤러 모듈 */
+/* v2/js/modules/trainView.js — 심안: 묵검 v534 자유 꺾기 일섬·저주 부적 회피·패링 & 보스 기믹 수련장 */
 
+import {
+  extractCleanVertices,
+  segmentDamageMultiplier
+} from './freeSlash.js?v=v534';
 import {
   GIMMICK_DRILLS,
   getDrillDef,
@@ -8,28 +12,139 @@ import {
   stepDrill,
   handleDrillInput,
   drawDrillCanvas
-} from './trainingDrills.js?v=v533';
+} from './trainingDrills.js?v=v534';
 
-export const TRAIN_SHAPES = Object.freeze(['hline', 'vline', 'vee', 'bolt', 'circle', 'square', 'tri', 'arc', 'star', 'tap']);
+export const TRAIN_SHAPES = Object.freeze(['slash1', 'slash2', 'slash3', 'ward', 'tap']);
 
 export const SHAPE_LABEL = Object.freeze({
-  hline: '—', vline: 'ㅣ', vee: 'V', bolt: 'Z', circle: 'O',
-  star: '별', square: 'ㅁ', tri: '△', arc: '◡', spiral: '@', tap: '•'
+  slash1: '일섬',
+  slash2: '2연참',
+  slash3: '3연참',
+  ward: '부적 회피',
+  tap: '패링'
 });
 
 export const SHAPE_TIP = Object.freeze({
-  hline: '[일섬 · 가로 베기] 원하는 방향으로 곧게 그어 대상을 베어 가릅니다.',
-  vline: '[일섬 · 세로 베기] 위아래로 곧게 그어 먼 적까지 일직선으로 꿰뚫습니다.',
-  vee: '[꺾기 일섬] 한 번 꺾어 그리면 방향을 틀어 2연속으로 베고 지나갑니다.',
-  bolt: '[Z 뇌전 연쇄] 2회 이상 꺾어 3구간 이상 그리면 뇌전 연쇄가 발동합니다.',
-  circle: '한 바퀴 크게, 시계 방향이든 반대로든 상관없습니다.',
-  square: '네 모서리를 각지게. 모서리를 둥글리면 원으로 읽힙니다.',
-  tri: '세 변을 한 번에. 마지막 변을 짧게 끝내세요.',
-  arc: '반달을 옆으로 눕힌 모양. 위로 볼록하게.',
-  spiral: '안에서 밖으로 말아 올리며 두 바퀴.',
-  star: '한붓으로 다섯 꼭짓점을 교차해 별(오각)을 그립니다.',
-  tap: '제자리에서 짧게 콕 — 패링입니다.'
+  slash1: '[직선 일섬] 화면을 곧게 그어 1구간 일섬(×1.00)을 발동하세요.',
+  slash2: '[2연속 꺾기] 한 번 뚜렷하게(68°+) 꺾어 2연참(×1.18)을 발동하세요.',
+  slash3: '[다중 연쇄] 2회 이상 꺾어 3~5구간 연쇄(×1.38~1.85)를 완성하세요.',
+  ward: '[저주 부적 회피] 중앙 붉은 저주 부적을 피해 우회 꺾기 일섬을 그으세요.',
+  tap: '[칼집 패링] 드래그하지 말고 제자리에서 짧게 콕 탭하세요.'
 });
+
+function strokePathLen(pts) {
+  if (!pts || pts.length < 2) return 0;
+  let sum = 0;
+  for (let i = 1; i < pts.length; i++) {
+    sum += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  }
+  return sum;
+}
+
+function segHitsCircle(ax, ay, bx, by, cx, cy, r) {
+  const dx = bx - ax, dy = by - ay;
+  const l2 = dx * dx + dy * dy;
+  let t = 0;
+  if (l2 > 1e-6) t = Math.max(0, Math.min(1, ((cx - ax) * dx + (cy - ay) * dy) / l2));
+  const px = ax + dx * t, py = ay + dy * t;
+  return Math.hypot(cx - px, cy - py) <= r;
+}
+
+/**
+ * 실전 freeSlash.js 엔진(extractCleanVertices + segmentDamageMultiplier)과 동일한 기준으로
+ * 수련장 5종(직선 일섬·2연참·3연참·저주 부적 회피·칼집 패링)을 판정한다.
+ */
+export function evaluateFreeTrainStroke(kind, pts, W, H) {
+  const w = W || 320, h = H || 230;
+  const rawPts = pts || [];
+  const len = strokePathLen(rawPts);
+
+  if (kind === 'tap') {
+    const ok = rawPts.length >= 1 && len < 24;
+    return {
+      ok: ok,
+      segs: 0,
+      mul: 1,
+      verts: rawPts.slice(0, 1),
+      text: ok ? '완벽 패링 입력!' : '드래그됨 — 더 짧게 콕 탭하세요'
+    };
+  }
+
+  if (rawPts.length < 2 || len < 24) {
+    return { ok: false, segs: 0, mul: 1, verts: [], text: '획이 짧습니다 — 24px 이상 그으세요' };
+  }
+
+  const verts = extractCleanVertices(rawPts, { minSegPx: 22, minTurnDeg: 68, rdpEps: 13 });
+  const segs = Math.max(0, verts.length - 1);
+  const capped = Math.min(5, Math.max(1, segs));
+  const mul = segmentDamageMultiplier(capped - 1);
+
+  if (kind === 'slash1') {
+    const ok = segs === 1;
+    return {
+      ok: ok,
+      segs: segs,
+      mul: mul,
+      verts: verts,
+      text: ok ? '직선 일섬 성공! (×1.00)' : ('꺾임 감지(' + segs + '구간) — 곧게 1회 그으세요')
+    };
+  }
+
+  if (kind === 'slash2') {
+    const ok = segs >= 2;
+    return {
+      ok: ok,
+      segs: segs,
+      mul: mul,
+      verts: verts,
+      text: ok ? (capped + '연참 일섬 성공! (×' + mul.toFixed(2) + ')') : '직선으로 읽혔습니다 — 68° 이상 꺾으세요'
+    };
+  }
+
+  if (kind === 'slash3') {
+    const ok = segs >= 3;
+    return {
+      ok: ok,
+      segs: segs,
+      mul: mul,
+      verts: verts,
+      text: ok ? (capped + '연쇄 일섬 성공! (×' + mul.toFixed(2) + ')') : (segs + '구간 — 2회 이상 꺾어 3연참을 만드세요')
+    };
+  }
+
+  if (kind === 'ward') {
+    const cx = w * 0.5, cy = h * 0.5, wardR = 28;
+    let hitWard = false;
+    for (let i = 1; i < verts.length; i++) {
+      if (segHitsCircle(verts[i - 1].x, verts[i - 1].y, verts[i].x, verts[i].y, cx, cy, wardR)) {
+        hitWard = true;
+        break;
+      }
+    }
+    const ok = segs >= 2 && !hitWard;
+    return {
+      ok: ok,
+      segs: segs,
+      mul: mul,
+      verts: verts,
+      hitWard: hitWard,
+      text: hitWard
+        ? '저주 부적에 닿았습니다 — 붉은 원을 피해 꺾으세요'
+        : (segs < 2 ? '직선입니다 — 부적을 우회해 꺾어 그으세요' : '부적 회피 일섬 성공! (×' + mul.toFixed(2) + ')')
+    };
+  }
+
+  return { ok: false, segs: segs, mul: mul, verts: verts, text: '다시 시도해 보세요' };
+}
+
+function guidePathForKind(kind, W, H) {
+  const cx = W * 0.5, cy = H * 0.5;
+  if (kind === 'slash1') return [{ x: cx - 86, y: cy + 8 }, { x: cx + 86, y: cy - 8 }];
+  if (kind === 'slash2') return [{ x: cx - 78, y: cy + 36 }, { x: cx + 8, y: cy - 42 }, { x: cx + 82, y: cy + 32 }];
+  if (kind === 'slash3') return [{ x: cx - 82, y: cy - 38 }, { x: cx + 56, y: cy - 38 }, { x: cx - 56, y: cy + 36 }, { x: cx + 82, y: cy + 36 }];
+  if (kind === 'ward') return [{ x: cx - 84, y: cy + 44 }, { x: cx - 84, y: cy - 52 }, { x: cx + 84, y: cy - 52 }, { x: cx + 84, y: cy + 44 }];
+  return [];
+}
 
 export function trainStatsOfSave(save, shape) {
   const arr = (save && save.train && save.train.stats && save.train.stats[shape]) || [];
@@ -43,9 +158,6 @@ export function createTrainController(deps) {
     elById,
     getSave,
     persist,
-    getG,
-    titleChip,
-    syntheticPath,
     showOv,
     hideOvs,
     getAudio,
@@ -54,7 +166,7 @@ export function createTrainController(deps) {
   } = deps;
 
   const train = {
-    shape: 'hline', pts: [], drawing: false, raf: 0,
+    shape: 'slash1', pts: [], drawing: false, raf: 0,
     result: null, animT: 0, need: 0, parryMode: false,
     drill: createDrillState('parry')
   };
@@ -80,11 +192,11 @@ export function createTrainController(deps) {
     const box = elById('trainShapes');
     if (!box) return;
     const save = getSave();
-    const G = getG();
+    if (!TRAIN_SHAPES.includes(train.shape)) train.shape = TRAIN_SHAPES[0];
     box.innerHTML = TRAIN_SHAPES.map(function (sh) {
       const st = trainStatsOfSave(save, sh);
-      const label = (G && G.NAMES && G.NAMES[sh]) || SHAPE_LABEL[sh] || sh;
-      return '<button type="button" data-shape="' + sh + '" class="' + (sh === train.shape ? 'on' : '') + '" aria-label="' + label + ' (' + (SHAPE_LABEL[sh] || sh) + ')" title="' + label + ' · ' + (st.n ? Math.round(st.rate * 100) + '%' : '—') + '">' + titleChip(sh) + '</button>';
+      const label = SHAPE_LABEL[sh] || sh;
+      return '<button type="button" data-shape="' + sh + '" class="' + (sh === train.shape ? 'on' : '') + '" aria-label="' + label + '" title="' + label + ' · ' + (st.n ? Math.round(st.rate * 100) + '%' : '—') + '">' + label + '</button>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
       b.addEventListener('click', function () {
@@ -143,37 +255,82 @@ export function createTrainController(deps) {
       return;
     }
 
-    const ghost = syntheticPath(train.shape, W * 0.5, H * 0.5, Math.min(70, W * 0.26));
-    if (ghost && ghost.length) {
+    if (train.shape === 'ward') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(239,228,204,0.16)';
-      ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.5, 28, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(181, 36, 27, 0.34)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 107, 90, 0.9)';
+      ctx.stroke();
+      ctx.font = '700 11px "InkSerif", serif';
+      ctx.fillStyle = '#ffd2c9';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('저주', W * 0.5, H * 0.5);
+      ctx.restore();
+    } else if (train.shape === 'tap') {
+      const pulse = 18 + Math.sin(train.animT * 5) * 4;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.5, pulse, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(95, 232, 194, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.5, 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(232, 192, 104, 0.85)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const ghost = guidePathForKind(train.shape, W, H);
+    if (ghost.length >= 2) {
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(239,228,204,0.22)';
+      ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath();
       ghost.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
       ctx.stroke();
       ctx.restore();
-    }
-    if (train.need && ghost && ghost.length) {
-      const k = (train.animT % 2.2) / 1.8;
+      const k = (train.animT % 2.0) / 1.6;
       if (k <= 1) {
-        const i = Math.min(ghost.length - 1, Math.floor(k * (ghost.length - 1)));
-        const p = ghost[i];
-        ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(232,192,74,0.85)'; ctx.fill();
+        const segTotal = ghost.length - 1;
+        const f = k * segTotal;
+        const idx = Math.min(segTotal - 1, Math.floor(f));
+        const t = f - idx;
+        const px = ghost[idx].x + (ghost[idx + 1].x - ghost[idx].x) * t;
+        const py = ghost[idx].y + (ghost[idx + 1].y - ghost[idx].y) * t;
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(232,192,104,0.85)';
+        ctx.fill();
       }
     }
+
     if (train.pts.length) {
-      const bs = { color: '236,240,230', width: 1 };
-      ctx.strokeStyle = 'rgba(' + bs.color + ',0.9)';
-      ctx.lineWidth = 7 * (bs.width || 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.save();
+      ctx.strokeStyle = train.result && train.result.hitWard ? 'rgba(255,92,82,0.92)' : 'rgba(126,245,212,0.92)';
+      ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath();
       train.pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
       ctx.stroke();
+      if (train.result && train.result.verts && train.result.verts.length >= 2) {
+        train.result.verts.forEach(function (v) {
+          ctx.beginPath();
+          ctx.arc(v.x, v.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffe599';
+          ctx.fill();
+        });
+      }
+      ctx.restore();
     }
     if (train.result) {
       ctx.save();
-      ctx.font = '700 15px "InkSerif", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillStyle = train.result.ok ? 'rgba(46,230,166,0.95)' : 'rgba(232,120,90,0.95)';
+      ctx.font = '700 14px "InkSerif", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillStyle = train.result.ok ? 'rgba(46,230,166,0.96)' : 'rgba(255,134,114,0.96)';
       ctx.fillText(train.result.text, W / 2, H - 10);
       ctx.restore();
     }
@@ -213,25 +370,29 @@ export function createTrainController(deps) {
 
   function trainFinish() {
     if (!train.pts.length) return;
-    const G = getG();
+    const cv = elById('trainCanvas');
     const save = getSave();
-    const rec = G.recognize(train.pts, { allowBolt: true, seal: train.shape === 'star', totem: ['tri', 'square', 'spiral'].includes(train.shape) });
-    const ok = rec.type === train.shape;
+    const audio = getAudio();
+    const ev = evaluateFreeTrainStroke(train.shape, train.pts, cv ? cv.width : 320, cv ? cv.height : 230);
     save.train = save.train || { stats: {}, seen: 0 };
-    save.train.stats[train.shape] = (save.train.stats[train.shape] || []).concat([ok ? 1 : 0]).slice(-20);
+    save.train.stats[train.shape] = (save.train.stats[train.shape] || []).concat([ev.ok ? 1 : 0]).slice(-20);
     save.train.seen = (save.train.seen || 0) + 1;
     persist();
-    train.result = { ok: ok, text: ok ? ('맞았습니다: ' + SHAPE_LABEL[train.shape]) : ('읽힌 무늬: ' + (SHAPE_LABEL[rec.type] || rec.type || '?')) };
+    train.result = ev;
+    if (ev.ok) {
+      if (audio && audio.justParry) audio.justParry();
+      haptic([18, 14, 24]);
+    } else if (audio && audio.whiff) {
+      audio.whiff();
+    }
     renderTrainShapes();
-    telemetry.event('train_stroke', { shape: train.shape, got: rec.type || null, ok: ok, score: +(rec.bestScore || 0).toFixed(2) });
+    telemetry.event('train_stroke', { shape: train.shape, segs: ev.segs, ok: ev.ok, mul: ev.mul });
   }
 
   function wireTrain() {
     const cv = elById('trainCanvas');
     if (!cv) return;
     const btnParry = elById('btnTrainParry');
-    // Mobile browsers can suppress the compatibility click immediately after a canvas stroke.
-    // Complete a stationary single-finger footer tap here, leaving scrolling and keyboard clicks alone.
     const footer = btnParry?.closest('.train-foot');
     if (footer) {
       let tap = null;
@@ -258,7 +419,7 @@ export function createTrainController(deps) {
       train.parryMode = !train.parryMode;
       resetDrillRound(train.drill);
       train.drill.msg = '';
-      btnParry.textContent = train.parryMode ? '무늬 연습으로' : '기믹·패링 훈련';
+      btnParry.textContent = train.parryMode ? '일섬 연습으로' : '기믹·패링 훈련';
       const noteEl = elById('trainNote');
       if (noteEl) noteEl.textContent = train.parryMode ? getDrillDef(train.drill.kind).tip : (SHAPE_TIP[train.shape] || '');
       if (elById('trainShapes')) elById('trainShapes').style.display = train.parryMode ? 'none' : '';

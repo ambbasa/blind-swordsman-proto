@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v533';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v533';
+import { signatureInput } from './signatureRites.js?v=v534';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v534';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -218,43 +218,6 @@ function resolveTieAxis(dir) {
   if (n.hline === n.vline) return rt.S.lastAxis || 'vline';
   return n.hline > n.vline ? 'hline' : 'vline';
 }
-function resolveStrokeType(rec, pts) {
-  if (!rec) return { type: null, rec: rec };
-  if (rec.tie) {
-    const dir = rt.strokeScreenDir(pts);
-    const a = resolveTieAxis(dir);
-    if (a) return { type: a, rec: rec, tieResolved: true };
-    return { type: rt.S.lastAxis || 'vline', rec: rec, tieResolved: true };
-  }
-  if (rec.type) return { type: rec.type, rec: rec };
-  return { type: null, rec: rec };
-}
-function ambiguousHint(rec) {
-  if (!rec) return '';
-  const k = rec.best;
-  if (k && (rec.bestScore || 0) >= 0.30) return (rt.G.NAMES[k] || '') + '? 더 크게';
-  return '획이 짧아요';
-}
-/* 방향 무시 자동 추격기: V·⚡ */
-const AUTO_TARGET = { vee: 1, bolt: 1 };
-function readStroke(pts) {
-  const hasTotem = !!(rt.S && rt.S.boss && rt.S.boss.alive && rt.bossMinions().length);
-  const chargeFull = !!(rt.S && (rt.S.charge || 0) >= (rt.CFG.cleaveCharge || 100));
-  const noSquarePool = !!(rt.S && rt.S.pool && rt.S.pool.indexOf('square') < 0);
-  const rec = rt.G.recognize(pts, { allowBolt: true, seal: !!(rt.S && rt.S.boss && rt.S.boss.state === "seal"), totem: hasTotem, preferCircle: !hasTotem && (chargeFull || noSquarePool) });
-  let res = resolveStrokeType(rec, pts);
-  /* v0.97 모바일 한손 엄지 빠른 플릭 보정: 짧지만 곧은 스와이프(26px 이상, 직진도 0.80+)는 가로/세로선으로 구제 */
-  if (!res.type && rt.IS_MOBILE && pts && pts.length >= 2 && rt.G && rt.G.pathLen && rt.G.straightness) {
-    const fl = rt.G.pathLen(pts);
-    if (fl >= 26 && rt.G.straightness(pts) >= 0.80) {
-      const dx = Math.abs(pts[pts.length - 1].x - pts[0].x);
-      const dy = Math.abs(pts[pts.length - 1].y - pts[0].y);
-      const flickType = dx >= dy ? 'hline' : 'vline';
-      res = { type: flickType, rec: rec, flickRecovered: true };
-    }
-  }
-  return { rec, res };
-}
 function finishStroke(pts, opts) {
   opts = opts || {};
   rt.lastStroke = (pts || []).slice(); rt.inkFade = 0.28;
@@ -401,10 +364,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v533',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v533',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v533',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v533'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v534',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v534',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v534',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v534'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
