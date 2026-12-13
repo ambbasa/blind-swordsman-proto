@@ -24,7 +24,7 @@ ensureSeasonPass(s);
 assert.equal(s.jadeInk, 0);
 assert.equal(seasonPassTierOf(0), 0);
 
-const g1 = grantSeasonPassXp(s, 550); /* 5단계 도달 */
+const g1 = grantSeasonPassXp(s, 5 * SEASON_PASS_XP_PER_TIER + 50); /* 5단계 도달 */
 assert.equal(g1.tier, 5);
 assert.equal(g1.tieredUp, true);
 assert.equal(countClaimablePassTiers(s), 5);

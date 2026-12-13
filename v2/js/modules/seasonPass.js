@@ -6,7 +6,7 @@
 export const SEASON_PASS_ID = 'S1';
 export const SEASON_PASS_NAME = '제1기 · 윤회 수련록';
 export const SEASON_PASS_MAX_TIER = 30;
-export const SEASON_PASS_XP_PER_TIER = 100;
+export const SEASON_PASS_XP_PER_TIER = 280;
 
 const ESSENCE_ROTATION = ['flash', 'flame', 'frost', 'poison', 'shadow'];
 
