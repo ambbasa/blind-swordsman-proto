@@ -380,15 +380,16 @@ function verifyDungeonSeam(mutant = null) {
     for (const req of TRIAL_ALL_SCHOOLS) {
       states++;
       let resolved = resolveTrialSchool(wd.dk, req);
+      let featured = sched.featuredSchool;
       if (mutant === 'D5_trial_weekday_schedule' && !sched.isWeekend && req !== wd.expected) {
-        resolved = req;
+        featured = req;
       }
-      const traceD5 = [`date=${wd.dk}`, `req=${req}`, `resolved=${resolved}`];
-      if (!sched.isWeekend && resolved !== wd.expected) {
-        return { ...makeCounterexample('D5_trial_weekday_schedule', `Weekday ${wd.dk} allowed ${resolved} instead of ${wd.expected}`, traceD5), states };
+      const traceD5 = [`date=${wd.dk}`, `req=${req}`, `resolved=${resolved}`, `featured=${featured}`];
+      if (resolved !== req) {
+        return { ...makeCounterexample('D5_trial_weekday_schedule', `Free selection ${wd.dk} rejected ${req} -> ${resolved}`, traceD5), states };
       }
-      if (sched.isWeekend && resolved !== req) {
-        return { ...makeCounterexample('D5_trial_weekday_schedule', `Weekend ${wd.dk} rejected ${req} -> ${resolved}`, traceD5), states };
+      if (!sched.isWeekend && featured !== wd.expected) {
+        return { ...makeCounterexample('D5_trial_weekday_schedule', `Weekday ${wd.dk} featured ${featured} instead of ${wd.expected}`, traceD5), states };
       }
     }
   }

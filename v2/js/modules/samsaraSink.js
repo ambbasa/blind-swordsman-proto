@@ -1,7 +1,13 @@
 /* v2/js/modules/samsaraSink.js
- * 심안: 묵검 — 후반 재화 싱크 (윤회 화로 · 무극 연성 3축 + 윤회 주조 2종)
+ * 심안: 묵검 — 후반 재화 싱크 (윤회 화로 · 무극 연성 3축 + 윤회 주조 3종 일일 상한·일괄 주조)
  * 16장 돌파(윤회 진입) 이후 잉여 엽전·먹묵·백련철·영옥을 장기 성장으로 흡수하는 순수 모듈.
  */
+
+export const SAMSARA_SMELT_DAILY_CAP = 10;
+export const SAMSARA_SMELT_INK_DAILY_CAP = 5;
+export const INK_SHOP_DAILY_CAP = 20;
+export const INK_SHOP_BATCH_COINS = 350;
+export const INK_SHOP_BATCH_GAIN = 5;
 
 export const SAMSARA_SINK_DEFS = Object.freeze([
   Object.freeze({
@@ -61,7 +67,8 @@ export const SAMSARA_SMELT_DEFS = Object.freeze([
     matKey: 'steel',
     matName: '백련철',
     gain: 5,
-    desc: '잉여 엽전으로 백련철 +5 정련 (윤회 전용)'
+    dailyCap: SAMSARA_SMELT_DAILY_CAP,
+    desc: '잉여 엽전으로 백련철 +5 정련 (일 10회 · 일괄 주조 지원)'
   }),
   Object.freeze({
     id: 'smelt_jade',
@@ -72,9 +79,126 @@ export const SAMSARA_SMELT_DEFS = Object.freeze([
     matKey: 'jade',
     matName: '영옥',
     gain: 5,
-    desc: '잉여 엽전으로 영옥 +5 정련 (윤회 전용)'
+    dailyCap: SAMSARA_SMELT_DAILY_CAP,
+    desc: '잉여 엽전으로 영옥 +5 정련 (일 10회 · 일괄 주조 지원)'
+  }),
+  Object.freeze({
+    id: 'smelt_ink',
+    name: '먹묵 대량 정련',
+    shortName: '먹묵 +200',
+    ico: 'ico_supply_ink.webp',
+    coins: 14000,
+    matKey: 'ink',
+    matName: '먹묵',
+    gain: 200,
+    dailyCap: SAMSARA_SMELT_INK_DAILY_CAP,
+    desc: '잉여 엽전으로 먹묵 +200 일괄 정련 (일 5회 · 윤회 전용)'
   })
 ]);
+
+function defaultDateKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+export function ensureInkShopDaily(save, dateKey) {
+  const dk = String(dateKey || defaultDateKey());
+  if (!save || typeof save !== 'object') return { date: dk, count: 0 };
+  if (!save.inkShopDaily || typeof save.inkShopDaily !== 'object') {
+    save.inkShopDaily = { date: dk, count: 0 };
+  }
+  if (save.inkShopDaily.date !== dk) {
+    save.inkShopDaily.date = dk;
+    save.inkShopDaily.count = 0;
+  }
+  if (!Number.isFinite(save.inkShopDaily.count) || save.inkShopDaily.count < 0) save.inkShopDaily.count = 0;
+  return save.inkShopDaily;
+}
+
+export function getInkShopOffer(save, mul, dateKey) {
+  const dk = String(dateKey || defaultDateKey());
+  const st = ensureInkShopDaily(save, dk);
+  const remDaily = Math.max(0, INK_SHOP_DAILY_CAP - st.count);
+  const coins = Math.max(0, Number((save && save.coins) || 0));
+  const maxAff = Math.floor(coins / INK_SHOP_BATCH_COINS);
+  const req = Math.max(1, (Number(mul) | 0) || 1);
+  const cappedReq = req >= 50 ? remDaily : Math.min(req, remDaily);
+  const batches = remDaily <= 0 ? 0 : Math.min(cappedReq, maxAff);
+  const previewBatches = remDaily <= 0 ? 1 : Math.max(1, batches || Math.min(req >= 50 ? remDaily : req, remDaily));
+  return {
+    canBuy: remDaily > 0 && batches > 0,
+    reason: remDaily <= 0 ? 'limit' : (batches <= 0 ? 'coins' : null),
+    usedToday: st.count,
+    dailyCap: INK_SHOP_DAILY_CAP,
+    remDaily: remDaily,
+    batches: batches,
+    previewBatches: previewBatches,
+    cost: (batches > 0 ? batches : previewBatches) * INK_SHOP_BATCH_COINS,
+    gain: (batches > 0 ? batches : previewBatches) * INK_SHOP_BATCH_GAIN
+  };
+}
+
+export function buyInkWithCoins(save, mul, dateKey) {
+  const dk = String(dateKey || defaultDateKey());
+  const offer = getInkShopOffer(save, mul, dk);
+  if (!offer.canBuy) return Object.assign({ ok: false }, offer);
+  const st = ensureInkShopDaily(save, dk);
+  save.coins = Math.max(0, Number(save.coins || 0)) - offer.cost;
+  save.ink = (save.ink || 0) + offer.gain;
+  st.count += offer.batches;
+  return {
+    ok: true,
+    reason: null,
+    batches: offer.batches,
+    cost: offer.cost,
+    gain: offer.gain,
+    usedToday: st.count,
+    dailyCap: INK_SHOP_DAILY_CAP,
+    remDaily: Math.max(0, INK_SHOP_DAILY_CAP - st.count)
+  };
+}
+
+export function ensureSamsaraSmeltDaily(save, dateKey) {
+  const dk = String(dateKey || defaultDateKey());
+  if (!save || typeof save !== 'object') return { date: dk, counts: {} };
+  if (!save.samsaraSmeltDaily || typeof save.samsaraSmeltDaily !== 'object') {
+    save.samsaraSmeltDaily = { date: dk, counts: {} };
+  }
+  if (save.samsaraSmeltDaily.date !== dk) {
+    save.samsaraSmeltDaily.date = dk;
+    save.samsaraSmeltDaily.counts = {};
+  }
+  if (!save.samsaraSmeltDaily.counts || typeof save.samsaraSmeltDaily.counts !== 'object') {
+    save.samsaraSmeltDaily.counts = {};
+  }
+  return save.samsaraSmeltDaily;
+}
+
+export function getSamsaraSmeltOffer(save, smeltId, count, dateKey) {
+  const def = SAMSARA_SMELT_DEFS.find((d) => d.id === smeltId);
+  if (!def || !save) return { ok: false, reason: 'invalid', batches: 0, usedToday: 0, dailyCap: 0, remDaily: 0, cost: 0, gain: 0 };
+  if (!isSamsaraSinkUnlocked(save)) return { ok: false, reason: 'locked', batches: 0, usedToday: 0, dailyCap: def.dailyCap, remDaily: def.dailyCap, cost: def.coins, gain: def.gain };
+  const dk = String(dateKey || defaultDateKey());
+  const st = ensureSamsaraSmeltDaily(save, dk);
+  const used = Math.max(0, Number(st.counts[smeltId] || 0) | 0);
+  const remDaily = Math.max(0, def.dailyCap - used);
+  const req = Math.max(1, Number(count || 1) | 0);
+  const maxAff = Math.floor(Math.max(0, Number(save.coins || 0)) / def.coins);
+  const batches = Math.min(req, remDaily, maxAff);
+  return {
+    ok: remDaily > 0 && batches > 0,
+    reason: remDaily <= 0 ? 'limit' : (batches <= 0 ? 'insufficient' : null),
+    id: smeltId,
+    matKey: def.matKey,
+    matName: def.matName,
+    usedToday: used,
+    dailyCap: def.dailyCap,
+    remDaily: remDaily,
+    batches: batches,
+    cost: (batches > 0 ? batches : 1) * def.coins,
+    gain: (batches > 0 ? batches : 1) * def.gain
+  };
+}
 
 export function isSamsaraSinkUnlocked(save) {
   if (!save || typeof save !== 'object') return false;
@@ -142,14 +266,26 @@ export function upgradeSamsaraSink(save, id) {
   return { ok: true, id, lv: box[id], cost: c };
 }
 
-export function smeltSamsaraMat(save, smeltId) {
-  const def = SAMSARA_SMELT_DEFS.find((d) => d.id === smeltId);
-  if (!def || !save) return { ok: false, reason: 'invalid' };
-  if (!isSamsaraSinkUnlocked(save)) return { ok: false, reason: 'locked' };
-  if ((save.coins || 0) < def.coins) return { ok: false, reason: 'insufficient', cost: def.coins };
-  save.coins -= def.coins;
-  save[def.matKey] = (save[def.matKey] || 0) + def.gain;
-  return { ok: true, id: smeltId, matKey: def.matKey, matName: def.matName, gain: def.gain, cost: def.coins };
+export function smeltSamsaraMat(save, smeltId, count, dateKey) {
+  const dk = String(dateKey || defaultDateKey());
+  const offer = getSamsaraSmeltOffer(save, smeltId, count || 1, dk);
+  if (!offer.ok) return offer;
+  const st = ensureSamsaraSmeltDaily(save, dk);
+  save.coins = Math.max(0, Number(save.coins || 0)) - offer.cost;
+  save[offer.matKey] = (save[offer.matKey] || 0) + offer.gain;
+  st.counts[smeltId] = offer.usedToday + offer.batches;
+  return {
+    ok: true,
+    id: smeltId,
+    matKey: offer.matKey,
+    matName: offer.matName,
+    gain: offer.gain,
+    cost: offer.cost,
+    batches: offer.batches,
+    usedToday: st.counts[smeltId],
+    dailyCap: offer.dailyCap,
+    remDaily: Math.max(0, offer.dailyCap - st.counts[smeltId])
+  };
 }
 
 export function samsaraSinkBonuses(save) {

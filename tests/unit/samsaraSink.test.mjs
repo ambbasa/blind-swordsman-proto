@@ -9,6 +9,9 @@ import {
   canUpgradeSamsaraSink,
   upgradeSamsaraSink,
   smeltSamsaraMat,
+  buyInkWithCoins,
+  INK_SHOP_DAILY_CAP,
+  SAMSARA_SMELT_DAILY_CAP,
   samsaraSinkBonuses,
   formatSinkCostLabel
 } from '../../v2/js/modules/samsaraSink.js';
@@ -54,7 +57,26 @@ assert.equal(postSave.steel, prevSteel + 5);
 assert.equal(postSave.coins, prevCoins - 20000);
 
 assert.equal(SAMSARA_SINK_DEFS.length, 3);
-assert.equal(SAMSARA_SMELT_DEFS.length, 2);
+assert.equal(SAMSARA_SMELT_DEFS.length, 3);
 assert.ok(formatSinkCostLabel(bCost0).includes('엽전'));
+
+/* 4. 먹묵 대량 정련 · 일괄 주조(x5) · 일일 상한 검증 */
+const inkSmelt = smeltSamsaraMat(postSave, 'smelt_ink', 2, '2026-12-13');
+assert.equal(inkSmelt.ok, true);
+assert.equal(inkSmelt.batches, 2);
+assert.equal(inkSmelt.gain, 400);
+assert.equal(inkSmelt.cost, 28000);
+
+const capSave = { stage: 20, maxStage: 20, coins: 9999999, steel: 0, ink: 0 };
+const batchMax = smeltSamsaraMat(capSave, 'smelt_steel', 20, '2026-12-13');
+assert.equal(batchMax.ok, true);
+assert.equal(batchMax.batches, SAMSARA_SMELT_DAILY_CAP);
+assert.equal(smeltSamsaraMat(capSave, 'smelt_steel', 1, '2026-12-13').reason, 'limit');
+
+/* 5. 상점 먹묵 교환 일일 상한(20회/일) 검증 */
+const inkBuyAll = buyInkWithCoins(capSave, 99, '2026-12-13');
+assert.equal(inkBuyAll.ok, true);
+assert.equal(inkBuyAll.batches, INK_SHOP_DAILY_CAP);
+assert.equal(buyInkWithCoins(capSave, 1, '2026-12-13').reason, 'limit');
 
 console.log('SAMSARA SINK UNIT TESTS PASSED');

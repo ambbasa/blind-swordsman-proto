@@ -1,13 +1,19 @@
-/* v2/js/modules/energySystem.js — 심안: 묵검 v456 일일 기력(행동력) 5단위 페이싱 시스템 */
+/* v2/js/modules/energySystem.js — 심안: 묵검 v542 일일 기력(행동력) 5단위 페이싱 시스템 (상한 60 · 12분 회복 · 월정 서약 +30 확장) */
 
-export const ENERGY_MAX = 30;
-export const ENERGY_REGEN_MS = 8 * 60 * 1000;  /* 8분당 +1 (5 회복 = 40분, 4시간 풀충전 — 초반 플로우 보호) */
+export const ENERGY_MAX = 60;                  /* 8~12시간 수면 중 손실 0 (구 30 → 60) */
+export const ENERGY_PASS_MAX_BONUS = 30;       /* 월정 서약 활성 시 상한 60 → 90 (QoL 전용) */
+export const ENERGY_REGEN_MS = 12 * 60 * 1000; /* 12분당 +1 (일 자연회복 120 + 출석/일퀘 15 = 135/일, 27판) */
 export const ENERGY_CAMPAIGN_COST = 5;         /* 캠페인·무한 윤회 클리어 시 -5 (패배 0) */
 export const ENERGY_ATTEND_BONUS = 10;         /* 7일 출석 수령 시 +10 (상한 초과 허용) */
 export const ENERGY_DAILY_QUEST_BONUS = 5;     /* 오늘의 수련 완료 수령 시 +5 (상한 초과 허용) */
 export const ENERGY_SHOP_MAX_DAILY = 2;        /* 상점 엽전 구매 일일 최대 2회 */
 export const ENERGY_SHOP_GAIN = 10;            /* 1회 구매당 +10 (상한 초과 허용) */
 export const ENERGY_SHOP_COSTS = Object.freeze([300, 600]);
+
+export function energyMaxFor(save) {
+  const bonus = (save && save.seasonPass && save.seasonPass.monthlyActive) ? ENERGY_PASS_MAX_BONUS : 0;
+  return ENERGY_MAX + bonus;
+}
 
 export function newEnergyState(nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
@@ -22,13 +28,14 @@ export function newEnergyState(nowMs, dateKey) {
 export function ensureEnergyState(save, nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
   const dk = String(dateKey || '');
+  const maxE = energyMaxFor(save);
   if (!save || typeof save !== 'object') return newEnergyState(t, dk);
   if (!save.energy || typeof save.energy !== 'object') {
     save.energy = newEnergyState(t, dk);
     return save.energy;
   }
   const e = save.energy;
-  if (!Number.isFinite(e.cur) || e.cur < 0) e.cur = ENERGY_MAX;
+  if (!Number.isFinite(e.cur) || e.cur < 0) e.cur = maxE;
   else e.cur = Math.floor(e.cur);
   if (!Number.isFinite(e.updatedAt) || e.updatedAt <= 0) e.updatedAt = t;
   else e.updatedAt = Math.floor(e.updatedAt);
@@ -41,12 +48,13 @@ export function ensureEnergyState(save, nowMs, dateKey) {
 export function syncEnergy(save, nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
   const dk = String(dateKey || '');
+  const maxE = energyMaxFor(save);
   const e = ensureEnergyState(save, t, dk);
   if (dk && e.boughtDate !== dk) {
     e.boughtDate = dk;
     e.boughtCount = 0;
   }
-  if (e.cur >= ENERGY_MAX) {
+  if (e.cur >= maxE) {
     e.updatedAt = t;
     return e;
   }
@@ -57,9 +65,9 @@ export function syncEnergy(save, nowMs, dateKey) {
   const elapsed = t - e.updatedAt;
   const gained = Math.floor(elapsed / ENERGY_REGEN_MS);
   if (gained > 0) {
-    const room = ENERGY_MAX - e.cur;
+    const room = maxE - e.cur;
     if (gained >= room) {
-      e.cur = ENERGY_MAX;
+      e.cur = maxE;
       e.updatedAt = t;
     } else {
       e.cur += gained;
@@ -71,8 +79,9 @@ export function syncEnergy(save, nowMs, dateKey) {
 
 export function nextEnergyRegenMs(save, nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  const maxE = energyMaxFor(save);
   const e = syncEnergy(save, t, dateKey);
-  if (e.cur >= ENERGY_MAX) return 0;
+  if (e.cur >= maxE) return 0;
   const rem = ENERGY_REGEN_MS - Math.max(0, t - e.updatedAt);
   return Math.max(0, Math.min(ENERGY_REGEN_MS, rem));
 }
@@ -94,52 +103,56 @@ export function energyCostForRun(opts) {
 
 export function canEnterRun(save, opts, nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  const maxE = energyMaxFor(save);
   const e = syncEnergy(save, t, dateKey);
   const cost = energyCostForRun(opts);
-  const nextMs = e.cur >= ENERGY_MAX ? 0 : nextEnergyRegenMs(save, t, dateKey);
+  const nextMs = e.cur >= maxE ? 0 : nextEnergyRegenMs(save, t, dateKey);
   return {
     ok: cost === 0 || e.cur >= cost,
     cost: cost,
     cur: e.cur,
-    max: ENERGY_MAX,
+    max: maxE,
     nextMs: nextMs
   };
 }
 
 export function consumeEnergyOnClear(save, opts, nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  const maxE = energyMaxFor(save);
   const e = syncEnergy(save, t, dateKey);
   const cost = energyCostForRun(opts);
   if (cost <= 0) {
-    return { spent: 0, cur: e.cur, max: ENERGY_MAX, nextMs: nextEnergyRegenMs(save, t, dateKey) };
+    return { spent: 0, cur: e.cur, max: maxE, nextMs: nextEnergyRegenMs(save, t, dateKey) };
   }
-  const wasFullOrOver = e.cur >= ENERGY_MAX;
+  const wasFullOrOver = e.cur >= maxE;
   const spent = Math.min(e.cur, cost);
   e.cur = Math.max(0, e.cur - cost);
-  if (wasFullOrOver && e.cur < ENERGY_MAX) {
+  if (wasFullOrOver && e.cur < maxE) {
     e.updatedAt = t;
   }
   return {
     spent: spent,
     cur: e.cur,
-    max: ENERGY_MAX,
+    max: maxE,
     nextMs: nextEnergyRegenMs(save, t, dateKey)
   };
 }
 
 export function grantEnergy(save, amount, nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  const maxE = energyMaxFor(save);
   const e = syncEnergy(save, t, dateKey);
   const add = Math.max(0, Math.floor(Number(amount) || 0));
   if (add > 0) {
     e.cur += add;
-    if (e.cur >= ENERGY_MAX) e.updatedAt = t;
+    if (e.cur >= maxE) e.updatedAt = t;
   }
-  return { added: add, cur: e.cur, max: ENERGY_MAX };
+  return { added: add, cur: e.cur, max: maxE };
 }
 
 export function getEnergyShopOffer(save, nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  const maxE = energyMaxFor(save);
   const e = syncEnergy(save, t, dateKey);
   const bought = e.boughtCount;
   const atLimit = bought >= ENERGY_SHOP_MAX_DAILY;
@@ -153,13 +166,14 @@ export function getEnergyShopOffer(save, nowMs, dateKey) {
     cost: cost,
     gain: ENERGY_SHOP_GAIN,
     cur: e.cur,
-    max: ENERGY_MAX,
+    max: maxE,
     reason: atLimit ? 'limit' : (coins < cost ? 'coins' : null)
   };
 }
 
 export function buyEnergyWithCoins(save, nowMs, dateKey) {
   const t = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  const maxE = energyMaxFor(save);
   const offer = getEnergyShopOffer(save, t, dateKey);
   if (!offer.canBuy) {
     return {
@@ -185,7 +199,7 @@ export function buyEnergyWithCoins(save, nowMs, dateKey) {
     bought: save.energy.boughtCount,
     maxDaily: offer.maxDaily,
     cur: save.energy.cur,
-    max: ENERGY_MAX,
+    max: maxE,
     coins: save.coins
   };
 }

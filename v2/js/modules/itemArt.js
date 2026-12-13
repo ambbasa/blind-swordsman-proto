@@ -32,7 +32,10 @@ const CLOAK_FILES = Object.freeze({
   ink: 'cloak_ink',
   snow_sage: 'cloak_snow_sage',
   crimson_guard: 'cloak_crimson_guard',
-  gilded_eclipse: 'cloak_gilded_eclipse'
+  gilded_eclipse: 'cloak_gilded_eclipse',
+  celadon_sovereign: 'cloak_snow_sage',
+  obsidian_dragon: 'cloak_crimson_guard',
+  astral_ink_emperor: 'cloak_gilded_eclipse'
 });
 
 const TRAIL_FILES = Object.freeze({
@@ -43,7 +46,7 @@ const TRAIL_FILES = Object.freeze({
 });
 
 function imgTag(fileKey, alt) {
-  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v541" alt="' + (alt || '') + '" decoding="async">';
+  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v542" alt="' + (alt || '') + '" decoding="async">';
 }
 
 export function getSwordSvg(id) {
@@ -61,7 +64,10 @@ const TRAIL_PALETTES = Object.freeze({
   gold_leaf:       { bg1: '#141008', bg2: '#2a200d', outer: '#b88218', core: '#ffcf54', hot: '#fff9d6', spark: '#ffe68c' },
   samsara_lotus:   { bg1: '#14120d', bg2: '#282218', outer: '#d6ae58', core: '#fff0c8', hot: '#ffffff', spark: '#ffd872' },
   samsara_crimson: { bg1: '#18060c', bg2: '#340b18', outer: '#c4183c', core: '#ff3b52', hot: '#ffd2b2', spark: '#ff7088' },
-  samsara_abyss:   { bg1: '#061418', bg2: '#0c2c30', outer: '#149a8c', core: '#42ffd4', hot: '#e4fffb', spark: '#7ef8e4' }
+  samsara_abyss:      { bg1: '#061418', bg2: '#0c2c30', outer: '#149a8c', core: '#42ffd4', hot: '#e4fffb', spark: '#7ef8e4' },
+  celadon_wave:       { bg1: '#071715', bg2: '#11352f', outer: '#1ca892', core: '#4ef5d6', hot: '#e8fffb', spark: '#86fce8' },
+  obsidian_lightning: { bg1: '#11081c', bg2: '#26123d', outer: '#7e32d6', core: '#c070ff', hot: '#f7e6ff', spark: '#d69eff' },
+  astral_gold_void:   { bg1: '#0d0e16', bg2: '#221e14', outer: '#c99422', core: '#ffd864', hot: '#ffffff', spark: '#ffea9c' }
 });
 
 function buildTrailSvg(id) {

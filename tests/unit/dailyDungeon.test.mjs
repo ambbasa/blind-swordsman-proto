@@ -88,15 +88,19 @@ ensureDungeonState(s0, THU);
 assert.equal(dungeonUnlockedStep(s0, 'vault'), 2, '자정 리셋 후에도 해금 단계 보존');
 assert.equal(dungeonCostForNextRun(s0, 'vault', THU), 0);
 
-/* 3. 월~금 요일제 + 주말 5유파 개방 + 사방 비전각 전용 재화 지급 */
+/* 3. 매일 5유파 자유 선택 + 요일 추천 유파 +25% 보너스 + 사방 비전각 전용 재화 지급 */
 assert.equal(trialScheduleForDate(MON).isWeekend, false);
-assert.equal(resolveTrialSchool(MON, 'poison'), 'flash');
+assert.equal(trialScheduleForDate(MON).featuredSchool, 'flash');
+assert.equal(resolveTrialSchool(MON, 'poison'), 'poison');
+assert.equal(resolveTrialSchool(MON, null), 'flash');
 assert.equal(resolveTrialSchool(SAT, 'poison'), 'poison');
 
+/* 목요일(THU) 추천 유파는 poison -> 기본 2개 + 25% 보너스(최소 +1) = 3개 */
 const tr1 = completeDailyDungeon(s0, 'trial', T0, THU, { tier: 0, trialSchool: 'poison' });
 assert.equal(tr1.trialSchool, 'poison');
-assert.equal(s0.codexEssence.poison, 2);
-assert.match(formatDungeonRewardLabel(tr1.reward), /독사 진액 2/);
+assert.equal(tr1.reward.featuredBonus, true);
+assert.equal(s0.codexEssence.poison, 3);
+assert.match(formatDungeonRewardLabel(tr1.reward), /독사 진액 3/);
 
 /* 4. 1~8단계 비경 진법(8~22 Pt) 저장·불러오기·진화 */
 assert.equal(tierPointBudget(0), 8);

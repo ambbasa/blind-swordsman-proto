@@ -1,6 +1,6 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
 import { CODEX_ESSENCE_DEFS, codexSchoolOfNode, ensureCodexEssence } from '../meta.js';
-import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v541';
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v542';
 
 export function createShopLogic(rt) {
   const $ = rt.$;
@@ -232,17 +232,21 @@ function upgradeSamsaraSinkItem(id) {
   rt.telemetry.event('samsara_sink_up', { id: id, lv: res.lv });
   return true;
 }
-function smeltSamsaraMatItem(id) {
+function smeltSamsaraMatItem(id, count) {
   if (!rt.smeltSamsaraMat) return false;
-  const res = rt.smeltSamsaraMat(rt.save, id);
+  const dk = rt.todayKey ? rt.todayKey() : '';
+  const res = rt.smeltSamsaraMat(rt.save, id, count || 1, dk);
   if (!res.ok) {
-    rt.toast(res.reason === 'locked' ? '16장 돌파(윤회 진입) 시 해금됩니다' : ('엽전이 부족합니다 (필요 ' + (res.cost || 20000).toLocaleString() + '엽전)'));
+    if (res.reason === 'locked') rt.toast('16장 돌파(윤회 진입) 시 해금됩니다');
+    else if (res.reason === 'limit') rt.toast('오늘 주조 한도(' + res.dailyCap + '회)를 모두 사용했습니다');
+    else rt.toast('엽전이 부족합니다 (필요 ' + (res.cost || 20000).toLocaleString() + '엽전)');
     return false;
   }
   rt.persist(); rt.refreshShop(); rt.renderHud();
   if (rt.audio && rt.audio.uiClick) rt.audio.uiClick(true);
-  rt.toast('윤회 주조 · ' + res.matName + ' +' + res.gain + ' 정련 완료!');
-  rt.telemetry.event('samsara_smelt', { id: id, gain: res.gain, cost: res.cost });
+  const bTag = res.batches > 1 ? (' (×' + res.batches + ')') : '';
+  rt.toast('윤회 주조 · ' + res.matName + ' +' + res.gain + bTag + ' 정련 완료!');
+  rt.telemetry.event('samsara_smelt', { id: id, gain: res.gain, cost: res.cost, batches: res.batches });
   return true;
 }
   return { buyCosmetic, buyEnergyPack, buyRelic, buySword, engraveRelicItem, equipCosmetic, equipSword, renderCosmeticOverlay, renderShopTab, smeltSamsaraMatItem, toggleRelic, upgradeCodexNode, upgradeSamsaraSinkItem };
