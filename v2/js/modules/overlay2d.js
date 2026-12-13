@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v543';
+import { createDashController } from './dashController.js?v=v544';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1524,24 +1524,60 @@ function stampSkill(kind, x, z) {
 const { ringSpiritBell, triggerComboBurst, comboBreak, comboReward, scoreDash, triggerSightWave, clampPointToArena, worldBounds, resolvePropCollision, clipWorld, clipBound, clampHeroToArena, dashEndPoint, enqueueInputBuf, consumeInputBuf, beginDash, beginFreeDash, startSeg, resolveDash, landDash, landingShock } = createDashController(rt, { showJudge, stampSkill });
 /* 제자리 탭 → 칼집 패링: 반경 2.4m 넉백·경직·0.5 피해. 성공 시 parry 사운드 + 히트스톱. */
 /* v1.32 제로-GC 수묵 플로팅 데미지 & 기예 점수 팝업 풀 */
+const _FLOATER_MAX_ACTIVE = 10;
 const _floaters = [];
-for (let _fi = 0; _fi < 28; _fi++) _floaters.push({ alive: false, x: 0, z: 0, text: '', kind: 'dmg', t: 0, dur: 0.65, ox: 0, oy: 0 });
+for (let _fi = 0; _fi < 14; _fi++) _floaters.push({ alive: false, x: 0, z: 0, text: '', kind: 'dmg', t: 0, dur: 0.65, ox: 0, oy: 0, dmgSum: 0 });
 let _floaterNext = 0;
+function _parseFloaterDmg(txt) {
+  const m = /^(치명! )?(\d+)$/.exec(String(txt || ''));
+  return m ? { prefix: m[1] || '', val: Number(m[2]) || 0 } : null;
+}
 function spawnFloater(x, z, text, kind) {
   if (!text) return;
-  let nearCount = 0;
+  const k = kind || 'dmg';
+  const isMinor = k === 'tick' || k === 'dmg';
+  const parsed = (isMinor || k === 'crit') ? _parseFloaterDmg(text) : null;
+  let nearCount = 0, aliveCount = 0, oldestMinor = null, oldestAny = null;
   for (let i = 0; i < _floaters.length; i++) {
     const o = _floaters[i];
-    if (o.alive && o.t < 0.28 && Math.hypot(o.x - x, o.z - z) < 2.2) nearCount++;
+    if (!o.alive) continue;
+    aliveCount++;
+    if (!oldestAny || o.t > oldestAny.t) oldestAny = o;
+    if ((o.kind === 'tick' || o.kind === 'dmg') && (!oldestMinor || o.t > oldestMinor.t)) oldestMinor = o;
+    const dist = Math.hypot(o.x - x, o.z - z);
+    if (o.t < 0.24 && dist < 2.5) {
+      nearCount++;
+      /* v544: 동일 영역 0.24초 내 다단히트·도트 수치 자동 합산 (화면 과밀 방지) */
+      if (parsed && o.dmgSum > 0 && (o.kind === k || (isMinor && (o.kind === 'tick' || o.kind === 'dmg')))) {
+        o.dmgSum += parsed.val;
+        if (k === 'crit' || o.dmgSum >= 25) {
+          o.kind = k === 'crit' ? 'crit' : (o.kind === 'tick' ? 'dmg' : o.kind);
+          o.text = (o.kind === 'crit' ? '치명! ' : '') + o.dmgSum;
+        } else {
+          o.text = String(o.dmgSum);
+        }
+        o.t = Math.min(o.t, 0.08);
+        return;
+      }
+    }
   }
-  const f = _floaters[_floaterNext];
-  _floaterNext = (_floaterNext + 1) % _floaters.length;
-  f.alive = true; f.x = x; f.z = z; f.text = String(text); f.kind = kind || 'dmg';
-  const k = kind || 'dmg';
+  let f = null;
+  if (aliveCount >= _FLOATER_MAX_ACTIVE) {
+    if (isMinor && !oldestMinor) return;
+    f = oldestMinor || oldestAny;
+  } else {
+    for (let i = 0; i < _floaters.length; i++) {
+      const idx = (_floaterNext + i) % _floaters.length;
+      if (!_floaters[idx].alive) { f = _floaters[idx]; _floaterNext = (idx + 1) % _floaters.length; break; }
+    }
+    if (!f) { f = _floaters[_floaterNext]; _floaterNext = (_floaterNext + 1) % _floaters.length; }
+  }
+  f.alive = true; f.x = x; f.z = z; f.text = String(text); f.kind = k;
+  f.dmgSum = parsed ? parsed.val : 0;
   f.t = 0;
-  f.dur = k === 'score' ? 0.85 : (k === 'weak' || k === 'backstab' || k === 'wallslam' || k === 'dual' ? 0.80 : 0.58);
+  f.dur = k === 'score' ? 0.82 : (k === 'weak' || k === 'backstab' || k === 'wallslam' || k === 'dual' ? 0.78 : (k === 'tick' ? 0.44 : 0.56));
   f.ox = ((_floaterNext % 5) - 2) * 8;
-  f.oy = -(nearCount % 4) * 18;
+  f.oy = -(nearCount % 3) * 16;
 }
 
 /* v340 Phase 6-1: 전투 중 활성 유파 시너지 미니 배지 HUD (좌상단 안전 영역) */
@@ -1602,11 +1638,11 @@ function drawFloaters(ctx, dt) {
     const alpha = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
     const sc = u < 0.14 ? (0.75 + (u / 0.14) * 0.48) : (1.23 - Math.min(0.23, (u - 0.14) * 0.42));
     const isBig = f.kind === 'weak' || f.kind === 'backstab' || f.kind === 'wallslam' || f.kind === 'crit';
-    const px = f.kind === 'weak' ? 22
-      : (f.kind === 'backstab' || f.kind === 'wallslam' ? 19
-        : (f.kind === 'dual' || f.kind === 'crit' ? 18
-          : (f.kind === 'score' ? 16 : 13)));
-    ctx.globalAlpha = alpha;
+    const px = f.kind === 'weak' ? 21
+      : (f.kind === 'backstab' || f.kind === 'wallslam' ? 18
+        : (f.kind === 'dual' || f.kind === 'crit' ? 17
+          : (f.kind === 'score' ? 15 : (f.kind === 'tick' ? 11 : 13))));
+    ctx.globalAlpha = f.kind === 'tick' ? alpha * 0.72 : alpha;
     ctx.font = (isBig ? '900 ' : '800 ') + Math.round(px * sc) + 'px system-ui, -apple-system, sans-serif';
     ctx.lineWidth = isBig ? 4.4 : 3.0;
     ctx.strokeStyle = f.kind === 'weak' ? 'rgba(48, 8, 8, 0.94)' : 'rgba(10, 9, 12, 0.92)';
