@@ -1,7 +1,7 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v544';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v544';
-import { createQuarksVfx } from './quarksVfx.js?v=v544';
+import { devWarn } from './combatJuice.js?v=v545';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v545';
+import { createQuarksVfx } from './quarksVfx.js?v=v545';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -311,7 +311,25 @@ async function makeWorld() {
   try {
     renderer.domElement.addEventListener('webglcontextlost', function (e) {
       e.preventDefault();
+      world.contextLost = true;
       if (window.console && console.warn) console.warn('[심안] WebGL context lost — 복구를 기다립니다');
+      if (rt.toast) rt.toast('화면 복구 중...');
+    }, false);
+    renderer.domElement.addEventListener('webglcontextrestored', function () {
+      world.contextLost = false;
+      try {
+        renderer.setPixelRatio(dprCap);
+        renderer.setSize(window.innerWidth || 390, window.innerHeight || 844, false);
+        scene.traverse(function (obj) {
+          if (obj && obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (let i = 0; i < mats.length; i++) if (mats[i]) mats[i].needsUpdate = true;
+          }
+        });
+        wireFadeSource();
+        renderer.render(scene, camera);
+      } catch (e2) { devWarn('[world3d] webglcontextrestored recover', e2); }
+      if (rt.toast) rt.toast('화면을 복구했습니다.');
     }, false);
   } catch (e) { devWarn('[world3d] webglcontextlost bind', e); }
   world.ql = { level: 0, lowT: 0, highT: 0, cool: 0, lockAt: 99, lastUp: -99, t: 0 };
