@@ -1,5 +1,6 @@
 import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
-import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v541';
+import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v542';
+import { newSeasonPassState, ensureSeasonPass } from './modules/seasonPass.js?v=v542';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)
@@ -212,6 +213,21 @@ export const COSMETIC_CLOAKS = [
     id: 'gilded_eclipse', name: '황금 일식 검제', price: 3800, rarity: '전설',
     desc: '칠흑 비단 위로 눈부신 순금박 테두리가 흐르는 최종 경지의 검제 의복.',
     palette: { keyMul: [1.18, 0.98, 0.58], fillMul: [0.58, 0.50, 0.34], rimHex: 0xffdc72, rimGain: 2.1, spec: 0.48, badge: ['#18130d', '#f5c754'] }
+  },
+  {
+    id: 'celadon_sovereign', name: '고려 청자 검선', price: 80000, rarity: '명품',
+    desc: '비취빛 청자 유약 광택과 은사 자수가 흐르는 윤회 명품 도포. (순수 치장 · 스탯 0)',
+    palette: { keyMul: [0.78, 1.18, 1.12], fillMul: [0.36, 0.68, 0.64], rimHex: 0x54f0d0, rimGain: 2.0, spec: 0.52, badge: ['#0f2d28', '#54f0d0'] }
+  },
+  {
+    id: 'obsidian_dragon', name: '흑요 용포 검객', price: 220000, rarity: '명품',
+    desc: '칠흑 흑요석 비단 위로 적금 용문이 타오르는 대검호의 예복. (순수 치장 · 스탯 0)',
+    palette: { keyMul: [0.68, 0.56, 0.86], fillMul: [0.34, 0.24, 0.52], rimHex: 0xc278ff, rimGain: 2.2, spec: 0.56, badge: ['#1a1026', '#c278ff'] }
+  },
+  {
+    id: 'astral_ink_emperor', name: '무극 성진 검제', price: 480000, rarity: '극의',
+    desc: '밤하늘 먹빛 속에 금빛 성진과 옥빛 기류가 감도는 최상위 윤회 예복. (순수 치장 · 스탯 0)',
+    palette: { keyMul: [1.12, 1.04, 0.74], fillMul: [0.46, 0.56, 0.68], rimHex: 0xffe484, rimGain: 2.4, spec: 0.62, badge: ['#141622', '#ffe484'] }
   }
 ];
 
@@ -223,7 +239,10 @@ export const COSMETIC_TRAILS = [
   { id: 'gold_leaf',       name: '금박 묵선',     price: 3200, rarity: '전설', desc: '먹선 가장자리를 따라 순금박이 흩날리는 최고급 검기. 7일 출석 최종 보상으로 무료 획득 가능.', coreHex: 0xffcf54, hotHex: 0xfff8cf, badge: ['#2b200c', '#ffd666'] },
   { id: 'samsara_lotus',   name: '백련 금박검기', price: 0,    rarity: '윤회', samsaraStage: 32, desc: '1윤회 결전(32장) 돌파 전용 검기. 백련빛 수묵과 순금 잔광.', coreHex: 0xfff0c8, hotHex: 0xffd268, badge: ['#241e14', '#fff0c8'] },
   { id: 'samsara_crimson', name: '혈월 홍련검기', price: 0,    rarity: '윤회', samsaraStage: 48, desc: '2윤회 결전(48장) 돌파 전용 검기. 짙은 혈월 홍련의 궤적.', coreHex: 0xff3b52, hotHex: 0xffc8a2, badge: ['#380c14', '#ff4c64'] },
-  { id: 'samsara_abyss',   name: '심연 비취검기', price: 0,    rarity: '윤회', samsaraStage: 64, desc: '3윤회 결전(64장) 돌파 전용 검기. 심연의 옥빛 성광.', coreHex: 0x42ffd4, hotHex: 0xd8fff8, badge: ['#0a2622', '#42ffd4'] }
+  { id: 'samsara_abyss',   name: '심연 비취검기', price: 0,    rarity: '윤회', samsaraStage: 64, desc: '3윤회 결전(64장) 돌파 전용 검기. 심연의 옥빛 성광.', coreHex: 0x42ffd4, hotHex: 0xd8fff8, badge: ['#0a2622', '#42ffd4'] },
+  { id: 'celadon_wave',      name: '청자 비취파',   price: 60000,  rarity: '명품', desc: '맑은 청자빛 먹물이 파도처럼 번지는 윤회 명품 검기. (순수 치장 · 스탯 0)', coreHex: 0x4ef5d6, hotHex: 0xe6fff9, badge: ['#0c2924', '#4ef5d6'] },
+  { id: 'obsidian_lightning',name: '흑요 자전검기', price: 180000, rarity: '명품', desc: '칠흑 뇌전과 자줏빛 번개가 궤적을 가르는 대검호 검기. (순수 치장 · 스탯 0)', coreHex: 0xc070ff, hotHex: 0xf4dcff, badge: ['#1d0e2e', '#c070ff'] },
+  { id: 'astral_gold_void',  name: '무극 성진검기', price: 420000, rarity: '극의', desc: '심연의 먹선 끝으로 순금 성진이 흩날리는 최상위 검기. (순수 치장 · 스탯 0)', coreHex: 0xffd864, hotHex: 0xffffff, badge: ['#14141e', '#ffd864'] }
 ];
 
 /* v3 → v4 자동 환불 정가표 (구 외형 5종 + 구 붓 4종 + 삭제 유물 4종) */
@@ -414,6 +433,7 @@ export function newSaveMeta() {
     ink: 0,
     steel: 0,
     jade: 0,
+    jadeInk: 0,
     gapLv: 0,
     poiseLv: 0,
     swords: { owned: { muk: 1 }, equipped: 'muk', forge: {} },
@@ -431,6 +451,7 @@ export function newSaveMeta() {
     daily: { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} },
     attend: { days: 0, lastDate: '' },
     energy: newEnergyState(Date.now(), todayKey()),
+    seasonPass: newSeasonPassState(),
     codexEssence: { flash: 0, flame: 0, frost: 0, poison: 0, shadow: 0 },
     dungeonLoadouts: {},
     dungeonSelectedTier: null,
@@ -498,6 +519,7 @@ export function migrateMetaV4(save) {
   if (!save.daily) save.daily = { date: todayKey(), prog: { q_slash: 0, q_poise: 0, q_clear: 0 }, claimed: {} };
   if (!save.attend) save.attend = { days: 0, lastDate: '' };
   ensureEnergyState(save, Date.now(), todayKey());
+  ensureSeasonPass(save);
   if (!Number.isFinite(save.steel) || save.steel < 0) save.steel = 0;
   if (!Number.isFinite(save.jade) || save.jade < 0) save.jade = 0;
   if (save.relics && !save.relics.engrave) save.relics.engrave = {};

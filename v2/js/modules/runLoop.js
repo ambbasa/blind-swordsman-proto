@@ -1,6 +1,7 @@
-import { applyMobFlankSteering } from './yukaSteering.js?v=v541';
-import { animateResultOverlay } from './uiMotion.js?v=v541';
-import { createPlayAudio } from './combatJuice.js?v=v541';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v542';
+import { animateResultOverlay } from './uiMotion.js?v=v542';
+import { createPlayAudio } from './combatJuice.js?v=v542';
+import { grantSeasonPassXp } from './seasonPass.js?v=v542';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -17,6 +18,7 @@ function applyDailyDungeonWin() {
   if (!dgRes) return;
   rt.S.dungeonRes = dgRes;
   rt.S.energySpent = dgRes.energySpent || 0;
+  grantSeasonPassXp(rt.save, 30);
   const rwTxt = rt.formatDungeonRewardLabel ? rt.formatDungeonRewardLabel(dgRes.reward) : '';
   if (rt.toast) rt.toast(dgRes.name + '(' + dgRes.tierName + ') 완료! ' + rwTxt);
   if (rt.bumpDaily) rt.bumpDaily('q_clear', 1);
@@ -59,7 +61,7 @@ function endRun(win, msg) {
     const inkGain = Math.round((2 + rt.actOf(st.id) * 2 + (stars >= 3 ? 2 : 0) + _samsaraCycle * 6) * rScale);
     rt.save.ink = (rt.save.ink || 0) + inkGain;
     rt.S.inkGain = inkGain;
-    rt.bumpDaily('q_clear', 1);
+    rt.bumpDaily('q_clear', 1); grantSeasonPassXp(rt.save, 25);
     const maxSt = rt.MAX_STAGE || 999;
     const next = Math.min(maxSt, (rt.S.stageNo || st.id) + 1);
     rt.save.stage = Math.max(rt.save.stage || 1, next);
@@ -172,7 +174,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v541" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v542" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -181,7 +183,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v541" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v542" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -274,7 +276,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v541" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v542" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -302,7 +304,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v541" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v542" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';

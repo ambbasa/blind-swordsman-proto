@@ -23,11 +23,12 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v541';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, ENERGY_MAX } from './energySystem.js?v=v541';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v541';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v541';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v541';
+import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v542';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v542';
+import { getInkShopOffer } from './samsaraSink.js?v=v542';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v542';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v542';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v542';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -65,7 +66,7 @@ export function renderShopOverview(opts) {
   const dk = todayKey();
   const eState = syncEnergy(save, nowMs, dk);
   const enEl = elById('shopEnergy');
-  if (enEl) enEl.textContent = eState.cur + '/' + ENERGY_MAX;
+  if (enEl) enEl.textContent = eState.cur + '/' + energyMaxFor(save);
 
   const pwEl = elById('shopPower');
   if (pwEl) {
@@ -141,15 +142,12 @@ export function renderShopOverview(opts) {
   const inkBtn = elById('btnBuyInk');
   if (inkBtn) {
     const mul = (typeof window !== 'undefined' && window._simanBuyMul) ? (window._simanBuyMul | 0) : 1;
-    const maxAff = Math.floor((save.coins || 0) / 350);
-    const batches = mul >= 50 ? Math.max(1, Math.min(100, maxAff)) : Math.max(1, Math.min(mul, Math.max(1, maxAff)));
-    const costC = batches * 350;
-    const gainI = batches * 5;
-    const canInk = (save.coins || 0) >= costC;
-    inkBtn.disabled = !canInk;
+    const inkOff = getInkShopOffer(save, mul, dk);
+    const atLim = inkOff.reason === 'limit';
+    inkBtn.disabled = !inkOff.canBuy;
     inkBtn.innerHTML =
-      '<div class="util-top"><b>먹묵 +' + gainI + '</b><span class="stat-pill' + (canInk ? ' can' : '') + '">' + costC.toLocaleString() + '엽전</span></div>' +
-      '<div class="util-sub">보유 ' + (save.ink || 0).toLocaleString() + ' · 배율 연동(×' + batches + ')</div>';
+      '<div class="util-top"><b>먹묵 +' + inkOff.gain + '</b><span class="stat-pill' + (atLim ? ' maxed' : (inkOff.canBuy ? ' can' : '')) + '">' + (atLim ? '오늘 완료' : (inkOff.cost.toLocaleString() + '엽전')) + '</span></div>' +
+      '<div class="util-sub">오늘 ' + inkOff.usedToday + '/' + inkOff.dailyCap + '회 · 보유 ' + (save.ink || 0).toLocaleString() + '</div>';
   }
   const blessBtn = elById('btnBuyBless');
   if (blessBtn) {

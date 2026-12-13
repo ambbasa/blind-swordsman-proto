@@ -1,7 +1,7 @@
 /* v2/js/modules/dailyDungeon.js — 심안: 묵검 v471 일일 비경 4종(장 클리어 순차 해금 · 던전별 개별 1~8단계) */
 
 import { CODEX_ESSENCE_DEFS, ensureCodexEssence } from '../meta.js';
-import { syncEnergy, consumeEnergyOnClear, nextEnergyRegenMs, ENERGY_MAX } from './energySystem.js?v=v541';
+import { syncEnergy, consumeEnergyOnClear, nextEnergyRegenMs, energyMaxFor } from './energySystem.js?v=v542';
 
 export const DAILY_DUNGEON_MAX_RUNS = 2;
 export const DAILY_DUNGEON_SECOND_COST = 10; /* 1회차 무료, 2회차 클리어 시 기력 -10 */
@@ -43,7 +43,7 @@ export const DAILY_DUNGEONS = Object.freeze([
     id: 'trial',
     name: '사방 비전각',
     unlockStage: 4,
-    sub: '월~금 요일별 유파 시련 · 주말 전 유파 개방',
+    sub: '매일 5대 유파 자유 선택 · 오늘의 추천 유파 정수 +25%',
     useHint: '5대 비전서 전용 재화 단독 수급처',
     rewards: Object.freeze([
       { coins: 90,  ink: 0, steel: 0, jade: 0, essence: 2 },
@@ -110,22 +110,30 @@ export function weekdayOfDateKey(dateKey) {
   return new Date().getDay();
 }
 
+export const TRIAL_FEATURED_BONUS = 0.25;
+
 export function trialScheduleForDate(dateKey) {
   const wd = weekdayOfDateKey(dateKey);
   const isWeekend = wd === 0 || wd === 6;
-  const fixed = TRIAL_WEEKDAY_SCHOOLS[wd] || null;
+  const featured = TRIAL_WEEKDAY_SCHOOLS[wd] || null;
   return {
     weekday: wd,
     weekdayLabel: WEEKDAY_KR[wd] || '월',
     isWeekend: isWeekend,
-    allowedSchools: isWeekend ? TRIAL_ALL_SCHOOLS : Object.freeze([fixed]),
-    defaultSchool: isWeekend ? 'flash' : fixed
+    featuredSchool: featured,
+    allowedSchools: TRIAL_ALL_SCHOOLS,
+    defaultSchool: featured || 'flash'
   };
+}
+
+export function isTrialSchoolFeatured(dateKey, schoolId) {
+  const sched = trialScheduleForDate(dateKey);
+  return sched.isWeekend || (!!sched.featuredSchool && sched.featuredSchool === schoolId);
 }
 
 export function resolveTrialSchool(dateKey, requestedSchool) {
   const sched = trialScheduleForDate(dateKey);
-  if (requestedSchool && sched.allowedSchools.indexOf(requestedSchool) >= 0) {
+  if (requestedSchool && TRIAL_ALL_SCHOOLS.indexOf(requestedSchool) >= 0) {
     return requestedSchool;
   }
   return sched.defaultSchool;
@@ -222,12 +230,19 @@ export function resolveDungeonTier(save, id, requestedTier) {
   return Math.max(0, Math.min(maxOpenIdx, Number(requestedTier) | 0));
 }
 
-export function dungeonRewardsFor(id, tierIdx, trialSchool) {
+export function dungeonRewardsFor(id, tierIdx, trialSchool, dateKey) {
   const def = dungeonDef(id);
   if (!def) return null;
   const idx = Math.max(0, Math.min(def.rewards.length - 1, tierIdx | 0));
   const base = Object.assign({}, def.rewards[idx]);
-  if (id === 'trial') base.essenceSchool = trialSchool || 'flash';
+  if (id === 'trial') {
+    const sc = trialSchool || 'flash';
+    base.essenceSchool = sc;
+    if (dateKey && isTrialSchoolFeatured(dateKey, sc) && base.essence) {
+      base.essence = Math.max(base.essence + 1, Math.round(base.essence * (1 + TRIAL_FEATURED_BONUS)));
+      base.featuredBonus = true;
+    }
+  }
   return base;
 }
 
@@ -252,7 +267,7 @@ export function canEnterDailyDungeon(save, id, nowMs, dateKey, opts) {
   const cost = dungeonCostForNextRun(save, id, dateKey);
   const e = syncEnergy(save, nowMs, dateKey);
   if (cost === null) {
-    return { ok: false, reason: 'limit', cost: 0, clears: clears, maxRuns: DAILY_DUNGEON_MAX_RUNS, cur: e.cur, max: ENERGY_MAX, nextMs: 0 };
+    return { ok: false, reason: 'limit', cost: 0, clears: clears, maxRuns: DAILY_DUNGEON_MAX_RUNS, cur: e.cur, max: energyMaxFor(save), nextMs: 0 };
   }
   const o = opts || {};
   const tier = resolveDungeonTier(save, id, o.tier);
@@ -265,7 +280,7 @@ export function canEnterDailyDungeon(save, id, nowMs, dateKey, opts) {
     clears: clears,
     maxRuns: DAILY_DUNGEON_MAX_RUNS,
     cur: e.cur,
-    max: ENERGY_MAX,
+    max: energyMaxFor(save),
     nextMs: ok ? 0 : nextEnergyRegenMs(save, nowMs, dateKey),
     tier: tier,
     step: tier + 1,
@@ -286,7 +301,7 @@ export function completeDailyDungeon(save, id, nowMs, dateKey, opts) {
   const tier = resolveDungeonTier(save, id, o.tier);
   const step = tier + 1;
   const trialSchool = id === 'trial' ? resolveTrialSchool(dateKey, o.trialSchool) : null;
-  const rw = dungeonRewardsFor(id, tier, trialSchool);
+  const rw = dungeonRewardsFor(id, tier, trialSchool, dateKey);
   ds.clears[id] = clears + 1;
   if (step > (ds.maxStep[id] || 0)) {
     ds.maxStep[id] = Math.min(DUNGEON_MAX_STEP, step);

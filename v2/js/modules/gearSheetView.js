@@ -3,9 +3,9 @@
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
 import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { getEnergyShopOffer } from './energySystem.js?v=v541';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v541';
-import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel } from './samsaraSink.js?v=v541';
+import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v542';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v542';
+import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v542';
 
 let _rail = 'stat';
 let _selIdx = 0;
@@ -19,7 +19,7 @@ const STAT_ART = Object.freeze({
 });
 
 function imgArt(file) {
-  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v541" alt="" width="44" height="44" decoding="async">';
+  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v542" alt="" width="44" height="44" decoding="async">';
 }
 
 function statRowsOf(save, cfg, statUnlocked) {
@@ -125,23 +125,27 @@ function relicRowsOf(save, swordBlueprint) {
 
 function supplyRowsOf(save) {
   const coins = save.coins || 0;
-  const en = getEnergyShopOffer(save, Date.now(), todayKey());
+  const dk = todayKey();
+  const en = getEnergyShopOffer(save, Date.now(), dk);
+  const inkOff = getInkShopOffer(save, 1, dk);
+  const regenMin = Math.round(ENERGY_REGEN_MS / 60000);
   const hasBless = !!save.runBlessing;
   return [
     {
       id: 'energy', art: imgArt('ico_supply_energy.webp'), shortName: '기력 보충',
       badge: en.bought + '/' + en.maxDaily,
       title: '기력 +' + en.gain + ' 보충 (' + en.bought + '/' + en.maxDaily + ')',
-      sub: '현재 ' + en.cur + '/' + en.max + ' · 24분당 +1 자동 회복',
+      sub: '현재 ' + en.cur + '/' + en.max + ' · ' + regenMin + '분당 +1 자동 회복',
       tag: en.reason === 'limit' ? '완료' : en.cost.toLocaleString(),
       can: en.canBuy, act: 'buy-energy', btnLbl: en.reason === 'limit' ? '오늘 완료' : '보충'
     },
     {
       id: 'ink', art: imgArt('ico_supply_ink.webp'), shortName: '먹묵 교환',
-      badge: '×' + (save.ink || 0),
-      title: '먹묵 +5 교환 (보유 ' + (save.ink || 0) + ')',
-      sub: '무구 벼림 · 비전서 연마 재료',
-      tag: '350', can: coins >= 350, act: 'buy-ink', btnLbl: '교환'
+      badge: inkOff.usedToday + '/' + inkOff.dailyCap,
+      title: '먹묵 +5 교환 (오늘 ' + inkOff.usedToday + '/' + inkOff.dailyCap + ')',
+      sub: '보유 ' + (save.ink || 0).toLocaleString() + ' · 일일 ' + inkOff.dailyCap + '회 상한 (무구·비전서 재료)',
+      tag: inkOff.reason === 'limit' ? '완료' : '350',
+      can: inkOff.canBuy, act: 'buy-ink', btnLbl: inkOff.reason === 'limit' ? '오늘 완료' : '교환'
     },
     {
       id: 'bless', art: imgArt('ico_supply_bless.webp'), shortName: '출정 축복',
@@ -173,18 +177,23 @@ function samsaraRowsOf(save) {
       btnLbl: !open ? '잠김' : (max ? '최대' : '연성')
     };
   });
+  const dk = todayKey();
   SAMSARA_SMELT_DEFS.forEach((sm) => {
     const have = save[sm.matKey] || 0;
-    const canS = open && coins >= sm.coins;
+    const off1 = getSamsaraSmeltOffer(save, sm.id, 1, dk);
+    const off5 = getSamsaraSmeltOffer(save, sm.id, 5, dk);
+    const atCap = open && off1.reason === 'limit';
     rows.push({
       id: sm.id, art: imgArt(sm.ico), shortName: sm.shortName,
-      badge: open ? ('×' + have) : '16장',
-      title: sm.name + ' (보유 ' + have + ')',
-      sub: !open ? '16장 돌파(윤회 진입) 시 해금' : (sm.desc + ' · ' + sm.coins.toLocaleString() + '엽전'),
-      tag: !open ? '잠김' : sm.coins.toLocaleString(),
-      locked: !open, can: canS,
+      badge: open ? (off1.usedToday + '/' + off1.dailyCap) : '16장',
+      title: sm.name + ' (보유 ' + have.toLocaleString() + ' · 오늘 ' + off1.usedToday + '/' + off1.dailyCap + ')',
+      sub: !open ? '16장 돌파(윤회 진입) 시 해금' : (atCap ? '오늘 주조 한도를 모두 사용했습니다' : (sm.desc + ' · 1회 ' + sm.coins.toLocaleString() + '엽전')),
+      tag: !open ? '잠김' : (atCap ? '완료' : sm.coins.toLocaleString()),
+      locked: !open, can: open && off1.ok,
       act: open ? 'smelt-samsara' : '',
-      btnLbl: !open ? '잠김' : '주조'
+      btnLbl: !open ? '잠김' : (atCap ? '오늘 완료' : '주조'),
+      secAct: (open && off5.ok && off5.batches > 1) ? 'smelt-samsara-batch' : '',
+      secLbl: (open && off5.ok && off5.batches > 1) ? ('×' + off5.batches + ' 일괄') : ''
     });
   });
   return rows;
@@ -209,7 +218,7 @@ export function renderGearSheetHtml(opts) {
 
   const railHtml = rails.map((r) =>
     '<button type="button" class="g3-rbtn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v541" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
+      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v542" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
   ).join('');
 
   const gridHtml = rows.map((r, i) =>
@@ -261,7 +270,8 @@ export function bindGearSheetEvents(container, handlers) {
       else if (act === 'buy-ink' && handlers.onBuyInk) handlers.onBuyInk();
       else if (act === 'buy-bless' && handlers.onBuyBless) handlers.onBuyBless();
       else if (act === 'upgrade-samsara' && handlers.onUpgradeSamsara) handlers.onUpgradeSamsara(id);
-      else if (act === 'smelt-samsara' && handlers.onSmeltSamsara) handlers.onSmeltSamsara(id);
+      else if (act === 'smelt-samsara' && handlers.onSmeltSamsara) handlers.onSmeltSamsara(id, 1);
+      else if (act === 'smelt-samsara-batch' && handlers.onSmeltSamsara) handlers.onSmeltSamsara(id, 5);
     });
   });
 }
