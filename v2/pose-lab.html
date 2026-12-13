@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>(function(){var h=(location.hostname||'').toLowerCase();if(location.protocol!=='file:'&&h!==''&&h!=='localhost'&&h!=='127.0.0.1'&&h!=='[::1]'&&h!=='::1'){location.replace('./index.html');}})();</script>
 <title>심안 자세 검수 랩</title>
 <style>
   html,body{margin:0;height:100%;background:#14110f;color:#e8e2d8;font:13px/1.4 system-ui,sans-serif;overflow:hidden}
@@ -26,7 +26,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { makeRig, tickPose, posePreview, poseInfo } from './js/glbpose.js?v=v544';
+import { makeRig, tickPose, posePreview, poseInfo } from './js/glbpose.js?v=v545';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -54,7 +54,7 @@ let active = 'hero', state = 'idle', uVal = 0, auto = false;
 
 const list = Object.keys(SPEC);
 for (const sp of list) {
-  const g = await gltfLoader.loadAsync('./assets/models/' + sp + '.glb?v=v544');
+  const g = await gltfLoader.loadAsync('./assets/models/' + sp + '.glb?v=v545');
   const root = g.scene;
   root.traverse(o => {
     if (o.isMesh) {

@@ -1,0 +1,44 @@
+name: Release Gate CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: JS Syntax Check
+        run: |
+          for f in $(find v2/js -name '*.js' | sort); do
+            node --check "$f"
+          done
+
+      - name: Static & Shader Audits
+        run: |
+          node scripts/glsl_audit.mjs
+          node scripts/js_static_audit.mjs
+          node scripts/cache_version_audit.mjs
+          node scripts/css_position_audit.mjs
+          node scripts/ui_ux_audit.mjs
+          node scripts/file_bloat_audit.mjs
+
+      - name: Unit Tests
+        run: |
+          for t in tests/unit/*.test.mjs; do
+            echo "Running $t"
+            node "$t"
+          done
+
+      - name: State Seam Invariant Verification
+        run: node scripts/state_seam_verify.mjs

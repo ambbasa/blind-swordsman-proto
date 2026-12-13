@@ -71,9 +71,27 @@ export function createTelemetry(opts) {
       return true;
     } catch (e) { return false; }
   }
+  const runtimeErrors = [];
+  function recordError(kind, msg) {
+    const clean = String(msg || 'unknown').slice(0, 180);
+    runtimeErrors.push({ t: Date.now(), k: String(kind || 'error'), m: clean });
+    if (runtimeErrors.length > 20) runtimeErrors.shift();
+    if (optIn) event('runtime_error', { k: String(kind || 'error'), m: clean });
+  }
+  if (typeof window !== 'undefined' && !window.__simanErrGuardBound) {
+    window.__simanErrGuardBound = true;
+    window.addEventListener('error', function (ev) {
+      if (ev && ev.message) recordError('error', ev.message);
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      const r = ev && ev.reason;
+      recordError('rejection', r && r.message ? r.message : String(r || 'rejection'));
+    });
+  }
   load();
   return {
     event: event, all: all, clear: clear, save: save, stats: stats,
+    recordError: recordError, errors: function () { return runtimeErrors.slice(); },
     setOptIn: setOptIn, isOptIn: function () { return optIn; },
     exportJSON: exportJSON, download: download, KEY: KEY
   };
