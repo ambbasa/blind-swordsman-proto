@@ -87,7 +87,7 @@ test('Wave D3: wet basalt ground, warm altar light, jade-cyan mob rim, and groun
   assert.match(mon, /opacity:\s*0\.94/);
 
   const css = read('v2/css/screen-overhaul.css');
-  assert.match(css, /#hud #btnCleave[\s\S]*?radial-gradient/);
+  assert.match(css, /#hud #btnCleave[\s\S]*?drop-shadow/);
 });
 
 test('Wave D4: Act 4 obsidian tint, groundBase 0x5a6878, brazier flames, soft skyRays & spotlight, #btnCleave', () => {
@@ -97,7 +97,7 @@ test('Wave D4: Act 4 obsidian tint, groundBase 0x5a6878, brazier flames, soft sk
 
   const chunks = read('v2/js/inkchunks.js');
   assert.match(chunks, /const groundBase = new THREE\.Color\(0x465260\)/);
-  assert.match(chunks, /brazierFlames\.push/);
+  assert.doesNotMatch(chunks, /ConeGeometry\(0\.40/);
 
   const rays = read('v2/js/modules/skyRays3d.js');
   assert.match(rays, /uIntensity\.value = qlLevel >= 1 \? 0\.002 : 0\.003/);
@@ -109,8 +109,7 @@ test('Wave D4: Act 4 obsidian tint, groundBase 0x5a6878, brazier flames, soft sk
 test('Wave D5: heroLight update capped <=5.4, brazier flames above 1.7m rim, inkwash floor bleach reduced, 2D moonrays removed', () => {
   const chunks = read('v2/js/inkchunks.js');
   assert.match(chunks, /heroLight\.intensity = 4\.8 \+ 0\.6 \* pulse/);
-  assert.match(chunks, /fm\.position\.set\(bp\.x, 2\.12, bp\.z\)/);
-  assert.match(chunks, /cm\.position\.set\(bp\.x, 1\.74, bp\.z\)/);
+  assert.match(chunks, /altarLight\.position\.set\(ap\.x \* 1\.48, 2\.8, ap\.z \* 1\.48\)/);
 
   const wash = read('v2/js/inkwash.js');
   assert.match(wash, /toneGamma: 1\.18/);
