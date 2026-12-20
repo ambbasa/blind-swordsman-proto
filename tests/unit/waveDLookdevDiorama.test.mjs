@@ -61,3 +61,31 @@ test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, 
   assert.match(th, /mistAmt:\s*0\.16/);
   assert.match(th, /specAmt:\s*0\.42/);
 });
+
+test('Wave D3: wet basalt ground, warm altar light, jade-cyan mob rim, and grounded shadows', () => {
+  const chunks = read('v2/js/inkchunks.js');
+  assert.match(chunks, /color:\s*new THREE\.Color\(0x8694a4\),\s*roughness:\s*0\.62,\s*metalness:\s*0\.08/);
+  assert.match(chunks, /Wet basalt flagstone mortar grid/);
+  assert.match(chunks, /altarLight\s*=\s*new THREE\.PointLight\(0xff9c3c/);
+
+  const skillAssets = read('v2/js/modules/skillAssets3d.js');
+  assert.match(skillAssets, /groundMat\.roughness\s*=\s*isStone\s*\?\s*0\.66/);
+  assert.match(skillAssets, /groundMat\.metalness\s*=\s*isStone\s*\?\s*0\.10/);
+
+  const scenery = read('v2/js/modules/stageScenery.js');
+  assert.match(scenery, /16:\s*\{\s*name:\s*'심안의 끝',\s*edge:\s*'#141a24',\s*mid:\s*'#283442',\s*path:\s*'#4a5c6c'/);
+  assert.match(scenery, /\['ironBrazier',\s*-3\.4,\s*10\.6/);
+  assert.match(scenery, /\['ironBrazier',\s*3\.4,\s*10\.6/);
+
+  const boss = read('v2/js/glbboss.js');
+  assert.match(boss, /const rimCol = new THREE\.Color\(bossSp \? 0xff7058 : 0x3adcb4\)/);
+  assert.match(boss, /uRimCol/);
+  assert.match(boss, /vec3\(0\.46,\s*0\.50,\s*0\.60\)/);
+
+  const mon = read('v2/js/inkmonsters3d.js');
+  assert.match(mon, /rgba\(6,8,12,0\.82\)/);
+  assert.match(mon, /opacity:\s*0\.94/);
+
+  const css = read('v2/css/screen-overhaul.css');
+  assert.match(css, /#hud #cleaveBtn[\s\S]*?radial-gradient/);
+});

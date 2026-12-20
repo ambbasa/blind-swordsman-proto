@@ -167,7 +167,28 @@ function createArenaWorld(opts) {
         const a = i*Math.PI/4 + Math.PI/8, x=S/2+Math.cos(a)*unit*9, y=S/2+Math.sin(a)*unit*9;
         if (!i) g.moveTo(x,y); else g.lineTo(x,y);
       }
-      g.closePath(); g.fillStyle=plan.mid; g.fill(); g.lineWidth=unit*0.22; g.strokeStyle=plan.path; g.stroke();
+      g.closePath(); g.fillStyle=plan.mid; g.fill(); g.lineWidth=unit*0.18; g.strokeStyle='rgba(120,148,168,0.28)'; g.stroke();
+    }
+    if (plan.ground === 'court' || plan.ground === 'stone') {
+      // Wave D3: Wet basalt flagstone mortar grid (baked once into CanvasTexture, 0 extra draw calls)
+      g.save();
+      const tilePx = Math.max(16, Math.round(unit * 2.1));
+      g.strokeStyle = 'rgba(8,10,16,0.34)';
+      g.lineWidth = Math.max(1, unit * 0.08);
+      for (let row = 0; row * tilePx < S; row++) {
+        const yy = row * tilePx;
+        g.beginPath(); g.moveTo(0, yy); g.lineTo(S, yy); g.stroke();
+        const stagger = (row & 1) ? tilePx * 0.5 : 0;
+        for (let col = -1; col * tilePx < S; col++) {
+          const xx = col * tilePx + stagger;
+          g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx, yy + tilePx); g.stroke();
+          if (rr() < 0.22) {
+            g.fillStyle = rr() < 0.5 ? 'rgba(6,8,14,0.16)' : 'rgba(130,158,184,0.08)';
+            g.fillRect(xx + 1, yy + 1, tilePx - 2, tilePx - 2);
+          }
+        }
+      }
+      g.restore();
     }
     // Dress the shoulders, not the centre of the stroke lane. Work in route
     // coordinates so paving, snow and shingle follow bends at any camera angle.
@@ -224,7 +245,7 @@ function createArenaWorld(opts) {
     return tx;
   })();
   const groundMat = new THREE.MeshStandardMaterial({
-    map: emberGroundTex, bumpMap: null, color: new THREE.Color(0xcfdce0), roughness: 0.94, metalness: 0.0,
+    map: emberGroundTex, bumpMap: null, color: new THREE.Color(0x8694a4), roughness: 0.62, metalness: 0.08,
     vertexColors: true
   });
   groundMat.userData.inkGround = true;
@@ -330,10 +351,22 @@ function createArenaWorld(opts) {
   }
   writeJars();
 
-  /* ---------- 영웅을 따라오는 등불(무대 위 조명) — 기존과 같은 색·세기. */
-  const heroLight = new THREE.PointLight(0xffb45c, 10, 18, 1.8);
-  heroLight.position.set(0, 3.6, 1.6);
+  /* ---------- 영웅을 따라오는 등불(무대 위 조명) — Wave D3: 바닥 백화 억제 + 따뜻한 호박색 강조 */
+  const heroLight = new THREE.PointLight(0xffac52, 7.2, 16.5, 1.92);
+  heroLight.position.set(0, 3.4, 1.6);
   group.add(heroLight);
+  /* Wave D3: 상단 성역/제단 화로 온광(차가운 달빛 대비 시네마틱 웜-쿨 명암, 추가 드로우콜 0) */
+  let altarLight = null;
+  for (let si = 0; si < plan.slots.length; si++) {
+    const sk = plan.slots[si][0];
+    if (sk === 'sealMonolith' || sk === 'bloodAltar' || sk === 'blackPavilion' || sk === 'shrine') {
+      const ap = groundPoint(plan.slots[si][1], plan.slots[si][2]);
+      altarLight = new THREE.PointLight(0xff9c3c, 4.6, 14.5, 1.75);
+      altarLight.position.set(ap.x, 2.6, ap.z);
+      group.add(altarLight);
+      break;
+    }
+  }
   const _isMob = typeof window !== 'undefined' && (window.innerWidth <= 820 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || ''));
   const rimLight = new THREE.PointLight(0x9fc0e0, _isMob ? 0 : 2.5, 24, 1.6);
   rimLight.position.set(3.2, 5.4, -3.0);

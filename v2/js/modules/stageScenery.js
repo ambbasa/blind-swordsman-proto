@@ -390,7 +390,7 @@ export const STAGE_SCENERY = {
       ['skyLantern', 6.4, -6.2, 0, 1.10],
       ['rock_cluster', 5.8, -8.0, -24, 1.16]
     ] },
-  16: { name: '심안의 끝', edge: '#233136', mid: '#536665', path: '#97ada1', ground: 'court',
+  16: { name: '심안의 끝', edge: '#141a24', mid: '#283442', path: '#4a5c6c', ground: 'court',
     route: [[0,-15],[-3,-7],[0,4],[0,15]],
     slots: [
       // 최종 결전 성역: 갈라진 봉인비 + 계단 + 좌우 달빛 비석 & 현무암 반월 진형
@@ -409,8 +409,8 @@ export const STAGE_SCENERY = {
       ['lantern', 7.6, 0.0, -10, 1.02],
       ['skyLantern', -6.8, -4.6, 0, 1.12],
       ['skyLantern', 6.8, -4.6, 0, 1.12],
-      ['skyLantern', -5.0, -8.2, 0, 1.18],
-      ['skyLantern', 5.0, -8.2, 0, 1.18]
+      ['ironBrazier', -3.4, 10.6, 0, 1.06],
+      ['ironBrazier', 3.4, 10.6, 0, 1.06]
     ] }
 };
 
