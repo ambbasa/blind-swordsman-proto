@@ -330,6 +330,11 @@ function loop(ts) {
         rt.three.atmo.update(raw);
       } else rt.three.atmo.update(raw);
     }
+    if (rt.three.skyRays && rt.three.skyRays.update) {
+      const _ql = (rt.three.ql && rt.three.ql.level) || 0;
+      const _rm = !!(rt.reducedMotion && rt.reducedMotion());
+      rt.three.skyRays.update(raw, rt.S ? rt.S.cam.x : 0, rt.S ? rt.S.cam.z : 0, _ql, _rm, rt.fxQ === 'off');
+    }
     if (rt.three.moon && rt.three.moon.target) {
       const hx = rt.S ? rt.S.cam.x : 0, hz = rt.S ? rt.S.cam.z : 0;
       rt.three.moon.position.set(hx - 18, 28, hz + 10);

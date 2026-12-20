@@ -7,10 +7,15 @@ export function devWarn(tag, err) {
 }
 
 export function createPlayAudio(rt) {
-  return function playAudio(method) {
-    if (rt.audio && rt.audio[method]) {
-      rt.audio[method].apply(rt.audio, Array.prototype.slice.call(arguments, 1));
-    }
+  return function playAudio(method, a, b, c, d) {
+    const fn = rt.audio && rt.audio[method];
+    if (!fn) return;
+    const n = arguments.length;
+    if (n <= 1) fn.call(rt.audio);
+    else if (n === 2) fn.call(rt.audio, a);
+    else if (n === 3) fn.call(rt.audio, a, b);
+    else if (n === 4) fn.call(rt.audio, a, b, c);
+    else fn.call(rt.audio, a, b, c, d);
   };
 }
 
@@ -28,7 +33,9 @@ export function createCombatJuice(rt) {
     const len = Math.hypot(dx || 0, dz || 0);
     if (len < 1e-4) return;
     const d = dur > 0 ? dur : 0.14;
-    rt.S.recoil = { x: dx / len, z: dz / len, amp: amp || 0.2, t: d, dur: d };
+    const buf = rt.S._recoilBuf || (rt.S._recoilBuf = { x: 0, z: 0, amp: 0, t: 0, dur: 0.14 });
+    buf.x = dx / len; buf.z = dz / len; buf.amp = amp || 0.2; buf.t = d; buf.dur = d;
+    rt.S.recoil = buf;
   }
 
   function addGoldEdge(val) {

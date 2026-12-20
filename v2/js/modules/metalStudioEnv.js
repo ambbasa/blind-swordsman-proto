@@ -74,3 +74,11 @@ export function applyForgedMetal(mat, renderer, opts = {}) {
   mat.needsUpdate = true;
   return mat;
 }
+
+/** WebGL 컨텍스트 손실·복구 시 캐시된 PMREM 큐브맵을 정리합니다. */
+export function clearMetalStudioEnv(renderer) {
+  if (!renderer || !_envCache.has(renderer)) return;
+  const tex = _envCache.get(renderer);
+  _envCache.delete(renderer);
+  if (tex && tex.dispose) { try { tex.dispose(); } catch (_) { /* non-fatal dispose */ } }
+}

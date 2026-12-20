@@ -1,7 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v545';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v545';
-import { createQuarksVfx } from './quarksVfx.js?v=v545';
+import { devWarn } from './combatJuice.js?v=v546';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v546';
+import { createQuarksVfx } from './quarksVfx.js?v=v546';
+import { createSkyRays } from './skyRays3d.js?v=v546';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -95,6 +96,7 @@ function switchMap(id, stageNo) {
       const _baseSt = ((_stNum - 1) % 16) + 1;
       const _cycle = Math.floor((_stNum - 1) / 16);
       try { rt.three.atmo = new rt.StageAtmosphere(rt.three.scene, _baseSt); } catch (e) { rt.three.atmo = null; }
+      if (rt.three.skyRays && rt.three.skyRays.setActTheme) { try { rt.three.skyRays.setActTheme(getActTheme3D(Math.min(4, Math.floor((_baseSt - 1) / 4) + 1))); } catch (e) { devWarn('[world3d] skyRays theme', e); } }
       const _t1 = performance.now();
       setupChunkWorld(_baseSt, m.id);
       rt.perfMark('switchMap.chunks', performance.now() - _t1, { stage: _baseSt, map: m.id });
@@ -240,7 +242,7 @@ async function makeWorld() {
   const world = {
     renderer: renderer, scene: scene, camera: camera, map: map, torches: [], fx: [], slashes: [],
     view: view, fxForced: rt.fxQForced, amb: amb, hemi: hemi, moon: moon, fill: fill, rim: rim, sky: sky, baseClear: clear,
-    dprCap: dprCap, dprNow: dprCap, atmo: new rt.StageAtmosphere(scene, 1),
+    dprCap: dprCap, dprNow: dprCap, atmo: new rt.StageAtmosphere(scene, 1), skyRays: createSkyRays(rt.THREE, scene, getActTheme3D(1)),
     setShadowDir: function (x, y, z) {
       if (_shadowDir.set(x, y, z).lengthSq() > 1e-8) _shadowDir.normalize();
       if (moon && moon.position) moon.position.set(x, y, z);
@@ -326,6 +328,7 @@ async function makeWorld() {
             for (let i = 0; i < mats.length; i++) if (mats[i]) mats[i].needsUpdate = true;
           }
         });
+        try { installStudioPbrEnv(rt.THREE, renderer, scene); } catch (e3) { devWarn('[world3d] restore env', e3); }
         wireFadeSource();
         renderer.render(scene, camera);
       } catch (e2) { devWarn('[world3d] webglcontextrestored recover', e2); }
