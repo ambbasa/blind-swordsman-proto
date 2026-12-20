@@ -10,7 +10,7 @@ export const INKWASH = {
   ink: [0.008, 0.014, 0.018],
   wash: [0.052, 0.092, 0.104],
   paper: [0.24, 0.34, 0.36],
-  toneGamma: 1.04,
+  toneGamma: 1.18,
   bands: 3.0,
   bandSoft: 0.22,
   accentSatLo: 0.17,
@@ -145,7 +145,7 @@ void main(){
   float sat = mx > 1e-4 ? (mx - mn) / mx : 0.0;
 
   /* 먹의 농담: 짙은 먹·중간 먹·담묵을 부드러운 띠로 나눈다. */
-  float t = pow(clamp(sqrt(max(l, 0.0)) * 1.25, 0.0, 1.0), uGamma);
+  float t = pow(clamp(sqrt(max(l, 0.0)) * 1.04, 0.0, 1.0), uGamma);
   float b = t * uBands; float fb = fract(b);
   float tb = (floor(b) + smoothstep(0.5 - uBandSoft * 0.5, 0.5 + uBandSoft * 0.5, fb)) / uBands;
   tb = mix(tb, t, 0.35);
