@@ -2,6 +2,7 @@
 
 export function createMainLoop(rt) {
   const $ = rt.$;
+  let _audioIntensityCd = 0;
 function activeFov() {
   if (!rt.three || !rt.three.view) return rt.CFG.fov || 62;
   return viewFov(rt.three.view.clientWidth || 390, Math.max(1, rt.three.view.clientHeight || 844));
@@ -309,7 +310,21 @@ function loop(ts) {
     if (rt.S.hitstop < 0) rt.S.hitstop = 0;
     if (rt.S.dash) rt.stepDash(dt * 0.28);
   } else {
-    if (rt.S && rt.S.playing && !rt.S.paused) rt.step(dt);
+    if (rt.S && rt.S.playing && !rt.S.paused) {
+      rt.step(dt);
+      /* v547 game-audio-director: 0.25초 간격 제로-GC 전투 긴장도 BGM 변조 */
+      _audioIntensityCd -= raw;
+      if (_audioIntensityCd <= 0 && rt.audio && rt.audio.setCombatIntensity) {
+        _audioIntensityCd = 0.25;
+        const zs = rt.S.zombies;
+        const n = zs ? zs.length : 0;
+        let hasBoss = false;
+        for (let i = 0; i < n; i++) { if (zs[i] && zs[i].boss && zs[i].hp > 0) { hasBoss = true; break; } }
+        const comboK = Math.min(1, (rt.S.combo || 0) / 18);
+        const crowdK = Math.min(1, n / 12);
+        rt.audio.setCombatIntensity(hasBoss ? Math.max(0.65, comboK * 0.4 + 0.6) : Math.min(1, crowdK * 0.55 + comboK * 0.45));
+      }
+    }
     rt.stepDash(dt);
   }
   rt.updateCam(dt, raw);

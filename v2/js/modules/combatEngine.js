@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v546';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v546';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v546';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v546';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v546';
-import { createCombatSummons } from './combatSummons.js?v=v546';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v546';
+import { createCombatJuice } from './combatJuice.js?v=v547';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v547';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v547';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v547';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v547';
+import { createCombatSummons } from './combatSummons.js?v=v547';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v547';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v546';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v546';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v547';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v547';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -724,7 +724,7 @@ function hurtZombie(z, amount, why, rec) {
       rt.haptic(isCombo3 || isWeak || tactic.backstab ? 24 : 12);
       if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, (isCombo3 || isWeak) ? 0.105 : 0.075, (isCombo3 || isWeak) ? 0.11 : 0.07);
       if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, (isWeak ? 0.04 : 0.028) + (isCombo3 ? 0.015 : 0) + (tactic.backstab ? 0.014 : 0)); }
-      if (rt.audio) { if (isCasting && why === 'slash' && !tactic.backstab && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || tactic.backstab || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0); }
+      if (rt.audio) { if (isCasting && why === 'slash' && !tactic.backstab && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || tactic.backstab || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0, 'metal'); }
       addShake((isWeak ? 0.34 : 0.18) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
       if (isCombo3 || isWeak || tactic.backstab) addCamPunch(isCombo3 ? 3.4 : 2.2);
       if (isCombo3 && rt.three) {
@@ -849,7 +849,7 @@ function hurtZombie(z, amount, why, rec) {
   if (why === 'slash') {
     if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, z.elite ? 0.08 : 0.06, z.elite ? 0.085 : 0.06);
     if (rec && !rec.hitstopDone && (z.elite || mobTactic.backstab)) { rec.hitstopDone = true; addStrokeHitstop(rec, (z.elite ? 0.032 : 0.022) + (mobTactic.backstab ? 0.014 : 0)); }
-    if (rt.audio) rt.audio.hit(!!(rec && rec.perfect) || mobTactic.backstab, rt.S ? (rt.S.combo || 0) : 0);
+    if (rt.audio) rt.audio.hit(!!(rec && rec.perfect) || mobTactic.backstab, rt.S ? (rt.S.combo || 0) : 0, z.species === 'stone' ? 'stone' : ((z.species === 'heavy' || z.species === 'brute') ? 'metal' : 'flesh'));
   }
   if (z.hp <= 0) {
     if (rt.spawnFloater && effectiveDamage >= 0.4) {

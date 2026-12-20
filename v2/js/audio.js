@@ -3,8 +3,8 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v546';
-import { devWarn } from './modules/combatJuice.js?v=v546';
+import { clamp01 } from './modules/mathUtil.js?v=v547';
+import { devWarn } from './modules/combatJuice.js?v=v547';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -30,7 +30,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v546', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v547', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -334,20 +334,37 @@ export function createAudio() {
     tone(t0, 190 * rate, 0.10, 0.08, 'sine', V, 85);
   }
 
-  /* 살·갑주 베임 층: 진검 타격(sfx_hit_flesh) + 강타 시 옥편경 여운 (나무도막·전자음 제거) */
-  function hit(perfect, combo) {
+  const _HIT_RR = [0.95, 1.04, 0.98, 1.07];
+  let _hitRrIdx = 0;
+  /* 살·갑주·석상 재질별 타격 층 + 4단 라운드로빈 피치 변주 (v547 game-audio-director) */
+  function hit(perfect, combo, material) {
     if (quiet || !sfxCool('hit', 0.052)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const V = voice(perfect ? 1.08 : 0.96, 0.28); if (!V) return;
     const comboCap = Math.min(12, Math.max(0, (combo | 0) || 0));
-    const pitchMul = 0.94 + comboCap * 0.018;
-    if (sample('sfx_hit_flesh', V, t0, (perfect ? 1.04 : 0.96) * pitchMul, perfect ? 0.82 : 0.66)) {
-      if (perfect) sample('sfx_backstab', V, t0 + 0.008, 0.94, 0.28);
+    const rr = _HIT_RR[_hitRrIdx];
+    _hitRrIdx = (_hitRrIdx + 1) & 3;
+    const pitchMul = (0.94 + comboCap * 0.016) * rr;
+    if (sample('sfx_hit_flesh', V, t0, (perfect ? 1.04 : 0.96) * pitchMul, perfect ? 0.80 : 0.64)) {
+      if (material === 'stone') sample('sfx_ice_shatter', V, t0 + 0.004, 0.72 * rr, 0.24);
+      else if (material === 'metal') sample('sfx_deflect', V, t0 + 0.004, 1.12 * rr, 0.22);
+      if (perfect) sample('sfx_backstab', V, t0 + 0.008, 0.94 * rr, 0.28);
       return;
     }
     tone(t0, 92 * pitchMul, 0.14, 0.26, 'sine', V, 44);
     noise(t0, 0.08, 'lowpass', 950 * pitchMul, 0.65, 0.18, V);
+  }
+
+  let _combatIntensity = 0;
+  function setCombatIntensity(level) {
+    const v = Math.max(0, Math.min(1, Number(level) || 0));
+    if (Math.abs(v - _combatIntensity) < 0.04) return;
+    _combatIntensity = v;
+    if (curBgmSrc && curBgmSrc.playbackRate && ctx && curBgmKey) {
+      const baseRate = bgmRateFor(curBgmKey);
+      try { curBgmSrc.playbackRate.setTargetAtTime(baseRate * (1 + v * 0.04), ctx.currentTime, 0.35); } catch (e) { devWarn('[audio] intensity rate', e); }
+    }
   }
 
   /* [F1] 배후 일격: 날카로운 금속 고음 치명타 + 맑은 공명 */
@@ -1049,7 +1066,7 @@ export function createAudio() {
     bossFinish: bossFinish,
     setBossMode: setBossMode,
     setLobbyMode: setLobbyMode,
-    setBgmDuck: setBgmDuck,
+    setBgmDuck: setBgmDuck, setCombatIntensity: setCombatIntensity,
     setBgmVol: setBgmVol,
     setSfxVol: setSfxVol,
     setAct: setAct,

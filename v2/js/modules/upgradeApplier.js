@@ -1,7 +1,7 @@
 /* v2/js/modules/upgradeApplier.js — 심안: 묵검 v442 런 강화·카드 설명·퀵픽·유파 각성 적용 모듈 */
 import { RUN_UPGRADES } from './upgrades.js';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v546';
-import { createLevelUpUi } from './levelUpUi.js?v=v546';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v547';
+import { createLevelUpUi } from './levelUpUi.js?v=v547';
 
 const UPGRADE_FX = {
   dmg: 'vermilion', width: 'jade', dash: 'jade', ring: 'paper', charge: 'gold',
