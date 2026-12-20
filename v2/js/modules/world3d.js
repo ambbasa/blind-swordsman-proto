@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v548';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v548';
-import { createQuarksVfx } from './quarksVfx.js?v=v548';
-import { createSkyRays } from './skyRays3d.js?v=v548';
+import { devWarn } from './combatJuice.js?v=v549';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v549';
+import { createQuarksVfx } from './quarksVfx.js?v=v549';
+import { createSkyRays } from './skyRays3d.js?v=v549';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -186,7 +186,7 @@ async function makeWorld() {
   renderer.outputColorSpace = rt.THREE.SRGBColorSpace;
   /* v333 Phase 2-1: ACESFilmic 톤매핑으로 하이라이트 클리핑 제거 및 수묵·금속·직물 계조 극대화 */
   renderer.toneMapping = rt.THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.14;
   /* 셰이더마다 오류 로그를 동기로 읽으면 컴파일이 끝날 때까지 프레임이 멈춘다 — ?debug 때만 검사. */
   try { renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug'); } catch (e) { devWarn('[world3d] debug query', e); }
   const clear = rt.nightColor();
@@ -202,11 +202,11 @@ async function makeWorld() {
   camera.lookAt(0, rt.CFG.camLookY, 0);
 
   /* v333 Phase 2-1: 3점 조형 라이팅(주광·보조광·상시 림라이트) + 막별 색온도 동기화 */
-  const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.34);
+  const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.18);
   scene.add(amb);
-  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), rt.IS_MOBILE ? 0.50 : 0.46);
+  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), rt.IS_MOBILE ? 0.32 : 0.30);
   scene.add(hemi);
-  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 1.12);
+  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 1.42);
   moon.position.set(-18, 28, 10);
   moon.castShadow = true;
   const initShadowSz = rt.IS_MOBILE ? (rt.fxQ === 'high' ? 1024 : 512) : (rt.fxQ === 'high' ? 2048 : 1024);
@@ -215,18 +215,18 @@ async function makeWorld() {
   moon.shadow.camera.left = -30; moon.shadow.camera.right = 30;
   moon.shadow.camera.top = 30; moon.shadow.camera.bottom = -30;
   moon.shadow.camera.near = 1; moon.shadow.camera.far = 90;
-  moon.shadow.bias = -0.0007;
-  moon.shadow.normalBias = 0.030;
-  moon.shadow.radius = 2.6;
+  moon.shadow.bias = -0.0005;
+  moon.shadow.normalBias = 0.022;
+  moon.shadow.radius = 1.45;
   moon.target.position.set(0, 0, 0);
   scene.add(moon);
   scene.add(moon.target);
   /* 그림자 진 곳을 살리는 반대편 보조광(그림자 없음) — 모바일에서도 경량 활성 */
-  const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), rt.IS_MOBILE ? 0.24 : 0.32);
+  const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), rt.IS_MOBILE ? 0.14 : 0.18);
   fill.position.set(14, 12, -16);
   scene.add(fill);
   /* 어두운 수묵 바닥에서 영웅·보스 실루엣을 선명히 분리하는 상시 후면 림라이트 */
-  const rim = new rt.THREE.DirectionalLight(0x7ef2dc, rt.IS_MOBILE ? 0.46 : 0.58);
+  const rim = new rt.THREE.DirectionalLight(0x7ef2dc, rt.IS_MOBILE ? 0.58 : 0.68);
   rim.position.set(-10, 14, -18);
   scene.add(rim);
 
@@ -426,7 +426,7 @@ function fitShadowFrustum() {
   const halfW = dist * fovTan * (cam.aspect || 1);
   const halfD = (dist * fovTan) / sinPitch;
   let want = Math.max(halfW, halfD) * 1.12 + 1.5;
-  want = Math.min(26, Math.max(6, Math.ceil(want * 2) / 2));
+  want = Math.min(16.5, Math.max(6, Math.ceil(want * 2) / 2));
   const size = MS.mapSize.x || 1024;
   if (want !== _shadowExtent) {
     _shadowExtent = want;
@@ -434,7 +434,7 @@ function fitShadowFrustum() {
     c.near = 1; c.far = 90;
     c.updateProjectionMatrix();
     /* penumbra: 프러스텀 반경에 반비례하는 월드 크기를 텍셀 단위로 환산한다. */
-    moon.shadow.radius = Math.max(1.4, Math.min(3.4, 2.4 * (30 / want)));
+    moon.shadow.radius = Math.max(1.1, Math.min(2.0, 1.45 * (18 / want)));
   }
   /* 텍셀 스냅 */
   const texel = (2 * _shadowExtent) / size;

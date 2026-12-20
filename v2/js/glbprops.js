@@ -28,8 +28,8 @@ function getPropShadowMat() {
   const ctx = c.getContext('2d');
   if (!ctx) return null;
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(6,8,10,0.62)');
-  g.addColorStop(0.52, 'rgba(6,8,10,0.28)');
+  g.addColorStop(0, 'rgba(4,6,10,0.78)');
+  g.addColorStop(0.52, 'rgba(4,6,10,0.38)');
   g.addColorStop(1, 'rgba(6,8,10,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
@@ -43,7 +43,7 @@ function getPropShadowMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v548', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v549', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -58,13 +58,13 @@ function loadModel(file) {
           const matOpts = {
             map: source.map, color: col, vertexColors: source.vertexColors,
             normalMap: source.normalMap || null,
-            roughness: 0.84, metalness: 0.0, envMapIntensity: 0.0,
+            roughness: 0.72, metalness: 0.06, envMapIntensity: 0.48,
             transparent: source.transparent, opacity: source.opacity,
             alphaTest: source.alphaTest, side: source.side,
             emissive: source.emissive, emissiveMap: source.emissiveMap,
             emissiveIntensity: source.emissiveMap ? 0.5 : 0.0
           };
-          if (source.normalMap) matOpts.normalScale = new THREE.Vector2(0.45, 0.45);
+          if (source.normalMap) matOpts.normalScale = new THREE.Vector2(0.85, 0.85);
           const mat = new THREE.MeshStandardMaterial(matOpts);
           materials.set(source, mat);
         }
