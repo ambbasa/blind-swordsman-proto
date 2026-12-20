@@ -43,7 +43,7 @@ function getPropShadowMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v554', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v555', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -66,6 +66,29 @@ function loadModel(file) {
           };
           if (source.normalMap) matOpts.normalScale = new THREE.Vector2(0.85, 0.85);
           const mat = new THREE.MeshStandardMaterial(matOpts);
+          mat.customProgramCacheKey = () => 'prop-diorama-v555';
+          mat.onBeforeCompile = (shader) => {
+            shader.vertexShader = shader.vertexShader
+              .replace('#include <common>', '#include <common>\nvarying vec3 vPropWPos;\nvarying vec3 vPropWNrm;')
+              .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+                vec4 _pwp = vec4(transformed, 1.0);
+                #ifdef USE_INSTANCING
+                  _pwp = instanceMatrix * _pwp;
+                #endif
+                _pwp = modelMatrix * _pwp;
+                vPropWPos = _pwp.xyz;
+                vPropWNrm = normalize(mat3(modelMatrix) * objectNormal);`);
+            shader.fragmentShader = shader.fragmentShader
+              .replace('#include <common>', '#include <common>\nvarying vec3 vPropWPos;\nvarying vec3 vPropWNrm;')
+              .replace('#include <dithering_fragment>', `
+                float _gAo = mix(0.68, 1.0, smoothstep(0.0, 0.65, max(0.0, vPropWPos.y)));
+                gl_FragColor.rgb *= _gAo;
+                vec3 _pn = normalize(vPropWNrm);
+                vec3 _pv = normalize(cameraPosition - vPropWPos);
+                float _pRim = smoothstep(0.32, 0.85, _pn.y) * pow(1.0 - clamp(abs(dot(_pn, _pv)), 0.0, 1.0), 2.2);
+                gl_FragColor.rgb += vec3(0.68, 0.78, 0.92) * _pRim * 0.24;
+                #include <dithering_fragment>`);
+          };
           materials.set(source, mat);
         }
         return materials.get(source);

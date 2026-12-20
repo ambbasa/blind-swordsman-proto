@@ -210,6 +210,14 @@ void main(){
   vec3 outc = mix(src, col, uStrength * (1.0 - cleanMask));
   vec3 fogged = wfApply( outc, vUv, texture2D( tDepth, vUv ).x );
   outc = mix(fogged, outc, cleanMask);
+  /* Wave E (v555): 전 스테이지 공통 스플릿 토닝(암부 먹남색·명부 은금빛) + 미세 S-커브 대비 */
+  float _fLum = luma(outc);
+  float _hiMask = smoothstep(0.42, 0.88, _fLum);
+  float _loMask = 1.0 - smoothstep(0.06, 0.34, _fLum);
+  outc *= mix(vec3(1.0), vec3(0.92, 0.96, 1.05), _loMask * 0.55);
+  outc *= mix(vec3(1.0), vec3(1.05, 1.02, 0.96), _hiMask * 0.45);
+  vec3 _sCurve = outc * outc * (3.0 - 2.0 * clamp(outc, 0.0, 1.0));
+  outc = mix(outc, _sCurve, 0.14 * (1.0 - cleanMask));
   gl_FragColor = vec4(max(outc, 0.0), mix(1.0, 0.5, cleanMask));
 }`;
 

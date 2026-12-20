@@ -372,6 +372,26 @@ function createArenaWorld(opts) {
   rimLight.position.set(3.2, 5.4, -3.0);
   if (!_isMob) group.add(rimLight);
 
+  /* Wave E (v555): 전 1~4막 자동 전환 부유 공기 입자(1 InstancedMesh, 제로 GC) */
+  const actIdx = Math.min(3, Math.floor((Math.max(1, ((stageId - 1) % 16) + 1) - 1) / 4));
+  const motePal = [0xffaa44, 0xb8ecff, 0xff5838, 0x9ee8dc][actIdx];
+  const moteDirY = actIdx === 1 ? -0.55 : 0.48;
+  const MOTE_N = _isMob ? 28 : 44;
+  const moteGeo = new THREE.OctahedronGeometry(0.055, 0);
+  const moteMat = new THREE.MeshBasicMaterial({ color: motePal, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const moteMesh = new THREE.InstancedMesh(moteGeo, moteMat, MOTE_N);
+  moteMesh.frustumCulled = false;
+  moteMesh.renderOrder = 3;
+  moteMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const moteData = new Float32Array(MOTE_N * 4);
+  for (let mi = 0; mi < MOTE_N; mi++) {
+    moteData[mi * 4] = (rnd() - 0.5) * 26;
+    moteData[mi * 4 + 1] = 0.4 + rnd() * 5.2;
+    moteData[mi * 4 + 2] = (rnd() - 0.5) * 26;
+    moteData[mi * 4 + 3] = rnd() * TAU;
+  }
+  group.add(moteMesh);
+
   /* ---------- 뒤편 병풍 — 고정 무대이므로 카메라 초점을 그대로 따라간다(하늘함처럼). */
   let disposed = false;
   let screenMesh = null;
@@ -451,6 +471,23 @@ function createArenaWorld(opts) {
     heroLight.intensity = 4.8 + 0.6 * pulse;
 
     rimLight.position.set((hx || 0) + 3.4, 5.6, (hz || 0) - 3.2);
+    const _tt = t || 0;
+    const _dt = Math.min(0.05, dt || 0.016);
+    for (let mi = 0; mi < MOTE_N; mi++) {
+      const b4 = mi * 4;
+      let my = moteData[b4 + 1] + moteDirY * _dt;
+      if (my > 5.8) my = 0.35;
+      else if (my < 0.25) my = 5.6;
+      moteData[b4 + 1] = my;
+      const ph = moteData[b4 + 3];
+      const sc = 0.7 + 0.45 * Math.sin(_tt * 2.2 + ph);
+      dummy.position.set((hx || 0) + moteData[b4] + Math.sin(_tt * 0.7 + ph) * 0.6, my, (hz || 0) + moteData[b4 + 2] + Math.cos(_tt * 0.6 + ph) * 0.6);
+      dummy.rotation.set(_tt + ph, _tt * 0.8, ph);
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      moteMesh.setMatrixAt(mi, dummy.matrix);
+    }
+    moteMesh.instanceMatrix.needsUpdate = true;
 
   };
 
@@ -502,7 +539,7 @@ function createArenaWorld(opts) {
     jarMat.dispose(); sealMat.dispose();
     if (screenMesh) { if (screenMesh.parent) screenMesh.parent.remove(screenMesh); screenMesh.geometry.dispose(); screenMesh.material.dispose(); }
     if (SCREEN.tex) { try { SCREEN.tex.dispose(); } catch (e) { /* non-fatal fallback */ } }
-    groundGeo.dispose(); groundMat.dispose(); emberGroundTex.dispose();
+    groundGeo.dispose(); groundMat.dispose(); emberGroundTex.dispose(); moteGeo.dispose(); moteMat.dispose();
     if (arena && arena.body && arena.body.skeleton) arena.body.skeleton.dispose();
     if (arena && arena.materials) arena.materials.forEach(m => m && m.dispose && m.dispose());
     if (arena && arena.glbProps && arena.glbProps.dispose) arena.glbProps.dispose();

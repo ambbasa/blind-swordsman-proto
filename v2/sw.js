@@ -1,5 +1,5 @@
 /* v2/sw.js — 심안: 묵검 v538 2-티어 오프라인 캐시 서비스 워커 (코드 캐시 회전 + 3D/이미지/오디오 영구 캐시) */
-const CACHE_NAME = 'siman-v554';
+const CACHE_NAME = 'siman-v555';
 const ASSET_CACHE = 'siman-assets-v1';
 
 self.addEventListener('install', function (event) {
@@ -42,7 +42,7 @@ self.addEventListener('fetch', function (event) {
   } else {
     /* HTML·JS·CSS: Network-First (최신 패치 즉시 반영, 오프라인 시 캐시 폴백) */
     event.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req, { cache: 'no-cache' }).then(function (res) {
         if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(function (cache) { cache.put(req, copy); });
