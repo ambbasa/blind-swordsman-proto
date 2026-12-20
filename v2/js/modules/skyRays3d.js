@@ -29,7 +29,7 @@ const _RAY_FRAG = [
   'varying vec3 vViewDir;',
   'varying vec3 vSeed;',
   'void main() {',
-  '  float fresnel = pow(abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 1.75);',
+  '  float fresnel = pow(abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 2.4);',
   '  float botFade = smoothstep(0.0, 0.34, vUv.y);',
   '  float topFade = 1.0 - smoothstep(0.56, 1.0, vUv.y);',
   '  float vMask = botFade * topFade;',
@@ -37,7 +37,8 @@ const _RAY_FRAG = [
   '  float dust = 0.86 + 0.14 * sin(vUv.x * 12.566 + uTime * 0.65 + vSeed.y * 9.0);',
   '  float alpha = fresnel * vMask * shimmer * dust * uIntensity * vSeed.y;',
   '  if (alpha < 0.004) discard;',
-  '  gl_FragColor = vec4(uColor * (0.9 + 0.25 * vUv.y), alpha);',
+  '  vec3 rayCol = mix(uColor, vec3(0.86, 0.91, 0.97), 0.62);',
+  '  gl_FragColor = vec4(rayCol * (0.9 + 0.22 * vUv.y), alpha);',
   '}'
 ].join('\n');
 
@@ -49,7 +50,7 @@ const _RAY_FRAG = [
  */
 export function createSkyRays(THREE, scene, actTheme) {
   const th = actTheme || {};
-  const geo = new THREE.CylinderGeometry(0.55, 1.85, 22, 10, 1, true);
+  const geo = new THREE.CylinderGeometry(0.26, 0.92, 20, 10, 1, true);
   const seeds = new Float32Array(_RAY_COUNT * 3);
   for (let i = 0; i < _RAY_COUNT; i++) {
     seeds[i * 3] = (i * 0.37) % 1.0;
@@ -63,12 +64,12 @@ export function createSkyRays(THREE, scene, actTheme) {
     fragmentShader: _RAY_FRAG,
     uniforms: {
       uTime: { value: 0 },
-      uIntensity: { value: 0.11 },
+      uIntensity: { value: 0.052 },
       uColor: { value: new THREE.Color(th.skyGlowHex != null ? th.skyGlowHex : 0xdce8f8) }
     },
     transparent: true,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: THREE.FrontSide,
     blending: THREE.AdditiveBlending,
     toneMapped: false
   });
@@ -84,8 +85,8 @@ export function createSkyRays(THREE, scene, actTheme) {
   const rayDir = new THREE.Vector3(-18, 28, 10).normalize();
   const qAlign = new THREE.Quaternion();
   const offsets = [
-    [-11.5, -7.0], [-4.5, -10.5], [4.0, -9.0], [11.0, -5.5],
-    [-10.0, 4.5], [-2.5, 8.5], [6.5, 7.5], [12.5, 3.0]
+    [-12.5, -10.0], [-5.5, -13.0], [5.5, -12.5], [12.5, -9.5],
+    [-13.5, 2.5], [-11.0, 9.5], [11.5, 9.0], [13.5, 2.5]
   ];
 
   function rebuildMatrices(moonDirArr) {

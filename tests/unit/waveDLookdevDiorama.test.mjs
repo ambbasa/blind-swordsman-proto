@@ -1,0 +1,47 @@
+/* tests/unit/waveDLookdevDiorama.test.mjs — Wave D (v549) 디오라마 라이팅·그림자·빛줄기·PBR·HUD 회귀 테스트 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+test('skyRays3d.js: narrow FrontSide god-rays with muted moonlight blend and outer-flank offsets', () => {
+  const src = read('v2/js/modules/skyRays3d.js');
+  assert.match(src, /CylinderGeometry\(0\.26, 0\.92, 20/);
+  assert.match(src, /side:\s*THREE\.FrontSide/);
+  assert.match(src, /uIntensity:\s*\{\s*value:\s*0\.052\s*\}/);
+  assert.match(src, /mix\(uColor, vec3\(0\.86, 0\.91, 0\.97\), 0\.62\)/);
+  assert.doesNotMatch(src, /side:\s*THREE\.DoubleSide/);
+});
+
+test('world3d.js: cinematic 3:1 key-to-fill lighting ratio and crisp <=16.5m diorama shadow frustum', () => {
+  const src = read('v2/js/modules/world3d.js');
+  assert.match(src, /AmbientLight\(rt\.palColor\('rigAmbient'\), 0\.18\)/);
+  assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 1\.42\)/);
+  assert.match(src, /toneMappingExposure = 1\.14;/);
+  assert.match(src, /want = Math\.min\(16\.5,/);
+  assert.match(src, /moon\.shadow\.radius = 1\.45;/);
+});
+
+test('glbprops.js: carved stone PBR relief (envMapIntensity 0.48, normalScale 0.85) and grounded contact shadow', () => {
+  const src = read('v2/js/glbprops.js');
+  assert.match(src, /roughness:\s*0\.72,\s*metalness:\s*0\.06,\s*envMapIntensity:\s*0\.48/);
+  assert.match(src, /normalScale = new THREE\.Vector2\(0\.85, 0\.85\)/);
+  assert.match(src, /rgba\(4,6,10,0\.78\)/);
+});
+
+test('glbhero.js: warm gold-parchment silhouette rim for crowd figure-ground separation', () => {
+  const src = read('v2/js/glbhero.js');
+  assert.match(src, /uToonRimCol = \{ value: new THREE\.Color\(0xffe29a\) \}/);
+  assert.match(src, /uToonRimPow = \{ value: 0\.42 \}/);
+  assert.match(src, /pow\(fres, 2\.2\)/);
+});
+
+test('screen-overhaul.css: Wave D obsidian-ink & antique-gold HUD framing present', () => {
+  const css = read('v2/css/screen-overhaul.css');
+  assert.match(css, /v549 Wave D/);
+  assert.match(css, /#hud #cleaveBtn/);
+});
