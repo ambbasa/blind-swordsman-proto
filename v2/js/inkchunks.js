@@ -377,17 +377,17 @@ function createArenaWorld(opts) {
   const motePal = [0xffaa44, 0xb8ecff, 0xff5838, 0x9ee8dc][actIdx];
   const moteDirY = actIdx === 1 ? -0.55 : 0.48;
   const MOTE_N = _isMob ? 28 : 44;
-  const moteGeo = new THREE.OctahedronGeometry(0.055, 0);
-  const moteMat = new THREE.MeshBasicMaterial({ color: motePal, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const moteGeo = new THREE.OctahedronGeometry(0.12, 0);
+  const moteMat = new THREE.MeshBasicMaterial({ color: motePal, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const moteMesh = new THREE.InstancedMesh(moteGeo, moteMat, MOTE_N);
   moteMesh.frustumCulled = false;
   moteMesh.renderOrder = 3;
   moteMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const moteData = new Float32Array(MOTE_N * 4);
   for (let mi = 0; mi < MOTE_N; mi++) {
-    moteData[mi * 4] = (rnd() - 0.5) * 26;
-    moteData[mi * 4 + 1] = 0.4 + rnd() * 5.2;
-    moteData[mi * 4 + 2] = (rnd() - 0.5) * 26;
+    moteData[mi * 4] = (rnd() - 0.5) * 16;
+    moteData[mi * 4 + 1] = 0.5 + rnd() * 4.0;
+    moteData[mi * 4 + 2] = (rnd() - 0.5) * 16;
     moteData[mi * 4 + 3] = rnd() * TAU;
   }
   group.add(moteMesh);
@@ -476,11 +476,11 @@ function createArenaWorld(opts) {
     for (let mi = 0; mi < MOTE_N; mi++) {
       const b4 = mi * 4;
       let my = moteData[b4 + 1] + moteDirY * _dt;
-      if (my > 5.8) my = 0.35;
-      else if (my < 0.25) my = 5.6;
+      if (my > 4.6) my = 0.45;
+      else if (my < 0.35) my = 4.4;
       moteData[b4 + 1] = my;
       const ph = moteData[b4 + 3];
-      const sc = 0.7 + 0.45 * Math.sin(_tt * 2.2 + ph);
+      const sc = 0.75 + 0.50 * Math.sin(_tt * 2.4 + ph);
       dummy.position.set((hx || 0) + moteData[b4] + Math.sin(_tt * 0.7 + ph) * 0.6, my, (hz || 0) + moteData[b4 + 2] + Math.cos(_tt * 0.6 + ph) * 0.6);
       dummy.rotation.set(_tt + ph, _tt * 0.8, ph);
       dummy.scale.setScalar(sc);

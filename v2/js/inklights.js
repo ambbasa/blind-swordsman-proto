@@ -145,18 +145,18 @@ export function attachGroundInkShader(material, uniforms) {
           #ifdef USE_ROUGHNESSMAP
             vec2 armRG = texture2D(roughnessMap, vRoughnessMapUv).rg;
             stoneVar = 1.0 - smoothstep(0.32, 0.88, armRG.g);
-            creviceAo = mix(0.76, 1.0, smoothstep(0.24, 0.62, armRG.r));
+            creviceAo = mix(0.74, 1.0, smoothstep(0.22, 0.62, armRG.r));
           #endif
-          gl_FragColor.rgb *= creviceAo;
           vec2 wp = vInkWorldPos.xz;
-          float pWave = sin(wp.x * 0.42 + wp.y * 0.31) * cos(wp.y * 0.38 - wp.x * 0.27)
-                      + 0.5 * sin(wp.x * 0.91 - wp.y * 0.83);
-          float wetMask = smoothstep(0.22, 0.78, pWave * 0.5 + 0.5);
-          vec3 mLight = normalize(vec3(-0.45, 0.76, 0.46));
+          float pWave = sin(wp.x * 0.34 + wp.y * 0.25) * cos(wp.y * 0.31 - wp.x * 0.22)
+                      + 0.45 * sin(wp.x * 0.78 - wp.y * 0.69);
+          float wetMask = smoothstep(0.18, 0.68, pWave * 0.5 + 0.5);
+          gl_FragColor.rgb *= creviceAo * mix(1.0, 0.78, wetMask * 0.85);
+          vec3 mLight = normalize(vec3(-0.32, 0.86, 0.38));
           vec3 hVec = normalize(mLight + vDir);
-          float wetSpec = pow(max(hVec.y, 0.0), 22.0) * wetMask;
-          float distFade = 1.0 - smoothstep(10.0, 34.0, length(wp - cameraPosition.xz));
-          gl_FragColor.rgb += uGroundSheenCol * (fres * (0.35 + 0.65 * stoneVar) + wetSpec * 0.72) * distFade * uGroundSheenAmt;
+          float wetSpec = pow(max(hVec.y, 0.0), 7.5) * wetMask;
+          float distFade = 1.0 - smoothstep(12.0, 36.0, length(wp - cameraPosition.xz));
+          gl_FragColor.rgb += uGroundSheenCol * (fres * (0.35 + 0.65 * stoneVar) * uGroundSheenAmt + wetSpec * 0.26 * distFade);
         }
         #include <dithering_fragment>`);
   };

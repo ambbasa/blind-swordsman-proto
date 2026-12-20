@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v555';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v555';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v555';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v555';
+import { makeRig, tickPose } from './glbpose.js?v=v556';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v556';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v556';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v556';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v555', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v556', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -41,7 +41,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v555', e);
+    console.warn('[심안] hero.glb?v=v556', e);
     pending = null;
     return null;
   });
@@ -147,7 +147,7 @@ export function makeHeroGlb(height) {
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
         mat.userData.uToonRimCol = { value: new THREE.Color(0xffe29a) };
-        mat.userData.uToonRimPow = { value: 0.42 };
+        mat.userData.uToonRimPow = { value: 0.68 };
         mat.onBeforeCompile = function (shader) {
           shader.uniforms.uCloakTint = mat.userData.uCloakTint;
           shader.uniforms.uCloakMix = mat.userData.uCloakMix;
@@ -172,7 +172,7 @@ export function makeHeroGlb(height) {
             "vec3 vv = normalize(vViewPosition);\n" +
             "float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);\n" +
             "float rimSide = smoothstep(-0.15, 0.45, dot(vn, normalize(vec3(-0.75, 0.55, 0.35))));\n" +
-            "float softRim = pow(fres, 2.2) * rimSide;\n" +
+            "float softRim = pow(fres, 1.8) * (0.38 + 0.62 * rimSide);\n" +
             "gl_FragColor.rgb += uToonRimCol * softRim * uToonRimPow;\n" +
             "#include <dithering_fragment>"
           );
