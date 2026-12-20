@@ -87,7 +87,7 @@ function createArenaWorld(opts) {
   group.name = 'arenaWorld-' + mapId + '-' + stageId;
 
   const plan = STAGE_SCENERY[stageId] || STAGE_SCENERY[1];
-  const groundBase = new THREE.Color(0x5a6878);
+  const groundBase = new THREE.Color(0x465260);
   const softGround = plan.ground === 'river' || plan.ground === 'trail';
   const emberGroundTex = (function () {
     const S = 1024;
@@ -372,17 +372,20 @@ function createArenaWorld(opts) {
     }
   }
   const brazierFlames = [];
+  let flameGeo = null, coreGeo = null, flameMat = null, coreMat = null;
   if (brazierPts.length) {
-    const flameGeo = new THREE.ConeGeometry(0.32, 0.92, 7, 1);
-    const coreGeo = new THREE.SphereGeometry(0.24, 8, 6);
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8c28, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false });
-    const coreMat = new THREE.MeshBasicMaterial({ color: 0xffe488, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    flameGeo = new THREE.ConeGeometry(0.40, 1.05, 7, 1);
+    coreGeo = new THREE.SphereGeometry(0.32, 8, 6);
+    flameMat = new THREE.MeshBasicMaterial({ color: 0xff8c20, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    coreMat = new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
     for (let bi = 0; bi < brazierPts.length; bi++) {
       const bp = brazierPts[bi];
       const fm = new THREE.Mesh(flameGeo, flameMat);
-      fm.position.set(bp.x, 1.56, bp.z);
+      fm.position.set(bp.x, 2.12, bp.z);
+      fm.renderOrder = 4;
       const cm = new THREE.Mesh(coreGeo, coreMat);
-      cm.position.set(bp.x, 1.28, bp.z);
+      cm.position.set(bp.x, 1.74, bp.z);
+      cm.renderOrder = 4;
       group.add(fm); group.add(cm);
       brazierFlames.push(fm);
     }
@@ -467,8 +470,11 @@ function createArenaWorld(opts) {
   world.update = function (dt, t, hx, hz) {
     const pulse = 0.9 + Math.sin((t || 0) * 2.4) * 0.1;
     if (groundMat && groundMat.color) groundMat.color.copy(groundBase).multiplyScalar(0.94 + 0.035 * pulse);
-    heroLight.position.set(hx || 0, 3.5, (hz || 0) + 1.8);
-    heroLight.intensity = 23 + 3 * pulse;
+    heroLight.position.set(hx || 0, 3.4, (hz || 0) + 1.6);
+    heroLight.intensity = 4.8 + 0.6 * pulse;
+    for (let bi = 0; bi < brazierFlames.length; bi++) {
+      brazierFlames[bi].scale.y = 0.88 + 0.22 * Math.sin((t || 0) * 8.5 + bi * 2.1);
+    }
     rimLight.position.set((hx || 0) + 3.4, 5.6, (hz || 0) - 3.2);
 
   };
@@ -522,6 +528,7 @@ function createArenaWorld(opts) {
     if (screenMesh) { if (screenMesh.parent) screenMesh.parent.remove(screenMesh); screenMesh.geometry.dispose(); screenMesh.material.dispose(); }
     if (SCREEN.tex) { try { SCREEN.tex.dispose(); } catch (e) { /* non-fatal fallback */ } }
     groundGeo.dispose(); groundMat.dispose(); emberGroundTex.dispose();
+    if (flameGeo) flameGeo.dispose(); if (coreGeo) coreGeo.dispose(); if (flameMat) flameMat.dispose(); if (coreMat) coreMat.dispose();
     if (arena && arena.body && arena.body.skeleton) arena.body.skeleton.dispose();
     if (arena && arena.materials) arena.materials.forEach(m => m && m.dispose && m.dispose());
     if (arena && arena.glbProps && arena.glbProps.dispose) arena.glbProps.dispose();

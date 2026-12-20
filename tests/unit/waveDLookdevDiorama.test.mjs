@@ -96,12 +96,26 @@ test('Wave D4: Act 4 obsidian tint, groundBase 0x5a6878, brazier flames, soft sk
   assert.doesNotMatch(stages, /rgba\(135,84,215,0\.25\)/);
 
   const chunks = read('v2/js/inkchunks.js');
-  assert.match(chunks, /const groundBase = new THREE\.Color\(0x5a6878\)/);
+  assert.match(chunks, /const groundBase = new THREE\.Color\(0x465260\)/);
   assert.match(chunks, /brazierFlames\.push/);
 
   const rays = read('v2/js/modules/skyRays3d.js');
-  assert.match(rays, /uIntensity\.value = qlLevel >= 1 \? 0\.016 : 0\.024/);
+  assert.match(rays, /uIntensity\.value = qlLevel >= 1 \? 0\.002 : 0\.003/);
 
   const card = read('v2/js/cardstock.js');
   assert.match(card, /range\.y = R \* 1\.52;/);
+});
+
+test('Wave D5: heroLight update capped <=5.4, brazier flames above 1.7m rim, inkwash floor bleach reduced, 2D moonrays removed', () => {
+  const chunks = read('v2/js/inkchunks.js');
+  assert.match(chunks, /heroLight\.intensity = 4\.8 \+ 0\.6 \* pulse/);
+  assert.match(chunks, /fm\.position\.set\(bp\.x, 2\.12, bp\.z\)/);
+  assert.match(chunks, /cm\.position\.set\(bp\.x, 1\.74, bp\.z\)/);
+
+  const wash = read('v2/js/inkwash.js');
+  assert.match(wash, /toneGamma: 1\.18/);
+  assert.match(wash, /sqrt\(max\(l, 0\.0\)\) \* 1\.04/);
+
+  const ml = read('v2/js/modules/mainLoop.js');
+  assert.doesNotMatch(ml, /atmo\/moonrays-/);
 });
