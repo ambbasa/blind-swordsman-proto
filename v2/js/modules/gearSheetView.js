@@ -3,9 +3,9 @@
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
 import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v545';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v545';
-import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v545';
+import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v546';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v546';
+import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v546';
 
 let _rail = 'stat';
 let _selIdx = 0;
@@ -19,7 +19,7 @@ const STAT_ART = Object.freeze({
 });
 
 function imgArt(file) {
-  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v545" alt="" width="44" height="44" decoding="async">';
+  return '<img class="g3-art-img" src="assets/ui/' + file + '?v=v546" alt="" width="44" height="44" decoding="async">';
 }
 
 function statRowsOf(save, cfg, statUnlocked) {
@@ -218,7 +218,7 @@ export function renderGearSheetHtml(opts) {
 
   const railHtml = rails.map((r) =>
     '<button type="button" class="g3-rbtn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v545" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
+      '<img class="ui-ico ui-ico-lg" src="assets/ui/' + r.ico + '?v=v546" alt="" width="24" height="24"><span>' + r.name + '</span></button>'
   ).join('');
 
   const gridHtml = rows.map((r, i) =>

@@ -1,11 +1,13 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v545';
+import { checkForbiddenHit } from './freeSlash.js?v=v546';
+import { createCombatJuice } from './combatJuice.js?v=v546';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
   const showJudge = deps.showJudge;
   const stampSkill = deps.stampSkill;
+  const { addDirRecoil } = createCombatJuice(rt);
 
 function ringSpiritBell(sp) {
   if (!sp) return;
@@ -567,6 +569,7 @@ function startSeg() {
   }
   if (dashIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, dashIfr);
   rt.S.shake = Math.max(rt.S.shake || 0, tgt.freeSlash ? (0.15 + (tgt.freeSegIdx || 0) * 0.04) : 0.16);
+  addDirRecoil(to.x - from.x, to.z - from.z, 0.12 + (tgt.freeSegIdx || 0) * 0.03, 0.10);
   rt.S.lastDash.segs.push({ from: from, to: raw, r: rt.pathR() });
   rt.S.lastDash.dmgMul = segDmgMul;
   rt.S.lastDash.freeSegTotal = Math.max(rt.S.lastDash.freeSegTotal || 1, (tgt.freeSegIdx || 0) + 1 + ((rt.S.dashQueue && rt.S.dashQueue.length) || 0));
@@ -641,7 +644,7 @@ function landDash(d) {
   triggerSwordChainFinisher(d);
   const dx = d.to.x - d.from.x, dz = d.to.z - d.from.z, L = Math.hypot(dx, dz) || 1;
   const ux = dx / L, uz = dz / L;
-  rt.S.recoil = { x: ux, z: uz, t: rt.CFG.recoilT || 0.12, dur: rt.CFG.recoilT || 0.12, amp: rt.CFG.recoilU || 0.12 };
+  addDirRecoil(ux, uz, rt.CFG.recoilU || 0.14, rt.CFG.recoilT || 0.12);
   rt.S.shake = Math.max(rt.S.shake || 0, 0.22);
   const back = rt.CFG.landBounce || 0.28;
   rt.S.bounce = {

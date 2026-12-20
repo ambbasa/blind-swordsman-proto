@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v545';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v545';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v545';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v545';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v545';
-import { createCombatSummons } from './combatSummons.js?v=v545';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v545';
+import { createCombatJuice } from './combatJuice.js?v=v546';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v546';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v546';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v546';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v546';
+import { createCombatSummons } from './combatSummons.js?v=v546';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v546';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v545';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v545';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v546';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v546';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -444,15 +444,31 @@ function applyPath(from, to, rec, skip) {
     const swordChain = (swordF.boltChain && shNow === 'bolt') ? Math.max(1, swordF.boltChain | 0) : 0;
     const chainTotal = Math.min(4, baseChain + swordChain);
     if (k === 0 && chainTotal > 0 && shNow === 'bolt') {
+      /* v546 game-perf: 제로-GC Top-K 연쇄 번개 타겟 선택 (filter/sort/slice 힙 할당 제거) */
       const chainMax = chainTotal;
-      const nears = rt.S.zombies
-        .filter(function (o) { return o.alive && o !== z && !o.isClone && rt.dist(o, z) <= 5.0; })
-        .sort(function (a, b) { return rt.dist(a, z) - rt.dist(b, z); })
-        .slice(0, chainMax);
-      nears.forEach(function (near) {
+      const zs = rt.S.zombies;
+      const cTargets = rt.S._boltBuf || (rt.S._boltBuf = [null, null, null, null]);
+      const cDists = rt.S._boltDistBuf || (rt.S._boltDistBuf = [99, 99, 99, 99]);
+      let cCount = 0;
+      for (let ci = 0; ci < zs.length; ci++) {
+        const o = zs[ci];
+        if (!o || !o.alive || o === z || o.isClone) continue;
+        const dd = rt.dist(o, z);
+        if (dd > 5.0) continue;
+        let ins = cCount < chainMax ? cCount++ : -1;
+        if (ins === -1) {
+          let maxI = 0;
+          for (let j = 1; j < chainMax; j++) if (cDists[j] > cDists[maxI]) maxI = j;
+          if (dd < cDists[maxI]) ins = maxI;
+        }
+        if (ins !== -1) { cTargets[ins] = o; cDists[ins] = dd; }
+      }
+      for (let ci = 0; ci < cCount; ci++) {
+        const near = cTargets[ci];
         hurtZombie(near, hitDmg * 0.55, 'bolt', rec);
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 0.9, z: z.z }, { x: near.x, y: 0.5, z: near.z }, { color: 0x7ab4ff, core: 0xf4f9ff, hold: 0.12, fade: 0.16, sparks: 6 });
-      });
+        cTargets[ci] = null;
+      }
       if (swordChain > 0 && rt.three && rt.three.vfxLab && (!rt.S._lastThunderFxT || (nowEl - rt.S._lastThunderFxT) >= 0.35)) {
         rt.S._lastThunderFxT = nowEl;
         rt.three.vfxLab.spawnThunderStrike(z.x, z.z, { scale: 0.85, noDisc: true, speed: 1.35 });
