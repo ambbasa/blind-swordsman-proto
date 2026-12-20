@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v554';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v554';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v554';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v554';
+import { makeRig, tickPose } from './glbpose.js?v=v555';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v555';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v555';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v555';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v554', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v555', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -41,7 +41,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v554', e);
+    console.warn('[심안] hero.glb?v=v555', e);
     pending = null;
     return null;
   });
@@ -93,8 +93,8 @@ export function makeHeroGlb(height) {
           mat.metalness = (isJadeBlade || isCrimsonBlade) ? 0.78 : 1.0;
           mat.roughness = 0.24;
           if (!isJadeBlade && !isCrimsonBlade) mat.color.setRGB(0.56, 0.57, 0.58, THREE.LinearSRGBColorSpace);
-          mat.emissive = new THREE.Color(isJadeBlade ? 0x0f5446 : (isCrimsonBlade ? 0x5c0c1c : 0x1e2028));
-          mat.emissiveIntensity = (isJadeBlade || isCrimsonBlade) ? 0.44 : 0.35;
+          mat.emissive = new THREE.Color(isJadeBlade ? 0x187864 : (isCrimsonBlade ? 0x7c1424 : 0x2c4858));
+          mat.emissiveIntensity = (isJadeBlade || isCrimsonBlade) ? 0.68 : 0.56;
           o.onBeforeRender = function (r) {
             if (!mat.envMap && r) applyForgedMetal(mat, r, { roughness: 0.24, envMapIntensity: 0.92 });
           };
