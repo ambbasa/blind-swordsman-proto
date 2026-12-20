@@ -1,6 +1,6 @@
 /* v2/js/modules/qaBridge.js — 심안: 묵검 v1.26 QA/디버그 프로브 브리지 */
-import { devWarn } from './combatJuice.js?v=v547';
-import { idbDeleteSave } from './idbMirror.js?v=v547';
+import { devWarn } from './combatJuice.js?v=v548';
+import { idbDeleteSave } from './idbMirror.js?v=v548';
 
 export function createQaBridge(ctx) {
   const $ = ctx.$;
@@ -35,6 +35,28 @@ export function createQaBridge(ctx) {
     };
   },
   warmInfo: function () { return ctx.warmInfo(); },
+  /* v548 Wave C: 온디맨드 Three.js 렌더 프로파일러 스냅샷 (프레임당 오버헤드 0) */
+  renderProfile: function () {
+    const R = ctx.three && ctx.three.renderer;
+    const info = R && R.info;
+    const c = R && R.domElement;
+    const mem = (typeof performance !== 'undefined' && performance.memory) ? performance.memory : null;
+    return {
+      drawCalls: info && info.render ? info.render.calls : -1,
+      triangles: info && info.render ? info.render.triangles : -1,
+      lines: info && info.render ? info.render.lines : -1,
+      points: info && info.render ? info.render.points : -1,
+      geometries: info && info.memory ? info.memory.geometries : -1,
+      textures: info && info.memory ? info.memory.textures : -1,
+      programs: info && info.programs ? info.programs.length : -1,
+      dpr: R && R.getPixelRatio ? R.getPixelRatio() : 1,
+      canvasW: c ? c.width : 0,
+      canvasH: c ? c.height : 0,
+      qlLevel: (ctx.three && typeof ctx.three.qlLevel === 'number') ? ctx.three.qlLevel : 0,
+      heapUsedMB: mem ? +(mem.usedJSHeapSize / 1048576).toFixed(1) : null,
+      fps: ctx.fpsReport ? ctx.fpsReport() : null
+    };
+  },
   /* QA: 지금까지 먹획을 구운 혼령 기호 */
   bakedShapes: function () { return ctx.art.spiritInkShapes ? ctx.art.spiritInkShapes() : null; },
   /* QA: 예열 후에도 '새 프로그램'을 만드는 레시피를 찾는다(각 레시피를 실제 렌더 경로에 넣고 컴파일). */
