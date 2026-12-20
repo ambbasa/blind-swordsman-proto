@@ -78,7 +78,7 @@ function applyStageAtmo(st) {
     if (rt.three.amb) rt.three.amb.intensity = (a.amb != null ? a.amb : 1.0) * ATMO_K * 0.48;
     if (rt.three.fill) rt.three.fill.intensity = (a.fill != null ? a.fill : 0.85) * ATMO_K * 0.42;
     if (rt.three.rim) rt.three.rim.intensity = 1.25 * ATMO_K;
-    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.36;
+    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.18;
     if (rt.three.hemi && a.hemiI != null) rt.three.hemi.intensity = a.hemiI * ATMO_K * 0.58;
     if (rt.three.hemi && a.hemi != null) rt.three.hemi.color.setHex(a.hemi);
     if (rt.three.hemi && a.ground != null) rt.three.hemi.groundColor.setHex(a.ground);

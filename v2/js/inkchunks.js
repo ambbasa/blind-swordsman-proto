@@ -87,7 +87,7 @@ function createArenaWorld(opts) {
   group.name = 'arenaWorld-' + mapId + '-' + stageId;
 
   const plan = STAGE_SCENERY[stageId] || STAGE_SCENERY[1];
-  const groundBase = new THREE.Color(0xbabcb7);
+  const groundBase = new THREE.Color(0x5a6878);
   const softGround = plan.ground === 'river' || plan.ground === 'trail';
   const emberGroundTex = (function () {
     const S = 1024;
@@ -352,19 +352,39 @@ function createArenaWorld(opts) {
   writeJars();
 
   /* ---------- 영웅을 따라오는 등불(무대 위 조명) — Wave D3: 바닥 백화 억제 + 따뜻한 호박색 강조 */
-  const heroLight = new THREE.PointLight(0xffac52, 7.2, 16.5, 1.92);
+  const heroLight = new THREE.PointLight(0xffaa4c, 5.4, 15.0, 1.95);
   heroLight.position.set(0, 3.4, 1.6);
   group.add(heroLight);
-  /* Wave D3: 상단 성역/제단 화로 온광(차가운 달빛 대비 시네마틱 웜-쿨 명암, 추가 드로우콜 0) */
+  /* Wave D4: 상단 성역/제단 화로 온광 + 실제 화로 불꽃·잉걸불 메시(공유 지오/머티리얼) */
   let altarLight = null;
+  const brazierPts = [];
   for (let si = 0; si < plan.slots.length; si++) {
     const sk = plan.slots[si][0];
-    if (sk === 'sealMonolith' || sk === 'bloodAltar' || sk === 'blackPavilion' || sk === 'shrine') {
+    if (sk === 'ironBrazier') {
+      const bp = groundPoint(plan.slots[si][1], plan.slots[si][2]);
+      brazierPts.push(bp);
+    }
+    if (!altarLight && (sk === 'sealMonolith' || sk === 'bloodAltar' || sk === 'blackPavilion' || sk === 'shrine')) {
       const ap = groundPoint(plan.slots[si][1], plan.slots[si][2]);
-      altarLight = new THREE.PointLight(0xff9c3c, 4.6, 14.5, 1.75);
-      altarLight.position.set(ap.x, 2.6, ap.z);
+      altarLight = new THREE.PointLight(0xff9a38, 6.8, 17.0, 1.65);
+      altarLight.position.set(ap.x, 2.2, ap.z + 1.2);
       group.add(altarLight);
-      break;
+    }
+  }
+  const brazierFlames = [];
+  if (brazierPts.length) {
+    const flameGeo = new THREE.ConeGeometry(0.32, 0.92, 7, 1);
+    const coreGeo = new THREE.SphereGeometry(0.24, 8, 6);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8c28, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false });
+    const coreMat = new THREE.MeshBasicMaterial({ color: 0xffe488, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (let bi = 0; bi < brazierPts.length; bi++) {
+      const bp = brazierPts[bi];
+      const fm = new THREE.Mesh(flameGeo, flameMat);
+      fm.position.set(bp.x, 1.56, bp.z);
+      const cm = new THREE.Mesh(coreGeo, coreMat);
+      cm.position.set(bp.x, 1.28, bp.z);
+      group.add(fm); group.add(cm);
+      brazierFlames.push(fm);
     }
   }
   const _isMob = typeof window !== 'undefined' && (window.innerWidth <= 820 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || ''));

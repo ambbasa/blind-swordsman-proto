@@ -84,7 +84,7 @@ export const ACT_THEMES_3D = Object.freeze({
     act: 4,
     name: '4막 무간 심연',
     uiAccent: '#a88bff',
-    fogHex: 0x0b0818,
+    fogHex: 0x090d15,
     fogDensity: 0.0088,
     keyHex: 0xd4c4ff,
     fillHex: 0x2c384e,

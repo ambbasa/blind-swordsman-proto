@@ -463,7 +463,7 @@ export const STAGES = [
     spawn: { ms: 440, max: 50, earlyMax: 14, earlyMinMs: 710 },
     boss: { telegraph: 0.89, charge: 24, adds: 0, hazard: 5, patterns: ['warden_mist_iaido', 'warden_abyss_cleave', 'warden_blood_ambush'], phase2: ['warden_whetstone_clash'], seal: true },
     starCombo: 54, star3: { kind: 'parry', need: 4, text: '패링 성공 4회' }, bossVisual: { var: 3, scale: 1.08 }, bossName: '무간의 수문장', bossPortrait: 'portrait_abyss_warden_midboss', bossGlbKey: 'abyss_warden_midboss', bossLine: '핏빛 안개 속에서 칼을 가는 자',
-    atmo: { clear: 0x100b1a, fogCol: [24, 16, 40], fog: 0.032, moon: 18.0, amb: 6.2, hemiI: 6.0, fill: 4.4, hemi: 0x9b84c8, ground: 0x140e20, moonCol: 0xdcc7ff, tint: 'linear-gradient(180deg, rgba(110,72,185,0.22) 0%, rgba(20,10,36,0.32) 100%)' }
+    atmo: { clear: 0x0b1018, fogCol: [14, 19, 28], fog: 0.028, moon: 18.0, amb: 5.4, hemiI: 5.2, fill: 3.8, hemi: 0x86a0c2, ground: 0x0e131c, moonCol: 0xd4e4f6, tint: 'linear-gradient(180deg, rgba(16,26,42,0.12) 0%, rgba(8,11,18,0.24) 100%)' }
   },
   {
     id: 14, act: 4, name: '망각의 나루', sub: '검은 물결이 흐르는 강', map: 'map10', tag: '기믹 시험', role: '기믹 시험',
@@ -478,7 +478,7 @@ export const STAGES = [
     spawn: { ms: 430, max: 50, earlyMax: 14, earlyMinMs: 700 },
     boss: { telegraph: 0.88, charge: 24, adds: 0, hazard: 5, patterns: ['oblivion_lantern_wave', 'oblivion_soul_drift', 'oblivion_fade_ambush'], phase2: ['oblivion_memory_lantern'], seal: true },
     starCombo: 56, star3: { kind: 'poise', need: 2, text: '보스 자세 붕괴 2회' }, bossVisual: { var: 1, scale: 1.09 }, bossName: '망각의 사공', bossPortrait: 'portrait_oblivion_oar_midboss', bossGlbKey: 'oblivion_oar_midboss', bossLine: '이름을 잊은 자만 건널 수 있다',
-    atmo: { clear: 0x0e0c18, fogCol: [20, 18, 38], fog: 0.034, moon: 18.0, amb: 6.0, hemiI: 6.0, fill: 4.4, hemi: 0x8f86c8, ground: 0x120f1e, moonCol: 0xd4c6ff, tint: 'linear-gradient(180deg, rgba(96,76,175,0.22) 0%, rgba(16,12,32,0.34) 100%)' }
+    atmo: { clear: 0x0a1018, fogCol: [13, 19, 28], fog: 0.028, moon: 18.0, amb: 5.2, hemiI: 5.2, fill: 3.8, hemi: 0x829ec0, ground: 0x0c121b, moonCol: 0xd0e2f6, tint: 'linear-gradient(180deg, rgba(14,24,40,0.12) 0%, rgba(8,11,18,0.24) 100%)' }
   },
   {
     id: 15, act: 4, name: '검은 누각', sub: '검게 탄 성채, 교차하는 칼날', map: 'map11', tag: '포위 섬멸', role: '포위 섬멸',
@@ -493,7 +493,7 @@ export const STAGES = [
     spawn: { ms: 420, max: 52, earlyMax: 15, earlyMinMs: 680 },
     boss: { telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['obsidian_glaive_storm', 'obsidian_arrow_salvo', 'obsidian_crescent_sweep'], phase2: ['obsidian_chain_bulwark'], seal: true },
     starCombo: 60, star3: { kind: 'cleave', need: 3, text: '참 필살기 3회 발동' }, bossVisual: { var: 2, scale: 1.1 }, bossName: '칠흑의 장수', bossPortrait: 'portrait_obsidian_general_midboss', bossGlbKey: 'obsidian_general_midboss', bossLine: '성벽 위 모든 화살이 너를 향한다',
-    atmo: { clear: 0x130b1c, fogCol: [28, 14, 42], fog: 0.032, moon: 19.0, amb: 6.2, hemiI: 6.2, fill: 4.5, hemi: 0xa684d4, ground: 0x160d22, moonCol: 0xe2ccff, tint: 'linear-gradient(180deg, rgba(125,74,195,0.22) 0%, rgba(22,10,38,0.34) 100%)' }
+    atmo: { clear: 0x0b0f17, fogCol: [14, 18, 26], fog: 0.028, moon: 19.0, amb: 5.4, hemiI: 5.4, fill: 3.9, hemi: 0x8ca4c4, ground: 0x0e121a, moonCol: 0xd8e6f8, tint: 'linear-gradient(180deg, rgba(18,26,40,0.12) 0%, rgba(8,10,16,0.24) 100%)' }
   },
   {
     id: 16, act: 4, name: '심안의 끝', sub: '모든 검기가 모이는 마지막 달빛', map: 'map12', tag: '최종 결전', role: '막 보스 결전',
@@ -508,7 +508,7 @@ export const STAGES = [
     spawn: { ms: 410, max: 54, earlyMax: 15, earlyMinMs: 670 },
     boss: { openingWalk: 0.65, telegraph: 0.88, charge: 26, adds: 0, hazard: 6, patterns: ['safetyDance', 'rhythm', 'chainStake'], phase2: ['pizza', 'clash', 'laserSweep', 'meteor', 'slam'], phase3: ['warden_mist_iaido', 'warden_abyss_cleave', 'warden_blood_ambush', 'warden_whetstone_clash', 'oblivion_lantern_wave', 'oblivion_soul_drift', 'oblivion_fade_ambush', 'oblivion_memory_lantern', 'obsidian_glaive_storm', 'obsidian_arrow_salvo', 'obsidian_crescent_sweep', 'obsidian_chain_bulwark'], seal: true },
     starCombo: 64, star3: { kind: 'style', need: 108, rankLabel: '극', text: '기예 랭크 「극」 달성' }, bossVisual: { var: 3, scale: 1.14 }, bossName: '이무기 용왕', bossPortrait: 'portrait_imugi', bossLine: '천 년의 원념이 깃든 심연의 끝',
-    atmo: { clear: 0x0d0816, fogCol: [22, 12, 38], fog: 0.036, moon: 20.0, amb: 6.4, hemiI: 6.2, fill: 4.6, hemi: 0xb292e6, ground: 0x120a1f, moonCol: 0xead8ff, tint: 'linear-gradient(180deg, rgba(135,84,215,0.25) 0%, rgba(16,8,30,0.38) 100%)' }
+    atmo: { clear: 0x090d15, fogCol: [12, 17, 26], fog: 0.028, moon: 20.0, amb: 5.4, hemiI: 5.2, fill: 3.8, hemi: 0x8ca8cc, ground: 0x0c111a, moonCol: 0xdce8f8, tint: 'linear-gradient(180deg, rgba(14,22,36,0.12) 0%, rgba(8,10,16,0.24) 100%)' }
   }
 ];
 
