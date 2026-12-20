@@ -70,15 +70,16 @@ function applyStageAtmo(st) {
       if (rt.three.scene.fog) { rt.three.scene.fog.color.set(clear); rt.three.scene.fog.density = a.fog != null ? a.fog : 0.007; }
     }
     if (rt.three.sky && rt.three.sky.material && rt.three.sky.material.color) rt.three.sky.material.color.set(clear);
+    /* v550 Wave D2: 3.2:1 디오라마 주광·암부 대비 유지 + 젖은 현무암 달빛 광택 상향 */
     if (rt.three.moon) {
-      rt.three.moon.intensity = (a.moon != null ? a.moon : 1.45) * ATMO_K;
+      rt.three.moon.intensity = (a.moon != null ? a.moon : 1.45) * ATMO_K * 1.65;
       if (a.moonCol != null && rt.three.moon.color) rt.three.moon.color.setHex(a.moonCol);
     }
-    if (rt.three.amb) rt.three.amb.intensity = (a.amb != null ? a.amb : 1.0) * ATMO_K;
-    if (rt.three.fill) rt.three.fill.intensity = (a.fill != null ? a.fill : 0.85) * ATMO_K;
-    if (rt.three.rim) rt.three.rim.intensity = 1.15 * ATMO_K;
-    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.22;
-    if (rt.three.hemi && a.hemiI != null) rt.three.hemi.intensity = a.hemiI * ATMO_K;
+    if (rt.three.amb) rt.three.amb.intensity = (a.amb != null ? a.amb : 1.0) * ATMO_K * 0.48;
+    if (rt.three.fill) rt.three.fill.intensity = (a.fill != null ? a.fill : 0.85) * ATMO_K * 0.42;
+    if (rt.three.rim) rt.three.rim.intensity = 1.25 * ATMO_K;
+    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.36;
+    if (rt.three.hemi && a.hemiI != null) rt.three.hemi.intensity = a.hemiI * ATMO_K * 0.58;
     if (rt.three.hemi && a.hemi != null) rt.three.hemi.color.setHex(a.hemi);
     if (rt.three.hemi && a.ground != null) rt.three.hemi.groundColor.setHex(a.ground);
     if (rt.three.renderer) rt.three.renderer.setClearColor(clear, 1);

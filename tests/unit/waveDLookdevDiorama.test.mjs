@@ -45,3 +45,19 @@ test('screen-overhaul.css: Wave D obsidian-ink & antique-gold HUD framing presen
   assert.match(css, /v549 Wave D/);
   assert.match(css, /#hud #cleaveBtn/);
 });
+
+test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, Act 4 uses obsidian-slate palette', () => {
+  const atm = read('v2/js/inkatmos.js');
+  assert.doesNotMatch(atm, /new RayField\(scene,/);
+  assert.match(atm, /this\.rays = null;/);
+
+  const ml = read('v2/js/modules/mainLoop.js');
+  assert.match(ml, /ATMO_K \* 1\.65/);
+  assert.match(ml, /ATMO_K \* 0\.48/);
+  assert.match(ml, /uGroundSheenAmt\.value = 0\.36/);
+
+  const th = read('v2/js/modules/actTheme3d.js');
+  assert.match(th, /mistHex:\s*0x0d121a/);
+  assert.match(th, /mistAmt:\s*0\.16/);
+  assert.match(th, /specAmt:\s*0\.42/);
+});
