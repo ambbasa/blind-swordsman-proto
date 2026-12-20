@@ -418,12 +418,8 @@ export class StageAtmosphere {  constructor(scene, stageId) {
       add(mote({ count: 165, box: [32, 18, 32], size: 0.058, fall: 0.20, drift: 0.52, color: 0xc8b2f0, opacity: 0.46, rot: 0.8 }));
       add(mk({ count: 45, texture: moteTexture(), mode: 1, box: [26, 8, 26], size: 0.075, color: 0xc29aff, opacity: 0.72, additive: true, rot: 0 }));
     }
-    /* v0.97 막별 사선 빛줄기(갓레이) */
-    try {
-      const rayCol = actNo === 4 ? 0xf4d284 : (actNo === 3 ? 0xff8c66 : (actNo === 2 ? 0xd8ecff : 0xfff0d0));
-      this.rays = new RayField(scene, { count: 5, color: rayCol, alpha: actNo === 2 ? 0.08 : 0.095, width: 3.6, length: 26, tilt: 0.42 });
-      this.fields.push(this.rays);
-    } catch (e) { this.rays = null; }
+    /* v550 Wave D2: 3.6m 중복 RayField 제거 (skyRays3d.js 1-드로우콜 단일화, 드로우콜 -1 · 오버드로우 절감) */
+    this.rays = null;
     /* v0.43: 한지 먼지 — 모든 장에 아주 옅은 따뜻한 티끌을 한 겹 더한다. */
     add(mote({ count: 90, box: [30, 14, 30], size: 0.045, fall: 0.10, drift: 0.35, color: stageId >= 9 ? 0xd9a288 : 0xe8dcc0, opacity: 0.30, rot: 0.6 }));
     /* 등불 불티: the chunk world hands its bonfires over with setEmitters on every rebuild. */

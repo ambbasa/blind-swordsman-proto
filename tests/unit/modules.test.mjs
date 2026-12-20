@@ -408,8 +408,8 @@ import { ACT_THEMES_3D, actFromStageId, getActTheme3D, applyThemeToInkUniforms, 
     uRimCol: { value: mkCol() }, uRim: { value: 0 }, uMistCol: { value: mkCol() }, uMistAmt: { value: 0 }, uSpecAmt: { value: 0 }
   };
   applyThemeToInkUniforms(u, 4);
-  assert.equal(u.uRimCol.value.hex, 0xd8beff);
-  assert.equal(u.uMistAmt.value, 0.34);
+  assert.equal(u.uRimCol.value.hex, 0xb8d4f0);
+  assert.equal(u.uMistAmt.value, 0.16);
 
   for (let a = 1; a <= 4; a++) {
     const th = getActTheme3D(a);
