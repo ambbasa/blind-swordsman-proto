@@ -123,7 +123,7 @@ export function createSkyRays(THREE, scene, actTheme) {
     mesh.visible = active;
     if (!active) return;
     mesh.position.set(cx || 0, 0, cz || 0);
-    mat.uniforms.uIntensity.value = qlLevel >= 1 ? 0.075 : 0.11;
+    mat.uniforms.uIntensity.value = qlLevel >= 1 ? 0.016 : 0.024;
     if (!reducedMotion && dt > 0) {
       mat.uniforms.uTime.value += Math.min(dt, 0.05);
     }

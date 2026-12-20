@@ -43,7 +43,7 @@ test('glbhero.js: warm gold-parchment silhouette rim for crowd figure-ground sep
 test('screen-overhaul.css: Wave D obsidian-ink & antique-gold HUD framing present', () => {
   const css = read('v2/css/screen-overhaul.css');
   assert.match(css, /v549 Wave D/);
-  assert.match(css, /#hud #cleaveBtn/);
+  assert.match(css, /#hud #btnCleave/);
 });
 
 test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, Act 4 uses obsidian-slate palette', () => {
@@ -54,7 +54,7 @@ test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, 
   const ml = read('v2/js/modules/mainLoop.js');
   assert.match(ml, /ATMO_K \* 1\.65/);
   assert.match(ml, /ATMO_K \* 0\.48/);
-  assert.match(ml, /uGroundSheenAmt\.value = 0\.36/);
+  assert.match(ml, /uGroundSheenAmt\.value = 0\.18/);
 
   const th = read('v2/js/modules/actTheme3d.js');
   assert.match(th, /mistHex:\s*0x0d121a/);
@@ -66,7 +66,7 @@ test('Wave D3: wet basalt ground, warm altar light, jade-cyan mob rim, and groun
   const chunks = read('v2/js/inkchunks.js');
   assert.match(chunks, /color:\s*new THREE\.Color\(0x8694a4\),\s*roughness:\s*0\.62,\s*metalness:\s*0\.08/);
   assert.match(chunks, /Wet basalt flagstone mortar grid/);
-  assert.match(chunks, /altarLight\s*=\s*new THREE\.PointLight\(0xff9c3c/);
+  assert.match(chunks, /altarLight\s*=\s*new THREE\.PointLight\(0xff9a38/);
 
   const skillAssets = read('v2/js/modules/skillAssets3d.js');
   assert.match(skillAssets, /groundMat\.roughness\s*=\s*isStone\s*\?\s*0\.66/);
@@ -87,5 +87,21 @@ test('Wave D3: wet basalt ground, warm altar light, jade-cyan mob rim, and groun
   assert.match(mon, /opacity:\s*0\.94/);
 
   const css = read('v2/css/screen-overhaul.css');
-  assert.match(css, /#hud #cleaveBtn[\s\S]*?radial-gradient/);
+  assert.match(css, /#hud #btnCleave[\s\S]*?radial-gradient/);
+});
+
+test('Wave D4: Act 4 obsidian tint, groundBase 0x5a6878, brazier flames, soft skyRays & spotlight, #btnCleave', () => {
+  const stages = read('v2/js/modules/stages.js');
+  assert.match(stages, /id:\s*16[\s\S]*?clear:\s*0x090d15,\s*fogCol:\s*\[12,\s*17,\s*26\]/);
+  assert.doesNotMatch(stages, /rgba\(135,84,215,0\.25\)/);
+
+  const chunks = read('v2/js/inkchunks.js');
+  assert.match(chunks, /const groundBase = new THREE\.Color\(0x5a6878\)/);
+  assert.match(chunks, /brazierFlames\.push/);
+
+  const rays = read('v2/js/modules/skyRays3d.js');
+  assert.match(rays, /uIntensity\.value = qlLevel >= 1 \? 0\.016 : 0\.024/);
+
+  const card = read('v2/js/cardstock.js');
+  assert.match(card, /range\.y = R \* 1\.52;/);
 });
