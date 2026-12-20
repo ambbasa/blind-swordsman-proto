@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>심안 : 묵검 — 4K 시네마틱 런칭 트레일러</title>
+  <meta name="description" content="심안: 묵검 실시간 Three.js 21:9 시네마틱 트레일러 (결정론적 4K 프레임 렌더 지원)">
+  <style>
+    :root {
+      --ink: #10131a;
+      --gold: #e8c068;
+      --bone: #efe4cc;
+      --crimson: #b5241b;
+      --jade: #3adcb4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #07090d; color: var(--bone);
+      font-family: "Noto Serif KR", "Batang", Georgia, serif;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+    .stage {
+      position: relative; width: 100vw; max-width: 177.78vh;
+      aspect-ratio: 16 / 9; background: #05060a; overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+    }
+    .letterbox {
+      position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+      width: 100%; aspect-ratio: 21 / 9; overflow: hidden; background: var(--ink);
+    }
+    #c { width: 100%; height: 100%; display: block; }
+    .bar {
+      position: absolute; left: 0; right: 0; height: 11.9%;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 3.2%; z-index: 4; pointer-events: none;
+    }
+    .bar.top { top: 0; font-size: 12px; letter-spacing: 0.22em; color: rgba(239, 228, 204, 0.62); }
+    .bar.bot { bottom: 0; font-size: 12px; color: rgba(239, 228, 204, 0.72); pointer-events: auto; }
+    .bar .tag { color: var(--gold); font-weight: 600; }
+    .controls { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      appearance: none; border: 1px solid rgba(232, 192, 104, 0.38);
+      background: rgba(16, 19, 26, 0.78); color: var(--bone);
+      padding: 5px 12px; font: 600 11px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.08em; cursor: pointer; text-decoration: none;
+      border-radius: 2px;
+    }
+    .btn:hover { border-color: var(--gold); color: var(--gold); }
+    .btn.primary { background: rgba(181, 36, 27, 0.86); border-color: var(--gold); color: #fff7e6; }
+    .scrub {
+      flex: 1; max-width: 340px; height: 3px; background: rgba(239, 228, 204, 0.16);
+      margin: 0 16px; position: relative; cursor: pointer; border-radius: 2px;
+    }
+    .scrub-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--crimson), var(--gold)); }
+    .title-card {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; opacity: 0; background: rgba(10, 12, 18, 0.0);
+    }
+    .title-card h1 {
+      font-size: clamp(28px, 5.2vw, 68px); letter-spacing: 0.34em; font-weight: 700;
+      color: var(--bone); text-shadow: 0 4px 28px rgba(232, 192, 104, 0.35);
+      padding-left: 0.34em;
+    }
+    .title-card .sub {
+      margin-top: 12px; font: 500 clamp(11px, 1.3vw, 16px)/1.4 system-ui, sans-serif;
+      letter-spacing: 0.42em; color: var(--gold); padding-left: 0.42em;
+    }
+    .title-card .line {
+      width: 120px; height: 1px; margin: 18px 0;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .title-card .caption {
+      font-size: clamp(12px, 1.4vw, 17px); letter-spacing: 0.2em; color: rgba(239, 228, 204, 0.78);
+    }
+    .shot-caption {
+      position: absolute; left: 3.4%; bottom: 8%; z-index: 2; pointer-events: none;
+      font-size: clamp(12px, 1.35vw, 18px); letter-spacing: 0.24em;
+      color: rgba(239, 228, 204, 0.85); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="bar top">
+      <span>SIMAN : MUKGEOM &mdash; <span class="tag" id="shotLabel">01 / DAWN</span></span>
+      <span id="timecode">00:00.00 / 00:24.00 &middot; 21:9</span>
+    </div>
+
+    <div class="letterbox" id="letterbox">
+      <canvas id="c"></canvas>
+      <div class="shot-caption" id="shotCaption"></div>
+      <div class="title-card" id="titleCard">
+        <h1>심안 : 묵검</h1>
+        <div class="sub">BLIND SWORDSMAN</div>
+        <div class="line"></div>
+        <div class="caption">눈을 감으면 보이는 검</div>
+      </div>
+    </div>
+
+    <div class="bar bot">
+      <div class="controls">
+        <button class="btn" id="btnPlay" type="button">PAUSE</button>
+        <button class="btn" id="btnRestart" type="button">REPLAY</button>
+      </div>
+      <div class="scrub" id="scrub"><div class="scrub-fill" id="scrubFill"></div></div>
+      <div class="controls">
+        <a class="btn primary" href="./index.html">PLAY GAME</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+  <script type="module">
+    import * as THREE from 'three';
+
+    const params = new URLSearchParams(location.search);
+    const is4k = params.get('res') === '4k';
+    const fixedT = params.has('t') ? Math.max(0, Number(params.get('t')) || 0) : null;
+    const fixedShot = params.has('shot') ? Math.max(1, Math.min(6, Number(params.get('shot')) | 0)) : null;
+
+    const DURATION = 24.0;
+    const SHOTS = [
+      { id: 1, name: '01 / ASH MARKET DAWN', caption: '잿빛 장터에 내린 붉은 달빛', dur: 4.0, fov: 34, hand: 0.35 },
+      { id: 2, name: '02 / BLADE OF INK', caption: '눈을 감으면 보이는 검', dur: 4.0, fov: 26, hand: 0.25 },
+      { id: 3, name: '03 / BLOOD MOON RITE', caption: '결계 너머 깨어나는 원귀', dur: 4.0, fov: 30, hand: 0.55 },
+      { id: 4, name: '04 / ONE FLASH', caption: '한 획으로 가르는 일섬', dur: 4.0, fov: 38, hand: 0.90 },
+      { id: 5, name: '05 / SIMAN AWAKENING', caption: '심안 각성', dur: 4.0, fov: 24, hand: 0.15 },
+      { id: 6, name: '06 / TITLE CARD', caption: '', dur: 4.0, fov: 28, hand: 0.05 }
+    ];
+
+    const canvas = document.getElementById('c');
+    const lb = document.getElementById('letterbox');
+    const shotLabel = document.getElementById('shotLabel');
+    const timecode = document.getElementById('timecode');
+    const shotCaption = document.getElementById('shotCaption');
+    const titleCard = document.getElementById('titleCard');
+    const scrub = document.getElementById('scrub');
+    const scrubFill = document.getElementById('scrubFill');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnRestart = document.getElementById('btnRestart');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: is4k || fixedT !== null });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping; // Film post pass owns Hable filmic grade
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0e16);
+    scene.fog = new THREE.FogExp2(0x111520, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(30, 21 / 9, 0.1, 260);
+
+    // HDR offscreen target + filmic post-grade quad (Hable + warm highlights / cool shadows + S-curve + grain)
+    let rt = new THREE.WebGLRenderTarget(1280, 548, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      type: THREE.HalfFloatType
+    });
+
+    const postScene = new THREE.Scene();
+    const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const postMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: rt.texture },
+        uTime: { value: 0 },
+        uFade: { value: 1 },
+        uFlash: { value: 0 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform float uTime;
+        uniform float uFade;
+        uniform float uFlash;
+        varying vec2 vUv;
+
+        vec3 hable(vec3 x) {
+          const float A = 0.15, B = 0.50, C = 0.10, D = 0.20, E = 0.02, F = 0.30;
+          return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F;
+        }
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+        void main() {
+          vec2 d = vUv - 0.5;
+          float r2 = dot(d, d);
+          // Subtle anamorphic CA
+          vec2 ca = d * 0.0028;
+          vec3 col;
+          col.r = texture2D(tDiffuse, vUv + ca).r;
+          col.g = texture2D(tDiffuse, vUv).g;
+          col.b = texture2D(tDiffuse, vUv - ca).b;
+
+          // Luminance clamp before tonemap (prevents specular shimmer)
+          col = min(col, vec3(14.0));
+          col += vec3(1.0, 0.84, 0.55) * uFlash;
+
+          // Hable filmic tonemap
+          vec3 W = hable(vec3(11.2));
+          col = hable(col * 1.85) / W;
+
+          // Warm highlights / cool shadows film grade
+          float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          col *= mix(vec3(0.96, 1.0, 1.05), vec3(1.06, 1.0, 0.90), smoothstep(0.12, 0.72, l));
+          col = mix(col, col * vec3(0.88, 0.97, 1.12), (1.0 - smoothstep(0.0, 0.38, l)) * 0.62);
+          col = col * (1.0 - 0.012) + vec3(0.009, 0.010, 0.013);
+          col = mix(col, col * col * (3.0 - 2.0 * col), 0.48);
+          float l2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          col = mix(vec3(l2), col, 1.12);
+
+          // Vignette + subtle film grain
+          col *= 1.0 - r2 * 0.68;
+          float g = (hash12(vUv * 920.0 + fract(uTime * 17.3)) - 0.5) * 0.042;
+          col += g;
+          col *= uFade;
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `
+    });
+    postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+    // --- Lighting ---
+    const hemi = new THREE.HemisphereLight(0x526488, 0x121018, 0.85);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight(0xffbe68, 2.8);
+    keyLight.position.set(14, 9, -22);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xd93a2b, 1.9);
+    rimLight.position.set(-16, 7, -18);
+    scene.add(rimLight);
+    const bladeGlow = new THREE.PointLight(0xe8c068, 3.2, 16, 1.6);
+    bladeGlow.position.set(0, 2.4, 0);
+    scene.add(bladeGlow);
+
+    // --- Ground + Layered Sumi-e Mountains ---
+    const groundGeo = new THREE.PlaneGeometry(180, 180, 64, 64);
+    groundGeo.rotateX(-Math.PI / 2);
+    const gPos = groundGeo.attributes.position;
+    for (let i = 0; i < gPos.count; i++) {
+      const x = gPos.getX(i), z = gPos.getZ(i);
+      const dist = Math.hypot(x, z);
+      const ridge = dist > 9 ? (Math.sin(x * 0.09) * Math.cos(z * 0.08) * 3.8 + Math.max(0, dist - 22) * 0.24) : 0;
+      gPos.setY(i, ridge - 0.05);
+    }
+    groundGeo.computeVertexNormals();
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x151822, roughness: 0.88, metalness: 0.14 });
+    scene.add(new THREE.Mesh(groundGeo, groundMat));
+
+    // --- Blood Moon / Golden Eclipse Disc ---
+    const moonMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uBlood: { value: 0.0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `
+        uniform float uBlood;
+        varying vec2 vUv;
+        void main() {
+          float r = length(vUv - 0.5) * 2.0;
+          float disc = 1.0 - smoothstep(0.62, 0.68, r);
+          float halo = exp(-r * 2.6) * 0.85;
+          vec3 gold = vec3(1.4, 0.96, 0.52);
+          vec3 blood = vec3(1.65, 0.22, 0.16);
+          vec3 col = mix(gold, blood, uBlood);
+          float a = clamp(disc + halo, 0.0, 1.0);
+          gl_FragColor = vec4(col * (disc * 1.4 + halo), a);
+        }
+      `
+    });
+    const moon = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), moonMat);
+    moon.position.set(0, 12, -62);
+    scene.add(moon);
+
+    // --- Hero Basalt Pedestal & Joseon Ink-Blade ---
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.75, 0.9, 7),
+      new THREE.MeshStandardMaterial({ color: 0x1c202c, roughness: 0.92, metalness: 0.08 })
+    );
+    pedestal.position.y = 0.45;
+    scene.add(pedestal);
+
+    const heroGroup = new THREE.Group();
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ee, metalness: 0.94, roughness: 0.18, emissive: 0x2e210e, emissiveIntensity: 0.5 });
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.1, 0.032), bladeMat);
+    blade.position.y = 2.15;
+    heroGroup.add(blade);
+    const guard = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 0.06, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe8c068, metalness: 0.92, roughness: 0.24 })
+    );
+    guard.position.y = 3.72;
+    heroGroup.add(guard);
+    const hilt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.065, 0.72, 10),
+      new THREE.MeshStandardMaterial({ color: 0x1a1518, roughness: 0.85, metalness: 0.1 })
+    );
+    hilt.position.y = 4.10;
+    heroGroup.add(hilt);
+    scene.add(heroGroup);
+
+    // Rotating jade & gold talisman rings
+    const ringMat1 = new THREE.MeshBasicMaterial({ color: 0xe8c068, transparent: true, opacity: 0.65, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ring1 = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.48, 64), ringMat1);
+    ring1.rotation.x = -Math.PI / 2;
+    ring1.position.y = 0.12;
+    scene.add(ring1);
+    const ringMat2 = new THREE.MeshBasicMaterial({ color: 0x3adcb4, transparent: true, opacity: 0.45, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ring2 = new THREE.Mesh(new THREE.RingGeometry(3.45, 3.55, 64), ringMat2);
+    ring2.rotation.x = -Math.PI / 2;
+    ring2.position.y = 0.14;
+    scene.add(ring2);
+
+    // Shadow monoliths around arena (1 instanced draw call)
+    const MONO_N = 14;
+    const monoGeo = new THREE.BoxGeometry(1.1, 5.2, 1.1);
+    const monoMat = new THREE.MeshStandardMaterial({ color: 0x141720, roughness: 0.85, metalness: 0.2 });
+    const monoliths = new THREE.InstancedMesh(monoGeo, monoMat, MONO_N);
+    const _m4 = new THREE.Matrix4();
+    const _v3 = new THREE.Vector3();
+    const _q = new THREE.Quaternion();
+    const _s3 = new THREE.Vector3();
+    for (let i = 0; i < MONO_N; i++) {
+      const a = (i / MONO_N) * Math.PI * 2 + 0.25;
+      const rad = 11.5 + (i % 3) * 4.2;
+      _v3.set(Math.cos(a) * rad, 2.2 + (i % 4) * 0.4, Math.sin(a) * rad);
+      _q.setFromEuler(new THREE.Euler((i % 2 ? 0.08 : -0.06), a, 0.05));
+      _s3.set(1, 0.85 + (i % 3) * 0.35, 1);
+      _m4.compose(_v3, _q, _s3);
+      monoliths.setMatrixAt(i, _m4);
+    }
+    monoliths.instanceMatrix.needsUpdate = true;
+    scene.add(monoliths);
+
+    // 1-draw-call Volumetric Crepuscular Sky Rays
+    const RAY_N = 7;
+    const rayMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: new THREE.Color(0xe8c068) }, uOpacity: { value: 0.24 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.0); }`,
+      fragmentShader: `
+        uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;
+        void main(){
+          float edge = sin(vUv.x * 3.14159);
+          float vFade = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
+          gl_FragColor = vec4(uColor, edge * edge * vFade * uOpacity);
+        }
+      `
+    });
+    const rays = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.2, 24), rayMat, RAY_N);
+    for (let i = 0; i < RAY_N; i++) {
+      const k = (i / (RAY_N - 1)) - 0.5;
+      _v3.set(k * 16, 10, -18 - Math.abs(k) * 8);
+      _q.setFromEuler(new THREE.Euler(0.18, k * 0.25, -0.32 + k * 0.18));
+      _s3.set(1 + Math.abs(k) * 0.5, 1, 1);
+      _m4.compose(_v3, _q, _s3);
+      rays.setMatrixAt(i, _m4);
+    }
+    rays.instanceMatrix.needsUpdate = true;
+    scene.add(rays);
+
+    // 1-draw-call Drifting Embers (deterministic function of T)
+    const EMBER_N = 120;
+    const emberGeo = new THREE.PlaneGeometry(0.14, 0.14);
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xffc668, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const embers = new THREE.InstancedMesh(emberGeo, emberMat, EMBER_N);
+    const emberSeeds = [];
+    for (let i = 0; i < EMBER_N; i++) {
+      emberSeeds.push({
+        a: (i * 2.39996) % (Math.PI * 2),
+        r: 2.0 + ((i * 73) % 180) * 0.1,
+        y0: ((i * 37) % 100) * 0.08,
+        sp: 0.4 + ((i * 19) % 10) * 0.09
+      });
+    }
+    scene.add(embers);
+
+    // Shot 4 Golden-Ink Slash Arc
+    const slashArc = new THREE.Mesh(
+      new THREE.TorusGeometry(4.6, 0.16, 10, 48, Math.PI * 1.15),
+      new THREE.MeshBasicMaterial({ color: 0xffd26a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    slashArc.position.set(0, 2.2, 0);
+    slashArc.rotation.set(Math.PI * 0.42, 0, -0.4);
+    scene.add(slashArc);
+
+    function resize() {
+      const w = is4k ? 3840 : Math.max(320, Math.round(lb.clientWidth * Math.min(2, window.devicePixelRatio || 1)));
+      const h = is4k ? 1646 : Math.max(140, Math.round(lb.clientHeight * Math.min(2, window.devicePixelRatio || 1)));
+      renderer.setSize(w, h, false);
+      rt.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize, { passive: true });
+    resize();
+
+    function applyTrailerTime(T) {
+      const t = ((T % DURATION) + DURATION) % DURATION;
+      const idx = Math.min(SHOTS.length - 1, Math.floor(t / 4.0));
+      const shot = SHOTS[idx];
+      const u = (t - idx * 4.0) / 4.0;
+
+      // Update UI bars
+      shotLabel.textContent = shot.name;
+      timecode.textContent = `${String(Math.floor(t)).padStart(2, '0')}.${String(Math.floor((t % 1) * 100)).padStart(2, '0')}s / 24.00s · ${is4k ? '4K 21:9' : '21:9'}`;
+      scrubFill.style.width = `${(t / DURATION) * 100}%`;
+      shotCaption.textContent = shot.caption;
+      const capAlpha = shot.caption ? Math.sin(Math.min(1, u) * Math.PI) : 0;
+      shotCaption.style.opacity = capAlpha.toFixed(3);
+
+      // Deterministic atmosphere + hero lighting
+      const bloodFactor = idx === 2 ? Math.min(1, u * 1.4) : (idx === 3 ? 1 - u * 0.7 : (idx >= 4 ? 0.15 : 0.0));
+      moonMat.uniforms.uBlood.value = bloodFactor;
+      moon.position.y = 10 + Math.sin(t * 0.14) * 2.5 + (idx === 2 ? u * 3.5 : 0);
+      rayMat.uniforms.uColor.value.setHex(bloodFactor > 0.5 ? 0xd83a2e : 0xe8c068);
+      rayMat.uniforms.uOpacity.value = idx === 5 ? 0.08 : (idx === 4 ? 0.34 : 0.22);
+      ring1.rotation.z = t * 0.45;
+      ring2.rotation.z = -t * 0.32;
+      bladeGlow.intensity = 2.6 + Math.sin(t * 2.4) * 0.6 + (idx === 3 ? 2.5 : 0);
+
+      // Deterministic embers
+      for (let i = 0; i < EMBER_N; i++) {
+        const e = emberSeeds[i];
+        const ang = e.a + t * 0.12 * e.sp;
+        const y = (e.y0 + t * 0.9 * e.sp) % 9.5;
+        _v3.set(Math.cos(ang) * e.r, y, Math.sin(ang) * e.r);
+        _q.copy(camera.quaternion);
+        const sc = 0.6 + 0.5 * Math.sin(t * 3 + i);
+        _s3.set(sc, sc, sc);
+        _m4.compose(_v3, _q, _s3);
+        embers.setMatrixAt(i, _m4);
+      }
+      embers.instanceMatrix.needsUpdate = true;
+
+      // Shot 4 slash arc & flash
+      if (idx === 3) {
+        slashArc.material.opacity = Math.sin(u * Math.PI) * 0.95;
+        slashArc.rotation.y = -1.2 + u * 2.6;
+        postMat.uniforms.uFlash.value = Math.max(0, 1 - Math.abs(u - 0.45) * 9) * 0.45;
+      } else {
+        slashArc.material.opacity = 0;
+        postMat.uniforms.uFlash.value = 0;
+      }
+
+      // Per-shot camera choreography
+      let cx = 0, cy = 3, cz = 14, lx = 0, ly = 2.2, lz = 0, fov = shot.fov;
+      if (idx === 0) {
+        cx = -14 + u * 8; cy = 2.4 + u * 1.1; cz = 22 - u * 4; ly = 3.2;
+      } else if (idx === 1) {
+        const a = -0.7 + u * 1.1;
+        cx = Math.sin(a) * 6.8; cz = Math.cos(a) * 6.8; cy = 2.4 + u * 0.4; ly = 2.5;
+      } else if (idx === 2) {
+        cx = 4.5 - u * 9; cy = 1.6 + u * 1.8; cz = 11.5 - u * 1.5; ly = 4.5; lz = -10;
+      } else if (idx === 3) {
+        const a = -1.4 + u * 2.8;
+        cx = Math.sin(a) * 9.5; cz = Math.cos(a) * 9.5; cy = 2.8 + Math.sin(u * Math.PI) * 1.6; ly = 2.1;
+      } else if (idx === 4) {
+        // Dolly-zoom finale: pull back while tightening FOV
+        cz = 7.2 + u * 9.5; cy = 2.2 + u * 1.2; cx = 0;
+        fov = 40 - u * 20;
+        ly = 2.3;
+      } else {
+        cz = 17 + u * 2; cy = 3.5; ly = 2.4;
+      }
+
+      // Handheld tremor (pure function of T)
+      const h = shot.hand;
+      cx += Math.sin(t * 2.7) * 0.05 * h;
+      cy += Math.cos(t * 3.1) * 0.04 * h;
+      camera.position.set(cx, cy, cz);
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      camera.lookAt(lx, ly, lz);
+
+      // End title card & fade
+      const titleFade = idx === 5 ? Math.min(1, u * 1.8) : 0;
+      titleCard.style.opacity = titleFade.toFixed(3);
+      const sceneFade = idx === 5 ? Math.max(0.18, 1 - u * 0.9) : (t < 0.35 ? t / 0.35 : (t > 23.6 ? (24 - t) / 0.4 : 1));
+      postMat.uniforms.uFade.value = sceneFade;
+      postMat.uniforms.uTime.value = t;
+
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(postScene, postCam);
+    }
+
+    let playing = fixedT === null && fixedShot === null;
+    let curT = fixedT !== null ? fixedT : (fixedShot !== null ? (fixedShot - 1) * 4.0 + 1.8 : 0);
+    let lastTs = performance.now();
+
+    function syncPlayBtn() { btnPlay.textContent = playing ? 'PAUSE' : 'PLAY'; }
+    syncPlayBtn();
+
+    btnPlay.addEventListener('click', () => { playing = !playing; lastTs = performance.now(); syncPlayBtn(); });
+    btnRestart.addEventListener('click', () => { curT = 0; playing = true; lastTs = performance.now(); syncPlayBtn(); applyTrailerTime(curT); });
+    scrub.addEventListener('click', (e) => {
+      const r = scrub.getBoundingClientRect();
+      curT = Math.max(0, Math.min(DURATION, ((e.clientX - r.left) / r.width) * DURATION));
+      applyTrailerTime(curT);
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); playing = !playing; lastTs = performance.now(); syncPlayBtn(); }
+    });
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) * 0.001);
+      lastTs = now;
+      if (playing) curT = (curT + dt) % DURATION;
+      applyTrailerTime(curT);
+      requestAnimationFrame(tick);
+    }
+
+    applyTrailerTime(curT);
+    if (playing) requestAnimationFrame(tick);
+
+    window.__TRAILER__ = {
+      duration: DURATION,
+      shots: SHOTS,
+      seek: (sec) => { playing = false; syncPlayBtn(); curT = Number(sec) || 0; applyTrailerTime(curT); return curT; },
+      getState: () => ({ t: curT, playing, is4k, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles })
+    };
+  </script>
+</body>
+</html>
