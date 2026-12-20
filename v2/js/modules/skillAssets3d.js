@@ -64,8 +64,9 @@ export function enhanceGroundWithScannedPbr(groundMat, stageId) {
   groundMat.normalMap = pbr.normal;
   groundMat.normalScale = new THREE.Vector2(scale, scale);
   groundMat.roughnessMap = pbr.arm;
-  groundMat.roughness = isStone ? 0.90 : 0.96;
-  groundMat.metalness = 0.04;
+  groundMat.roughness = isStone ? 0.66 : 0.86;
+  groundMat.metalness = isStone ? 0.10 : 0.04;
+  groundMat.envMapIntensity = isStone ? 0.55 : 0.35;
   /* bumpMap 대신 고해상도 1K 스캔 노멀맵 사용 (2x2 dFdx 블록 노이즈 제거 — lightning-energy-skill-vfx 규칙) */
   groundMat.bumpMap = null;
   groundMat.needsUpdate = true;
