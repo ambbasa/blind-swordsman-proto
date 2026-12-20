@@ -162,12 +162,25 @@ export function createPortraitRelight(canvas, stageEl) {
   let pointerActive = false;
   let rafId = 0;
   let active = false;
+  let dirty = true;
+  let lastDrawTs = 0;
+  let cachedW = 280, cachedH = 280;
+
+  function syncSize() {
+    const dpr = Math.min(1.25, window.devicePixelRatio || 1);
+    cachedW = Math.max(120, Math.round((canvas.clientWidth || 280) * dpr));
+    cachedH = Math.max(120, Math.round((canvas.clientHeight || 280) * dpr));
+    dirty = true;
+  }
+  function onResize() { if (active) syncSize(); }
+  if (typeof window !== 'undefined') window.addEventListener('resize', onResize, { passive: true });
 
   function onPointerMove(e) {
     if (!active || !stageEl) return;
     const r = stageEl.getBoundingClientRect();
     if (!r.width || !r.height) return;
     pointerActive = true;
+    dirty = true;
     targetX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
     targetY = Math.max(-1, Math.min(1, 1 - ((e.clientY - r.top) / r.height) * 2));
   }
@@ -175,18 +188,29 @@ export function createPortraitRelight(canvas, stageEl) {
 
   function drawFrame(ts) {
     if (!active) { rafId = 0; return; }
+    /* v547 game-perf: 아이들 30fps 제한 + 포인터 정지 시 중복 GPU 드로우 생략 + 레이아웃 리플로우 제거 */
+    if (!dirty && ts && lastDrawTs && (ts - lastDrawTs) < 32) {
+      rafId = requestAnimationFrame(drawFrame);
+      return;
+    }
     if (curSet && curSet.paint && curSet.normal && curSet.depth && curSet.rough) {
-      sweepPhase += 0.016;
+      if (!pointerActive) sweepPhase += 0.032;
       const autoX = Math.sin(sweepPhase * 0.72) * 0.68;
       const autoY = 0.22 + Math.cos(sweepPhase * 0.52) * 0.34;
       const gx = pointerActive ? targetX : autoX;
       const gy = pointerActive ? targetY : autoY;
-      curX += (gx - curX) * 0.08;
-      curY += (gy - curY) * 0.08;
+      const dx = gx - curX, dy = gy - curY;
+      if (pointerActive && !dirty && Math.abs(dx) < 0.002 && Math.abs(dy) < 0.002) {
+        rafId = requestAnimationFrame(drawFrame);
+        return;
+      }
+      curX += dx * 0.14;
+      curY += dy * 0.14;
+      dirty = false;
+      lastDrawTs = ts || 0;
 
-      const dpr = Math.min(1.25, window.devicePixelRatio || 1);
-      const cw = Math.max(120, Math.round((canvas.clientWidth || 280) * dpr));
-      const ch = Math.max(120, Math.round((canvas.clientHeight || 280) * dpr));
+      const cw = cachedW;
+      const ch = cachedH;
       if (canvas.width !== cw || canvas.height !== ch) {
         canvas.width = cw;
         canvas.height = ch;
@@ -219,6 +243,7 @@ export function createPortraitRelight(canvas, stageEl) {
     if (!src) { stop(); return; }
     active = true;
     pointerActive = false;
+    syncSize();
     /* 새 대사 비트마다 광원이 좌→우로 부드럽게 스윕되도록 위상 리셋 */
     sweepPhase = (sweepPhase + 1.1) % 6.28;
     if (!rafId) rafId = requestAnimationFrame(drawFrame);
@@ -248,6 +273,7 @@ export function createPortraitRelight(canvas, stageEl) {
 
   function impulse(dir) {
     pointerActive = false;
+    dirty = true;
     curX = dir > 0 ? -0.95 : 0.95;
     curY = 0.55;
   }
@@ -258,5 +284,20 @@ export function createPortraitRelight(canvas, stageEl) {
     canvas.classList.remove('ready');
   }
 
-  return { setPortrait, impulse, stop };
+  function dispose() {
+    stop();
+    if (stageEl) stageEl.removeEventListener('pointermove', onPointerMove);
+    if (typeof window !== 'undefined') window.removeEventListener('resize', onResize);
+    cache.forEach(function (set) {
+      if (!set) return;
+      ['paint', 'normal', 'depth', 'rough'].forEach(function (k) {
+        if (set[k] && set[k].tex) { try { gl.deleteTexture(set[k].tex); } catch (_) { /* non-fatal dispose */ } }
+      });
+    });
+    cache.clear();
+    curSet = null;
+    try { gl.deleteBuffer(buf); gl.deleteProgram(prog); } catch (_) { /* non-fatal dispose */ }
+  }
+
+  return { setPortrait, impulse, stop, dispose };
 }

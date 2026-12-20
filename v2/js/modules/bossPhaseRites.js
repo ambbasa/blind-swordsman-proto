@@ -1,6 +1,6 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { newSignature, signatureHint } from './signatureRites.js?v=v546';
-import { createTrial } from './actTrials.js?v=v546';
+import { newSignature, signatureHint } from './signatureRites.js?v=v547';
+import { createTrial } from './actTrials.js?v=v547';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -85,9 +85,12 @@ function bossPoise(z, n) {
   const _towerMul = (rt.relicOn && rt.relicOn(rt.save, 'tower')) ? 1.25 : 1;
   z.poise = Math.max(0, before - Math.max(0, Number(n || 0)) * _towerMul);
   z.poiseLastHit = rt.S.elapsed || 0;
-  if (before > 0 && z.poise <= 0) {
+  if (before > 0 && z.poise <= 0 && !z._breakingPoise) {
+    /* v547 poise-stagger: 동일 틱 다중 타격 시 중복 그로기·중복 회복 차단 */
+    z._breakingPoise = true;
     z.poiseBreakSeq = (z.poiseBreakSeq || 0) + 1;
-    bossGroggy(z);
+    z.poiseBreakId = (z.id || 'boss') + '#' + z.poiseBreakSeq;
+    try { bossGroggy(z); } finally { z._breakingPoise = false; }
   }
 }
 function bossGroggy(z) {
