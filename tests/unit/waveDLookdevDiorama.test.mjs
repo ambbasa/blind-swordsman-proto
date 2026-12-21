@@ -19,8 +19,8 @@ test('skyRays3d.js: narrow FrontSide god-rays with muted moonlight blend and out
 
 test('world3d.js: Wave H cinematic key-to-fill lighting ratio and wide 28.0m shadow frustum', () => {
   const src = read('v2/js/modules/world3d.js');
-  assert.match(src, /AmbientLight\(rt\.palColor\('rigAmbient'\), 0\.12\)/);
-  assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 1\.30\)/);
+  assert.match(src, /AmbientLight\(rt\.palColor\('rigAmbient'\), 0\.0\)/);
+  assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 1\.55\)/);
   assert.match(src, /toneMappingExposure = 1\.06;/);
   assert.match(src, /want = Math\.min\(28\.0,/);
   assert.match(src, /moon\.shadow\.radius = 1\.45;/);
@@ -110,7 +110,7 @@ test('Wave D4: Act 4 obsidian tint, groundBase 0x5a6878, brazier flames, soft sk
 
 test('Wave D5: heroLight update capped <=5.4, brazier flames above 1.7m rim, inkwash floor bleach reduced, 2D moonrays removed', () => {
   const chunks = read('v2/js/inkchunks.js');
-  assert.match(chunks, /heroLight\.intensity = 4\.8 \+ 0\.6 \* pulse/);
+  assert.match(chunks, /heroLight\.intensity = 0\.0/);
   assert.match(chunks, /altarLight\.position\.set\(ap\.x \* 1\.48, 2\.8, ap\.z \* 1\.48\)/);
 
   const wash = read('v2/js/inkwash.js');

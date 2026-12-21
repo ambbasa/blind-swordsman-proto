@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v563';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v563';
-import { createQuarksVfx } from './quarksVfx.js?v=v563';
-import { createSkyRays } from './skyRays3d.js?v=v563';
+import { devWarn } from './combatJuice.js?v=v564';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v564';
+import { createQuarksVfx } from './quarksVfx.js?v=v564';
+import { createSkyRays } from './skyRays3d.js?v=v564';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -95,7 +95,7 @@ function switchMap(id, stageNo) {
       const _stNum = Math.max(1, (st | 0) || 1);
       const _baseSt = ((_stNum - 1) % 16) + 1;
       const _cycle = Math.floor((_stNum - 1) / 16);
-      try { rt.three.atmo = new rt.StageAtmosphere(rt.three.scene, _baseSt); } catch (e) { rt.three.atmo = null; }
+      try { const _at = new rt.StageAtmosphere(rt.three.scene, _baseSt); if (_at && _at.group) _at.group.visible = false; if (_at && _at.points) _at.points.visible = false; rt.three.atmo = _at; } catch (e) { rt.three.atmo = null; }
       if (rt.three.skyRays && rt.three.skyRays.setActTheme) { try { rt.three.skyRays.setActTheme(getActTheme3D(Math.min(4, Math.floor((_baseSt - 1) / 4) + 1))); } catch (e) { devWarn('[world3d] skyRays theme', e); } }
       const _t1 = performance.now();
       setupChunkWorld(_baseSt, m.id);
@@ -198,18 +198,18 @@ async function makeWorld() {
 
   const scene = new rt.THREE.Scene();
   scene.background = new rt.THREE.Color(clear);
-  scene.fog = new rt.THREE.FogExp2(clear, 0.0042);
+  scene.fog = null; /* v564 clean lighting reset: fog OFF */
 
   const camera = new rt.THREE.PerspectiveCamera(rt.CFG.fov || 62, view.clientWidth / Math.max(1, view.clientHeight), 0.1, 200);
   camera.position.set(rt.CFG.camOff.x, rt.CFG.camOff.y, rt.CFG.camOff.z);
   camera.lookAt(0, rt.CFG.camLookY, 0);
 
   /* v333 Phase 2-1: 3점 조형 라이팅(주광·보조광·상시 림라이트) + 막별 색온도 동기화 */
-  const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.12);
+  const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.0); /* v564 clean reset: flat ambient OFF */
   scene.add(amb);
-  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), rt.IS_MOBILE ? 0.26 : 0.24);
+  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), 0.34);
   scene.add(hemi);
-  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 1.30);
+  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 1.55);
   moon.position.set(-18, 28, 10);
   moon.castShadow = true;
   const initShadowSz = rt.IS_MOBILE ? (rt.fxQ === 'high' ? 1024 : 512) : (rt.fxQ === 'high' ? 2048 : 1024);
@@ -225,11 +225,11 @@ async function makeWorld() {
   scene.add(moon);
   scene.add(moon.target);
   /* 그림자 진 곳을 살리는 반대편 보조광(그림자 없음) — 모바일에서도 경량 활성 */
-  const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), rt.IS_MOBILE ? 0.14 : 0.18);
+  const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), 0.0); /* v564 clean reset: fill OFF */
   fill.position.set(14, 12, -16);
   scene.add(fill);
   /* 어두운 수묵 바닥에서 영웅·보스 실루엣을 선명히 분리하는 상시 후면 림라이트 */
-  const rim = new rt.THREE.DirectionalLight(0x7ef2dc, rt.IS_MOBILE ? 0.58 : 0.68);
+  const rim = new rt.THREE.DirectionalLight(0x7ef2dc, 0.0); /* v564 clean reset: cyan rim OFF */
   rim.position.set(-10, 14, -18);
   scene.add(rim);
 
@@ -245,7 +245,7 @@ async function makeWorld() {
   const world = {
     renderer: renderer, scene: scene, camera: camera, map: map, torches: [], fx: [], slashes: [],
     view: view, fxForced: rt.fxQForced, amb: amb, hemi: hemi, moon: moon, fill: fill, rim: rim, sky: sky, baseClear: clear,
-    dprCap: dprCap, dprNow: dprCap, atmo: new rt.StageAtmosphere(scene, 1), skyRays: createSkyRays(rt.THREE, scene, getActTheme3D(1)),
+    dprCap: dprCap, dprNow: dprCap, atmo: (function(){ const a = new rt.StageAtmosphere(scene, 1); if (a && a.group) a.group.visible = false; if (a && a.points) a.points.visible = false; return a; })(), skyRays: (function(){ const sr = createSkyRays(rt.THREE, scene, getActTheme3D(1)); if (sr && sr.group) sr.group.visible = false; if (sr && sr.mesh) sr.mesh.visible = false; return sr; })(),
     setShadowDir: function (x, y, z) {
       if (_shadowDir.set(x, y, z).lengthSq() > 1e-8) _shadowDir.normalize();
       if (moon && moon.position) moon.position.set(x, y, z);
@@ -256,7 +256,7 @@ async function makeWorld() {
   world.lights = new rt.InkLightPool(scene, { maxLights: rt.fxQ === 'high' ? 4 : 2, distance: 13 });
   world.inkUniforms = rt.createWorldInkUniforms();
   /* v514: Studio PMREM HDRI light-card envMap so metallic weapons/armor & Hunyuan3D 2.1 PBR catch crisp reflections */
-  world.studioEnv = installStudioPbrEnv(rt.THREE, renderer, scene);
+  world.studioEnv = null; /* v564 clean reset: studio PMREM glare OFF */
   world.quarks = createQuarksVfx(rt.THREE, scene, { quality: rt.fxQ });
   try {
     const _usePmndrs = typeof location !== 'undefined' && location.search.includes('postfx=studio');

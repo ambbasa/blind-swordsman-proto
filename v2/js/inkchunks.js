@@ -531,14 +531,14 @@ function createArenaWorld(opts) {
   writeJars();
 
   /* ---------- 영웅을 따라오는 등불(무대 위 조명) — Wave D3: 바닥 백화 억제 + 따뜻한 호박색 강조 */
-  const heroLight = new THREE.PointLight(0xffaa4c, 5.4, 26.0, 1.25);
+  const heroLight = new THREE.PointLight(0xffaa4c, 0.0, 26.0, 1.25); /* v564 clean reset */
   heroLight.position.set(0, 3.4, 1.6);
   group.add(heroLight);
   /* Wave D6 + F1 (v557): 전 16개 스테이지 상단 랜드마크 백라이트 — 1.48x 정렬 + 전 스테이지 폴백 */
   const _actIdxL = Math.min(3, Math.floor((Math.max(1, ((stageId - 1) % 16) + 1) - 1) / 4));
   const _landmarkCol = [0xff9a38, 0x8ad4ff, 0xff5a32, 0x72e6cc][_actIdxL];
   let altarLight = null;
-  let altarBaseInt = 9.4;
+  let altarBaseInt = 0.0; /* v564 clean reset */
   for (let si = 0; si < plan.slots.length; si++) {
     const sk = plan.slots[si][0];
     if (sk === 'sealMonolith' || sk === 'bloodAltar' || sk === 'blackPavilion' || sk === 'shrine') {
@@ -550,13 +550,13 @@ function createArenaWorld(opts) {
     }
   }
   if (!altarLight) {
-    altarBaseInt = 7.8;
+    altarBaseInt = 0.0;
     altarLight = new THREE.PointLight(_landmarkCol, altarBaseInt, 24.0, 1.55);
     altarLight.position.set(0, 3.6, -12.5);
     group.add(altarLight);
   }
   const _isMob = typeof window !== 'undefined' && (window.innerWidth <= 820 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || ''));
-  const rimLight = new THREE.PointLight(0x9fc0e0, _isMob ? 0 : 2.5, 24, 1.6);
+  const rimLight = new THREE.PointLight(0x9fc0e0, 0.0, 24, 1.6);
   rimLight.position.set(3.2, 5.4, -3.0);
   if (!_isMob) group.add(rimLight);
 
@@ -578,6 +578,7 @@ function createArenaWorld(opts) {
     moteData[mi * 4 + 2] = (rnd() - 0.5) * 16;
     moteData[mi * 4 + 3] = rnd() * TAU;
   }
+  moteMesh.visible = false; /* v564 clean reset */
   group.add(moteMesh);
 
   /* ---------- 뒤편 병풍 — 고정 무대이므로 카메라 초점을 그대로 따라간다(하늘함처럼). */
@@ -656,7 +657,7 @@ function createArenaWorld(opts) {
     const pulse = 0.9 + Math.sin((t || 0) * 2.4) * 0.1;
     if (groundMat && groundMat.color) groundMat.color.copy(groundBase).multiplyScalar(0.94 + 0.035 * pulse);
     heroLight.position.set(hx || 0, 3.4, (hz || 0) + 1.6);
-    heroLight.intensity = 4.8 + 0.6 * pulse;
+    heroLight.intensity = 0.0;
 
     rimLight.position.set((hx || 0) + 3.4, 5.6, (hz || 0) - 3.2);
     const _tt = t || 0;
