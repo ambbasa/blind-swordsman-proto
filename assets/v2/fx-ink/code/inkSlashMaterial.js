@@ -56,10 +56,11 @@ void main() {
   float hot = exp(-pow(u / (0.25 * cw), 2.0)) * taper;
   float halo = exp(-pow(u / (3.0 * cw), 2.0)) * taper * 0.16;
   float cfade = (1.0 - smoothstep(0.0, 0.45, uProgress)) * (uProgress < 0.06 ? 1.3 : 1.0);
-  vec3 glow = (uCoreColor * (core * 0.78 + halo * 0.95) + uHot * hot * 0.72) * cfade * uCoreGain * (0.35 + 0.65 * ink + 0.25 * body);   // light lives in the wet ink, breaks with the dry-brush gaps
-  glow = min(glow, vec3(1.55));                                                          // v1.58 과노출 화이트아웃 방지 소프트 캡
-  vec3 inkCol = uInk * (0.82 + 0.36 * (1.0 - load)) + uCoreColor * 0.045 * prof + uRim * 0.003 * prof;
+  vec3 glow = (uCoreColor * (core * 1.15 + halo * 1.35) + uHot * hot * 1.35) * cfade * uCoreGain * (0.42 + 0.68 * ink + 0.28 * body);
+  glow = min(glow, vec3(2.35));                                                          // v572 ACES PBR 고대비 백열 코어 소프트 캡
+  vec3 inkCol = uInk * (0.76 + 0.34 * (1.0 - load)) + uCoreColor * 0.06 * prof + uRim * 0.004 * prof;
   gl_FragColor = vec4(inkCol * a + glow, a);
+  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
@@ -70,12 +71,12 @@ export function createInkSlashMaterial(opt = {}) {
       uTime: { value: 0 }, uProgress: { value: 0 }, uSeed: { value: opt.seed != null ? opt.seed : Math.random() * 100 },
       uCoreGain: { value: opt.coreGain != null ? opt.coreGain : 1.6 },   // >1 = bloom picks it up (bloom threshold 1.0); 1.2 when bloom is off
       uInkAlpha: { value: opt.inkAlpha != null ? opt.inkAlpha : 0.95 }, uAspect: { value: opt.aspect || 4 }, uDry: { value: opt.dry != null ? opt.dry : 1 },
-      uInk: { value: new THREE.Color('#0B1418') }, uRim: { value: new THREE.Color('#DCEAE6') },
+      uInk: { value: new THREE.Color('#05080D') }, uRim: { value: new THREE.Color('#DCEAE6') },
       uCoreColor: { value: new THREE.Color(opt.color || ELEM_COLORS[e]) }, uHot: { value: new THREE.Color(ELEM_HOT[e]) },
     },
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true,
+    blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, fog: false,
   });
 }
 

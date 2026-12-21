@@ -187,14 +187,18 @@ export function attachGroundInkShader(material, uniforms) {
           float dHeat = length(vInkWorldPos.xz - uCrackHeatPos.xz);
           float hFall = 1.0 - smoothstep(0.15, max(0.5, uCrackHeatRadius), dHeat);
           if (hFall > 0.005) {
-            /* 스캔 바닥 ARM 맵의 AO 채널(r)이 낮은 깊은 균열 틈새만 가늘게 달아오른다 */
-            float crackMask = 0.55;
+            /* v572: 스캔 PBR 바닥 ARM AO 틈새 + 미세 충격 균열맥이 백열→원소색으로 타오른다 */
+            float crackMask = 0.48;
             #ifdef USE_ROUGHNESSMAP
               float aoVal = texture2D(roughnessMap, vRoughnessMapUv).r;
-              crackMask = 1.0 - smoothstep(0.28, 0.52, aoVal);
+              crackMask = 1.0 - smoothstep(0.24, 0.58, aoVal);
             #endif
-            float glow = hFall * hFall * (0.22 + 1.45 * crackMask) * uCrackHeatAmt;
-            gl_FragColor.rgb += uCrackHeatCol * glow;
+            float vein = smoothstep(0.56, 0.84, _gWave(vInkWorldPos.xz * 2.8 + uCrackHeatPos.xz * 0.5));
+            float fissure = clamp(crackMask * 0.78 + vein * 0.58, 0.0, 1.25);
+            float centerHot = pow(hFall, 3.0);
+            vec3 heatCol = mix(uCrackHeatCol, vec3(1.0, 0.96, 0.86), centerHot * 0.52);
+            float glow = hFall * hFall * (0.28 + 1.95 * fissure) * uCrackHeatAmt;
+            gl_FragColor.rgb += heatCol * glow;
           }
         }
         if (uGroundSheenAmt > 0.002) {

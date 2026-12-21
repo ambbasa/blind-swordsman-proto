@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v571';
+import { createDashController } from './dashController.js?v=v572';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -913,33 +913,26 @@ function drawV31(ctx, r, hs, t) {
     const fade = prog < 0.25 ? (prog / 0.25) : (1 - (prog - 0.25) / 0.75);
     const reduced = !!(rt.a11yShake && rt.a11yShake()) || !!(rt.reducedMotion && rt.reducedMotion());
     ctx.save();
-    ctx.fillStyle = 'rgba(8,7,11,' + ((reduced ? 0.28 : 0.52) * fade).toFixed(3) + ')';
-    ctx.fillRect(0, 0, r.width, r.height);
+    /* v572: 3D PBR 씬을 가리지 않는 가장자리 비네트 + 날카로운 발광 비취·금빛 일섬 섬광 */
     const cx = r.width * 0.5, cy = r.height * 0.48;
-    const span = Math.hypot(r.width, r.height) * 0.62;
+    const span = Math.hypot(r.width, r.height) * 0.56;
     const ang = rt.S.cleaveCutAngle || -0.34;
-    const whip = Math.min(1, prog / 0.30);
-    const thick = (reduced ? 18 : 34) * fade * (1 - prog * 0.45);
+    const whip = Math.min(1, prog / 0.24);
+    const thick = (reduced ? 10 : 18) * fade * (1 - prog * 0.55);
     ctx.translate(cx, cy);
     ctx.rotate(ang);
-    /* 외곽 먹붓 번짐 + 금홍 테두리 + 백열 코어 칼날 */
-    ctx.beginPath();
-    ctx.moveTo(-span, 0);
-    ctx.quadraticCurveTo(0, -thick * 1.45, -span + span * 2 * whip, 0);
-    ctx.quadraticCurveTo(0, thick * 1.45, -span, 0);
-    ctx.fillStyle = 'rgba(18,14,22,' + (0.85 * fade).toFixed(3) + ')';
-    ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
     ctx.beginPath();
     ctx.moveTo(-span * 0.96, 0);
-    ctx.quadraticCurveTo(0, -thick * 0.72, -span * 0.96 + span * 1.92 * whip, 0);
-    ctx.quadraticCurveTo(0, thick * 0.72, -span * 0.96, 0);
-    ctx.fillStyle = 'rgba(255,196,92,' + (0.88 * fade).toFixed(3) + ')';
+    ctx.quadraticCurveTo(0, -thick * 0.95, -span * 0.96 + span * 1.92 * whip, 0);
+    ctx.quadraticCurveTo(0, thick * 0.95, -span * 0.96, 0);
+    ctx.fillStyle = 'rgba(78,234,208,' + (0.58 * fade).toFixed(3) + ')';
     ctx.fill();
     ctx.beginPath();
     ctx.moveTo(-span * 0.92, 0);
-    ctx.quadraticCurveTo(0, -thick * 0.28, -span * 0.92 + span * 1.84 * whip, 0);
-    ctx.quadraticCurveTo(0, thick * 0.28, -span * 0.92, 0);
-    ctx.fillStyle = 'rgba(255,253,242,' + (0.96 * fade).toFixed(3) + ')';
+    ctx.quadraticCurveTo(0, -thick * 0.30, -span * 0.92 + span * 1.84 * whip, 0);
+    ctx.quadraticCurveTo(0, thick * 0.30, -span * 0.92, 0);
+    ctx.fillStyle = 'rgba(255,254,245,' + (0.95 * fade).toFixed(3) + ')';
     ctx.fill();
     /* 먹물 비산 방울 */
     if (!reduced) {

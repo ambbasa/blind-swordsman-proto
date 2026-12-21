@@ -363,19 +363,22 @@ function castCleave(rec) {
   addHitstop(0.12);
   if (rt.audio) { rt.audio.explode(); rt.audio.bell(0, 'bolt'); }
   if (rt.three && rt.three.ink) rt.three.ink.hit(rt.S.hero.x + 0.5, rt.S.hero.z, 0, 1);
-  if (rt.three && rt.three.lights && rt.S.hero) rt.three.lights.burst(rt.S.hero.x, 2.2, rt.S.hero.z, { color: 0x4eead0, intensity: 5.8, duration: 0.38, distance: 18 });
+  const _clCol = iceCleave ? 0x7ce8ff : 0x4eead0;
+  if (rt.three && rt.three.lights && rt.S.hero) rt.three.lights.burst(rt.S.hero.x, 2.4, rt.S.hero.z, { color: _clCol, intensity: 13.5, duration: 0.46, distance: 22 });
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     if (rt.three.shaderFx3d) {
-      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.1, r1: R, colorHex: 0x4eead0, coreHex: 0xf5ce68, dur: 0.50 });
+      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.2, r1: R * 0.88, colorHex: _clCol, coreHex: 0xf5ce68, dur: 0.52 });
       if (rt.three.vfxLab) rt.three.vfxLab.spawnInkSlashBurst(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, noDisc: true });
     }
-    rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 20, { color: 0xf5ce68, speed: 8.4 });
-    for (let li = 0; li < 2; li++) {
-      const la = Math.random() * Math.PI * 2;
+    rt.three.vfx3d.spawnSwirl(rt.S.hero.x, rt.S.hero.z, { r0: 1.4, r1: R * 0.68, accentHex: _clCol, dur: 0.50 });
+    rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 32, { color: 0xffc858, speed: 9.2 });
+    const _baseAng = Math.random() * Math.PI * 2;
+    for (let li = 0; li < 4; li++) {
+      const la = _baseAng + (li * Math.PI * 0.5) + (Math.random() - 0.5) * 0.45;
       rt.three.vfx3d.spawnLightning(
-        { x: rt.S.hero.x, y: 1.15, z: rt.S.hero.z },
-        { x: rt.S.hero.x + Math.cos(la) * R * 0.85, y: 0.15, z: rt.S.hero.z + Math.sin(la) * R * 0.85 },
-        { color: 0x4eead0, core: 0xe6fff8, hold: 0.13, fade: 0.18, sparks: 6 }
+        { x: rt.S.hero.x, y: 1.25, z: rt.S.hero.z },
+        { x: rt.S.hero.x + Math.cos(la) * R * 0.78, y: 0.14, z: rt.S.hero.z + Math.sin(la) * R * 0.78 },
+        { color: _clCol, core: 0xf4fffc, hold: 0.16, fade: 0.22, sparks: 8, widthMul: 1.22, haloR: 3.2 }
       );
     }
     if (!rt.a11yShake() && !rt.reducedMotion()) rt.three.vfx3d.triggerImpactFrame({ dur: 0.08, safe: rt.a11yShake() });
