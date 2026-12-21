@@ -124,8 +124,7 @@ h2 { margin: 0 0 8px; font-size: 20px; }
   position: absolute; inset: 0; z-index: 8; pointer-events: none;
   opacity: 0;
   background:
-    radial-gradient(ellipse at center, rgba(10,8,12,0) 28%, rgba(8,6,10,0.62) 100%),
-    url(../../assets/v2/fx/ink-splat.png) center/contain no-repeat;
+    radial-gradient(ellipse at center, rgba(10,8,12,0) 42%, rgba(8,6,10,0.44) 100%);
   transition: opacity 0.16s linear;
 }
 #app.ink-burst #inkBurst { opacity: 1; }
@@ -145,7 +144,7 @@ h2 { margin: 0 0 8px; font-size: 20px; }
   opacity: 0.22; background-image: url(../../assets/v2/fx/onebell-paper-0.png);
 }
 #app.onebell-burst #onebellBurst {
-  opacity: 1; background-image: url(../../assets/v2/fx/onebell-ink-burst.png);
+  opacity: 0; background-image: none;
   background-size: contain;
   animation: onebellBurst 0.35s ease-out forwards;
 }
@@ -191,7 +190,7 @@ h2 { margin: 0 0 8px; font-size: 20px; }
 #app.combo-burst::after {
   content: "";
   position: absolute; inset: 12% 18%; pointer-events: none; z-index: 3;
-  background: url(../../assets/v2/fx/onebell-ink-burst.png) center/contain no-repeat;
+  background: none;
   opacity: 0.4;
   animation: comboInk 0.22s ease-out both;
 }
@@ -2795,7 +2794,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v576') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v577') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;

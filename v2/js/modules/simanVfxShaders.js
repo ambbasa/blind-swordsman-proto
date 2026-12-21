@@ -388,15 +388,15 @@ void main() {
     col += uColor * cracks * emberLife * 1.45;
     alpha = clamp((basin * 0.72 + rim * 0.42) * fadeIn * fadeOut, 0.0, 0.84);
   } else if (uMode < 1.5) {
-    /* 1: Alderford icy frost AoE ring — crisp white-cyan rim, frosted interior */
-    float iceNoise = svFbm(p * 4.8 + vec2(uSeed, uSeed));
-    float disc = 1.0 - smoothstep(0.60, 0.94, r + (iceNoise - 0.5) * 0.16);
-    float rim = exp(-pow((r - 0.78) / 0.065, 2.0)) * (0.72 + 0.45 * iceNoise);
-    float radial = smoothstep(0.54, 0.88, svNoise(vec2(atan(p.y, p.x) * 9.0 + uSeed, r * 8.0)));
-    float frostGlow = exp(-pow(r / 0.42, 2.0)) * 0.16 * (1.0 - uProgress * 0.6);
-    col = mix(uColor * 0.32, uColor * 0.95, radial * 0.55 + disc * 0.25);
-    col += (uColor * 0.85 + vec3(0.65, 0.82, 0.96)) * (rim * 1.25 + frostGlow);
-    alpha = clamp((disc * 0.38 + rim * 0.86) * fadeIn * fadeOut, 0.0, 0.88);
+    /* 1: v577 Organic crystalline frost patch (no radial lemon-slice spokes or thick white rim) */
+    float iceNoise = svFbm(p * 4.2 + vec2(uSeed, -uSeed * 0.7));
+    float crystal = svFbm(p * 10.5 + vec2(-uSeed * 0.4, uSeed * 0.9));
+    float patchMask = 1.0 - smoothstep(0.28, 0.92, r + (iceNoise - 0.5) * 0.38);
+    float rime = smoothstep(0.58, 0.88, crystal) * patchMask;
+    float edge = exp(-pow((r - 0.68) / 0.09, 2.0)) * smoothstep(0.36, 0.80, iceNoise) * 0.28;
+    col = mix(uColor * 0.26, uColor * 0.72, rime * 0.65 + iceNoise * 0.25);
+    col += vec3(0.52, 0.76, 0.90) * edge * 0.65;
+    alpha = clamp((patchMask * 0.28 + rime * 0.18 + edge) * fadeIn * fadeOut, 0.0, 0.44);
   } else if (uMode < 2.5) {
     /* 2: Gouged blade slash scar along local X with cooling energy fissure */
     float px = p.x;
@@ -409,10 +409,10 @@ void main() {
     col = vec3(0.02, 0.022, 0.026) + uColor * seam * emberLife * 1.4;
     alpha = clamp((gouge * 0.62 + seam * 0.35 * emberLife) * fadeIn * fadeOut, 0.0, 0.78);
   } else {
-    /* 3: Grounded ink / crimson splatter stain */
-    float blob = 1.0 - smoothstep(0.18, 0.88, r + (n1 - 0.5) * 0.52 + (n2 - 0.5) * 0.22);
-    col = mix(uColor * 0.28, uColor * 0.62, n2);
-    alpha = clamp(blob * 0.68 * fadeIn * fadeOut, 0.0, 0.74);
+    /* 3: Grounded dark ink / crimson stain (v577: subtle, never white/beige) */
+    float blob = 1.0 - smoothstep(0.18, 0.86, r + (n1 - 0.5) * 0.52 + (n2 - 0.5) * 0.22);
+    col = mix(uColor * 0.16, uColor * 0.38, n2);
+    alpha = clamp(blob * 0.42 * fadeIn * fadeOut, 0.0, 0.46);
   }
   if (alpha < 0.012) discard;
   gl_FragColor = vec4(col, alpha);
@@ -433,13 +433,13 @@ void main() {
   float r = length(p);
   if (r > 0.98) discard;
   float ang = atan(p.y, p.x);
-  float n = svNoise(vec2(ang * 5.0, r * 6.0 - uProgress * 4.0));
-  float rad = 0.24 + uProgress * 0.68;
-  float lead = exp(-pow((r - rad) / (0.042 + 0.032 * uProgress), 2.0));
-  float wake = smoothstep(rad - 0.26, rad, r) * (1.0 - smoothstep(rad, rad + 0.04, r)) * (0.28 + 0.45 * n);
-  float fade = 1.0 - smoothstep(0.18, 1.0, uProgress);
-  vec3 col = (uCore * lead * 1.45 + uColor * (lead * 0.85 + wake * 0.78)) * fade;
-  float alpha = clamp((lead * 0.92 + wake * 0.46) * fade, 0.0, 0.92);
+  float n = svFbm(p * 3.8 + vec2(uProgress * 1.4, -uProgress * 1.1));
+  float rad = 0.20 + uProgress * 0.72;
+  float lead = exp(-pow((r - rad) / (0.024 + 0.022 * uProgress), 2.0));
+  float wake = smoothstep(rad - 0.20, rad, r) * (1.0 - smoothstep(rad, rad + 0.03, r)) * (0.18 + 0.32 * n);
+  float fade = 1.0 - smoothstep(0.14, 1.0, uProgress);
+  vec3 col = (uCore * lead * 0.72 + uColor * (lead * 0.74 + wake * 0.52)) * fade;
+  float alpha = clamp((lead * 0.54 + wake * 0.24) * fade, 0.0, 0.58);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
