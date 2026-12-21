@@ -19,8 +19,8 @@
 import * as THREE from 'three';
 import * as TEX from './inktex3d.js';
 import { SKIN_VERT } from './inkbody3d.js';
-import { INK3D } from './inkhero3d.js?v=v569';
-import { attachSlotModels } from './glbprops.js?v=v569';
+import { INK3D } from './inkhero3d.js?v=v570';
+import { attachSlotModels } from './glbprops.js?v=v570';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from './modules/stageScenery.js';
 import { actFromStageId, getActTheme3D, applyThemeToInkUniforms } from './modules/actTheme3d.js';
 import { mulberry } from './inkbake.js';
@@ -904,6 +904,39 @@ export function buildArena(opts) {
     targetCol.copy(lanternBaseCol).multiplyScalar(flicker);
   }
   applyActTheme(actFromStageId(stageId));
+  /* v570 Alderford-style 3D 외곽 프레이밍 링: 빈 원판 절단면 제거, 기존 캐시 GLB만 재활용(r = 19.5..26.5m) */
+  const _rimMode = plan.ground === 'river' ? 'river'
+    : (plan.ground === 'trail' ? (stageId === 6 ? 'snow' : 'forest') : 'stone');
+  const _rimPools = {
+    forest: ['bambooGrove', 'pine_tree', 'fernCluster', 'bambooGrove', 'mapleTree', 'rock_cluster', 'pine_tree', 'fernCluster'],
+    snow:   ['pine_tree', 'deadTree', 'snowPillar', 'rock_cluster', 'pine_tree', 'ruinedWall', 'deadTree', 'rock_cluster'],
+    stone:  ['corridorPillar', 'ruinedWall', 'deadTree', 'rock_cluster', 'basaltSpire', 'pine_tree', 'ruinedWall', 'rock_cluster'],
+    river:  ['deadTree', 'rock_cluster', 'basaltSpire', 'fernCluster', 'dockPilings', 'deadTree', 'rock_cluster', 'fernCluster']
+  };
+  const _rimPool = _rimPools[_rimMode] || _rimPools.stone;
+  const _rimCount = _rimMode === 'forest' ? 24 : 20;
+  for (let ri = 0; ri < _rimCount; ri++) {
+    const ang = (ri / _rimCount) * Math.PI * 2 + (rnd() - 0.5) * 0.22;
+    const rad = 19.8 + rnd() * 6.4;
+    const rx = Math.cos(ang) * rad;
+    const rz = Math.sin(ang) * rad;
+    /* 기존 슬롯과 3.2m 이내 겹침 방지 */
+    let tooClose = false;
+    for (let si = 0; si < slots.length; si++) {
+      if (Math.hypot(slots[si].x - rx, slots[si].z - rz) < 3.2) { tooClose = true; break; }
+    }
+    if (tooClose) continue;
+    /* 강 스테이지: 강 중심선(x + z ≈ 0 근처) 수면 위 나무 배치 회피 */
+    if (_rimMode === 'river' && Math.abs(rx - rz) < 5.2) continue;
+    const rKey = _rimPool[ri % _rimPool.length];
+    const rSpec = LANDMARKS[rKey];
+    if (!rSpec || !rSpec.model) continue;
+    const rScale = (rKey === 'fernCluster' || rKey === 'rock_cluster')
+      ? (1.15 + rnd() * 0.65)
+      : (0.92 + rnd() * 0.42);
+    const rYaw = rnd() * Math.PI * 2;
+    slots.push({ key: rKey, spec: rSpec, bone: null, x: rx, z: rz, yaw: rYaw, height: (rSpec.height || 3.5) * rScale });
+  }
   const glbProps = attachSlotModels(group, slots);
 
   return {

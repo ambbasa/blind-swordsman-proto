@@ -28,7 +28,7 @@ export const ACT_THEMES_3D = Object.freeze({
     skyHorizonHex: 0x1a3036,
     skyGlowHex: 0x9be8e0,
     hemiGroundHex: 0x1c211e,
-    moonDir: Object.freeze([-18, 28, 10]),
+    moonDir: Object.freeze([-22, 19, 12]),
   }),
   2: Object.freeze({
     act: 2,
@@ -53,7 +53,7 @@ export const ACT_THEMES_3D = Object.freeze({
     skyHorizonHex: 0x193630,
     skyGlowHex: 0x8ef5d8,
     hemiGroundHex: 0x17241e,
-    moonDir: Object.freeze([16, 26, 12]),
+    moonDir: Object.freeze([20, 18, 12]),
   }),
   3: Object.freeze({
     act: 3,
@@ -78,7 +78,7 @@ export const ACT_THEMES_3D = Object.freeze({
     skyHorizonHex: 0x3b181d,
     skyGlowHex: 0xff7b5c,
     hemiGroundHex: 0x261314,
-    moonDir: Object.freeze([-22, 18, -10]),
+    moonDir: Object.freeze([-22, 17, -10]),
   }),
   4: Object.freeze({
     act: 4,
@@ -103,7 +103,7 @@ export const ACT_THEMES_3D = Object.freeze({
     skyHorizonHex: 0x1c1436,
     skyGlowHex: 0xc8daf0,
     hemiGroundHex: 0x10141c,
-    moonDir: Object.freeze([10, 32, -14]),
+    moonDir: Object.freeze([16, 20, -14]),
   }),
 });
 

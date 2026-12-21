@@ -95,6 +95,8 @@ export function attachGroundInkShader(material, uniforms) {
   material.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile(shader, renderer);
     Object.assign(shader.uniforms, uniforms);
+    shader.uniforms.uMacroMap = { value: material.userData.macroMap || null };
+    shader.uniforms.uHasMacroMap = { value: material.userData.macroMap ? 1.0 : 0.0 };
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vInkWorldPos;`)
@@ -122,6 +124,8 @@ export function attachGroundInkShader(material, uniforms) {
         uniform float uGroundSheenAmt;
         uniform float uGroundMode;
         uniform float uGroundTime;
+        uniform sampler2D uMacroMap;
+        uniform float uHasMacroMap;
         float _gH21(vec2 p) {
           p = fract(p * vec2(123.34, 456.21));
           p += dot(p, p + 45.32);
@@ -149,6 +153,29 @@ export function attachGroundInkShader(material, uniforms) {
           vec2 r = vec2(p.x * 0.42 + p.y * 0.91, -p.x * 0.91 + p.y * 0.42) * 4.43 + vec2(-5.2, 6.8);
           v += sin(r.x + cos(r.y * 1.15)) * 0.22;
           return clamp(0.5 + 0.48 * v, 0.0, 1.0);
+        }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        if (uHasMacroMap > 0.5) {
+          vec2 macroUv = clamp(vInkWorldPos.xz / 116.0 + 0.5, 0.002, 0.998);
+          vec3 macroCol = texture2D(uMacroMap, macroUv).rgb;
+          if (uGroundMode > 3.5) {
+            /* 강(river): 수로 청록·심연 톤은 강하게 살리고 강변 둑은 실사 균열 진흙 PBR 유지 */
+            float waterMask = smoothstep(0.02, 0.14, macroCol.b - macroCol.r * 0.85);
+            vec3 bankTint = mix(vec3(1.0), clamp(macroCol * 2.1, vec3(0.45), vec3(1.35)), 0.58);
+            diffuseColor.rgb = mix(diffuseColor.rgb * bankTint, macroCol * 1.15, waterMask * 0.72);
+          } else if (uGroundMode > 2.5) {
+            /* 설산(snow): 실사 눈 입자·바람결 보존 + 푸른 설원 음영·프롭 기저 어둠만 부드럽게 반영 */
+            vec3 snowMacro = mix(vec3(1.0), clamp(macroCol * 1.18, vec3(0.52), vec3(1.14)), 0.42);
+            diffuseColor.rgb *= snowMacro;
+          } else if (uGroundMode > 1.5) {
+            /* 숲길(forest): 실사 낙엽·이끼·부엽토 디테일 보존 + 스테이지 비취/숲 톤과 길·프롭 침상 반영 */
+            vec3 forestMacro = mix(vec3(1.0), clamp(macroCol * 2.35, vec3(0.32), vec3(1.42)), 0.62);
+            diffuseColor.rgb *= forestMacro;
+          } else {
+            /* 석조광장·장터(stone/court): 실사 돌바닥 요철 보존 + 스테이지 색감·팔각단·화로 주변 음영 반영 */
+            vec3 stoneMacro = mix(vec3(1.0), clamp(macroCol * 2.45, vec3(0.28), vec3(1.38)), 0.66);
+            diffuseColor.rgb *= stoneMacro;
+          }
         }`)
       .replace('#include <dithering_fragment>', `
         if (uSonarAlpha > 0.001) {

@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v569';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v569';
-import { createQuarksVfx } from './quarksVfx.js?v=v569';
-import { createSkyRays } from './skyRays3d.js?v=v569';
+import { devWarn } from './combatJuice.js?v=v570';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v570';
+import { createQuarksVfx } from './quarksVfx.js?v=v570';
+import { createSkyRays } from './skyRays3d.js?v=v570';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -95,7 +95,7 @@ function switchMap(id, stageNo) {
       const _stNum = Math.max(1, (st | 0) || 1);
       const _baseSt = ((_stNum - 1) % 16) + 1;
       const _cycle = Math.floor((_stNum - 1) / 16);
-      try { const _at = new rt.StageAtmosphere(rt.three.scene, _baseSt); if (_at && _at.group) _at.group.visible = false; if (_at && _at.points) _at.points.visible = false; rt.three.atmo = _at; } catch (e) { rt.three.atmo = null; }
+      try { rt.three.atmo = new rt.StageAtmosphere(rt.three.scene, _baseSt); } catch (e) { rt.three.atmo = null; }
       if (rt.three.skyRays && rt.three.skyRays.setActTheme) { try { rt.three.skyRays.setActTheme(getActTheme3D(Math.min(4, Math.floor((_baseSt - 1) / 4) + 1))); } catch (e) { devWarn('[world3d] skyRays theme', e); } }
       const _t1 = performance.now();
       setupChunkWorld(_baseSt, m.id);
@@ -207,20 +207,20 @@ async function makeWorld() {
   /* v333 Phase 2-1: 3점 조형 라이팅(주광·보조광·상시 림라이트) + 막별 색온도 동기화 */
   const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.0); /* v564 clean reset: flat ambient OFF */
   scene.add(amb);
-  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), 0.52);
+  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), 0.58);
   scene.add(hemi);
-  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 2.15);
-  moon.position.set(-18, 28, 10);
+  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 2.40);
+  moon.position.set(-22, 19, 12);
   moon.castShadow = true;
-  const initShadowSz = rt.IS_MOBILE ? (rt.fxQ === 'high' ? 1024 : 512) : (rt.fxQ === 'high' ? 2048 : 1024);
+  const initShadowSz = rt.IS_MOBILE ? 1024 : 2048;
   moon.shadow.mapSize.set(initShadowSz, initShadowSz);
   /* 프러스텀은 fitShadowFrustum() 이 매 프레임 카메라가 보는 바닥에 맞춘다(초기값만 넉넉히). */
   moon.shadow.camera.left = -30; moon.shadow.camera.right = 30;
   moon.shadow.camera.top = 30; moon.shadow.camera.bottom = -30;
   moon.shadow.camera.near = 1; moon.shadow.camera.far = 90;
-  moon.shadow.bias = -0.0008;
-  moon.shadow.normalBias = 0.032;
-  moon.shadow.radius = 1.45;
+  moon.shadow.bias = -0.0006;
+  moon.shadow.normalBias = 0.028;
+  moon.shadow.radius = 1.15;
   moon.target.position.set(0, 0, 0);
   scene.add(moon);
   scene.add(moon.target);
@@ -245,7 +245,7 @@ async function makeWorld() {
   const world = {
     renderer: renderer, scene: scene, camera: camera, map: map, torches: [], fx: [], slashes: [],
     view: view, fxForced: rt.fxQForced, amb: amb, hemi: hemi, moon: moon, fill: fill, rim: rim, sky: sky, baseClear: clear,
-    dprCap: dprCap, dprNow: dprCap, atmo: (function(){ const a = new rt.StageAtmosphere(scene, 1); if (a && a.group) a.group.visible = false; if (a && a.points) a.points.visible = false; return a; })(), skyRays: (function(){ const sr = createSkyRays(rt.THREE, scene, getActTheme3D(1)); if (sr && sr.group) sr.group.visible = false; if (sr && sr.mesh) sr.mesh.visible = false; return sr; })(),
+    dprCap: dprCap, dprNow: dprCap, atmo: new rt.StageAtmosphere(scene, 1), skyRays: createSkyRays(rt.THREE, scene, getActTheme3D(1)),
     setShadowDir: function (x, y, z) {
       if (_shadowDir.set(x, y, z).lengthSq() > 1e-8) _shadowDir.normalize();
       if (moon && moon.position) moon.position.set(x, y, z);

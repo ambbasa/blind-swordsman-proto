@@ -392,10 +392,79 @@ class FallingLeaves3D {
   }
 }
 
+class CrispRainField {
+  constructor(scene, opt) {
+    this.scene = scene;
+    const N = (opt && opt.count) || 140;
+    this.N = N;
+    this.box = (opt && opt.box) || [32, 16, 32];
+    this.speed = (opt && opt.speed) || 18.5;
+    this.len = (opt && opt.len) || 0.72;
+    this.slantX = -0.22;
+    this.slantZ = 0.12;
+    this.center = new THREE.Vector3(0, 7, 0);
+    this.base = new Float32Array(N * 3);
+    this.pos = new Float32Array(N * 6);
+    for (let i = 0; i < N; i++) {
+      this.base[i * 3] = (Math.random() - 0.5) * this.box[0];
+      this.base[i * 3 + 1] = Math.random() * this.box[1];
+      this.base[i * 3 + 2] = (Math.random() - 0.5) * this.box[2];
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: (opt && opt.color) || 0xb8d4e8,
+      transparent: true,
+      opacity: (opt && opt.opacity) || 0.24,
+      depthWrite: false
+    });
+    this.mesh = new THREE.LineSegments(geo, mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 4;
+    this.mesh.name = 'CrispRainField';
+    scene.add(this.mesh);
+    this.update(0.016);
+  }
+  setCenter(x, y, z) { this.center.set(x, 7, z); }
+  update(dt) {
+    const step = Math.min(0.05, Math.max(0.001, dt || 0.016)) * this.speed;
+    const bx = this.box[0], by = this.box[1], bz = this.box[2];
+    const hx = bx * 0.5, hz = bz * 0.5;
+    const cx = this.center.x, cz = this.center.z;
+    const sx = this.slantX * this.len, sy = -this.len, sz = this.slantZ * this.len;
+    for (let i = 0; i < this.N; i++) {
+      const i3 = i * 3;
+      let x = this.base[i3] + this.slantX * step;
+      let y = this.base[i3 + 1] - step;
+      let z = this.base[i3 + 2] + this.slantZ * step;
+      if (y < 0.2) { y += by; x = (Math.random() - 0.5) * bx; z = (Math.random() - 0.5) * bz; }
+      if (x < -hx) x += bx; else if (x > hx) x -= bx;
+      if (z < -hz) z += bz; else if (z > hz) z -= bz;
+      this.base[i3] = x; this.base[i3 + 1] = y; this.base[i3 + 2] = z;
+      const i6 = i * 6;
+      this.pos[i6] = cx + x; this.pos[i6 + 1] = y; this.pos[i6 + 2] = cz + z;
+      this.pos[i6 + 3] = cx + x + sx; this.pos[i6 + 4] = y + sy; this.pos[i6 + 5] = cz + z + sz;
+    }
+    this.mesh.geometry.attributes.position.needsUpdate = true;
+  }
+  dispose() {
+    this.scene.remove(this.mesh);
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+
 export class StageAtmosphere {  constructor(scene, stageId) {
     this.fields = [];
-    const actNo = Math.max(1, Math.min(4, Math.ceil(Math.max(1, Number(stageId || 1)) / 4)));
-    const add = function (f) { if (f && f.dispose) { try { f.dispose(); } catch (e) { /* non-fatal dispose */ } } }; /* v565 true clean reset: all background particles OFF */
+    const st = ((Math.max(1, Number(stageId || 1)) - 1) % 16) + 1;
+    const actNo = Math.max(1, Math.min(4, Math.ceil(st / 4)));
+    /* v570: 노이즈 색종이 대신 Alderford식 가느다란 사선 빗줄기(숲·강·석조) & Defilade식 미세 눈송이(6장) 단일 드로우콜 */
+    if (st === 6) {
+      this.fields.push(new DriftField(scene, { count: 140, texture: moteTexture(), mode: 0, box: [32, 16, 32], size: 0.068, fall: 0.95, drift: 0.85, color: 0xf2f8ff, opacity: 0.56, rot: 0.35 }));
+    } else if (st === 1 || st === 2 || st === 3 || st === 5 || st === 7 || st === 10 || st === 14) {
+      this.fields.push(new CrispRainField(scene, { count: st === 3 || st === 7 ? 150 : 110, color: st === 3 ? 0xc4e2d8 : 0xb8d4e8, opacity: st === 3 ? 0.25 : 0.20, len: 0.78 }));
+    }
+    const add = function (f) { if (f && f.dispose) { try { f.dispose(); } catch (e) { /* non-fatal dispose */ } } }; /* legacy confetti OFF */
     const mk = function (o) { return new DriftField(scene, o); };
     const mote = function (o) { return mk(Object.assign({ texture: moteTexture(), mode: 0 }, o)); };
     /* v0.97 막(Act 1~4)별 전장 대기 파티클 차별화: 1막 대나무 낙엽, 2막 설산 눈송이, 3막 홍련 불티, 4막 금월 금가루 */

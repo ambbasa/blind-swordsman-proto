@@ -23,6 +23,27 @@ function faceRy(rnd, spread) {
 }
 /* 장별 바닥 텍스처(복제본) 캐시 — 장을 오갈 때 같은 512 판을 다시 GPU에 올리지 않는다. */
 const FLOOR_CACHE = new Map();
+const PBR_GROUND_CACHE = new Map();
+const _pbrTexLoader = new THREE.TextureLoader();
+function loadPbrGroundSet(biomeKey, rep) {
+  const k = biomeKey + ':' + rep;
+  if (PBR_GROUND_CACHE.has(k)) return PBR_GROUND_CACHE.get(k);
+  const mk = (suf, isSrgb) => {
+    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v570', import.meta.url).href;
+    const tx = _pbrTexLoader.load(url);
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    tx.repeat.set(rep, rep);
+    tx.anisotropy = 8;
+    tx.colorSpace = isSrgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tx.minFilter = THREE.LinearMipmapLinearFilter;
+    tx.magFilter = THREE.LinearFilter;
+    tx.generateMipmaps = true;
+    return tx;
+  };
+  const set = { diffTex: mk('diff', true), normalTex: mk('nor', false), roughTex: mk('arm', false) };
+  PBR_GROUND_CACHE.set(k, set);
+  return set;
+}
 const TAU = Math.PI * 2;
 const HALF = CHUNK / 2;
 
@@ -396,102 +417,23 @@ function createArenaWorld(opts) {
   const _groundMode = plan.ground === 'river' ? 4
     : (plan.ground === 'trail' ? (stageId === 6 ? 3 : 2)
     : (plan.ground === 'street' ? 1 : 0));
-  /* Wave H1 (v561): 지형별 실제 PBR 탄젠트 노멀맵 + 러프니스맵 (256x256, 0 추가 드로우콜) */
-  const { normalTex: groundNormalTex, roughTex: groundRoughTex } = (function () {
-    const N = 256;
-    const hMap = new Float32Array(N * N);
-    const h2 = (ix, iy) => {
-      let n = Math.imul(ix | 0, 374761393) ^ Math.imul(iy | 0, 668265263) ^ Math.imul(stageId | 0, 1442695041);
-      n = Math.imul(n ^ (n >>> 13), 1274126177);
-      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
-    };
-    // Strictly periodic tileable value noise (eliminates 45-degree UV repeat seams 100%)
-    const vNoise = (x, y, px, py) => {
-      const ix = Math.floor(x), iy = Math.floor(y);
-      const fx = x - ix, fy = y - iy;
-      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-      const x0 = ((ix % px) + px) % px, x1 = (x0 + 1) % px;
-      const y0 = ((iy % py) + py) % py, y1 = (y0 + 1) % py;
-      const a = h2(x0, y0), b = h2(x1, y0), c = h2(x0, y1), d = h2(x1, y1);
-      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
-    };
-    for (let y = 0; y < N; y++) {
-      for (let x = 0; x < N; x++) {
-        const u = x / N, v = y / N;
-        let h = 0.5;
-        if (_groundMode <= 1) {
-          // Flat chiseled stone top with crisp thin recessed mortar + fine stone grain (100% periodic)
-          const sx = _groundMode === 0 ? 10 : 16, sy = _groundMode === 0 ? 10 : 8;
-          const jy = v * sy + (vNoise(u * 8, v * 8, 8, 8) - 0.5) * 0.10;
-          const row = ((Math.floor(jy) % sy) + sy) % sy;
-          const jx = u * sx + (row & 1) * 0.5 + (vNoise(u * 8 + 7, v * 8 + 3, 8, 8) - 0.5) * 0.10;
-          const fu = jx - Math.floor(jx), fv = jy - Math.floor(jy);
-          const edge = Math.min(Math.min(fu, 1 - fu), Math.min(fv, 1 - fv));
-          const slab = edge < 0.045 ? (edge / 0.045) : 1.0;
-          const pit = vNoise(u * 48, v * 48, 48, 48) * 0.14 + vNoise(u * 20, v * 20, 20, 20) * 0.12;
-          h = slab * 0.74 + pit;
-        } else if (_groundMode === 2) {
-          // Seamless matte earthy forest soil + fine leaf/grit micro-relief
-          h = vNoise(u * 12, v * 12, 12, 12) * 0.36 + vNoise(u * 32, v * 32, 32, 32) * 0.36 + vNoise(u * 64, v * 64, 64, 64) * 0.28;
-        } else if (_groundMode === 3) {
-          // Seamless wind-rippled snow micro-grain (integer lattice rotation preserves periodicity)
-          const w1 = vNoise(u * 8 + v * 4, v * 12 - u * 4, 8, 12);
-          const w2 = vNoise(u * 16 + v * 8, v * 24 - u * 8, 16, 24);
-          h = w1 * 0.45 + w2 * 0.30 + vNoise(u * 48, v * 48, 48, 48) * 0.25;
-        } else {
-          // Seamless matte river silt + fine gravel grain
-          h = vNoise(u * 24, v * 24, 24, 24) * 0.38 + vNoise(u * 64, v * 64, 64, 64) * 0.42 + vNoise(u * 12, v * 12, 12, 12) * 0.20;
-        }
-        hMap[y * N + x] = h;
-      }
-    }
-    const nData = new Uint8Array(N * N * 4);
-    const rData = new Uint8Array(N * N * 4);
-    const strength = _groundMode === 3 ? 0.75 : (_groundMode <= 1 ? 1.15 : 0.95);
-    for (let y = 0; y < N; y++) {
-      const ym = (y - 1 + N) % N, yp = (y + 1) % N;
-      for (let x = 0; x < N; x++) {
-        const xm = (x - 1 + N) % N, xp = (x + 1) % N;
-        const dx = (hMap[y * N + xp] - hMap[y * N + xm]) * strength;
-        const dy = (hMap[yp * N + x] - hMap[ym * N + x]) * strength;
-        const inv = 1 / Math.hypot(dx, dy, 1);
-        const idx = (y * N + x) * 4;
-        nData[idx] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
-        nData[idx + 1] = Math.round((-dy * inv * 0.5 + 0.5) * 255);
-        nData[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
-        nData[idx + 3] = 255;
-        const hVal = hMap[y * N + x];
-        const ao = Math.round(Math.min(1, Math.max(0.55, 0.68 + hVal * 0.36)) * 255);
-        const rough = Math.round(Math.min(0.98, Math.max(0.72, _groundMode === 4 ? (0.72 + hVal * 0.22) : (0.80 + hVal * 0.16))) * 255);
-        rData[idx] = ao; rData[idx + 1] = rough; rData[idx + 2] = 0; rData[idx + 3] = 255;
-      }
-    }
-    const _tileRep = _groundMode <= 1 ? 5 : 6;
-    const normalTex = new THREE.DataTexture(nData, N, N, THREE.RGBAFormat);
-    normalTex.wrapS = normalTex.wrapT = _tileRep > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-    normalTex.repeat.set(_tileRep, _tileRep);
-    normalTex.magFilter = THREE.LinearFilter;
-    normalTex.minFilter = THREE.LinearMipmapLinearFilter;
-    normalTex.generateMipmaps = true;
-    normalTex.needsUpdate = true;
-    const roughTex = new THREE.DataTexture(rData, N, N, THREE.RGBAFormat);
-    roughTex.wrapS = roughTex.wrapT = _tileRep > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-    roughTex.repeat.set(_tileRep, _tileRep);
-    roughTex.magFilter = THREE.LinearFilter;
-    roughTex.minFilter = THREE.LinearMipmapLinearFilter;
-    roughTex.generateMipmaps = true;
-    roughTex.needsUpdate = true;
-    return { normalTex, roughTex };
-  })();
-  const _nScale = _groundMode === 3 ? 0.36 : (_groundMode <= 1 ? 0.56 : 0.52);
+  /* v570: 실사 CC0 포토스캔 1K PBR 타일링 바닥 (snow_02 / forrest_ground_01 / cobblestone_floor_08 / mud_cracked_dry_03) */
+  const _pbrBiome = _groundMode === 3 ? 'snow' : (_groundMode === 2 ? 'forest' : (_groundMode === 4 ? 'mud' : 'stone'));
+  const _pbrRep = _groundMode === 3 ? 10 : 16;
+  const { diffTex: groundDiffTex, normalTex: groundNormalTex, roughTex: groundRoughTex } = loadPbrGroundSet(_pbrBiome, _pbrRep);
+  const _nScale = _groundMode === 3 ? 0.42 : (_groundMode <= 1 ? 1.32 : 1.18);
   const groundMat = new THREE.MeshStandardMaterial({
-    map: emberGroundTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale, _nScale),
-    roughnessMap: groundRoughTex, bumpMap: null, color: new THREE.Color(0xd8dde2), roughness: _groundMode <= 1 ? 0.78 : 0.88, metalness: 0.04,
+    map: groundDiffTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale, _nScale),
+    roughnessMap: groundRoughTex, bumpMap: null,
+    color: new THREE.Color(_groundMode === 3 ? 0xf8fbff : 0xe4e8ec),
+    roughness: _groundMode <= 1 ? 0.80 : (_groundMode === 3 ? 0.86 : 0.90),
+    metalness: 0.04,
     vertexColors: true
   });
   groundMat.userData.inkGround = true;
   groundMat.userData.cardProfile = 'ground';
   groundMat.userData.groundMode = _groundMode;
+  groundMat.userData.macroMap = emberGroundTex;
   const groundGeo = new THREE.PlaneGeometry(ARENA.GROUND * 2, ARENA.GROUND * 2, 96, 96);
   groundGeo.rotateX(-Math.PI / 2);
   // Keep the combat plane level. The surrounding banks have real silhouettes
@@ -796,7 +738,7 @@ function createArenaWorld(opts) {
     jarMat.dispose(); sealMat.dispose();
     if (screenMesh) { if (screenMesh.parent) screenMesh.parent.remove(screenMesh); screenMesh.geometry.dispose(); screenMesh.material.dispose(); }
     if (SCREEN.tex) { try { SCREEN.tex.dispose(); } catch (e) { /* non-fatal fallback */ } }
-    groundGeo.dispose(); groundMat.dispose(); emberGroundTex.dispose(); groundNormalTex.dispose(); groundRoughTex.dispose(); moteGeo.dispose(); moteMat.dispose();
+    groundGeo.dispose(); groundMat.dispose(); emberGroundTex.dispose(); moteGeo.dispose(); moteMat.dispose();
     if (clutter && clutter.dispose) clutter.dispose();
     if (arena && arena.body && arena.body.skeleton) arena.body.skeleton.dispose();
     if (arena && arena.materials) arena.materials.forEach(m => m && m.dispose && m.dispose());

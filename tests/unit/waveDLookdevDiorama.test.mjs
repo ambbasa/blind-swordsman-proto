@@ -10,9 +10,9 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('skyRays3d.js: narrow FrontSide god-rays with muted moonlight blend and outer-flank offsets', () => {
   const src = read('v2/js/modules/skyRays3d.js');
-  assert.match(src, /CylinderGeometry\(0\.26, 0\.92, 20/);
+  assert.match(src, /CylinderGeometry\(0\.42, 1\.48, 22/);
   assert.match(src, /side:\s*THREE\.FrontSide/);
-  assert.match(src, /uIntensity:\s*\{\s*value:\s*0\.052\s*\}/);
+  assert.match(src, /uIntensity:\s*\{\s*value:\s*0\.036\s*\}/);
   assert.match(src, /mix\(uColor, vec3\(0\.86, 0\.91, 0\.97\), 0\.62\)/);
   assert.doesNotMatch(src, /side:\s*THREE\.DoubleSide/);
 });
@@ -20,10 +20,10 @@ test('skyRays3d.js: narrow FrontSide god-rays with muted moonlight blend and out
 test('world3d.js: Wave H cinematic key-to-fill lighting ratio and wide 28.0m shadow frustum', () => {
   const src = read('v2/js/modules/world3d.js');
   assert.match(src, /AmbientLight\(rt\.palColor\('rigAmbient'\), 0\.0\)/);
-  assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 2\.15\)/);
+  assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 2\.40\)/);
   assert.match(src, /toneMappingExposure = 1\.06;/);
   assert.match(src, /want = Math\.min\(28\.0,/);
-  assert.match(src, /moon\.shadow\.radius = 1\.45;/);
+  assert.match(src, /moon\.shadow\.radius = 1\.15;/);
 });
 
 test('glbprops.js: Wave H matte painterly stone PBR relief (roughness 0.78, envMapIntensity 0.42) and grounded contact shadow', () => {
@@ -64,7 +64,7 @@ test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, 
 
 test('Wave D3 + Wave H: matte PBR ground with normalMap/roughnessMap, warm altar light, jade-cyan mob rim, and grounded shadows', () => {
   const chunks = read('v2/js/inkchunks.js');
-  assert.match(chunks, /color:\s*new THREE\.Color\(0xd8dde2\),\s*roughness:\s*_groundMode <= 1 \? 0\.78 : 0\.88,\s*metalness:\s*0\.04/);
+  assert.match(chunks, /roughness:\s*_groundMode <= 1 \? 0\.80 : \(_groundMode === 3 \? 0\.86 : 0\.90\),\s*metalness:\s*0\.04/);
   assert.match(chunks, /normalMap:\s*groundNormalTex/);
   assert.match(chunks, /roughnessMap:\s*groundRoughTex/);
   assert.match(chunks, /Wet basalt flagstone mortar grid/);
