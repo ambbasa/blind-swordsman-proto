@@ -88,7 +88,7 @@ function createArenaWorld(opts) {
   group.name = 'arenaWorld-' + mapId + '-' + stageId;
 
   const plan = STAGE_SCENERY[stageId] || STAGE_SCENERY[1];
-  const groundBase = new THREE.Color(0x465260);
+  const groundBase = new THREE.Color(0xd8dde2); /* v567: true physical PBR floor albedo (was 0x465260 = 8% linear black) */
   const softGround = plan.ground === 'river' || plan.ground === 'trail';
   const emberGroundTex = (function () {
     const S = 1024;
@@ -420,7 +420,7 @@ function createArenaWorld(opts) {
   const _nScale = _groundMode === 3 ? 0.20 : (_groundMode <= 1 ? 0.34 : 0.28);
   const groundMat = new THREE.MeshStandardMaterial({
     map: emberGroundTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale, _nScale),
-    roughnessMap: groundRoughTex, bumpMap: null, color: new THREE.Color(0x8694a4), roughness: 0.92, metalness: 0.02,
+    roughnessMap: groundRoughTex, bumpMap: null, color: new THREE.Color(0xd8dde2), roughness: 0.88, metalness: 0.04,
     vertexColors: true
   });
   groundMat.userData.inkGround = true;

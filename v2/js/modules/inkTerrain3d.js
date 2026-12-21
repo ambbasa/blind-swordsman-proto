@@ -8,7 +8,7 @@
  * - LatheGeometry 조선 범종 실루엣 + 4막 13~16장 전용 고밀도 3D 환경 + 최소 이격 거리(뭉침 방지)
  */
 import * as THREE from 'three';
-import { loadPropModel, clonePropModel } from '../glbprops.js?v=v566';
+import { loadPropModel, clonePropModel } from '../glbprops.js?v=v567';
 import { createFallingLeaves3D } from './skillAssets3d.js';
 
 const MIST_VERT = /* glsl */`
@@ -386,7 +386,7 @@ function makeParticleField(rng, count, colorHex, size, opacity, mode) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({ color: colorHex, size, transparent: true, opacity, depthWrite: false });
-  const pts = new THREE.Points(geo, mat);
+  const pts = new THREE.Points(geo, mat); pts.visible = false; /* v567: clean rebuild step 1 — noisy speck particles OFF */
   pts.userData.mode = mode;
   return { pts, geo, mat };
 }
@@ -627,7 +627,7 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
       const sx = Math.cos(a) * d, sz = Math.sin(a) * d;
       if (!canPlace(sx, sz, 4.4, 10.2)) continue;
       const { geo, mat } = makeShaderPool(2.8 + rng() * 0.7, 0x7b8c98, 0xcad6df, 0xffffff, 1); track(geo, mat); shaderMats.push(mat);
-      const p = new THREE.Mesh(geo, mat); p.position.set(sx, 0.04, sz); p.renderOrder = 1; group.add(p);
+      const p = new THREE.Mesh(geo, mat); p.position.set(sx, 0.04, sz); p.renderOrder = 1; p.visible = false; /* v567: remove ugly round snow sticker */ group.add(p);
     }
     addParticles(180, 0xf2f8ff, 0.17, 0.85, 'fall');
     addParticles(80, 0xc8e4f8, 0.12, 0.55, 'drift');
