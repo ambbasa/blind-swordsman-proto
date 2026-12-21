@@ -16,10 +16,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.15) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v577',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v577',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v577',
-  4: 'assets/portraits/portrait_imugi.webp?v=v577'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v578',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v578',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v578',
+  4: 'assets/portraits/portrait_imugi.webp?v=v578'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -27,8 +27,8 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const _stPort = (role !== 'hero' && rt.S && rt.S.stage && rt.S.stage.bossPortrait) ? ('assets/portraits/' + rt.S.stage.bossPortrait + '.webp?v=v577') : null;
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v577' : (_stPort || _BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const _stPort = (role !== 'hero' && rt.S && rt.S.stage && rt.S.stage.bossPortrait) ? ('assets/portraits/' + rt.S.stage.bossPortrait + '.webp?v=v578') : null;
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v578' : (_stPort || _BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
