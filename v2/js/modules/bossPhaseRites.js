@@ -1,6 +1,7 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { newSignature, signatureHint } from './signatureRites.js?v=v578';
-import { createTrial } from './actTrials.js?v=v578';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v579';
+import { newSignature, signatureHint } from './signatureRites.js?v=v579';
+import { createTrial } from './actTrials.js?v=v579';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -397,8 +398,12 @@ function makePillarObj() {
   if (!geosPillar.body) {
     geosPillar.body = new rt.THREE.CylinderGeometry(0.32, 0.42, 2.6, 10);
     geosPillar.band = new rt.THREE.BoxGeometry(0.5, 1.4, 0.06);
-    geosPillar.bodyMat = new rt.THREE.MeshBasicMaterial({ color: 0x6a2a20 });
-    geosPillar.bandMat = new rt.THREE.MeshBasicMaterial({ color: 0xffd25a, transparent: true, opacity: 0.9, blending: rt.THREE.AdditiveBlending, depthWrite: false });
+    geosPillar.bodyMat = new rt.THREE.MeshStandardMaterial({ color: 0x3b221e, roughness: 0.86, metalness: 0.14, emissive: 0x1a0a08, emissiveIntensity: 0.35 });
+    geosPillar.bandMat = new rt.THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new rt.THREE.Color(0xffc856) }, uOpacity: { value: 0.86 }, uRimPow: { value: 1.5 }, uGain: { value: 1.38 } },
+      vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+      transparent: true, blending: rt.THREE.AdditiveBlending, depthWrite: false, fog: false, side: rt.THREE.DoubleSide
+    });
   }
   const body = new rt.THREE.Mesh(geosPillar.body, geosPillar.bodyMat);
   body.position.y = 1.3;
