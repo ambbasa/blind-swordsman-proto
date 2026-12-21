@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v566', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v567', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -102,7 +102,7 @@ function loadModel(file) {
             source.map.generateMipmaps = true;
             source.map.needsUpdate = true;
           }
-          const col = source.color ? source.color.clone().multiplyScalar(0.46) : new THREE.Color(0x9a9c94);
+          const col = source.color ? source.color.clone().multiplyScalar(0.68) : new THREE.Color(0xb8bab2);
           const matOpts = {
             map: source.map, color: col, vertexColors: source.vertexColors,
             normalMap: source.normalMap || null,
@@ -231,7 +231,6 @@ export function attachSlotModels(group, slots) {
           flame.position.set(slot.x, fY, slot.z);
           flame.scale.set(fSz, fSz * 1.18, 1);
           flame.renderOrder = 4;
-          flame.visible = false; /* v566 pure stock */
           group.add(flame);
           if (slot.key === 'ironBrazier' || slot.key === 'bronzeCenser') {
             const tongue = new THREE.Sprite(fMat);
@@ -239,7 +238,6 @@ export function attachSlotModels(group, slots) {
             tongue.position.set(slot.x, fY + 0.24, slot.z);
             tongue.scale.set(fSz * 0.48, fSz * 0.96, 1);
             tongue.renderOrder = 5;
-            tongue.visible = false; /* v566 pure stock */
             group.add(tongue);
           }
         }
@@ -254,7 +252,6 @@ export function attachSlotModels(group, slots) {
             pool.renderOrder = 2;
             pool.matrixAutoUpdate = false;
             pool.updateMatrix();
-            pool.visible = false; /* v566 pure stock */
             group.add(pool);
           }
         }
