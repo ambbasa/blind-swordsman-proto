@@ -196,8 +196,8 @@ function createArenaWorld(opts) {
           const sx = rr() * S, sy = rr() * S;
           const rw = unit * (3.6 + rr() * 7.2), rh = unit * (1.2 + rr() * 2.6);
           const grad = g.createRadialGradient(sx, sy, rw * 0.08, sx, sy, rw);
-          grad.addColorStop(0, 'rgba(226,238,248,0.42)');
-          grad.addColorStop(0.55, 'rgba(196,216,234,0.18)');
+          grad.addColorStop(0, 'rgba(182,202,222,0.28)');
+          grad.addColorStop(0.55, 'rgba(136,162,188,0.14)');
           grad.addColorStop(1, 'rgba(170,194,218,0.0)');
           g.save();
           g.translate(sx, sy);
@@ -246,7 +246,8 @@ function createArenaWorld(opts) {
     }
     // Dress the shoulders, not the centre of the stroke lane. Work in route
     // coordinates so paving, snow and shingle follow bends at any camera angle.
-    for (let section = 1; section < route.length; section++) {
+    // Wave H2b (v562): 자연 숲·설산(trail)에서는 직선 갓길 브러시 띠를 제거해 인공 직선 X-라인 완전 차단
+    if (plan.ground !== 'trail') for (let section = 1; section < route.length; section++) {
       const [ax, ay] = route[section - 1];
       const [bx, by] = route[section];
       const dx = bx - ax, dy = by - ay;
@@ -282,14 +283,32 @@ function createArenaWorld(opts) {
       g.fillStyle = i%3 ? 'rgba(255,240,213,.09)' : 'rgba(16,18,26,.14)';
       g.beginPath(); g.moveTo(x-w,y); g.lineTo(x+w*.6,y-h); g.lineTo(x+w,y); g.lineTo(x-w*.4,y+h); g.fill();
     }
-    // Graphic contact shadows anchor every grounded structure proportionally.
+    // Wave H2 (v562): 소품 기저부 습윤 토양·낙엽·이끼 침상 + 비례 접지 음영 (부유감 제거 & 디오라마 밀도 강화)
     for (const [key, side, depth, , scaleMul] of plan.slots) {
       if (key === 'skyLantern') continue;
       const { x, z } = groundPoint(side, depth);
+      const cx = S / 2 + x * unit, cy = S / 2 + z * unit;
       const h = ((LANDMARKS[key] && LANDMARKS[key].height) || 3.2) * (scaleMul || 1);
-      const sr = Math.min(2.2, Math.max(0.72, h * 0.38));
-      g.beginPath(); g.ellipse(S / 2 + x * unit, S / 2 + z * unit, unit * sr, unit * sr * 0.65, -0.52, 0, Math.PI * 2);
-      g.fillStyle = 'rgba(15,18,24,.12)'; g.fill();
+      const sr = Math.min(2.5, Math.max(0.85, h * 0.42));
+      const bedR = unit * sr * 1.65;
+      const bedGrad = g.createRadialGradient(cx, cy, bedR * 0.08, cx, cy, bedR);
+      if (stageId === 6) {
+        bedGrad.addColorStop(0, 'rgba(32,44,58,0.28)');
+        bedGrad.addColorStop(0.55, 'rgba(54,70,86,0.12)');
+        bedGrad.addColorStop(1, 'rgba(40,54,68,0.0)');
+      } else if (plan.ground === 'trail') {
+        bedGrad.addColorStop(0, 'rgba(16,28,20,0.42)');
+        bedGrad.addColorStop(0.52, 'rgba(26,44,30,0.20)');
+        bedGrad.addColorStop(1, 'rgba(18,30,22,0.0)');
+      } else {
+        bedGrad.addColorStop(0, 'rgba(10,14,20,0.34)');
+        bedGrad.addColorStop(0.55, 'rgba(14,18,26,0.14)');
+        bedGrad.addColorStop(1, 'rgba(10,14,20,0.0)');
+      }
+      g.fillStyle = bedGrad;
+      g.beginPath(); g.arc(cx, cy, bedR, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx, cy, unit * sr, unit * sr * 0.65, -0.52, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(12,16,22,.16)'; g.fill();
     }
     const tx = new THREE.CanvasTexture(c);
     tx.colorSpace = THREE.SRGBColorSpace;
@@ -310,11 +329,14 @@ function createArenaWorld(opts) {
       n = Math.imul(n ^ (n >>> 13), 1274126177);
       return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
     };
-    const vNoise = (x, y) => {
+    // Strictly periodic tileable value noise (eliminates 45-degree UV repeat seams 100%)
+    const vNoise = (x, y, px, py) => {
       const ix = Math.floor(x), iy = Math.floor(y);
       const fx = x - ix, fy = y - iy;
       const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-      const a = h2(ix, iy), b = h2(ix + 1, iy), c = h2(ix, iy + 1), d = h2(ix + 1, iy + 1);
+      const x0 = ((ix % px) + px) % px, x1 = (x0 + 1) % px;
+      const y0 = ((iy % py) + py) % py, y1 = (y0 + 1) % py;
+      const a = h2(x0, y0), b = h2(x1, y0), c = h2(x0, y1), d = h2(x1, y1);
       return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
     };
     for (let y = 0; y < N; y++) {
@@ -322,26 +344,27 @@ function createArenaWorld(opts) {
         const u = x / N, v = y / N;
         let h = 0.5;
         if (_groundMode <= 1) {
-          // Flat chiseled stone top with crisp thin recessed mortar + fine stone grain (no puffy pillows)
-          const sx = _groundMode === 0 ? 10 : 16, sy = _groundMode === 0 ? 10 : 9;
-          const jy = v * sy + (vNoise(u * 8, v * 8) - 0.5) * 0.10;
-          const row = Math.floor(jy);
-          const jx = u * sx + (row & 1) * 0.5 + (vNoise(u * 8 + 7, v * 8 + 3) - 0.5) * 0.10;
+          // Flat chiseled stone top with crisp thin recessed mortar + fine stone grain (100% periodic)
+          const sx = _groundMode === 0 ? 10 : 16, sy = _groundMode === 0 ? 10 : 8;
+          const jy = v * sy + (vNoise(u * 8, v * 8, 8, 8) - 0.5) * 0.10;
+          const row = ((Math.floor(jy) % sy) + sy) % sy;
+          const jx = u * sx + (row & 1) * 0.5 + (vNoise(u * 8 + 7, v * 8 + 3, 8, 8) - 0.5) * 0.10;
           const fu = jx - Math.floor(jx), fv = jy - Math.floor(jy);
           const edge = Math.min(Math.min(fu, 1 - fu), Math.min(fv, 1 - fv));
           const slab = edge < 0.045 ? (edge / 0.045) : 1.0;
-          const pit = vNoise(u * 56, v * 56) * 0.14 + vNoise(u * 22, v * 22) * 0.12;
+          const pit = vNoise(u * 48, v * 48, 48, 48) * 0.14 + vNoise(u * 20, v * 20, 20, 20) * 0.12;
           h = slab * 0.74 + pit;
         } else if (_groundMode === 2) {
-          // Matte earthy forest soil + fine leaf/grit micro-relief
-          h = vNoise(u * 14, v * 14) * 0.36 + vNoise(u * 38, v * 38) * 0.36 + vNoise(u * 80, v * 80) * 0.28;
+          // Seamless matte earthy forest soil + fine leaf/grit micro-relief
+          h = vNoise(u * 12, v * 12, 12, 12) * 0.36 + vNoise(u * 32, v * 32, 32, 32) * 0.36 + vNoise(u * 64, v * 64, 64, 64) * 0.28;
         } else if (_groundMode === 3) {
-          // Gentle wind-rippled snow micro-grain
-          const wu = u * 8 + v * 5, wv = v * 14 - u * 7;
-          h = vNoise(wu, wv) * 0.45 + vNoise(wu * 2.5, wv * 2.5) * 0.30 + vNoise(u * 56, v * 56) * 0.25;
+          // Seamless wind-rippled snow micro-grain (integer lattice rotation preserves periodicity)
+          const w1 = vNoise(u * 8 + v * 4, v * 12 - u * 4, 8, 12);
+          const w2 = vNoise(u * 16 + v * 8, v * 24 - u * 8, 16, 24);
+          h = w1 * 0.45 + w2 * 0.30 + vNoise(u * 48, v * 48, 48, 48) * 0.25;
         } else {
-          // Matte river silt + fine gravel grain (no glossy mud blobs)
-          h = vNoise(u * 26, v * 30) * 0.38 + vNoise(u * 68, v * 68) * 0.42 + vNoise(u * 12, v * 12) * 0.20;
+          // Seamless matte river silt + fine gravel grain
+          h = vNoise(u * 24, v * 24, 24, 24) * 0.38 + vNoise(u * 64, v * 64, 64, 64) * 0.42 + vNoise(u * 12, v * 12, 12, 12) * 0.20;
         }
         hMap[y * N + x] = h;
       }

@@ -219,10 +219,13 @@ export function attachGroundInkShader(material, uniforms) {
             float softSlope = _gFbm(windP * 1.65 + vec2(2.3, drift * 0.9));
             float fineSnow = _gNoise(wp * 3.8);
             float snowCover = smoothstep(0.22, 0.78, drift);
-            vec3 snowBright = vec3(0.72, 0.81, 0.89);
-            vec3 snowShadow = vec3(0.45, 0.57, 0.69);
-            vec3 snowBase = mix(snowShadow, snowBright, snowCover * 0.68 + softSlope * 0.32);
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, snowBase, 0.56);
+            vec3 snowBright = vec3(0.56, 0.66, 0.76);
+            vec3 snowShadow = vec3(0.24, 0.34, 0.45);
+            vec3 exposedRock = vec3(0.18, 0.24, 0.31);
+            float rockReveal = 1.0 - smoothstep(0.14, 0.36, drift);
+            vec3 snowBase = mix(snowShadow, snowBright, snowCover * 0.65 + softSlope * 0.35);
+            snowBase = mix(snowBase, exposedRock, rockReveal * 0.52);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, snowBase, 0.64);
             gl_FragColor.rgb *= (0.93 + 0.09 * softSlope + 0.04 * fineSnow) * mix(0.90, 1.0, creviceAo);
             float glintCell = _gH21(floor(wp * 26.0 + vDir.xz * 4.0));
             float frostGlint = smoothstep(0.982, 0.999, glintCell) * (0.4 + 0.6 * snowCover);
