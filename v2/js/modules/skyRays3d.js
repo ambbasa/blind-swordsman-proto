@@ -29,7 +29,7 @@ const _RAY_FRAG = [
   'varying vec3 vViewDir;',
   'varying vec3 vSeed;',
   'void main() {',
-  '  float fresnel = pow(abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 2.4);',
+  '  float fresnel = pow(abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 3.1);',
   '  float botFade = smoothstep(0.0, 0.34, vUv.y);',
   '  float topFade = 1.0 - smoothstep(0.56, 1.0, vUv.y);',
   '  float vMask = botFade * topFade;',
@@ -50,7 +50,7 @@ const _RAY_FRAG = [
  */
 export function createSkyRays(THREE, scene, actTheme) {
   const th = actTheme || {};
-  const geo = new THREE.CylinderGeometry(0.26, 0.92, 20, 10, 1, true);
+  const geo = new THREE.CylinderGeometry(0.42, 1.48, 22, 12, 1, true);
   const seeds = new Float32Array(_RAY_COUNT * 3);
   for (let i = 0; i < _RAY_COUNT; i++) {
     seeds[i * 3] = (i * 0.37) % 1.0;
@@ -64,7 +64,7 @@ export function createSkyRays(THREE, scene, actTheme) {
     fragmentShader: _RAY_FRAG,
     uniforms: {
       uTime: { value: 0 },
-      uIntensity: { value: 0.052 },
+      uIntensity: { value: 0.036 },
       uColor: { value: new THREE.Color(th.skyGlowHex != null ? th.skyGlowHex : 0xdce8f8) }
     },
     transparent: true,
