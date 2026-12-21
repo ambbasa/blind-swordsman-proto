@@ -878,6 +878,8 @@ export class SimanVfx3D {
     for (let i = 0; i < this._marks.length; i++) { this._marks[i].active = false; this._marks[i].mesh.visible = false; }
     for (let i = 0; i < this._rings.length; i++) { this._rings[i].active = false; this._rings[i].mesh.visible = false; }
     for (let i = 0; i < this._zones.length; i++) this._zones[i].mesh.visible = false;
+    if (this._eliteRings) for (let i = 0; i < this._eliteRings.length; i++) this._eliteRings[i].mesh.visible = false;
+    if (this._eliteLanes) for (let i = 0; i < this._eliteLanes.length; i++) this._eliteLanes[i].mesh.visible = false;
     if (this._wardMesh) this._wardMesh.visible = false;
     this._wardPulse = 0;
     this._impact.t = 0;

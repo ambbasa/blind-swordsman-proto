@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { registerHooks } from 'node:module';
+import path from 'node:path';
 
 const worldSrc = fs.readFileSync('v2/js/modules/world3d.js', 'utf8');
 assert.match(worldSrc, /const\s+_cleanPbrVfx\s*=\s*true;/, 'world3d.js must enable _cleanPbrVfx = true');
@@ -113,17 +113,22 @@ export const AdditiveBlending = 2;
 export const NormalBlending = 1;
 `;
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === 'three') {
-      return { url: 'data:text/javascript,' + encodeURIComponent(mockThreeCode), shortCircuit: true };
-    }
-    return nextResolve(specifier, context);
-  },
-});
-
-const { SimanVfx3D } = await import('../../v2/js/modules/simanVfx3d.js');
-const { Group } = await import('three');
+const mockThreeUrl = 'data:text/javascript;base64,' + Buffer.from(mockThreeCode).toString('base64');
+function rewriteToDataUrl(filePath, cache = new Map()) {
+  const abs = path.resolve(filePath);
+  if (cache.has(abs)) return cache.get(abs);
+  let code = fs.readFileSync(abs, 'utf8');
+  code = code.replace(/from\s+(['"])three\1/g, `from '${mockThreeUrl}'`);
+  code = code.replace(/from\s+(['"])(\.\/[^'"]+?)(\?[^'"]*)?\1/g, (_, q, rel) => {
+    const depUrl = rewriteToDataUrl(path.resolve(path.dirname(abs), rel), cache);
+    return `from '${depUrl}'`;
+  });
+  const url = 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+  cache.set(abs, url);
+  return url;
+}
+const { SimanVfx3D } = await import(rewriteToDataUrl('v2/js/modules/simanVfx3d.js'));
+const { Group } = await import(mockThreeUrl);
 
 const scene = new Group();
 const fx = new SimanVfx3D(scene, { quality: 'high' });
