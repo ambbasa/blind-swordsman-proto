@@ -1,7 +1,7 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v576';
-import { createCombatJuice } from './combatJuice.js?v=v576';
+import { checkForbiddenHit } from './freeSlash.js?v=v577';
+import { createCombatJuice } from './combatJuice.js?v=v577';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -735,7 +735,7 @@ function triggerSwordChainFinisher(d) {
         v3.spawnImpactBurst(at.x, at.z, { radius: fin.r, colorHex: 0xff7a34, coreHex: 0xfff0c8, ring: true, ringDur: 0.48, crater: true, smokeTint: 'soot', smokeCount: 6, debrisCount: 12, sparkCount: 16 });
         if (lt) lt.burst(at.x, 1.6, at.z, { color: 0xff9a3c, intensity: 4.5, duration: 0.26, distance: 14 });
       } else if (fin.key === 'bellWave') {
-        v3.spawnShockRing(at.x, at.z, { r0: 0.5, r1: fin.r * 1.18, colorHex: 0xffe888, coreHex: 0xffffff, dur: 0.56 });
+        v3.spawnShockRing(at.x, at.z, { r0: 0.5, r1: fin.r * 1.18, colorHex: 0xe0b65c, coreHex: 0xfff1cc, dur: 0.44 });
         v3.spawnSparks(at.x, at.z, 16, { color: 0xffe27a, speed: 7.4 });
         if (lt) lt.burst(at.x, 1.6, at.z, { color: 0xffe07a, intensity: 4.0, duration: 0.24, distance: 13 });
       } else {
