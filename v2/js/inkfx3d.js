@@ -223,20 +223,10 @@ export class PaperFx {
     return pl;
   }
 
-  /** 일섬 검기: 진행 방향으로 늘인 아크 + 잔불·파편. */
+  /** 일섬 검기: v573 구 v0.41 종이 컷아웃 먹 띠(slash.png) 제거 — 3D 검기 아크·리본만 유지하고 원소 보조 시트만 발현. */
   slash(from, to, elem) {
     if (!this.enabled) return;
     const dx = to.x - from.x, dz = to.z - from.z;
-    const len = Math.max(0.6, Math.hypot(dx, dz));
-    const yaw = Math.atan2(dx, dz);
-    /* 빌보드 회전: 화면 기준 각도 — 카메라가 고정 45°라 월드 방향을 그대로 각도로 쓴다. */
-    const ang = -yaw + Math.PI * 0.25;
-    const cx = (from.x + to.x) / 2, cz = (from.z + to.z) / 2;
-    const pl = this.emit('slash', {
-      x: cx, y: 1.45, z: cz, size: Math.max(2.6, len * 1.7), aspect: 0.55,
-      rot: ang, dur: 0.34, grow: 0.9
-    });
-    if (pl) pl.title = 'slash';
     const tint = elemTint(elem);
     if (elem && (elem === 'fire' || elem === 'ice' || elem === 'poison' || elem === 'lightning')) {
       const k = elem === 'lightning' ? 'bolt' : elem;
