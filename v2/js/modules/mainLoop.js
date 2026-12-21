@@ -417,6 +417,7 @@ function loop(ts) {
         rt.three.vfx3d.syncWardDome(0, 0, false);
       }
       rt.three.vfx3d.syncGroundZones(rt.S && rt.S.clouds, rt.S && rt.S.susalPools, _vfxDt, rt.S && rt.S.inkSteps);
+      if (rt.three.vfx3d.syncEliteGimmicks) rt.three.vfx3d.syncEliteGimmicks(rt.S && rt.S.zombies, rt.CFG, _vfxDt);
       rt.three.vfx3d.update(_vfxDt);
     }
     if (rt.three.quarks) rt.three.quarks.update(dt);

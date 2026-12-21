@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v575';
+import { createDashController } from './dashController.js?v=v576';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -852,7 +852,7 @@ function drawV31(ctx, r, hs, t) {
       ctx.restore();
     }
     /* v2.28 분열 정예 분열체 보랏빛 고리 표식 */
-    if (z.splitTwin && rt.projectXZ) {
+    if (z.splitTwin && rt.projectXZ && !(rt.three && rt.three.vfx3d)) {
       const sp = rt.projectXZ(z.x, z.z, 0.06);
       if (sp.ok) {
         ctx.save();
@@ -881,7 +881,8 @@ function drawV31(ctx, r, hs, t) {
     if (z.elite && !z.isBoss) {
       ctx.save();
       /* v277: 정예 바닥 이중 원형 링 제거 */
-      if (z.eliteAttr === 'shield' && !z.shieldBroken && rt.projectXZ) {
+      const _has3dElite = !!(rt.three && rt.three.vfx3d && rt.three.vfx3d.syncEliteGimmicks);
+      if (!_has3dElite && z.eliteAttr === 'shield' && !z.shieldBroken && rt.projectXZ) {
         const fa = z.faceAng || 0;
         const sr = (z.r || 0.72) + 0.85;
         ctx.strokeStyle = '#ffe07a';
@@ -897,7 +898,7 @@ function drawV31(ctx, r, hs, t) {
           else ctx.lineTo(sp.x, sp.y);
         }
         ctx.stroke();
-      } else if (z.eliteAttr === 'fog' && rt.projectXZ) {
+      } else if (!_has3dElite && z.eliteAttr === 'fog' && rt.projectXZ) {
         const fp = rt.projectXZ(z.x, z.z, 0.1);
         if (fp.ok) {
           ctx.strokeStyle = 'rgba(155,130,232,0.58)';
@@ -906,7 +907,7 @@ function drawV31(ctx, r, hs, t) {
           ctx.beginPath(); ctx.ellipse(fp.x, fp.y, 30, 18, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.setLineDash([]);
         }
-      } else if (z.eliteAttr === 'rush' && z.rushState === 'tele' && z.rushDir && rt.projectXZ) {
+      } else if (!_has3dElite && z.eliteAttr === 'rush' && z.rushState === 'tele' && z.rushDir && rt.projectXZ) {
         const r0 = rt.projectXZ(z.x, z.z, 0.14);
         const reach = rt.CFG.eliteRush.speed * rt.CFG.eliteRush.duration;
         const r1 = rt.projectXZ(z.x + z.rushDir.x * reach, z.z + z.rushDir.z * reach, 0.14);

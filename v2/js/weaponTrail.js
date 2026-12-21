@@ -70,6 +70,7 @@ export function createWeaponTrail(rootParent, anchorBone, opts) {
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    fog: false,
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
     uniforms: {
@@ -103,6 +104,8 @@ export function createWeaponTrail(rootParent, anchorBone, opts) {
       '  float a = vCol.a * uOpacity * (0.45 + 0.55 * edgeSoft) * dissolve;',
       '  if (a < 0.01) discard;',
       '  gl_FragColor = vec4(col, a);',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
       '}'
     ].join('\n')
   });

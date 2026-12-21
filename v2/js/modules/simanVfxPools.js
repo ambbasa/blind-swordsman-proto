@@ -15,7 +15,9 @@ import {
   SHOCK_RING_FRAG,
   WARD_DOME_VERT, WARD_DOME_FRAG,
   GROUND_ZONE_FRAG,
-} from './simanVfxShaders.js?v=v575';
+  ELITE_RING_FRAG,
+  ELITE_LANE_FRAG,
+} from './simanVfxShaders.js?v=v576';
 
 export const SMOKE_TINTS = {
   dust:   0x6b645c,
@@ -526,5 +528,43 @@ export function initVfxPools(self) {
     mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 2;
     g.add(mesh);
     self._zones.push({ mesh, mat });
+  }
+
+  /* 13) 3D Ground-Hugging Elite Gimmick Rings & Rush Lanes */
+  self._eliteRingGeo = new THREE.PlaneGeometry(1, 1);
+  self._eliteRingGeo.rotateX(-Math.PI / 2);
+  self._eliteRings = [];
+  for (let i = 0; i < 8; i++) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: GROUND_MARK_VERT, fragmentShader: ELITE_RING_FRAG,
+      transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      blending: THREE.NormalBlending,
+      uniforms: {
+        uTime: { value: 0 }, uMode: { value: 0 }, uSeed: { value: i * 3.1 }, uBroken: { value: 0 },
+      },
+    });
+    const mesh = new THREE.Mesh(self._eliteRingGeo, mat);
+    mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 4;
+    g.add(mesh);
+    self._eliteRings.push({ mesh, mat });
+  }
+  self._eliteLaneGeo = new THREE.PlaneGeometry(1, 1);
+  self._eliteLaneGeo.rotateX(-Math.PI / 2);
+  self._eliteLanes = [];
+  for (let i = 0; i < 4; i++) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: GROUND_MARK_VERT, fragmentShader: ELITE_LANE_FRAG,
+      transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 }, uUrgency: { value: 0 },
+      },
+    });
+    const mesh = new THREE.Mesh(self._eliteLaneGeo, mat);
+    mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 4;
+    g.add(mesh);
+    self._eliteLanes.push({ mesh, mat });
   }
 }

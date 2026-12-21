@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v575';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v575';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v575';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v575';
+import { makeRig, tickPose } from './glbpose.js?v=v576';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v576';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v576';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v576';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v575', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v576', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -41,7 +41,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v575', e);
+    console.warn('[심안] hero.glb?v=v576', e);
     pending = null;
     return null;
   });
@@ -123,7 +123,7 @@ export function makeHeroGlb(height) {
           }
           phys.emissive = new THREE.Color(0x000000);
           phys.emissiveIntensity = 0.0;
-          phys.customProgramCacheKey = function () { return 'hero-ink-rim-v454'; };
+          phys.customProgramCacheKey = function () { return 'hero-ink-rim-v576'; };
           mat.dispose();
           targetMat = phys;
         } else {
@@ -140,7 +140,7 @@ export function makeHeroGlb(height) {
           }
           targetMat.emissive = new THREE.Color(0x000000);
           targetMat.emissiveIntensity = 0.0;
-          targetMat.customProgramCacheKey = function () { return 'hero-head-ink-rim-v454'; };
+          targetMat.customProgramCacheKey = function () { return 'hero-head-ink-rim-v576'; };
         }
         mat = targetMat;
         /* v454: 하드 툰 셀·순백 코팅 제거 -> 몬스터와 동일한 기본 외형 + 얇은 수묵 림라이트(0.18) */
@@ -171,9 +171,10 @@ export function makeHeroGlb(height) {
             "vec3 vn = normalize(vNormal);\n" +
             "vec3 vv = normalize(vViewPosition);\n" +
             "float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);\n" +
-            "float rimSide = smoothstep(-0.15, 0.45, dot(vn, normalize(vec3(-0.75, 0.55, 0.35))));\n" +
-            "float softRim = pow(fres, 1.8) * (0.38 + 0.62 * rimSide);\n" +
-            "gl_FragColor.rgb += uToonRimCol * softRim * uToonRimPow;\n" +
+            "float rimSide = smoothstep(-0.10, 0.45, dot(vn, normalize(vec3(-0.75, 0.55, 0.35))));\n" +
+            "float tightRim = pow(fres, 3.6) * smoothstep(0.46, 0.90, fres) * (0.44 + 0.56 * rimSide);\n" +
+            "float backEdge = pow(fres, 4.2) * smoothstep(0.58, 0.94, fres) * (1.0 - rimSide);\n" +
+            "gl_FragColor.rgb += uToonRimCol * tightRim * uToonRimPow + vec3(0.42, 0.66, 0.82) * backEdge * 0.24;\n" +
             "#include <dithering_fragment>"
           );
         };
@@ -361,6 +362,17 @@ export function tickHeroGlb(G, H, dt) {
   G.fit.scale.set(sqXZ, sqY, sqXZ);
 
   G.mixer.update(dt);
+  G._wepFlowT = (G._wepFlowT || 0) + dt;
+  const _wepMeshes = G.swordMeshes;
+  if (_wepMeshes && _wepMeshes.length) {
+    const _flowPulse = G.lockT > 0.03 ? 1.38 : 0.92;
+    for (let wi = 0; wi < _wepMeshes.length; wi++) {
+      const wm = _wepMeshes[wi] && _wepMeshes[wi].material;
+      if (!wm || !wm.userData) continue;
+      if (wm.userData.uTime) wm.userData.uTime.value = G._wepFlowT;
+      if (wm.userData.uFlowStrength) wm.userData.uFlowStrength.value = _flowPulse;
+    }
+  }
   if (G.trail) {
     const slashing = G.lockT > 0.03 && (G.cur === 'slash' || G.cur === 'slash2' || G.cur === 'slash3');
     updateWeaponTrail(G.trail, dt, slashing);
@@ -436,7 +448,8 @@ export function applyHeroGlbSwordTrail(G, swordHex, coreHex, hotHex) {
     m.emissive.copy(m.userData.baseEmissive);
     if (swordHex != null) {
       m.emissive.lerp(new THREE.Color(swordHex), 0.52);
-      m.emissiveIntensity = 1.15;
+      m.emissiveIntensity = 1.24;
+      if (m.userData.uFlowCol) m.userData.uFlowCol.value.setHex(swordHex);
     }
   }
 }

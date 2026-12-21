@@ -63,3 +63,10 @@
 - `python scripts/bump_version.py v575` (CJK 0, `node --check` 전 파일, `GLSL AUDIT`, `JS STATIC AUDIT`, 23+ 유닛 테스트, bloat ratchet `<= 1000`줄)
 - `node scripts/state_seam_verify.mjs` (23/23 invariants fresh)
 - `tests/unit/pbrVfxReset.test.mjs` 확장 계약 통과
+
+### v576 완료 (Phase 5–6 마감)
+- `v2/js/weapons3d.js` · `v2/js/glbhero.js`: 무기 속성별 실시간 발광 흐름(`uTime` / `uFlowCol` / `uFlowStrength`) + 칼날 코어 HDR 선택적 블룸(최대 `1.62` > `1.32` 임계값) 연동.
+- `v2/js/glbhero.js` · `v2/js/glbboss.js`: 영웅(`pow(fres, 3.6)` + 반대편 쿨 백림)·보스/몬스터(`pow(_fr, 3.4)`) 타이트 Fresnel 실루엣 림 라이트로 어두운 석판·숲·설원 전 지형 가독성 확보.
+- `v2/js/modules/simanVfxShaders.js` · `simanVfxPools.js` · `simanVfx3d.js` · `mainLoop.js` · `overlay2d.js`: 정예 5대 기믹(`shield`/`ward`/`fog`/`rush`/`split`)을 지면 밀착형 3D PBR 셰이더(`ELITE_RING_FRAG`, `ELITE_LANE_FRAG`, `fog: false`, ACES 톤매핑)로 전환하고 `overlay2d.js` 평면 도형 중복 제거.
+- `v2/js/modules/simanVfxShaders.js`: `SWIRL_FRAG` 고주파 물결 노이즈 제거 → Alderford풍 선명한 외곽 마법 링으로 정돈.
+- `v2/js/weaponTrail.js`: `fog: false` + ACES 톤매핑/컬러스페이스 프래그먼트 적용.

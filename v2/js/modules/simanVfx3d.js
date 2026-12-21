@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
-} from './simanVfxPools.js?v=v575';
+} from './simanVfxPools.js?v=v576';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -379,6 +379,8 @@ export class SimanVfx3D {
   syncGroundZones(clouds, susalPools, dt, inkSteps) {
     if (this.quality === 'off') {
       for (let i = 0; i < this._zones.length; i++) this._zones[i].mesh.visible = false;
+    if (this._eliteRings) for (let i = 0; i < this._eliteRings.length; i++) this._eliteRings[i].mesh.visible = false;
+    if (this._eliteLanes) for (let i = 0; i < this._eliteLanes.length; i++) this._eliteLanes[i].mesh.visible = false;
       return;
     }
     let idx = 0;
@@ -801,6 +803,64 @@ export class SimanVfx3D {
     }
   }
 
+  /* ---------- NEW: 3D Ground-Hugging Elite Gimmicks (shield / ward / fog / rush / split) ---------- */
+  syncEliteGimmicks(zombies, cfg, dt = 0.016) {
+    if (!this._eliteRings || !this._eliteLanes) return;
+    let rIdx = 0;
+    let lIdx = 0;
+    const t = this._elapsed || 0;
+    const reach = (cfg && cfg.eliteRush) ? (cfg.eliteRush.speed * cfg.eliteRush.duration) : 6.2;
+    if (zombies && zombies.length && this.quality !== 'off') {
+      for (let i = 0; i < zombies.length; i++) {
+        const z = zombies[i];
+        if (!z || !z.alive || z.isBoss) continue;
+        if (z.elite && z.eliteAttr === 'rush' && z.rushState === 'tele' && z.rushDir && lIdx < this._eliteLanes.length) {
+          const ln = this._eliteLanes[lIdx++];
+          const ang = Math.atan2(z.rushDir.z, z.rushDir.x);
+          ln.mesh.visible = true;
+          ln.mesh.position.set(z.x + z.rushDir.x * reach * 0.5, 0.09, z.z + z.rushDir.z * reach * 0.5);
+          ln.mesh.rotation.y = -ang;
+          ln.mesh.scale.set(reach, 1, 1.35);
+          ln.mat.uniforms.uTime.value = t;
+          const teleLeft = z.rushT != null ? z.rushT : 0.18;
+          ln.mat.uniforms.uUrgency.value = Math.max(0, Math.min(1, 1.0 - teleLeft / 0.45));
+        }
+        let mode = -1;
+        let rad = (z.r || 0.72) + 0.9;
+        let rotY = 0;
+        let broken = 0;
+        if (z.elite && z.eliteAttr === 'shield') {
+          mode = 0;
+          rad = (z.r || 0.72) + 1.05;
+          rotY = -(z.faceAng || 0);
+          broken = z.shieldBroken ? 1.0 : 0.0;
+        } else if ((z.elite && z.eliteAttr === 'ward') || (z._wardShield || 0) > 0) {
+          mode = 1;
+          rad = (z.r || 0.72) + 0.75;
+        } else if (z.elite && z.eliteAttr === 'fog') {
+          mode = 2;
+          rad = 2.6;
+        } else if (z.splitTwin || (z.elite && z.eliteAttr === 'split')) {
+          mode = 3;
+          rad = (z.r || 0.72) + 0.85;
+        }
+        if (mode >= 0 && rIdx < this._eliteRings.length) {
+          const slot = this._eliteRings[rIdx++];
+          slot.mesh.visible = true;
+          slot.mesh.position.set(z.x, 0.08, z.z);
+          slot.mesh.rotation.y = rotY;
+          slot.mesh.scale.set(rad * 2, 1, rad * 2);
+          slot.mat.uniforms.uTime.value = t;
+          slot.mat.uniforms.uMode.value = mode;
+          slot.mat.uniforms.uSeed.value = (z.id || i) * 1.7;
+          slot.mat.uniforms.uBroken.value = broken;
+        }
+      }
+    }
+    for (let i = rIdx; i < this._eliteRings.length; i++) this._eliteRings[i].mesh.visible = false;
+    for (let i = lIdx; i < this._eliteLanes.length; i++) this._eliteLanes[i].mesh.visible = false;
+  }
+
   clear() {
     this._bolts.length = 0;
     this._coreGeo.setDrawRange(0, 0);
@@ -818,6 +878,8 @@ export class SimanVfx3D {
     for (let i = 0; i < this._marks.length; i++) { this._marks[i].active = false; this._marks[i].mesh.visible = false; }
     for (let i = 0; i < this._rings.length; i++) { this._rings[i].active = false; this._rings[i].mesh.visible = false; }
     for (let i = 0; i < this._zones.length; i++) this._zones[i].mesh.visible = false;
+    if (this._eliteRings) for (let i = 0; i < this._eliteRings.length; i++) this._eliteRings[i].mesh.visible = false;
+    if (this._eliteLanes) for (let i = 0; i < this._eliteLanes.length; i++) this._eliteLanes[i].mesh.visible = false;
     if (this._wardMesh) this._wardMesh.visible = false;
     this._wardPulse = 0;
     this._impact.t = 0;
@@ -842,5 +904,9 @@ export class SimanVfx3D {
     this._wardGeo.dispose(); this._wardMat.dispose();
     this._zoneGeo.dispose();
     for (let i = 0; i < this._zones.length; i++) this._zones[i].mat.dispose();
+    if (this._eliteRingGeo) this._eliteRingGeo.dispose();
+    if (this._eliteRings) for (let i = 0; i < this._eliteRings.length; i++) this._eliteRings[i].mat.dispose();
+    if (this._eliteLaneGeo) this._eliteLaneGeo.dispose();
+    if (this._eliteLanes) for (let i = 0; i < this._eliteLanes.length; i++) this._eliteLanes[i].mat.dispose();
   }
 }

@@ -6,40 +6,40 @@ import * as THREE from 'three';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v575', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v575', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v575', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v575', import.meta.url).href,
-  gumiho_fan:      new URL('../assets/models/weapons/gumiho_fan.glb?v=v575', import.meta.url).href,
-  imugi_kin_dagger: new URL('../assets/models/weapons/imugi_kin_dagger.glb?v=v575', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v575', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v575', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v575', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v575', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v575', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v575', import.meta.url).href,
-  dungeon_wep_vault_mace:      new URL('../assets/models/weapons/dungeon_wep_vault_mace.glb?v=v575', import.meta.url).href,
-  dungeon_wep_furnace_axe:     new URL('../assets/models/weapons/dungeon_wep_furnace_axe.glb?v=v575', import.meta.url).href,
-  dungeon_wep_archive_glaive:  new URL('../assets/models/weapons/dungeon_wep_archive_glaive.glb?v=v575', import.meta.url).href,
-  dungeon_wep_archive_mirror:  new URL('../assets/models/weapons/dungeon_wep_archive_mirror.glb?v=v575', import.meta.url).href,
-  dungeon_wep_flash_blade:     new URL('../assets/models/weapons/dungeon_wep_flash_blade.glb?v=v575', import.meta.url).href,
-  dungeon_wep_flame_fan:       new URL('../assets/models/weapons/dungeon_wep_flame_fan.glb?v=v575', import.meta.url).href,
-  dungeon_wep_frost_scythe:    new URL('../assets/models/weapons/dungeon_wep_frost_scythe.glb?v=v575', import.meta.url).href,
-  dungeon_wep_frost_crystal:   new URL('../assets/models/weapons/dungeon_wep_frost_crystal.glb?v=v575', import.meta.url).href,
-  dungeon_wep_poison_scythe:   new URL('../assets/models/weapons/dungeon_wep_poison_scythe.glb?v=v575', import.meta.url).href,
-  dungeon_wep_shadow_dagger:   new URL('../assets/models/weapons/dungeon_wep_shadow_dagger.glb?v=v575', import.meta.url).href,
-  midboss_wep_ash_poker:       new URL('../assets/models/weapons/midboss_wep_ash_poker.glb?v=v575', import.meta.url).href,
-  midboss_wep_gate_greatsword: new URL('../assets/models/weapons/midboss_wep_gate_greatsword.glb?v=v575', import.meta.url).href,
-  midboss_wep_bamboo_sickle:   new URL('../assets/models/weapons/midboss_wep_bamboo_sickle.glb?v=v575', import.meta.url).href,
-  midboss_wep_bell_hammer:     new URL('../assets/models/weapons/midboss_wep_bell_hammer.glb?v=v575', import.meta.url).href,
-  midboss_wep_frost_khakkhara: new URL('../assets/models/weapons/midboss_wep_frost_khakkhara.glb?v=v575', import.meta.url).href,
-  midboss_wep_treant_scythe:    new URL('../assets/models/weapons/midboss_wep_treant_scythe.glb?v=v575', import.meta.url).href,
-  midboss_wep_bloodstone_spear: new URL('../assets/models/weapons/midboss_wep_bloodstone_spear.glb?v=v575', import.meta.url).href,
-  midboss_wep_bone_oar:         new URL('../assets/models/weapons/midboss_wep_bone_oar.glb?v=v575', import.meta.url).href,
-  midboss_wep_bloodmoon_bow:    new URL('../assets/models/weapons/midboss_wep_bloodmoon_bow.glb?v=v575', import.meta.url).href,
-  midboss_wep_abyss_blade:      new URL('../assets/models/weapons/midboss_wep_abyss_blade.glb?v=v575', import.meta.url).href,
-  midboss_wep_oblivion_lantern: new URL('../assets/models/weapons/midboss_wep_oblivion_lantern.glb?v=v575', import.meta.url).href,
-  midboss_wep_obsidian_glaive:  new URL('../assets/models/weapons/midboss_wep_obsidian_glaive.glb?v=v575', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v576', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v576', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v576', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v576', import.meta.url).href,
+  gumiho_fan:      new URL('../assets/models/weapons/gumiho_fan.glb?v=v576', import.meta.url).href,
+  imugi_kin_dagger: new URL('../assets/models/weapons/imugi_kin_dagger.glb?v=v576', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v576', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v576', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v576', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v576', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v576', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v576', import.meta.url).href,
+  dungeon_wep_vault_mace:      new URL('../assets/models/weapons/dungeon_wep_vault_mace.glb?v=v576', import.meta.url).href,
+  dungeon_wep_furnace_axe:     new URL('../assets/models/weapons/dungeon_wep_furnace_axe.glb?v=v576', import.meta.url).href,
+  dungeon_wep_archive_glaive:  new URL('../assets/models/weapons/dungeon_wep_archive_glaive.glb?v=v576', import.meta.url).href,
+  dungeon_wep_archive_mirror:  new URL('../assets/models/weapons/dungeon_wep_archive_mirror.glb?v=v576', import.meta.url).href,
+  dungeon_wep_flash_blade:     new URL('../assets/models/weapons/dungeon_wep_flash_blade.glb?v=v576', import.meta.url).href,
+  dungeon_wep_flame_fan:       new URL('../assets/models/weapons/dungeon_wep_flame_fan.glb?v=v576', import.meta.url).href,
+  dungeon_wep_frost_scythe:    new URL('../assets/models/weapons/dungeon_wep_frost_scythe.glb?v=v576', import.meta.url).href,
+  dungeon_wep_frost_crystal:   new URL('../assets/models/weapons/dungeon_wep_frost_crystal.glb?v=v576', import.meta.url).href,
+  dungeon_wep_poison_scythe:   new URL('../assets/models/weapons/dungeon_wep_poison_scythe.glb?v=v576', import.meta.url).href,
+  dungeon_wep_shadow_dagger:   new URL('../assets/models/weapons/dungeon_wep_shadow_dagger.glb?v=v576', import.meta.url).href,
+  midboss_wep_ash_poker:       new URL('../assets/models/weapons/midboss_wep_ash_poker.glb?v=v576', import.meta.url).href,
+  midboss_wep_gate_greatsword: new URL('../assets/models/weapons/midboss_wep_gate_greatsword.glb?v=v576', import.meta.url).href,
+  midboss_wep_bamboo_sickle:   new URL('../assets/models/weapons/midboss_wep_bamboo_sickle.glb?v=v576', import.meta.url).href,
+  midboss_wep_bell_hammer:     new URL('../assets/models/weapons/midboss_wep_bell_hammer.glb?v=v576', import.meta.url).href,
+  midboss_wep_frost_khakkhara: new URL('../assets/models/weapons/midboss_wep_frost_khakkhara.glb?v=v576', import.meta.url).href,
+  midboss_wep_treant_scythe:    new URL('../assets/models/weapons/midboss_wep_treant_scythe.glb?v=v576', import.meta.url).href,
+  midboss_wep_bloodstone_spear: new URL('../assets/models/weapons/midboss_wep_bloodstone_spear.glb?v=v576', import.meta.url).href,
+  midboss_wep_bone_oar:         new URL('../assets/models/weapons/midboss_wep_bone_oar.glb?v=v576', import.meta.url).href,
+  midboss_wep_bloodmoon_bow:    new URL('../assets/models/weapons/midboss_wep_bloodmoon_bow.glb?v=v576', import.meta.url).href,
+  midboss_wep_abyss_blade:      new URL('../assets/models/weapons/midboss_wep_abyss_blade.glb?v=v576', import.meta.url).href,
+  midboss_wep_oblivion_lantern: new URL('../assets/models/weapons/midboss_wep_oblivion_lantern.glb?v=v576', import.meta.url).href,
+  midboss_wep_obsidian_glaive:  new URL('../assets/models/weapons/midboss_wep_obsidian_glaive.glb?v=v576', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -466,7 +466,10 @@ function styleWeaponMaterial(srcMat, weaponId) {
   mat.userData.baseEmissive = mat.emissive.clone();
   mat.userData.baseEmissiveInt = mat.emissiveIntensity;
   mat.userData.uCleanAlpha = { value: 1.0 };
-  mat.customProgramCacheKey = function () { return 'weapon-ember-glow-v317-' + mode; };
+  mat.userData.uTime = { value: 0.0 };
+  mat.userData.uFlowCol = { value: new THREE.Color(mode === 'jade' ? 0x46f0d0 : (mode === 'fire' ? 0xff6a2c : (mode === 'flame' ? 0x7ce8ff : (mode === 'talisman' ? 0xff4c58 : 0xe8c468)))) };
+  mat.userData.uFlowStrength = { value: mode === 'jade' ? 0.85 : (mode === 'flame' ? 1.0 : 0.72) };
+  mat.customProgramCacheKey = function () { return 'weapon-ember-glow-v576-' + mode; };
 
   let glowExpr = '0.0';
   if (mode === 'jade') {
@@ -485,8 +488,14 @@ function styleWeaponMaterial(srcMat, weaponId) {
 
   mat.onBeforeCompile = function (shader) {
     shader.uniforms.uCleanAlpha = mat.userData.uCleanAlpha;
+    shader.uniforms.uTime = mat.userData.uTime;
+    shader.uniforms.uFlowCol = mat.userData.uFlowCol;
+    shader.uniforms.uFlowStrength = mat.userData.uFlowStrength;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWepLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWepLocal = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;')
+      .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uTime;\nuniform vec3 uFlowCol;\nuniform float uFlowStrength;\nvarying vec3 vWepLocal;')
       .replace(
         '#include <dithering_fragment>',
       'vec3 vn = normalize(vNormal);\n' +
@@ -496,13 +505,17 @@ function styleWeaponMaterial(srcMat, weaponId) {
       'float toonBand = smoothstep(-ndlFw, ndlFw, ndl);\n' +
       'vec3 texC = gl_FragColor.rgb;\n' +
       'float coreGlow = clamp(' + glowExpr + ', 0.0, 1.0);\n' +
-      'vec3 shaded = texC * mix(vec3(0.76, 0.80, 0.88), vec3(1.04, 1.02, 0.99), toonBand);\n' +
+      'float bladeMask = smoothstep(0.08, 0.42, vWepLocal.y);\n' +
+      'float flowWave = 0.5 + 0.5 * sin(vWepLocal.y * 9.5 - uTime * 5.2 + vWepLocal.x * 4.0);\n' +
+      'float flowStreak = pow(flowWave, 3.2) * bladeMask;\n' +
+      'vec3 shaded = texC * mix(vec3(0.74, 0.78, 0.86), vec3(1.04, 1.02, 0.99), toonBand);\n' +
       'float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);\n' +
-      'float fresFw = max(0.07, fwidth(fres) * 1.80);\n' +
-      'float hardRim = smoothstep(0.64 - fresFw, 0.64 + fresFw, fres);\n' +
-      'shaded = mix(shaded, vec3(0.94, 0.97, 1.0), hardRim * 0.36);\n' +
-      'gl_FragColor.rgb = mix(shaded, texC * 1.48, coreGlow);\n' +
-      'gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.15));\n' +
+      'float hardRim = pow(fres, 3.4) * smoothstep(0.42, 0.86, fres);\n' +
+      'shaded = mix(shaded, mix(vec3(0.92, 0.96, 1.0), uFlowCol * 1.2, 0.45), hardRim * 0.42);\n' +
+      'vec3 coreCol = mix(texC * 1.38, uFlowCol * 1.56, 0.35 + flowStreak * 0.38);\n' +
+      'gl_FragColor.rgb = mix(shaded, coreCol, coreGlow * 0.92);\n' +
+      'gl_FragColor.rgb += uFlowCol * flowStreak * (0.28 + coreGlow * 0.75) * uFlowStrength;\n' +
+      'gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.62));\n' +
       '#include <dithering_fragment>\n' +
       'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
     );

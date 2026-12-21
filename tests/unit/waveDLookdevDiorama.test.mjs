@@ -37,7 +37,7 @@ test('glbhero.js: warm gold-parchment silhouette rim for crowd figure-ground sep
   const src = read('v2/js/glbhero.js');
   assert.match(src, /uToonRimCol = \{ value: new THREE\.Color\(0xffe29a\) \}/);
   assert.match(src, /uToonRimPow = \{ value: 0\.(42|68) \}/);
-  assert.match(src, /pow\(fres, (2\.2|1\.8)\)/);
+  assert.match(src, /pow\(fres, (3\.6|2\.2|1\.8)\)/);
 });
 
 test('screen-overhaul.css: Wave D obsidian-ink & antique-gold HUD framing present', () => {
