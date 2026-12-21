@@ -386,8 +386,8 @@ function createArenaWorld(opts) {
   const motePal = [0xffaa44, 0xb8ecff, 0xff5838, 0x9ee8dc][actIdx];
   const moteDirY = actIdx === 1 ? -0.55 : 0.48;
   const MOTE_N = _isMob ? 28 : 44;
-  const moteGeo = new THREE.OctahedronGeometry(0.12, 0);
-  const moteMat = new THREE.MeshBasicMaterial({ color: motePal, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const moteGeo = new THREE.OctahedronGeometry(0.068, 0);
+  const moteMat = new THREE.MeshBasicMaterial({ color: motePal, transparent: true, opacity: 0.66, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const moteMesh = new THREE.InstancedMesh(moteGeo, moteMat, MOTE_N);
   moteMesh.frustumCulled = false;
   moteMesh.renderOrder = 3;
