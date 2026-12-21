@@ -86,3 +86,7 @@
 - `v2/js/modules/bossProjectiles.js`: 보스 투사체 `core`/`outer`/`ring` 단색 `MeshBasicMaterial` → Fresnel 글로우 `ShaderMaterial`, `body` 스무스 셰이딩 전환.
 - `v2/js/modules/bossPhaseRites.js`: 보스 페이즈 기둥을 거친 흑적 석재 PBR `MeshStandardMaterial`(`roughness: 0.86`) + Fresnel 에너지 밴드 `ShaderMaterial`로 교체.
 - `v2/js/modules/bossTotemReflect.js`: 토템 반사광을 Fresnel HDR `ShaderMaterial`로 교체.
+
+### v580 완료 (화염·독무 상태이상 & 지형 파동 링 Fresnel 셰이더 마감)
+- `v2/js/inkmonsters3d.js`: 몬스터 **화염(`fireVfx`)**·**독무(`poisonVfx`)** 단색 `MeshBasicMaterial` → `GLOW_SHELL` Fresnel HDR `ShaderMaterial` 전환 (1024줄, 상한 1050줄 미만).
+- `v2/js/modules/inkTerrain3d.js`: 종 파동 토러스 링(`tMat1`, `tMat2`)과 혈석 링(`ringMat`) 단색 `MeshBasicMaterial` → `GLOW_SHELL` Fresnel HDR `ShaderMaterial` 전환 (`uOpacity` 애니메이션 연동).

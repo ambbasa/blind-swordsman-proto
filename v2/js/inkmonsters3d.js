@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v579';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v579';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v580';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v580';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,8 +26,8 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { ICE_SHELL_VERT, ICE_SHELL_FRAG } from './modules/simanVfxShaders.js?v=v579';
-import { INK3D } from './inkhero3d.js?v=v579';
+import { ICE_SHELL_VERT, ICE_SHELL_FRAG, GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './modules/simanVfxShaders.js?v=v580';
+import { INK3D } from './inkhero3d.js?v=v580';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -698,7 +698,7 @@ export function setOpacity(group, o) {
 let _iceAssets = null;
 function getIceCageAssets() {
   if (_iceAssets) return _iceAssets;
-  /* v579: Smooth sculpted crystalline frost shell + Fresnel ice-vein GLSL shader (replaces blocky 6-sided cage) */
+  /* v580: Smooth sculpted crystalline frost shell + Fresnel ice-vein GLSL shader (replaces blocky 6-sided cage) */
   const coreGeo = new THREE.CylinderGeometry(0.26, 0.66, 1.0, 10, 5, false);
   const pos = coreGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -805,13 +805,15 @@ function getFireVfxAssets() {
   tongueGeo.translate(0, 0.46, 0);
   const ringGeo = new THREE.RingGeometry(0.46, 0.76, 16);
   ringGeo.rotateX(-Math.PI / 2);
-  const outerMat = new THREE.MeshBasicMaterial({
-    color: 0xff6a24, transparent: true, opacity: 0.70,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  const outerMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0xff5e20) }, uOpacity: { value: 0.72 }, uRimPow: { value: 1.9 }, uGain: { value: 1.32 } },
+    vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide
   });
-  const coreMat = new THREE.MeshBasicMaterial({
-    color: 0xffd666, transparent: true, opacity: 0.58,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  const coreMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0xffcc58) }, uOpacity: { value: 0.62 }, uRimPow: { value: 1.4 }, uGain: { value: 1.45 } },
+    vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide
   });
   outerMat.userData = { sharedMat: true };
   coreMat.userData = { sharedMat: true };
@@ -827,13 +829,15 @@ function getPoisonVfxAssets() {
   colGeo.rotateX(-Math.PI / 2);
   colGeo.translate(0, 0.06, 0);
   const orbGeo = new THREE.IcosahedronGeometry(0.085, 0);
-  const colMat = new THREE.MeshBasicMaterial({
-    color: 0x7a38e8, transparent: true, opacity: 0.34,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  const colMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0x6e3cd6) }, uOpacity: { value: 0.42 }, uRimPow: { value: 2.0 }, uGain: { value: 1.18 } },
+    vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide
   });
-  const orbMat = new THREE.MeshBasicMaterial({
-    color: 0x5ae88a, transparent: true, opacity: 0.58,
-    blending: THREE.AdditiveBlending, depthWrite: false
+  const orbMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0x52d882) }, uOpacity: { value: 0.64 }, uRimPow: { value: 1.7 }, uGain: { value: 1.24 } },
+    vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
   });
   colMat.userData = { sharedMat: true };
   orbMat.userData = { sharedMat: true };

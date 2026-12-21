@@ -8,7 +8,8 @@
  * - LatheGeometry 조선 범종 실루엣 + 4막 13~16장 전용 고밀도 3D 환경 + 최소 이격 거리(뭉침 방지)
  */
 import * as THREE from 'three';
-import { loadPropModel, clonePropModel } from '../glbprops.js?v=v579';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v580';
+import { loadPropModel, clonePropModel } from '../glbprops.js?v=v580';
 import { createFallingLeaves3D } from './skillAssets3d.js';
 
 const MIST_VERT = /* glsl */`
@@ -518,8 +519,16 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
       uniforms: { uProgress: { value: 0 }, uTime: { value: 0 }, uColor: { value: new THREE.Color(0xe6b552) }, uCoreCol: { value: new THREE.Color(0xfff4cf) } },
     });
     const dome = new THREE.Mesh(domeGeo, dMat); dome.renderOrder = 5; wg.add(dome);
-    const tMat1 = new THREE.MeshBasicMaterial({ color: 0xffe49e, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-    const tMat2 = new THREE.MeshBasicMaterial({ color: 0x8ef2d4, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
+    const tMat1 = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(0xffe092) }, uOpacity: { value: 0.85 }, uRimPow: { value: 1.6 }, uGain: { value: 1.28 } },
+      vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+    });
+    const tMat2 = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(0x82e8c8) }, uOpacity: { value: 0.65 }, uRimPow: { value: 1.8 }, uGain: { value: 1.20 } },
+      vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+    });
     const ring1 = new THREE.Mesh(torusGeo, tMat1); ring1.position.y = 0.22; ring1.renderOrder = 6; wg.add(ring1);
     const ring2 = new THREE.Mesh(torusGeo, tMat2); ring2.position.y = 0.55; ring2.renderOrder = 6; wg.add(ring2);
     group.add(wg);
@@ -550,7 +559,11 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
   function createBloodstone3D(x, z, r = 2.6) {
     const g = new THREE.Group(); g.position.set(x, 0, z);
     const cryMat = new THREE.MeshStandardMaterial({ color: 0x52161c, emissive: 0xa82026, emissiveIntensity: 0.52, roughness: 0.42, metalness: 0.20 });
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff5a45, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ringMat = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(0xff5a45) }, uOpacity: { value: 0.22 }, uRimPow: { value: 1.7 }, uGain: { value: 1.25 } },
+      vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+    });
     const { geo: pGeo, mat: pMat } = makeShaderPool(Math.max(1.8, r * 0.95), 0x260508, 0x781018, 0xff5a45, 0);
     track(pGeo, pMat); track(null, cryMat); track(null, ringMat);
     shaderMats.push(pMat);
@@ -832,7 +845,7 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
             node.userData.active = wantActive;
             node.userData.cryMat.emissiveIntensity = wantActive ? 1.05 : 0.06;
             node.userData.cryMat.color.setHex(wantActive ? 0x8a151c : 0x262226);
-            node.userData.ringMat.opacity = wantActive ? 0.78 : 0.12;
+            node.userData.ringMat.uniforms.uOpacity.value = wantActive ? 0.78 : 0.12;
             node.userData.pool.visible = wantActive;
           }
         }
@@ -884,10 +897,10 @@ export function createInkTerrain3D(scene, kind, opts = {}) {
         w.dMat.uniforms.uProgress.value = p;
         w.dMat.uniforms.uTime.value = elapsed;
         w.ring1.scale.setScalar(r * 1.02);
-        w.tMat1.opacity = Math.max(0, (1 - p) * 0.92);
+        w.tMat1.uniforms.uOpacity.value = Math.max(0, (1 - p) * 0.85);
         w.ring2.scale.setScalar(Math.max(0.2, r * 0.78));
         w.ring2.position.y = 0.35 + ease * 1.25;
-        w.tMat2.opacity = Math.max(0, (1 - p) * 0.72);
+        w.tMat2.uniforms.uOpacity.value = Math.max(0, (1 - p) * 0.65);
       }
       for (let pi = 0; pi < particles.length; pi++) {
         const pt = particles[pi], mode = pt.userData.mode, arr = pt.geometry.attributes.position.array;
