@@ -1,0 +1,523 @@
+/* v2/js/modules/simanVfxShaders.js — Unified PBR 3D Combat VFX GLSL Library */
+
+const NOISE_GLSL = /* glsl */`
+float svH21(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.12);
+  return fract(p.x * p.y);
+}
+float svNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(svH21(i), svH21(i + vec2(1.0, 0.0)), f.x),
+    mix(svH21(i + vec2(0.0, 1.0)), svH21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+float svFbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    v += a * svNoise(p);
+    p = p * 2.04 + vec2(13.7, 7.3);
+    a *= 0.5;
+  }
+  return v;
+}
+`;
+
+export const SWIRL_VERT = /* glsl */`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const SWIRL_FRAG = /* glsl */`
+uniform float uProgress;
+uniform float uSeed;
+uniform vec3 uInkCol;
+uniform vec3 uAccentCol;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 0.98) discard;
+  float ang = atan(p.y, p.x);
+  float spin = ang + uProgress * 7.8 + r * 4.2 + uSeed;
+  float bristle = svNoise(vec2(spin * 2.6, r * 15.0 + uSeed));
+  float fine = svNoise(vec2(spin * 6.8, r * 28.0 - uProgress * 4.6));
+  float ring = smoothstep(0.16 + uProgress * 0.24, 0.54 + uProgress * 0.14, r)
+             * (1.0 - smoothstep(0.66, 0.98, r));
+  float arcMask = smoothstep(-0.32, 0.68, sin(spin * 2.0 + bristle * 1.45));
+  float stroke = ring * (0.42 + 0.58 * arcMask) * smoothstep(0.22, 0.78, bristle * 0.68 + fine * 0.36);
+  float lifeFade = smoothstep(0.0, 0.08, uProgress) * (1.0 - smoothstep(0.48, 1.0, uProgress));
+  float alpha = clamp(stroke * lifeFade * 1.18, 0.0, 0.84);
+  if (alpha < 0.015) discard;
+  float coreBand = smoothstep(0.50, 0.84, fine) * (1.0 - smoothstep(0.30, 0.80, r));
+  float razorHot = exp(-pow((r - (0.48 + uProgress * 0.22)) / 0.06, 2.0)) * arcMask * (1.0 - uProgress * 0.78);
+  vec3 col = mix(uInkCol, uAccentCol * 1.38, clamp(coreBand * 1.15 + (1.0 - uProgress) * 0.28, 0.0, 1.0));
+  col += (uAccentCol * 0.82 + vec3(1.05, 1.02, 0.94)) * razorHot * 1.05;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+export const BOLT_RIBBON_VERT = /* glsl */`
+attribute vec3 aOther;
+attribute float aSide;
+attribute float aHalfW;
+attribute vec3 aCoreCol;
+attribute vec3 aGlowCol;
+attribute float aBright;
+varying float vSide;
+varying vec3 vCoreCol;
+varying vec3 vGlowCol;
+varying float vBright;
+void main() {
+  vSide = aSide;
+  vCoreCol = aCoreCol;
+  vGlowCol = aGlowCol;
+  vBright = aBright;
+  if (aBright <= 0.002) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  vec4 mv0 = modelViewMatrix * vec4(position, 1.0);
+  vec4 mv1 = modelViewMatrix * vec4(aOther, 1.0);
+  vec2 seg = mv1.xy - mv0.xy;
+  float sLen = length(seg);
+  vec2 perp = sLen > 0.0001 ? vec2(-seg.y, seg.x) / sLen : vec2(0.0, 1.0);
+  mv0.xy += perp * aSide * aHalfW;
+  gl_Position = projectionMatrix * mv0;
+}
+`;
+
+export const BOLT_RIBBON_FRAG = /* glsl */`
+varying float vSide;
+varying vec3 vCoreCol;
+varying vec3 vGlowCol;
+varying float vBright;
+void main() {
+  float d = abs(vSide);
+  if (d >= 0.99) discard;
+  float core = exp(-pow(d / 0.14, 2.0));
+  float sheath = exp(-pow(d / 0.42, 2.0));
+  float halo = pow(max(0.0, 1.0 - d), 2.6) * 0.54;
+  vec3 col = (vCoreCol * core * 1.9 + vGlowCol * (sheath * 1.18 + halo)) * vBright;
+  float alpha = clamp((core + sheath * 0.72 + halo * 0.50) * vBright, 0.0, 1.0);
+  if (alpha < 0.008) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+export const EMBER_VERT = /* glsl */`
+attribute vec3 aOther;
+attribute float aSide;
+attribute float aHalfW;
+attribute float aEnd;
+attribute vec3 aColor;
+attribute float aBright;
+varying float vSide;
+varying float vEnd;
+varying vec3 vColor;
+varying float vBright;
+void main() {
+  vSide = aSide;
+  vEnd = aEnd;
+  vColor = aColor;
+  vBright = aBright;
+  if (aBright <= 0.002) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  vec4 mv0 = modelViewMatrix * vec4(position, 1.0);
+  vec4 mv1 = modelViewMatrix * vec4(aOther, 1.0);
+  vec2 seg = mv1.xy - mv0.xy;
+  float sLen = length(seg);
+  vec2 perp = sLen > 0.0001 ? vec2(-seg.y, seg.x) / sLen : vec2(0.0, 1.0);
+  float taper = mix(1.0, 0.24, aEnd);
+  mv0.xy += perp * aSide * aHalfW * taper;
+  gl_Position = projectionMatrix * mv0;
+}
+`;
+
+export const EMBER_FRAG = /* glsl */`
+varying float vSide;
+varying float vEnd;
+varying vec3 vColor;
+varying float vBright;
+void main() {
+  float d = abs(vSide);
+  if (d >= 0.99) discard;
+  float core = exp(-pow(d / 0.24, 2.0));
+  float glow = pow(max(0.0, 1.0 - d), 2.2) * 0.58;
+  float lenFade = (1.0 - smoothstep(0.18, 1.0, vEnd)) * (0.30 + 0.70 * (1.0 - vEnd));
+  vec3 hotHead = mix(vColor, vec3(1.45, 1.32, 1.08), (1.0 - vEnd) * core * 0.78);
+  vec3 col = hotHead * (core * 1.55 + glow) * lenFade * vBright;
+  float alpha = clamp((core + glow) * lenFade * vBright, 0.0, 1.0);
+  if (alpha < 0.008) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+export const STRIKE_HALO_FRAG = /* glsl */`
+uniform float uProgress;
+uniform vec3 uColor;
+uniform vec3 uCore;
+varying vec2 vUv;
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 0.98) discard;
+  float core = exp(-pow(r / 0.18, 2.0));
+  float ring = exp(-pow((r - (0.24 + uProgress * 0.56)) / 0.085, 2.0));
+  float halo = pow(max(0.0, 1.0 - r), 2.6) * 0.45;
+  float fade = 1.0 - smoothstep(0.06, 1.0, uProgress);
+  vec3 col = (uCore * core * 1.85 + uColor * (ring * 1.25 + halo)) * fade;
+  float alpha = clamp((core + ring * 0.72 + halo * 0.48) * fade, 0.0, 0.92);
+  if (alpha < 0.008) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+export const BILLOW_VERT = /* glsl */`
+attribute vec3 aPos;
+attribute float aScale;
+attribute float aAlpha;
+attribute float aRot;
+varying vec2 vUv;
+varying float vAlpha;
+varying float vRot;
+void main() {
+  vUv = uv;
+  vAlpha = aAlpha;
+  vRot = aRot;
+  if (aAlpha <= 0.005) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  vec4 mv = modelViewMatrix * vec4(aPos, 1.0);
+  float c = cos(aRot), s = sin(aRot);
+  vec2 q = (uv - 0.5);
+  vec2 rq = vec2(q.x * c - q.y * s, q.x * s + q.y * c) * aScale;
+  mv.xy += rq;
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+export const BILLOW_FRAG = /* glsl */`
+varying vec2 vUv;
+varying float vAlpha;
+varying float vRot;
+${NOISE_GLSL}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 0.98) discard;
+  float n1 = svNoise(vUv * 5.5 + vRot);
+  float n2 = svNoise(vUv * 13.0 - vRot * 1.4);
+  float fray = 1.0 - smoothstep(0.28, 0.96, r + (n1 - 0.5) * 0.46 + (n2 - 0.5) * 0.24);
+  float a = fray * vAlpha;
+  if (a < 0.015) discard;
+  vec3 col = mix(vec3(0.016, 0.022, 0.028), vec3(0.062, 0.082, 0.098), n1 * 0.7 + n2 * 0.3);
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- 3D Arched PBR Blade Slash Ribbon ---------- */
+export const SLASH_RIBBON_VERT = /* glsl */`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const SLASH_RIBBON_FRAG = /* glsl */`
+uniform float uProgress;
+uniform float uSeed;
+uniform vec3 uColor;
+uniform vec3 uCore;
+uniform vec3 uInk;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main() {
+  float u = vUv.x;
+  float v = vUv.y;
+  /* Fast head sweep, slower dissolving tail */
+  float head = clamp(uProgress * 3.1 + 0.24, 0.0, 1.32);
+  float tail = clamp((uProgress - 0.14) * 1.32, 0.0, 1.15);
+  float grain = svFbm(vec2(u * 9.0 + uSeed, v * 5.5 - uProgress * 2.2));
+  float fine = svNoise(vec2(u * 26.0 - uProgress * 6.0, v * 12.0 + uSeed));
+  float headMask = 1.0 - smoothstep(head - 0.14, head + 0.02, u);
+  float tailMask = smoothstep(tail - 0.22, tail + 0.12, u + (grain - 0.5) * 0.14);
+  float along = headMask * tailMask;
+  /* Taper blade thickness sharply at both tips, strongest near outer leading edge */
+  float tipTaper = sin(clamp(u, 0.0, 1.0) * 3.14159265);
+  float outerProfile = pow(max(0.0, tipTaper), 0.45);
+  float shear = smoothstep(0.06, 0.54, v) * (1.0 - smoothstep(0.84, 1.0, v));
+  float razorPos = 0.72 + (grain - 0.5) * 0.08;
+  float razor = exp(-pow((v - razorPos) / (0.055 + 0.03 * outerProfile), 2.0)) * outerProfile;
+  float backing = shear * outerProfile * smoothstep(0.18, 0.78, grain * 0.72 + fine * 0.34);
+  float lifeFade = 1.0 - smoothstep(0.50, 1.0, uProgress);
+  float headFlash = smoothstep(head - 0.24, head - 0.02, u) * headMask * (1.0 - uProgress * 0.65);
+
+  float alpha = clamp((backing * 0.86 + razor * 0.96) * along * lifeFade, 0.0, 0.94);
+  if (alpha < 0.015) discard;
+
+  /* Dark smoked-steel/charcoal outer shear backing + saturated edge + razor white-hot blade */
+  vec3 steelDark = mix(uInk, uColor * 0.35, 0.28 + fine * 0.25);
+  vec3 col = mix(steelDark, uColor * 1.28, smoothstep(0.32, 0.78, v) * 0.85);
+  col += (uCore * 1.65 + uColor * 0.55) * (razor * (0.95 + 0.65 * headFlash));
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- Volumetric Grounded Dust / Smoke / Snow / Soot / Poison Plumes ---------- */
+export const SMOKE_PLUME_VERT = /* glsl */`
+attribute vec3 aPos;
+attribute float aScale;
+attribute float aAlpha;
+attribute float aRot;
+attribute vec3 aTint;
+varying vec2 vUv;
+varying float vAlpha;
+varying float vRot;
+varying vec3 vTint;
+void main() {
+  vUv = uv;
+  vAlpha = aAlpha;
+  vRot = aRot;
+  vTint = aTint;
+  if (aAlpha <= 0.005) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  vec4 mv = modelViewMatrix * vec4(aPos, 1.0);
+  float c = cos(aRot), s = sin(aRot);
+  vec2 q = uv - 0.5;
+  vec2 rq = vec2(q.x * c - q.y * s, q.x * s + q.y * c) * aScale;
+  mv.xy += rq;
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+export const SMOKE_PLUME_FRAG = /* glsl */`
+varying vec2 vUv;
+varying float vAlpha;
+varying float vRot;
+varying vec3 vTint;
+${NOISE_GLSL}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 0.98) discard;
+  float n1 = svFbm(vUv * 4.2 + vec2(vRot * 0.7, -vRot * 0.4));
+  float n2 = svNoise(vUv * 10.5 - vec2(vRot, vRot * 0.6));
+  float edge = 1.0 - smoothstep(0.24, 0.96, r + (n1 - 0.5) * 0.56 + (n2 - 0.5) * 0.22);
+  float bottomSoft = smoothstep(0.0, 0.24, vUv.y);
+  float a = edge * bottomSoft * vAlpha;
+  if (a < 0.012) discard;
+  /* Volumetric lobe shading: lit upper faces, cooler shadowed base */
+  float sunLight = clamp(0.45 + 0.55 * vUv.y + (n1 - 0.5) * 0.42, 0.18, 1.25);
+  vec3 shadowCol = vTint * vec3(0.42, 0.44, 0.50);
+  vec3 litCol = vTint * 1.18 + vec3(0.03, 0.025, 0.02);
+  vec3 col = mix(shadowCol, litCol, smoothstep(0.28, 0.92, sunLight));
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- Terrain-Hugging PBR Ground Scar / Crater / Frost / Stain ---------- */
+export const GROUND_MARK_VERT = /* glsl */`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const GROUND_MARK_FRAG = /* glsl */`
+uniform float uProgress;
+uniform float uMode;
+uniform float uSeed;
+uniform vec3 uColor;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 0.98) discard;
+  float fadeIn = smoothstep(0.0, 0.07, uProgress);
+  float fadeOut = 1.0 - smoothstep(0.58, 1.0, uProgress);
+  float n1 = svFbm(p * 3.1 + vec2(uSeed, -uSeed * 0.6));
+  float n2 = svNoise(p * 11.0 + uSeed * 2.3);
+  float alpha = 0.0;
+  vec3 col = vec3(0.02);
+
+  if (uMode < 0.5) {
+    /* 0: Defilade charred blast crater with cooling ember fissures */
+    float basin = 1.0 - smoothstep(0.22, 0.90, r + (n1 - 0.5) * 0.34);
+    float rim = exp(-pow((r - 0.62) / 0.14, 2.0)) * smoothstep(0.32, 0.80, n1);
+    float cracks = smoothstep(0.68, 0.90, svNoise(vec2(atan(p.y, p.x) * 4.5 + uSeed, r * 6.5))) * (1.0 - smoothstep(0.25, 0.78, r));
+    float emberLife = pow(max(0.0, 1.0 - uProgress * 2.1), 1.8);
+    col = mix(vec3(0.015, 0.014, 0.014), vec3(0.055, 0.048, 0.042), rim * 0.85 + n2 * 0.15);
+    col += uColor * cracks * emberLife * 1.45;
+    alpha = clamp((basin * 0.72 + rim * 0.42) * fadeIn * fadeOut, 0.0, 0.84);
+  } else if (uMode < 1.5) {
+    /* 1: Alderford icy frost AoE ring — crisp white-cyan rim, frosted interior */
+    float iceNoise = svFbm(p * 4.8 + vec2(uSeed, uSeed));
+    float disc = 1.0 - smoothstep(0.60, 0.94, r + (iceNoise - 0.5) * 0.16);
+    float rim = exp(-pow((r - 0.78) / 0.065, 2.0)) * (0.72 + 0.45 * iceNoise);
+    float radial = smoothstep(0.54, 0.88, svNoise(vec2(atan(p.y, p.x) * 9.0 + uSeed, r * 8.0)));
+    float frostGlow = exp(-pow(r / 0.42, 2.0)) * 0.16 * (1.0 - uProgress * 0.6);
+    col = mix(uColor * 0.32, uColor * 0.95, radial * 0.55 + disc * 0.25);
+    col += (uColor * 0.85 + vec3(0.65, 0.82, 0.96)) * (rim * 1.25 + frostGlow);
+    alpha = clamp((disc * 0.38 + rim * 0.86) * fadeIn * fadeOut, 0.0, 0.88);
+  } else if (uMode < 2.5) {
+    /* 2: Gouged blade slash scar along local X with cooling energy fissure */
+    float px = p.x;
+    float py = p.y * (1.0 + 0.35 * px * px);
+    float distY = abs(py + (n1 - 0.5) * 0.08);
+    float taperX = 1.0 - smoothstep(0.45, 0.98, abs(px));
+    float gouge = (1.0 - smoothstep(0.025, 0.16, distY)) * taperX;
+    float seam = exp(-pow(distY / 0.032, 2.0)) * taperX;
+    float emberLife = pow(max(0.0, 1.0 - uProgress * 2.6), 1.6);
+    col = vec3(0.02, 0.022, 0.026) + uColor * seam * emberLife * 1.4;
+    alpha = clamp((gouge * 0.62 + seam * 0.35 * emberLife) * fadeIn * fadeOut, 0.0, 0.78);
+  } else {
+    /* 3: Grounded ink / crimson splatter stain */
+    float blob = 1.0 - smoothstep(0.18, 0.88, r + (n1 - 0.5) * 0.52 + (n2 - 0.5) * 0.22);
+    col = mix(uColor * 0.28, uColor * 0.62, n2);
+    alpha = clamp(blob * 0.68 * fadeIn * fadeOut, 0.0, 0.74);
+  }
+  if (alpha < 0.012) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- Clean Terrain-Aligned 3D Shockwave Ring ---------- */
+export const SHOCK_RING_FRAG = /* glsl */`
+uniform float uProgress;
+uniform vec3 uColor;
+uniform vec3 uCore;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 0.98) discard;
+  float ang = atan(p.y, p.x);
+  float n = svNoise(vec2(ang * 5.0, r * 6.0 - uProgress * 4.0));
+  float rad = 0.24 + uProgress * 0.68;
+  float lead = exp(-pow((r - rad) / (0.042 + 0.032 * uProgress), 2.0));
+  float wake = smoothstep(rad - 0.26, rad, r) * (1.0 - smoothstep(rad, rad + 0.04, r)) * (0.28 + 0.45 * n);
+  float fade = 1.0 - smoothstep(0.18, 1.0, uProgress);
+  vec3 col = (uCore * lead * 1.45 + uColor * (lead * 0.85 + wake * 0.78)) * fade;
+  float alpha = clamp((lead * 0.92 + wake * 0.46) * fade, 0.0, 0.92);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- 3D Fresnel Procedural Hero Ward Dome ---------- */
+export const WARD_DOME_VERT = /* glsl */`
+varying vec3 vNorm;
+varying vec3 vViewPos;
+varying vec3 vLocal;
+void main() {
+  vLocal = position;
+  vNorm = normalize(normalMatrix * normal);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vViewPos = -mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+export const WARD_DOME_FRAG = /* glsl */`
+uniform float uTime;
+uniform float uHitPulse;
+uniform vec3 uColor;
+uniform vec3 uRim;
+varying vec3 vNorm;
+varying vec3 vViewPos;
+varying vec3 vLocal;
+void main() {
+  vec3 N = normalize(vNorm);
+  vec3 V = normalize(vViewPos);
+  float ndv = abs(dot(N, V));
+  float fres = pow(max(0.0, 1.0 - ndv), 2.6);
+  float band = 0.5 + 0.5 * sin(vLocal.y * 12.0 - uTime * 3.8);
+  float lattice = smoothstep(0.76, 0.98, sin(atan(vLocal.z, vLocal.x) * 8.0) * 0.5 + 0.5) * 0.22;
+  float baseRim = fres * (0.68 + 0.24 * band + lattice);
+  float pulse = uHitPulse * (0.35 + fres * 0.85);
+  vec3 col = mix(uColor, uRim, clamp(fres * 0.7 + uHitPulse * 0.6, 0.0, 1.0)) * (1.15 + uHitPulse * 0.9);
+  float alpha = clamp(baseRim + pulse * 0.55, 0.0, 0.82);
+  if (alpha < 0.015) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- 3D Terrain-Hugging Persistent Ground Zones (Fire / Poison / Ink Pool) ---------- */
+export const GROUND_ZONE_FRAG = /* glsl */`
+uniform float uTime;
+uniform float uFade;
+uniform float uMode;
+uniform float uSeed;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 0.98) discard;
+  float ang = atan(p.y, p.x);
+  float n1 = svFbm(p * 3.4 + vec2(uTime * 0.35 + uSeed, -uTime * 0.28));
+  float n2 = svFbm(p * 6.8 - vec2(uTime * 0.45, uTime * 0.32 - uSeed));
+  float mask = 1.0 - smoothstep(0.32, 0.96, r + (n1 - 0.5) * 0.36);
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+  if (uMode < 0.5) {
+    /* 0: Smoldering fire ash & ember bed */
+    float hot = smoothstep(0.46, 0.84, n1 * 0.62 + n2 * 0.46) * (1.0 - smoothstep(0.25, 0.88, r));
+    vec3 ash = vec3(0.035, 0.025, 0.022);
+    vec3 ember = mix(vec3(0.75, 0.16, 0.04), vec3(1.25, 0.62, 0.16), smoothstep(0.55, 0.90, n2));
+    col = mix(ash, ember, hot);
+    alpha = clamp(mask * (0.44 + hot * 0.42) * uFade, 0.0, 0.82);
+  } else if (uMode < 1.5) {
+    /* 1: Muted dark toxic miasma pool */
+    float swirl = svNoise(vec2(ang * 2.5 + uTime * 0.6, r * 4.5 - uTime * 0.5));
+    col = mix(vec3(0.04, 0.075, 0.045), vec3(0.18, 0.42, 0.20), smoothstep(0.36, 0.82, n1 * 0.6 + swirl * 0.4));
+    alpha = clamp(mask * 0.56 * uFade, 0.0, 0.68);
+  } else {
+    /* 2: Dark watery ink vortex pool (Susal) */
+    float ripple = smoothstep(0.62, 0.90, sin(r * 16.0 - uTime * 3.8 + n1 * 3.0) * 0.5 + 0.5);
+    col = mix(vec3(0.025, 0.022, 0.055), vec3(0.26, 0.20, 0.48), ripple * 0.72 + (1.0 - r) * 0.18);
+    alpha = clamp(mask * 0.64 * uFade, 0.0, 0.76);
+  }
+  if (alpha < 0.012) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;

@@ -1,0 +1,434 @@
+/**
+ * v2/js/modules/simanVfxPools.js
+ * Pre-allocated zero-GC geometry, material, and pool builders for SimanVfx3D.
+ */
+import * as THREE from 'three';
+import {
+  SWIRL_VERT, SWIRL_FRAG,
+  BOLT_RIBBON_VERT, BOLT_RIBBON_FRAG,
+  EMBER_VERT, EMBER_FRAG,
+  STRIKE_HALO_FRAG,
+  BILLOW_VERT, BILLOW_FRAG,
+  SLASH_RIBBON_VERT, SLASH_RIBBON_FRAG,
+  SMOKE_PLUME_VERT, SMOKE_PLUME_FRAG,
+  GROUND_MARK_VERT, GROUND_MARK_FRAG,
+  SHOCK_RING_FRAG,
+  WARD_DOME_VERT, WARD_DOME_FRAG,
+  GROUND_ZONE_FRAG,
+} from './simanVfxShaders.js?v=v574';
+
+export const SMOKE_TINTS = {
+  dust:   0x6b645c,
+  snow:   0xb8c4cc,
+  soot:   0x1c1c20,
+  poison: 0x223828,
+  frost:  0x7aa4b8,
+  ember:  0x3b2c26,
+};
+
+export const GROUND_MARK_MODES = {
+  crater: 0,
+  scorch: 0,
+  frost:  1,
+  slash:  2,
+  stain:  3,
+};
+
+export const SLASH_SEGMENTS = 18;
+export const SLASH_VERTS = (SLASH_SEGMENTS + 1) * 2;
+export const SLASH_INDICES = SLASH_SEGMENTS * 6;
+
+function subdivideBolt(a, b, depth, jag, out) {
+  if (depth <= 0) {
+    out.push(a, b);
+    return;
+  }
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+  const t = 0.32 + Math.random() * 0.36;
+  const mx = a[0] + dx * t;
+  const my = a[1] + dy * t;
+  const mz = a[2] + dz * t;
+  let px = -dz, py = 0, pz = dx;
+  const pl = Math.sqrt(px * px + pz * pz);
+  if (pl < 0.001) { px = 1; pz = 0; } else { px /= pl; pz /= pl; }
+  const amp = len * jag * (0.45 + Math.random() * 0.72) * (Math.random() < 0.5 ? -1 : 1);
+  const up = len * jag * 0.42 * (Math.random() - 0.5);
+  const m = [mx + px * amp, Math.max(0.05, my + up), mz + pz * amp];
+  subdivideBolt(a, m, depth - 1, jag * 0.58, out);
+  subdivideBolt(m, b, depth - 1, jag * 0.58, out);
+}
+
+export function generateLightningTree(from, to, opts) {
+  const a = [from.x, from.y != null ? from.y : 1.0, from.z];
+  const b = [to.x, to.y != null ? to.y : 0.16, to.z];
+  const trunkPairs = [];
+  const forkPairs = [];
+  const twigPairs = [];
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+  const baseLevels = opts.levels != null ? opts.levels : (len > 4 ? 5 : 4);
+  subdivideBolt(a, b, baseLevels, opts.jag || 0.24, trunkPairs);
+
+  const forkCount = opts.branches != null ? opts.branches : Math.min(6, Math.max(2, Math.floor(1.4 + len * 0.75)));
+  const segCnt = Math.floor(trunkPairs.length / 2);
+  for (let i = 0; i < forkCount && segCnt > 2; i++) {
+    const idx = Math.min(segCnt - 1, Math.floor((0.12 + 0.72 * Math.random()) * segCnt));
+    const p = trunkPairs[idx * 2];
+    const spread = 0.35 + Math.random() * 0.55;
+    const fl = len * (0.18 + Math.random() * 0.30);
+    const yaw = Math.atan2(dz, dx) + (Math.random() < 0.5 ? -spread : spread);
+    const fEnd = [
+      p[0] + Math.cos(yaw) * fl,
+      Math.max(0.06, p[1] + (dy / len) * fl * 0.55 + (Math.random() - 0.5) * 0.8),
+      p[2] + Math.sin(yaw) * fl,
+    ];
+    const startIdx = forkPairs.length;
+    subdivideBolt(p, fEnd, 3, 0.28, forkPairs);
+    if (forkPairs.length - startIdx >= 4 && Math.random() < 0.75) {
+      const tp = forkPairs[startIdx + 2];
+      const tyaw = yaw + (Math.random() < 0.5 ? -0.8 : 0.8);
+      const tl = fl * 0.45;
+      subdivideBolt(tp, [tp[0] + Math.cos(tyaw) * tl, Math.max(0.05, tp[1] - 0.25), tp[2] + Math.sin(tyaw) * tl], 2, 0.32, twigPairs);
+    }
+  }
+
+  if (b[1] <= 0.85) {
+    const crawlN = opts.crawlCount != null ? opts.crawlCount : 3;
+    for (let c = 0; c < crawlN; c++) {
+      const ang = (c / crawlN) * Math.PI * 2 + (Math.random() - 0.5) * 0.65;
+      const cl = 0.9 + Math.random() * 1.4;
+      const end = [b[0] + Math.cos(ang) * cl, 0.08, b[2] + Math.sin(ang) * cl];
+      subdivideBolt([b[0], 0.08, b[2]], end, 2, 0.26, twigPairs);
+    }
+  }
+  return { trunkPairs, forkPairs, twigPairs };
+}
+
+function buildQuadIndices(maxQuads) {
+  const idx = new Uint32Array(maxQuads * 6);
+  for (let i = 0; i < maxQuads; i++) {
+    const v = i * 4, o = i * 6;
+    idx[o] = v; idx[o + 1] = v + 1; idx[o + 2] = v + 2;
+    idx[o + 3] = v + 1; idx[o + 4] = v + 3; idx[o + 5] = v + 2;
+  }
+  return idx;
+}
+
+function buildSlashIndices() {
+  const idx = new Uint16Array(SLASH_INDICES);
+  for (let i = 0; i < SLASH_SEGMENTS; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    const o = i * 6;
+    idx[o] = a; idx[o + 1] = b; idx[o + 2] = c;
+    idx[o + 3] = b; idx[o + 4] = d; idx[o + 5] = c;
+  }
+  return idx;
+}
+
+export function initVfxPools(self) {
+  const g = self.group;
+
+  /* 1) Volumetric hierarchical lightning ribbon strips */
+  self._maxBoltSegs = 2600;
+  self._bSegPos = new Float32Array(self._maxBoltSegs * 4 * 3);
+  self._bSegOther = new Float32Array(self._maxBoltSegs * 4 * 3);
+  self._bSegSide = new Float32Array(self._maxBoltSegs * 4);
+  self._bSegHalfW = new Float32Array(self._maxBoltSegs * 4);
+  self._bSegCore = new Float32Array(self._maxBoltSegs * 4 * 3);
+  self._bSegGlow = new Float32Array(self._maxBoltSegs * 4 * 3);
+  self._bSegBright = new Float32Array(self._maxBoltSegs * 4);
+  for (let i = 0; i < self._maxBoltSegs; i++) {
+    const b = i * 4;
+    self._bSegSide[b] = -1; self._bSegSide[b + 1] = 1;
+    self._bSegSide[b + 2] = -1; self._bSegSide[b + 3] = 1;
+  }
+  self._coreGeo = new THREE.BufferGeometry();
+  self._coreGeo.setAttribute('position', new THREE.BufferAttribute(self._bSegPos, 3));
+  self._coreGeo.setAttribute('aOther', new THREE.BufferAttribute(self._bSegOther, 3));
+  self._coreGeo.setAttribute('aSide', new THREE.BufferAttribute(self._bSegSide, 1));
+  self._coreGeo.setAttribute('aHalfW', new THREE.BufferAttribute(self._bSegHalfW, 1));
+  self._coreGeo.setAttribute('aCoreCol', new THREE.BufferAttribute(self._bSegCore, 3));
+  self._coreGeo.setAttribute('aGlowCol', new THREE.BufferAttribute(self._bSegGlow, 3));
+  self._coreGeo.setAttribute('aBright', new THREE.BufferAttribute(self._bSegBright, 1));
+  self._coreGeo.setIndex(new THREE.BufferAttribute(buildQuadIndices(self._maxBoltSegs), 1));
+  self._coreGeo.setDrawRange(0, 0);
+  self._coreMat = new THREE.ShaderMaterial({
+    vertexShader: BOLT_RIBBON_VERT, fragmentShader: BOLT_RIBBON_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  });
+  self._coreMesh = new THREE.Mesh(self._coreGeo, self._coreMat);
+  self._coreMesh.frustumCulled = false;
+  self._coreMesh.renderOrder = 10;
+  g.add(self._coreMesh);
+  self._bolts = [];
+
+  /* 2) Strike & clash flash halo pool */
+  self._haloGeo = new THREE.PlaneGeometry(1, 1);
+  self._haloGeo.rotateX(-Math.PI / 2);
+  self._halos = [];
+  for (let i = 0; i < 10; i++) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SWIRL_VERT, fragmentShader: STRIKE_HALO_FRAG,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uProgress: { value: 1 },
+        uColor: { value: new THREE.Color(0x589cff) },
+        uCore: { value: new THREE.Color(0xf4faff) },
+      },
+    });
+    const mesh = new THREE.Mesh(self._haloGeo, mat);
+    mesh.visible = false; mesh.renderOrder = 8; mesh.frustumCulled = false;
+    g.add(mesh);
+    self._halos.push({ active: false, mesh, mat, age: 0, dur: 0.25, r0: 0.5, r1: 2.6 });
+  }
+
+  /* 3) Velocity-stretched incandescent ember sparks */
+  self._maxSparks = 280;
+  self._sparks = [];
+  for (let i = 0; i < self._maxSparks; i++) {
+    self._sparks.push({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 0.5, w: 0.055, r: 1, g: 0.72, b: 0.28 });
+  }
+  self._sparkPos = new Float32Array(self._maxSparks * 4 * 3);
+  self._sparkOther = new Float32Array(self._maxSparks * 4 * 3);
+  self._sparkSide = new Float32Array(self._maxSparks * 4);
+  self._sparkHalfW = new Float32Array(self._maxSparks * 4);
+  self._sparkEnd = new Float32Array(self._maxSparks * 4);
+  self._sparkCol = new Float32Array(self._maxSparks * 4 * 3);
+  self._sparkBright = new Float32Array(self._maxSparks * 4);
+  for (let i = 0; i < self._maxSparks; i++) {
+    const b = i * 4;
+    self._sparkSide[b] = -1; self._sparkSide[b + 1] = 1;
+    self._sparkSide[b + 2] = -1; self._sparkSide[b + 3] = 1;
+    self._sparkEnd[b] = 0; self._sparkEnd[b + 1] = 0;
+    self._sparkEnd[b + 2] = 1; self._sparkEnd[b + 3] = 1;
+  }
+  self._sparkGeo = new THREE.BufferGeometry();
+  self._sparkGeo.setAttribute('position', new THREE.BufferAttribute(self._sparkPos, 3));
+  self._sparkGeo.setAttribute('aOther', new THREE.BufferAttribute(self._sparkOther, 3));
+  self._sparkGeo.setAttribute('aSide', new THREE.BufferAttribute(self._sparkSide, 1));
+  self._sparkGeo.setAttribute('aHalfW', new THREE.BufferAttribute(self._sparkHalfW, 1));
+  self._sparkGeo.setAttribute('aEnd', new THREE.BufferAttribute(self._sparkEnd, 1));
+  self._sparkGeo.setAttribute('aColor', new THREE.BufferAttribute(self._sparkCol, 3));
+  self._sparkGeo.setAttribute('aBright', new THREE.BufferAttribute(self._sparkBright, 1));
+  self._sparkGeo.setIndex(new THREE.BufferAttribute(buildQuadIndices(self._maxSparks), 1));
+  self._sparkGeo.setDrawRange(0, 0);
+  self._sparkMat = new THREE.ShaderMaterial({
+    vertexShader: EMBER_VERT, fragmentShader: EMBER_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  });
+  self._sparkMesh = new THREE.Mesh(self._sparkGeo, self._sparkMat);
+  self._sparkMesh.frustumCulled = false; self._sparkMesh.renderOrder = 9;
+  g.add(self._sparkMesh);
+
+  /* 4) Dry-brush dark ink/soot billows */
+  self._maxBillows = 48;
+  self._billows = [];
+  for (let i = 0; i < self._maxBillows; i++) {
+    self._billows.push({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 0.45, s0: 0.7, s1: 1.8, rot: 0, vrot: 0 });
+  }
+  self._billowBase = new THREE.PlaneGeometry(1, 1);
+  self._billowGeo = new THREE.InstancedBufferGeometry();
+  self._billowGeo.index = self._billowBase.index;
+  self._billowGeo.attributes.position = self._billowBase.attributes.position;
+  self._billowGeo.attributes.uv = self._billowBase.attributes.uv;
+  self._bPos = new Float32Array(self._maxBillows * 3);
+  self._bScale = new Float32Array(self._maxBillows);
+  self._bAlpha = new Float32Array(self._maxBillows);
+  self._bRot = new Float32Array(self._maxBillows);
+  self._billowGeo.setAttribute('aPos', new THREE.InstancedBufferAttribute(self._bPos, 3));
+  self._billowGeo.setAttribute('aScale', new THREE.InstancedBufferAttribute(self._bScale, 1));
+  self._billowGeo.setAttribute('aAlpha', new THREE.InstancedBufferAttribute(self._bAlpha, 1));
+  self._billowGeo.setAttribute('aRot', new THREE.InstancedBufferAttribute(self._bRot, 1));
+  self._billowMat = new THREE.ShaderMaterial({
+    vertexShader: BILLOW_VERT, fragmentShader: BILLOW_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+  });
+  self._billowMesh = new THREE.Mesh(self._billowGeo, self._billowMat);
+  self._billowMesh.frustumCulled = false; self._billowMesh.renderOrder = 5;
+  g.add(self._billowMesh);
+
+  /* 5) 3D swirl pool */
+  self._swirlGeo = new THREE.PlaneGeometry(1, 1);
+  self._swirlGeo.rotateX(-Math.PI / 2);
+  self._swirls = [];
+  for (let i = 0; i < 6; i++) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SWIRL_VERT, fragmentShader: SWIRL_FRAG,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+      uniforms: {
+        uProgress: { value: 1 }, uSeed: { value: i * 3.7 },
+        uInkCol: { value: new THREE.Color(0x090b0f) },
+        uAccentCol: { value: new THREE.Color(0xe64830) },
+      },
+    });
+    const mesh = new THREE.Mesh(self._swirlGeo, mat);
+    mesh.visible = false; mesh.renderOrder = 6; mesh.frustumCulled = false;
+    g.add(mesh);
+    self._swirls.push({ active: false, mesh, mat, age: 0, dur: 0.42, r0: 2.0, r1: 4.2 });
+  }
+
+  /* 6) 3D Arched PBR Blade Slash Ribbon pool */
+  self._slashIdx = buildSlashIndices();
+  self._slashes = [];
+  for (let i = 0; i < 10; i++) {
+    const posArr = new Float32Array(SLASH_VERTS * 3);
+    const uvArr = new Float32Array(SLASH_VERTS * 2);
+    for (let s = 0; s <= SLASH_SEGMENTS; s++) {
+      const u = s / SLASH_SEGMENTS;
+      uvArr[s * 4] = u; uvArr[s * 4 + 1] = 0;
+      uvArr[s * 4 + 2] = u; uvArr[s * 4 + 3] = 1;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+    geo.setIndex(new THREE.BufferAttribute(self._slashIdx, 1));
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SLASH_RIBBON_VERT, fragmentShader: SLASH_RIBBON_FRAG,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+      uniforms: {
+        uProgress: { value: 1 }, uSeed: { value: i * 5.3 },
+        uColor: { value: new THREE.Color(0xd8e2ec) },
+        uCore: { value: new THREE.Color(0xfff9ea) },
+        uInk: { value: new THREE.Color(0x0c0e12) },
+      },
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 8;
+    g.add(mesh);
+    self._slashes.push({ active: false, mesh, geo, posArr, mat, age: 0, dur: 0.34 });
+  }
+
+  /* 7) 3D Instanced PBR Ballistic Debris pool */
+  self._maxDebris = 96;
+  self._debris = [];
+  for (let i = 0; i < self._maxDebris; i++) {
+    self._debris.push({
+      active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+      rx: 0, ry: 0, rz: 0, vrx: 0, vry: 0, vrz: 0,
+      sx: 1, sy: 1, sz: 1, age: 0, life: 1.0,
+    });
+  }
+  self._debrisGeo = new THREE.DodecahedronGeometry(0.11, 0);
+  self._debrisMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.86, metalness: 0.12, flatShading: true,
+  });
+  self._debrisMesh = new THREE.InstancedMesh(self._debrisGeo, self._debrisMat, self._maxDebris);
+  self._debrisMesh.count = 0;
+  self._debrisMesh.frustumCulled = false;
+  self._debrisMesh.castShadow = true;
+  self._debrisMesh.receiveShadow = true;
+  self._debrisMesh.renderOrder = 3;
+  if (self._debrisMesh.setColorAt) {
+    self._tmpCol.setHex(0x4a4540);
+    for (let i = 0; i < self._maxDebris; i++) self._debrisMesh.setColorAt(i, self._tmpCol);
+    if (self._debrisMesh.instanceColor) self._debrisMesh.instanceColor.needsUpdate = true;
+  }
+  g.add(self._debrisMesh);
+
+  /* 8) Volumetric Grounded Dust / Smoke Plumes */
+  self._maxPlumes = 48;
+  self._plumes = [];
+  for (let i = 0; i < self._maxPlumes; i++) {
+    self._plumes.push({
+      active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+      age: 0, life: 0.9, s0: 0.6, s1: 2.2, rot: 0, vrot: 0, opacity: 0.58,
+    });
+  }
+  self._plumeBase = new THREE.PlaneGeometry(1, 1);
+  self._plumeGeo = new THREE.InstancedBufferGeometry();
+  self._plumeGeo.index = self._plumeBase.index;
+  self._plumeGeo.attributes.position = self._plumeBase.attributes.position;
+  self._plumeGeo.attributes.uv = self._plumeBase.attributes.uv;
+  self._pPos = new Float32Array(self._maxPlumes * 3);
+  self._pScale = new Float32Array(self._maxPlumes);
+  self._pAlpha = new Float32Array(self._maxPlumes);
+  self._pRot = new Float32Array(self._maxPlumes);
+  self._pTint = new Float32Array(self._maxPlumes * 3);
+  self._plumeGeo.setAttribute('aPos', new THREE.InstancedBufferAttribute(self._pPos, 3));
+  self._plumeGeo.setAttribute('aScale', new THREE.InstancedBufferAttribute(self._pScale, 1));
+  self._plumeGeo.setAttribute('aAlpha', new THREE.InstancedBufferAttribute(self._pAlpha, 1));
+  self._plumeGeo.setAttribute('aRot', new THREE.InstancedBufferAttribute(self._pRot, 1));
+  self._plumeGeo.setAttribute('aTint', new THREE.InstancedBufferAttribute(self._pTint, 3));
+  self._plumeMat = new THREE.ShaderMaterial({
+    vertexShader: SMOKE_PLUME_VERT, fragmentShader: SMOKE_PLUME_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+  });
+  self._plumeMesh = new THREE.Mesh(self._plumeGeo, self._plumeMat);
+  self._plumeMesh.frustumCulled = false; self._plumeMesh.renderOrder = 5;
+  g.add(self._plumeMesh);
+
+  /* 9) Terrain-Hugging PBR Ground Marks */
+  self._markGeo = new THREE.PlaneGeometry(1, 1);
+  self._markGeo.rotateX(-Math.PI / 2);
+  self._marks = [];
+  self._markCursor = 0;
+  for (let i = 0; i < 16; i++) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: GROUND_MARK_VERT, fragmentShader: GROUND_MARK_FRAG,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: {
+        uProgress: { value: 1 }, uMode: { value: 0 }, uSeed: { value: i * 7.1 },
+        uColor: { value: new THREE.Color(0xff6a28) },
+      },
+    });
+    const mesh = new THREE.Mesh(self._markGeo, mat);
+    mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 2;
+    g.add(mesh);
+    self._marks.push({ active: false, mesh, mat, age: 0, dur: 2.8 });
+  }
+
+  /* 10) Terrain-Aligned 3D Shockwave Rings */
+  self._ringGeo = new THREE.PlaneGeometry(1, 1);
+  self._ringGeo.rotateX(-Math.PI / 2);
+  self._rings = [];
+  for (let i = 0; i < 12; i++) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: GROUND_MARK_VERT, fragmentShader: SHOCK_RING_FRAG,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uProgress: { value: 1 },
+        uColor: { value: new THREE.Color(0x5ae2d4) },
+        uCore: { value: new THREE.Color(0xf8fffd) },
+      },
+    });
+    const mesh = new THREE.Mesh(self._ringGeo, mat);
+    mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 7;
+    g.add(mesh);
+    self._rings.push({ active: false, mesh, mat, age: 0, dur: 0.34, r0: 0.5, r1: 3.5 });
+  }
+
+  /* 11) 3D Fresnel Hero Ward Dome */
+  self._wardGeo = new THREE.SphereGeometry(1.15, 22, 16);
+  self._wardMat = new THREE.ShaderMaterial({
+    vertexShader: WARD_DOME_VERT, fragmentShader: WARD_DOME_FRAG,
+    transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 }, uHitPulse: { value: 0 },
+      uColor: { value: new THREE.Color(0x52c8ff) },
+      uRim: { value: new THREE.Color(0xfff4d0) },
+    },
+  });
+  self._wardMesh = new THREE.Mesh(self._wardGeo, self._wardMat);
+  self._wardMesh.visible = false; self._wardMesh.frustumCulled = false; self._wardMesh.renderOrder = 8;
+  g.add(self._wardMesh);
+  self._wardPulse = 0;
+
+  /* 12) 3D Ground Persistent Zones */
+  self._zoneGeo = new THREE.PlaneGeometry(1, 1);
+  self._zoneGeo.rotateX(-Math.PI / 2);
+  self._zones = [];
+  for (let i = 0; i < 10; i++) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: GROUND_MARK_VERT, fragmentShader: GROUND_ZONE_FRAG,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+      uniforms: {
+        uTime: { value: 0 }, uFade: { value: 0 }, uMode: { value: 0 }, uSeed: { value: i * 4.9 },
+      },
+    });
+    const mesh = new THREE.Mesh(self._zoneGeo, mat);
+    mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 2;
+    g.add(mesh);
+    self._zones.push({ mesh, mat });
+  }
+}

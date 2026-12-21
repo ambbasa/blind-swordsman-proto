@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { registerHooks } from 'node:module';
+
+const worldSrc = fs.readFileSync('v2/js/modules/world3d.js', 'utf8');
+assert.match(worldSrc, /const\s+_cleanPbrVfx\s*=\s*true;/, 'world3d.js must enable _cleanPbrVfx = true');
+for (const field of ['quarks', 'ink', 'paper', 'traces', 'shaderFx3d', 'vfxLab']) {
+  assert.match(worldSrc, new RegExp(`world\\.${field}\\s*=[^;]*_cleanPbrVfx`), `world3d.js must gate world.${field} behind _cleanPbrVfx`);
+}
+assert.match(worldSrc, /if\s*\(!_cleanPbrVfx\)\s*\{\s*try\s*\{\s*rt\.prewarmInkSlash/, 'world3d.js must skip prewarmInkSlash in clean PBR mode');
+
+const lootSrc = fs.readFileSync('v2/js/modules/combatVisualLoot.js', 'utf8');
+assert.doesNotMatch(lootSrc, /\bcreateInkSlash\b/, 'combatVisualLoot.js must not call legacy createInkSlash');
+assert.doesNotMatch(lootSrc, /\bcreateSlashArc\b/, 'combatVisualLoot.js must not call legacy createSlashArc');
+assert.doesNotMatch(lootSrc, /\b_ghostPool\b/, 'combatVisualLoot.js must not use legacy _ghostPool rectangles');
+assert.match(lootSrc, /spawnSlashRibbon/, 'combatVisualLoot.js must emit 3D PBR slash ribbons');
+assert.match(lootSrc, /spawnDashWake/, 'combatVisualLoot.js must emit 3D dash wakes');
+
+const ovSrc = fs.readFileSync('v2/js/modules/overlay2d.js', 'utf8');
+assert.doesNotMatch(ovSrc, /rt\.inkFx\.draw\s*\(/, 'overlay2d.js must not call legacy rt.inkFx.draw');
+assert.doesNotMatch(ovSrc, /drawImpactFrame\s*\(/, 'overlay2d.js must not call legacy 2D drawImpactFrame');
+assert.doesNotMatch(ovSrc, /(?<!function\s+)drawSoulStreams\s*\(/, 'overlay2d.js must not call legacy 2D drawSoulStreams');
+assert.doesNotMatch(ovSrc, /ctx\.globalCompositeOperation\s*=\s*'difference'/, 'overlay2d.js must not draw full-screen difference invert flash');
+assert.doesNotMatch(ovSrc, /(?<!function\s+)getCloudTex\s*\(/, 'overlay2d.js must not call 2D cartoon cloud sprites');
+assert.doesNotMatch(ovSrc, /if\s*\(b\.done\)\s*\{/, 'overlay2d.js must not draw 2D zigzag lightning after strike');
+
+const mockThreeCode = `
+class Vec3 {
+  constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+  set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+}
+class EulerBase {
+  constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+  set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+}
+class Quat { setFromEuler() { return this; } }
+class Mat4 { compose() { return this; } }
+class ColorBase {
+  constructor(v = 0xffffff) { this.r = 1; this.g = 1; this.b = 1; this.set(v); }
+  set(v) { return typeof v === 'number' ? this.setHex(v) : (v ? this.copy(v) : this); }
+  setHex(h) { this.r = ((h >> 16) & 255) / 255; this.g = ((h >> 8) & 255) / 255; this.b = (h & 255) / 255; return this; }
+  copy(c) { this.r = c.r; this.g = c.g; this.b = c.b; return this; }
+  multiplyScalar(s) { this.r *= s; this.g *= s; this.b *= s; return this; }
+}
+class Attr {
+  constructor(array, itemSize) { this.array = array; this.itemSize = itemSize; this.needsUpdate = false; }
+}
+class Geo {
+  constructor() { this.attributes = { position: new Attr(new Float32Array(12), 3), uv: new Attr(new Float32Array(8), 2) }; this.index = null; this.drawRange = { start: 0, count: 0 }; }
+  setAttribute(k, v) { this.attributes[k] = v; }
+  setIndex(v) { this.index = v; }
+  setDrawRange(s, c) { this.drawRange.start = s; this.drawRange.count = c; }
+  rotateX() { return this; }
+  dispose() {}
+}
+class Mat {
+  constructor(opts = {}) { this.uniforms = opts.uniforms || {}; this.disposed = false; }
+  dispose() { this.disposed = true; }
+}
+class Obj {
+  constructor() { this.children = []; this.visible = true; this.position = new Vec3(); this.rotation = new EulerBase(); this.scale = new Vec3(1, 1, 1); this.parent = null; }
+  add(c) { c.parent = this; this.children.push(c); }
+  remove(c) { this.children = this.children.filter((x) => x !== c); }
+}
+export class Group extends Obj {}
+export class Mesh extends Obj {
+  constructor(geo, mat) { super(); this.geometry = geo; this.material = mat; }
+}
+export class InstancedMesh extends Mesh {
+  constructor(geo, mat, max) {
+    super(geo, mat);
+    this.max = max;
+    this.count = 0;
+    this.instanceMatrix = { needsUpdate: false };
+    this.instanceColor = { needsUpdate: false };
+  }
+  setColorAt() {}
+  setMatrixAt() {}
+}
+export class BufferGeometry extends Geo {}
+export class InstancedBufferGeometry extends Geo {}
+export class PlaneGeometry extends Geo {}
+export class DodecahedronGeometry extends Geo {}
+export class SphereGeometry extends Geo {}
+export class BufferAttribute extends Attr {}
+export class InstancedBufferAttribute extends Attr {}
+export class ShaderMaterial extends Mat {}
+export class MeshStandardMaterial extends Mat {}
+export class Matrix4 extends Mat4 {}
+export class Vector3 extends Vec3 {}
+export class Quaternion extends Quat {}
+export class Euler extends EulerBase {}
+export class Color extends ColorBase {}
+export const DoubleSide = 2;
+export const FrontSide = 0;
+export const AdditiveBlending = 2;
+export const NormalBlending = 1;
+`;
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'three') {
+      return { url: 'data:text/javascript,' + encodeURIComponent(mockThreeCode), shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { SimanVfx3D } = await import('../../v2/js/modules/simanVfx3d.js');
+const { Group } = await import('three');
+
+const scene = new Group();
+const fx = new SimanVfx3D(scene, { quality: 'high' });
+
+const r1 = fx.spawnSlashRibbon({ x: 0, z: 0 }, { x: 4, z: 2 }, { colorHex: 0x72dcf8, width: 1.4 });
+assert.ok(r1 && r1.visible, 'spawnSlashRibbon must activate a pooled mesh');
+const r2 = fx.spawnSlashRibbon({ x: 1, z: -1 }, { x: 5, z: 1 }, { isBoss: true });
+assert.ok(r2 && r2 !== r1, 'overlapping slash ribbons must use distinct pool slots');
+
+const m1 = fx.spawnGroundMark(1, 2, { mode: 'crater', radius: 2.0 });
+assert.ok(m1 && m1.visible, 'spawnGroundMark crater must activate');
+fx.spawnGroundMark(-1, 3, { mode: 'frost', radius: 2.8 });
+fx.spawnGroundMark(0, 0, { mode: 'slash', radius: 2.2, rotY: 0.7 });
+fx.spawnGroundMark(2, -2, { mode: 'stain', radius: 1.2 });
+
+fx.spawnDebris(0, 0, 12, { colorHex: 0x504c48, speed: 6 });
+fx.spawnSmokePlume(0, 0, 6, { tint: 'soot' });
+fx.spawnSmokePlume(1, 1, 4, { tint: 'poison' });
+fx.spawnShockRing(0, 0, { r0: 0.5, r1: 4.0, colorHex: 0x4eead0 });
+fx.spawnParryClash(0, 0, { isJust: true });
+fx.spawnDashWake({ x: 0, z: 0 }, { x: 5, z: 0 }, { count: 4 });
+fx.spawnImpactBurst(2, 2, { radius: 2.5, crater: true, ring: true, sparkCount: 10, debrisCount: 8, smokeCount: 4 });
+fx.spawnCleaveNova(0, 0, { radius: 10, ice: false });
+
+fx.syncWardDome(1, 2, true, { hitPulse: true });
+assert.equal(fx._wardMesh.visible, true, 'syncWardDome must show dome when active');
+fx.syncGroundZones([{ x: 0, z: 0, r: 2.2, t: 1.5, kind: 'fire' }, { x: 3, z: 3, r: 2.5, t: 2.0, kind: 'poison' }], [{ x: -2, z: -2, r: 1.8, t: 1.2 }], 0.016);
+assert.equal(fx._zones[0].mesh.visible, true);
+assert.equal(fx._zones[2].mesh.visible, true);
+assert.equal(fx._zones[3].mesh.visible, false);
+
+for (let i = 0; i < 40; i++) fx.update(0.05);
+assert.equal(fx._debrisMesh.count, 0, 'all debris must expire after 2.0s');
+assert.equal(r1.visible, false, 'slash ribbon must deactivate cleanly after duration');
+assert.equal(fx._wardPulse, 0, 'ward hit pulse must decay to 0');
+
+// Pool exhaustion / zero-GC reuse check
+for (let i = 0; i < 20; i++) fx.spawnSlashRibbon({ x: 0, z: 0 }, { x: 3, z: 0 });
+assert.equal(fx._slashes.length, 10, 'slash ribbon pool size must remain fixed');
+for (let i = 0; i < 25; i++) fx.spawnGroundMark(i, 0, { mode: 'crater' });
+assert.equal(fx._marks.length, 16, 'ground mark pool size must remain fixed');
+
+fx.clear();
+assert.equal(fx._wardMesh.visible, false, 'clear must hide ward dome');
+assert.equal(fx._zones[0].mesh.visible, false, 'clear must hide persistent ground zones');
+
+fx.dispose();
+assert.equal(scene.children.length, 0, 'dispose must detach vfx group from scene');
+
+console.log('[pbrVfxReset.test] ALL PASSED');

@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v573';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v573';
-import { createQuarksVfx } from './quarksVfx.js?v=v573';
-import { createSkyRays } from './skyRays3d.js?v=v573';
+import { devWarn } from './combatJuice.js?v=v574';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v574';
+import { createQuarksVfx } from './quarksVfx.js?v=v574';
+import { createSkyRays } from './skyRays3d.js?v=v574';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -256,8 +256,9 @@ async function makeWorld() {
   world.lights = new rt.InkLightPool(scene, { maxLights: rt.fxQ === 'high' ? 4 : 2, distance: 13 });
   world.inkUniforms = rt.createWorldInkUniforms();
   /* v514: Studio PMREM HDRI light-card envMap so metallic weapons/armor & Hunyuan3D 2.1 PBR catch crisp reflections */
+  const _cleanPbrVfx = true;
   world.studioEnv = null; /* v564 clean reset: studio PMREM glare OFF */
-  world.quarks = createQuarksVfx(rt.THREE, scene, { quality: rt.fxQ });
+  world.quarks = _cleanPbrVfx ? null : createQuarksVfx(rt.THREE, scene, { quality: rt.fxQ });
   try {
     const _skipPost = true; /* v565 true clean reset: raw WebGL without inkwash/cinematic/bloom */
     const _usePmndrs = !_skipPost && typeof location !== 'undefined' && location.search.includes('postfx=studio');
@@ -301,20 +302,17 @@ async function makeWorld() {
     if (wash && wash.setFadeSource) wash.setFadeSource(camera, WF_POST);
   } catch (e) { devWarn('[world3d] wash setFadeSource', e); }
   try {
-    world.ink = new rt.InkParticles(scene, { base: rt.FXINK_BASE, quality: rt.fxQ === 'high' ? 'high' : 'low' });
-    /* v0.41: 종이 컷아웃 멀티프레임 이펙트(스킬·타격·부적·혼소멸) */
-    try { world.paper = new rt.PaperFx(scene, { quality: 'high' }); } catch (e) { world.paper = null; }
-    /* v0.43: 바닥에 남는 원소 흔적(먹 튐·그을림·얼음 균열·번개 자국) */
-    try { world.traces = new rt.TraceField(scene, { cap: rt.fxQ === 'high' ? 10 : 6 }); } catch (e) { world.traces = null; }
-    /* v0.60: 스킬 기반 3D 번개·먹소용돌이·잔상빌로우·스파크·임팩트 프레임 통합 엔진 */
-    try { world.vfx3d = new rt.SimanVfx3D(scene, { quality: 'high' }); } catch (e) { world.vfx3d = null; }
-    /* v0.73: godot-shaders 3종(3D Dissolve · 3D Shockwave · Force Field) 제로-GC 풀링 엔진 */
-    try { world.shaderFx3d = new rt.SimanShaderFx3D(scene, { quality: 'high' }); } catch (e) { world.shaderFx3d = null; }
-    try { world.vfxLab = rt.VfxLabFx3D ? new rt.VfxLabFx3D(rt.THREE, scene, { quality: rt.fxQ === 'off' ? 'off' : 'high' }) : null; } catch (e) { console.warn('[vfxLab] init failed', e); world.vfxLab = null; }
-    /* 바닥 먹 데칼은 밝아진 2.5D 바닥에서 검은 사각형으로 읽혀 끈다. 튐·터짐은 유지. */
-    if (world.ink.decals) world.ink.decals.mesh.visible = false;
+    world.ink = _cleanPbrVfx ? null : new rt.InkParticles(scene, { base: rt.FXINK_BASE, quality: rt.fxQ === 'high' ? 'high' : 'low' });
+    try { world.paper = _cleanPbrVfx ? null : new rt.PaperFx(scene, { quality: 'high' }); } catch (e) { world.paper = null; }
+    try { world.traces = _cleanPbrVfx ? null : new rt.TraceField(scene, { cap: rt.fxQ === 'high' ? 10 : 6 }); } catch (e) { world.traces = null; }
+    try { world.vfx3d = new rt.SimanVfx3D(scene, { quality: rt.fxQ === 'off' ? 'off' : 'high' }); } catch (e) { world.vfx3d = null; }
+    try { world.shaderFx3d = _cleanPbrVfx ? null : new rt.SimanShaderFx3D(scene, { quality: 'high' }); } catch (e) { world.shaderFx3d = null; }
+    try { world.vfxLab = (!_cleanPbrVfx && rt.VfxLabFx3D) ? new rt.VfxLabFx3D(rt.THREE, scene, { quality: rt.fxQ === 'off' ? 'off' : 'high' }) : null; } catch (e) { console.warn('[vfxLab] init failed', e); world.vfxLab = null; }
+    if (world.ink && world.ink.decals) world.ink.decals.mesh.visible = false;
   } catch (e) { world.ink = null; }
-  try { rt.prewarmInkSlash(renderer, scene, camera); } catch (e) { devWarn('[world3d] prewarmInkSlash', e); }
+  if (!_cleanPbrVfx) {
+    try { rt.prewarmInkSlash(renderer, scene, camera); } catch (e) { devWarn('[world3d] prewarmInkSlash', e); }
+  }
   try {
     renderer.domElement.addEventListener('webglcontextlost', function (e) {
       e.preventDefault();

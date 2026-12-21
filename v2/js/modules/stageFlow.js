@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v573';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v574';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v573';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v573';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v574';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v574';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -25,10 +25,8 @@ export function createStageFlow(rt) {
     }
   }
   function pushArtFx(name, x, z, size) {
-    if (!rt.art || !rt.art.playFx || !rt.three) return;
-    if (rt.three.fx && rt.three.fx.length >= 24) disposeFxItem(rt.three.fx.shift());
-    const fx = rt.art.playFx(rt.three.scene, name, x, z, size);
-    if (fx && rt.three.fx) rt.three.fx.push(fx);
+    if (!rt.three || !rt.three.vfx3d) return;
+    rt.three.vfx3d.spawnSmokePlume(x, z, 2, { tint: 'dust', scale: Math.max(0.6, (Number(size) || 0.9) * 0.7), speed: 1.5, life: 0.55 });
   }
 function failStart(error) {
   rt.pendingStage = null;
@@ -994,9 +992,9 @@ function breakJar(j) {
   j.alive = false;
   if (!rt.S) return true;
   rt.S.jarsBroken = (rt.S.jarsBroken || 0) + 1;
-  pushArtFx('ink-splat', j.x, j.z, 0.85);
-  if (rt.three && rt.three.ink) rt.three.ink.hit(j.x, j.z, 0.45, 0.45);
-  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(j.x, j.z, 4, { color: 0xc8bca6, speed: 3.4 });
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(j.x, j.z, { debrisCount: 7, debrisColor: 0x8b6c52, smokeTint: 'dust', smokeCount: 3, sparkCount: 5, radius: 1.0, flash: false });
+  }
   if (rt.audio && !rt.qa.mute && rt.audio.paperCrush) rt.audio.paperCrush(0.65);
   rt.S.shake = Math.max(rt.S.shake || 0, 0.07);
   const kind = pickJarDrop();

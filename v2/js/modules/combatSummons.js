@@ -60,13 +60,15 @@ function absorbWardDamage(dmg) {
   rt.S.wardHp = Math.max(0, rt.S.wardHp - absorbed);
   const rem = Math.max(0, dmg - absorbed);
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '결계 -' + Math.round(absorbed), 'score');
-  if (rt.three && rt.three.shaderFx3d && rt.S.hero) rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, rt.S.wardHp > 0, true);
+  if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.syncWardDome(rt.S.hero.x, rt.S.hero.z, rt.S.wardHp > 0, { hitPulse: true });
   if (rt.S.wardHp <= 0) {
     rt.S.wardT = 0;
     rt.S.wardCd = w ? w.cd : 10;
-    if (rt.three && rt.three.shaderFx3d && rt.S.hero) {
-      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: (w && w.breakR) || 2.8, colorHex: 0x78c8ff, coreHex: 0xffffff, dur: 0.34 });
-      if (w && w.manryun && rt.three.shaderFx3d.spawnFrostPlate) rt.three.shaderFx3d.spawnFrostPlate(rt.S.hero.x, rt.S.hero.z, { r: 3.8, dur: 1.8 });
+    if (rt.three && rt.three.vfx3d && rt.S.hero) {
+      const br = (w && w.breakR) || 2.8;
+      rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: br, colorHex: 0x78c8ff, coreHex: 0xffffff, dur: 0.34 });
+      rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 14, { color: 0x9ee0ff, speed: 7.2 });
+      if (w && w.manryun) rt.three.vfx3d.spawnGroundMark(rt.S.hero.x, rt.S.hero.z, { mode: 'frost', radius: 3.6, colorHex: 0x78dcff, dur: 2.4 });
     }
     if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
     const effBreakR = (w && w.manryun) ? Math.max(4.2, w.breakR || 0) : ((w && w.breakR) || 0);
@@ -135,10 +137,9 @@ function stepBolts(dt) {
     if (rt.three) {
       if (rt.three.lights) rt.three.lights.burst(b.x, 1.8, b.z, { color: isNoebing ? 0x8ce8ff : 0xffe48c, intensity: 7.2, duration: 0.32, distance: 16 });
       if (rt.three.vfx3d) {
-        rt.three.vfx3d.spawnLightning({ x: b.x + (Math.random() - 0.5) * 1.2, y: 11.5, z: b.z + (Math.random() - 0.5) * 1.2 }, { x: b.x, y: 0.15, z: b.z }, { color: isNoebing ? 0x7ce4ff : 0x9ec4ff, core: 0xfffce8, hold: 0.14, fade: 0.20, sparks: 14 });
-        rt.three.vfx3d.spawnSparks(b.x, b.z, 8, { color: isNoebing ? 0xa8f0ff : 0xffdc78, speed: 5.8 });
+        rt.three.vfx3d.spawnLightning({ x: b.x + (Math.random() - 0.5) * 1.2, y: 11.5, z: b.z + (Math.random() - 0.5) * 1.2 }, { x: b.x, y: 0.15, z: b.z }, { color: isNoebing ? 0x7ce4ff : 0x9ec4ff, core: 0xfffce8, hold: 0.14, fade: 0.20, sparks: 12 });
+        rt.three.vfx3d.spawnImpactBurst(b.x, b.z, { radius: b.r * 0.9, colorHex: isNoebing ? 0x78dcff : 0xffb848, coreHex: 0xfffce8, ring: true, crater: !isNoebing, markMode: isNoebing ? 'frost' : undefined, sparkCount: 10, debrisCount: 8, smokeTint: isNoebing ? 'snow' : 'soot', smokeCount: 4 });
       }
-      if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(b.x, b.z, { r0: 0.4, r1: b.r * 0.85, colorHex: isNoebing ? 0x8ce8ff : 0xffd26a, coreHex: 0xfffce8, dur: 0.24 });
       triggerGroundCrackHeat(b.x, b.z, b.r * 1.4, isNoebing ? 0x8ce8ff : 0xffd26a);
     }
     const _bLv = Math.max(1, upLv('bolt') || 1);

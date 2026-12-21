@@ -108,12 +108,8 @@ function preciseParry(prec, rec) {
     triggerSafeImpactFrame(0.085);
   }
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
-    rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, isJust ? 26 : 18, { color: isJust ? 0x98ffe2 : 0xffd26a, speed: isJust ? 8.4 : 7.0 });
-    rt.three.vfx3d.triggerImpactFrame({ dur: isJust ? 0.085 : 0.065, safe: rt.a11yShake() });
-    if (rt.three.shaderFx3d) {
-      if (rt.three.shaderFx3d.spawnBarrierPulse) rt.three.shaderFx3d.spawnBarrierPulse(rt.S.hero.x, rt.S.hero.z, { r0: 0.95, r1: isJust ? 2.4 : 1.85, colorHex: isJust ? 0x52e8c8 : 0xf0c25a, rimHex: 0xffffff, dur: 0.42 });
-      if (isJust && rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(rt.S.hero.x, rt.S.hero.z, 0xffe27a, 3.5, 0.22, 1.15);
-    }
+    rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust });
+    if (rt.three.lights) rt.three.lights.burst(rt.S.hero.x, 1.35, rt.S.hero.z, { color: isJust ? 0x7ef5d4 : 0xffd26a, intensity: isJust ? 7.5 : 5.2, duration: 0.22, distance: 12 });
   }
   if (prec.kind === 'charger' && prec.z && prec.z.alive) {
     const z = prec.z;
@@ -132,7 +128,7 @@ function preciseParry(prec, rec) {
       if (src) { sh.backTo = src; sh.vx = 0; sh.vz = 0; } else { sh.reflect = false; sh.t = (sh.life || 4) + 1; if (sh.mesh) { rt.releaseShotMesh(sh.mesh); sh.mesh = null; } }
     }
     if (sh.mesh && sh.gold) sh.mesh.material = rt.goldShotMaterial();
-    rt.inkFx.burst(sh.x, sh.z, rt.FX_COLORS.gold, { r1: 30, n: 6, dur: 0.35 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnParryClash(sh.x, sh.z, { isJust: false, scale: 0.72 });
   } else if (prec.kind === 'bomber' && prec.z && prec.z.alive) {
     /* v360: 귀불 자폭 패링 시 가장 가까운 적 무리 쪽으로 튕겨 날려 연쇄 자폭 */
     const z = prec.z;
@@ -145,8 +141,9 @@ function preciseParry(prec, rec) {
       z.z += Math.sin(da) * jumpD;
       if (z.obj) rt.placeGroup(z.obj, z.x, z.z);
     }
-    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 2.8, colorHex: 0xff7038, coreHex: 0xffe8a0, dur: 0.26 });
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xff8c42, speed: 6.4 });
+    if (rt.three && rt.three.vfx3d) {
+      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.8, colorHex: 0xff6a28, coreHex: 0xffe8a0, ring: true, crater: true, sparkCount: 14, debrisCount: 10, smokeTint: 'soot', smokeCount: 5 });
+    }
     const blastDmg = Math.max(36, Math.round(dmg * 1.4));
     (rt.S.zombies || []).forEach(function (o) {
       if (!o || !o.alive || o === z || o.isClone) return;
@@ -289,7 +286,7 @@ function doParry(rec) {
     addHitstop(rt.CFG.parryHitstop || 0.05);
     if (awaken > 0) {
       addCharge((rt.CFG.parryAwakenCharge || 7) * awaken);
-      spawnArtFx('ink-splat', rt.S.hero.x, rt.S.hero.z, 2.4 + awaken * 0.5);
+      if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust: false, scale: 0.85 });
       addShake(0.45);
     }
     rt.showJudge(awaken > 0 ? '챙— 각성!' : '챙-');
@@ -362,27 +359,11 @@ function castCleave(rec) {
   rt.S.slowT = Math.max(rt.S.slowT || 0, 0.35);
   addHitstop(0.12);
   if (rt.audio) { rt.audio.explode(); rt.audio.bell(0, 'bolt'); }
-  if (rt.three && rt.three.ink) rt.three.ink.hit(rt.S.hero.x + 0.5, rt.S.hero.z, 0, 1);
   const _clCol = iceCleave ? 0x7ce8ff : 0x4eead0;
-  if (rt.three && rt.three.lights && rt.S.hero) rt.three.lights.burst(rt.S.hero.x, 2.4, rt.S.hero.z, { color: _clCol, intensity: 13.5, duration: 0.46, distance: 22 });
+  if (rt.three && rt.three.lights && rt.S.hero) rt.three.lights.burst(rt.S.hero.x, 2.4, rt.S.hero.z, { color: _clCol, intensity: 11.5, duration: 0.44, distance: 22 });
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
-    if (rt.three.shaderFx3d) {
-      rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 1.2, r1: R * 0.88, colorHex: _clCol, coreHex: 0xf5ce68, dur: 0.52 });
-      if (rt.three.vfxLab) rt.three.vfxLab.spawnInkSlashBurst(rt.S.hero.x, rt.S.hero.z, { r: R * 0.92, noDisc: true });
-    }
-    rt.three.vfx3d.spawnSwirl(rt.S.hero.x, rt.S.hero.z, { r0: 1.4, r1: R * 0.68, accentHex: _clCol, dur: 0.50 });
-    rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 32, { color: 0xffc858, speed: 9.2 });
-    const _baseAng = Math.random() * Math.PI * 2;
-    for (let li = 0; li < 4; li++) {
-      const la = _baseAng + (li * Math.PI * 0.5) + (Math.random() - 0.5) * 0.45;
-      rt.three.vfx3d.spawnLightning(
-        { x: rt.S.hero.x, y: 1.25, z: rt.S.hero.z },
-        { x: rt.S.hero.x + Math.cos(la) * R * 0.78, y: 0.14, z: rt.S.hero.z + Math.sin(la) * R * 0.78 },
-        { color: _clCol, core: 0xf4fffc, hold: 0.16, fade: 0.22, sparks: 8, widthMul: 1.22, haloR: 3.2 }
-      );
-    }
-    if (!rt.a11yShake() && !rt.reducedMotion()) rt.three.vfx3d.triggerImpactFrame({ dur: 0.08, safe: rt.a11yShake() });
-    triggerGroundCrackHeat(rt.S.hero.x, rt.S.hero.z, R * 0.95, 0x4eead0);
+    rt.three.vfx3d.spawnCleaveNova(rt.S.hero.x, rt.S.hero.z, { radius: R, ice: iceCleave });
+    triggerGroundCrackHeat(rt.S.hero.x, rt.S.hero.z, R * 0.95, _clCol);
   }
   rt.showJudge('참!');
   rt.renderHud();

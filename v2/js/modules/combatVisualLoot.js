@@ -11,213 +11,135 @@ function makeSlash(from, to, shape) {
   const wMul = (stShape && stShape.widthMul) || 1.0;
   const dx = to.x - from.x, dz = to.z - from.z;
   const len = Math.max(0.2, Math.hypot(dx, dz));
-  const yaw = Math.atan2(dx, dz);
-  const q = (rt.three && rt.three.bloom && rt.three.bloom.quality) || rt.fxQ;
-  /* The cut shows the element it actually applies: a ground charm (12 s) over the engraved one. */
+  const yaw = Math.atan2(-dz, dx);
   const elemNow = rt.S ? rt.curElem() : null;
-  /* v2.35 갈필(乾筆) 붓결 3D 일섬 검기 리본 발현 */
-  if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
-    const _cb = (rt.S && rt.S.combo) || 0;
-    const _elEdge = elemNow === 'fire' ? 0xff7042 : (elemNow === 'ice' ? 0x86ecff : (elemNow === 'poison' ? 0xc27aff : (_cb >= 60 ? 0xfff2bd : (_cb >= 40 ? 0xff844c : 0xffd26a))));
-    const _isBolt = (shape === 'z' || shape === 'bolt');
-    const _slKind = _isBolt ? 'lightning' : 'slash';
-    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: 1.85 * wMul, edgeHex: _elEdge, dur: 0.52, kind: _slKind });
-    if (rt.three.lights) rt.three.lights.burst((from.x + to.x) * 0.5, 1.5, (from.z + to.z) * 0.5, { color: _isBolt ? 0x72e6ff : _elEdge, intensity: _isBolt ? 4.8 : 3.2, duration: 0.22, distance: 12 });
-  }
   const tr = rt.trailOf(rt.save);
   const trId = (tr && tr.id) || 'ink';
   const isCustomTrail = trId !== 'ink';
   const flv = rt.swordForgeLv(rt.save);
-  /* v0.71: 유료/전설 치장 검기 착용 시 원소 유무와 상관없이 화려한 전용 3D 검기 색조·광도·충격파가 즉시 발현 */
-  const trailGainBoost = trId === 'gold_leaf' ? 1.55 : (trId === 'crimson_moon' ? 1.42 : (trId === 'jade_bamboo' ? 1.32 : 1.0));
   const isTranscend = flv >= 6;
-  const customCore = isCustomTrail ? tr.coreHex : (isTranscend ? 0xffd268 : undefined);
-  const customHot = isCustomTrail ? tr.hotHex : (isTranscend ? 0xfff6d4 : undefined);
-  const slashElem = (isCustomTrail || isTranscend) ? null : elemNow;
-  const s = rt.createInkSlash({
-    from: from, to: to,
-    width: rt.pathR() * (isCustomTrail ? 2.15 : (isTranscend ? 2.10 : 1.92)) * wMul,
-    elem: slashElem,
-    color: customCore,
-    coreGain: Math.min(2.35, (q === 'off' ? 1.18 : 1.48) * trailGainBoost * (1 + Math.min(5, flv) * 0.08 + (isTranscend ? (flv - 5) * 0.06 : 0)))
-  });
-  if (customHot != null && s.material && s.material.uniforms && s.material.uniforms.uHot && s.material.uniforms.uHot.value) {
-    s.material.uniforms.uHot.value.set(customHot);
-  }
-  if (s.mesh && s.mesh.parent !== rt.three.scene) rt.three.scene.add(s.mesh);
-  rt.three.slashes = rt.three.slashes || [];
-  rt.three.slashes.push(s);
-  /* 3D 검기 아크: 바닥 궤적 위로 솟는 입체 먹 리본 */
-  try {
-    const arc = rt.createSlashArc({ actNo: rt.actOf((rt.S && rt.S.stageNo) || rt.save.stage || 1),
-      from: from, to: to, elem: slashElem,
-      trailColor: customCore, trailHot: customHot, forgeLv: flv,
-      coreGain: Math.min(2.0, (q === 'off' ? 1.10 : 1.42) * trailGainBoost),
-      height: (trId === 'gold_leaf' ? 1.28 : (isCustomTrail ? 1.08 : 0.88)) + rt.pathR() * 0.18,
-      width: Math.max(isCustomTrail ? 1.25 : 0.9, rt.pathR() * (isCustomTrail ? 1.18 : 0.95) * wMul)
+  const isBolt = (shape === 'z' || shape === 'bolt' || elemNow === 'lightning' || (rt.S && rt.S.lastStroke === 'bolt'));
+
+  const elemEdge = elemNow === 'fire' ? 0xff6e32
+    : (elemNow === 'ice' ? 0x72dcf8
+    : (elemNow === 'poison' ? 0x6ac878
+    : (isBolt ? 0x7ab8ff : 0xc2d4e2)));
+  const colorHex = isCustomTrail ? tr.coreHex : (isTranscend ? 0xffcc58 : elemEdge);
+  const coreHex = isCustomTrail ? (tr.hotHex != null ? tr.hotHex : 0xfff8e6) : (elemNow === 'ice' ? 0xf2fbff : 0xfff9ec);
+  const inkHex = elemNow === 'fire' ? 0x1c0b06 : (elemNow === 'ice' ? 0x07131c : 0x0c0e12);
+  const midX = (from.x + to.x) * 0.5, midZ = (from.z + to.z) * 0.5;
+  let ribbonMesh = null;
+
+  if (rt.three && rt.three.vfx3d) {
+    const vfx = rt.three.vfx3d;
+    ribbonMesh = vfx.spawnSlashRibbon(from, to, {
+      width: (isCustomTrail ? 1.55 : (isTranscend ? 1.48 : 1.24)) * wMul,
+      height: (trId === 'gold_leaf' ? 1.15 : 0.92),
+      arcLift: isCustomTrail ? 0.92 : 0.72,
+      colorHex, coreHex, inkHex, dur: 0.34
     });
-    if (arc.mesh && arc.mesh.parent !== rt.three.scene) rt.three.scene.add(arc.mesh);
-    rt.three.slashes.push(arc);
-  } catch (e) { /* non-fatal fallback */ }
-  if (rt.three.ink) rt.three.ink.slash(from, to);
-  /* v0.71: 치장 검기별 전용 3D VFX (비취 풍압·혈월 충격파·금박 묵선 황금 번개) */
-  if (rt.three.vfx3d) {
-    rt.three.vfx3d.spawnInkTrail(from, to, (isCustomTrail ? 6 : 4) + (flv > 0 ? 1 : 0));
-    const sparkCol = isCustomTrail ? tr.coreHex
-      : (elemNow === 'ice' ? 0x98ecff : elemNow === 'poison' ? 0xc27aff : elemNow === 'fire' ? 0xff7038 : ((stShape && stShape.accentHex) || 0xffb85c));
-    const sparkCnt = trId === 'gold_leaf' ? 22 : (trId === 'crimson_moon' ? 18 : (trId === 'jade_bamboo' ? 15 : 9));
-    rt.three.vfx3d.spawnSparks(to.x, to.z, sparkCnt + flv * 2, {
-      color: sparkCol,
-      speed: isCustomTrail ? 7.6 : 6.2
+    vfx.spawnGroundMark(midX, midZ, {
+      mode: elemNow === 'ice' ? 'frost' : 'slash',
+      radius: Math.max(1.3, len * 0.46),
+      rotY: yaw,
+      colorHex,
+      dur: elemNow === 'ice' ? 2.4 : 2.1
+    });
+    const sparkCnt = trId === 'gold_leaf' ? 20 : (trId === 'crimson_moon' ? 16 : (trId === 'jade_bamboo' ? 14 : 9));
+    vfx.spawnSparks(to.x, to.z, sparkCnt + flv * 2, {
+      color: isCustomTrail ? colorHex : (elemNow === 'ice' ? 0x9eeeff : (elemNow === 'poison' ? 0x86e092 : (elemNow === 'fire' ? 0xff823c : ((stShape && stShape.accentHex) || 0xffb85c)))),
+      speed: isCustomTrail ? 7.6 : 6.4
     });
     if (trId === 'jade_bamboo') {
-      rt.three.vfx3d.spawnSwirl(to.x, to.z, { r0: 0.9, r1: 3.4, accentHex: 0x4ef0b6, dur: 0.36 });
+      vfx.spawnShockRing(to.x, to.z, { r0: 0.5, r1: 3.4, colorHex: 0x4ef0b6, dur: 0.32 });
       triggerGroundCrackHeat(to.x, to.z, 3.2, 0x42e8a8);
     } else if (trId === 'crimson_moon') {
-      rt.three.vfx3d.spawnSwirl(to.x, to.z, { r0: 1.0, r1: 4.0, accentHex: 0xff3b2c, dur: 0.42 });
+      vfx.spawnShockRing(to.x, to.z, { r0: 0.6, r1: 4.0, colorHex: 0xff3b2c, dur: 0.36 });
       triggerGroundCrackHeat(to.x, to.z, 3.9, 0xff3b28);
     } else if (trId === 'gold_leaf') {
-      rt.three.vfx3d.spawnLightning(
+      vfx.spawnLightning(
         { x: from.x, y: 1.15, z: from.z },
         { x: to.x, y: 0.25, z: to.z },
-        { color: 0xffca42, core: 0xfffce4, hold: 0.14, fade: 0.22, sparks: 14 }
+        { color: 0xffca42, core: 0xfffce4, hold: 0.14, fade: 0.22, sparks: 12 }
       );
-      rt.three.vfx3d.spawnSwirl(to.x, to.z, { r0: 1.1, r1: 4.4, accentHex: 0xffd24a, dur: 0.46 });
+      vfx.spawnShockRing(to.x, to.z, { r0: 0.6, r1: 4.4, colorHex: 0xffd24a, dur: 0.38 });
       triggerGroundCrackHeat(to.x, to.z, 4.4, 0xffcc44);
     }
-    if (elemNow === 'lightning' || (rt.S && rt.S.lastStroke === 'bolt')) {
-      rt.three.vfx3d.spawnLightning(
+    if (isBolt) {
+      vfx.spawnLightning(
         { x: from.x, y: 1.05, z: from.z },
         { x: to.x, y: 0.25, z: to.z },
         { color: 0x7ab4ff, core: 0xf4f9ff, hold: 0.13, fade: 0.18, sparks: 10 }
       );
       triggerGroundCrackHeat(to.x, to.z, 3.6, 0x6ea8ff);
     }
+    if (elemNow === 'fire') {
+      vfx.spawnSmokePlume(midX, midZ, 2, { tint: 'soot', scale: 0.85, speed: 1.4, life: 0.62 });
+    }
   }
-  /* v0.41: 검기 시트(초승달 종이 아크) — 원소면 그 원소 시트가 함께 터진다. */
-  if (rt.three.paper) rt.three.paper.slash(from, to, elemNow);
-  /* v0.41: 베기 자세 프레임 — 주인공 팔·몸통이 베는 그림으로 빠르게 넘어간다 */
-  if (rt.three.heroSpr && rt.art.slashChar) rt.art.slashChar(rt.three.heroSpr, 1.0, shape);
-  if (rt.three.lights) {
-    const elemLight = elemNow === 'fire' ? 0xff6e32 : (elemNow === 'ice' ? 0x6ee4ff : (elemNow === 'poison' ? 0xb464ff : (elemNow === 'lightning' ? 0x6ea8ff : rt.palColor('jade'))));
-    const burstCol = isCustomTrail ? tr.coreHex : elemLight;
-    const burstInt = trId === 'gold_leaf' ? 11.5 : (trId === 'crimson_moon' ? 9.8 : (trId === 'jade_bamboo' ? 9.0 : (elemNow ? 8.8 : 7.2)));
-    rt.three.lights.burst((from.x + to.x) * 0.5, 1.45, (from.z + to.z) * 0.5, { color: burstCol, intensity: burstInt, duration: isCustomTrail ? 0.38 : 0.30, distance: 16 });
+  if (rt.three && rt.three.heroSpr && rt.art.slashChar) rt.art.slashChar(rt.three.heroSpr, 1.0, shape);
+  if (rt.three && rt.three.lights) {
+    const burstInt = trId === 'gold_leaf' ? 9.5 : (trId === 'crimson_moon' ? 8.2 : (isBolt ? 6.5 : (elemNow ? 6.8 : 4.2)));
+    rt.three.lights.burst(midX, 1.4, midZ, { color: colorHex, intensity: burstInt, duration: isCustomTrail ? 0.32 : 0.24, distance: 14 });
   }
-  if (!isCustomTrail && elemNow !== 'lightning') {
-    const crackHex = elemNow === 'fire' ? 0xff6228 : (elemNow === 'ice' ? 0x6ee4ff : (elemNow === 'poison' ? 0xb05cff : 0x3ee6c4));
-    triggerGroundCrackHeat(to.x, to.z, elemNow ? 3.4 : 2.6, crackHex);
+  if (!isCustomTrail && !isBolt) {
+    triggerGroundCrackHeat(to.x, to.z, elemNow ? 3.2 : 2.4, colorHex);
   }
   rt.fxinkStat.slashes++;
-  if (elemNow === 'fire' && rt.art.trailTex) {
-    if (!rt._fireTrailPool) {
-      rt._sharedFireTrailGeo = new rt.THREE.PlaneGeometry(1, 1);
-      rt._fireTrailPool = [];
-      rt._fireTrailCur = 0;
-      for (let fi = 0; fi < 8; fi++) {
-        const tm = new rt.THREE.Mesh(rt._sharedFireTrailGeo, rt.trailMaterial());
-        tm.visible = false;
-        rt.three.scene.add(tm);
-        rt._fireTrailPool.push(tm);
-      }
-    }
-    const trail = rt._fireTrailPool[rt._fireTrailCur % rt._fireTrailPool.length];
-    rt._fireTrailCur = (rt._fireTrailCur + 1) % rt._fireTrailPool.length;
-    if (trail.parent !== rt.three.scene) rt.three.scene.add(trail);
-    trail.scale.set(rt.pathR() * 2.2, len, 1);
-    trail.rotation.set(-Math.PI / 2, 0, yaw);
-    trail.position.set((from.x + to.x) / 2, 0.06, (from.z + to.z) / 2);
-    if (trail.material) trail.material.opacity = 0.85;
-    trail.visible = true;
-    rt.three.fx.push({ mesh: trail, life: 1.2, max: 1.2, pooled: true });
-  }
-  return s.mesh;
+  return ribbonMesh;
 }
-/* v0.50: 보스 전용 3D 수묵·주홍 검기 (주인공 일섬과 동일한 WebGL 3D 리본 + 아크 + 동적 광원) */
 function makeBossSlash(from, to, opts) {
-  if (!rt.three || !rt.three.scene) return null;
+  if (!rt.three || !rt.three.scene || !from || !to) return null;
   opts = opts || {};
-  if (from && to && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnDryBrushSlash) {
-    rt.three.shaderFx3d.spawnDryBrushSlash(from.x, from.z, to.x, to.z, { width: (opts.width || 2.8) * 0.95, dur: 0.56, kind: 'boss' });
-    if (rt.three.lights) rt.three.lights.burst((from.x + to.x) * 0.5, 1.6, (from.z + to.z) * 0.5, { color: 0xff2e38, intensity: 5.2, duration: 0.28, distance: 15 });
-  }
-  const q = (rt.three.bloom && rt.three.bloom.quality) || rt.fxQ;
   const actNo = rt.actOf((rt.S && rt.S.stageNo) || rt.save.stage || 1);
   const ACT_SLASH_PAL = {
-    1: { elem: 'fire', accent: 0xe84830, spark: 0xff6e38, crack: 0xff5a30 },
-    2: { elem: 'ice',  accent: 0x62d6f5, spark: 0x9cf0ff, crack: 0x5cc8ff },
-    3: { elem: 'fire', accent: 0xf24236, spark: 0xff8c42, crack: 0xff4632 },
-    4: { elem: 'bolt', accent: 0xb978ff, spark: 0xd9a8ff, crack: 0xa662ff }
+    1: { accent: 0xe84830, spark: 0xff783c, crack: 0xff5a30, smoke: 'soot' },
+    2: { accent: 0x62d6f5, spark: 0x9cf0ff, crack: 0x5cc8ff, smoke: 'snow' },
+    3: { accent: 0xf24236, spark: 0xff8c42, crack: 0xff4632, smoke: 'soot' },
+    4: { accent: 0xb978ff, spark: 0xd9a8ff, crack: 0xa662ff, smoke: 'soot' }
   };
   const pal = ACT_SLASH_PAL[actNo] || ACT_SLASH_PAL[1];
-  const elem = opts.elem || pal.elem;
   const width = opts.width || 2.8;
-  try {
-    const s = rt.createInkSlash({
-      from: from, to: to, width: width, elem: elem,
-      coreGain: q === 'off' ? 1.25 : 1.75
+  const dx = to.x - from.x, dz = to.z - from.z;
+  const len = Math.max(0.4, Math.hypot(dx, dz));
+  const yaw = Math.atan2(-dz, dx);
+  const midX = (from.x + to.x) * 0.5, midZ = (from.z + to.z) * 0.5;
+  let ribbonMesh = null;
+  if (rt.three.vfx3d) {
+    const vfx = rt.three.vfx3d;
+    ribbonMesh = vfx.spawnSlashRibbon(from, to, {
+      isBoss: true,
+      width: Math.max(1.5, width * 0.72),
+      height: opts.height || 1.15,
+      colorHex: opts.lightColor || pal.accent,
+      coreHex: 0xffe8cc,
+      inkHex: 0x160708,
+      dur: 0.42
     });
-    rt.three.scene.add(s.mesh);
-    rt.three.slashes = rt.three.slashes || [];
-    rt.three.slashes.push(s);
-    const arc = rt.createSlashArc({ actNo: rt.actOf((rt.S && rt.S.stageNo) || rt.save.stage || 1),
-      from: from, to: to, elem: elem,
-      coreGain: q === 'off' ? 1.15 : 1.65,
-      height: opts.height || 0.85,
-      width: Math.max(1.2, width * 0.65)
+    vfx.spawnGroundMark(midX, midZ, {
+      mode: 'slash',
+      radius: Math.max(1.8, len * 0.48),
+      rotY: yaw,
+      colorHex: pal.crack,
+      dur: 2.8
     });
-    rt.three.scene.add(arc.mesh);
-    rt.three.slashes.push(arc);
-    if (rt.three.ink) rt.three.ink.slash(from, to);
-    if (rt.three.vfx3d) {
-      rt.three.vfx3d.spawnInkTrail(from, to, 5);
-      rt.three.vfx3d.spawnSwirl(to.x, to.z, { r0: 1.4, r1: Math.max(3.6, width * 1.45), accentHex: opts.lightColor || pal.accent, dur: 0.44 });
-      rt.three.vfx3d.spawnSparks(to.x, to.z, 14, { color: pal.spark, speed: 7.4 });
-      triggerGroundCrackHeat(to.x, to.z, Math.max(3.8, width * 1.3), pal.crack);
-    }
-    if (rt.three.paper) rt.three.paper.slash(from, to, elem);
-    if (rt.three.lights) {
-      rt.three.lights.burst((from.x + to.x) * 0.5, 1.35, (from.z + to.z) * 0.5, {
-        color: opts.lightColor || pal.accent, intensity: 5.5, duration: 0.36
-      });
-    }
-    return s.mesh;
-  } catch (e) { return null; }
-}
-/* v2.22: 일섬 시작 끊김 주범(매 일섬 4회 3D SkinnedMesh/Skeleton 신규 생성) 완전 제거 — 0-할당 풀링 수묵 잔상 */
-let _ghostPool = null;
-let _ghostCursor = 0;
-function ensureGhostPool() {
-  if (_ghostPool && _ghostPool.length && _ghostPool[0].parent === rt.three.scene) return _ghostPool;
-  if (!rt.three || !rt.three.scene || !rt.THREE) return null;
-  const THREE = rt.THREE;
-  const geo = rt._sharedGhostGeo || (rt._sharedGhostGeo = new THREE.PlaneGeometry(0.88, 1.75));
-  _ghostPool = [];
-  for (let i = 0; i < 12; i++) {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x1a2628, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(geo, mat);
-    m.visible = false;
-    m.frustumCulled = false;
-    m.userData = { pooledGhost: true };
-    rt.three.scene.add(m);
-    _ghostPool.push(m);
+    vfx.spawnSmokePlume(to.x, to.z, 4, { tint: pal.smoke, scale: 1.15, speed: 2.2, life: 0.75 });
+    vfx.spawnDebris(to.x, to.z, 5, { colorHex: actNo === 2 ? 0x8ccbe6 : 0x4b4642, speed: 5.8, scale: 0.9 });
+    vfx.spawnSparks(to.x, to.z, 14, { color: pal.spark, speed: 7.4 });
+    triggerGroundCrackHeat(to.x, to.z, Math.max(3.8, width * 1.3), pal.crack);
   }
-  return _ghostPool;
+  if (rt.three.lights) {
+    rt.three.lights.burst(midX, 1.45, midZ, {
+      color: opts.lightColor || pal.accent, intensity: 6.2, duration: 0.30, distance: 15
+    });
+  }
+  return ribbonMesh;
 }
 function afterimages(from, to) {
-  const pool = ensureGhostPool();
-  if (!pool) return;
-  const cam = rt.three && rt.three.camera;
-  for (let i = 1; i <= 3; i++) {
-    const u = i / 4;
-    const m = pool[_ghostCursor % pool.length];
-    _ghostCursor = (_ghostCursor + 1) % pool.length;
-    m.position.set(from.x + (to.x - from.x) * u, 0.92, from.z + (to.z - from.z) * u);
-    if (cam) m.quaternion.copy(cam.quaternion);
-    m.material.opacity = 0.26 - i * 0.05;
-    m.visible = true;
-    rt.three.fx.push({ mesh: m, life: 0.15 + i * 0.03, max: 0.21, pooled: true });
-  }
+  if (!rt.three || !rt.three.vfx3d || !from || !to) return;
+  const elemNow = rt.S ? rt.curElem() : null;
+  const colHex = elemNow === 'fire' ? 0xff8240 : (elemNow === 'ice' ? 0x9ceeff : (elemNow === 'poison' ? 0x82dc90 : 0xd8c8a8));
+  rt.three.vfx3d.spawnDashWake(from, to, { count: 5, colorHex: colHex });
 }
 function cutBoss(s) { cutSpirit(s); }
 /* §4.2 빈틈 고리: 걷는 보스의 빈틈은 1.6초에 한 번 열린다. 다음 빈틈까지의 진행을 돌려준다. */

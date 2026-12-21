@@ -46,7 +46,7 @@ const TRAIL_FILES = Object.freeze({
 });
 
 function imgTag(fileKey, alt) {
-  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v573" alt="' + (alt || '') + '" decoding="async">';
+  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v574" alt="' + (alt || '') + '" decoding="async">';
 }
 
 export function getSwordSvg(id) {

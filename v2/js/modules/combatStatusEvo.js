@@ -57,9 +57,9 @@ function spreadElement(z, elem, rec) {
     rt.S.clouds = rt.S.clouds || [];
     const _pCloudR = (rt.S.evo && rt.S.evo.poisonSpread) ? Math.max(3.2, rt.elemCloudR()) : rt.elemCloudR();
     rt.S.clouds.push({ x: z.x, z: z.z, t: rt.CFG.poisonCloudDur || 3, tick: 0, r: _pCloudR });
-    spawnArtFx('poison-burst', z.x, z.z, 2.6);
-    if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnInkBloom) {
-      rt.three.shaderFx3d.spawnInkBloom(z.x, z.z, { r: _pCloudR * 0.92, dur: Math.min(2.2, rt.CFG.poisonCloudDur || 2.0), inkHex: 0x160c22, rimHex: 0xb66eff });
+    if (rt.three && rt.three.vfx3d) {
+      rt.three.vfx3d.spawnSmokePlume(z.x, z.z, 6, { tint: 'poison', scale: Math.max(0.8, _pCloudR * 0.45), speed: 1.8 });
+      rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: _pCloudR, colorHex: 0x4ea860, coreHex: 0xc2ffbe, dur: 0.34 });
     }
     return;
   }
@@ -236,16 +236,18 @@ function checkEvolutions(ctx) {
 }
 /* 빙결 참격: 착지점이 얼어붙고 부서지는 얼음 파편이 퍼진다. */
 function frostLanding(at) {
-  if (at && rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnFrostPlate) rt.three.shaderFx3d.spawnFrostPlate(at.x, at.z, { r: 2.9, dur: 1.7 });
   if (!rt.S || !at) return;
   const R = 4.2;
-  spawnArtFx('ink-splat', at.x, at.z, 3.4);
   if (rt.three) {
-    if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0x8ce8ff, intensity: 6.2, duration: 0.34, distance: 15 });
+    if (rt.three.lights) rt.three.lights.burst(at.x, 1.4, at.z, { color: 0x78dcff, intensity: 5.8, duration: 0.32, distance: 15 });
     if (rt.three.vfx3d) {
-      rt.three.vfx3d.spawnSparks(at.x, at.z, 20, { color: 0xb8f0ff, speed: 7.4 });
+      rt.three.vfx3d.spawnGroundMark(at.x, at.z, { mode: 'frost', radius: R * 0.85, colorHex: 0x78dcff, dur: 2.6 });
+      rt.three.vfx3d.spawnShockRing(at.x, at.z, { r0: 0.5, r1: R * 0.92, colorHex: 0x78dcff, coreHex: 0xf4fcff, dur: 0.34 });
+      rt.three.vfx3d.spawnDebris(at.x, at.z, 12, { colorHex: 0x9ad8f0, speed: 6.4, scale: 0.95 });
+      rt.three.vfx3d.spawnSmokePlume(at.x, at.z, 5, { tint: 'snow', scale: 1.0, speed: 2.2 });
+      rt.three.vfx3d.spawnSparks(at.x, at.z, 16, { color: 0xb8f0ff, speed: 7.4 });
     }
-    triggerGroundCrackHeat(at.x, at.z, R, 0x8ce8ff);
+    triggerGroundCrackHeat(at.x, at.z, R, 0x78dcff);
   }
   rt.S.zombies.forEach(function (z) {
     if (!z.alive) return;
@@ -265,14 +267,10 @@ function fireLanding(at) {
   const heavyVfxOk = (nowEl - (rt.S._lastFireVfxT || -1)) >= 0.16;
   if (heavyVfxOk) {
     rt.S._lastFireVfxT = nowEl;
-    spawnArtFx('ink-splat', at.x, at.z, 2.2);
     if (rt.three) {
       if (rt.three.lights) rt.three.lights.burst(at.x, 1.3, at.z, { color: 0xff6a28, intensity: 4.5, duration: 0.24, distance: 12 });
-      if (rt.three.shaderFx3d && rt.three.shaderFx3d.spawnGroundCrack) {
-        rt.three.shaderFx3d.spawnGroundCrack(at.x, at.z, { r: R * 0.92, kind: 'fire', glowHex: 0xff622e, dur: 0.85 });
-      }
       if (rt.three.vfx3d) {
-        rt.three.vfx3d.spawnSparks(at.x, at.z, 12, { color: 0xff9842, speed: 7.2 });
+        rt.three.vfx3d.spawnImpactBurst(at.x, at.z, { radius: R, colorHex: 0xff6a28, coreHex: 0xffe4a8, crater: true, ring: true, sparkCount: 14, debrisCount: 7, debrisColor: 0x332824, smokeTint: 'soot', smokeCount: 4 });
       }
       triggerGroundCrackHeat(at.x, at.z, R * 1.1, 0xff6a28);
     }
@@ -290,12 +288,14 @@ function manpoBurst(z, rec) {
   if (!rt.S || !z) return;
   const stacks = Math.max(1, Math.min(rt.elemPoisonMax(), z.poison || 1));
   const R = 2.8 + stacks * 0.3;
-  spawnArtFx('ink-splat', z.x, z.z, 2.8);
   if (rt.three) {
-    if (rt.three.lights) rt.three.lights.burst(z.x, 1.2, z.z, { color: 0xb862ff, intensity: 5.5, duration: 0.30, distance: 13 });
-    if (rt.three.vfxLab) rt.three.vfxLab.spawnToxicPlume(z.x, z.z, { r: R, noDisc: true });
-    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 18, { color: 0xc87eff, speed: 6.8 });
-    triggerGroundCrackHeat(z.x, z.z, R, 0xb862ff);
+    if (rt.three.lights) rt.three.lights.burst(z.x, 1.2, z.z, { color: 0x4ea860, intensity: 4.8, duration: 0.28, distance: 12 });
+    if (rt.three.vfx3d) {
+      rt.three.vfx3d.spawnSmokePlume(z.x, z.z, 7, { tint: 'poison', scale: Math.max(0.85, R * 0.48), speed: 2.2 });
+      rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.5, r1: R * 0.95, colorHex: 0x4ea860, coreHex: 0xc2ffbe, dur: 0.34 });
+      rt.three.vfx3d.spawnSparks(z.x, z.z, 12, { color: 0x86e092, speed: 6.2 });
+    }
+    triggerGroundCrackHeat(z.x, z.z, R, 0x4ea860);
   }
   rt.S.zombies.forEach(function (o) {
     if (o === z || !o.alive) return;
@@ -314,7 +314,12 @@ function manpoBurst(z, rec) {
 function frostNovaAt(z, rec) {
   if (!rt.S || !z || !rt.S.evo || !rt.S.evo.frostNova || z.novaDone) return;
   z.novaDone = true;
-  spawnArtFx('ice-shatter', z.x, z.z, 3.2);
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnGroundMark(z.x, z.z, { mode: 'frost', radius: 3.0, colorHex: 0x78dcff, dur: 2.4 });
+    rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 3.1, colorHex: 0x78dcff, coreHex: 0xf4fcff, dur: 0.30 });
+    rt.three.vfx3d.spawnDebris(z.x, z.z, 10, { colorHex: 0x9ad8f0, speed: 6.2 });
+    rt.three.vfx3d.spawnSmokePlume(z.x, z.z, 4, { tint: 'snow', scale: 0.9, speed: 2.0 });
+  }
   rt.S.zombies.forEach(function (o) {
     if (!o.alive || o === z) return;
     if (rt.dist(o, z) <= 3) {

@@ -407,9 +407,19 @@ function loop(ts) {
     if (rt.three.paper) rt.three.paper.update(dt);
     if (rt.three.traces) rt.three.traces.update(dt);
     if (rt.three.lights) rt.three.lights.update(dt);
-    if (rt.three.vfx3d) rt.three.vfx3d.update(dt);
-    if (rt.three.quarks) rt.three.quarks.update(dt);
     const _vfxDt = (rt.S && rt.S.paused === 'bossIntro') ? real : dt;
+    if (rt.three.vfx3d) {
+      const wardActive = !!(rt.S && rt.S.playing && (((rt.S.wardHp || 0) > 0) || (rt.relicOn(rt.save, 'mirror') && !rt.S.mirrorUsed)));
+      if (rt.S && rt.S.hero) {
+        const isManryun = !!(rt.S.evo && rt.S.evo.manryun);
+        rt.three.vfx3d.syncWardDome(rt.S.hero.x, rt.S.hero.z, wardActive, { colorHex: isManryun ? 0x52f0c8 : 0x52c8ff });
+      } else {
+        rt.three.vfx3d.syncWardDome(0, 0, false);
+      }
+      rt.three.vfx3d.syncGroundZones(rt.S && rt.S.clouds, rt.S && rt.S.susalPools, _vfxDt);
+      rt.three.vfx3d.update(_vfxDt);
+    }
+    if (rt.three.quarks) rt.three.quarks.update(dt);
     if (rt.three.shaderFx3d) {
       if (rt.S && rt.S.hero) rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, !!(rt.S.playing && (((rt.S.wardHp || 0) > 0) || (rt.relicOn(rt.save, 'mirror') && !rt.S.mirrorUsed))), false);
       else rt.three.shaderFx3d.syncHeroShield(0, 0, false, false);
