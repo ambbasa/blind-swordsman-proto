@@ -67,7 +67,7 @@ function applyStageAtmo(st) {
     const clear = (a.clear != null) ? a.clear : (rt.three.baseClear != null ? rt.three.baseClear : rt.nightColor());
     if (rt.three.scene) {
       rt.three.scene.background = new rt.THREE.Color(clear);
-      if (rt.three.scene.fog) { rt.three.scene.fog.color.set(clear); rt.three.scene.fog.density = a.fog != null ? a.fog : 0.007; }
+      if (rt.three.scene.fog) { rt.three.scene.fog.color.set(clear); rt.three.scene.fog.density = Math.min(0.013, a.fog != null ? a.fog * 0.65 : 0.010); }
     }
     if (rt.three.sky && rt.three.sky.material && rt.three.sky.material.color) rt.three.sky.material.color.set(clear);
     /* v550 Wave D2: 3.2:1 디오라마 주광·암부 대비 유지 + 젖은 현무암 달빛 광택 상향 */
@@ -78,7 +78,7 @@ function applyStageAtmo(st) {
     if (rt.three.amb) rt.three.amb.intensity = 0.0; /* v565 true clean reset */
     if (rt.three.fill) rt.three.fill.intensity = 0.0; /* v565 true clean reset */
     if (rt.three.rim) rt.three.rim.intensity = 0.0; /* v565 true clean reset */
-    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.18;
+    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.34;
     if (rt.three.hemi) rt.three.hemi.intensity = 0.52; /* v567 clean rebuild step 1 */
     if (rt.three.hemi && a.hemi != null) rt.three.hemi.color.setHex(a.hemi);
     if (rt.three.hemi && a.ground != null) rt.three.hemi.groundColor.setHex(a.ground);

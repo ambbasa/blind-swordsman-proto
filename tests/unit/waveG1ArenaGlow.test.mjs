@@ -34,8 +34,8 @@ test('Wave G2 (inklights.js): 5-biome ground shader (staggered stone/street vs o
   assert.match(il, /if \(uGroundMode < 1\.5\)/);
   assert.match(il, /else if \(uGroundMode < 2\.5\)/);
   assert.match(il, /else if \(uGroundMode < 3\.5\)/);
-  assert.match(il, /float bevelHi =/);
+  assert.match(il, /float puddle =/);
   assert.match(il, /mossMask/);
-  assert.match(il, /snowBase/);
+  assert.match(il, /snowTint/);
   assert.match(il, /waterSpec/);
 });

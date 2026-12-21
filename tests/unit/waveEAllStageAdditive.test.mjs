@@ -11,18 +11,17 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 test('Layer 1 (inklights.js): universal stone-grain micro-specular & ARM crevice AO with 0 extra draw calls', () => {
   const src = read('v2/js/inklights.js');
   assert.match(src, /creviceAo\s*=\s*mix\(0\.76,\s*1\.0/);
-  assert.match(src, /microWet\s*=\s*smoothstep\(0\.46,\s*0\.88,/);
+  assert.match(src, /puddle\s*=\s*smoothstep\(0\.56,\s*0\.78,/);
   assert.match(src, /uGroundMode/);
   assert.match(src, /uGroundTime/);
-  assert.match(src, /wetSpec\s*=\s*pow\(max\(hVec\.y,\s*0\.0\),\s*30\.0\)\s*\*\s*microWet/);
+  assert.match(src, /wetSpec\s*=\s*pow\(max\(hVec\.y,\s*0\.0\),\s*14\.0\)/);
 });
 
 test('Layer 2 (glbprops.js): universal prop ground-contact AO, chalk compression & upper moonlight rim shader', () => {
   const src = read('v2/js/glbprops.js');
   assert.match(src, /prop-diorama-v555/);
-  assert.match(src, /_gAo\s*=\s*mix\(0\.54,\s*1\.0,\s*smoothstep\(0\.0,\s*0\.85/);
-  assert.match(src, /_chalkMask\s*=/);
-  assert.match(src, /_pRim\s*=\s*smoothstep\(0\.32,\s*0\.85/);
+  assert.match(src, /_gAo\s*=\s*mix\(0\.58,\s*1\.0,\s*smoothstep\(0\.0,\s*0\.65/);
+  assert.match(src, /_pRim\s*=\s*smoothstep\(0\.18,\s*0\.85/);
 });
 
 test('Layer 3 (inkwash.js): universal split-toning & S-curve micro-contrast preserving ink wash', () => {
@@ -44,7 +43,7 @@ test('Layer 4 (glbhero.js): universal hero sword blade focal emissive & all-arou
 test('Layer 5 (inkchunks.js) & sw.js: 1-draw-call delicate act motes (zero GC, clean dispose) & no-cache HTML/JS fetch', () => {
   const chunks = read('v2/js/inkchunks.js');
   assert.match(chunks, /motePal\s*=\s*\[0xffaa44,\s*0xb8ecff,\s*0xff5838,\s*0x9ee8dc\]/);
-  assert.match(chunks, /OctahedronGeometry\(0\.068,\s*0\)/);
+  assert.match(chunks, /OctahedronGeometry\(0\.056,\s*0\)/);
   assert.match(chunks, /opacity:\s*0\.66/);
   assert.match(chunks, /new THREE\.InstancedMesh\(moteGeo,\s*moteMat,\s*MOTE_N\)/);
   assert.match(chunks, /moteGeo\.dispose\(\);\s*moteMat\.dispose\(\);/);

@@ -185,27 +185,17 @@ export function attachGroundInkShader(material, uniforms) {
           vec3 hVec = normalize(mLight + vDir);
           float distFade = 1.0 - smoothstep(9.0, 28.0, length(wp - cameraPosition.xz));
           if (uGroundMode < 1.5) {
-            /* Mode 0 (court/stone) & Mode 1 (street): 엇갈림 풍화 판석/박석 (기계적 모눈종이 배제) */
-            vec2 scale = uGroundMode < 0.5 ? vec2(0.44, 0.44) : vec2(0.68, 0.38);
-            vec2 wJitter = vec2(_gNoise(wp * 0.35), _gNoise(wp * 0.35 + 19.7)) - 0.5;
-            vec2 sp = wp * scale + wJitter * 0.14;
-            float rowId = floor(sp.y);
-            sp.x += mod(rowId, 2.0) * 0.5;
-            vec2 tileUv = fract(sp);
-            vec2 tileId = floor(sp);
-            float tHash = _gH21(tileId);
-            float fineW = _gFbm(wp * 0.75);
-            float groutW = uGroundMode < 0.5 ? 0.028 : 0.036;
-            float grout = smoothstep(0.0, groutW, min(tileUv.x, 1.0 - tileUv.x))
-                        * smoothstep(0.0, groutW, min(tileUv.y, 1.0 - tileUv.y));
-            float bevelHi = (1.0 - smoothstep(groutW, groutW + 0.055, tileUv.x)) * smoothstep(groutW * 0.4, groutW + 0.008, tileUv.x)
-                          + (1.0 - smoothstep(groutW, groutW + 0.055, tileUv.y)) * smoothstep(groutW * 0.4, groutW + 0.008, tileUv.y);
-            float wear = mix(0.88, 1.08, fineW) * (0.91 + 0.16 * tHash);
-            float relief = mix(0.82, 1.0, grout) * wear + bevelHi * 0.038 * grout;
-            float microWet = smoothstep(0.46, 0.88, stoneVar * 0.65 + fineW * 0.35);
-            gl_FragColor.rgb *= creviceAo * relief * mix(1.0, 0.91, microWet * 0.42);
-            float wetSpec = pow(max(hVec.y, 0.0), 30.0) * microWet;
-            gl_FragColor.rgb += uGroundSheenCol * (fres * (0.22 + 0.48 * stoneVar) + wetSpec * 0.30) * distFade * uGroundSheenAmt;
+            /* Mode 0 (court/stone) & Mode 1 (street): v569 유기적 젖은 현무암 물웅덩이 + 월광 반사 + 미세 풍화 (이중 격자 0%) */
+            float wMacro = _gWave(wp * 0.19 + vec2(1.4, -2.3));
+            float wMid = _gWave(wp * 0.55 + vec2(-3.2, 4.1));
+            float wFine = _gWave(wp * 2.1 + vec2(2.7, -1.5));
+            float puddle = smoothstep(0.56, 0.78, wMacro * 0.68 + wMid * 0.32);
+            float wear = 0.90 + 0.16 * wMid + 0.06 * wFine;
+            /* 젖은 웅덩이 안쪽은 돌 명도를 어둡게 눌러 선명한 습기 경계 형성 */
+            gl_FragColor.rgb *= creviceAo * wear * mix(1.0, 0.72, puddle);
+            float wetSpec = pow(max(hVec.y, 0.0), 14.0) * (0.12 + 0.88 * puddle);
+            float rimGlint = fres * (0.14 + 0.58 * puddle + 0.22 * stoneVar);
+            gl_FragColor.rgb += uGroundSheenCol * (rimGlint + wetSpec * 0.44) * distFade * uGroundSheenAmt;
           } else if (uGroundMode < 2.5) {
             /* Mode 2 (trail-forest: 3장 대나무 골, 7장 고목 골): 순수 회전 삼각 FBM(45도 격자 0%) + 풍성한 이끼·흙길·낙엽 결 */
             float macro = _gWave(wp * 0.14 + vec2(2.3, -1.7));
@@ -224,24 +214,18 @@ export function attachGroundInkShader(material, uniforms) {
             float dewSpec = pow(max(hVec.y, 0.0), 22.0) * smoothstep(0.56, 0.86, microN) * (0.30 + 0.70 * mossMask);
             gl_FragColor.rgb += uGroundSheenCol * (fres * 0.18 + dewSpec * 0.20) * distFade * uGroundSheenAmt;
           } else if (uGroundMode < 3.5) {
-            /* Mode 3 (trail-snow: 6장 설산 폐사찰): 순수 회전 삼각 FBM(45도 격자 0%), 바람결 설원 + 노출 암반 */
+            /* Mode 3 (trail-snow: 6장 설산 폐사찰): v569 은백색 설원 보존 + 푸른 바람결 음영 + 서리 결정 반짝임 */
             vec2 windP = vec2(wp.x * 0.16 + wp.y * 0.09, wp.y * 0.30 - wp.x * 0.16);
             float drift = _gWave(windP + vec2(1.7, -0.9));
             float softSlope = _gWave(windP * 1.75 + vec2(2.3, drift * 1.1));
             float fineSnow = _gWave(wp * 3.4);
-            float snowCover = smoothstep(0.24, 0.78, drift);
-            vec3 snowBright = vec3(0.54, 0.64, 0.74);
-            vec3 snowShadow = vec3(0.22, 0.32, 0.44);
-            vec3 exposedRock = vec3(0.16, 0.22, 0.29);
-            float rockReveal = 1.0 - smoothstep(0.14, 0.38, drift);
-            vec3 snowBase = mix(snowShadow, snowBright, snowCover * 0.64 + softSlope * 0.36);
-            snowBase = mix(snowBase, exposedRock, rockReveal * 0.56);
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, snowBase, 0.66);
-            gl_FragColor.rgb *= (0.91 + 0.11 * softSlope + 0.05 * fineSnow) * mix(0.88, 1.0, creviceAo);
-            float glintCell = _gH21(floor(wp * 26.0 + vDir.xz * 4.0));
-            float frostGlint = smoothstep(0.984, 0.999, glintCell) * (0.4 + 0.6 * snowCover);
-            float iceSpec = pow(max(hVec.y, 0.0), 24.0) * (0.25 + 0.45 * softSlope);
-            gl_FragColor.rgb += (vec3(0.90, 0.96, 1.0) * frostGlint * 0.34 + uGroundSheenCol * (fres * 0.20 + iceSpec * 0.18) * uGroundSheenAmt) * distFade;
+            float snowCover = smoothstep(0.22, 0.78, drift * 0.65 + softSlope * 0.35);
+            vec3 snowTint = mix(vec3(0.82, 0.89, 0.98), vec3(1.04, 1.05, 1.06), snowCover);
+            gl_FragColor.rgb *= snowTint * (0.94 + 0.08 * fineSnow) * mix(0.90, 1.0, creviceAo);
+            float glintCell = _gH21(floor(wp * 24.0 + vDir.xz * 3.5));
+            float frostGlint = smoothstep(0.982, 0.999, glintCell) * (0.45 + 0.55 * snowCover);
+            float iceSpec = pow(max(hVec.y, 0.0), 18.0) * (0.20 + 0.45 * softSlope);
+            gl_FragColor.rgb += (vec3(0.94, 0.98, 1.0) * frostGlint * 0.42 + uGroundSheenCol * (fres * 0.16 + iceSpec * 0.18) * uGroundSheenAmt) * distFade;
           } else {
             /* Mode 4 (river: 10장 뼈의 강, 14장 망각의 나루): 순수 회전 삼각 FBM(45도 격자 0%), 젖은 자갈 강변 */
             float tFlow = uGroundTime * 0.42;
