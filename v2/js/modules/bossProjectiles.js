@@ -1,4 +1,5 @@
 /* v2/js/modules/bossProjectiles.js — v1.55 보스·원거리 몬스터 투사체(3D 종족별 투사체) 및 다중 장판 오브젝트 풀 모듈 */
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v579';
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;
@@ -109,14 +110,20 @@ export function createBossProjectiles(deps) {
           side: T.DoubleSide
         });
       }
+      const mkGlow = (hex, op, rimP, gain, side) => new T.ShaderMaterial({
+        uniforms: { uColor: { value: new T.Color(hex) }, uOpacity: { value: op }, uRimPow: { value: rimP }, uGain: { value: gain } },
+        vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+        transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false,
+        side: side || T.FrontSide
+      });
       _styleMats[k] = {
-        core: new T.MeshBasicMaterial({ color: cfg.core, transparent: true, opacity: 1.0, blending: T.AdditiveBlending, depthWrite: false }),
+        core: mkGlow(cfg.core, 0.96, 1.4, 1.55),
         body: new T.MeshStandardMaterial({
-          color: cfg.body, emissive: cfg.outer, emissiveIntensity: 1.45,
-          roughness: 0.28, metalness: 0.25, flatShading: true
+          color: cfg.body, emissive: cfg.outer, emissiveIntensity: 1.38,
+          roughness: 0.28, metalness: 0.28, flatShading: false
         }),
-        outer: new T.MeshBasicMaterial({ color: cfg.outer, transparent: true, opacity: 0.78, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
-        ring: new T.MeshBasicMaterial({ color: cfg.ring, transparent: true, opacity: 0.90, blending: T.AdditiveBlending, depthWrite: false }),
+        outer: mkGlow(cfg.outer, 0.68, 2.2, 1.15, T.DoubleSide),
+        ring: mkGlow(cfg.ring, 0.78, 1.8, 1.25, T.DoubleSide),
         tal: talMat
       };
     }

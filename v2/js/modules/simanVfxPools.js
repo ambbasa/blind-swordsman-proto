@@ -17,7 +17,7 @@ import {
   GROUND_ZONE_FRAG,
   ELITE_RING_FRAG,
   ELITE_LANE_FRAG,
-} from './simanVfxShaders.js?v=v578';
+} from './simanVfxShaders.js?v=v579';
 
 export const SMOKE_TINTS = {
   dust:   0x6b645c,

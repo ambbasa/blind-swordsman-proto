@@ -1,5 +1,5 @@
 /* v2/js/modules/arenaPrewarm.js — 보스 결계(아레나) 3D 연출·레이아웃 소품·셰이더/타이틀 유휴 예열 모듈 (stageFlow.js 분리) */
-import { devWarn } from './combatJuice.js?v=v578';
+import { devWarn } from './combatJuice.js?v=v579';
 
 export function createArenaPrewarm(rt) {
   let _arenaLayoutCache = {};
@@ -214,7 +214,7 @@ export function createArenaPrewarm(rt) {
     add('boss:glb', function () { const G = rt.makeBossGlb(6.2); return G && G.root; });
     ['xp', 'heal', 'coin', 'elem-ice', 'elem-fire', 'elem-poison', 'one-bell', 'dash-plus', 'herb', 'magnet', 'bang', 'charm']
       .forEach(function (k) { add('item:' + k, function () { return rt.art.makeChar(k); }); });
-    [].forEach(function (name) { /* v578: legacy 2D additive playFx sheets removed */
+    [].forEach(function (name) { /* v579: legacy 2D additive playFx sheets removed */
       add('fx:' + name, function () {
         const f = rt.art.playFx(rt.three.scene, name, 0, 0, 1.7);
         if (!f) return null;

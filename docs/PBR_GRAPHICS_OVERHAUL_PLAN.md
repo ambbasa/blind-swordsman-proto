@@ -80,3 +80,9 @@
 ### v578 완료 (빙결 결정 셰이더 전환 · 레거시 2D 시트 완전 은퇴)
 - `v2/js/inkmonsters3d.js`: 각진 6면체 `iceCage3d` + 와이어프레임(`edgeMat 0.72`)을 **커스텀 Fresnel 빙결 결정 `ShaderMaterial`**(10면 테이퍼드 실루엣, 투명 코어 가독성, 얼음 결 정맥, 지면 접촉 페이드, 6개 가느다란 수정 파편)로 교체.
 - `v2/js/art.js` (`playFx`) · `v2/js/inkfx3d.js` (`preloadFx`, `PaperFx.emit`): 레거시 2D PNG 스프라이트 시트 로드·재생 경로를 완전 비활성화해 모든 전투 이펙트가 `SimanVfx3D` PBR 파이프라인으로만 동작하도록 통합.
+
+### v579 완료 (보스 투사체·기둥·토템 단색 `MeshBasicMaterial` → Fresnel GLSL 셰이더 전환)
+- `v2/js/modules/simanVfxShaders.js`: 공용 `GLOW_SHELL_VERT` / `GLOW_SHELL_FRAG`(`fog: false`, ACES 톤매핑, HDR 선택적 블룸 연동) 추가.
+- `v2/js/modules/bossProjectiles.js`: 보스 투사체 `core`/`outer`/`ring` 단색 `MeshBasicMaterial` → Fresnel 글로우 `ShaderMaterial`, `body` 스무스 셰이딩 전환.
+- `v2/js/modules/bossPhaseRites.js`: 보스 페이즈 기둥을 거친 흑적 석재 PBR `MeshStandardMaterial`(`roughness: 0.86`) + Fresnel 에너지 밴드 `ShaderMaterial`로 교체.
+- `v2/js/modules/bossTotemReflect.js`: 토템 반사광을 Fresnel HDR `ShaderMaterial`로 교체.

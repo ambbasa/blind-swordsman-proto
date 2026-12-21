@@ -1,4 +1,5 @@
 /* v2/js/modules/bossTotemReflect.js — 심안: 묵검 v445 보스 소환수·토템·반사 궤적 모듈 */
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v579';
 
 export function createBossTotemReflect(deps) {
   const {
@@ -71,7 +72,11 @@ function reflectReady() {
 let _reflectGeo = null, _reflectMat = null;
 function makeReflectMesh() {
   if (!_reflectGeo) _reflectGeo = new rt.THREE.PlaneGeometry(1.3, 0.7);
-  if (!_reflectMat) _reflectMat = new rt.THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, blending: rt.THREE.AdditiveBlending, depthWrite: false, side: rt.THREE.DoubleSide });
+  if (!_reflectMat) _reflectMat = new rt.THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new rt.THREE.Color(0xffd272) }, uOpacity: { value: 0.88 }, uRimPow: { value: 1.6 }, uGain: { value: 1.32 } },
+    vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
+    transparent: true, blending: rt.THREE.AdditiveBlending, depthWrite: false, fog: false, side: rt.THREE.DoubleSide
+  });
   const m = new rt.THREE.Mesh(_reflectGeo, _reflectMat);
   m.position.y = 1.1;
   return m;
