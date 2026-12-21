@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v577';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v577';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v578';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v578';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,8 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v577';
+import { ICE_SHELL_VERT, ICE_SHELL_FRAG } from './modules/simanVfxShaders.js?v=v578';
+import { INK3D } from './inkhero3d.js?v=v578';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -697,42 +698,40 @@ export function setOpacity(group, o) {
 let _iceAssets = null;
 function getIceCageAssets() {
   if (_iceAssets) return _iceAssets;
-  const coreGeo = new THREE.CylinderGeometry(0.42, 0.78, 1.0, 6, 3, false);
+  /* v578: Smooth sculpted crystalline frost shell + Fresnel ice-vein GLSL shader (replaces blocky 6-sided cage) */
+  const coreGeo = new THREE.CylinderGeometry(0.26, 0.66, 1.0, 10, 5, false);
   const pos = coreGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
     const yn = vy + 0.5; // 0..1
     const ang = Math.atan2(vz, vx);
-    const ridge = 1.0 + 0.14 * Math.sin(ang * 3.0 + yn * 4.2) + 0.08 * Math.cos(ang * 5.0 - yn * 2.5);
-    const taper = yn > 0.88 ? 0.55 : (yn < 0.12 ? 1.12 : 1.0);
+    const ridge = 1.0 + 0.10 * Math.sin(ang * 5.0 + yn * 5.4) + 0.06 * Math.cos(ang * 3.0 - yn * 3.2);
+    const taper = yn > 0.86 ? 0.52 : (yn < 0.14 ? 1.10 : (0.94 + 0.08 * Math.sin(yn * 3.14159)));
     pos.setXYZ(i, vx * ridge * taper, yn, vz * ridge * taper);
   }
   coreGeo.computeVertexNormals();
-  const edgeGeo = new THREE.EdgesGeometry(coreGeo, 18);
-  const shardGeo = new THREE.ConeGeometry(0.24, 0.58, 5);
-  shardGeo.translate(0, 0.29, 0);
+  const edgeGeo = new THREE.EdgesGeometry(coreGeo, 32);
+  const shardGeo = new THREE.ConeGeometry(0.13, 0.54, 6);
+  shardGeo.translate(0, 0.27, 0);
 
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: 0xc2f6ff,
-    emissive: 0x1a6888,
-    emissiveIntensity: 0.56,
-    roughness: 0.12,
-    metalness: 0.08,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
+  const mat = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0.62,
-    flatShading: true,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: THREE.FrontSide,
+    fog: false,
     polygonOffset: true,
     polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1
+    polygonOffsetUnits: -1,
+    uniforms: {
+      uOpacity: { value: 0.88 }
+    },
+    vertexShader: ICE_SHELL_VERT,
+    fragmentShader: ICE_SHELL_FRAG
   });
   const edgeMat = new THREE.LineBasicMaterial({
-    color: 0xe6fbff,
+    color: 0xd8f4ff,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.14,
     depthWrite: false
   });
   mat.userData = { sharedMat: true };
@@ -752,13 +751,13 @@ function ensureIceCage(group, H) {
   const edges = new THREE.LineSegments(A.edgeGeo, A.edgeMat);
   edges.renderOrder = 7;
   cage.add(edges);
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.38;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.28;
     const sh = new THREE.Mesh(A.shardGeo, A.mat);
-    sh.position.set(Math.cos(a) * 0.52, 0.0, Math.sin(a) * 0.52);
+    sh.position.set(Math.cos(a) * 0.48, 0.0, Math.sin(a) * 0.48);
     sh.rotation.y = -a;
-    sh.rotation.z = -0.34 - (i % 2) * 0.12;
-    sh.scale.set(0.88 + (i % 2) * 0.22, 0.85 + (i % 3) * 0.2, 0.88 + (i % 2) * 0.22);
+    sh.rotation.z = -0.28 - (i % 2) * 0.18;
+    sh.scale.set(0.82 + (i % 2) * 0.24, 0.72 + (i % 3) * 0.28, 0.82 + (i % 2) * 0.24);
     sh.renderOrder = 6;
     cage.add(sh);
   }
@@ -784,8 +783,8 @@ export function setIceCage(group, on) {
   H.iceOn = flag;
   if (flag) {
     const A = getIceCageAssets();
-    A.mat.opacity = 0.62;
-    A.edgeMat.opacity = 0.72;
+    if (A.mat.uniforms && A.mat.uniforms.uOpacity) A.mat.uniforms.uOpacity.value = 0.88;
+    A.edgeMat.opacity = 0.14;
     const cage = ensureIceCage(group, H);
     cage.visible = true;
     H.iceAnim = 0.001;

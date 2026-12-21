@@ -70,3 +70,13 @@
 - `v2/js/modules/simanVfxShaders.js` · `simanVfxPools.js` · `simanVfx3d.js` · `mainLoop.js` · `overlay2d.js`: 정예 5대 기믹(`shield`/`ward`/`fog`/`rush`/`split`)을 지면 밀착형 3D PBR 셰이더(`ELITE_RING_FRAG`, `ELITE_LANE_FRAG`, `fog: false`, ACES 톤매핑)로 전환하고 `overlay2d.js` 평면 도형 중복 제거.
 - `v2/js/modules/simanVfxShaders.js`: `SWIRL_FRAG` 고주파 물결 노이즈 제거 → Alderford풍 선명한 외곽 마법 링으로 정돈.
 - `v2/js/weaponTrail.js`: `fog: false` + ACES 톤매핑/컬러스페이스 프래그먼트 적용.
+
+### v577 완료 (흰색 먹 튐 · 레몬 슬라이스 링 제거)
+- `v2/css/siman.css`: `#inkBurst`(`ink-splat.png`) · `#onebellInk`/`#onebellBurst`(`onebell-ink-burst.png`) 2D PNG 오버레이 제거.
+- `v2/js/game.js` · `v2/js/modules/arenaPrewarm.js`: 강타/슬램 `art.playFx('ink-splat')` 2D 가산 합성 스프라이트를 3D `vfx3d.spawnImpactBurst`로 교체 및 레거시 프리웜 제거.
+- `v2/js/modules/simanVfxShaders.js`: `GROUND_MARK_FRAG` mode 1(`frost`) 방사형 `atan * 9.0` 레몬 슬라이스 무늬 제거 → 유기적 서리 결정 패치(`alpha <= 0.44`). `SHOCK_RING_FRAG` 두께·블룸(`uCore * 0.72`, `alpha <= 0.58`) 정돈, `stain` 암화(`alpha <= 0.46`).
+- `v2/js/modules/dashController.js`: `bellWave` 링 색상을 앤티크 골드/아이보리(`0xe0b65c`/`0xfff1cc`)로 완화.
+
+### v578 완료 (빙결 결정 셰이더 전환 · 레거시 2D 시트 완전 은퇴)
+- `v2/js/inkmonsters3d.js`: 각진 6면체 `iceCage3d` + 와이어프레임(`edgeMat 0.72`)을 **커스텀 Fresnel 빙결 결정 `ShaderMaterial`**(10면 테이퍼드 실루엣, 투명 코어 가독성, 얼음 결 정맥, 지면 접촉 페이드, 6개 가느다란 수정 파편)로 교체.
+- `v2/js/art.js` (`playFx`) · `v2/js/inkfx3d.js` (`preloadFx`, `PaperFx.emit`): 레거시 2D PNG 스프라이트 시트 로드·재생 경로를 완전 비활성화해 모든 전투 이펙트가 `SimanVfx3D` PBR 파이프라인으로만 동작하도록 통합.

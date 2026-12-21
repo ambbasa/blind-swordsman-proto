@@ -11,9 +11,9 @@ import { buildFigure, tickFigure, kick as rigKick, slashPose as rigSlash, setOpa
   setAuraColor as rigAuraColor, setOrder as rigOrder, setCamera as rigSetCamera, ready as rigReady,
   debugPose as rigDebugPose, actsOf as rigActsOf } from './inkchars3d.js';
 /* v0.45: 주인공만 3D 관절 뼈대 + 수묵 툰 셰이더 캐릭터(inkhero3d.js)로 교체한다. */
-import * as HERO3D from './inkhero3d.js?v=v577';
+import * as HERO3D from './inkhero3d.js?v=v578';
 /* v0.46: 원귀·거한·돌덩이·보스도 주인공과 같은 3D 관절 뼈대(단일 SkinnedMesh)로 세운다. */
-import * as MON3D from './inkmonsters3d.js?v=v577';
+import * as MON3D from './inkmonsters3d.js?v=v578';
 let QA_HERO2D = false;
 try { QA_HERO2D = new URLSearchParams(location.search).has('hero2d'); } catch (e) { /* non-fatal fallback */ }
 let QA_MON2D = false;
@@ -975,19 +975,9 @@ export async function buildArt(THREE) {
   function fxSheet(name) {
     return el[name] || (atlas.fx && atlas.fx[name]) || null;
   }
-  function playFx(scene, name, x, z, worldH) {
-    const sheet = fxSheet(name);
-    if (!sheet) return null;
-    const src = tex(sheetFile(sheet) || sheet.file);
-    if (!src) return null;
-    const spr = sheetSprite(sheet, src, worldH || 2.2, { add: true });
-    const g = new THREE.Group();
-    g.add(spr);
-    g.position.set(x, 0.2, z);
-    scene.add(g);
-    const fps = sheet.fps || 16;
-    const n = sheet.count || 1;
-    return { mesh: g, spr: spr, sheet: sheet, t: 0, life: n / fps, max: n / fps, fps: fps, n: n, additive: true };
+  function playFx() {
+    /* v578: legacy 2D additive sprite-sheet FX permanently retired; all combat VFX use SimanVfx3D. */
+    return null;
   }
 
   const inkStrokeUrl = atlas.fx && atlas.fx['ink-stroke'] && atlas.fx['ink-stroke'].file;

@@ -388,7 +388,7 @@ void main() {
     col += uColor * cracks * emberLife * 1.45;
     alpha = clamp((basin * 0.72 + rim * 0.42) * fadeIn * fadeOut, 0.0, 0.84);
   } else if (uMode < 1.5) {
-    /* 1: v577 Organic crystalline frost patch (no radial lemon-slice spokes or thick white rim) */
+    /* 1: v578 Organic crystalline frost patch (no radial lemon-slice spokes or thick white rim) */
     float iceNoise = svFbm(p * 4.2 + vec2(uSeed, -uSeed * 0.7));
     float crystal = svFbm(p * 10.5 + vec2(-uSeed * 0.4, uSeed * 0.9));
     float patchMask = 1.0 - smoothstep(0.28, 0.92, r + (iceNoise - 0.5) * 0.38);
@@ -409,7 +409,7 @@ void main() {
     col = vec3(0.02, 0.022, 0.026) + uColor * seam * emberLife * 1.4;
     alpha = clamp((gouge * 0.62 + seam * 0.35 * emberLife) * fadeIn * fadeOut, 0.0, 0.78);
   } else {
-    /* 3: Grounded dark ink / crimson stain (v577: subtle, never white/beige) */
+    /* 3: Grounded dark ink / crimson stain (v578: subtle, never white/beige) */
     float blob = 1.0 - smoothstep(0.18, 0.86, r + (n1 - 0.5) * 0.52 + (n2 - 0.5) * 0.22);
     col = mix(uColor * 0.16, uColor * 0.38, n2);
     alpha = clamp(blob * 0.42 * fadeIn * fadeOut, 0.0, 0.46);
@@ -615,6 +615,50 @@ void main() {
   vec3 hot = mix(vec3(1.18, 0.42, 0.18), vec3(1.58, 1.32, 0.86), uUrgency);
   vec3 col = mix(red, hot, clamp(center * (0.65 + 0.35 * uUrgency) + edge * 0.35, 0.0, 1.0));
   float alpha = clamp((body + edge * 0.78 + center * (0.68 + 0.32 * uUrgency)) * fadeEnds, 0.0, 0.92);
+  if (alpha < 0.015) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- v578 Crystalline Fresnel Frost Shell Shader ---------- */
+export const ICE_SHELL_VERT = /* glsl */`
+varying vec3 vNormalV;
+varying vec3 vViewDir;
+varying float vYn;
+varying vec3 vLocal;
+void main() {
+  vLocal = position;
+  vYn = clamp(position.y, 0.0, 1.0);
+  vNormalV = normalize(normalMatrix * normal);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vViewDir = normalize(-mv.xyz);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+export const ICE_SHELL_FRAG = /* glsl */`
+uniform float uOpacity;
+varying vec3 vNormalV;
+varying vec3 vViewDir;
+varying float vYn;
+varying vec3 vLocal;
+${NOISE_GLSL}
+void main() {
+  vec3 N = normalize(vNormalV);
+  vec3 V = normalize(vViewDir);
+  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+  float fres = pow(1.0 - ndv, 2.35);
+  float ang = atan(vLocal.z, vLocal.x);
+  float vein = smoothstep(0.56, 0.86, svNoise(vec2(ang * 4.5 + vYn * 1.8, vYn * 6.0)));
+  float frostBase = (1.0 - smoothstep(0.0, 0.42, vYn)) * (0.45 + 0.55 * vein);
+  float spec = pow(max(0.0, dot(reflect(-normalize(vec3(0.45, 0.82, 0.35)), N), V)), 22.0);
+  float groundFade = smoothstep(0.0, 0.06, vYn);
+  vec3 deepIce = vec3(0.16, 0.44, 0.62);
+  vec3 rimIce = vec3(0.76, 0.94, 1.08);
+  vec3 col = mix(deepIce, rimIce, clamp(fres * 0.85 + vein * 0.35 + frostBase * 0.35, 0.0, 1.0));
+  col += vec3(0.92, 0.98, 1.12) * spec * 0.85;
+  float alpha = clamp((0.10 + fres * 0.62 + vein * 0.14 + frostBase * 0.32 + spec * 0.30) * groundFade * uOpacity, 0.0, 0.72);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>

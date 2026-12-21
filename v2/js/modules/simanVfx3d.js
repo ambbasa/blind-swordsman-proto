@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
-} from './simanVfxPools.js?v=v577';
+} from './simanVfxPools.js?v=v578';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {

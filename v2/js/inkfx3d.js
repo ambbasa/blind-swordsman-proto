@@ -29,37 +29,13 @@ function load(url) {
 
 let p = null;
 export function preloadFx() {
+  /* v578: legacy 2D paper-cutout sprite sheets permanently retired; SimanVfx3D handles all 3D VFX. */
   if (p) return p;
   state.started = true;
-  const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  p = Promise.all(SHEETS.map(function (k) {
-    const url = elementalSheets.has(k) ? new URL('../assets/ink-edition/' + k + '.webp', import.meta.url).href : BASE + k + '.png';
-    return load(url).then(function (img) {
-      if (!img) { state.fail.push(k); return; }
-      const t = new THREE.Texture(img);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 2;
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = true;
-      t.needsUpdate = true;
-      tex[k] = t;
-    });
-  })).then(function () {
-    state.ready = state.fail.length === 0;
-    state.ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
-    try { if (window.console && console.info) console.info('[심안] 이펙트 시트 ' + Object.keys(tex).length + '장 · ' + state.ms + 'ms' + (state.fail.length ? ' · 실패 ' + state.fail.join(',') : '')); } catch (e) { /* non-fatal fallback */ }
-    return state;
-  });
+  state.ready = true;
+  p = Promise.resolve({ ok: true, retired: true });
   return p;
 }
-/* 손가락 획(제스처)용 붓 텍스처 — 게임 2D 캔버스가 직접 drawImage/pattern 으로 쓴다. */
-export const brushTex = { ink: null, gold: null, splat: null };
-(function () {
-  load(BASE + 'brush_ink.png').then(function (i) { if (i) brushTex.ink = i; });
-  load(BASE + 'brush_gold.png').then(function (i) { if (i) brushTex.gold = i; });
-  load(BASE + 'splat.png').then(function (i) { if (i) brushTex.splat = i; });
-})();
 
 export function fxReady() { return !!state.ready; }
 export function fxInfo() { return { ready: state.ready, n: Object.keys(tex).length, ms: state.ms, fail: state.fail.slice() }; }
@@ -193,7 +169,8 @@ export class PaperFx {
   }
 
   /** 시트 하나를 띄운다. o: {x,y,z, size, dur, tint, spin, drift, grow, ground, alpha} */
-  emit(kind, o) {
+  emit() { return false; /* v578: retired legacy 2D sheets */ }
+  _retiredEmit(kind, o) {
     if (!this.enabled) return null;
     const batch = this.batches[kind + (o && o.ground ? ':g' : '')];
     if (!batch) return null;
