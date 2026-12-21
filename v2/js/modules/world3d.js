@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v564';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v564';
-import { createQuarksVfx } from './quarksVfx.js?v=v564';
-import { createSkyRays } from './skyRays3d.js?v=v564';
+import { devWarn } from './combatJuice.js?v=v565';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v565';
+import { createQuarksVfx } from './quarksVfx.js?v=v565';
+import { createSkyRays } from './skyRays3d.js?v=v565';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -259,7 +259,9 @@ async function makeWorld() {
   world.studioEnv = null; /* v564 clean reset: studio PMREM glare OFF */
   world.quarks = createQuarksVfx(rt.THREE, scene, { quality: rt.fxQ });
   try {
-    const _usePmndrs = typeof location !== 'undefined' && location.search.includes('postfx=studio');
+    const _skipPost = true; /* v565 true clean reset: raw WebGL without inkwash/cinematic/bloom */
+    const _usePmndrs = !_skipPost && typeof location !== 'undefined' && location.search.includes('postfx=studio');
+    if (_skipPost) { world.bloom = null; } else
     if (_usePmndrs) {
       world.bloom = createStudioPostComposer(rt.THREE, renderer, scene, camera, {
         quality: (rt.IS_MOBILE && rt.fxQ !== 'high') ? 'off' : rt.fxQ,

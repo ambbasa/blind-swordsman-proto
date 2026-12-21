@@ -1,8 +1,8 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v564';
-import { devWarn } from './combatJuice.js?v=v564';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v564';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v565';
+import { devWarn } from './combatJuice.js?v=v565';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v565';
 
 export function createUiBindings(rt) {
   const $ = rt.$;

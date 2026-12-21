@@ -395,7 +395,7 @@ class FallingLeaves3D {
 export class StageAtmosphere {  constructor(scene, stageId) {
     this.fields = [];
     const actNo = Math.max(1, Math.min(4, Math.ceil(Math.max(1, Number(stageId || 1)) / 4)));
-    const add = function (f) { this.fields.push(f); }.bind(this);
+    const add = function (f) { if (f && f.dispose) { try { f.dispose(); } catch (e) { /* non-fatal dispose */ } } }; /* v565 true clean reset: all background particles OFF */
     const mk = function (o) { return new DriftField(scene, o); };
     const mote = function (o) { return mk(Object.assign({ texture: moteTexture(), mode: 0 }, o)); };
     /* v0.97 막(Act 1~4)별 전장 대기 파티클 차별화: 1막 대나무 낙엽, 2막 설산 눈송이, 3막 홍련 불티, 4막 금월 금가루 */
@@ -436,8 +436,7 @@ export class StageAtmosphere {  constructor(scene, stageId) {
   setEmitters(list) {
     if (this.ember) { this.fields.splice(this.fields.indexOf(this.ember), 1); this.ember.dispose(); this.ember = null; }
     if (!list || !list.length) return;
-    this.ember = new EmberField(this.scene, list, this.emberOpt);
-    this.fields.push(this.ember);
+    this.ember = null; /* v565 true clean reset: ember particles OFF */
   }
   update(dt) { this.fields.forEach(function (f) { f.update(dt); }); }
   dispose() { this.fields.forEach(function (f) { f.dispose(); }); this.fields = []; this.ember = null; }
