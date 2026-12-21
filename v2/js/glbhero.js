@@ -146,8 +146,8 @@ export function makeHeroGlb(height) {
         /* v454: 하드 툰 셀·순백 코팅 제거 -> 몬스터와 동일한 기본 외형 + 얇은 수묵 림라이트(0.18) */
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
-        mat.userData.uToonRimCol = { value: new THREE.Color(0xf2d492) };
-        mat.userData.uToonRimPow = { value: 0.58 };
+        mat.userData.uToonRimCol = { value: new THREE.Color(0xffe29a) };
+        mat.userData.uToonRimPow = { value: 0.68 };
         mat.onBeforeCompile = function (shader) {
           shader.uniforms.uCloakTint = mat.userData.uCloakTint;
           shader.uniforms.uCloakMix = mat.userData.uCloakMix;
