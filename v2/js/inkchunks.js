@@ -152,6 +152,29 @@ function createArenaWorld(opts) {
         g.stroke();
       }
       // v2.47: 실시간 수묵 담채 FBM 강물(inkWater3d.js)이 이 강바닥 위를 흐르도록 정적 점선 제거
+      // v569: 강변 어두운 자갈·진흙 음영·마른 균열 디테일 (10장 뼈의 강 등 평면 단색 탈피)
+      g.save();
+      for (let i = 0; i < 42; i++) {
+        const sx = rr() * S, sy = rr() * S;
+        const rad = unit * (1.8 + rr() * 4.5);
+        const grad = g.createRadialGradient(sx, sy, rad * 0.1, sx, sy, rad);
+        if (i % 2 === 0) {
+          grad.addColorStop(0, 'rgba(18,12,12,0.34)');
+          grad.addColorStop(1, 'rgba(18,12,12,0.0)');
+        } else {
+          grad.addColorStop(0, 'rgba(94,68,54,0.22)');
+          grad.addColorStop(1, 'rgba(94,68,54,0.0)');
+        }
+        g.fillStyle = grad;
+        g.beginPath(); g.arc(sx, sy, rad, 0, Math.PI * 2); g.fill();
+      }
+      for (let i = 0; i < 1400; i++) {
+        const x = rr() * S, y = rr() * S;
+        const r = 0.9 + rr() * 2.5;
+        g.fillStyle = i % 5 === 0 ? 'rgba(168,152,134,0.26)' : (i % 2 ? 'rgba(20,14,14,0.38)' : 'rgba(84,62,50,0.30)');
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
     } else {
       // Wave H1 (v561): 직선 경계 띠 제거 — 경로를 따라 부드럽게 번지는 다중 방사형 워시로 자연스러운 길 표현
       g.save();
@@ -487,7 +510,7 @@ function createArenaWorld(opts) {
     const w1 = Math.sin(x * 0.19 + z * 0.13 + seed) * Math.cos(z * 0.21 - x * 0.11 + seed * 0.7);
     const w2 = Math.sin(x * 0.43 - z * 0.37 + seed * 1.9) * 0.5;
     const brush = 0.95 + 0.095 * w1 + 0.045 * w2;
-    const rimShade = 1.0; /* v566 pure stock */
+    const rimShade = 1.0 - THREE.MathUtils.smoothstep(rad, ARENA.R - 1.5, ARENA.CLIFF + 0.5) * 0.96; /* v569 seamless outer horizon fade */
     let r = brush * rimShade;
     let g = (brush - 0.012 * Math.max(0, -w1)) * rimShade;
     let b = (brush - 0.025 * Math.max(0, -w1)) * rimShade;
@@ -608,7 +631,7 @@ function createArenaWorld(opts) {
   const motePal = [0xffaa44, 0xb8ecff, 0xff5838, 0x9ee8dc][actIdx];
   const moteDirY = actIdx === 1 ? -0.55 : 0.48;
   const MOTE_N = _isMob ? 28 : 44;
-  const moteGeo = new THREE.OctahedronGeometry(0.068, 0);
+  const moteGeo = new THREE.OctahedronGeometry(0.056, 0);
   const moteMat = new THREE.MeshBasicMaterial({ color: motePal, transparent: true, opacity: 0.66, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const moteMesh = new THREE.InstancedMesh(moteGeo, moteMat, MOTE_N);
   moteMesh.frustumCulled = false;
@@ -621,7 +644,7 @@ function createArenaWorld(opts) {
     moteData[mi * 4 + 2] = (rnd() - 0.5) * 16;
     moteData[mi * 4 + 3] = rnd() * TAU;
   }
-  moteMesh.visible = false; /* v564 clean reset */
+  moteMesh.visible = true; /* v569 clean sparse embers/snow */
   group.add(moteMesh);
 
   /* ---------- 뒤편 병풍 — 고정 무대이므로 카메라 초점을 그대로 따라간다(하늘함처럼). */

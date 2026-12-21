@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v568', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v569', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -115,7 +115,7 @@ function loadModel(file) {
           if (source.normalMap) matOpts.normalScale = new THREE.Vector2(0.85, 0.85);
           const mat = new THREE.MeshStandardMaterial(matOpts);
           mat.customProgramCacheKey = () => 'prop-diorama-v555';
-          if (false) mat.onBeforeCompile = (shader) => { /* v566 pure stock */
+          mat.onBeforeCompile = (shader) => { /* v569 clean contact AO + crisp moonlit grazing rim */
             shader.vertexShader = shader.vertexShader
               .replace('#include <common>', '#include <common>\nvarying vec3 vPropWPos;\nvarying vec3 vPropWNrm;')
               .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
@@ -129,16 +129,12 @@ function loadModel(file) {
             shader.fragmentShader = shader.fragmentShader
               .replace('#include <common>', '#include <common>\nvarying vec3 vPropWPos;\nvarying vec3 vPropWNrm;')
               .replace('#include <dithering_fragment>', `
-                float _gAo = mix(0.54, 1.0, smoothstep(0.0, 0.85, max(0.0, vPropWPos.y)));
+                float _gAo = mix(0.58, 1.0, smoothstep(0.0, 0.65, max(0.0, vPropWPos.y)));
                 gl_FragColor.rgb *= _gAo;
                 vec3 _pn = normalize(vPropWNrm);
                 vec3 _pv = normalize(cameraPosition - vPropWPos);
-                /* Wave H3 (v563): 바위·나뭇잎 상단 분필 백화(chalky white) 강력 억제 — 선형 알베도(0.46) + 상향면 고휘도 석재/이끼 톤 압축 */
-                float _pL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-                float _chalkMask = smoothstep(0.22, 0.76, _pn.y) * smoothstep(0.32, 0.74, _pL);
-                gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.56, 0.62, 0.58), _chalkMask * 0.78);
-                float _pRim = smoothstep(0.32, 0.85, _pn.y) * pow(1.0 - clamp(abs(dot(_pn, _pv)), 0.0, 1.0), 2.2);
-                gl_FragColor.rgb += vec3(0.58, 0.70, 0.82) * _pRim * 0.06;
+                float _pRim = smoothstep(0.18, 0.85, _pn.y) * pow(1.0 - clamp(abs(dot(_pn, _pv)), 0.0, 1.0), 3.0);
+                gl_FragColor.rgb += vec3(0.64, 0.76, 0.90) * _pRim * 0.11;
                 #include <dithering_fragment>`);
           };
           materials.set(source, mat);

@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v568';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v568';
-import { createQuarksVfx } from './quarksVfx.js?v=v568';
-import { createSkyRays } from './skyRays3d.js?v=v568';
+import { devWarn } from './combatJuice.js?v=v569';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v569';
+import { createQuarksVfx } from './quarksVfx.js?v=v569';
+import { createSkyRays } from './skyRays3d.js?v=v569';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -138,7 +138,7 @@ function setupChunkWorld(stageId, mapId) {
           if (rt.three.inkUniforms.uGroundMode) {
             rt.three.inkUniforms.uGroundMode.value = obj.material.userData.groundMode || 0;
           }
-          if (false) rt.attachGroundInkShader(obj.material, rt.three.inkUniforms); /* v566 pure stock */
+          rt.attachGroundInkShader(obj.material, rt.three.inkUniforms); /* v569 clean wet PBR + sonar */
         }
       });
     }
@@ -198,7 +198,7 @@ async function makeWorld() {
 
   const scene = new rt.THREE.Scene();
   scene.background = new rt.THREE.Color(clear);
-  scene.fog = null; /* v564 clean lighting reset: fog OFF */
+  scene.fog = new rt.THREE.FogExp2(clear, 0.011); /* v569 clean subtle horizon fog */
 
   const camera = new rt.THREE.PerspectiveCamera(rt.CFG.fov || 62, view.clientWidth / Math.max(1, view.clientHeight), 0.1, 200);
   camera.position.set(rt.CFG.camOff.x, rt.CFG.camOff.y, rt.CFG.camOff.z);
