@@ -1,4 +1,4 @@
-/* tests/unit/waveDLookdevDiorama.test.mjs — Wave D (v549) 디오라마 라이팅·그림자·빛줄기·PBR·HUD 회귀 테스트 */
+/* tests/unit/waveDLookdevDiorama.test.mjs — Wave D (v549) ~ Wave H (v561) 디오라마 라이팅·그림자·빛줄기·PBR·클러터·HUD 회귀 테스트 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,18 +17,18 @@ test('skyRays3d.js: narrow FrontSide god-rays with muted moonlight blend and out
   assert.doesNotMatch(src, /side:\s*THREE\.DoubleSide/);
 });
 
-test('world3d.js: cinematic 3:1 key-to-fill lighting ratio and crisp <=16.5m diorama shadow frustum', () => {
+test('world3d.js: Wave H cinematic key-to-fill lighting ratio and wide 22.0m shadow frustum', () => {
   const src = read('v2/js/modules/world3d.js');
-  assert.match(src, /AmbientLight\(rt\.palColor\('rigAmbient'\), 0\.18\)/);
-  assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 1\.42\)/);
-  assert.match(src, /toneMappingExposure = 1\.14;/);
-  assert.match(src, /want = Math\.min\(16\.5,/);
+  assert.match(src, /AmbientLight\(rt\.palColor\('rigAmbient'\), 0\.12\)/);
+  assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 1\.30\)/);
+  assert.match(src, /toneMappingExposure = 1\.06;/);
+  assert.match(src, /want = Math\.min\(22\.0,/);
   assert.match(src, /moon\.shadow\.radius = 1\.45;/);
 });
 
-test('glbprops.js: carved stone PBR relief (envMapIntensity 0.48, normalScale 0.85) and grounded contact shadow', () => {
+test('glbprops.js: Wave H matte painterly stone PBR relief (roughness 0.78, envMapIntensity 0.42) and grounded contact shadow', () => {
   const src = read('v2/js/glbprops.js');
-  assert.match(src, /roughness:\s*0\.72,\s*metalness:\s*0\.06,\s*envMapIntensity:\s*0\.48/);
+  assert.match(src, /roughness:\s*0\.78,\s*metalness:\s*0\.05,\s*envMapIntensity:\s*0\.42/);
   assert.match(src, /normalScale = new THREE\.Vector2\(0\.85, 0\.85\)/);
   assert.match(src, /rgba\(4,6,10,0\.78\)/);
 });
@@ -62,9 +62,11 @@ test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, 
   assert.match(th, /specAmt:\s*0\.42/);
 });
 
-test('Wave D3: wet basalt ground, warm altar light, jade-cyan mob rim, and grounded shadows', () => {
+test('Wave D3 + Wave H: matte PBR ground with normalMap/roughnessMap, warm altar light, jade-cyan mob rim, and grounded shadows', () => {
   const chunks = read('v2/js/inkchunks.js');
-  assert.match(chunks, /color:\s*new THREE\.Color\(0x8694a4\),\s*roughness:\s*0\.62,\s*metalness:\s*0\.08/);
+  assert.match(chunks, /color:\s*new THREE\.Color\(0x8694a4\),\s*roughness:\s*0\.92,\s*metalness:\s*0\.02/);
+  assert.match(chunks, /normalMap:\s*groundNormalTex/);
+  assert.match(chunks, /roughnessMap:\s*groundRoughTex/);
   assert.match(chunks, /Wet basalt flagstone mortar grid/);
   assert.match(chunks, /altarLight\s*=\s*new THREE\.PointLight\(0xff9a38/);
 
@@ -117,4 +119,18 @@ test('Wave D5: heroLight update capped <=5.4, brazier flames above 1.7m rim, ink
 
   const ml = read('v2/js/modules/mainLoop.js');
   assert.doesNotMatch(ml, /atmo\/moonrays-/);
+});
+
+test('Wave H (v561): 3D instanced ground clutter + god-rays, filmic highlight shoulder, sleek poison ring VFX', () => {
+  const clutter = read('v2/js/modules/groundClutter3d.js');
+  assert.match(clutter, /export function createGroundClutter/);
+  assert.match(clutter, /InstancedMesh/);
+  assert.match(clutter, /dispose\(\)/);
+
+  const wash = read('v2/js/inkwash.js');
+  assert.match(wash, /accentBoost:\s*1\.26/);
+
+  const mon = read('v2/js/inkmonsters3d.js');
+  assert.match(mon, /RingGeometry\(0\.52, 0\.68, 20\)/);
+  assert.match(mon, /IcosahedronGeometry\(0\.085, 0\)/);
 });

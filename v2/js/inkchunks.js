@@ -10,6 +10,7 @@ import { texOf, panoOf } from './inkdiorama.js';
 import { floorInfo } from './inkfloor.js';
 import { buildArena, ARENA } from './inkarena.js';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from './modules/stageScenery.js';
+import { createGroundClutter } from './modules/groundClutter3d.js';
 
 export const CHUNK = 24;
 export const WINDOW_R = 1; /* 3×3 */
@@ -152,13 +153,30 @@ function createArenaWorld(opts) {
       }
       // v2.47: 실시간 수묵 담채 FBM 강물(inkWater3d.js)이 이 강바닥 위를 흐르도록 정적 점선 제거
     } else {
-      g.strokeStyle = plan.path;
-      const width = 6.8;
-      for (const [extra, opacity] of [[2.1, 0.09], [1.1, 0.12], [0, 0.24]]) {
-        g.globalAlpha = opacity;
-        g.lineWidth = (width + extra) * unit;
-        g.stroke();
+      // Wave H1 (v561): 직선 경계 띠 제거 — 경로를 따라 부드럽게 번지는 다중 방사형 워시로 자연스러운 길 표현
+      g.save();
+      for (let seg = 1; seg < route.length; seg++) {
+        const [ax, ay] = route[seg - 1];
+        const [bx, by] = route[seg];
+        const segLen = Math.hypot(bx - ax, by - ay);
+        const steps = Math.max(8, Math.ceil(segLen / (unit * 1.15)));
+        for (let st = 0; st <= steps; st++) {
+          const frac = st / steps;
+          const jx = (rr() - 0.5) * unit * 1.4;
+          const jy = (rr() - 0.5) * unit * 1.4;
+          const px = ax + (bx - ax) * frac + jx;
+          const py = ay + (by - ay) * frac + jy;
+          const rad = unit * (3.2 + rr() * 2.4);
+          const rg2 = g.createRadialGradient(px, py, rad * 0.08, px, py, rad);
+          rg2.addColorStop(0, plan.path);
+          rg2.addColorStop(0.55, plan.mid);
+          rg2.addColorStop(1, 'rgba(0,0,0,0)');
+          g.globalAlpha = stageId === 6 ? 0.06 : 0.14;
+          g.fillStyle = rg2;
+          g.beginPath(); g.arc(px, py, rad, 0, Math.PI * 2); g.fill();
+        }
       }
+      g.restore();
     }
     g.globalAlpha = 1;
     if (plan.ground === 'court') {
@@ -280,15 +298,100 @@ function createArenaWorld(opts) {
     tx.needsUpdate = true;
     return tx;
   })();
+  const _groundMode = plan.ground === 'river' ? 4
+    : (plan.ground === 'trail' ? (stageId === 6 ? 3 : 2)
+    : (plan.ground === 'street' ? 1 : 0));
+  /* Wave H1 (v561): 지형별 실제 PBR 탄젠트 노멀맵 + 러프니스맵 (256x256, 0 추가 드로우콜) */
+  const { normalTex: groundNormalTex, roughTex: groundRoughTex } = (function () {
+    const N = 256;
+    const hMap = new Float32Array(N * N);
+    const h2 = (ix, iy) => {
+      let n = Math.imul(ix | 0, 374761393) ^ Math.imul(iy | 0, 668265263) ^ Math.imul(stageId | 0, 1442695041);
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    };
+    const vNoise = (x, y) => {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = h2(ix, iy), b = h2(ix + 1, iy), c = h2(ix, iy + 1), d = h2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    };
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const u = x / N, v = y / N;
+        let h = 0.5;
+        if (_groundMode <= 1) {
+          // Flat chiseled stone top with crisp thin recessed mortar + fine stone grain (no puffy pillows)
+          const sx = _groundMode === 0 ? 10 : 16, sy = _groundMode === 0 ? 10 : 9;
+          const jy = v * sy + (vNoise(u * 8, v * 8) - 0.5) * 0.10;
+          const row = Math.floor(jy);
+          const jx = u * sx + (row & 1) * 0.5 + (vNoise(u * 8 + 7, v * 8 + 3) - 0.5) * 0.10;
+          const fu = jx - Math.floor(jx), fv = jy - Math.floor(jy);
+          const edge = Math.min(Math.min(fu, 1 - fu), Math.min(fv, 1 - fv));
+          const slab = edge < 0.045 ? (edge / 0.045) : 1.0;
+          const pit = vNoise(u * 56, v * 56) * 0.14 + vNoise(u * 22, v * 22) * 0.12;
+          h = slab * 0.74 + pit;
+        } else if (_groundMode === 2) {
+          // Matte earthy forest soil + fine leaf/grit micro-relief
+          h = vNoise(u * 14, v * 14) * 0.36 + vNoise(u * 38, v * 38) * 0.36 + vNoise(u * 80, v * 80) * 0.28;
+        } else if (_groundMode === 3) {
+          // Gentle wind-rippled snow micro-grain
+          const wu = u * 8 + v * 5, wv = v * 14 - u * 7;
+          h = vNoise(wu, wv) * 0.45 + vNoise(wu * 2.5, wv * 2.5) * 0.30 + vNoise(u * 56, v * 56) * 0.25;
+        } else {
+          // Matte river silt + fine gravel grain (no glossy mud blobs)
+          h = vNoise(u * 26, v * 30) * 0.38 + vNoise(u * 68, v * 68) * 0.42 + vNoise(u * 12, v * 12) * 0.20;
+        }
+        hMap[y * N + x] = h;
+      }
+    }
+    const nData = new Uint8Array(N * N * 4);
+    const rData = new Uint8Array(N * N * 4);
+    const strength = _groundMode === 3 ? 0.75 : (_groundMode <= 1 ? 1.15 : 0.95);
+    for (let y = 0; y < N; y++) {
+      const ym = (y - 1 + N) % N, yp = (y + 1) % N;
+      for (let x = 0; x < N; x++) {
+        const xm = (x - 1 + N) % N, xp = (x + 1) % N;
+        const dx = (hMap[y * N + xp] - hMap[y * N + xm]) * strength;
+        const dy = (hMap[yp * N + x] - hMap[ym * N + x]) * strength;
+        const inv = 1 / Math.hypot(dx, dy, 1);
+        const idx = (y * N + x) * 4;
+        nData[idx] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
+        nData[idx + 1] = Math.round((-dy * inv * 0.5 + 0.5) * 255);
+        nData[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+        nData[idx + 3] = 255;
+        const hVal = hMap[y * N + x];
+        const ao = Math.round(Math.min(1, Math.max(0.55, 0.68 + hVal * 0.36)) * 255);
+        const rough = Math.round(Math.min(0.98, Math.max(0.72, _groundMode === 4 ? (0.72 + hVal * 0.22) : (0.80 + hVal * 0.16))) * 255);
+        rData[idx] = ao; rData[idx + 1] = rough; rData[idx + 2] = 0; rData[idx + 3] = 255;
+      }
+    }
+    const normalTex = new THREE.DataTexture(nData, N, N, THREE.RGBAFormat);
+    normalTex.wrapS = normalTex.wrapT = THREE.RepeatWrapping;
+    normalTex.repeat.set(4, 4);
+    normalTex.magFilter = THREE.LinearFilter;
+    normalTex.minFilter = THREE.LinearMipmapLinearFilter;
+    normalTex.generateMipmaps = true;
+    normalTex.needsUpdate = true;
+    const roughTex = new THREE.DataTexture(rData, N, N, THREE.RGBAFormat);
+    roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
+    roughTex.repeat.set(4, 4);
+    roughTex.magFilter = THREE.LinearFilter;
+    roughTex.minFilter = THREE.LinearMipmapLinearFilter;
+    roughTex.generateMipmaps = true;
+    roughTex.needsUpdate = true;
+    return { normalTex, roughTex };
+  })();
+  const _nScale = _groundMode === 3 ? 0.20 : (_groundMode <= 1 ? 0.34 : 0.28);
   const groundMat = new THREE.MeshStandardMaterial({
-    map: emberGroundTex, bumpMap: null, color: new THREE.Color(0x8694a4), roughness: 0.62, metalness: 0.08,
+    map: emberGroundTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale, _nScale),
+    roughnessMap: groundRoughTex, bumpMap: null, color: new THREE.Color(0x8694a4), roughness: 0.92, metalness: 0.02,
     vertexColors: true
   });
   groundMat.userData.inkGround = true;
   groundMat.userData.cardProfile = 'ground';
-  groundMat.userData.groundMode = plan.ground === 'river' ? 4
-    : (plan.ground === 'trail' ? (stageId === 6 ? 3 : 2)
-    : (plan.ground === 'street' ? 1 : 0));
+  groundMat.userData.groundMode = _groundMode;
   const groundGeo = new THREE.PlaneGeometry(ARENA.GROUND * 2, ARENA.GROUND * 2, 96, 96);
   groundGeo.rotateX(-Math.PI / 2);
   // Keep the combat plane level. The surrounding banks have real silhouettes
@@ -338,6 +441,9 @@ function createArenaWorld(opts) {
   ground.receiveShadow = true;
   ground.name = 'arenaGround';
   group.add(ground);
+  /* Wave H2/H3 (v561): 3D InstancedMesh 지면 식생/클러터 + 볼류메트릭 빛줄기 + 저층 안개 */
+  const clutter = createGroundClutter(stageId, plan, groundPoint, _groundMode);
+  if (clutter && clutter.group) group.add(clutter.group);
 
   /* 판석·물길·다진 길·풀잎 — 고정 사각형 한 번. */
   let arena = null;
@@ -537,6 +643,7 @@ function createArenaWorld(opts) {
       moteMesh.setMatrixAt(mi, dummy.matrix);
     }
     moteMesh.instanceMatrix.needsUpdate = true;
+    if (clutter && clutter.tick) clutter.tick(_dt);
 
   };
 
@@ -588,7 +695,8 @@ function createArenaWorld(opts) {
     jarMat.dispose(); sealMat.dispose();
     if (screenMesh) { if (screenMesh.parent) screenMesh.parent.remove(screenMesh); screenMesh.geometry.dispose(); screenMesh.material.dispose(); }
     if (SCREEN.tex) { try { SCREEN.tex.dispose(); } catch (e) { /* non-fatal fallback */ } }
-    groundGeo.dispose(); groundMat.dispose(); emberGroundTex.dispose(); moteGeo.dispose(); moteMat.dispose();
+    groundGeo.dispose(); groundMat.dispose(); emberGroundTex.dispose(); groundNormalTex.dispose(); groundRoughTex.dispose(); moteGeo.dispose(); moteMat.dispose();
+    if (clutter && clutter.dispose) clutter.dispose();
     if (arena && arena.body && arena.body.skeleton) arena.body.skeleton.dispose();
     if (arena && arena.materials) arena.materials.forEach(m => m && m.dispose && m.dispose());
     if (arena && arena.glbProps && arena.glbProps.dispose) arena.glbProps.dispose();

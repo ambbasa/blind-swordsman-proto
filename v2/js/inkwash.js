@@ -15,7 +15,7 @@ export const INKWASH = {
   bandSoft: 0.22,
   accentSatLo: 0.17,
   accentSatHi: 0.35,
-  accentBoost: 1.56,
+  accentBoost: 1.26,
   edge: 0.92,
   edgeLo: 0.042,
   edgeHi: 0.15,
@@ -245,7 +245,9 @@ void main(){
   /* Wave F2 (v558): Alderford 3-Plane 명도 계층(전경 프레이밍 + 부드러운 선택적 HDR 블룸, 상단 백탁 제거) */
   float _fgFrame = 1.0 - smoothstep(0.0, 0.14, vUv.y);
   outc *= mix(1.0, 0.86, _fgFrame * (1.0 - cleanMask));
-  outc += selectiveBloom(uv, px) * 0.36 * (1.0 - cleanMask);
+  outc += selectiveBloom(uv, px) * 0.32 * (1.0 - cleanMask);
+  /* Wave H3 (v561): 나뭇잎·바위 상단 백탁(chalky clipping) 방지 필름 하이라이트 롤오프 */
+  outc = mix(outc, outc / (1.0 + max(outc - 0.82, 0.0) * 0.48), 1.0 - cleanMask);
   gl_FragColor = vec4(max(outc, 0.0), mix(1.0, 0.5, cleanMask));
 }`;
 

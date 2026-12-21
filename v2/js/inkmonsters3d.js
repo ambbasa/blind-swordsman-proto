@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v560';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v560';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v561';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v561';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,7 +26,7 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { INK3D } from './inkhero3d.js?v=v560';
+import { INK3D } from './inkhero3d.js?v=v561';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -823,15 +823,17 @@ function getFireVfxAssets() {
 let _poisonAssets = null;
 function getPoisonVfxAssets() {
   if (_poisonAssets) return _poisonAssets;
-  const colGeo = new THREE.CylinderGeometry(0.62, 0.74, 0.85, 8, 2, true);
-  colGeo.translate(0, 0.425, 0);
-  const orbGeo = new THREE.IcosahedronGeometry(0.13, 0);
+  /* Wave H4 (v561): 불투명 보라 원통 제거 -> 발밑 얇은 독기 링 + 가벼운 상승 독기 위스프(실루엣 100% 보존) */
+  const colGeo = new THREE.RingGeometry(0.52, 0.68, 20);
+  colGeo.rotateX(-Math.PI / 2);
+  colGeo.translate(0, 0.06, 0);
+  const orbGeo = new THREE.IcosahedronGeometry(0.085, 0);
   const colMat = new THREE.MeshBasicMaterial({
-    color: 0x9b4dff, transparent: true, opacity: 0.42,
+    color: 0x7a38e8, transparent: true, opacity: 0.34,
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
   });
   const orbMat = new THREE.MeshBasicMaterial({
-    color: 0x62f282, transparent: true, opacity: 0.68,
+    color: 0x5ae88a, transparent: true, opacity: 0.58,
     blending: THREE.AdditiveBlending, depthWrite: false
   });
   colMat.userData = { sharedMat: true };
@@ -918,7 +920,7 @@ export function setStatusVfx(group, elem) {
   if (poisonOn !== !!H.poisonOn) {
     H.poisonOn = poisonOn;
     if (poisonOn) {
-      const A = getPoisonVfxAssets(); A.colMat.opacity = 0.42; A.orbMat.opacity = 0.68;
+      const A = getPoisonVfxAssets(); A.colMat.opacity = 0.34; A.orbMat.opacity = 0.58;
       ensurePoisonVfx(group, H).visible = true;
     } else if (group.userData.poisonVfx) {
       group.userData.poisonVfx.visible = false;

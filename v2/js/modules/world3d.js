@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v560';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v560';
-import { createQuarksVfx } from './quarksVfx.js?v=v560';
-import { createSkyRays } from './skyRays3d.js?v=v560';
+import { devWarn } from './combatJuice.js?v=v561';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v561';
+import { createQuarksVfx } from './quarksVfx.js?v=v561';
+import { createSkyRays } from './skyRays3d.js?v=v561';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -189,7 +189,7 @@ async function makeWorld() {
   renderer.outputColorSpace = rt.THREE.SRGBColorSpace;
   /* v333 Phase 2-1: ACESFilmic 톤매핑으로 하이라이트 클리핑 제거 및 수묵·금속·직물 계조 극대화 */
   renderer.toneMapping = rt.THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 1.06;
   /* 셰이더마다 오류 로그를 동기로 읽으면 컴파일이 끝날 때까지 프레임이 멈춘다 — ?debug 때만 검사. */
   try { renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug'); } catch (e) { devWarn('[world3d] debug query', e); }
   const clear = rt.nightColor();
@@ -205,11 +205,11 @@ async function makeWorld() {
   camera.lookAt(0, rt.CFG.camLookY, 0);
 
   /* v333 Phase 2-1: 3점 조형 라이팅(주광·보조광·상시 림라이트) + 막별 색온도 동기화 */
-  const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.18);
+  const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.12);
   scene.add(amb);
-  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), rt.IS_MOBILE ? 0.32 : 0.30);
+  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), rt.IS_MOBILE ? 0.26 : 0.24);
   scene.add(hemi);
-  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 1.42);
+  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 1.30);
   moon.position.set(-18, 28, 10);
   moon.castShadow = true;
   const initShadowSz = rt.IS_MOBILE ? (rt.fxQ === 'high' ? 1024 : 512) : (rt.fxQ === 'high' ? 2048 : 1024);
@@ -429,7 +429,7 @@ function fitShadowFrustum() {
   const halfW = dist * fovTan * (cam.aspect || 1);
   const halfD = (dist * fovTan) / sinPitch;
   let want = Math.max(halfW, halfD) * 1.12 + 1.5;
-  want = Math.min(16.5, Math.max(6, Math.ceil(want * 2) / 2));
+  want = Math.min(22.0, Math.max(8, Math.ceil(want * 2) / 2));
   const size = MS.mapSize.x || 1024;
   if (want !== _shadowExtent) {
     _shadowExtent = want;
