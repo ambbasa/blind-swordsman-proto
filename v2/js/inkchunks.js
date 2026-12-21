@@ -101,7 +101,7 @@ function createArenaWorld(opts) {
     rg.addColorStop(0, pal.mid);
     rg.addColorStop(0.62, pal.base);
     rg.addColorStop(1, pal.edge);
-    g.fillStyle = rg;
+    g.fillStyle = pal.mid; /* v566 pure stock: no baked radial vignette */
     g.fillRect(0, 0, S, S);
 
     let rs = (stageId || 1) * 9973 + 31;
@@ -444,7 +444,7 @@ function createArenaWorld(opts) {
     const w1 = Math.sin(x * 0.19 + z * 0.13 + seed) * Math.cos(z * 0.21 - x * 0.11 + seed * 0.7);
     const w2 = Math.sin(x * 0.43 - z * 0.37 + seed * 1.9) * 0.5;
     const brush = 0.95 + 0.095 * w1 + 0.045 * w2;
-    const rimShade = 1 - 0.14 * THREE.MathUtils.smoothstep(rad, ARENA.R * 0.75, ARENA.CLIFF);
+    const rimShade = 1.0; /* v566 pure stock */
     let r = brush * rimShade;
     let g = (brush - 0.012 * Math.max(0, -w1)) * rimShade;
     let b = (brush - 0.025 * Math.max(0, -w1)) * rimShade;

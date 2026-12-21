@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v565';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v565';
-import { createQuarksVfx } from './quarksVfx.js?v=v565';
-import { createSkyRays } from './skyRays3d.js?v=v565';
+import { devWarn } from './combatJuice.js?v=v566';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v566';
+import { createQuarksVfx } from './quarksVfx.js?v=v566';
+import { createSkyRays } from './skyRays3d.js?v=v566';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -138,7 +138,7 @@ function setupChunkWorld(stageId, mapId) {
           if (rt.three.inkUniforms.uGroundMode) {
             rt.three.inkUniforms.uGroundMode.value = obj.material.userData.groundMode || 0;
           }
-          rt.attachGroundInkShader(obj.material, rt.three.inkUniforms);
+          if (false) rt.attachGroundInkShader(obj.material, rt.three.inkUniforms); /* v566 pure stock */
         }
       });
     }
