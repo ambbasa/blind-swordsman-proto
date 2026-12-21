@@ -11,8 +11,10 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 test('Layer 1 (inklights.js): universal stone-grain micro-specular & ARM crevice AO with 0 extra draw calls', () => {
   const src = read('v2/js/inklights.js');
   assert.match(src, /creviceAo\s*=\s*mix\(0\.76,\s*1\.0/);
-  assert.match(src, /microWet\s*=\s*smoothstep\(0\.42,\s*0\.88,\s*stoneVar\)/);
-  assert.match(src, /wetSpec\s*=\s*pow\(max\(hVec\.y,\s*0\.0\),\s*32\.0\)\s*\*\s*microWet/);
+  assert.match(src, /microWet\s*=\s*smoothstep\(0\.46,\s*0\.88,/);
+  assert.match(src, /uGroundMode/);
+  assert.match(src, /uGroundTime/);
+  assert.match(src, /wetSpec\s*=\s*pow\(max\(hVec\.y,\s*0\.0\),\s*30\.0\)\s*\*\s*microWet/);
 });
 
 test('Layer 2 (glbprops.js): universal prop ground-contact AO & upper moonlight rim shader', () => {
@@ -26,6 +28,8 @@ test('Layer 3 (inkwash.js): universal split-toning & S-curve micro-contrast pres
   const src = read('v2/js/inkwash.js');
   assert.match(src, /Wave E \(v555\)/);
   assert.match(src, /_sCurve\s*=\s*outc \* outc/);
+  assert.match(src, /softNeutral\s*=/);
+  assert.match(src, /flatLumAtten\s*=/);
 });
 
 test('Layer 4 (glbhero.js): universal hero sword blade focal emissive & all-around silhouette rim', () => {

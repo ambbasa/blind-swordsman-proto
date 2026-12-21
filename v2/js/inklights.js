@@ -78,7 +78,10 @@ export function createWorldInkUniforms() {
     uCrackHeatCol: { value: new THREE.Color(0xff9838) },
     /* v0.97 전투 바닥 달빛·테마 프레넬 반사광(추가 드로우콜 없음) */
     uGroundSheenCol: { value: new THREE.Color(0xffebb8) },
-    uGroundSheenAmt: { value: 0.20 }
+    uGroundSheenAmt: { value: 0.20 },
+    /* Wave G2 (v560): 5종 바이옴 지형 모드 (0=석조광장, 1=포장길, 2=숲길/대나무, 3=설산, 4=강변/수면) */
+    uGroundMode: { value: 0.0 },
+    uGroundTime: { value: 0.0 }
   };
 }
 
@@ -116,7 +119,27 @@ export function attachGroundInkShader(material, uniforms) {
         uniform float uCrackHeatAmt;
         uniform vec3 uCrackHeatCol;
         uniform vec3 uGroundSheenCol;
-        uniform float uGroundSheenAmt;`)
+        uniform float uGroundSheenAmt;
+        uniform float uGroundMode;
+        uniform float uGroundTime;
+        float _gH21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float _gNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = _gH21(i);
+          float b = _gH21(i + vec2(1.0, 0.0));
+          float c = _gH21(i + vec2(0.0, 1.0));
+          float d = _gH21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+        float _gFbm(vec2 p) {
+          return _gNoise(p) * 0.62 + _gNoise(p * 2.13 + 7.4) * 0.28 + _gNoise(p * 4.37 - 3.1) * 0.10;
+        }`)
       .replace('#include <dithering_fragment>', `
         if (uSonarAlpha > 0.001) {
           float dSonar = abs(length(vInkWorldPos.xz - uSonarOrigin.xz) - uSonarRadius);
@@ -148,26 +171,82 @@ export function attachGroundInkShader(material, uniforms) {
             creviceAo = mix(0.76, 1.0, smoothstep(0.22, 0.62, armRG.r));
           #endif
           vec2 wp = vInkWorldPos.xz;
-          vec2 tileUv = fract(wp * 0.56);
-          vec2 tileId = floor(wp * 0.56);
-          float grout = smoothstep(0.0, 0.032, min(tileUv.x, 1.0 - tileUv.x))
-                      * smoothstep(0.0, 0.032, min(tileUv.y, 1.0 - tileUv.y));
-          float bevelHi = (1.0 - smoothstep(0.032, 0.085, tileUv.x)) * smoothstep(0.015, 0.035, tileUv.x)
-                        + (1.0 - smoothstep(0.032, 0.085, tileUv.y)) * smoothstep(0.015, 0.035, tileUv.y);
-          float tileHash = fract(sin(dot(tileId, vec2(127.1, 311.7))) * 43758.5453);
-          float stoneRelief = mix(0.87, 1.0, grout) * (0.94 + 0.12 * tileHash) + bevelHi * 0.045;
-          float microWet = smoothstep(0.42, 0.88, stoneVar);
-          gl_FragColor.rgb *= creviceAo * stoneRelief * mix(1.0, 0.90, microWet * 0.45);
           vec3 mLight = normalize(vec3(-0.42, 0.72, 0.55));
           vec3 hVec = normalize(mLight + vDir);
-          float wetSpec = pow(max(hVec.y, 0.0), 32.0) * microWet;
-          float distFade = 1.0 - smoothstep(8.0, 26.0, length(wp - cameraPosition.xz));
-          gl_FragColor.rgb += uGroundSheenCol * (fres * (0.25 + 0.55 * stoneVar) + wetSpec * 0.32) * distFade * uGroundSheenAmt;
+          float distFade = 1.0 - smoothstep(9.0, 28.0, length(wp - cameraPosition.xz));
+          if (uGroundMode < 1.5) {
+            /* Mode 0 (court/stone) & Mode 1 (street): 엇갈림 풍화 판석/박석 (기계적 모눈종이 배제) */
+            vec2 scale = uGroundMode < 0.5 ? vec2(0.44, 0.44) : vec2(0.68, 0.38);
+            vec2 wJitter = vec2(_gNoise(wp * 0.35), _gNoise(wp * 0.35 + 19.7)) - 0.5;
+            vec2 sp = wp * scale + wJitter * 0.14;
+            float rowId = floor(sp.y);
+            sp.x += mod(rowId, 2.0) * 0.5;
+            vec2 tileUv = fract(sp);
+            vec2 tileId = floor(sp);
+            float tHash = _gH21(tileId);
+            float fineW = _gFbm(wp * 0.75);
+            float groutW = uGroundMode < 0.5 ? 0.028 : 0.036;
+            float grout = smoothstep(0.0, groutW, min(tileUv.x, 1.0 - tileUv.x))
+                        * smoothstep(0.0, groutW, min(tileUv.y, 1.0 - tileUv.y));
+            float bevelHi = (1.0 - smoothstep(groutW, groutW + 0.055, tileUv.x)) * smoothstep(groutW * 0.4, groutW + 0.008, tileUv.x)
+                          + (1.0 - smoothstep(groutW, groutW + 0.055, tileUv.y)) * smoothstep(groutW * 0.4, groutW + 0.008, tileUv.y);
+            float wear = mix(0.88, 1.08, fineW) * (0.91 + 0.16 * tHash);
+            float relief = mix(0.82, 1.0, grout) * wear + bevelHi * 0.038 * grout;
+            float microWet = smoothstep(0.46, 0.88, stoneVar * 0.65 + fineW * 0.35);
+            gl_FragColor.rgb *= creviceAo * relief * mix(1.0, 0.91, microWet * 0.42);
+            float wetSpec = pow(max(hVec.y, 0.0), 30.0) * microWet;
+            gl_FragColor.rgb += uGroundSheenCol * (fres * (0.22 + 0.48 * stoneVar) + wetSpec * 0.30) * distFade * uGroundSheenAmt;
+          } else if (uGroundMode < 2.5) {
+            /* Mode 2 (trail-forest: 3장 대나무 골, 7장 고목 골): 사각 격자 0%, 유기 흙길·이끼·낙엽·숲그늘 */
+            float macro = _gFbm(wp * 0.16 + 3.1);
+            float midN = _gFbm(wp * 0.62 - 5.4);
+            float microN = _gNoise(wp * 2.8);
+            float leafBed = _gNoise(wp * 5.2 + 9.3);
+            float mossMask = smoothstep(0.48, 0.76, macro) * smoothstep(0.32, 0.72, midN);
+            float dampSoil = smoothstep(0.28, 0.58, 1.0 - macro) * (0.88 + 0.22 * midN);
+            float canopyDapple = mix(0.84, 1.12, smoothstep(0.26, 0.74, _gNoise(wp * 0.20 + vec2(4.2, -2.8))));
+            vec3 mossTint = vec3(0.76, 0.96, 0.74);
+            vec3 earthTint = vec3(0.95, 0.90, 0.80);
+            gl_FragColor.rgb *= creviceAo * canopyDapple * (0.88 + 0.16 * midN + 0.07 * microN + 0.03 * leafBed);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * mossTint, mossMask * 0.58);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * earthTint, dampSoil * 0.28);
+            float dewSpec = pow(max(hVec.y, 0.0), 22.0) * smoothstep(0.55, 0.85, microN) * (0.35 + 0.65 * mossMask);
+            gl_FragColor.rgb += uGroundSheenCol * (fres * 0.20 + dewSpec * 0.22) * distFade * uGroundSheenAmt;
+          } else if (uGroundMode < 3.5) {
+            /* Mode 3 (trail-snow: 6장 설산 폐사찰): 사각 격자 0%, 부드러운 바람결 설원 + 미세 서리 반짝임 */
+            vec2 windP = vec2(wp.x * 0.18 + wp.y * 0.10, wp.y * 0.34 - wp.x * 0.18);
+            float drift = _gFbm(windP + 1.7);
+            float softSlope = _gFbm(windP * 1.65 + vec2(2.3, drift * 0.9));
+            float fineSnow = _gNoise(wp * 3.8);
+            float snowCover = smoothstep(0.22, 0.78, drift);
+            vec3 snowBright = vec3(0.72, 0.81, 0.89);
+            vec3 snowShadow = vec3(0.45, 0.57, 0.69);
+            vec3 snowBase = mix(snowShadow, snowBright, snowCover * 0.68 + softSlope * 0.32);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, snowBase, 0.56);
+            gl_FragColor.rgb *= (0.93 + 0.09 * softSlope + 0.04 * fineSnow) * mix(0.90, 1.0, creviceAo);
+            float glintCell = _gH21(floor(wp * 26.0 + vDir.xz * 4.0));
+            float frostGlint = smoothstep(0.982, 0.999, glintCell) * (0.4 + 0.6 * snowCover);
+            float iceSpec = pow(max(hVec.y, 0.0), 24.0) * (0.25 + 0.45 * softSlope);
+            gl_FragColor.rgb += (vec3(0.90, 0.96, 1.0) * frostGlint * 0.36 + uGroundSheenCol * (fres * 0.22 + iceSpec * 0.20) * uGroundSheenAmt) * distFade;
+          } else {
+            /* Mode 4 (river: 10장 뼈의 강, 14장 망각의 나루): 사각 격자 0%, 젖은 자갈 강변 + 흐르는 잔물결 반사 */
+            float tFlow = uGroundTime * 0.42;
+            vec2 flowUv = vec2(wp.x * 0.55 + tFlow, wp.y * 0.85 - tFlow * 0.35);
+            float rip1 = _gNoise(flowUv);
+            float rip2 = _gNoise(flowUv * 1.9 - vec2(tFlow * 1.3, -tFlow * 0.6));
+            float ripple = rip1 * 0.58 + rip2 * 0.42;
+            float silt = _gFbm(wp * 0.52 + 6.2);
+            float pebble = _gNoise(wp * 2.9 - 1.4);
+            gl_FragColor.rgb *= creviceAo * (0.84 + 0.22 * silt + 0.08 * pebble);
+            float waterSpec = pow(max(hVec.y, 0.0), 34.0) * smoothstep(0.46, 0.84, ripple);
+            float crest = smoothstep(0.72, 0.94, ripple) * 0.09;
+            gl_FragColor.rgb += (uGroundSheenCol * (fres * 0.30 + waterSpec * 0.46) * uGroundSheenAmt + vec3(0.65, 0.86, 0.94) * crest) * distFade;
+          }
         }
         #include <dithering_fragment>`);
   };
   /* Same injected source for every patched material, but keep patched/unpatched programs apart. */
   const prevKey = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => prevKey() + '|inkground1';
+  material.customProgramCacheKey = () => prevKey() + '|inkground2';
   material.needsUpdate = true;
 }

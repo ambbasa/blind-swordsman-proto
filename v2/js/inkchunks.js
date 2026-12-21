@@ -169,6 +169,42 @@ function createArenaWorld(opts) {
       }
       g.closePath(); g.fillStyle=plan.mid; g.fill(); g.lineWidth=unit*0.18; g.strokeStyle='rgba(120,148,168,0.28)'; g.stroke();
     }
+    if (plan.ground === 'trail') {
+      // Wave G2 (v560): 자연 지형(대나무 숲·고목 골·설산) 유기적 지면 톤 레이어(격자 0%)
+      g.save();
+      if (stageId === 6) {
+        // 설산 폐사찰: 바람에 쓸린 넓은 설원 능선(동그란 눈 스티커 대신 연속 설원)
+        for (let i = 0; i < 38; i++) {
+          const sx = rr() * S, sy = rr() * S;
+          const rw = unit * (3.6 + rr() * 7.2), rh = unit * (1.2 + rr() * 2.6);
+          const grad = g.createRadialGradient(sx, sy, rw * 0.08, sx, sy, rw);
+          grad.addColorStop(0, 'rgba(226,238,248,0.42)');
+          grad.addColorStop(0.55, 'rgba(196,216,234,0.18)');
+          grad.addColorStop(1, 'rgba(170,194,218,0.0)');
+          g.save();
+          g.translate(sx, sy);
+          g.rotate(-0.42 + (rr() - 0.5) * 0.25);
+          g.scale(1, rh / rw);
+          g.fillStyle = grad;
+          g.beginPath(); g.arc(0, 0, rw, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+      } else {
+        // 대나무 골·고목 골: 축축한 숲 이끼·흙길 음영·낙엽층 유기적 패치
+        for (let i = 0; i < 42; i++) {
+          const sx = rr() * S, sy = rr() * S;
+          const rad = unit * (2.2 + rr() * 5.2);
+          const isMoss = rr() < 0.58;
+          const grad = g.createRadialGradient(sx, sy, rad * 0.1, sx, sy, rad);
+          grad.addColorStop(0, isMoss ? 'rgba(46,78,56,0.28)' : 'rgba(92,82,58,0.22)');
+          grad.addColorStop(0.6, isMoss ? 'rgba(34,62,46,0.12)' : 'rgba(68,62,44,0.09)');
+          grad.addColorStop(1, 'rgba(20,32,26,0.0)');
+          g.fillStyle = grad;
+          g.beginPath(); g.arc(sx, sy, rad, 0, Math.PI * 2); g.fill();
+        }
+      }
+      g.restore();
+    }
     if (plan.ground === 'court' || plan.ground === 'stone') {
       // Wave D3: Wet basalt flagstone mortar grid (baked once into CanvasTexture, 0 extra draw calls)
       g.save();
@@ -250,6 +286,9 @@ function createArenaWorld(opts) {
   });
   groundMat.userData.inkGround = true;
   groundMat.userData.cardProfile = 'ground';
+  groundMat.userData.groundMode = plan.ground === 'river' ? 4
+    : (plan.ground === 'trail' ? (stageId === 6 ? 3 : 2)
+    : (plan.ground === 'street' ? 1 : 0));
   const groundGeo = new THREE.PlaneGeometry(ARENA.GROUND * 2, ARENA.GROUND * 2, 96, 96);
   groundGeo.rotateX(-Math.PI / 2);
   // Keep the combat plane level. The surrounding banks have real silhouettes
