@@ -1,4 +1,4 @@
-/* tests/unit/waveF1AlderfordBloomDepth.test.mjs — Wave F1 (v557) Alderford 1단계 선택적 블룸 & 3-Plane 명도 계층 회귀 테스트 */
+/* tests/unit/waveF1AlderfordBloomDepth.test.mjs — Wave F1/F2 (v557~v558) 선택적 블룸 & 명도 계층 회귀 테스트 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,17 +8,18 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('Wave F1 (inkwash.js): single-pass 8-tap selective HDR bloom (0 extra FBO/draw calls, HUD excluded)', () => {
+test('Wave F2 (inkwash.js): noise-free tight 8-tap selective HDR bloom (0 extra FBO/draw calls, HUD excluded)', () => {
   const src = read('v2/js/inkwash.js');
   assert.match(src, /vec3 selectiveBloom\(\s*vec2 uv,\s*vec2 px\s*\)/);
-  assert.match(src, /selectiveBloom\(uv,\s*px\)\s*\*\s*0\.52\s*\*\s*\(1\.0 - cleanMask\)/);
+  assert.match(src, /float rad = \( i < 4 \) \? 1\.8 : 3\.6;/);
+  assert.match(src, /selectiveBloom\(uv,\s*px\)\s*\*\s*0\.36\s*\*\s*\(1\.0 - cleanMask\)/);
 });
 
-test('Wave F1 (inkwash.js): Alderford 3-plane value hierarchy (foreground frame + upper horizon lift + asymmetric top fog)', () => {
+test('Wave F2 (inkwash.js): foreground framing & asymmetric top fog without gray top wash', () => {
   const src = read('v2/js/inkwash.js');
   assert.match(src, /dv\.y > 0\.0 \? 0\.86 : 1\.22/);
-  assert.match(src, /float _fgFrame = 1\.0 - smoothstep\(0\.0, 0\.17, vUv\.y\)/);
-  assert.match(src, /float _bgLift = smoothstep\(0\.66, 0\.98, vUv\.y\)/);
+  assert.match(src, /float _fgFrame = 1\.0 - smoothstep\(0\.0, 0\.14, vUv\.y\)/);
+  assert.doesNotMatch(src, /_bgLift/);
 });
 
 test('Wave F1 (inkchunks.js): universal all-stage landmark backlight with Act 1-4 palette & zero-GC breathing', () => {
