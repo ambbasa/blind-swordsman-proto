@@ -191,34 +191,77 @@ function createArenaWorld(opts) {
       // Wave G2 (v560): 자연 지형(대나무 숲·고목 골·설산) 유기적 지면 톤 레이어(격자 0%)
       g.save();
       if (stageId === 6) {
-        // 설산 폐사찰: 바람에 쓸린 넓은 설원 능선(동그란 눈 스티커 대신 연속 설원)
-        for (let i = 0; i < 38; i++) {
+        // v568 설산 폐사찰: 바람에 쓸린 설원 능선(푸른 그림자 골 + 밝은 달빛 설능 + 미세 서리 입자)
+        for (let i = 0; i < 48; i++) {
           const sx = rr() * S, sy = rr() * S;
-          const rw = unit * (3.6 + rr() * 7.2), rh = unit * (1.2 + rr() * 2.6);
-          const grad = g.createRadialGradient(sx, sy, rw * 0.08, sx, sy, rw);
-          grad.addColorStop(0, 'rgba(182,202,222,0.28)');
-          grad.addColorStop(0.55, 'rgba(136,162,188,0.14)');
-          grad.addColorStop(1, 'rgba(170,194,218,0.0)');
+          const rw = unit * (3.2 + rr() * 6.8), rh = unit * (0.9 + rr() * 2.1);
+          const isCrest = (i & 1) === 0;
+          const grad = g.createRadialGradient(sx, sy, rw * 0.06, sx, sy, rw);
+          if (isCrest) {
+            grad.addColorStop(0, 'rgba(244,250,255,0.44)');
+            grad.addColorStop(0.55, 'rgba(218,232,244,0.18)');
+            grad.addColorStop(1, 'rgba(218,232,244,0.0)');
+          } else {
+            grad.addColorStop(0, 'rgba(116,144,176,0.34)');
+            grad.addColorStop(0.55, 'rgba(138,166,194,0.14)');
+            grad.addColorStop(1, 'rgba(138,166,194,0.0)');
+          }
           g.save();
           g.translate(sx, sy);
-          g.rotate(-0.42 + (rr() - 0.5) * 0.25);
+          g.rotate(-0.38 + (rr() - 0.5) * 0.22);
           g.scale(1, rh / rw);
           g.fillStyle = grad;
           g.beginPath(); g.arc(0, 0, rw, 0, Math.PI * 2); g.fill();
           g.restore();
         }
+        // 바람결 미세 눈 자국
+        for (let i = 0; i < 900; i++) {
+          const x = rr() * S, y = rr() * S;
+          const len = 3 + rr() * 11, th = 0.7 + rr() * 1.4;
+          g.save(); g.translate(x, y); g.rotate(-0.38 + (rr() - 0.5) * 0.16);
+          g.fillStyle = i % 2 ? 'rgba(255,255,255,0.22)' : 'rgba(112,140,172,0.16)';
+          g.fillRect(-len * 0.5, -th * 0.5, len, th);
+          g.restore();
+        }
       } else {
-        // 대나무 골·고목 골: 축축한 숲 이끼·흙길 음영·낙엽층 유기적 패치
-        for (let i = 0; i < 42; i++) {
+        // v568 대나무 골·고목 골: 깊은 이끼·습윤 부엽토·흙길 음영 + 2200개 고밀도 낙엽·잔가지·작은 숲돌
+        for (let i = 0; i < 64; i++) {
           const sx = rr() * S, sy = rr() * S;
-          const rad = unit * (2.2 + rr() * 5.2);
-          const isMoss = rr() < 0.58;
-          const grad = g.createRadialGradient(sx, sy, rad * 0.1, sx, sy, rad);
-          grad.addColorStop(0, isMoss ? 'rgba(46,78,56,0.28)' : 'rgba(92,82,58,0.22)');
-          grad.addColorStop(0.6, isMoss ? 'rgba(34,62,46,0.12)' : 'rgba(68,62,44,0.09)');
-          grad.addColorStop(1, 'rgba(20,32,26,0.0)');
+          const rad = unit * (1.8 + rr() * 4.8);
+          const pick = rr();
+          const grad = g.createRadialGradient(sx, sy, rad * 0.08, sx, sy, rad);
+          if (pick < 0.45) {
+            grad.addColorStop(0, 'rgba(30,54,36,0.42)');
+            grad.addColorStop(0.6, 'rgba(24,44,30,0.18)');
+            grad.addColorStop(1, 'rgba(20,34,24,0.0)');
+          } else if (pick < 0.78) {
+            grad.addColorStop(0, 'rgba(98,84,56,0.34)');
+            grad.addColorStop(0.6, 'rgba(74,64,42,0.14)');
+            grad.addColorStop(1, 'rgba(54,48,34,0.0)');
+          } else {
+            grad.addColorStop(0, 'rgba(56,88,52,0.32)');
+            grad.addColorStop(0.6, 'rgba(42,68,42,0.12)');
+            grad.addColorStop(1, 'rgba(30,48,32,0.0)');
+          }
           g.fillStyle = grad;
           g.beginPath(); g.arc(sx, sy, rad, 0, Math.PI * 2); g.fill();
+        }
+        // 고밀도 떨어진 대나무 잎·낙엽·작은 자갈
+        for (let i = 0; i < 2200; i++) {
+          const x = rr() * S, y = rr() * S;
+          const ang = rr() * Math.PI * 2;
+          const isLeaf = rr() < 0.76;
+          g.save(); g.translate(x, y); g.rotate(ang);
+          if (isLeaf) {
+            const lw = 2.2 + rr() * 5.2, lh = 0.7 + rr() * 1.4;
+            g.fillStyle = i % 3 === 0 ? 'rgba(148,132,82,0.48)' : (i % 3 === 1 ? 'rgba(68,102,56,0.46)' : 'rgba(22,34,20,0.50)');
+            g.beginPath(); g.ellipse(0, 0, lw, lh, 0, 0, Math.PI * 2); g.fill();
+          } else {
+            const pr = 1.0 + rr() * 2.4;
+            g.fillStyle = i % 2 ? 'rgba(124,130,116,0.42)' : 'rgba(18,22,20,0.48)';
+            g.beginPath(); g.arc(0, 0, pr, 0, Math.PI * 2); g.fill();
+          }
+          g.restore();
         }
       }
       g.restore();
@@ -227,7 +270,7 @@ function createArenaWorld(opts) {
       // Wave D3: Wet basalt flagstone mortar grid (baked once into CanvasTexture, 0 extra draw calls)
       g.save();
       const tilePx = Math.max(16, Math.round(unit * 2.1));
-      g.strokeStyle = 'rgba(8,10,16,0.34)';
+      g.strokeStyle = 'rgba(6,8,14,0.52)';
       g.lineWidth = Math.max(1, unit * 0.08);
       for (let row = 0; row * tilePx < S; row++) {
         const yy = row * tilePx;
@@ -237,7 +280,7 @@ function createArenaWorld(opts) {
           const xx = col * tilePx + stagger;
           g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx, yy + tilePx); g.stroke();
           if (rr() < 0.22) {
-            g.fillStyle = rr() < 0.5 ? 'rgba(6,8,14,0.16)' : 'rgba(130,158,184,0.08)';
+            g.fillStyle = rr() < 0.5 ? 'rgba(6,8,14,0.22)' : 'rgba(150,174,204,0.14)';
             g.fillRect(xx + 1, yy + 1, tilePx - 2, tilePx - 2);
           }
         }
@@ -400,7 +443,7 @@ function createArenaWorld(opts) {
         rData[idx] = ao; rData[idx + 1] = rough; rData[idx + 2] = 0; rData[idx + 3] = 255;
       }
     }
-    const _tileRep = _groundMode <= 1 ? 4 : 1;
+    const _tileRep = _groundMode <= 1 ? 5 : 6;
     const normalTex = new THREE.DataTexture(nData, N, N, THREE.RGBAFormat);
     normalTex.wrapS = normalTex.wrapT = _tileRep > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
     normalTex.repeat.set(_tileRep, _tileRep);
@@ -417,10 +460,10 @@ function createArenaWorld(opts) {
     roughTex.needsUpdate = true;
     return { normalTex, roughTex };
   })();
-  const _nScale = _groundMode === 3 ? 0.20 : (_groundMode <= 1 ? 0.34 : 0.28);
+  const _nScale = _groundMode === 3 ? 0.36 : (_groundMode <= 1 ? 0.56 : 0.52);
   const groundMat = new THREE.MeshStandardMaterial({
     map: emberGroundTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale, _nScale),
-    roughnessMap: groundRoughTex, bumpMap: null, color: new THREE.Color(0xd8dde2), roughness: 0.88, metalness: 0.04,
+    roughnessMap: groundRoughTex, bumpMap: null, color: new THREE.Color(0xd8dde2), roughness: _groundMode <= 1 ? 0.78 : 0.88, metalness: 0.04,
     vertexColors: true
   });
   groundMat.userData.inkGround = true;

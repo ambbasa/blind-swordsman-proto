@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v567';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v567';
-import { createQuarksVfx } from './quarksVfx.js?v=v567';
-import { createSkyRays } from './skyRays3d.js?v=v567';
+import { devWarn } from './combatJuice.js?v=v568';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v568';
+import { createQuarksVfx } from './quarksVfx.js?v=v568';
+import { createSkyRays } from './skyRays3d.js?v=v568';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -39,7 +39,7 @@ export function createWorld3d(rt) {
         '  vec3 dir = normalize(vWorldDir);',
         '  float h = dir.y;',
         '  float gMix = smoothstep(-0.22, 0.02, h);',
-        '  float zMix = smoothstep(0.0, 0.58, h);',
+        '  float zMix = smoothstep(0.0, 0.52, h);',
         '  vec3 baseCol = mix(uGroundCol, uHorizonCol, gMix);',
         '  vec3 skyCol = mix(baseCol, uZenithCol, zMix);',
         '  float mistBand = exp(-abs(h) * 7.5) * 0.22;',
@@ -207,9 +207,9 @@ async function makeWorld() {
   /* v333 Phase 2-1: 3점 조형 라이팅(주광·보조광·상시 림라이트) + 막별 색온도 동기화 */
   const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.0); /* v564 clean reset: flat ambient OFF */
   scene.add(amb);
-  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), 0.58);
+  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), 0.52);
   scene.add(hemi);
-  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 2.0);
+  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 2.15);
   moon.position.set(-18, 28, 10);
   moon.castShadow = true;
   const initShadowSz = rt.IS_MOBILE ? (rt.fxQ === 'high' ? 1024 : 512) : (rt.fxQ === 'high' ? 2048 : 1024);
