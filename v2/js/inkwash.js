@@ -95,6 +95,28 @@ float contactAo(vec2 uv, float dc, vec2 px){
 /* 화면 픽셀의 월드 좌표(깊이 역투영)와 그 픽셀이 잠겨야 하는 정도.
    사물 재질(cardstock.js)이 같은 규칙으로 먼저 잠그므로, 여기서는 그 위에 얇게 한 겹만 더한다.
    밝고 선명한 것(혼령·등불·검기)은 '어둠이 표적을 삼키지 않는다' 규칙으로 남긴다. */
+/* Wave F1 (v557): Alderford 경량 단일 패스 선택적 블룸 (8-tap IGN 회전, 추가 FBO/드로우콜 0, HUD 제외) */
+vec3 selectiveBloom( vec2 uv, vec2 px ) {
+  float ang = ign( floor( uv * uRes ) ) * 6.2831853;
+  float c = cos( ang ), s = sin( ang );
+  mat2 rot = mat2( c, -s, s, c );
+  vec3 accB = vec3( 0.0 );
+  for ( int i = 0; i < 8; i++ ) {
+    float a = float( i ) * 0.78539816;
+    vec2 dir = rot * vec2( cos( a ), sin( a ) );
+    float rad = ( i < 4 ) ? 3.5 : 9.0;
+    float w = ( i < 4 ) ? 0.65 : 0.35;
+    vec2 suv = clamp( uv + dir * px * rad, vec2( 0.002 ), vec2( 0.998 ) );
+    vec3 sc = texture2D( tDiffuse, suv ).rgb;
+    float sl = luma( sc );
+    float smx = max( sc.r, max( sc.g, sc.b ) );
+    float smn = min( sc.r, min( sc.g, sc.b ) );
+    float ssat = smx > 1e-4 ? ( smx - smn ) / smx : 0.0;
+    float bright = max( sl - 0.56, 0.0 ) * 1.65 + smoothstep( 0.42, 0.78, ssat ) * smoothstep( 0.28, 0.72, sl ) * 0.52;
+    accB += sc * bright * w;
+  }
+  return accB * 0.25;
+}
 float wfKeep( vec3 col ) {
   /* 어둠이 삼키면 안 되는 것 = '빛나는 것'. 밝기만 본다(색이 진하다고 남기면 12장 혈석 같은
      붉은 소품이 안개를 통과해 버린다). */
@@ -123,8 +145,8 @@ vec3 wfApply( vec3 col, vec2 uv, float rawDepth ) {
   } else {
     /* 깊이 버퍼가 없는 품질: 영웅 화면 좌표에서의 거리로 대신한다. */
     vec2 dv = ( uv * uRes - uHeroScreen ) / max( 1.0, uRes.y );
-    dv.x *= 0.78; dv.y *= 1.26;
-    f = smoothstep( 0.16, 0.42, length( dv ) );
+    dv.x *= 0.78; dv.y *= ( dv.y > 0.0 ? 0.86 : 1.22 );
+    f = smoothstep( 0.18, 0.46, length( dv ) );
   }
   return mix( col, uWfColor, clamp( f * uWfPost * ( 1.0 - 0.70 * wfKeep( col ) ), 0.0, 1.0 ) );
 }
@@ -218,6 +240,12 @@ void main(){
   outc *= mix(vec3(1.0), vec3(1.05, 1.02, 0.96), _hiMask * 0.45);
   vec3 _sCurve = outc * outc * (3.0 - 2.0 * clamp(outc, 0.0, 1.0));
   outc = mix(outc, _sCurve, 0.14 * (1.0 - cleanMask));
+  /* Wave F1 (v557): Alderford 3-Plane 명도 계층(전경 프레이밍 + 상단 랜드마크 대기광) + 선택적 HDR 블룸 */
+  float _fgFrame = 1.0 - smoothstep(0.0, 0.17, vUv.y);
+  outc *= mix(1.0, 0.76, _fgFrame * (1.0 - cleanMask));
+  float _bgLift = smoothstep(0.66, 0.98, vUv.y);
+  outc += vec3(0.052, 0.078, 0.118) * _bgLift * 0.65 * (1.0 - cleanMask);
+  outc += selectiveBloom(uv, px) * 0.52 * (1.0 - cleanMask);
   gl_FragColor = vec4(max(outc, 0.0), mix(1.0, 0.5, cleanMask));
 }`;
 
