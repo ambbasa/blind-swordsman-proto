@@ -18,7 +18,7 @@ function summonDodgeTarget(boss) {
   }
   const d=rt.arenaR()-.35;
   const p={x:center.x+Math.cos(best)*d,z:center.z+Math.sin(best)*d};
-  rt.inkFx.burst(p.x, p.z, rt.FX_COLORS.poison, { r1: 30, n: 6, dur: 0.4 });
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(p.x, p.z, { radius: 1.5, colorHex: 0x6ac878, flash: false, debrisCount: 3, smokeTint: 'poison', smokeCount: 3, sparkCount: 6 });
   const used = bossMinions().map(function (q) { return q.shape; });
   const shape = rt.TOTEM_SHAPES.filter(function (k) { return used.indexOf(k) < 0; })[0];
   if (!shape) return null;
@@ -55,7 +55,7 @@ function stepBossSummons(dt) {
     sh.vx = (rt.S.hero.x - t.x) / d * M.shotSpeed; sh.vz = (rt.S.hero.z - t.z) / d * M.shotSpeed;
     sh.life = Math.max(sh.life, d / M.shotSpeed + 1);
   }
-  rt.inkFx.burst(t.x, t.z, rt.FX_COLORS.poison, { r1: 24, n: 5, dur: 0.3 });
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSmokePlume(t.x, t.z, 2, { tint: 'poison', y: 1.1, scale: 0.65, speed: 1.4 });
   rt.S.totemNext = null;
 }
 /* v0.29 §4.1 기물 역공: 보스가 예고 중일 때(telegraph·slamTele·volleyTele·kiai) 기물로 일섬하면
@@ -87,8 +87,7 @@ function reflectTotem(t, b) {
   if (rt.three) rt.three.scene.add(mesh);
   rt.S.reflects.push({ x: t.x, z: t.z, t: 0, mesh: mesh });
   addShake(0.3);
-  rt.inkFx.burst(t.x, t.z, rt.FX_COLORS.gold, { r1: 40, n: 8, dur: 0.4 });
-  rt.inkFx.ring(1.8, rt.FX_COLORS.gold, 0.4);
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(t.x, t.z, { radius: 1.8, colorHex: 0xffd25a, ring: true, sparkCount: 10, debrisCount: 4, smokeCount: 2 });
   rt.showJudge('역류!');
   if (rt.audio) rt.audio.gong();
   rt.assignSpiritTargets();
@@ -101,8 +100,7 @@ function reflectHit(b) {
   rt.addHitstop(rt.CFG.hitstopBreak || 0.10);
   addGoldEdge(0.18);
   addShake(0.75);
-  rt.inkFx.ring(2.6, rt.FX_COLORS.gold, 0.5);
-  rt.inkFx.burst(b.x, b.z, rt.FX_COLORS.gold, { r1: 54, n: 12, dur: 0.5 });
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(b.x, b.z, { radius: 2.8, colorHex: 0xffd25a, ring: true, sparkCount: 16, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
   rt.showJudge('역류 명중!');
   rt.toast('기물이 되돌아가 귀물이 휘청입니다 — 지금 베세요');
   if (rt.audio) { rt.audio.drum(); rt.audio.hit(false); }
@@ -150,7 +148,7 @@ function breakTotem(t) {
   if (b && bossReflectWindow(b) && !b.reflectUsed) { reflectTotem(t, b); return; }
   t.alive = false;
   if (t.obj && rt.three) releaseTotemObj(t.obj);
-  if (rt.art && rt.art.playFx && rt.three) { const fx = rt.art.playFx(rt.three.scene, 'ink-splat', t.x, t.z, 1.4); if (fx) rt.three.fx.push(fx); }
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(t.x, t.z, { radius: 1.4, colorHex: 0xc8a468, debrisCount: 6, smokeTint: 'soot', smokeCount: 2, sparkCount: 6 });
   if (rt.audio) rt.audio.hit();
   rt.addCharge(3);
   rt.assignSpiritTargets();

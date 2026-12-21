@@ -15,7 +15,7 @@ import {
   SHOCK_RING_FRAG,
   WARD_DOME_VERT, WARD_DOME_FRAG,
   GROUND_ZONE_FRAG,
-} from './simanVfxShaders.js?v=v574';
+} from './simanVfxShaders.js?v=v575';
 
 export const SMOKE_TINTS = {
   dust:   0x6b645c,
@@ -126,6 +126,98 @@ function buildSlashIndices() {
   return idx;
 }
 
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Ported from lightning-energy-skill-vfx/assets/storm-energy.mjs (fracturedRock).
+ * Cuts a cube by 16 half-space planes for flat sharp basalt fractures, falling back
+ * to DodecahedronGeometry under minimal headless Three mocks.
+ */
+export function buildFracturedRockGeo(T, seed = 91) {
+  const V3 = T && T.Vector3;
+  const proto = V3 && V3.prototype;
+  if (!proto || !proto.crossVectors || !proto.dot || !proto.subVectors || !proto.lerp) {
+    return new T.DodecahedronGeometry(0.11, 0);
+  }
+  const r2 = mulberry32(seed);
+  const UP = new V3(0, 1, 0), X = new V3(1, 0, 0), _a = new V3(), _b = new V3();
+  let faces = [];
+  const C = [-1, 1];
+  for (let ax = 0; ax < 3; ax++) {
+    for (let si = 0; si < 2; si++) {
+      const n = new V3(); n.setComponent(ax, C[si]);
+      const u = new V3(), w = new V3();
+      u.setComponent((ax + 1) % 3, 1); w.crossVectors(n, u);
+      const verts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) =>
+        n.clone().add(u.clone().multiplyScalar(a)).add(w.clone().multiplyScalar(b))
+      );
+      faces.push({ n, v: verts });
+    }
+  }
+  const cuts = 16;
+  for (let k = 0; k < cuts; k++) {
+    const n = new V3(r2() * 2 - 1, (r2() * 2 - 1) * 0.8, r2() * 2 - 1).normalize();
+    const d = 0.5 + r2() * 0.4;
+    const out = [], cap = [];
+    for (let fi = 0; fi < faces.length; fi++) {
+      const F = faces[fi], res = [];
+      for (let i = 0; i < F.v.length; i++) {
+        const a = F.v[i], b = F.v[(i + 1) % F.v.length];
+        const da = a.dot(n) - d, db = b.dot(n) - d;
+        if (da <= 0) res.push(a);
+        if ((da <= 0) !== (db <= 0)) {
+          const p = a.clone().lerp(b, da / (da - db));
+          res.push(p); cap.push(p);
+        }
+      }
+      if (res.length >= 3) out.push({ n: F.n, v: res });
+    }
+    if (cap.length >= 3) {
+      const c = new V3();
+      for (let ci = 0; ci < cap.length; ci++) c.add(cap[ci]);
+      c.divideScalar(cap.length);
+      const u = new V3().crossVectors(n, Math.abs(n.y) < 0.9 ? UP : X).normalize();
+      const w = new V3().crossVectors(n, u);
+      const pts = [];
+      for (let ci = 0; ci < cap.length; ci++) {
+        if (!pts.some((q) => q.distanceToSquared(cap[ci]) < 1e-8)) pts.push(cap[ci]);
+      }
+      pts.sort((p, q) => Math.atan2(_a.subVectors(p, c).dot(w), _a.dot(u)) - Math.atan2(_b.subVectors(q, c).dot(w), _b.dot(u)));
+      if (pts.length >= 3) out.push({ n, v: pts });
+    }
+    faces = out;
+  }
+  const pos = [], nrm = [];
+  const SC = 0.125;
+  for (let fi = 0; fi < faces.length; fi++) {
+    const F = faces[fi];
+    for (let i = 1; i < F.v.length - 1; i++) {
+      const tri = [F.v[0], F.v[i], F.v[i + 1]];
+      for (let ti = 0; ti < 3; ti++) {
+        const p = tri[ti];
+        pos.push(p.x * SC, p.y * 0.72 * SC, p.z * SC);
+        nrm.push(F.n.x, F.n.y / 0.72, F.n.z);
+      }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  const nv = new T.Float32BufferAttribute(nrm, 3);
+  for (let i = 0; i < nv.count; i++) {
+    _a.fromBufferAttribute(nv, i).normalize();
+    nv.setXYZ(i, _a.x, _a.y, _a.z);
+  }
+  g.setAttribute('normal', nv);
+  return g;
+}
+
 export function initVfxPools(self) {
   const g = self.group;
 
@@ -138,6 +230,8 @@ export function initVfxPools(self) {
   self._bSegCore = new Float32Array(self._maxBoltSegs * 4 * 3);
   self._bSegGlow = new Float32Array(self._maxBoltSegs * 4 * 3);
   self._bSegBright = new Float32Array(self._maxBoltSegs * 4);
+  self._bSegArrive = new Float32Array(self._maxBoltSegs * 4);
+  self._bSegMeta = new Float32Array(self._maxBoltSegs * 4 * 2);
   for (let i = 0; i < self._maxBoltSegs; i++) {
     const b = i * 4;
     self._bSegSide[b] = -1; self._bSegSide[b + 1] = 1;
@@ -151,6 +245,8 @@ export function initVfxPools(self) {
   self._coreGeo.setAttribute('aCoreCol', new THREE.BufferAttribute(self._bSegCore, 3));
   self._coreGeo.setAttribute('aGlowCol', new THREE.BufferAttribute(self._bSegGlow, 3));
   self._coreGeo.setAttribute('aBright', new THREE.BufferAttribute(self._bSegBright, 1));
+  self._coreGeo.setAttribute('aArrive', new THREE.BufferAttribute(self._bSegArrive, 1));
+  self._coreGeo.setAttribute('aBoltMeta', new THREE.BufferAttribute(self._bSegMeta, 2));
   self._coreGeo.setIndex(new THREE.BufferAttribute(buildQuadIndices(self._maxBoltSegs), 1));
   self._coreGeo.setDrawRange(0, 0);
   self._coreMat = new THREE.ShaderMaterial({
@@ -309,7 +405,7 @@ export function initVfxPools(self) {
       sx: 1, sy: 1, sz: 1, age: 0, life: 1.0,
     });
   }
-  self._debrisGeo = new THREE.DodecahedronGeometry(0.11, 0);
+  self._debrisGeo = buildFracturedRockGeo(THREE, 91);
   self._debrisMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.86, metalness: 0.12, flatShading: true,
   });

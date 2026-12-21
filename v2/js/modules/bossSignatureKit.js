@@ -1,8 +1,8 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v574';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v574';
+import { clamp01 } from './mathUtil.js?v=v575';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v575';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -106,10 +106,10 @@ export function startSignatureSkill(rt, z, id, helpers) {
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
     rt.three.lights.burst(z.x, 1.9, z.z, { color: spec.colorHex, intensity: 5.2, duration: 0.65 });
   }
-  if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) {
-    rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 4.8, dur: Math.min(2.0, dur * 0.65), colorHex: spec.colorHex, safeHex: 0xfff4d6 });
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 4.8, r1: 0.9, accentHex: spec.colorHex, dur: Math.min(2.0, dur * 0.65) });
+    rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.2, colorHex: spec.colorHex, dur: 0.50 });
   }
-  if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(4.2, spec.rgb, 0.50);
 
   if (spec.kind === 'spirit_break' || spec.kind === 'vortex_pull') {
     z.dg.tag = 'sig_' + id;
@@ -147,10 +147,8 @@ export function breakSignatureSkill(rt, z, helpers, reason) {
   if (spec.chargeAdd && rt.S) rt.S.charge = Math.min(100, (rt.S.charge || 0) + spec.chargeAdd);
   if (spec.comboAdd && rt.S) rt.S.combo = Math.min(99, (rt.S.combo || 0) + spec.comboAdd);
 
-  if (rt.inkFx) {
-    if (rt.inkFx.ring) rt.inkFx.ring(5.0, spec.rgb, 0.60);
-    if (rt.inkFx.burst) rt.inkFx.burst(z.x, z.z, spec.rgb, { r1: 52, n: 12, dur: 0.50 });
-    if (rt.inkFx.seal) rt.inkFx.seal('파훼 성공!', spec.rgb);
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 4.6, colorHex: spec.colorHex, ring: true, ringDur: 0.56, sparkCount: 18, debrisCount: 10, smokeTint: 'soot', smokeCount: 5 });
   }
   if (rt.audio && rt.audio.gong) rt.audio.gong();
   z.dg = null;
@@ -173,7 +171,7 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
         : { x: z.x + Math.cos(a) * 4.3, z: z.z + Math.sin(a) * 4.3 };
       z.x = cl.x; z.z = cl.z;
       if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
-      if (rt.inkFx && rt.inkFx.burst) rt.inkFx.burst(z.x, z.z, spec.rgb, { r1: 40, n: 8, dur: 0.32 });
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.2, colorHex: spec.colorHex, sparkCount: 10, debrisCount: 4, smokeCount: 3 });
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
       if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2 && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
     }
@@ -183,7 +181,7 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
     if (g.pulseCount < pulses && t >= stepT * (g.pulseCount + 0.8)) {
       g.pulseCount++;
       g.step = g.pulseCount;
-      if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(spec.hitR || 4.3, spec.rgb, 0.45);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: spec.hitR || 4.3, colorHex: spec.colorHex, dur: 0.45 });
       if (rt.audio && rt.audio.drum) rt.audio.drum();
       if (Math.hypot(hero.x - z.x, hero.z - z.z) < (spec.hitR || 4.3) && helpers.heroHurt) {
         helpers.heroHurt(1, spec.name + ' 충격파에 피격되었습니다');
@@ -230,7 +228,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     if (g.kills >= g.needKills) return breakSignatureSkill(rt, z, helpers, spec.name + ' 파훼!');
     if (t - g.lastBurstT >= 0.95) {
       g.lastBurstT = t;
-      if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(3.6 + t * 0.35, spec.rgb, 0.32);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 3.6 + t * 0.35, colorHex: spec.colorHex, dur: 0.32 });
     }
   }
   stepSignatureAction(rt, z, g, spec, dt, t, helpers);
@@ -238,7 +236,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
   if (g.sweetAt > 0 && t >= g.sweetAt && !g.sweetOpen) {
     g.sweetOpen = true;
     g.step = 2;
-    if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(4.6, [255, 224, 118], 0.45);
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.6, colorHex: 0xffe076, dur: 0.45 });
     if (rt.audio && rt.audio.gong) rt.audio.gong();
   }
   if (t >= g.dur) {
@@ -251,7 +249,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     } else if (spec.kind !== 'radial_volley' && spec.kind !== 'zone_slam' && dist < 4.2 && helpers.heroHurt) {
       helpers.heroHurt(1, spec.name + ' 폭발에 피격되었습니다');
     }
-    if (rt.inkFx && rt.inkFx.burst) rt.inkFx.burst(z.x, z.z, spec.rgb, { r1: 46, n: 10, dur: 0.40 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.2, colorHex: spec.colorHex, ring: true, sparkCount: 14, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
     if (rt.audio && rt.audio.drum) rt.audio.drum();
     z.dg = null;
     z.state = 'walk';

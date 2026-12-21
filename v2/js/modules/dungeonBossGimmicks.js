@@ -1,6 +1,6 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v574';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill } from './bossSignatureKit.js?v=v574';
+import { clamp01 } from './mathUtil.js?v=v575';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill } from './bossSignatureKit.js?v=v575';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -257,10 +257,10 @@ export function startDungeonGimmick(rt, z, id, helpers) {
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
     rt.three.lights.burst(z.x, 1.9, z.z, { color: meta.colorHex, intensity: 5.5, duration: 0.7 });
   }
-  if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) {
-    rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 5.2, dur: Math.min(2.2, dur * 0.7), colorHex: meta.colorHex, safeHex: 0xfff4d6 });
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 5.2, r1: 0.9, accentHex: meta.colorHex, dur: Math.min(2.2, dur * 0.7) });
+    rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.4, colorHex: meta.colorHex, dur: 0.55 });
   }
-  if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(4.4, meta.rgb, 0.55);
 
   if (id === 'goldVaultRain' || id === 'frostPrismCage' || id === 'centipedeVenomRing') {
     const cfg = id === 'goldVaultRain' ? { tag: 'dg_vault_coin', n: 3, need: 2, r: 4.4 }
@@ -318,10 +318,8 @@ export function breakDungeonGimmick(rt, z, helpers, reason) {
     z.burn = Math.max(z.burn || 0, 5.0);
   }
 
-  if (rt.inkFx) {
-    if (rt.inkFx.ring) rt.inkFx.ring(5.2, meta.rgb, 0.65);
-    if (rt.inkFx.burst) rt.inkFx.burst(z.x, z.z, meta.rgb, { r1: 54, n: 12, dur: 0.55 });
-    if (rt.inkFx.seal) rt.inkFx.seal('파훼 성공!', meta.rgb);
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 4.8, colorHex: meta.colorHex, ring: true, ringDur: 0.58, sparkCount: 20, debrisCount: 12, smokeTint: 'soot', smokeCount: 6 });
   }
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
     rt.three.lights.burst(z.x, 2.0, z.z, { color: meta.colorHex, intensity: 7.5, duration: 0.75 });
@@ -359,7 +357,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
     }
     if (t - g.lastBurstT >= 0.95) {
       g.lastBurstT = t;
-      if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(3.6 + t * 0.4, meta.rgb, 0.35);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 3.6 + t * 0.4, colorHex: meta.colorHex, dur: 0.35 });
     }
   }
 
@@ -375,7 +373,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
       const cl = rt.clipBound ? rt.clipBound({ x: nx, z: nz }) : { x: nx, z: nz };
       z.x = cl.x; z.z = cl.z;
       if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
-      if (rt.inkFx && rt.inkFx.burst) rt.inkFx.burst(z.x, z.z, meta.rgb, { r1: 42, n: 8, dur: 0.35 });
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.2, colorHex: meta.colorHex, sparkCount: 10, debrisCount: 4, smokeCount: 3 });
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
       if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2 && helpers.heroHurt) {
         helpers.heroHurt(1, '뇌전 섬광 돌진에 피격되었습니다');
@@ -403,7 +401,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
   if (g.sweetAt > 0 && t >= g.sweetAt && !g.sweetOpen) {
     g.sweetOpen = true;
     g.step = 2;
-    if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(4.8, [255, 224, 118], 0.48);
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.8, colorHex: 0xffe076, dur: 0.48 });
     if (rt.audio && rt.audio.gong) rt.audio.gong();
   }
 
@@ -425,7 +423,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
     } else if (dist < 4.2 && helpers.heroHurt) {
       helpers.heroHurt(1, meta.name + ' 폭발에 피격되었습니다');
     }
-    if (rt.inkFx && rt.inkFx.burst) rt.inkFx.burst(z.x, z.z, meta.rgb, { r1: 48, n: 10, dur: 0.45 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.6, colorHex: meta.colorHex, ring: true, sparkCount: 16, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
     if (rt.audio && rt.audio.drum) rt.audio.drum();
     z.dg = null;
     z.state = 'walk';

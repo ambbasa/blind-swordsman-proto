@@ -35,7 +35,7 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
       });
       if (buffed > 0) {
         if (rt.audio && rt.audio.buffChant) rt.audio.buffChant();
-        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 4.8, colorHex: 0xff4a42, coreHex: 0xffd2a8, dur: 0.36 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 4.8, colorHex: 0xff4a42, coreHex: 0xffd2a8, dur: 0.36 });
       }
     }
   }
@@ -83,8 +83,7 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
         z.windT = 0.22;
         z._dashUx = null; z._dashUz = null;
       } else if (z.dashPhase <= 0 && z.artKey === 'imugi_kin') {
-        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.35, r1: 2.8, colorHex: 0x42ffd4, coreHex: 0xd8fff8, dur: 0.28 });
-        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0x62f5dc, speed: 6.0 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.8, colorHex: 0x42ffd4, coreHex: 0xd8fff8, ring: true, ringDur: 0.28, sparkCount: 10, debrisCount: 4, smokeCount: 2 });
       }
       return true;
     }
@@ -140,7 +139,7 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
     if (z._stonePulseCd <= 0 && d <= 12.0) {
       z._stonePulseCd = 5.8;
       z._stoneAuraT = 2.0;
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.5, r1: 3.8, colorHex: 0xb88c4a, coreHex: 0xffdf9a, dur: 0.48 });
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.5, r1: 3.8, colorHex: 0xb88c4a, coreHex: 0xffdf9a, dur: 0.48 });
       (rt.S.zombies || []).forEach(function (ally) {
         if (!ally || !ally.alive || ally === z || ally.isBoss) return;
         if (Math.hypot(ally.x - z.x, ally.z - z.z) <= 3.8) ally._wardShieldT = Math.max(ally._wardShieldT || 0, 1.8);
@@ -169,9 +168,9 @@ function mirrorSave(why) {
   rt.S.iframe = Math.max(rt.S.iframe || 0, rt.CFG.iframeMs / 1000);
   addGoldEdge(0.2);
   rt.showJudge('거울이 막았다');
-  if (rt.three && rt.three.shaderFx3d && rt.S && rt.S.hero) {
-    rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, false, true);
-    rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.8, r1: 4.4, colorHex: 0x62e8c8, coreHex: 0xfff8dc, dur: 0.40 });
+  if (rt.three && rt.three.vfx3d && rt.S && rt.S.hero) {
+    rt.three.vfx3d.syncWardDome(rt.S.hero.x, rt.S.hero.z, false, { hitPulse: true });
+    rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.8, r1: 4.4, colorHex: 0x62e8c8, coreHex: 0xfff8dc, dur: 0.40 });
   }
   playAudio('parry');
   rt.telemetry.event('relic', { id: 'mirror', stage: rt.S.stageNo, why: why || null });
@@ -221,9 +220,8 @@ function heroHurt(n, why) {
 function bomberBlast(z) {
   const kd = rt.CFG.zombieTypes.bomber || {};
   const R = kd.blastR || 2.7;
-  if (rt.art && rt.art.playFx && rt.three) {
-    const fx = rt.art.playFx(rt.three.scene, 'ink-splat', z.x, z.z, R);
-    if (fx) rt.three.fx.push(fx);
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: R, colorHex: 0xff5a28, crater: true, ring: true, sparkCount: 16, debrisCount: 10, smokeTint: 'soot', smokeCount: 5 });
   }
   addShake(0.5);
   if (rt.S.hero && Math.hypot(rt.S.hero.x - z.x, rt.S.hero.z - z.z) <= R + 0.5) heroHurt(kd.blastDmg || 2, '자폭하는 귀물에 닿았습니다.');

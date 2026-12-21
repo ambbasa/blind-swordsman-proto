@@ -24,6 +24,22 @@ assert.doesNotMatch(ovSrc, /ctx\.globalCompositeOperation\s*=\s*'difference'/, '
 assert.doesNotMatch(ovSrc, /(?<!function\s+)getCloudTex\s*\(/, 'overlay2d.js must not call 2D cartoon cloud sprites');
 assert.doesNotMatch(ovSrc, /if\s*\(b\.done\)\s*\{/, 'overlay2d.js must not draw 2D zigzag lightning after strike');
 
+assert.ok(fs.existsSync('docs/PBR_GRAPHICS_OVERHAUL_PLAN.md'), 'docs/PBR_GRAPHICS_OVERHAUL_PLAN.md must exist');
+const poolsSrc = fs.readFileSync('v2/js/modules/simanVfxPools.js', 'utf8');
+assert.match(poolsSrc, /\bbuildFracturedRockGeo\b/, 'simanVfxPools.js must export buildFracturedRockGeo');
+assert.match(poolsSrc, /\baArrive\b/, 'simanVfxPools.js must bind aArrive lightning attribute');
+const vfxSrc = fs.readFileSync('v2/js/modules/simanVfx3d.js', 'utf8');
+assert.match(vfxSrc, /\bsetBiomePalette\b/, 'simanVfx3d.js must expose setBiomePalette');
+const mainLoopSrc = fs.readFileSync('v2/js/modules/mainLoop.js', 'utf8');
+assert.match(mainLoopSrc, /syncGroundZones\([^;]+inkSteps\)/, 'mainLoop.js must pass inkSteps to syncGroundZones');
+const bossFxSrc = fs.readFileSync('v2/js/bossFx.js', 'utf8');
+assert.match(bossFxSrc, /\battachVfx3d\b/, 'bossFx.js must expose attachVfx3d');
+const gameSrc = fs.readFileSync('v2/js/game.js', 'utf8');
+assert.match(gameSrc, /bossFx\.attachVfx3d\b/, 'game.js must wire bossFx.attachVfx3d');
+const dashSrc = fs.readFileSync('v2/js/modules/dashController.js', 'utf8');
+assert.doesNotMatch(dashSrc, /art\.playFx\b/, 'dashController.js must not call legacy art.playFx');
+assert.doesNotMatch(dashSrc, /shaderFx3d\b/, 'dashController.js must not call dead shaderFx3d');
+
 const mockThreeCode = `
 class Vec3 {
   constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
@@ -138,6 +154,15 @@ fx.syncGroundZones([{ x: 0, z: 0, r: 2.2, t: 1.5, kind: 'fire' }, { x: 3, z: 3, 
 assert.equal(fx._zones[0].mesh.visible, true);
 assert.equal(fx._zones[2].mesh.visible, true);
 assert.equal(fx._zones[3].mesh.visible, false);
+for (let gm = 0; gm <= 4; gm++) fx.setBiomePalette(gm);
+fx.syncGroundZones(
+  [{ x: 0, z: 0, r: 2.2, t: 1.5, kind: 'fire' }, { x: 3, z: 3, r: 2.5, t: 2.0, kind: 'poison' }],
+  [{ x: -2, z: -2, r: 1.8, t: 1.2 }],
+  0.016,
+  [{ x: 1, z: -1, r: 2.2, t: 1.8 }]
+);
+assert.equal(fx._zones[3].mesh.visible, true, 'syncGroundZones must render inkSteps pool');
+assert.equal(fx._zones[3].mat.uniforms.uMode.value, 3, 'inkSteps ground zone must use mode 3');
 
 for (let i = 0; i < 40; i++) fx.update(0.05);
 assert.equal(fx._debrisMesh.count, 0, 'all debris must expire after 2.0s');

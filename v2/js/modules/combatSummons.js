@@ -34,7 +34,7 @@ function activateWard() {
   rt.S.wardT = w.dur;
   rt.S.wardCd = 0;
   if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'circle');
-  if (rt.inkFx) rt.inkFx.ring(2.2, [120, 210, 255], 0.34);
+  if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.4, r1: 2.2, colorHex: 0x78d2ff, dur: 0.34 });
   if (rt.renderHud) rt.renderHud();
 }
 function stepWard(dt) {
@@ -195,8 +195,10 @@ function stepEchoes(dt) {
       if (rt.segDist(z.x, z.z, e.from.x, e.from.z, e.to.x, e.to.z) > r + z.r) continue;
       hurtZombie(z, dmg, 'echo', e.stroke);
     }
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnInkTrail(e.from, e.to, 3);
-    rt.inkFx.burst(e.to.x, e.to.z, rt.FX_COLORS.jade, { r1: 26, n: 4, dur: 0.3 });
+    if (rt.three && rt.three.vfx3d) {
+      rt.three.vfx3d.spawnSlashRibbon(e.from, e.to, { colorHex: 0x72d8e8, coreHex: 0xeaffff, inkHex: 0x0a161c, width: 1.05, dur: 0.28 });
+      rt.three.vfx3d.spawnSparks(e.to.x, e.to.z, 8, { color: 0x9ef0ff, speed: 5.8 });
+    }
     if (e.stroke) e.stroke.echo = e.mul;
   }
   list.length = w;
@@ -225,7 +227,9 @@ function dropInkStep(at) {
     z.inkVulnT = Math.max(z.inkVulnT || 0, 0.6);
     hurtZombie(z, burst, 'inkstep', rt.S.lastDash);
   }
-  if (rt.inkFx) rt.inkFx.burst(at.x, at.z, rt.FX_COLORS.paper || [180, 198, 224], { r1: 30, n: 6, dur: 0.28 });
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(at.x, at.z, { radius: r * 0.85, colorHex: 0x263442, flash: false, debrisCount: 4, smokeTint: 'soot', smokeCount: 3, sparkCount: 4, markMode: 'stain' });
+  }
   return p;
 }
 function stepInkSteps(dt) {

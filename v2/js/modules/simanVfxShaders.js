@@ -73,6 +73,8 @@ attribute float aHalfW;
 attribute vec3 aCoreCol;
 attribute vec3 aGlowCol;
 attribute float aBright;
+attribute float aArrive;
+attribute vec2 aBoltMeta;
 varying float vSide;
 varying vec3 vCoreCol;
 varying vec3 vGlowCol;
@@ -81,8 +83,15 @@ void main() {
   vSide = aSide;
   vCoreCol = aCoreCol;
   vGlowCol = aGlowCol;
-  vBright = aBright;
-  if (aBright <= 0.002) {
+  float age = aBoltMeta.x;
+  float growT = aBoltMeta.y;
+  float prog = growT > 0.001 ? age / growT : 9.0;
+  float tip = (1.0 - smoothstep(0.0, 0.14, abs(prog - aArrive))) * step(prog, 1.15);
+  float ret = prog >= 1.0 ? exp(-(age - growT) * 20.0) : 0.0;
+  float leadMask = smoothstep(aArrive - 0.08, aArrive, prog);
+  float bOut = aBright * leadMask * (1.0 + tip * 1.3 + ret * 0.8);
+  vBright = bOut;
+  if (bOut <= 0.002) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
@@ -92,7 +101,9 @@ void main() {
   float sLen = length(seg);
   vec2 perp = sLen > 0.0001 ? vec2(-seg.y, seg.x) / sLen : vec2(0.0, 1.0);
   mv0.xy += perp * aSide * aHalfW;
-  gl_Position = projectionMatrix * mv0;
+  vec4 clip = projectionMatrix * mv0;
+  if (position.y < 0.25) clip.z -= 0.0005 * clip.w;
+  gl_Position = clip;
 }
 `;
 
@@ -509,11 +520,17 @@ void main() {
     float swirl = svNoise(vec2(ang * 2.5 + uTime * 0.6, r * 4.5 - uTime * 0.5));
     col = mix(vec3(0.04, 0.075, 0.045), vec3(0.18, 0.42, 0.20), smoothstep(0.36, 0.82, n1 * 0.6 + swirl * 0.4));
     alpha = clamp(mask * 0.56 * uFade, 0.0, 0.68);
-  } else {
+  } else if (uMode < 2.5) {
     /* 2: Dark watery ink vortex pool (Susal) */
     float ripple = smoothstep(0.62, 0.90, sin(r * 16.0 - uTime * 3.8 + n1 * 3.0) * 0.5 + 0.5);
     col = mix(vec3(0.025, 0.022, 0.055), vec3(0.26, 0.20, 0.48), ripple * 0.72 + (1.0 - r) * 0.18);
     alpha = clamp(mask * 0.64 * uFade, 0.0, 0.76);
+  } else {
+    /* 3: Wet obsidian ink-step vulnerability pool */
+    float sheen = smoothstep(0.56, 0.92, sin(r * 12.0 - uTime * 2.2 + n1 * 2.6) * 0.5 + 0.5);
+    float rim = exp(-pow((r - 0.74) / 0.09, 2.0)) * (0.45 + 0.55 * n2);
+    col = mix(vec3(0.012, 0.018, 0.024), vec3(0.14, 0.28, 0.34), rim * 0.72 + sheen * 0.24);
+    alpha = clamp(mask * (0.68 + rim * 0.22) * uFade, 0.0, 0.80);
   }
   if (alpha < 0.012) discard;
   gl_FragColor = vec4(col, alpha);

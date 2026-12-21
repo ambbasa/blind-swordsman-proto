@@ -1,7 +1,7 @@
-import { applyMobFlankSteering } from './yukaSteering.js?v=v574';
-import { animateResultOverlay } from './uiMotion.js?v=v574';
-import { createPlayAudio } from './combatJuice.js?v=v574';
-import { grantSeasonPassXp } from './seasonPass.js?v=v574';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v575';
+import { animateResultOverlay } from './uiMotion.js?v=v575';
+import { createPlayAudio } from './combatJuice.js?v=v575';
+import { grantSeasonPassXp } from './seasonPass.js?v=v575';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -174,7 +174,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v574" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v575" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -183,7 +183,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v574" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v575" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -276,7 +276,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v574" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v575" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -304,7 +304,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v574" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v575" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';
@@ -1156,9 +1156,19 @@ function step(dt) {
       zf.t -= dt;
       if (zf.t > 0) { rt.S.zanshin[zw++] = zf; continue; }
       const big = zf.tier >= 3;
-      rt.inkFx.burst(zf.x, zf.z, big ? rt.FX_COLORS.gold : rt.FX_COLORS.jade, { r1: big ? 48 : 34, n: big ? 10 : 6, dur: big ? 0.38 : 0.28, big: big });
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(zf.x, zf.z, big ? 16 : 8, { color: zf.col || 0xffd25a, speed: big ? 7.6 : 5.6 });
-      if (big && rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(zf.x, zf.z, { r0: 0.4, r1: 3.4, colorHex: zf.col || 0xffd25a, coreHex: 0xfffce8, dur: 0.30 });
+      if (rt.three && rt.three.vfx3d) {
+        rt.three.vfx3d.spawnImpactBurst(zf.x, zf.z, {
+          radius: big ? 3.2 : 1.9,
+          colorHex: zf.col || (big ? 0xffd25a : 0x52d8b8),
+          coreHex: 0xfffce8,
+          ring: big,
+          ringDur: 0.30,
+          sparkCount: big ? 16 : 8,
+          debrisCount: big ? 6 : 2,
+          smokeTint: 'soot',
+          smokeCount: big ? 3 : 1,
+        });
+      }
       if (zf.sfx && rt.audio && rt.audio.hit) rt.audio.hit(true, (rt.S.combo || 0) + (big ? 4 : 1));
     }
     rt.S.zanshin.length = zw;

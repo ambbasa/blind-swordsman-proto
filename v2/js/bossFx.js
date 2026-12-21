@@ -14,8 +14,8 @@
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
 
-import { clamp } from './modules/mathUtil.js?v=v574';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v574';
+import { clamp } from './modules/mathUtil.js?v=v575';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v575';
 
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
@@ -813,7 +813,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v574').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v575').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -1661,19 +1661,48 @@ export class BossFx {
     if (this.dmgNums.length > 10) this.dmgNums.shift();
   }
 
+  attachVfx3d(vfx3d) {
+    this._vfx3d = vfx3d || null;
+  }
+
   triggerSlamImpact(x, z, r) {
-    this.spawnImpact3D(x, z, r || 3.0, 1.35);
-    this.events.push({ kind: 'slam', x, z, r: r || 3.0, t: 0, dur: 1.05, seed: Math.random() * 6.28 });
+    const rad = r || 3.0;
+    if (this._vfx3d) {
+      this._vfx3d.spawnImpactBurst(x, z, {
+        radius: rad, colorHex: 0xff6228, coreHex: 0xffecc4,
+        ring: true, crater: true, sparkCount: 22, debrisCount: 18, smokeCount: 7, smokeTint: 'soot'
+      });
+      return;
+    }
+    this.spawnImpact3D(x, z, rad, 1.35);
+    this.events.push({ kind: 'slam', x, z, r: rad, t: 0, dur: 1.05, seed: Math.random() * 6.28 });
     this.events.push({ kind: 'kanji', text: '울림', x, z, y: 1.6, color: [236, 78, 54], rim: [255, 218, 136], t: 0, dur: 0.78 });
   }
 
   triggerSweepBurst(x, z, aimA, range) {
-    this.events.push({ kind: 'sweep', x, z, ang: aimA || 0, r: range || 5.8, t: 0, dur: 0.58 });
+    const ang = aimA || 0;
+    const rng = range || 5.8;
+    if (this._vfx3d) {
+      const half = 0.92;
+      const from = { x: x + Math.cos(ang - half) * rng * 0.78, z: z + Math.sin(ang - half) * rng * 0.78 };
+      const to = { x: x + Math.cos(ang + half) * rng * 0.78, z: z + Math.sin(ang + half) * rng * 0.78 };
+      this._vfx3d.spawnSlashRibbon(from, to, { isBoss: true, width: 2.1, height: 1.15, colorHex: 0xe84830, coreHex: 0xffe4bc, dur: 0.44 });
+      this._vfx3d.spawnSmokePlume((from.x + to.x) * 0.5, (from.z + to.z) * 0.5, 4, { tint: 'soot', scale: 1.1, speed: 2.4 });
+      this._vfx3d.spawnSparks(to.x, to.z, 12, { color: 0xff823c, speed: 7.2 });
+      return;
+    }
+    this.events.push({ kind: 'sweep', x, z, ang, r: rng, t: 0, dur: 0.58 });
     this.events.push({ kind: 'kanji', text: '참', x, z, y: 1.7, color: [244, 84, 58], rim: [255, 224, 148], t: 0, dur: 0.68 });
   }
 
   triggerKiaiBurst(x, z, parried) {
-    /* v404: 3D spawnShockwave와 겹치던 2D wave 스프라이트 제거 -> 캘리그래피 텍스트만 선명하게 표시 */
+    if (this._vfx3d) {
+      const col = parried ? 0xffd86b : 0xe84830;
+      this._vfx3d.spawnShockRing(x, z, { r0: 0.8, r1: parried ? 5.8 : 4.8, colorHex: col, coreHex: 0xfff8e2, dur: 0.42 });
+      this._vfx3d.spawnSparks(x, z, parried ? 22 : 14, { color: parried ? 0xffe49c : 0xff7038, speed: 8.2 });
+      this._vfx3d.spawnDebris(x, z, parried ? 10 : 6, { speed: 6.4, scale: 0.9 });
+      return;
+    }
     this.events.push({
       kind: 'kanji', text: parried ? '파훼' : '기합', x, z, y: 1.9,
       color: parried ? [255, 228, 122] : [238, 84, 60],
@@ -1683,16 +1712,35 @@ export class BossFx {
   }
 
   triggerHazardBlast(x, z, r) {
-    this.spawnImpact3D(x, z, r || 2.5, 0.95);
-    this.events.push({ kind: 'slam', x, z, r: r || 2.5, t: 0, dur: 0.85, seed: Math.random() * 6.28, minor: true });
+    const rad = r || 2.5;
+    if (this._vfx3d) {
+      this._vfx3d.spawnImpactBurst(x, z, {
+        radius: rad, colorHex: 0xff5a2c, coreHex: 0xffe4b8,
+        ring: true, crater: true, sparkCount: 16, debrisCount: 10, smokeCount: 5, smokeTint: 'soot'
+      });
+      return;
+    }
+    this.spawnImpact3D(x, z, rad, 0.95);
+    this.events.push({ kind: 'slam', x, z, r: rad, t: 0, dur: 0.85, seed: Math.random() * 6.28, minor: true });
   }
 
   triggerGroggyBreak(x, z) {
-    /* v404: 3D spawnShockwave와 겹치던 2D wave 제거 */
+    if (this._vfx3d) {
+      this._vfx3d.spawnShockRing(x, z, { r0: 1.0, r1: 6.8, colorHex: 0xffd258, coreHex: 0xfffef2, dur: 0.50 });
+      this._vfx3d.spawnDebris(x, z, 14, { speed: 7.4, scale: 1.05 });
+      this._vfx3d.spawnSparks(x, z, 24, { color: 0xffe07a, speed: 8.6 });
+      this._vfx3d.spawnLightning({ x, y: 7.5, z }, { x, y: 0.18, z }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.14, fade: 0.22, sparks: 12 });
+      return;
+    }
     this.events.push({ kind: 'kanji', text: '붕괴', x, z, y: 2.1, color: [248, 212, 102], rim: [20, 14, 10], t: 0, dur: 0.84 });
   }
 
   triggerSmokeBurst(x, z, jade) {
+    if (this._vfx3d) {
+      this._vfx3d.spawnSmokePlume(x, z, 5, { tint: jade ? 'frost' : 'soot', scale: 1.0, speed: 2.2, opacity: jade ? 0.48 : 0.62 });
+      this._vfx3d.spawnSparks(x, z, 6, { color: jade ? 0x72f0cc : 0xff8a48, speed: 5.0 });
+      return;
+    }
     this.events.push({ kind: 'smoke', x, z, r: 2.4, jade: !!jade, t: 0, dur: 0.55, seed: Math.random() * 6.28 });
   }
 }

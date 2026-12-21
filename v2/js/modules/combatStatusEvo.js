@@ -76,6 +76,9 @@ function shatterZombie(z, rec) {
   z.frozen = 0;
   if (rec) rec.shatter = (rec.shatter || []).concat([z.id]);
   spawnArtFx('ice-shatter', z.x, z.z, 2.4);
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.0, colorHex: 0x78dcff, coreHex: 0xf4fcff, debrisColor: 0x8ccbe6, debrisCount: 6, smokeTint: 'snow', smokeCount: 3, sparkCount: 10, markMode: 'frost' });
+  }
   addShake(0.15);
   hurtZombie(z, rt.elemShatterDmg(), 'shatter', rec);
   /* v0.31 §5.4 증기 폭발: 얼음+화염 두 칸 — 깨짐이 반경 2m로 퍼진다. */
@@ -85,6 +88,11 @@ function shatterZombie(z, rec) {
       if (rt.dist(o, z) > 2 + (o.r || 0.5)) return;
       hurtZombie(o, 2, 'steam', rec);
     });
+    if (rt.three && rt.three.vfx3d) {
+      rt.three.vfx3d.spawnSmokePlume(z.x, z.z, 7, { tint: 'snow', scale: 1.35, speed: 2.8, opacity: 0.66 });
+      rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 2.4, colorHex: 0xdbe8f0, coreHex: 0xffffff, dur: 0.34 });
+      rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xffa64a, speed: 6.4 });
+    }
     spawnArtFx('ink-splat', z.x, z.z, 2.2);
   }
 }
@@ -92,6 +100,9 @@ function explodeZombie(z, rec) {
   const stacks = z.poison || 0;
   z.poison = 0; z.poisonT = 0; z.poisonTick = 0;
   if (rec) rec.explode = (rec.explode || []).concat([{ id: z.id, stacks: stacks }]);
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: rt.CFG.explodeR || 2.6, colorHex: 0xff6a28, crater: true, ring: true, sparkCount: 16, debrisCount: 8, smokeTint: 'soot', smokeCount: 5 });
+  }
   spawnArtFx('poison-burst', z.x, z.z, 2.6);
   addShake(0.2);
   hurtZombie(z, Math.max(rt.CFG.explodeDmg,rt.fireImpact(rt.elemLv('fire'))) + .5*Math.max(0,stacks-1), 'explode', rec);

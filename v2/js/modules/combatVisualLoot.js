@@ -32,10 +32,14 @@ function makeSlash(from, to, shape) {
 
   if (rt.three && rt.three.vfx3d) {
     const vfx = rt.three.vfx3d;
+    const _step = (rt.S && rt.S.combo) || 0;
+    const _side = _step % 2 === 0 ? 1 : -1;
+    const _arcLift = (_step % 3 === 2) ? 1.08 : (isCustomTrail ? 0.92 : 0.72);
     ribbonMesh = vfx.spawnSlashRibbon(from, to, {
       width: (isCustomTrail ? 1.55 : (isTranscend ? 1.48 : 1.24)) * wMul,
       height: (trId === 'gold_leaf' ? 1.15 : 0.92),
-      arcLift: isCustomTrail ? 0.92 : 0.72,
+      arcLift: _arcLift,
+      side: _side,
       colorHex, coreHex, inkHex, dur: 0.34
     });
     vfx.spawnGroundMark(midX, midZ, {

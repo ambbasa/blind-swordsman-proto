@@ -1,6 +1,6 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { newSignature, signatureHint } from './signatureRites.js?v=v574';
-import { createTrial } from './actTrials.js?v=v574';
+import { newSignature, signatureHint } from './signatureRites.js?v=v575';
+import { createTrial } from './actTrials.js?v=v575';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -73,7 +73,7 @@ function bossJustDodge(z) {
   rt.showJudge('간발 회피 — 자세 타격!');
   if (z.pat) notePatSeen(z.pat, 'dodge');
   rt.telemetry.event('boss_pattern', { p: z.pat || null, result: 'dodge', t: +(z.stateT || 0).toFixed(2) });
-  if (rt.three && rt.three.shaderFx3d && rt.S && rt.S.hero) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.7, r1: 4.6, colorHex: 0x7ef2d0, coreHex: 0xf4fffc, dur: 0.36 });
+  if (rt.three && rt.three.vfx3d && rt.S && rt.S.hero) rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.7, r1: 4.6, colorHex: 0x7ef2d0, coreHex: 0xf4fffc, dur: 0.36 });
   const _dgParryPoise = (rt.S && rt.S.dungeonBossMod && rt.S.dungeonBossMod.parryPoiseBonus) || 0;
   bossPoise(z, (2.2 + (rt.swordFx(rt.save).parryPoiseAdd || 0) + (rt.relicOn(rt.save, 'sheath') ? 0.8 : 0)) * (1 + rt.poiseBonus() + _dgParryPoise));
 }
@@ -124,11 +124,9 @@ function bossGroggy(z) {
   rt.bossFx.triggerGroggyBreak(z.x, z.z);
   if (rt.audio && rt.audio.triggerGroggyDrop) rt.audio.triggerGroggyDrop();
   if (rt.onBossTutEvent) rt.onBossTutEvent('groggy');
-  if (rt.three && rt.three.shaderFx3d) {
-    rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.2, r1: 7.4, colorHex: 0xffd258, coreHex: 0xfffdf0, dur: 0.56 });
-    if (rt.three.shaderFx3d.spawnLightFlash) rt.three.shaderFx3d.spawnLightFlash(z.x, z.z, 0xffd258, 8.0, 0.44, 1.5);
-  }
+  if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 2.0, z.z, { color: 0xffd258, intensity: 8.0, duration: 0.44, distance: 20 });
   if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 4.6, colorHex: 0xffd258, coreHex: 0xfffdf0, ring: true, ringDur: 0.52, crater: true, debrisCount: 14, smokeTint: 'soot', smokeCount: 7, sparkCount: 18 });
     rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.2, z: z.z }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 22 });
     rt.three.vfx3d.triggerImpactFrame({ dur: 0.08, safe: rt.a11yShake() });
     rt.triggerGroundCrackHeat(z.x, z.z, 5.5, 0xffd26a);
@@ -170,7 +168,7 @@ function kiaiTap() {
   rt.telemetry.event('parry', { target: 'kiai', errMs: Math.round((z.stateT - (z.kiai.t - kiaiWin(K))) * 1000), result: 'parry' });
   rt.S.parryFlash = 0.25;
   rt.S.iframe = Math.max(rt.S.iframe || 0, 0.5);
-  if (rt.three && rt.three.shaderFx3d && rt.S && rt.S.hero) rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.9, r1: 5.5, colorHex: 0xffe07a, coreHex: 0xffffff, dur: 0.42 });
+  if (rt.three && rt.three.vfx3d && rt.S && rt.S.hero) rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.9, r1: 5.5, colorHex: 0xffe07a, coreHex: 0xffffff, dur: 0.42 });
   rt.addHitstop(0.15);
   /* §3.1: 받아치기에는 화면 가장자리 금빛 번쩍임 0.2초. */
   addGoldEdge(0.2);
@@ -192,7 +190,7 @@ function startClones(z) {
   for (let i = 0; i < n; i++) {
     const a = a0 + i * Math.PI * 2 / n;
     const p = rt.clampPointToArena(cx + Math.cos(a) * R, cz + Math.sin(a) * R, 1.8);
-    rt.inkFx.burst(p.x, p.z, rt.FX_COLORS.jade, { r1: 40, n: 8, dur: 0.5 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSmokePlume(p.x, p.z, 4, { tint: 'soot', scale: 0.95, speed: 2.2 });
     if (i === realI) { z.x = p.x; z.z = p.z; continue; }
     const c = { id: ++rt.S._id, kind: 'zombie', type: 'clone', x: p.x, z: p.z, r: z.r, alive: true, hp: 1, isClone: true, frozen: 0, burn: 0, poison: 0, stun: 0, marked: false };
     c.obj = rt.addEntityVisual('boss', z.shape, { bossVar: rt.S.bossVar, bossAct: rt.S.bossAct || 1 });
@@ -210,7 +208,7 @@ function popClone(c, counter) {
   if (!c || !c.alive) return;
   c.alive = false;
   removeSceneObj(c.obj);
-  rt.inkFx.burst(c.x, c.z, rt.FX_COLORS.poison, { r1: 40, n: 8, dur: 0.45 });
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(c.x, c.z, { radius: 1.8, colorHex: 0x6ac878, flash: false, debrisCount: 3, smokeTint: 'poison', smokeCount: 3, sparkCount: 8 });
   if (counter) {
     const b = rt.S && rt.S.boss;
     if (b && b.alive) {
@@ -303,8 +301,7 @@ function reflectGoldShots(R) {
     if (!sh || sh.reflect || sh.isWave) return;
     if (Math.hypot(sh.x - rt.S.hero.x, sh.z - rt.S.hero.z) > R + 1.4) return;
     sh.reflect = true; sh.t = 0; n++;
-    rt.inkFx.burst(sh.x, sh.z, rt.FX_COLORS.gold, { r1: 36, n: 8, dur: 0.38 });
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 12, { color: 0xffe488, speed: 7.2 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnParryClash(sh.x, sh.z, { isJust: true, scale: 0.72 });
   });
   return n;
 }
@@ -350,7 +347,7 @@ function stepReflectedShot(sh, dt) {
   if (!tgt) return sh.t < 0.65;
   if (L < (tgt.r || 0.55) + 0.55) {
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(tgt.x, tgt.z, 16, { color: 0xffe488, speed: 7.4 });
-    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(tgt.x, tgt.z, { r0: 0.35, r1: 2.8, colorHex: 0xffe27a, coreHex: 0xfffef2, dur: 0.26 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(tgt.x, tgt.z, { r0: 0.35, r1: 2.8, colorHex: 0xffe27a, coreHex: 0xfffef2, dur: 0.26 });
     if (tgt.isBoss) {
       if (!tgt.trial && !tgt.inkRite && tgt.state !== 'seal' && tgt.state !== 'sealing' && !(tgt.phaseCutInvulnUntil > rt.S.elapsed)) {
         rt.showJudge('되받아침! 빈틈');
@@ -417,7 +414,7 @@ function breakPillar(p) {
   if (!p.alive) return;
   p.alive = false;
   removeSceneObj(p.obj);
-  if (rt.art && rt.art.playFx && rt.three) { const fx = rt.art.playFx(rt.three.scene, 'ink-splat', p.x, p.z, 1.6); if (fx) rt.three.fx.push(fx); }
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(p.x, p.z, { radius: 1.6, colorHex: 0xc8a468, debrisCount: 8, smokeTint: 'soot', smokeCount: 3, sparkCount: 8 });
   if (rt.audio) rt.audio.hit();
   const sk = rt.S.arena && rt.S.arena.shrink;
   const left = sk ? sk.pillars.filter(function (q) { return q.alive; }).length : 0;
@@ -468,7 +465,7 @@ function sealStroke() {
   rt.S.slowT = Math.max(rt.S.slowT || 0, 0.5);
   rt.addHitstop(0.2);
   if (rt.audio) { rt.audio.explode(); rt.audio.bell(0, 'bolt'); }
-  rt.inkFx.ring(6, rt.FX_COLORS.gold, 0.8);
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.8, r1: 6.0, colorHex: 0xffd25a, coreHex: 0xfffbe0, dur: 0.72 });
   rt.showJudge('봉인!');
   if (rt.S && rt.S.stage && rt.BOSS_QUOTES) {
     const bq = rt.BOSS_QUOTES[rt.actOf(rt.S.stage.id || 1)];
@@ -542,8 +539,8 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
     rt.S.camZoomT = Math.max(rt.S.camZoomT || 0, 1.35);
     rt.S.camZoomAmt = Math.max(rt.S.camZoomAmt || 0, nextPhase === 3 ? 4.8 : 3.6);
   }
-  if (rt.three && rt.three.shaderFx3d) {
-    rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.4, r1: Math.max(5.8, pfx.swirlR * 1.25), colorHex: pfx.hex, coreHex: pfx.core || 0xfff8ee, dur: 0.56 });
+  if (rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 1.4, r1: Math.max(5.8, pfx.swirlR * 1.25), colorHex: pfx.hex, coreHex: pfx.core || 0xfff8ee, dur: 0.56 });
   }
   addShake(nextPhase === 3 ? 0.85 : 0.72);
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.07);
@@ -644,7 +641,7 @@ function stepInkRite(z) {
     heroHurtForce(returning ? 38 : 26, returning ? '첫 묵흔으로 돌아가지 못했습니다.' : '묵흔 폭발에 맞았습니다.');
   }
   if (!rt.S.playing) return true;
-  if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(rite.target.x, rite.target.z,
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(rite.target.x, rite.target.z,
     { r0: 0.3, r1: rite.radius, colorHex: returning ? 0x50dbbc : 0xf36649, dur: 0.36 });
   if (returning) {
     z.inkRite = null;

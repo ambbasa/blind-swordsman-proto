@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v574';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v574';
-import { createQuarksVfx } from './quarksVfx.js?v=v574';
-import { createSkyRays } from './skyRays3d.js?v=v574';
+import { devWarn } from './combatJuice.js?v=v575';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v575';
+import { createQuarksVfx } from './quarksVfx.js?v=v575';
+import { createSkyRays } from './skyRays3d.js?v=v575';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -135,9 +135,11 @@ function setupChunkWorld(stageId, mapId) {
     if (rt.three.inkUniforms) {
       rt.three.chunks.group.traverse(function (obj) {
         if (obj.isMesh && obj.material && obj.material.userData && obj.material.userData.inkGround) {
+          const gm = obj.material.userData.groundMode || 0;
           if (rt.three.inkUniforms.uGroundMode) {
-            rt.three.inkUniforms.uGroundMode.value = obj.material.userData.groundMode || 0;
+            rt.three.inkUniforms.uGroundMode.value = gm;
           }
+          if (rt.three.vfx3d && rt.three.vfx3d.setBiomePalette) rt.three.vfx3d.setBiomePalette(gm);
           rt.attachGroundInkShader(obj.material, rt.three.inkUniforms); /* v569 clean wet PBR + sonar */
         }
       });
@@ -257,12 +259,17 @@ async function makeWorld() {
   world.inkUniforms = rt.createWorldInkUniforms();
   /* v514: Studio PMREM HDRI light-card envMap so metallic weapons/armor & Hunyuan3D 2.1 PBR catch crisp reflections */
   const _cleanPbrVfx = true;
-  world.studioEnv = null; /* v564 clean reset: studio PMREM glare OFF */
+  world.studioEnv = installStudioPbrEnv(rt.THREE, renderer, scene);
   world.quarks = _cleanPbrVfx ? null : createQuarksVfx(rt.THREE, scene, { quality: rt.fxQ });
   try {
-    const _skipPost = true; /* v565 true clean reset: raw WebGL without inkwash/cinematic/bloom */
+    world.bloom = rt.fxQ === 'off' ? null : createStudioPostComposer(rt.THREE, renderer, scene, camera, {
+      quality: rt.fxQ,
+      strength: 0.26,
+      threshold: 1.32,
+      radius: 0.44
+    });
+    const _skipPost = true;
     const _usePmndrs = !_skipPost && typeof location !== 'undefined' && location.search.includes('postfx=studio');
-    if (_skipPost) { world.bloom = null; } else
     if (_usePmndrs) {
       world.bloom = createStudioPostComposer(rt.THREE, renderer, scene, camera, {
         quality: (rt.IS_MOBILE && rt.fxQ !== 'high') ? 'off' : rt.fxQ,

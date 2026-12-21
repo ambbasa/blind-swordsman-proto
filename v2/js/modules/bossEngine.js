@@ -1,15 +1,15 @@
-import { createCombatJuice } from './combatJuice.js?v=v574';
-import { advanceTrial } from './actTrials.js?v=v574';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v574';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v574';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v574';
-import { createBossOverlay } from './bossOverlay.js?v=v574';
-import { createBossProjectiles } from './bossProjectiles.js?v=v574';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v574';
-import { createEnemySpecials } from './enemySpecials.js?v=v574';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v574';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v574';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v574';
+import { createCombatJuice } from './combatJuice.js?v=v575';
+import { advanceTrial } from './actTrials.js?v=v575';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v575';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v575';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v575';
+import { createBossOverlay } from './bossOverlay.js?v=v575';
+import { createBossProjectiles } from './bossProjectiles.js?v=v575';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v575';
+import { createEnemySpecials } from './enemySpecials.js?v=v575';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v575';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v575';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v575';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -49,20 +49,20 @@ function stepBoss(z, dt) {
       if (signature.beat === 1) playAudio('gong'); else playAudio('bell', 0, 'bolt');
     }
     if (signature.kind === 'lamps' && beat === 1 && (signature.beat === 2 || outcome)) {
-      rt.three?.shaderFx3d?.spawnInkBloom?.(signature.target.x, signature.target.z, { r: 2.4, dur: 0.65, tintHex: 0xbc91d2 });
+      rt.three?.vfx3d?.spawnImpactBurst?.(signature.target.x, signature.target.z, { radius: 2.4, colorHex: 0xbc91d2, flash: false, debrisCount: 4, smokeTint: 'soot', smokeCount: 4, sparkCount: 8, markMode: 'stain' });
     }
     if (signature.kind === 'sheath' && beat === 0 && signature.beat === 1) {
       rt.three?.vfx3d?.spawnSparks?.(rt.S.hero.x, rt.S.hero.z, 12, {color:0xffc85a,speed:3});
     }
     if (signature.kind === 'pearls' && signature.tracking && (signature.pulse < pulse || outcome === 'hit')) {
       const p = signature.lastPulse || signature.target;
-      rt.three?.shaderFx3d?.spawnShockwave(p.x,p.z,{r0:0.2,r1:1.65,colorHex:0x85d8db,dur:0.42});
+      rt.three?.vfx3d?.spawnShockRing?.(p.x, p.z, { r0: 0.2, r1: 1.65, colorHex: 0x85d8db, dur: 0.42 });
     }
     if (!outcome) return true;
     if (signature.kind === 'shoulder') {
       z._strikeFxT = 0.34; z._strikeAnim = 'sweep';
       const a = signature.angle + signature.side * Math.PI / 2;
-      rt.three?.shaderFx3d?.spawnDryBrushSlash?.(z.x,z.z,z.x+5*Math.cos(a),z.z+5*Math.sin(a),{kind:'boss',dur:0.32});
+      rt.three?.vfx3d?.spawnSlashRibbon?.({ x: z.x, z: z.z }, { x: z.x + 5 * Math.cos(a), z: z.z + 5 * Math.sin(a) }, { isBoss: true, width: 1.9, dur: 0.32 });
     }
     if (signature.kind === 'bell' && outcome === 'clear') {
       rt.three?.vfx3d?.spawnSparks(z.x, z.z, 14, {color: 0xffbd54, speed: 4});
@@ -104,7 +104,7 @@ function stepBoss(z, dt) {
         z.stateT = 0;
         playAudio('bell', 0, 'bolt');
         if (t.kind === 'feint' && t.beat === 1) {
-          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 4.6, colorHex: 0xffe082, dur: 0.32 });
+          if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 4.6, colorHex: 0xffe082, dur: 0.32 });
         }
       }
     }
@@ -115,7 +115,7 @@ function stepBoss(z, dt) {
         z.openUntil = rt.S.elapsed + 3;
         rt.addCharge(15);
         playAudio('gong');
-        if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 5.2, colorHex: 0xffe078, dur: 0.42 });
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 5.2, colorHex: 0xffe078, dur: 0.42 });
         rt.showJudge(t.name + ' 완파 · 3초 빈틈!');
       } else {
         heroHurtForce(32, t.name + ' 파훼 실패');
@@ -144,7 +144,7 @@ function stepBoss(z, dt) {
         z._hugWarnT -= dt;
         if (z._hugWarnT <= 0) {
           z._hugT = 0;
-          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.5, r1: 3.3, colorHex: 0xff5238, dur: 0.34 });
+          if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.5, r1: 3.3, colorHex: 0xff5238, dur: 0.34 });
           if (rt.audio) rt.audio.drum();
           if (hd <= 3.3) {
             const ang = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
@@ -159,7 +159,7 @@ function stepBoss(z, dt) {
         if (z._hugT >= 1.2) {
           z._hugWarnT = 0.55;
           rt.showJudge('근접 파동 · 이탈!');
-          if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 3.2, r1: 0.6, colorHex: 0xff7852, dur: 0.54 });
+          if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 3.2, r1: 0.6, colorHex: 0xff7852, dur: 0.54 });
           if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
         }
       } else if (hd > 3.3) {
@@ -238,8 +238,7 @@ function stepBoss(z, dt) {
       const gx = z.x + Math.cos(m.aimA) * 1.45, gz = z.z + Math.sin(m.aimA) * 1.45;
       if (rt.audio && rt.audio.teleCue) rt.audio.teleCue('parry');
       if (rt.three && rt.three.lights) rt.three.lights.burst(gx, 1.75, gz, { color: 0xfff4d4, intensity: 6.5, duration: 0.20, distance: 10 });
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(gx, gz, 10, { color: 0xfff6dc, speed: 6.8 });
-      if (rt.three && rt.three.quarks) rt.three.quarks.burst(gx, 1.75, gz, 'parry');
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnParryClash(gx, gz, { isJust: true, scale: 0.85 });
     }
     if (!m.hit && z.stateT >= m.tell) {
       m.hit = true;
@@ -255,9 +254,7 @@ function stepBoss(z, dt) {
         }
       } else {
       if (rt.audio && rt.audio.slash) rt.audio.slash(0.70, 0);
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sx, sz, 14, { color: 0xffc86b, speed: 6.4 });
-      if (rt.three && rt.three.quarks) rt.three.quarks.burst(sx, 0.9, sz, 'slam');
-      if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(sx, sz, { r0: 0.6, r1: Math.min(4.6, (m.range || 5.8) * 0.65), colorHex: 0xff5a3c, coreHex: 0xffe4b8, dur: 0.26 });
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(sx, sz, { radius: Math.min(4.6, (m.range || 5.8) * 0.65), colorHex: 0xff5a3c, coreHex: 0xffe4b8, ring: true, ringDur: 0.26, sparkCount: 14, debrisCount: 6, smokeTint: 'soot', smokeCount: 3 });
       if (rt.S.hero) {
         const hd = rt.dist(z, rt.S.hero);
         const hAng = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
@@ -527,7 +524,7 @@ function startBossPattern(z, id) {
     z.state = 'kiai'; z.kiai = { lock: false, open: false, t: P.kiai.t * (z.teleMul || 1) };
     bossCue(z, 'gold', id);
     playAudio('charge', z.kiai.t);
-    if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 4.8, dur: z.kiai.t, colorHex: 0xffb44c, safeHex: 0xffe89c });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 4.8, r1: 0.9, accentHex: 0xffb44c, dur: Math.min(1.8, z.kiai.t) });
   } else if (id === 'slam') startSlam(z, P.slam.tele * (z.teleMul || 1));
   else if (id === 'sweep') startSweep(z);
   else if (id === 'clones') startClones(z);
@@ -713,7 +710,7 @@ function startVortexPull(z) {
   z.state = 'vortexPull'; z.stateT = 0; z.pat = 'vortexPull';
   const dur = 1.85 * (z.teleMul || 1);
   z.vortexPull = { r: 5.2, pullSpd: 3.1, dur: dur };
-  if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnVortex) rt.three.shaderFx3d.spawnVortex(z.x, z.z, { r: 5.2, dur: dur, colorHex: 0xd83254, safeHex: 0x3cf2aa });
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 5.2, r1: 0.8, accentHex: 0xd83254, dur: dur });
   bossCue(z, 'red', 'vortexPull');
   if (rt.triggerGimmickHint) rt.triggerGimmickHint('vortexPull');
 }
@@ -821,7 +818,7 @@ function rhythmTap() {
     rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
     rt.S.justParryN = (rt.S.justParryN || 0) + 1;
     rt.S.parryRiposteT = 4.0;
-    rt.inkFx.ring(3.6, rt.FX_COLORS.jade, 0.42);
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(rt.S.hero ? rt.S.hero.x : z.x, rt.S.hero ? rt.S.hero.z : z.z, { r0: 0.45, r1: 3.6, colorHex: 0x7ef5d4, dur: 0.42 });
     if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 14, { color: 0x85f5d4, speed: 7.5 });
     z._strikeFxT = 0.24;
     bossPoise(z, 1.35);
@@ -882,7 +879,7 @@ function startClash(z) {
   z.pat = 'clash';
   bossCue(z, 'jade', 'clash');
   addShake(0.35);
-  rt.inkFx.burst(z.x, z.z, rt.FX_COLORS.gold, { r1: 44, n: 8, dur: 0.4 });
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.6, colorHex: 0xffd25a, ring: true, sparkCount: 14, debrisCount: 4, smokeCount: 2 });
   rt.showJudge('합!');
   playAudio('gong');
 }
@@ -1030,7 +1027,7 @@ function stepBossPat(z, dt) {
       rt.bossFx.triggerKiaiBurst(z.x, z.z, false);
       if (rt.three) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.8, z.z, { color: 0xff4234, intensity: 8.2, duration: 0.38, distance: 20 });
-        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 1.0, r1: 5.8, colorHex: 0xff4234, coreHex: 0xffe4b8, dur: 0.44 });
+        if (rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 1.0, r1: 5.8, colorHex: 0xff4234, coreHex: 0xffe4b8, dur: 0.44 });
         if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xff7838, speed: 8.8 });
         rt.triggerGroundCrackHeat(z.x, z.z, 5.4, 0xff4234);
       }
@@ -1070,15 +1067,13 @@ function stepBossPat(z, dt) {
       if (rt.three) {
         const sr = L.r || 3.4;
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff6230, intensity: 7.8, duration: 0.38, distance: 18 });
-        if (rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.8, r1: sr, colorHex: 0xff542e, coreHex: 0xfff0c4, dur: 0.42 });
+        if (rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.8, r1: sr, colorHex: 0xff542e, coreHex: 0xfff0c4, dur: 0.42 });
         if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xff923e, speed: 9.0 });
         rt.triggerGroundCrackHeat(z.x, z.z, sr * 1.35, 0xff6230);
       }
       /* 주인공 일섬 동급의 3D 교차 수묵 검기 + 먹파편 + 붉은 광원 폭발 */
       rt.makeBossSlash({ x: z.x - L.r * 0.85, z: z.z - L.r * 0.45 }, { x: z.x + L.r * 0.85, z: z.z + L.r * 0.45 }, { width: 2.6, height: 1.05 });
       rt.makeBossSlash({ x: z.x - L.r * 0.45, z: z.z + L.r * 0.85 }, { x: z.x + L.r * 0.45, z: z.z - L.r * 0.85 }, { width: 2.4, height: 0.9 });
-      if (rt.three && rt.three.ink) rt.three.ink.kill(z.x, z.z, 0, 1, { scale: 1.85 });
-      if (rt.art && rt.art.playFx && rt.three) { const fx = rt.art.playFx(rt.three.scene, 'ink-splat', z.x, z.z, L.r); if (fx) rt.three.fx.push(fx); }
       addShake(0.72);
       if (rt.audio) { if (rt.audio.bossSlam) rt.audio.bossSlam(); else rt.audio.explode(); }
       /* v0.52 다단 패턴: 2페이즈 또는 4장 이상에서는 착지 지점 양옆에 여진 장판 2개 추가 */
@@ -1163,7 +1158,7 @@ function stepBossPat(z, dt) {
   }
   if (st === 'chant') {
     if (z.stateT > (z.chantT || P.chant.t)) {
-      rt.inkFx.ring(rt.arenaR(), rt.FX_COLORS.jade, 0.7);
+      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.8, r1: Math.min(10, rt.arenaR()), colorHex: 0x4eead0, dur: 0.65 });
       /* §3.4 대응 2개: 무늬 3개 중 2개 이상을 끊었으면 피해 1. */
       const broken = z.chant ? z.chant.i : 0;
       if (broken >= 2) rt.showJudge('거의 끊었다');
@@ -1245,7 +1240,7 @@ function maybeEnd() {
         breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '일섬 파훼!');
       } else if (_dg.needBreaks > 0 && !_dg.done) {
         _dg.breaks = (_dg.breaks || 0) + 1;
-        if (rt.inkFx && rt.inkFx.ring) rt.inkFx.ring(4.2, [255, 224, 128], 0.35);
+        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(_dgBoss.x, _dgBoss.z, { r0: 0.6, r1: 4.2, colorHex: 0xffe080, dur: 0.35 });
         if (_dg.breaks >= _dg.needBreaks) {
           breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '일섬 파쇄!');
         } else if (rt.showJudge) {

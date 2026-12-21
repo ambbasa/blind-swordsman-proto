@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
-} from './simanVfxPools.js?v=v574';
+} from './simanVfxPools.js?v=v575';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -29,6 +29,16 @@ export class SimanVfx3D {
 
     this._impact = { t: 0, dur: 0, seed: 1, mode: 'center', safe: false };
     this._flashTimes = [];
+    this._biome = { dustHex: SMOKE_TINTS.dust, debrisHex: 0x4b4642, smokeTint: 'dust' };
+  }
+
+  setBiomePalette(groundMode) {
+    const gm = groundMode | 0;
+    if (gm === 1) this._biome = { dustHex: 0x62666c, debrisHex: 0x555860, smokeTint: 'dust' };
+    else if (gm === 3) this._biome = { dustHex: 0xc6d2dc, debrisHex: 0x3a3634, smokeTint: 'snow' };
+    else if (gm === 4) this._biome = { dustHex: 0x2a282e, debrisHex: 0x24262e, smokeTint: 'soot' };
+    else this._biome = { dustHex: SMOKE_TINTS.dust, debrisHex: 0x4b4642, smokeTint: 'dust' };
+    return this._biome;
   }
 
   _spawnStrikeHalo(x, z, color, core, radius = 2.6, dur = 0.24) {
@@ -213,7 +223,7 @@ export class SimanVfx3D {
   /* ---------- NEW 2: 3D Instanced PBR Ballistic Debris ---------- */
   spawnDebris(x, z, count = 10, opts = {}) {
     if (this.quality === 'off') return;
-    const baseHex = opts.colorHex != null ? opts.colorHex : 0x4b4642;
+    const baseHex = opts.colorHex != null ? opts.colorHex : this._biome.debrisHex;
     const spd = opts.speed != null ? opts.speed : 5.6;
     const scaleMul = opts.scale != null ? opts.scale : 1.0;
     const y0 = opts.y != null ? opts.y : 0.28;
@@ -259,9 +269,10 @@ export class SimanVfx3D {
   /* ---------- NEW 3: Volumetric Grounded Dust / Smoke Plumes ---------- */
   spawnSmokePlume(x, z, count = 6, opts = {}) {
     if (this.quality === 'off') return;
-    const tintHex = typeof opts.tint === 'string'
-      ? (SMOKE_TINTS[opts.tint] != null ? SMOKE_TINTS[opts.tint] : SMOKE_TINTS.dust)
-      : (opts.tintHex != null ? opts.tintHex : SMOKE_TINTS.dust);
+    const tintKey = opts.tint != null ? opts.tint : (opts.tintHex != null ? null : this._biome.smokeTint);
+    const tintHex = typeof tintKey === 'string'
+      ? (SMOKE_TINTS[tintKey] != null ? SMOKE_TINTS[tintKey] : this._biome.dustHex)
+      : (opts.tintHex != null ? opts.tintHex : this._biome.dustHex);
     this._tmpCol.setHex(tintHex);
     const spd = opts.speed != null ? opts.speed : 2.1;
     const spread = opts.spread != null ? opts.spread : 0.65;
@@ -364,8 +375,8 @@ export class SimanVfx3D {
     this._wardMat.uniforms.uHitPulse.value = this._wardPulse;
   }
 
-  /* ---------- NEW 7: 3D Persistent Ground Zones (Clouds & Susal Pools) ---------- */
-  syncGroundZones(clouds, susalPools, dt) {
+  /* ---------- NEW 7: 3D Persistent Ground Zones (Clouds, Susal & InkStep Pools) ---------- */
+  syncGroundZones(clouds, susalPools, dt, inkSteps) {
     if (this.quality === 'off') {
       for (let i = 0; i < this._zones.length; i++) this._zones[i].mesh.visible = false;
       return;
@@ -400,6 +411,20 @@ export class SimanVfx3D {
         z.mat.uniforms.uMode.value = 2;
       }
     }
+    if (inkSteps && inkSteps.length) {
+      for (let i = inkSteps.length - 1; i >= 0 && idx < maxZ; i--) {
+        const st = inkSteps[i];
+        if (!st || !(st.t > 0)) continue;
+        const z = this._zones[idx++];
+        const r = Math.max(1.2, st.r || 2.2);
+        z.mesh.visible = true;
+        z.mesh.position.set(st.x, 0.038, st.z);
+        z.mesh.scale.set(r * 2.0, 1, r * 2.0);
+        z.mat.uniforms.uTime.value = this._elapsed;
+        z.mat.uniforms.uFade.value = Math.min(1, st.t / 0.55);
+        z.mat.uniforms.uMode.value = 3;
+      }
+    }
     for (let i = idx; i < maxZ; i++) this._zones[i].mesh.visible = false;
     void dt;
   }
@@ -427,14 +452,14 @@ export class SimanVfx3D {
     }
     if (debrisCount > 0) {
       this.spawnDebris(x, z, debrisCount, {
-        colorHex: opts.debrisColor != null ? opts.debrisColor : 0x4b4642,
+        colorHex: opts.debrisColor != null ? opts.debrisColor : this._biome.debrisHex,
         speed: opts.debrisSpeed || 5.2,
         scale: opts.debrisScale || 0.95,
       });
     }
     if (smokeCount > 0) {
       this.spawnSmokePlume(x, z, smokeCount, {
-        tint: opts.smokeTint || 'dust',
+        tint: opts.smokeTint || this._biome.smokeTint,
         tintHex: opts.smokeHex,
         scale: Math.max(0.7, radius * 0.48),
         speed: opts.smokeSpeed || 1.9,
@@ -451,7 +476,7 @@ export class SimanVfx3D {
     if (this.quality === 'off' || !from || !to) return;
     const count = opts.count != null ? opts.count : 4;
     this.spawnInkTrail(from, to, count);
-    const dustHex = opts.dustHex != null ? opts.dustHex : SMOKE_TINTS.dust;
+    const dustHex = opts.dustHex != null ? opts.dustHex : this._biome.dustHex;
     for (let i = 1; i <= count; i++) {
       const u = i / (count + 1);
       const px = from.x + (to.x - from.x) * u;
@@ -512,29 +537,33 @@ export class SimanVfx3D {
 
     /* 1) Lightning ribbon strips */
     let segCount = 0;
-    const pushRibbonPairs = (pairs, coreCol, glowCol, halfW, bright) => {
+    const pushRibbonPairs = (pairs, coreCol, glowCol, halfW, bright, bAge, bGrowT, arrScale) => {
+      const pCount = Math.max(1, pairs.length * 0.5);
       for (let j = 0; j < pairs.length && segCount < this._maxBoltSegs; j += 2) {
         const p0 = pairs[j], p1 = pairs[j + 1];
         const vBase = segCount * 4;
         const pos = this._bSegPos, oth = this._bSegOther;
         const hw = this._bSegHalfW, cc = this._bSegCore, gc = this._bSegGlow, br = this._bSegBright;
+        const ar = this._bSegArrive, mt = this._bSegMeta;
+        const a0 = Math.min(1, ((j * 0.5) / pCount) * arrScale);
+        const a1 = Math.min(1, (((j * 0.5) + 1) / pCount) * arrScale);
         for (let k = 0; k < 2; k++) {
-          const vi = vBase + k, o3 = vi * 3;
+          const vi = vBase + k, o3 = vi * 3, o2 = vi * 2;
           pos[o3] = p0[0]; pos[o3 + 1] = p0[1]; pos[o3 + 2] = p0[2];
           oth[o3] = p1[0]; oth[o3 + 1] = p1[1]; oth[o3 + 2] = p1[2];
           hw[vi] = halfW;
           cc[o3] = coreCol.r; cc[o3 + 1] = coreCol.g; cc[o3 + 2] = coreCol.b;
           gc[o3] = glowCol.r; gc[o3 + 1] = glowCol.g; gc[o3 + 2] = glowCol.b;
-          br[vi] = bright;
+          br[vi] = bright; ar[vi] = a0; mt[o2] = bAge; mt[o2 + 1] = bGrowT;
         }
         for (let k = 2; k < 4; k++) {
-          const vi = vBase + k, o3 = vi * 3;
+          const vi = vBase + k, o3 = vi * 3, o2 = vi * 2;
           pos[o3] = p1[0]; pos[o3 + 1] = p1[1]; pos[o3 + 2] = p1[2];
           oth[o3] = p0[0]; oth[o3 + 1] = p0[1]; oth[o3 + 2] = p0[2];
           hw[vi] = -halfW;
           cc[o3] = coreCol.r; cc[o3 + 1] = coreCol.g; cc[o3 + 2] = coreCol.b;
           gc[o3] = glowCol.r; gc[o3 + 1] = glowCol.g; gc[o3 + 2] = glowCol.b;
-          br[vi] = bright;
+          br[vi] = bright; ar[vi] = a1; mt[o2] = bAge; mt[o2 + 1] = bGrowT;
         }
         segCount++;
       }
@@ -542,6 +571,10 @@ export class SimanVfx3D {
     for (let i = this._bolts.length - 1; i >= 0; i--) {
       const b = this._bolts[i];
       b.age += d;
+      if (b.growT == null) {
+        const bdx = b.to.x - b.from.x, bdy = (b.to.y || 0) - (b.from.y || 0), bdz = b.to.z - b.from.z;
+        b.growT = Math.min(0.085, 0.028 + 0.012 * Math.hypot(bdx, bdy, bdz));
+      }
       if (b.age >= b.hold + b.fade) { this._bolts.splice(i, 1); continue; }
       if (b.age < b.hold && b.age >= b.nextReroll) {
         b.nextReroll += b.rerollEvery;
@@ -549,9 +582,9 @@ export class SimanVfx3D {
       }
       const bright = b.age < b.hold ? 1.0 : Math.pow(1.0 - (b.age - b.hold) / Math.max(0.01, b.fade), 1.5);
       const wm = b.widthMul || 1.0;
-      pushRibbonPairs(b.tree.trunkPairs, b.core, b.color, 0.22 * wm, bright * 1.22);
-      pushRibbonPairs(b.tree.forkPairs, b.core, b.color, 0.12 * wm, bright * 0.90);
-      pushRibbonPairs(b.tree.twigPairs, b.core, b.color, 0.07 * wm, bright * 0.70);
+      pushRibbonPairs(b.tree.trunkPairs, b.core, b.color, 0.22 * wm, bright * 1.22, b.age, b.growT, 1.0);
+      pushRibbonPairs(b.tree.forkPairs, b.core, b.color, 0.12 * wm, bright * 0.90, b.age, b.growT, 0.85);
+      pushRibbonPairs(b.tree.twigPairs, b.core, b.color, 0.07 * wm, bright * 0.70, b.age, b.growT, 0.95);
     }
     this._coreGeo.setDrawRange(0, segCount * 6);
     if (segCount > 0) {
@@ -561,6 +594,8 @@ export class SimanVfx3D {
       this._coreGeo.attributes.aCoreCol.needsUpdate = true;
       this._coreGeo.attributes.aGlowCol.needsUpdate = true;
       this._coreGeo.attributes.aBright.needsUpdate = true;
+      this._coreGeo.attributes.aArrive.needsUpdate = true;
+      this._coreGeo.attributes.aBoltMeta.needsUpdate = true;
     }
 
     /* 2) Flash halos */

@@ -1,7 +1,7 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v574';
-import { createCombatJuice } from './combatJuice.js?v=v574';
+import { checkForbiddenHit } from './freeSlash.js?v=v575';
+import { createCombatJuice } from './combatJuice.js?v=v575';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -77,13 +77,8 @@ function triggerComboBurst(n) {
     rt.three.bloom.setStrength(0.36);
     setTimeout(function () { if (rt.three.bloom) rt.three.bloom.setStrength(prev); }, rt.qa.noDelay ? 0 : 300);
   }
-  if (rt.art && rt.art.playFx && rt.three) {
-    const fx = rt.art.playFx(rt.three.scene, 'ink-splat', rt.S.hero.x, rt.S.hero.z, 1.6);
-    if (fx) {
-      fx.life = Math.min(fx.life || 0.3, 0.28);
-      fx.max = Math.min(fx.max || 0.3, 0.28);
-      rt.three.fx.push(fx);
-    }
+  if (rt.three && rt.three.vfx3d && rt.S && rt.S.hero) {
+    rt.three.vfx3d.spawnImpactBurst(rt.S.hero.x, rt.S.hero.z, { radius: 2.0, colorHex: 0xffd258, ring: true, sparkCount: 12, debrisCount: 4, smokeTint: 'soot', smokeCount: 3 });
   }
 }
 /* Combo: a dash that cuts something within comboTimeout of the last one adds 1.
@@ -111,7 +106,7 @@ function comboBreak() {
     rt.S._emberSaveUsed = (rt.S._emberSaveUsed || 0) + 1;
     rt.S.comboIdle = 0;
     rt.S.emberBuffMul = 1 + (swFx.emberMul || 0.30);
-    rt.inkFx.ring(2.8, rt.FX_COLORS.fire || rt.FX_COLORS.red, 0.45);
+    if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.4, r1: 2.8, colorHex: 0xff6a28, dur: 0.45 });
     showJudge('화살검 불씨 유지 · 다음 일섬 +' + Math.round((swFx.emberMul || 0.30) * 100) + '%');
     rt.telemetry.event('sword', { id: 'hwa', combo: c, saveN: rt.S._emberSaveUsed });
     return;
@@ -138,7 +133,7 @@ function comboReward(n) {
   rt.S.comboFlash = 0.6;
   rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.2);
   if (rt.audio) { if (rt.audio.bell) rt.audio.bell(0, 'bolt'); if (rt.audio.parry) rt.audio.parry(); }
-  rt.inkFx.ring(3.2, rt.FX_COLORS.gold, 0.5);
+  if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.5, r1: 3.2, colorHex: 0xffd25a, dur: 0.48 });
   showJudge(n + '콤보 · ' + bits.join(' · '));
   rt.telemetry.event('combo_tier', { n: n, stage: rt.S.stageNo, reward: bits.slice() });
   return bits;
@@ -725,31 +720,27 @@ function triggerSwordChainFinisher(d) {
   const _inkMul = (fin.key === 'inkShock' && _swF && _swF.inkShockMul) ? _swF.inkShockMul : 1;
   const baseDmg = Math.max(8, (rt.dashDmg ? rt.dashDmg() : 28) * (fin.dmgMul || 0.4) * _inkMul);
   const zs = (rt.S.zombies || []).filter(function (z) { return z && z.alive && !z.isPillar && !z.isTotem; });
-  const fx = rt.three && rt.three.shaderFx3d;
-  const vl = rt.three && rt.three.vfxLab;
+  const lt = rt.three && rt.three.lights;
   const v3 = rt.three && rt.three.vfx3d;
 
   if (fin.charge && rt.addCharge) rt.addCharge(fin.charge);
   if (fin.invuln) rt.S.iframe = Math.max(rt.S.iframe || 0, fin.invuln);
 
   if (fin.kind === 'aoe') {
-    if (fx && fx.spawnShockwave) fx.spawnShockwave(at.x, at.z, { r0: 0.4, r1: fin.r, colorHex: fin.col, dur: 0.48 });
-    if (v3) v3.spawnSparks(at.x, at.z, 8, { color: fin.col, speed: 5.8 });
-    if (fx) {
+    if (v3) {
       if (fin.key === 'frostBurst') {
-        if (fx.spawnFrostPlate) fx.spawnFrostPlate(at.x, at.z, { r: fin.r, dur: 1.0 });
-        if (fx.spawnFlipbook) fx.spawnFlipbook(at.x, at.z, 'frost', { r: fin.r * 0.95, dur: 0.54, y: 0.28 });
-        if (fx.spawnLightFlash) fx.spawnLightFlash(at.x, at.z, 0x7ce8ff, 3.2, 0.22, 1.1);
+        v3.spawnImpactBurst(at.x, at.z, { radius: fin.r, colorHex: 0x7ce8ff, coreHex: 0xf4fcff, ring: true, ringDur: 0.46, markMode: 'frost', smokeTint: 'snow', smokeCount: 5, debrisCount: 6, sparkCount: 14 });
+        if (lt) lt.burst(at.x, 1.5, at.z, { color: 0x7ce8ff, intensity: 3.8, duration: 0.24, distance: 12 });
       } else if (fin.key === 'earthSmash') {
-        if (fx.spawnGroundCrack) fx.spawnGroundCrack(at.x, at.z, { r: fin.r, kind: 'fire', glowHex: 0xff622e, dur: 1.0 });
-        if (fx.spawnFlipbook) fx.spawnFlipbook(at.x, at.z, 'impact', { r: fin.r * 1.05, dur: 0.58, y: 0.30 });
-        if (fx.spawnLightFlash) fx.spawnLightFlash(at.x, at.z, 0xff9a3c, 3.8, 0.24, 1.2);
+        v3.spawnImpactBurst(at.x, at.z, { radius: fin.r, colorHex: 0xff7a34, coreHex: 0xfff0c8, ring: true, ringDur: 0.48, crater: true, smokeTint: 'soot', smokeCount: 6, debrisCount: 12, sparkCount: 16 });
+        if (lt) lt.burst(at.x, 1.6, at.z, { color: 0xff9a3c, intensity: 4.5, duration: 0.26, distance: 14 });
       } else if (fin.key === 'bellWave') {
-        if (fx.spawnShockwave) fx.spawnShockwave(at.x, at.z, { r0: 0.9, r1: fin.r * 1.18, colorHex: 0xffe888, coreHex: 0xffffff, dur: 0.56 });
-        if (fx.spawnLightFlash) fx.spawnLightFlash(at.x, at.z, 0xffe07a, 3.2, 0.22, 1.15);
+        v3.spawnShockRing(at.x, at.z, { r0: 0.5, r1: fin.r * 1.18, colorHex: 0xffe888, coreHex: 0xffffff, dur: 0.56 });
+        v3.spawnSparks(at.x, at.z, 16, { color: 0xffe27a, speed: 7.4 });
+        if (lt) lt.burst(at.x, 1.6, at.z, { color: 0xffe07a, intensity: 4.0, duration: 0.24, distance: 13 });
       } else {
-        if (fx.spawnFlipbook) fx.spawnFlipbook(at.x, at.z, 'ink', { r: fin.r * 1.0, dur: 0.50, y: 0.26 });
-        if (fx.spawnLightFlash) fx.spawnLightFlash(at.x, at.z, 0x52f0c8, 2.8, 0.20, 1.1);
+        v3.spawnImpactBurst(at.x, at.z, { radius: fin.r, colorHex: 0x52c8b4, coreHex: 0xe6f8f4, ring: true, ringDur: 0.46, markMode: 'stain', smokeTint: 'soot', smokeCount: 4, debrisCount: 6, sparkCount: 12 });
+        if (lt) lt.burst(at.x, 1.4, at.z, { color: 0x52c8b4, intensity: 3.2, duration: 0.22, distance: 11 });
       }
     }
     for (let i = 0; i < zs.length; i++) {
@@ -787,7 +778,7 @@ function triggerSwordChainFinisher(d) {
       const a = aimA + (ri - (rays - 1) * 0.5) * sp;
       const ex = at.x + Math.cos(a) * fin.r;
       const ez = at.z + Math.sin(a) * fin.r;
-      if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, ex, ez, { width: 1.35, dur: 0.42, kind: fin.key === 'fireFan' ? 'boss' : 'slash' });
+      if (v3) v3.spawnSlashRibbon({ x: at.x, z: at.z }, { x: ex, z: ez }, { colorHex: fin.key === 'fireFan' ? 0xff6a28 : 0xc2d8e4, coreHex: 0xfff6dc, width: 1.35, dur: 0.40, side: (ri % 2 === 0 ? 1 : -1) });
       const ux = Math.cos(a), uz = Math.sin(a);
       for (let i = 0; i < zs.length; i++) {
         const z = zs[i];
@@ -802,9 +793,10 @@ function triggerSwordChainFinisher(d) {
       }
     }
     const _fanX = at.x + Math.cos(aimA) * 2.4, _fanZ = at.z + Math.sin(aimA) * 2.4;
-    if (fx && fx.spawnFlipbook) fx.spawnFlipbook(_fanX, _fanZ, fin.key === 'fireFan' ? 'impact' : 'ink', { r: 3.6, dur: 0.46, y: 0.28, spin: fin.key === 'fireFan' ? 0.6 : 2.2 });
-    if (fx && fx.spawnLightFlash) fx.spawnLightFlash(_fanX, _fanZ, fin.col, fin.key === 'fireFan' ? 3.4 : 3.0, 0.22, 1.1);
-    if (v3) v3.spawnSparks(at.x, at.z, 14, { color: fin.col, speed: 8.2 });
+    if (v3) {
+      v3.spawnImpactBurst(_fanX, _fanZ, { radius: 2.8, colorHex: fin.col, sparkCount: 14, debrisCount: fin.key === 'fireFan' ? 5 : 2, smokeTint: 'soot', smokeCount: 3 });
+    }
+    if (lt) lt.burst(_fanX, 1.4, _fanZ, { color: fin.col, intensity: fin.key === 'fireFan' ? 4.0 : 3.4, duration: 0.22, distance: 12 });
     if (rt.audio && rt.audio.slash) rt.audio.slash(1.25);
   } else if (fin.kind === 'beam' || fin.kind === 'bolt') {
     /* 최고 우선순위 표적(보스 우선, 없으면 최고 HP 적) 정밀 타격 */
@@ -820,14 +812,17 @@ function triggerSwordChainFinisher(d) {
       rt.hurtZombie(tgt, dmg, 'sword-finisher', rec);
       if (fin.poise && tgt.isBoss && rt.bossPoise) rt.bossPoise(tgt, fin.poise);
       if (fin.kind === 'bolt') {
-        if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, tgt.x, tgt.z, { width: 2.0, dur: 0.42, kind: 'lightning' });
-        if (fx && fx.spawnFlipbook) fx.spawnFlipbook(tgt.x, tgt.z, 'impact', { r: 3.6, dur: 0.46, y: 0.30 });
-        if (fx && fx.spawnLightFlash) fx.spawnLightFlash(tgt.x, tgt.z, 0x9fd8ff, 3.6, 0.22, 1.2);
-        if (v3) v3.spawnLightning({ x: tgt.x, y: 7.5, z: tgt.z }, { x: tgt.x, y: 0.2, z: tgt.z }, { color: fin.col, core: 0xffffff, hold: 0.14, fade: 0.2, sparks: 16 });
+        if (v3) {
+          v3.spawnLightning({ x: tgt.x, y: 7.5, z: tgt.z }, { x: tgt.x, y: 0.2, z: tgt.z }, { color: fin.col, core: 0xffffff, hold: 0.14, fade: 0.2, sparks: 16 });
+          v3.spawnImpactBurst(tgt.x, tgt.z, { radius: 3.2, colorHex: 0x9fd8ff, ring: true, crater: true, sparkCount: 16, debrisCount: 6, smokeTint: 'soot', smokeCount: 3 });
+        }
+        if (lt) lt.burst(tgt.x, 1.8, tgt.z, { color: 0x9fd8ff, intensity: 4.5, duration: 0.24, distance: 14 });
       } else {
-        if (fx && fx.spawnDryBrushSlash) fx.spawnDryBrushSlash(at.x, at.z, tgt.x, tgt.z, { width: 1.8, dur: 0.45, kind: 'slash' });
-        if (fx && fx.spawnFlipbook) fx.spawnFlipbook(tgt.x, tgt.z, 'blood', { r: 3.8, dur: 0.56, y: 0.28, spin: -1.8 });
-        if (fx && fx.spawnLightFlash) fx.spawnLightFlash(tgt.x, tgt.z, 0xd088ff, 3.4, 0.22, 1.2);
+        if (v3) {
+          v3.spawnSlashRibbon({ x: at.x, z: at.z }, { x: tgt.x, z: tgt.z }, { colorHex: 0xd088ff, coreHex: 0xf8ecff, width: 1.65, dur: 0.42 });
+          v3.spawnImpactBurst(tgt.x, tgt.z, { radius: 2.8, colorHex: 0xd088ff, ring: true, markMode: 'stain', sparkCount: 14, debrisCount: 4, smokeTint: 'soot', smokeCount: 3 });
+        }
+        if (lt) lt.burst(tgt.x, 1.5, tgt.z, { color: 0xd088ff, intensity: 3.8, duration: 0.22, distance: 12 });
       }
     }
   }
@@ -842,11 +837,11 @@ function landingShock(at) {
     const _tfx = TERRAIN_LAND_FX[_baseSt];
     if (_tfx) {
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(at.x, at.z, _tfx.n, { color: _tfx.color, speed: _tfx.water ? 5.6 : 4.2 });
-      if (_tfx.water) {
-        if (rt.inkFx) rt.inkFx.ring(_tfx.r, _tfx.ring, 0.34);
-        if (rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnWaterRipple) rt.three.shaderFx3d.spawnWaterRipple(at.x, at.z, { r: 3.4, dur: 0.95, colorHex: _tfx.color });
-      } else if (_baseSt === 6 && rt.three && rt.three.shaderFx3d && rt.three.shaderFx3d.spawnFrostPlate) {
-        rt.three.shaderFx3d.spawnFrostPlate(at.x, at.z, { r: 1.9, dur: 1.2 });
+      if (_tfx.water && rt.three && rt.three.vfx3d) {
+        rt.three.vfx3d.spawnShockRing(at.x, at.z, { r0: 0.35, r1: _tfx.r || 3.2, colorHex: _tfx.color, dur: 0.52 });
+        rt.three.vfx3d.spawnSmokePlume(at.x, at.z, 3, { tint: 'snow', y: 0.16, scale: 0.72, speed: 1.2, opacity: 0.36 });
+      } else if (_baseSt === 6 && rt.three && rt.three.vfx3d) {
+        rt.three.vfx3d.spawnGroundMark(at.x, at.z, { mode: 'frost', radius: 1.9, dur: 1.2, colorHex: 0x8cdfff });
       }
     }
     const _cb = rt.S.combo || 0;
@@ -862,14 +857,11 @@ function landingShock(at) {
   const stun = Math.max(rt.CFG.landStun || 0.3, (st && st.landStun) || 0);
   const landDmg = (st && st.landDmgMul > 0) ? (rt.dashDmg() * st.landDmgMul) : 0;
   /* v2.49: 원소 바닥 오라는 실제 광역 판정(진화 frostLanding/fireLanding, 독구름 생성, 먹발자국) 시점에만 1:1 발동 */
-  if (at && rt.three && rt.three.shaderFx3d && (sh === 'z' || sh === 'bolt')) {
-    rt.three.shaderFx3d.spawnShockwave(at.x, at.z, { r0: 0.5, r1: R * 1.18, colorHex: 0x72e6ff, coreHex: 0xffffff, dur: 0.38 });
+  if (at && rt.three && rt.three.vfx3d && (sh === 'z' || sh === 'bolt')) {
+    rt.three.vfx3d.spawnShockRing(at.x, at.z, { r0: 0.5, r1: R * 1.18, colorHex: 0x72e6ff, coreHex: 0xffffff, dur: 0.38 });
   }
-  if (landDmg > 0 && at) {
-    if (rt.three && rt.three.shaderFx3d) {
-      if (rt.three.shaderFx3d.spawnGroundCrack) rt.three.shaderFx3d.spawnGroundCrack(at.x, at.z, { r: R * 1.25, glowHex: 0xc07eff, dur: 1.35 });
-    }
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(at.x, at.z, 14, { color: 0xd09aff, speed: 6.4 });
+  if (landDmg > 0 && at && rt.three && rt.three.vfx3d) {
+    rt.three.vfx3d.spawnImpactBurst(at.x, at.z, { radius: R * 1.15, colorHex: 0xc07eff, crater: true, ring: true, debrisCount: 8, smokeTint: 'soot', smokeCount: 3, sparkCount: 14 });
   }
   rt.magnetPull(at);
   if (rt.three && rt.three.chunks) rt.three.chunks.jarsNear(at.x, at.z, R + 0.7).forEach(rt.breakJar);
@@ -878,6 +870,7 @@ function landingShock(at) {
   const seoriDur = rt.swordFx(rt.save).frostField || 0;
   if (seoriDur > 0 && at) {
     const fR = 1.8;
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnGroundMark(at.x, at.z, { mode: 'frost', radius: fR, dur: Math.min(2.4, seoriDur), colorHex: 0x78dcff });
     (rt.S.zombies || []).forEach(function (z) {
       if (!z.alive || z.isClone) return;
       if (rt.dist(z, at) > fR + (z.r || 0.5)) return;

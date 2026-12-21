@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v574';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v574';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v574';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v574';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v574';
-import { createCombatSummons } from './combatSummons.js?v=v574';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v574';
+import { createCombatJuice } from './combatJuice.js?v=v575';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v575';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v575';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v575';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v575';
+import { createCombatSummons } from './combatSummons.js?v=v575';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v575';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v574';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v574';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v575';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v575';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -137,12 +137,9 @@ export function createCombatEngine(rt) {
     if (rt.addSlow) rt.addSlow(0.25, 0.34);
     addShake(0.42);
     if (rt.audio && rt.audio.gong) rt.audio.gong();
-    if (rt.three && rt.three.shaderFx3d && rt.S.hero) {
+    if (rt.three && rt.three.vfx3d && rt.S.hero) {
       const hexNum = parseInt(String(acc).replace('#', ''), 16) || 0xffd25a;
-      if (rt.three.shaderFx3d.spawnShockwave) {
-        rt.three.shaderFx3d.spawnShockwave(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: 3.2, colorHex: hexNum, coreHex: 0xfffdf2, dur: 0.34 });
-      }
-      /* v480: 유파 각성 과도한 플래시 제거 */
+      rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: 3.2, colorHex: hexNum, coreHex: 0xfffdf2, dur: 0.34 });
     }
   }
   function isRegularMob(z) {
@@ -810,7 +807,7 @@ function hurtZombie(z, amount, why, rec) {
   /* v361: 장승(jangseung_stone) 결계 파동 중 일섬 적중 시 주변 잡몹 0.45초 기절 */
   if (bladeHit && z.artKey === 'jangseung_stone' && (z._stoneAuraT || 0) > 0) {
     z._stoneAuraT = 0;
-    if (rt.three && rt.three.shaderFx3d) rt.three.shaderFx3d.spawnShockwave(z.x, z.z, { r0: 0.4, r1: 3.6, colorHex: 0xd8b86a, coreHex: 0xfff4d0, dur: 0.32 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 3.6, colorHex: 0xd8b86a, coreHex: 0xfff4d0, dur: 0.32 });
     (rt.S.zombies || []).forEach(function (o) {
       if (!o || !o.alive || o === z || o.isBoss || o.isClone) return;
       if (rt.dist(o, z) <= 3.6) o.stun = Math.max(o.stun || 0, 0.45);

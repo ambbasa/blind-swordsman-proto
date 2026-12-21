@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v574';
+import { createDashController } from './dashController.js?v=v575';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -326,9 +326,9 @@ function drawOverlays(ctx, r, hs) {
     const nx = -dy / dist, ny = dx / dist;
     ctx.save();
     const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-    grad.addColorStop(0, 'rgba(78,234,208,0.08)');
-    grad.addColorStop(0.65, 'rgba(78,234,208,0.42)');
-    grad.addColorStop(1, 'rgba(232,255,248,0.78)');
+    grad.addColorStop(0, 'rgba(217,180,104,0.08)');
+    grad.addColorStop(0.65, 'rgba(217,180,104,0.40)');
+    grad.addColorStop(1, 'rgba(215,228,238,0.78)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(a.x + nx * 1.4, a.y + ny * 1.4);
@@ -337,15 +337,15 @@ function drawOverlays(ctx, r, hs) {
     ctx.lineTo(a.x - nx * 1.4, a.y - ny * 1.4);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(236,255,248,0.68)';
+    ctx.strokeStyle = 'rgba(215,228,238,0.68)';
     ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     /* 착지점 3D 투영 시길 링 + 다이아몬드 코어 */
     const pulse = 1 + 0.08 * Math.sin(t * 7);
-    ctx.strokeStyle = 'rgba(78,234,208,0.78)';
+    ctx.strokeStyle = 'rgba(217,180,104,0.78)';
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(b.x, b.y, 15 * pulse, 8.6 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(238,255,248,0.88)';
+    ctx.fillStyle = 'rgba(215,228,238,0.88)';
     ctx.beginPath();
     ctx.moveTo(b.x, b.y - 4.2); ctx.lineTo(b.x + 4.2, b.y);
     ctx.lineTo(b.x, b.y + 4.2); ctx.lineTo(b.x - 4.2, b.y);
@@ -361,16 +361,16 @@ function drawOverlays(ctx, r, hs) {
     const dirA = Math.atan2(tp.y - hs.y, tp.x - hs.x);
     const len = Math.max(24, Math.hypot(tp.x - hs.x, tp.y - hs.y));
     const coneG = ctx.createRadialGradient(hs.x, hs.y, 8, hs.x, hs.y, len);
-    coneG.addColorStop(0, 'rgba(78,234,208,0.12)');
-    coneG.addColorStop(0.65, 'rgba(78,234,208,0.04)');
-    coneG.addColorStop(1, 'rgba(78,234,208,0)');
+    coneG.addColorStop(0, 'rgba(217,180,104,0.12)');
+    coneG.addColorStop(0.65, 'rgba(217,180,104,0.04)');
+    coneG.addColorStop(1, 'rgba(217,180,104,0)');
     ctx.beginPath(); ctx.moveTo(hs.x, hs.y);
     ctx.arc(hs.x, hs.y, len, dirA - 0.58, dirA + 0.58);
     ctx.closePath();
     ctx.fillStyle = coneG;
     ctx.fill();
     const rx = 20 + Math.sin(t * 4.5) * 1.8, ry = rx * 0.58;
-    ctx.strokeStyle = 'rgba(78,234,208,0.82)';
+    ctx.strokeStyle = 'rgba(217,180,104,0.82)';
     ctx.lineWidth = 1.8;
     for (let i = 0; i < 3; i++) {
       ctx.beginPath();
@@ -723,7 +723,7 @@ function drawV31(ctx, r, hs, t) {
       ctx.save();
       /* 1) v1.58 주인공 발밑 3D 원근 수축 타이밍 룬 링 */
       const innerR = 26, outerR = 26 + 42 * frac;
-      ctx.strokeStyle = inJust ? 'rgba(120,250,222,0.92)' : 'rgba(245,206,104,0.68)';
+      ctx.strokeStyle = inJust ? 'rgba(215,228,238,0.92)' : 'rgba(217,180,104,0.68)';
       ctx.lineWidth = inJust ? 3.0 : 1.8;
       ctx.beginPath(); ctx.ellipse(hs.x, hs.y + 6, outerR, outerR * 0.58, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = inJust ? 'rgba(245,206,104,0.90)' : 'rgba(245,206,104,0.32)';

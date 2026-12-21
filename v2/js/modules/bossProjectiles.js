@@ -285,10 +285,10 @@ export function createBossProjectiles(deps) {
     };
     rt.S.shots.push(shot);
     if (rt.three.lights) rt.three.lights.burst(from.x, y0, from.z, { color: styleCfg.outer, intensity: 3.4, duration: 0.16, distance: 7 });
-    if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(from.x, from.z, 5, { color: styleCfg.spark, speed: 3.8 });
-    const _qPreset = styleCfg.quarks || (styleKey === 'foxorb' ? 'foxfire' : (styleKey === 'talisman' || styleKey === 'gold' ? 'talisman' : 'flame'));
-    shot.quarksPreset = _qPreset;
-    if (rt.three.quarks) rt.three.quarks.burst(from.x, y0, from.z, _qPreset);
+    if (rt.three.vfx3d) {
+      rt.three.vfx3d.spawnSparks(from.x, from.z, 5, { color: styleCfg.spark, speed: 3.8 });
+      rt.three.vfx3d.spawnSmokePlume(from.x, from.z, 1, { tint: styleKey === 'frostshard' ? 'snow' : 'soot', y: y0, scale: 0.45, life: 0.35, opacity: 0.38 });
+    }
     return shot;
   }
   function stepShots(dt) {
@@ -331,18 +331,17 @@ export function createBossProjectiles(deps) {
         }
       }
       sh.sparkT = (sh.sparkT || 0) + dt;
-      if (sh.sparkT >= 0.08 && sh.mesh && sh.mesh.visible && rt.three && rt.three.vfx3d) {
+      if (sh.sparkT >= 0.07 && sh.mesh && sh.mesh.visible && rt.three && rt.three.vfx3d) {
         sh.sparkT = 0;
         rt.three.vfx3d.spawnSparks(sh.x, sh.z, 2, { color: sh.sparkHex || 0xc9a6ff, speed: 1.8 });
-        if (rt.three.quarks && sh.quarksPreset) rt.three.quarks.trail(sh.x, py, sh.z, sh.quarksPreset);
+        rt.three.vfx3d.spawnSmokePlume(sh.x, sh.z, 1, { tint: sh.style === 'frostshard' ? 'snow' : 'soot', y: py, scale: 0.34, speed: 0.5, life: 0.28, opacity: 0.30, spread: 0.10 });
       }
       const reached = Math.hypot(rt.S.hero.x - sh.x, rt.S.hero.z - sh.z) <= (sh.r || rt.CFG.shotR || 0.42) + 0.55;
       if (reached) {
         const bossSpamming = !!(rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 2 && !sh.gold);
         const canDashSlice = !!(rt.S.dash && !sh.isWave && !bossSpamming);
         if (canDashSlice && !sh.gold && !(rt.S.boss && rt.S.boss.alive && !sh.backTo)) {
-          rt.inkFx.burst(sh.x, sh.z, rt.FX_COLORS.jade, { r1: 24, n: 5, dur: 0.28 });
-          if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.x, sh.z, 8, { color: sh.sparkHex || 0x8ef5d4, speed: 5.5 });
+          if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnParryClash(sh.x, sh.z, { isJust: false, scale: 0.65 });
         } else if (sh.isWave || bossSpamming) {
           hurtForce(sh.dmg || rt.CFG.shotDmg || 18, sh.isWave ? rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).waveHit : (sh.hitMsg || '원거리 공격에 맞았습니다.'), { vuln: !!sh.isWave });
         } else if ((rt.S.iframe || 0) <= 0) {
@@ -359,12 +358,38 @@ export function createBossProjectiles(deps) {
   function takeHazardMesh() {
     let h = hazardPool.pop();
     if (!h) {
-      const mat = new rt.THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.34, depthWrite: false, blending: rt.THREE.AdditiveBlending });
-      const mesh = new rt.THREE.Mesh(hazardGeo(), mat);
+      const T = rt.THREE;
+      const mat = new T.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uColor: { value: new T.Color(0xc83428) },
+        },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+        fragmentShader: [
+          'uniform float uProgress;',
+          'uniform vec3 uColor;',
+          'varying vec2 vUv;',
+          'void main(){',
+          '  vec2 p = (vUv - 0.5) * 2.0;',
+          '  float r = length(p);',
+          '  if (r > 0.99) discard;',
+          '  float outerRim = exp(-pow((r - 0.94) / 0.045, 2.0));',
+          '  float fillMask = smoothstep(0.0, 0.06, uProgress - r);',
+          '  float crit = smoothstep(0.78, 0.98, uProgress);',
+          '  float disc = (1.0 - smoothstep(0.86, 0.99, r)) * 0.16;',
+          '  vec3 baseCol = mix(uColor, vec3(1.0, 0.86, 0.56), crit * outerRim * 0.85);',
+          '  float alpha = clamp(disc + fillMask * 0.28 + outerRim * (0.68 + crit * 0.26), 0.0, 0.86);',
+          '  gl_FragColor = vec4(baseCol * (1.0 + crit * 0.45), alpha);',
+          '}'
+        ].join('\n'),
+        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      });
+      const mesh = new T.Mesh(hazardGeo(), mat);
       mesh.rotation.x = -Math.PI / 2;
+      mesh.renderOrder = 3;
       h = { mesh: mesh, mat: mat };
     }
-    h.mat.opacity = 0.34;
+    if (h.mat.uniforms && h.mat.uniforms.uProgress) h.mat.uniforms.uProgress.value = 0;
     h.mesh.visible = true;
     if (h.mesh.parent !== rt.three.scene) rt.three.scene.add(h.mesh);
     return h;
@@ -399,9 +424,8 @@ export function createBossProjectiles(deps) {
       h.t += dt;
       const u = Math.min(1, h.t / Math.max(0.01, h.delay));
       if (h.mesh) {
-        h.mat.opacity = 0.18 + 0.34 * u;
-        const s = h.r * (0.72 + 0.28 * u);
-        h.mesh.scale.set(s, s, 1);
+        if (h.mat.uniforms && h.mat.uniforms.uProgress) h.mat.uniforms.uProgress.value = u;
+        h.mesh.scale.set(h.r, h.r, 1);
       }
       if (!h.done && h.t >= h.delay) {
         h.done = true;

@@ -1,0 +1,65 @@
+# 심안: 묵검 (`blind-swordsman-proto`) 목표 그래픽 전면 개선 상세 기획안 (`v575+`)
+
+## 1. 목표 비주얼 기준 (North Star)
+| 기준축 | 레퍼런스 | 심안: 묵검 적용 원칙 |
+|---|---|---|
+| 공간·조명·마법 톤 | **Alderford** (`@Jackmudr`) | 어두운 슬레이트·숲·젖은 현무암 PBR 바닥 위 따뜻한 화로/등롱 점광원, 지면 밀착형 고대비 원형 마법진(백청 결정 림 등), 과포화/백화 없는 고임계값 선택적 HDR 블룸 |
+| 타격·폭발·물리감 | **Defilade** (`@IndiewithDave`) | 짧은 백열-주황 코어 플래시 → 직사광 수신 **절단면 3D 파편(`buildFracturedRockGeo` + `MeshStandardMaterial`)** → `NormalBlending` 묵직한 먼지·연기 기둥 → 지면 잔류 그을음 크레이터·검흔·혈흔/먹흔 |
+| 재사용 스킬 소스 | `lightning-energy-skill-vfx/assets/storm-energy.mjs`, `attack-tell`, `game-dev-combat-skill-polish` | 스텝드 리더 낙뢰 성장/귀환 섬광/지면 깊이 바이어스, 16-평면 절단 암석 지오메트리, 0.18s 임계 경고선 계약 |
+| 영구 배제 항목 | 구 레거시 | 2D 평면 스티커/집중선/반전, `boss-*.webp` 평면, `MeshBasicMaterial` 단색 구체, 죽은 `quarks`/`shaderFx3d`/`vfxLab`/`inkFx` 호출, 카툰식 검은 외곽선 |
+
+---
+
+## 2. 광학 파이프라인 & 바이옴 물리 (Phase 2)
+- **다크-판타지 저조도 PMREM (`v2/js/modules/postfxStudio.js`)**: `intensity: 1.5 / 1.2 / 0.55 / 0.65`, `scene.environmentIntensity = 0.34` → 금속 무기와 보스 갑주에만 선명한 스페큘러 부여, 바닥 난반사 차단
+- **순수 선택적 HDR 블룸 (`createStudioPostComposer`)**: `luminanceThreshold: 1.32`, `luminanceSmoothing: 0.24`, `intensity: 0.26`, `radius: 0.44` + `SMAA` + `ACES_FILMIC` (`VignetteEffect` 제외) → `1.32` 초과 코어(검기·불씨·낙뢰·화구·화로)만 블룸
+- **바이옴 연동 팔레트 (`SimanVfx3D.setBiomePalette(groundMode)`)**:
+  - `0/2` 숲·진흙: 먼지 `0x6b645c` / 파편 `0x4b4642` / `'dust'`
+  - `1` 석판·사원: 먼지 `0x62666c` / 파편 `0x555860` / `'dust'`
+  - `3` 설산: 눈보라 `0xc6d2dc` / 진흙 암석 `0x3a3634` / `'snow'`
+  - `4` 혈월: 흑연 재 `0x2a282e` / 흑요석 `0x24262e` / `'soot'`
+
+---
+
+## 3. 영웅 기본 전투·액션 (9종)
+| 스킬 / 액션 | PBR 상세 연출 |
+|---|---|
+| 일섬 1·2·3타 (`hline`/`vline`/`vee`) | 콤보 단계별 궤적 분리: 우→좌 / 좌→우 교차(`side`) + 3타 고각 대각 아치(`arcLift = 1.08`) + 지면 검흔 + 스파크 |
+| 뇌전 일섬 (`bolt`/Z획) | `storm-energy.mjs` 스텝드 리더(30~85ms 성장→Return-stroke 섬광) + 지면 깊이 바이어스 + 탄화 접지점 |
+| 대시 잔영 (`afterimages`) | `spawnDashWake` 바이옴 먼지/눈보라 차올림 + 마른 붓 연기 빌로우 |
+| 일반/완벽 패링 (`doParry`/`preciseParry`) | 원뿔형 금백 금속 스파크 + 60ms 국소 섬광 + 3D 충격파 링 + 로컬 점광원 |
+| 반격 일섬 버프 (`parryRiposteT`) | 명중 시 황금 충격파 + 방향성 스파크 + 파편 |
+| 참(斬) 필살기 (`castCleave`) | 확장 면도날 링 + 4방향 분기 낙뢰 + 방사형 절단암석 파편 24개 + 흑연/눈보라 기둥 + 영구 대형 크레이터 |
+| 배후·이중·벽 격돌 | 배후 금빛 스파크 / 이중 자줏빛 스파크 / 벽 격돌 석재 파편 6개 + 흙먼지 기둥 + 충격 링 |
+| 콤보 버스트(4/8/12)·티어·불씨 유지 | 영웅 중심 저고도 충격 링 + 엠버/파편 (`art.playFx`/`inkFx.ring` 완전 제거) |
+| 심안 착지 소나 (`landRipple`) | 3D 지면 셰이더 수묵 파문 1겹 |
+
+---
+
+## 4. 판 안 액티브·원소·소환 스킬 (9종) & 진화 비기 (10종)
+- **원소/소환 9종**: `ice`(Alderford 백청 서리진 + 얼음 파편 + 눈보라), `fire`(Defilade 화구 + 흑연 + 용암 균열 크레이터), `poison`(비리디안-차콜 독무 + 부식 장판), `ward`(프레넬 3D 돔 + 피격 파문 + 파열 링), `bolt`(3D 낙뢰 + 크레이터 + 암석 파편), `echo`(청백 스모크 잔영 3D 아치 리본 재절단), `reson`(청옥-금동 충격파 링), `counter`(반격 일섬 연계), `inkstep`(지면 밀착 3D 습윤 흑요석 먹 웅덩이 `GROUND_ZONE_FRAG uMode=3` + 먹물 비산)
+- **진화 비기 10종**: `frostNova`, `fireTrail`, `poisonSpread`, `iceCleave`, `manryun`(서리진 파열), `noebing`(빙뢰), `gwigeom`(보스 황금 절단), `steam`(고압 백회색 증기 기둥 + 주황 불씨 충격 링), `myriadBell`/`cheonjong`(청옥 음파 링)
+- **무기 3연쇄 피니셔 8종 (`dashController.js`)**: `frostBurst`, `earthSmash`, `bellWave`, `inkShock`, `fireFan`, `windFan`, `bolt`, `beam` 전부 `SimanVfx3D` 직결
+- **유파/치장 검기 4종**: `ink`, `jade_bamboo`, `crimson_moon`, `gold_leaf` (초월 6강+ 포함)
+
+---
+
+## 5. 보스 전투 · 투사체 · 기믹 · 전술 HUD (Phase 3 & 6)
+- **`bossFx.js` (`attachVfx3d`)**: `triggerSlamImpact`, `triggerSweepBurst`, `triggerKiaiBurst`, `triggerHazardBlast`, `triggerGroggyBreak`, `triggerSmokeBurst` 전부 `SimanVfx3D` PBR 이펙트로 전환(`boss-impact.webp` 스티커/2D `kanji` 스킵; `soakPillarPool`/`tetherBeam`/`rhythmGroup`/`openRing` 유지)
+- **`bossProjectiles.js`**: 죽은 `quarks`/`inkFx` 제거, 비행 중 소형 연기 궤적(`spawnSmokePlume`) + 대시 베기 패링(`spawnParryClash`) + **장판 예고 GLSL ShaderMaterial(`uProgress`, 0.18s 임계 경고선)**
+- **`bossEngine.js` / `bossPhaseRites.js` / `bossSignatureKit.js` / `dungeonBossGimmicks.js` / `runLoop.js`**: 잔존 `shaderFx3d` / `quarks` / `inkFx` 전부 `SimanVfx3D` 전환
+- **`overlay2d.js` 전술 HUD 톤다운**: 락온·예고선·패링 타이밍 링 네온 청록 → 앤티크 골드(`#d9b468`)·단조 철색(`#d7e4ee`) 계열
+
+---
+
+## 6. 후속 잔여 과제 (Phase 5~6)
+- `glbboss.js` / `glbhero.js` 실루엣 림라이트 미세 조정 및 `weapons3d.js` 원소 도신 에미시브 흐름
+- 정예 5기믹(`shield`/`ward`/`fog`/`rush`/`split`) 3D 지면 밀착 셰이더 추가 고도화
+- 헤드리스 브라우저 스텝드 클록 실기 캡처로 1~4막 + 보스전 컨택트 스트립 캘리브레이션 (`game-dev-combat-skill-polish`)
+
+---
+
+## 7. 검증 게이트
+- `python scripts/bump_version.py v575` (CJK 0, `node --check` 전 파일, `GLSL AUDIT`, `JS STATIC AUDIT`, 23+ 유닛 테스트, bloat ratchet `<= 1000`줄)
+- `node scripts/state_seam_verify.mjs` (23/23 invariants fresh)
+- `tests/unit/pbrVfxReset.test.mjs` 확장 계약 통과

@@ -114,7 +114,7 @@ const rt = {
   dist: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   clipBound: (p) => p,
   placeGroup: () => {},
-  three: { vfx3d: { spawnSparks: () => {} } },
+  three: { vfx3d: { spawnSparks: () => {}, spawnParryClash: () => {}, spawnImpactBurst: () => {}, spawnShockRing: () => {}, spawnSlashRibbon: () => {}, spawnSwirl: () => {}, spawnSmokePlume: () => {}, spawnDebris: () => {}, spawnGroundMark: () => {}, spawnLightning: () => {}, spawnDashWake: () => {}, spawnCleaveNova: () => {}, syncWardDome: () => {}, setBiomePalette: () => {} } },
   $: () => null,
   relicOn: () => false,
   save: { a11y: {} },
