@@ -72,20 +72,20 @@ function applyStageAtmo(st) {
     if (rt.three.sky && rt.three.sky.material && rt.three.sky.material.color) rt.three.sky.material.color.set(clear);
     /* v550 Wave D2: 3.2:1 디오라마 주광·암부 대비 유지 + 젖은 현무암 달빛 광택 상향 */
     if (rt.three.moon) {
-      rt.three.moon.intensity = (a.moon != null ? a.moon : 1.45) * ATMO_K * 1.65;
+      rt.three.moon.intensity = 1.55; /* v565 true clean reset */
       if (a.moonCol != null && rt.three.moon.color) rt.three.moon.color.setHex(a.moonCol);
     }
-    if (rt.three.amb) rt.three.amb.intensity = (a.amb != null ? a.amb : 1.0) * ATMO_K * 0.48;
-    if (rt.three.fill) rt.three.fill.intensity = (a.fill != null ? a.fill : 0.85) * ATMO_K * 0.42;
-    if (rt.three.rim) rt.three.rim.intensity = 1.25 * ATMO_K;
+    if (rt.three.amb) rt.three.amb.intensity = 0.0; /* v565 true clean reset */
+    if (rt.three.fill) rt.three.fill.intensity = 0.0; /* v565 true clean reset */
+    if (rt.three.rim) rt.three.rim.intensity = 0.0; /* v565 true clean reset */
     if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.18;
-    if (rt.three.hemi && a.hemiI != null) rt.three.hemi.intensity = a.hemiI * ATMO_K * 0.58;
+    if (rt.three.hemi) rt.three.hemi.intensity = 0.36; /* v565 true clean reset */
     if (rt.three.hemi && a.hemi != null) rt.three.hemi.color.setHex(a.hemi);
     if (rt.three.hemi && a.ground != null) rt.three.hemi.groundColor.setHex(a.ground);
     if (rt.three.renderer) rt.three.renderer.setClearColor(clear, 1);
   }
   const tint = $('stageTint');
-  if (tint) tint.style.background = a.tint || 'transparent';
+  if (tint) tint.style.background = 'transparent'; /* v565 true clean reset */
   const app = $('app');
   if (app) app.dataset.stage = String((st && st.id) || 1);
   const actNo = rt.actOf((st && st.id) || 1);
@@ -108,7 +108,7 @@ function applyFxinkAtmo(mapId) {
   const q = (rt.three && rt.three.bloom && rt.three.bloom.quality) || rt.fxQ;
   const B = rt.FXINK_BASE;
   const fs = (window.innerWidth < 600) ? '512px 256px' : '1024px 512px';
-  root.innerHTML = '<div class="lay edge a" style="background-image:url(' + B + 'atmo/fog-mist-' + id + '.png);background-size:' + fs + '"></div>';
+  root.innerHTML = ''; /* v565 true clean reset: CSS fog-mist overlay OFF */
   root.dataset.map = id;
   root.dataset.q = q;
 }
@@ -155,8 +155,8 @@ function syncWorldFade() {
     fx = -e[8]; fz = -e[10];
     if (Math.hypot(fx, fz) < 1e-4) { fx = 0; fz = -1; }
   }
-  rt.updateWorldFade(rt.arenaActive()?rt.S.arena:hero, rt.arenaActive()?rt.arenaR()*1.65:R, (rt.S && rt.S.fogPulse) || 0, 12.5, rt.qaFadeColor ? '#00ff00' : fogRgb(), rt.qaFadeMat > 0, fx, fz);
-  rt.WF_POST.post = rt.arenaActive() ? 0 : 0.50 * rt.qaFadePostK;
+  rt.updateWorldFade(rt.arenaActive()?rt.S.arena:hero, rt.arenaActive()?rt.arenaR()*1.65:R, 0, 12.5, fogRgb(), false, fx, fz); /* v565 true clean reset: radial vignette OFF */
+  rt.WF_POST.post = 0; /* v565 true clean reset */
   const hs = rt.heroScreen();
   rt.WF_POST.heroScreen.set(hs.x, hs.y);
   return hs;

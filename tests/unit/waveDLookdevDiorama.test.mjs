@@ -52,8 +52,8 @@ test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, 
   assert.match(atm, /this\.rays = null;/);
 
   const ml = read('v2/js/modules/mainLoop.js');
-  assert.match(ml, /ATMO_K \* 1\.65/);
-  assert.match(ml, /ATMO_K \* 0\.48/);
+  assert.match(ml, /moon\.intensity = 1\.55/);
+  assert.match(ml, /amb\.intensity = 0\.0/);
   assert.match(ml, /uGroundSheenAmt\.value = 0\.18/);
 
   const th = read('v2/js/modules/actTheme3d.js');
