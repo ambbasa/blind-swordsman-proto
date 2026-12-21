@@ -16,8 +16,8 @@ import * as THREE from 'three';
 /** 모든 패치 재질이 공유하는 안개 uniform. game.js 가 매 프레임 한 번만 채운다. */
 export const WF = {
   uWfHero: { value: new THREE.Vector3(0, 0, 0) },
-  uWfRange: { value: new THREE.Vector4(10.5, 17.5, 28.0, 0) }, // v1.38 넓고 완만한 청묵 비네팅
-  uWfAmt: { value: new THREE.Vector4(0.56, 0.80, 0, 1) },    // v2.04 심안 반경(ringR) 밖 3D 수묵 먹안개 복원
+  uWfRange: { value: new THREE.Vector4(15.0, 24.0, 38.0, 0) }, // v559 전 스테이지 시야 개방(중앙 원형 플래시라이트 해소)
+  uWfAmt: { value: new THREE.Vector4(0.28, 0.56, 0, 1) },    // v559 원경만 부드럽게 감싸는 먹안개
   /* v0.43: 한지 톤 — 어둠이 아니라 '따뜻한 먹물'로 멀어진다(바탕이 밝아졌으므로). */
   uWfColor: { value: new THREE.Color(0.01, 0.009, 0.009) },
   /* 화면 위쪽(멀어지는) 방향 xz 와 앞뒤 압축 계수. 원근 카메라에서는 월드 원이 화면 타원보다
