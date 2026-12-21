@@ -182,4 +182,39 @@ assert.equal(fx._zones[0].mesh.visible, false, 'clear must hide persistent groun
 fx.dispose();
 assert.equal(scene.children.length, 0, 'dispose must detach vfx group from scene');
 
+// v576 Phase 5-6 contracts: 3D elite gimmick shaders, elemental blade flow, tight rim
+const wepSrc = fs.readFileSync('v2/js/weapons3d.js', 'utf8');
+assert.match(wepSrc, /uFlowCol/, 'weapons3d.js must define uFlowCol for elemental blade emissive flow');
+assert.match(wepSrc, /uFlowStrength/, 'weapons3d.js must define uFlowStrength');
+assert.match(wepSrc, /vec3\(1\.62\)/, 'weapons3d.js must allow HDR > 1.32 cutting core bloom');
+
+const heroSrc = fs.readFileSync('v2/js/glbhero.js', 'utf8');
+assert.match(heroSrc, /hero-ink-rim-v576/, 'glbhero.js must use v576 tight Fresnel silhouette rim');
+assert.match(heroSrc, /uFlowStrength/, 'glbhero.js must tick weapon elemental flow');
+
+const bossSrc = fs.readFileSync('v2/js/glbboss.js', 'utf8');
+assert.match(bossSrc, /monster-hades-ink-v576/, 'glbboss.js must use v576 crisp silhouette rim');
+
+const wtSrc = fs.readFileSync('v2/js/weaponTrail.js', 'utf8');
+assert.match(wtSrc, /tonemapping_fragment/, 'weaponTrail.js must include ACES tonemapping fragment');
+
+assert.match(mainLoopSrc, /syncEliteGimmicks/, 'mainLoop.js must call syncEliteGimmicks');
+assert.match(ovSrc, /_has3dElite/, 'overlay2d.js must skip flat 2D elite rings when 3D vfx3d is active');
+
+const fx2 = new SimanVfx3D(new Group(), { quality: 'high' });
+fx2.syncEliteGimmicks([
+  { id: 1, alive: true, isBoss: false, elite: true, eliteAttr: 'shield', x: 1, z: 2, r: 0.72, faceAng: 0.5, shieldBroken: false },
+  { id: 2, alive: true, isBoss: false, elite: true, eliteAttr: 'fog', x: 3, z: 4, r: 0.72 },
+  { id: 3, alive: true, isBoss: false, elite: true, eliteAttr: 'rush', rushState: 'tele', rushDir: { x: 1, z: 0 }, rushT: 0.12, x: 0, z: 0, r: 0.72 },
+  { id: 4, alive: true, isBoss: false, splitTwin: true, x: -2, z: 1, r: 0.72 },
+], { eliteRush: { speed: 12, duration: 0.5 } }, 0.016);
+assert.equal(fx2._eliteRings[0].mesh.visible, true, 'shield elite 3D arc must be visible');
+assert.equal(fx2._eliteRings[1].mesh.visible, true, 'fog elite 3D miasma ring must be visible');
+assert.equal(fx2._eliteRings[2].mesh.visible, true, 'split twin 3D resonance ring must be visible');
+assert.equal(fx2._eliteLanes[0].mesh.visible, true, 'rush elite 3D charge lane must be visible');
+fx2.clear();
+assert.equal(fx2._eliteRings[0].mesh.visible, false, 'clear must hide elite gimmick rings');
+assert.equal(fx2._eliteLanes[0].mesh.visible, false, 'clear must hide elite charge lanes');
+fx2.dispose();
+
 console.log('[pbrVfxReset.test] ALL PASSED');

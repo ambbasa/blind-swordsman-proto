@@ -46,20 +46,17 @@ void main() {
   float r = length(p);
   if (r > 0.98) discard;
   float ang = atan(p.y, p.x);
-  float spin = ang + uProgress * 7.8 + r * 4.2 + uSeed;
-  float bristle = svNoise(vec2(spin * 2.6, r * 15.0 + uSeed));
-  float fine = svNoise(vec2(spin * 6.8, r * 28.0 - uProgress * 4.6));
-  float ring = smoothstep(0.16 + uProgress * 0.24, 0.54 + uProgress * 0.14, r)
-             * (1.0 - smoothstep(0.66, 0.98, r));
-  float arcMask = smoothstep(-0.32, 0.68, sin(spin * 2.0 + bristle * 1.45));
-  float stroke = ring * (0.42 + 0.58 * arcMask) * smoothstep(0.22, 0.78, bristle * 0.68 + fine * 0.36);
-  float lifeFade = smoothstep(0.0, 0.08, uProgress) * (1.0 - smoothstep(0.48, 1.0, uProgress));
-  float alpha = clamp(stroke * lifeFade * 1.18, 0.0, 0.84);
+  float spin = ang + uProgress * 4.8 + uSeed;
+  float flow = svFbm(vec2(spin * 1.8, r * 3.2 - uProgress * 1.8));
+  float ringPos = 0.34 + uProgress * 0.44;
+  float outerEdge = exp(-pow((r - ringPos) / 0.048, 2.0));
+  float innerMist = smoothstep(ringPos - 0.26, ringPos, r) * (1.0 - smoothstep(ringPos, ringPos + 0.04, r)) * (0.28 + 0.52 * flow);
+  float arcSweep = 0.52 + 0.48 * sin(spin * 2.0 + flow * 1.2);
+  float lifeFade = smoothstep(0.0, 0.07, uProgress) * (1.0 - smoothstep(0.45, 1.0, uProgress));
+  float alpha = clamp((outerEdge * 0.86 + innerMist * 0.36) * arcSweep * lifeFade, 0.0, 0.84);
   if (alpha < 0.015) discard;
-  float coreBand = smoothstep(0.50, 0.84, fine) * (1.0 - smoothstep(0.30, 0.80, r));
-  float razorHot = exp(-pow((r - (0.48 + uProgress * 0.22)) / 0.06, 2.0)) * arcMask * (1.0 - uProgress * 0.78);
-  vec3 col = mix(uInkCol, uAccentCol * 1.38, clamp(coreBand * 1.15 + (1.0 - uProgress) * 0.28, 0.0, 1.0));
-  col += (uAccentCol * 0.82 + vec3(1.05, 1.02, 0.94)) * razorHot * 1.05;
+  vec3 col = mix(uInkCol, uAccentCol * 1.28, clamp(outerEdge * 0.82 + flow * 0.38, 0.0, 1.0));
+  col += (uAccentCol * 0.72 + vec3(0.95, 0.98, 1.0)) * outerEdge * arcSweep * (1.0 - uProgress * 0.65);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -533,6 +530,92 @@ void main() {
     alpha = clamp(mask * (0.68 + rim * 0.22) * uFade, 0.0, 0.80);
   }
   if (alpha < 0.012) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- 3D Ground-Hugging Elite Gimmick Rings (Shield / Ward / Fog / Split) ---------- */
+export const ELITE_RING_FRAG = /* glsl */`
+uniform float uTime;
+uniform float uMode;
+uniform float uSeed;
+uniform float uBroken;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 0.99) discard;
+  float ang = atan(p.y, p.x);
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+
+  if (uMode < 0.5) {
+    /* 0: Shield — forged antique-gold/steel 120-deg directional arc facing +X (rotated by -faceAng) */
+    float arcMask = 1.0 - smoothstep(0.92, 1.12, abs(ang));
+    float ring = exp(-pow((r - 0.80) / 0.075, 2.0));
+    float bevel = exp(-pow((r - 0.72) / 0.025, 2.0)) * 0.65;
+    float glint = pow(max(0.0, 0.5 + 0.5 * sin(ang * 4.0 - uTime * 3.2)), 4.0);
+    vec3 goldCol = mix(vec3(0.68, 0.52, 0.24), vec3(1.18, 0.96, 0.56), glint * 0.7 + ring * 0.3);
+    vec3 brokenCol = vec3(0.26, 0.78, 0.66);
+    col = mix(goldCol, brokenCol, uBroken) + vec3(1.1, 1.0, 0.78) * bevel * (1.0 - uBroken) * glint;
+    alpha = clamp((ring * 0.92 + bevel) * arcMask * mix(1.0, 0.35, uBroken), 0.0, 0.92);
+  } else if (uMode < 1.5) {
+    /* 1: Ward — bloodstone crimson sigil ring */
+    float n = svFbm(vec2(ang * 3.0 + uTime * 0.4 + uSeed, r * 4.5));
+    float outer = exp(-pow((r - 0.84) / 0.048, 2.0));
+    float inner = exp(-pow((r - 0.58) / 0.032, 2.0)) * smoothstep(0.32, 0.78, n);
+    float pulse = 0.72 + 0.28 * sin(uTime * 3.8 + uSeed);
+    vec3 crimson = vec3(0.95, 0.16, 0.14);
+    vec3 core = vec3(1.38, 0.68, 0.42);
+    col = mix(crimson, core, outer * 0.55) * pulse;
+    alpha = clamp((outer * 0.88 + inner * 0.54) * pulse, 0.0, 0.86);
+  } else if (uMode < 2.5) {
+    /* 2: Fog — dark obsidian-violet miasma ground ring */
+    float n1 = svFbm(p * 3.2 + vec2(uTime * 0.28 + uSeed, -uTime * 0.22));
+    float n2 = svNoise(vec2(ang * 5.0 - uTime * 0.8, r * 7.0));
+    float rim = exp(-pow((r - 0.80) / 0.11, 2.0)) * (0.45 + 0.55 * n1);
+    float veil = (1.0 - smoothstep(0.28, 0.94, r)) * smoothstep(0.24, 0.78, n1 * 0.68 + n2 * 0.36);
+    col = mix(vec3(0.035, 0.028, 0.068), vec3(0.42, 0.28, 0.72), rim * 0.75 + n2 * 0.25);
+    alpha = clamp((rim * 0.78 + veil * 0.44), 0.0, 0.78);
+  } else {
+    /* 3: Split — paired arcane violet-gold resonance ring */
+    float spin = ang + uTime * 1.9 + uSeed;
+    float seg = 0.55 + 0.45 * sin(spin * 3.0);
+    float outer = exp(-pow((r - 0.82) / 0.05, 2.0)) * seg;
+    float inner = exp(-pow((r - 0.66) / 0.022, 2.0)) * (1.0 - seg * 0.35);
+    col = mix(vec3(0.56, 0.28, 0.92), vec3(1.18, 0.88, 0.56), inner * 0.8);
+    alpha = clamp(outer * 0.85 + inner * 0.62, 0.0, 0.88);
+  }
+  if (alpha < 0.015) discard;
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- 3D Ground-Hugging Rush Charge Lane (with 0.18s critical tell line) ---------- */
+export const ELITE_LANE_FRAG = /* glsl */`
+uniform float uTime;
+uniform float uUrgency;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main() {
+  /* vUv.x = along lane (0..1), vUv.y = across width (0..1) */
+  float x = vUv.x;
+  float y = abs(vUv.y - 0.5) * 2.0;
+  float edge = exp(-pow((y - 0.82) / 0.09, 2.0));
+  float center = exp(-pow(y / (0.10 - 0.04 * uUrgency), 2.0));
+  float chevron = smoothstep(0.45, 0.88, sin(x * 22.0 - uTime * 14.0 + y * 3.8) * 0.5 + 0.5);
+  float body = (1.0 - smoothstep(0.18, 0.92, y)) * (0.22 + 0.28 * chevron);
+  float fadeEnds = smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.90, 1.0, x));
+  vec3 red = vec3(0.92, 0.14, 0.12);
+  vec3 hot = mix(vec3(1.18, 0.42, 0.18), vec3(1.58, 1.32, 0.86), uUrgency);
+  vec3 col = mix(red, hot, clamp(center * (0.65 + 0.35 * uUrgency) + edge * 0.35, 0.0, 1.0));
+  float alpha = clamp((body + edge * 0.78 + center * (0.68 + 0.32 * uUrgency)) * fadeEnds, 0.0, 0.92);
+  if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v575';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v575';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v575';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v575';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v576';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v576';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v576';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v576';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -29,7 +29,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v575', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v576', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -221,7 +221,7 @@ export function makeBossGlb(height, species) {
         inkMat.userData.uCleanAlpha = { value: 1.0 };
         inkMat.userData.uRimPow = { value: rimPow };
         inkMat.userData.uRimCol = { value: rimCol };
-        inkMat.customProgramCacheKey = function () { return 'monster-hades-ink-v551'; };
+        inkMat.customProgramCacheKey = function () { return 'monster-hades-ink-v576'; };
         inkMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = inkMat.userData.uCleanAlpha;
           shader.uniforms.uRimPow = inkMat.userData.uRimPow;
@@ -266,9 +266,11 @@ export function makeBossGlb(height, species) {
               '_out = mix(_out, _col * vec3(1.08, 1.06, 1.01), _midLit);\n' +
               '_out = mix(_out, _col * vec3(1.18, 1.16, 1.10), _hiLit * 0.45);\n' +
               'float _nv = clamp(abs(dot(_n, _v)), 0.0, 1.0);\n' +
-              'float _rim = smoothstep(0.64, 0.86, 1.0 - _nv) * smoothstep(-0.10, 0.40, dot(_n, normalize(vec3(-0.75, 0.55, 0.35))));\n' +
-              '_out = mix(_out, uRimCol, _rim * uRimPow);\n' +
-              'gl_FragColor.rgb = min(_out, vec3(0.99));\n' +
+              'float _fr = 1.0 - _nv;\n' +
+              'float _rSide = smoothstep(-0.12, 0.42, dot(_n, normalize(vec3(-0.75, 0.55, 0.35))));\n' +
+              'float _rim = pow(_fr, 3.4) * smoothstep(0.42, 0.88, _fr) * (0.42 + 0.58 * _rSide);\n' +
+              '_out = mix(_out, uRimCol, _rim * uRimPow * 1.18);\n' +
+              'gl_FragColor.rgb = min(_out, vec3(1.04));\n' +
               '#include <dithering_fragment>\n' +
               'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
             );
