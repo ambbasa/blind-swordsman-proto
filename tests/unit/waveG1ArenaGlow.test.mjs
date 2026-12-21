@@ -26,7 +26,7 @@ test('Wave G1 (cardstock.js, world3d.js, inkwash.js, inkchunks.js): opened-up co
   const iw = read('v2/js/inkwash.js');
   assert.match(iw, /smoothstep\(\s*0\.30,\s*0\.68,\s*length\(\s*dv\s*\)\s*\)/);
   const ic = read('v2/js/inkchunks.js');
-  assert.match(ic, /new THREE\.PointLight\(0xffaa4c, 5\.4, 26\.0, 1\.25\)/);
+  assert.match(ic, /new THREE\.PointLight\(0xffaa4c, 0\.0, 26\.0, 1\.25\)/);
 });
 
 test('Wave G2 (inklights.js): 5-biome ground shader (staggered stone/street vs organic forest/snow/river, +0 draw calls)', () => {

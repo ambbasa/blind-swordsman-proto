@@ -350,11 +350,13 @@ export function createGroundClutter(stageId, plan, groundPoint, groundMode, aren
 
   // 3) Volumetric Diagonal God-Rays (1 draw call)
   const rays = createGodRays(groundMode, stageId, uTime);
+  rays.mesh.visible = false; /* v564 clean reset */
   group.add(rays.mesh);
   disposables.push(rays.geo, rays.mat);
 
   // 4) Outer Ground-Hugging Atmospheric Mist (1 draw call)
   const mist = createGroundMist(groundMode, stageId, uTime);
+  mist.mesh.visible = false; /* v564 clean reset */
   group.add(mist.mesh);
   disposables.push(mist.geo, mist.mat);
 
