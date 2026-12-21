@@ -256,7 +256,7 @@ function paintOne(mat, kind, opt) {
 export function paint(root, kind, opt) {
   if (!root) return 0;
   if (_off === null) {
-    try { _off = (typeof location !== 'undefined') && new URLSearchParams(location.search).has('nocard'); } catch (e) { _off = false; }
+    _off = true; /* v566 pure stock Three.js: cardstock shader patch OFF */
   }
   if (_off) return 0;   /* QA: ?nocard=1 — 패치 이전 상태와 A/B */
   if (root.isMaterial) { const before = _painted; paintOne(root, kind, opt); return _painted - before; }

@@ -766,13 +766,13 @@ export function buildStage3D(THREE_IGNORED, opts) {
   }
 
   /* 바닥 발광 웅덩이와 접지 음영 */
-  if (D.pools && D.pools.length) addBatch(glowBatch(D.pools));
+  /* v566 pure stock: prop glow pools OFF */
   if (D.ao && D.ao.length) addBatch(aoBatch(D.ao));
 
   /* 조명: 모바일 forward 렌더링 비용을 위해 스테이지당 5개로 제한 */
   const lights = [];
   (D.lights || []).slice(0, 5).forEach(function (l, i) {
-    const pl = new THREE.PointLight(l.color, l.intensity, l.dist || 10, 1.8);
+    const pl = new THREE.PointLight(l.color, 0.0, l.dist || 10, 1.8); /* v566 pure stock */
     pl.position.set(l.x, l.y, l.z);
     group.add(pl);
     lights.push({ light: pl, base: l.intensity, glow: null, phase: i * 2.1 });
