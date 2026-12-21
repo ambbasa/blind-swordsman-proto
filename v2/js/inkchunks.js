@@ -355,17 +355,26 @@ function createArenaWorld(opts) {
   const heroLight = new THREE.PointLight(0xffaa4c, 5.4, 15.0, 1.95);
   heroLight.position.set(0, 3.4, 1.6);
   group.add(heroLight);
-  /* Wave D6: 상단 성역/제단 온광 — inkarena.js 1.48x 배치 좌표에 정확히 정렬 (부유 원뿔 제거) */
+  /* Wave D6 + F1 (v557): 전 16개 스테이지 상단 랜드마크 백라이트 — 1.48x 정렬 + 전 스테이지 폴백 */
+  const _actIdxL = Math.min(3, Math.floor((Math.max(1, ((stageId - 1) % 16) + 1) - 1) / 4));
+  const _landmarkCol = [0xff9a38, 0x8ad4ff, 0xff5a32, 0x72e6cc][_actIdxL];
   let altarLight = null;
+  let altarBaseInt = 9.4;
   for (let si = 0; si < plan.slots.length; si++) {
     const sk = plan.slots[si][0];
     if (sk === 'sealMonolith' || sk === 'bloodAltar' || sk === 'blackPavilion' || sk === 'shrine') {
       const ap = groundPoint(plan.slots[si][1], plan.slots[si][2]);
-      altarLight = new THREE.PointLight(0xff9a38, 7.2, 20.0, 1.60);
+      altarLight = new THREE.PointLight(0xff9a38, altarBaseInt, 24.0, 1.55);
       altarLight.position.set(ap.x * 1.48, 2.8, ap.z * 1.48);
       group.add(altarLight);
       break;
     }
+  }
+  if (!altarLight) {
+    altarBaseInt = 7.8;
+    altarLight = new THREE.PointLight(_landmarkCol, altarBaseInt, 24.0, 1.55);
+    altarLight.position.set(0, 3.6, -12.5);
+    group.add(altarLight);
   }
   const _isMob = typeof window !== 'undefined' && (window.innerWidth <= 820 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || ''));
   const rimLight = new THREE.PointLight(0x9fc0e0, _isMob ? 0 : 2.5, 24, 1.6);
@@ -472,6 +481,7 @@ function createArenaWorld(opts) {
 
     rimLight.position.set((hx || 0) + 3.4, 5.6, (hz || 0) - 3.2);
     const _tt = t || 0;
+    if (altarLight) altarLight.intensity = altarBaseInt * (0.92 + 0.08 * Math.sin(_tt * 1.8));
     const _dt = Math.min(0.05, dt || 0.016);
     for (let mi = 0; mi < MOTE_N; mi++) {
       const b4 = mi * 4;
