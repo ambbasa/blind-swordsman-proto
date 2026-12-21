@@ -17,12 +17,12 @@ test('skyRays3d.js: narrow FrontSide god-rays with muted moonlight blend and out
   assert.doesNotMatch(src, /side:\s*THREE\.DoubleSide/);
 });
 
-test('world3d.js: Wave H cinematic key-to-fill lighting ratio and wide 22.0m shadow frustum', () => {
+test('world3d.js: Wave H cinematic key-to-fill lighting ratio and wide 28.0m shadow frustum', () => {
   const src = read('v2/js/modules/world3d.js');
   assert.match(src, /AmbientLight\(rt\.palColor\('rigAmbient'\), 0\.12\)/);
   assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 1\.30\)/);
   assert.match(src, /toneMappingExposure = 1\.06;/);
-  assert.match(src, /want = Math\.min\(22\.0,/);
+  assert.match(src, /want = Math\.min\(28\.0,/);
   assert.match(src, /moon\.shadow\.radius = 1\.45;/);
 });
 

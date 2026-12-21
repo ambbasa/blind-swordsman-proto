@@ -139,6 +139,16 @@ export function attachGroundInkShader(material, uniforms) {
         }
         float _gFbm(vec2 p) {
           return _gNoise(p) * 0.62 + _gNoise(p * 2.13 + 7.4) * 0.28 + _gNoise(p * 4.37 - 3.1) * 0.10;
+        }
+        /* Wave H3 (v563): 순수 회전 삼각 FBM — 모바일 GPU에서도 축 정렬 45도 사각 격자 생성 원천 불가 */
+        float _gWave(vec2 p) {
+          float v = 0.0;
+          v += sin(p.x * 1.13 + p.y * 0.71) * cos(p.y * 1.07 - p.x * 0.63) * 0.48;
+          vec2 q = vec2(p.x * 0.86 - p.y * 0.51, p.x * 0.51 + p.y * 0.86) * 2.17 + vec2(3.7, -2.1);
+          v += sin(q.x * 1.09 - q.y * 0.83) * cos(q.y * 1.21 + q.x * 0.59) * 0.30;
+          vec2 r = vec2(p.x * 0.42 + p.y * 0.91, -p.x * 0.91 + p.y * 0.42) * 4.43 + vec2(-5.2, 6.8);
+          v += sin(r.x + cos(r.y * 1.15)) * 0.22;
+          return clamp(0.5 + 0.48 * v, 0.0, 1.0);
         }`)
       .replace('#include <dithering_fragment>', `
         if (uSonarAlpha > 0.001) {
@@ -197,53 +207,54 @@ export function attachGroundInkShader(material, uniforms) {
             float wetSpec = pow(max(hVec.y, 0.0), 30.0) * microWet;
             gl_FragColor.rgb += uGroundSheenCol * (fres * (0.22 + 0.48 * stoneVar) + wetSpec * 0.30) * distFade * uGroundSheenAmt;
           } else if (uGroundMode < 2.5) {
-            /* Mode 2 (trail-forest: 3장 대나무 골, 7장 고목 골): 사각 격자 0%, 유기 흙길·이끼·낙엽·숲그늘 */
-            float macro = _gFbm(wp * 0.16 + 3.1);
-            float midN = _gFbm(wp * 0.62 - 5.4);
-            float microN = _gNoise(wp * 2.8);
-            float leafBed = _gNoise(wp * 5.2 + 9.3);
-            float mossMask = smoothstep(0.48, 0.76, macro) * smoothstep(0.32, 0.72, midN);
-            float dampSoil = smoothstep(0.28, 0.58, 1.0 - macro) * (0.88 + 0.22 * midN);
-            float canopyDapple = mix(0.84, 1.12, smoothstep(0.26, 0.74, _gNoise(wp * 0.20 + vec2(4.2, -2.8))));
-            vec3 mossTint = vec3(0.76, 0.96, 0.74);
-            vec3 earthTint = vec3(0.95, 0.90, 0.80);
-            gl_FragColor.rgb *= creviceAo * canopyDapple * (0.88 + 0.16 * midN + 0.07 * microN + 0.03 * leafBed);
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * mossTint, mossMask * 0.58);
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * earthTint, dampSoil * 0.28);
-            float dewSpec = pow(max(hVec.y, 0.0), 22.0) * smoothstep(0.55, 0.85, microN) * (0.35 + 0.65 * mossMask);
-            gl_FragColor.rgb += uGroundSheenCol * (fres * 0.20 + dewSpec * 0.22) * distFade * uGroundSheenAmt;
+            /* Mode 2 (trail-forest: 3장 대나무 골, 7장 고목 골): 순수 회전 삼각 FBM(45도 격자 0%) + 풍성한 이끼·흙길·낙엽 결 */
+            float macro = _gWave(wp * 0.14 + vec2(2.3, -1.7));
+            float midN = _gWave(wp * 0.48 + vec2(-4.1, 3.2));
+            float microN = _gWave(wp * 1.95 + vec2(1.4, -2.6));
+            float leafGrain = _gWave(wp * 4.8 + vec2(-3.1, 5.4));
+            float mossMask = smoothstep(0.44, 0.74, macro) * smoothstep(0.30, 0.72, midN);
+            float dampSoil = smoothstep(0.28, 0.64, 1.0 - macro) * (0.78 + 0.28 * midN);
+            float canopyDapple = mix(0.76, 1.14, smoothstep(0.28, 0.76, _gWave(wp * 0.19 + vec2(5.1, -3.4))));
+            vec3 mossTint = vec3(0.62, 0.88, 0.60);
+            vec3 earthTint = vec3(0.92, 0.82, 0.64);
+            float grainContrast = 0.82 + 0.22 * midN + 0.11 * microN + 0.07 * leafGrain;
+            gl_FragColor.rgb *= creviceAo * canopyDapple * grainContrast;
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * mossTint, mossMask * 0.68);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * earthTint, dampSoil * 0.44);
+            float dewSpec = pow(max(hVec.y, 0.0), 22.0) * smoothstep(0.56, 0.86, microN) * (0.30 + 0.70 * mossMask);
+            gl_FragColor.rgb += uGroundSheenCol * (fres * 0.18 + dewSpec * 0.20) * distFade * uGroundSheenAmt;
           } else if (uGroundMode < 3.5) {
-            /* Mode 3 (trail-snow: 6장 설산 폐사찰): 사각 격자 0%, 부드러운 바람결 설원 + 미세 서리 반짝임 */
-            vec2 windP = vec2(wp.x * 0.18 + wp.y * 0.10, wp.y * 0.34 - wp.x * 0.18);
-            float drift = _gFbm(windP + 1.7);
-            float softSlope = _gFbm(windP * 1.65 + vec2(2.3, drift * 0.9));
-            float fineSnow = _gNoise(wp * 3.8);
-            float snowCover = smoothstep(0.22, 0.78, drift);
-            vec3 snowBright = vec3(0.56, 0.66, 0.76);
-            vec3 snowShadow = vec3(0.24, 0.34, 0.45);
-            vec3 exposedRock = vec3(0.18, 0.24, 0.31);
-            float rockReveal = 1.0 - smoothstep(0.14, 0.36, drift);
-            vec3 snowBase = mix(snowShadow, snowBright, snowCover * 0.65 + softSlope * 0.35);
-            snowBase = mix(snowBase, exposedRock, rockReveal * 0.52);
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, snowBase, 0.64);
-            gl_FragColor.rgb *= (0.93 + 0.09 * softSlope + 0.04 * fineSnow) * mix(0.90, 1.0, creviceAo);
+            /* Mode 3 (trail-snow: 6장 설산 폐사찰): 순수 회전 삼각 FBM(45도 격자 0%), 바람결 설원 + 노출 암반 */
+            vec2 windP = vec2(wp.x * 0.16 + wp.y * 0.09, wp.y * 0.30 - wp.x * 0.16);
+            float drift = _gWave(windP + vec2(1.7, -0.9));
+            float softSlope = _gWave(windP * 1.75 + vec2(2.3, drift * 1.1));
+            float fineSnow = _gWave(wp * 3.4);
+            float snowCover = smoothstep(0.24, 0.78, drift);
+            vec3 snowBright = vec3(0.54, 0.64, 0.74);
+            vec3 snowShadow = vec3(0.22, 0.32, 0.44);
+            vec3 exposedRock = vec3(0.16, 0.22, 0.29);
+            float rockReveal = 1.0 - smoothstep(0.14, 0.38, drift);
+            vec3 snowBase = mix(snowShadow, snowBright, snowCover * 0.64 + softSlope * 0.36);
+            snowBase = mix(snowBase, exposedRock, rockReveal * 0.56);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, snowBase, 0.66);
+            gl_FragColor.rgb *= (0.91 + 0.11 * softSlope + 0.05 * fineSnow) * mix(0.88, 1.0, creviceAo);
             float glintCell = _gH21(floor(wp * 26.0 + vDir.xz * 4.0));
-            float frostGlint = smoothstep(0.982, 0.999, glintCell) * (0.4 + 0.6 * snowCover);
+            float frostGlint = smoothstep(0.984, 0.999, glintCell) * (0.4 + 0.6 * snowCover);
             float iceSpec = pow(max(hVec.y, 0.0), 24.0) * (0.25 + 0.45 * softSlope);
-            gl_FragColor.rgb += (vec3(0.90, 0.96, 1.0) * frostGlint * 0.36 + uGroundSheenCol * (fres * 0.22 + iceSpec * 0.20) * uGroundSheenAmt) * distFade;
+            gl_FragColor.rgb += (vec3(0.90, 0.96, 1.0) * frostGlint * 0.34 + uGroundSheenCol * (fres * 0.20 + iceSpec * 0.18) * uGroundSheenAmt) * distFade;
           } else {
-            /* Mode 4 (river: 10장 뼈의 강, 14장 망각의 나루): 사각 격자 0%, 젖은 자갈 강변 + 흐르는 잔물결 반사 */
+            /* Mode 4 (river: 10장 뼈의 강, 14장 망각의 나루): 순수 회전 삼각 FBM(45도 격자 0%), 젖은 자갈 강변 */
             float tFlow = uGroundTime * 0.42;
-            vec2 flowUv = vec2(wp.x * 0.55 + tFlow, wp.y * 0.85 - tFlow * 0.35);
-            float rip1 = _gNoise(flowUv);
-            float rip2 = _gNoise(flowUv * 1.9 - vec2(tFlow * 1.3, -tFlow * 0.6));
+            vec2 flowUv = vec2(wp.x * 0.45 + tFlow, wp.y * 0.72 - tFlow * 0.35);
+            float rip1 = _gWave(flowUv);
+            float rip2 = _gWave(flowUv * 1.85 - vec2(tFlow * 1.2, -tFlow * 0.5));
             float ripple = rip1 * 0.58 + rip2 * 0.42;
-            float silt = _gFbm(wp * 0.52 + 6.2);
-            float pebble = _gNoise(wp * 2.9 - 1.4);
-            gl_FragColor.rgb *= creviceAo * (0.84 + 0.22 * silt + 0.08 * pebble);
-            float waterSpec = pow(max(hVec.y, 0.0), 34.0) * smoothstep(0.46, 0.84, ripple);
+            float silt = _gWave(wp * 0.44 + vec2(4.2, -2.1));
+            float pebble = _gWave(wp * 2.6 - vec2(1.4, 2.3));
+            gl_FragColor.rgb *= creviceAo * (0.82 + 0.24 * silt + 0.10 * pebble);
+            float waterSpec = pow(max(hVec.y, 0.0), 34.0) * smoothstep(0.48, 0.84, ripple);
             float crest = smoothstep(0.72, 0.94, ripple) * 0.09;
-            gl_FragColor.rgb += (uGroundSheenCol * (fres * 0.30 + waterSpec * 0.46) * uGroundSheenAmt + vec3(0.65, 0.86, 0.94) * crest) * distFade;
+            gl_FragColor.rgb += (uGroundSheenCol * (fres * 0.28 + waterSpec * 0.44) * uGroundSheenAmt + vec3(0.65, 0.86, 0.94) * crest) * distFade;
           }
         }
         #include <dithering_fragment>`);
