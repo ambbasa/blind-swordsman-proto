@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 
 const FX_BASE = 'assets/fx-sumie/';
-const FX_VER = '?v=v571';
+const FX_VER = '?v=v572';
 
 /* ---------- 1. 3D Dissolve (적 처치 먹재·불씨 소멸) ---------- */
 const DISSOLVE_VERT = /* glsl */`
@@ -67,6 +67,8 @@ void main() {
   float alpha = softMask * (1.0 - smoothstep(0.75, 1.0, uProgress)) * (0.70 + 0.30 * edge);
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -100,10 +102,14 @@ void main() {
   float fade = 1.0 - smoothstep(0.56, 1.0, uProgress);
   float flash = 1.0 + (1.0 - smoothstep(0.0, 0.24, uProgress)) * 0.55;
 
+  float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
   vec3 col = tex.rgb * uTint * uGain * flash;
+  col += (uTint * 0.85 + vec3(0.95, 0.92, 0.86)) * smoothstep(0.58, 0.96, lum) * 0.72 * flash;
   float alpha = clamp(tex.a * sweep * fade * uOpacity, 0.0, 0.98);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -126,10 +132,16 @@ void main() {
   float fadeOut = 1.0 - smoothstep(0.62, 1.0, uProgress);
   float flash = 1.0 + (1.0 - smoothstep(0.0, 0.22, uProgress)) * 0.45 + uPulse * 0.65;
 
+  float rad = length((vUv - 0.5) * 2.0);
+  float edgeFeather = 1.0 - smoothstep(0.74, 0.99, rad);
+  float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
   vec3 col = tex.rgb * uTint * uGain * flash;
-  float alpha = clamp(tex.a * popIn * fadeOut * uOpacity, 0.0, 0.98);
+  col += (uTint * 0.90 + vec3(0.95, 0.90, 0.80)) * smoothstep(0.55, 0.95, lum) * 0.68 * flash;
+  float alpha = clamp(tex.a * edgeFeather * popIn * fadeOut * uOpacity, 0.0, 0.96);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -151,6 +163,8 @@ void main() {
   float alpha = clamp(tex.a * uOpacity * (0.92 + uPulse * 0.25), 0.0, 0.96);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -171,7 +185,9 @@ void main() {
   vec4 tex = texture2D(uMap, cellUv);
   float alpha = tex.a * uOpacity;
   if (alpha < 0.02) discard;
-  gl_FragColor = vec4(tex.rgb * uGain, alpha);
+  gl_FragColor = vec4(tex.rgb * uGain * 1.15, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
 
@@ -335,13 +351,14 @@ export class SimanShaderFx3D {
       }));
     }).catch(() => {});
 
-    /* 7) Zero-GC 2-Light 동적 원소 포인트라이트 풀 (보로노이 바닥 노멀맵 실시간 반사·섬광, 그림자 미사용 60fps 안전) */
+    /* 7) Zero-GC 3-Light 동적 원소 포인트라이트 풀 (실사 1K PBR 바닥 노멀·젖은 반사 실시간 조명, visible 상시 true로 셰이더 재컴파일 0) */
     this._vfxLights = [];
-    for (let i = 0; i < 2; i++) {
-      const light = new THREE.PointLight(0xffaa44, 0, 10.5, 2.0);
-      light.visible = false;
+    for (let i = 0; i < 3; i++) {
+      const light = new THREE.PointLight(0xffaa44, 0, 16.5, 1.85);
+      light.castShadow = false;
+      light.visible = true;
       this.group.add(light);
-      this._vfxLights.push({ active: false, age: 0, dur: 0.36, peak: 5.5, light });
+      this._vfxLights.push({ active: false, age: 0, dur: 0.38, peak: 8.5, light });
     }
 
     this._t = 0;
@@ -358,8 +375,8 @@ export class SimanShaderFx3D {
     slot.peak = peak;
     slot.light.color.setHex(colorHex);
     slot.light.position.set(x, y, z);
-    slot.light.intensity = peak;
-    slot.light.visible = true;
+    slot.light.intensity = peak * 1.45;
+    slot.peak = peak * 1.45;
   }
 
   /** Rust 16프레임 패스트레이싱 플립북 스폰 (Zero-GC) */
@@ -461,9 +478,9 @@ export class SimanShaderFx3D {
 
   /** 수묵 먹물 튐·패링·자세 붕괴 충격파 링 */
   spawnShockwave(x, z, opts = {}) {
-    const isFire = opts.colorHex === 0xff6a28 || opts.colorHex === 0xff6232 || opts.colorHex === 0xff542e;
+    const isFire = opts.colorHex === 0xff6a28 || opts.colorHex === 0xff6232 || opts.colorHex === 0xff542e || opts.colorHex === 0xff5a22;
     const tex = isFire ? this._tex.fire : this._tex.shock;
-    const tint = (opts.tintHex != null) ? opts.tintHex : (isFire ? 0xffffff : 0xffffff);
+    const tint = (opts.tintHex != null) ? opts.tintHex : (opts.colorHex != null ? opts.colorHex : 0xffffff);
     this._spawnBurst(x, z, tex, {
       r0: (opts.r0 != null ? opts.r0 : 0.8) * 0.9,
       r1: (opts.r1 != null ? opts.r1 : 4.8) * 0.95,
@@ -744,7 +761,7 @@ export class SimanShaderFx3D {
         if (!s.active) continue;
         s.age += d;
         const p = s.age / s.dur;
-        if (p >= 1) { s.active = false; s.light.intensity = 0; s.light.visible = false; continue; }
+        if (p >= 1) { s.active = false; s.light.intensity = 0; continue; }
         s.light.intensity = s.peak * Math.pow(1 - p, 1.8);
       }
     }

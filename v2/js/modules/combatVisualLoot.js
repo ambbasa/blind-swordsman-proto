@@ -53,7 +53,7 @@ function makeSlash(from, to, shape) {
       from: from, to: to, elem: slashElem,
       trailColor: customCore, trailHot: customHot, forgeLv: flv,
       coreGain: Math.min(2.0, (q === 'off' ? 1.10 : 1.42) * trailGainBoost),
-      height: (trId === 'gold_leaf' ? 0.85 : (isCustomTrail ? 0.70 : 0.50)) + rt.pathR() * 0.14,
+      height: (trId === 'gold_leaf' ? 1.28 : (isCustomTrail ? 1.08 : 0.88)) + rt.pathR() * 0.18,
       width: Math.max(isCustomTrail ? 1.25 : 0.9, rt.pathR() * (isCustomTrail ? 1.18 : 0.95) * wMul)
     });
     if (arc.mesh && arc.mesh.parent !== rt.three.scene) rt.three.scene.add(arc.mesh);
@@ -99,9 +99,14 @@ function makeSlash(from, to, shape) {
   /* v0.41: 베기 자세 프레임 — 주인공 팔·몸통이 베는 그림으로 빠르게 넘어간다 */
   if (rt.three.heroSpr && rt.art.slashChar) rt.art.slashChar(rt.three.heroSpr, 1.0, shape);
   if (rt.three.lights) {
-    const burstCol = isCustomTrail ? tr.coreHex : rt.palColor('jade');
-    const burstInt = trId === 'gold_leaf' ? 8.5 : (trId === 'crimson_moon' ? 7.2 : (trId === 'jade_bamboo' ? 6.4 : 4.5));
-    rt.three.lights.burst((from.x + to.x) * 0.5, 1.35, (from.z + to.z) * 0.5, { color: burstCol, intensity: burstInt, duration: isCustomTrail ? 0.36 : 0.28 });
+    const elemLight = elemNow === 'fire' ? 0xff6e32 : (elemNow === 'ice' ? 0x6ee4ff : (elemNow === 'poison' ? 0xb464ff : (elemNow === 'lightning' ? 0x6ea8ff : rt.palColor('jade'))));
+    const burstCol = isCustomTrail ? tr.coreHex : elemLight;
+    const burstInt = trId === 'gold_leaf' ? 11.5 : (trId === 'crimson_moon' ? 9.8 : (trId === 'jade_bamboo' ? 9.0 : (elemNow ? 8.8 : 7.2)));
+    rt.three.lights.burst((from.x + to.x) * 0.5, 1.45, (from.z + to.z) * 0.5, { color: burstCol, intensity: burstInt, duration: isCustomTrail ? 0.38 : 0.30, distance: 16 });
+  }
+  if (!isCustomTrail && elemNow !== 'lightning') {
+    const crackHex = elemNow === 'fire' ? 0xff6228 : (elemNow === 'ice' ? 0x6ee4ff : (elemNow === 'poison' ? 0xb05cff : 0x3ee6c4));
+    triggerGroundCrackHeat(to.x, to.z, elemNow ? 3.4 : 2.6, crackHex);
   }
   rt.fxinkStat.slashes++;
   if (elemNow === 'fire' && rt.art.trailTex) {
