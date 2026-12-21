@@ -102,7 +102,7 @@ export const STAGE_SCENERY = {
       ['bambooShrine', -4.2, 10.8, 12, 1.10],
       ['shrine', -8.6, 9.2, 30, 0.90],
       ['lantern', -7.2, 6.8, 14, 0.98],
-      ['mossySteps', -4.8, 7.6, 12, 1.05],
+      ['mossySteps', -7.4, 7.6, 30, 0.96],
       // 배경·측면을 감싸는 다층 청죽 협곡
       ['bambooGrove', -10.8, 12.2, 20, 1.15],
       ['bambooGrove', 1.8, 14.4, -14, 1.18],

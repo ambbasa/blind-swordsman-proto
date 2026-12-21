@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v560', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v561', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -102,11 +102,11 @@ function loadModel(file) {
             source.map.generateMipmaps = true;
             source.map.needsUpdate = true;
           }
-          const col = source.color ? source.color.clone().multiplyScalar(0.92) : new THREE.Color(0xebe8e0);
+          const col = source.color ? source.color.clone().multiplyScalar(0.84) : new THREE.Color(0xebe8e0);
           const matOpts = {
             map: source.map, color: col, vertexColors: source.vertexColors,
             normalMap: source.normalMap || null,
-            roughness: 0.72, metalness: 0.06, envMapIntensity: 0.48,
+            roughness: 0.78, metalness: 0.05, envMapIntensity: 0.42,
             transparent: source.transparent, opacity: source.opacity,
             alphaTest: source.alphaTest, side: source.side,
             emissive: source.emissive, emissiveMap: source.emissiveMap,
@@ -134,7 +134,7 @@ function loadModel(file) {
                 vec3 _pn = normalize(vPropWNrm);
                 vec3 _pv = normalize(cameraPosition - vPropWPos);
                 float _pRim = smoothstep(0.32, 0.85, _pn.y) * pow(1.0 - clamp(abs(dot(_pn, _pv)), 0.0, 1.0), 2.2);
-                gl_FragColor.rgb += vec3(0.68, 0.78, 0.92) * _pRim * 0.24;
+                gl_FragColor.rgb += vec3(0.64, 0.76, 0.88) * _pRim * 0.10;
                 #include <dithering_fragment>`);
           };
           materials.set(source, mat);
