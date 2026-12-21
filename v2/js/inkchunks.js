@@ -29,7 +29,7 @@ function loadPbrGroundSet(biomeKey, rep) {
   const k = biomeKey + ':' + rep;
   if (PBR_GROUND_CACHE.has(k)) return PBR_GROUND_CACHE.get(k);
   const mk = (suf, isSrgb) => {
-    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v570', import.meta.url).href;
+    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v571', import.meta.url).href;
     const tx = _pbrTexLoader.load(url);
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
     tx.repeat.set(rep, rep);
@@ -310,7 +310,7 @@ function createArenaWorld(opts) {
       }
       g.restore();
     }
-    if (plan.ground === 'court' || plan.ground === 'stone') {
+    if (stageId === 2 || stageId === 15) {
       // Wave D3: Wet basalt flagstone mortar grid (baked once into CanvasTexture, 0 extra draw calls)
       g.save();
       const tilePx = Math.max(16, Math.round(unit * 2.1));
@@ -417,11 +417,16 @@ function createArenaWorld(opts) {
   const _groundMode = plan.ground === 'river' ? 4
     : (plan.ground === 'trail' ? (stageId === 6 ? 3 : 2)
     : (plan.ground === 'street' ? 1 : 0));
-  /* v570: 실사 CC0 포토스캔 1K PBR 타일링 바닥 (snow_02 / forrest_ground_01 / cobblestone_floor_08 / mud_cracked_dry_03) */
-  const _pbrBiome = _groundMode === 3 ? 'snow' : (_groundMode === 2 ? 'forest' : (_groundMode === 4 ? 'mud' : 'stone'));
-  const _pbrRep = _groundMode === 3 ? 10 : 16;
+  /* v571: 7종 실사 CC0 포토스캔 1K PBR 바닥 (dirt / stone / slate / rocky / forest / snow / mud) */
+  const _pbrBiome = _groundMode === 3 ? 'snow'
+    : (_groundMode === 2 ? 'forest'
+    : (_groundMode === 4 ? 'mud'
+    : ((stageId === 5 || stageId === 9 || stageId === 11) ? 'rocky'
+    : ((stageId === 4 || stageId === 12 || stageId === 16) ? 'slate'
+    : ((stageId === 2 || stageId === 15) ? 'stone' : 'dirt')))));
+  const _pbrRep = _pbrBiome === 'snow' ? 10 : (_pbrBiome === 'slate' ? 12 : (_pbrBiome === 'dirt' || _pbrBiome === 'rocky' ? 14 : 16));
   const { diffTex: groundDiffTex, normalTex: groundNormalTex, roughTex: groundRoughTex } = loadPbrGroundSet(_pbrBiome, _pbrRep);
-  const _nScale = _groundMode === 3 ? 0.42 : (_groundMode <= 1 ? 1.32 : 1.18);
+  const _nScale = _pbrBiome === 'snow' ? 0.42 : (_pbrBiome === 'stone' ? 1.32 : (_pbrBiome === 'rocky' ? 1.24 : (_pbrBiome === 'slate' ? 1.15 : 1.08)));
   const groundMat = new THREE.MeshStandardMaterial({
     map: groundDiffTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale, _nScale),
     roughnessMap: groundRoughTex, bumpMap: null,
@@ -470,13 +475,171 @@ function createArenaWorld(opts) {
     colors[i * 3 + 2] = Math.min(1.04, Math.max(0.58, b));
   }
   groundGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  let vermilionMoonUniforms = null;
   if (stageId === 4) {
-    const moon = new THREE.Mesh(new THREE.CircleGeometry(3.5, 48),
-      new THREE.MeshBasicMaterial({ color: 0xac5045, fog: true }));
+    vermilionMoonUniforms = { uTime: { value: 0.0 } };
+    const moonGroup = new THREE.Group();
+    moonGroup.name = 'vermilionMoonGroup';
+    /* 카메라(+18, +36, +18) 시선 기준 상단 좌측 하늘·수평선 바로 위에 거대하게 걸리도록 배치 */
+    moonGroup.position.set(-15.0, 4.5, -10.4);
+    moonGroup.lookAt(18, 36, 18);
+
+    const moonMat = new THREE.ShaderMaterial({
+      uniforms: vermilionMoonUniforms,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        float _mh(vec2 p) {
+          p = fract(p * vec2(127.1, 311.7));
+          p += dot(p, p + 34.5);
+          return fract(p.x * p.y);
+        }
+        float _mn(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(_mh(i), _mh(i + vec2(1.0, 0.0)), f.x),
+                     mix(_mh(i + vec2(0.0, 1.0)), _mh(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float _fbm(vec2 p) {
+          float v = 0.0, a = 0.52;
+          mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+          for (int i = 0; i < 5; i++) {
+            v += a * _mn(p);
+            p = rot * p * 2.04 + vec2(1.7, -2.3);
+            a *= 0.5;
+          }
+          return v;
+        }
+        float _crater(vec2 p, vec2 c, float r) {
+          float d = length(p - c) / r;
+          float bowl = smoothstep(0.0, 0.82, d);
+          float rim = exp(-pow((d - 0.88) * 6.5, 2.0)) * 0.28;
+          return mix(-0.18, 0.0, bowl) + rim;
+        }
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float r2 = dot(p, p);
+          float r = sqrt(r2);
+          float edgeAlpha = 1.0 - smoothstep(0.94, 1.0, r);
+          if (edgeAlpha < 0.005) discard;
+          float z = sqrt(max(0.0, 1.0 - min(r2, 1.0)));
+          vec3 N = normalize(vec3(p.x, p.y, z));
+          /* 구면 투영 UV로 입체 월면 바다(Maria)·크레이터·고지대 생성 */
+          vec2 sp = p / (0.65 + 0.55 * z);
+          float maria = smoothstep(0.38, 0.66, _fbm(sp * 2.4 + vec2(1.2, -0.7)));
+          float detail = _fbm(sp * 9.5 + vec2(-3.1, 4.2));
+          float micro = _mn(sp * 26.0);
+          float cr = 0.0;
+          cr += _crater(sp, vec2(-0.28, 0.22), 0.24);
+          cr += _crater(sp, vec2(0.34, -0.18), 0.20);
+          cr += _crater(sp, vec2(0.12, 0.36), 0.14);
+          cr += _crater(sp, vec2(-0.42, -0.26), 0.17);
+          cr += _crater(sp, vec2(0.05, -0.42), 0.15);
+          cr += _crater(sp, vec2(-0.08, 0.04), 0.11);
+          vec3 darkSea = vec3(0.24, 0.035, 0.045);
+          vec3 midBlood = vec3(0.76, 0.15, 0.11);
+          vec3 brightRim = vec3(1.0, 0.52, 0.26);
+          vec3 col = mix(midBlood, darkSea, maria * 0.82);
+          col += (detail - 0.48) * vec3(0.34, 0.14, 0.08) + (micro - 0.5) * 0.08;
+          col += cr * vec3(0.45, 0.18, 0.10);
+          /* 3D 구면 음영 + 개기월식 붉은 코로나 림 */
+          vec3 sunDir = normalize(vec3(-0.45, 0.55, 0.70));
+          float ndl = 0.42 + 0.68 * max(dot(N, sunDir), 0.0);
+          float limb = pow(1.0 - z, 1.85);
+          col = col * ndl + brightRim * limb * 0.62;
+          /* 달 표면을 천천히 가로지르는 짙은 밤구름·안개 띠 */
+          vec2 clUv = vec2(p.x * 1.45 - uTime * 0.042, p.y * 2.6 + 0.4);
+          float cloud = smoothstep(0.48, 0.78, _fbm(clUv)) * (1.0 - smoothstep(-0.75, 0.45, p.y));
+          col = mix(col, vec3(0.10, 0.03, 0.05), cloud * 0.68);
+          /* 가장자리 미세 대기 번짐 */
+          col += vec3(0.95, 0.22, 0.12) * smoothstep(0.84, 0.99, r) * 0.35;
+          gl_FragColor = vec4(col, edgeAlpha);
+        }`
+    });
+    const moon = new THREE.Mesh(new THREE.CircleGeometry(3.75, 64), moonMat);
     moon.name = 'vermilionMoon';
-    moon.position.set(-20, 8, -12);
-    moon.rotation.y = Math.PI / 4;
-    group.add(moon);
+    moon.renderOrder = 1;
+    moonGroup.add(moon);
+
+    /* 붉은 달 외곽 대기 코로나(개기월식 혈광) */
+    const haloMat = new THREE.ShaderMaterial({
+      uniforms: vermilionMoonUniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+      toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float r = length(p);
+          if (r > 1.0) discard;
+          float inner = exp(-max(0.0, r - 0.34) * 5.2);
+          float outer = exp(-r * 2.2) * (1.0 - smoothstep(0.62, 1.0, r));
+          float pulse = 0.94 + 0.06 * sin(uTime * 0.85);
+          vec3 col = vec3(1.0, 0.26, 0.12) * inner * 0.52 + vec3(0.68, 0.08, 0.09) * outer * 0.46;
+          gl_FragColor = vec4(col * pulse, clamp((inner + outer) * 0.65, 0.0, 1.0));
+        }`
+    });
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 17.5), haloMat);
+    halo.name = 'vermilionMoonHalo';
+    halo.position.z = -0.18;
+    halo.renderOrder = 0;
+    moonGroup.add(halo);
+    group.add(moonGroup);
+
+    /* 젖은 슬레이트 마당 위 흔들리는 붉은 달 수면 반사광 */
+    const reflMat = new THREE.ShaderMaterial({
+      uniforms: vermilionMoonUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+      toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float d = length(p * vec2(1.05, 0.88));
+          if (d > 1.0) discard;
+          float rip = 0.55 + 0.45 * sin(p.y * 28.0 + uTime * 1.6 + sin(p.x * 9.0 - uTime * 0.8) * 1.4);
+          float shimmer = smoothstep(0.32, 0.92, rip);
+          float fall = pow(1.0 - d, 1.85);
+          vec3 col = mix(vec3(0.62, 0.09, 0.09), vec3(1.0, 0.34, 0.18), shimmer * fall);
+          gl_FragColor = vec4(col * fall * (0.20 + 0.28 * shimmer), fall * 0.58);
+        }`
+    });
+    const refl = new THREE.Mesh(new THREE.PlaneGeometry(17, 17), reflMat);
+    refl.name = 'vermilionMoonReflect';
+    refl.rotation.x = -Math.PI / 2;
+    refl.position.set(-10.5, 0.036, -7.2);
+    refl.renderOrder = 2;
+    group.add(refl);
+
+    /* 붉은 달이 상단 누각·비석·슬레이트 마당에 드리우는 실제 혈월 점광원 */
+    const bloodMoonLight = new THREE.PointLight(0xff3824, 5.5, 32.0, 1.45);
+    bloodMoonLight.position.set(-13.5, 6.5, -9.5);
+    group.add(bloodMoonLight);
   }
   groundGeo.computeVertexNormals();
   const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -670,6 +833,7 @@ function createArenaWorld(opts) {
     rimLight.position.set((hx || 0) + 3.4, 5.6, (hz || 0) - 3.2);
     const _tt = t || 0;
     if (altarLight) altarLight.intensity = altarBaseInt * (0.92 + 0.08 * Math.sin(_tt * 1.8));
+    if (vermilionMoonUniforms) vermilionMoonUniforms.uTime.value = _tt;
     const _dt = Math.min(0.05, dt || 0.016);
     for (let mi = 0; mi < MOTE_N; mi++) {
       const b4 = mi * 4;
