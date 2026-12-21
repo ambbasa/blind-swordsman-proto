@@ -72,10 +72,12 @@ function getFirePoolMat() {
   c.width = 128; c.height = 128;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0.0, 'rgba(255,172,74,0.44)');
-  g.addColorStop(0.42, 'rgba(245,118,38,0.22)');
-  g.addColorStop(0.78, 'rgba(180,68,18,0.06)');
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
+  g.addColorStop(0.0, 'rgba(255,192,108,0.32)');
+  g.addColorStop(0.24, 'rgba(252,152,66,0.21)');
+  g.addColorStop(0.48, 'rgba(232,114,42,0.10)');
+  g.addColorStop(0.72, 'rgba(192,78,24,0.032)');
+  g.addColorStop(0.90, 'rgba(148,48,14,0.006)');
   g.addColorStop(1.0, 'rgba(120,30,0,0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
@@ -89,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v559', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v560', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -240,7 +242,7 @@ export function attachSlotModels(group, slots) {
           if (pMat) {
             const pool = new THREE.Mesh(getPropShadowGeo(), pMat);
             pool.name = 'scenery-firepool-' + slot.key;
-            const pDiam = slot.key === 'lantern' ? 4.8 : 6.4;
+            const pDiam = slot.key === 'lantern' ? 5.8 : 7.6;
             pool.position.set(slot.x, 0.034, slot.z);
             pool.scale.set(pDiam, 1, pDiam);
             pool.renderOrder = 2;

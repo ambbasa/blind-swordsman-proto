@@ -29,9 +29,13 @@ test('Wave G1 (cardstock.js, world3d.js, inkwash.js, inkchunks.js): opened-up co
   assert.match(ic, /new THREE\.PointLight\(0xffaa4c, 5\.4, 26\.0, 1\.25\)/);
 });
 
-test('Wave G1 (inklights.js): carved flagstone grout & 3D bevel highlight (+0 draw calls)', () => {
+test('Wave G2 (inklights.js): 5-biome ground shader (staggered stone/street vs organic forest/snow/river, +0 draw calls)', () => {
   const il = read('v2/js/inklights.js');
-  assert.match(il, /vec2 tileUv = fract\(wp \* 0\.56\);/);
+  assert.match(il, /if \(uGroundMode < 1\.5\)/);
+  assert.match(il, /else if \(uGroundMode < 2\.5\)/);
+  assert.match(il, /else if \(uGroundMode < 3\.5\)/);
   assert.match(il, /float bevelHi =/);
-  assert.match(il, /stoneRelief/);
+  assert.match(il, /mossMask/);
+  assert.match(il, /snowBase/);
+  assert.match(il, /waterSpec/);
 });

@@ -173,7 +173,9 @@ void main(){
   /* 강조색은 살린다 (비취 일섬, 진홍 경고, 금빛 표식). HDR 블룸은 그대로 빛난다. */
   float acc = smoothstep(uSatLo, uSatHi, sat) * smoothstep(0.004, 0.03, l);
   vec3 accent = src * uBoost;
-  vec3 col = mix(tone, accent, acc);
+  /* Wave G2 (v560): 한색 바닥+난색 온광 경계에서 채도 상쇄로 어두운 고리가 생기는 현상 차단 */
+  vec3 softNeutral = mix(tone, src * 1.28, smoothstep(0.08, 0.34, l));
+  vec3 col = mix(softNeutral, accent, acc);
   col += max(src - 1.0, 0.0);
 
   /* 윤곽 먹선: 떨리는 붓처럼 굵기와 위치를 흔든다. 휘도 경계 + (있으면) 깊이 경계 중 강한 쪽. */
@@ -210,7 +212,10 @@ void main(){
 
   float nbA = min(min(sMr.a, sMl.a), min(sTc.a, sBc.a));
   float nbClean = 1.0 - smoothstep(0.58, 0.82, nbA);
-  float e = clamp(max(eLum * uEdge, eDepth), 0.0, 1.0);
+  /* Wave G2 (v560): 평탄 바닥 위 온광 풀(화로·등롱·주인공 빛) 외곽의 검은 원형 고리 제거 — 3D 실루엣(eDepth)은 유지 */
+  float flatLumAtten = (uHasDepth > 0.5) ? mix(0.28, 1.0, smoothstep(0.02, 0.14, eDepth)) : 0.72;
+  float warmGlowSuppress = 1.0 - smoothstep(0.32, 0.76, l) * smoothstep(0.06, 0.34, src.r - src.b) * 0.78;
+  float e = clamp(max(eLum * uEdge * flatLumAtten * warmGlowSuppress, eDepth), 0.0, 1.0);
   e *= (1.0 - max(cleanMask, nbClean * 0.88));
   e *= 0.65 + 0.35 * vnoise(vUv * uRes / 6.0);
   col = mix(col, uInk, e * (1.0 - acc * 0.7));
