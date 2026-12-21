@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v562';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v562';
-import { createQuarksVfx } from './quarksVfx.js?v=v562';
-import { createSkyRays } from './skyRays3d.js?v=v562';
+import { devWarn } from './combatJuice.js?v=v563';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v563';
+import { createQuarksVfx } from './quarksVfx.js?v=v563';
+import { createSkyRays } from './skyRays3d.js?v=v563';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -218,8 +218,8 @@ async function makeWorld() {
   moon.shadow.camera.left = -30; moon.shadow.camera.right = 30;
   moon.shadow.camera.top = 30; moon.shadow.camera.bottom = -30;
   moon.shadow.camera.near = 1; moon.shadow.camera.far = 90;
-  moon.shadow.bias = -0.0005;
-  moon.shadow.normalBias = 0.022;
+  moon.shadow.bias = -0.0008;
+  moon.shadow.normalBias = 0.032;
   moon.shadow.radius = 1.45;
   moon.target.position.set(0, 0, 0);
   scene.add(moon);
@@ -428,8 +428,8 @@ function fitShadowFrustum() {
   const fovTan = Math.tan(rt.THREE.MathUtils.degToRad(cam.fov) * 0.5);
   const halfW = dist * fovTan * (cam.aspect || 1);
   const halfD = (dist * fovTan) / sinPitch;
-  let want = Math.max(halfW, halfD) * 1.12 + 1.5;
-  want = Math.min(22.0, Math.max(8, Math.ceil(want * 2) / 2));
+  let want = Math.max(halfW, halfD) * 1.24 + 2.5;
+  want = Math.min(28.0, Math.max(15, Math.ceil(want * 2) / 2));
   const size = MS.mapSize.x || 1024;
   if (want !== _shadowExtent) {
     _shadowExtent = want;

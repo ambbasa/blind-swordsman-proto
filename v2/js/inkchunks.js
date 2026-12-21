@@ -283,11 +283,21 @@ function createArenaWorld(opts) {
       g.fillStyle = i%3 ? 'rgba(255,240,213,.09)' : 'rgba(16,18,26,.14)';
       g.beginPath(); g.moveTo(x-w,y); g.lineTo(x+w*.6,y-h); g.lineTo(x+w,y); g.lineTo(x-w*.4,y+h); g.fill();
     }
-    // Wave H2 (v562): 소품 기저부 습윤 토양·낙엽·이끼 침상 + 비례 접지 음영 (부유감 제거 & 디오라마 밀도 강화)
+    // Wave H3 (v563): 실제 3D 프롭 배치 좌표(1.48x + 외곽 17.5m 밀기)와 100% 정렬된 습윤 토양·이끼 침상 + 접지 음영
     for (const [key, side, depth, , scaleMul] of plan.slots) {
       if (key === 'skyLantern') continue;
-      const { x, z } = groundPoint(side, depth);
-      const cx = S / 2 + x * unit, cy = S / 2 + z * unit;
+      const rawPt = groundPoint(side, depth);
+      const spec = LANDMARKS[key];
+      const _isRiverAnchor = (key === 'ribBridge' || key === 'woodenBridge' || key === 'ferryJetty' || (plan.ground === 'river' && key === 'dockPilings'));
+      let pxW = _isRiverAnchor ? rawPt.x : (rawPt.x * 1.48);
+      let pzW = _isRiverAnchor ? rawPt.z : (rawPt.z * 1.48);
+      const _radW = Math.hypot(pxW, pzW);
+      const _isInter = key === 'interactiveBelfry' || key === 'interactiveBloodstone';
+      if (!_isRiverAnchor && !_isInter && spec && (spec.height || 0) > 1.5 && _radW > 0.1 && _radW < 17.5) {
+        const pushK = 17.5 / _radW;
+        pxW *= pushK; pzW *= pushK;
+      }
+      const cx = S / 2 + pxW * unit, cy = S / 2 + pzW * unit;
       const h = ((LANDMARKS[key] && LANDMARKS[key].height) || 3.2) * (scaleMul || 1);
       const sr = Math.min(2.5, Math.max(0.85, h * 0.42));
       const bedR = unit * sr * 1.65;
@@ -390,16 +400,17 @@ function createArenaWorld(opts) {
         rData[idx] = ao; rData[idx + 1] = rough; rData[idx + 2] = 0; rData[idx + 3] = 255;
       }
     }
+    const _tileRep = _groundMode <= 1 ? 4 : 1;
     const normalTex = new THREE.DataTexture(nData, N, N, THREE.RGBAFormat);
-    normalTex.wrapS = normalTex.wrapT = THREE.RepeatWrapping;
-    normalTex.repeat.set(4, 4);
+    normalTex.wrapS = normalTex.wrapT = _tileRep > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+    normalTex.repeat.set(_tileRep, _tileRep);
     normalTex.magFilter = THREE.LinearFilter;
     normalTex.minFilter = THREE.LinearMipmapLinearFilter;
     normalTex.generateMipmaps = true;
     normalTex.needsUpdate = true;
     const roughTex = new THREE.DataTexture(rData, N, N, THREE.RGBAFormat);
-    roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
-    roughTex.repeat.set(4, 4);
+    roughTex.wrapS = roughTex.wrapT = _tileRep > 1 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+    roughTex.repeat.set(_tileRep, _tileRep);
     roughTex.magFilter = THREE.LinearFilter;
     roughTex.minFilter = THREE.LinearMipmapLinearFilter;
     roughTex.generateMipmaps = true;
@@ -464,17 +475,17 @@ function createArenaWorld(opts) {
   ground.receiveShadow = true;
   ground.name = 'arenaGround';
   group.add(ground);
-  /* Wave H2/H3 (v561): 3D InstancedMesh 지면 식생/클러터 + 볼류메트릭 빛줄기 + 저층 안개 */
-  const clutter = createGroundClutter(stageId, plan, groundPoint, _groundMode);
-  if (clutter && clutter.group) group.add(clutter.group);
-
-  /* 판석·물길·다진 길·풀잎 — 고정 사각형 한 번. */
+  /* 판석·물길·다진 길·풀잎 — 고정 사각형 한 번. (실제 1.48x 배치 좌표를 식생 클러터에 넘기기 위해 먼저 생성) */
   let arena = null;
   try { arena = buildArena({ stageId: stageId, seed: 20261120 + stageId * 31 }); } catch (e) {
     arena = null;
     if (window.console && console.warn) console.warn('[심안] 아레나 기물 생성 실패', e);
   }
   if (arena) group.add(arena.group);
+
+  /* Wave H3 (v563): 실제 배치된 arena.spots 기저에만 밀착하는 3D 수풀·이끼석 + 볼류메트릭 빛줄기 + 저층 안개 */
+  const clutter = createGroundClutter(stageId, plan, groundPoint, _groundMode, arena && arena.spots);
+  if (clutter && clutter.group) group.add(clutter.group);
 
   /* ---------- 묵항아리 — 고정 자리(시드 고정). 부수면 다시 서지 않는다. */
   const rnd = mulberry(0x5eed ^ (stageId * 2654435761 >>> 0));

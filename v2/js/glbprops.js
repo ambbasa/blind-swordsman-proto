@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v562', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v563', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -102,7 +102,7 @@ function loadModel(file) {
             source.map.generateMipmaps = true;
             source.map.needsUpdate = true;
           }
-          const col = source.color ? source.color.clone().multiplyScalar(0.72) : new THREE.Color(0xc8c6be);
+          const col = source.color ? source.color.clone().multiplyScalar(0.46) : new THREE.Color(0x9a9c94);
           const matOpts = {
             map: source.map, color: col, vertexColors: source.vertexColors,
             normalMap: source.normalMap || null,
@@ -133,12 +133,12 @@ function loadModel(file) {
                 gl_FragColor.rgb *= _gAo;
                 vec3 _pn = normalize(vPropWNrm);
                 vec3 _pv = normalize(cameraPosition - vPropWPos);
-                /* Wave H3b (v562): 바위·나뭇잎 상단 백탁(chalky white top) 억제 — 상향면 고휘도만 차분한 석재·이끼 톤으로 롤오프 */
+                /* Wave H3 (v563): 바위·나뭇잎 상단 분필 백화(chalky white) 강력 억제 — 선형 알베도(0.46) + 상향면 고휘도 석재/이끼 톤 압축 */
                 float _pL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-                float _chalkMask = smoothstep(0.32, 0.82, _pn.y) * smoothstep(0.46, 0.86, _pL);
-                gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.72, 0.76, 0.74), _chalkMask * 0.62);
+                float _chalkMask = smoothstep(0.22, 0.76, _pn.y) * smoothstep(0.32, 0.74, _pL);
+                gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.56, 0.62, 0.58), _chalkMask * 0.78);
                 float _pRim = smoothstep(0.32, 0.85, _pn.y) * pow(1.0 - clamp(abs(dot(_pn, _pv)), 0.0, 1.0), 2.2);
-                gl_FragColor.rgb += vec3(0.64, 0.76, 0.88) * _pRim * 0.08;
+                gl_FragColor.rgb += vec3(0.58, 0.70, 0.82) * _pRim * 0.06;
                 #include <dithering_fragment>`);
           };
           materials.set(source, mat);

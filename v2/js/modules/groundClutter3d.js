@@ -1,4 +1,4 @@
-/* v2/js/modules/groundClutter3d.js — Wave H2/H3 (v562): 바이옴별 3D InstancedMesh 저상 고사리/관목 군락·이끼석 + 볼류메트릭 빛줄기 + 저층 안개
+/* v2/js/modules/groundClutter3d.js — Wave H3 (v563): 실제 프롭(arena.spots) 기저 밀착형 3D 세엽 수풀·이끼석 + 볼류메트릭 빛줄기 + 저층 안개
  * Zero-GC per frame, 4 draw calls total, clean GPU dispose(). */
 import * as THREE from 'three';
 
@@ -10,35 +10,34 @@ function makeRng(seed) {
   };
 }
 
-/* 7-프론드 방사형 저상 고사리·수풀 로제트 지오메트리 (아이소메트릭 시점에서 날카로운 삼각형 파편 대신 풍성한 잎 군락으로 읽힘) */
-function makeTuftGeo(radius, height, droop) {
+/* 자연스럽게 휘어 오르는 9가닥 세엽 풀·조릿대 다발 (납작한 별표 스티커 배제, 아이소메트릭에서 은은한 풀숲 실루엣) */
+function makeTuftGeo(radius, height, bend) {
   const positions = [];
   const normals = [];
   const colors = [];
   const indices = [];
-  const fronds = 7;
+  const blades = 9;
   let vIdx = 0;
-  for (let b = 0; b < fronds; b++) {
-    const ang = (b / fronds) * Math.PI * 2 + (b % 2) * 0.21;
+  for (let b = 0; b < blades; b++) {
+    const ang = (b / blades) * Math.PI * 2 + (b % 3) * 0.31;
     const ca = Math.cos(ang), sa = Math.sin(ang);
-    const px = -sa, pz = ca; // perpendicular width axis
-    const tier = (b % 2 === 0) ? 1.0 : 0.76;
-    const len = radius * tier * (0.92 + (b % 3) * 0.08);
-    const hPeak = height * tier * (0.85 + (b % 3) * 0.12);
-    const wBase = len * 0.14;
-    const wMid = len * 0.26;
-    const wTip = len * 0.11;
-    // 4-tier softly arched frond: root(2) -> lower(2) -> upper arch(2) -> drooping tip(1)
-    const r0 = 0.03, r1 = len * 0.36, r2 = len * 0.74, r3 = len;
-    const y0 = 0.0, y1 = hPeak * 0.72, y2 = hPeak * 1.0, y3 = Math.max(0.04, hPeak * (1.0 - droop));
+    const px = -sa, pz = ca;
+    const inner = (b % 3 === 0);
+    const ox = ca * radius * (inner ? 0.14 : 0.34);
+    const oz = sa * radius * (inner ? 0.14 : 0.34);
+    const h = height * (inner ? 1.08 : (0.72 + (b % 2) * 0.22));
+    const reach = radius * (inner ? 0.42 : (0.78 + (b % 2) * 0.18)) * bend;
+    const w0 = radius * 0.085;
+    const w1 = radius * 0.062;
+    const w2 = radius * 0.026;
     const pts = [
-      [ca * r0 - px * wBase, y0, sa * r0 - pz * wBase, 0.36],
-      [ca * r0 + px * wBase, y0, sa * r0 + pz * wBase, 0.36],
-      [ca * r1 - px * wMid, y1, sa * r1 - pz * wMid, 0.64],
-      [ca * r1 + px * wMid, y1, sa * r1 + pz * wMid, 0.64],
-      [ca * r2 - px * wTip, y2, sa * r2 - pz * wTip, 0.84],
-      [ca * r2 + px * wTip, y2, sa * r2 + pz * wTip, 0.84],
-      [ca * r3, y3, sa * r3, 0.90]
+      [ox - px * w0, 0.0, oz - pz * w0, 0.42],
+      [ox + px * w0, 0.0, oz + pz * w0, 0.42],
+      [ox + ca * reach * 0.32 - px * w1, h * 0.46, oz + sa * reach * 0.32 - pz * w1, 0.68],
+      [ox + ca * reach * 0.32 + px * w1, h * 0.46, oz + sa * reach * 0.32 + pz * w1, 0.68],
+      [ox + ca * reach * 0.72 - px * w2, h * 0.84, oz + sa * reach * 0.72 - pz * w2, 0.86],
+      [ox + ca * reach * 0.72 + px * w2, h * 0.84, oz + sa * reach * 0.72 + pz * w2, 0.86],
+      [ox + ca * reach, h * 0.94, oz + sa * reach, 0.96]
     ];
     for (let i = 0; i < pts.length; i++) {
       positions.push(pts[i][0], pts[i][1], pts[i][2]);
@@ -71,8 +70,8 @@ function makePebbleGeo(rx, ry, rz) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const ny = y < 0 ? y * 0.25 : Math.pow(y, 0.82);
     const jitter = 0.90 + 0.16 * Math.sin(x * 3.1 + z * 2.7);
-    pos.setXYZ(i, x * rx * jitter, (ny + 0.18) * ry, z * rz * jitter);
-    const shade = 0.48 + 0.42 * Math.max(0, Math.min(1, (y + 1) * 0.5));
+    pos.setXYZ(i, x * rx * jitter, (ny + 0.16) * ry, z * rz * jitter);
+    const shade = 0.44 + 0.40 * Math.max(0, Math.min(1, (y + 1) * 0.5));
     cols[i * 3] = shade; cols[i * 3 + 1] = shade; cols[i * 3 + 2] = shade;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
@@ -90,7 +89,7 @@ function attachWindSway(mat, uTime, swayAmp) {
       .replace('#include <common>', '#include <common>\nuniform float uClutterTime;\nuniform float uSwayAmp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
-          float _hMask = clamp(position.y * 2.1, 0.0, 1.0);
+          float _hMask = clamp(position.y * 1.9, 0.0, 1.0);
           float _phase = instanceMatrix[3][0] * 0.42 + instanceMatrix[3][2] * 0.35;
           float _sway = sin(uClutterTime * 1.65 + _phase) * uSwayAmp * _hMask * _hMask;
           transformed.x += _sway;
@@ -164,11 +163,11 @@ function createGodRays(mode, stageId, uTime) {
 
 /* 외곽 지면 저층 수묵 안개 띠 (1 드로우콜) */
 function createGroundMist(mode, stageId, uTime) {
-  const mistHex = mode === 2 ? 0x547664
-    : (mode === 3 ? 0xaac4da
-    : (mode === 4 ? 0x446e80
-    : (stageId === 16 || stageId === 13 ? 0x504274 : 0x5c6a74)));
-  const geo = new THREE.RingGeometry(9.0, 24.0, 48, 1);
+  const mistHex = mode === 2 ? 0x4c6e5c
+    : (mode === 3 ? 0x9eb8ce
+    : (mode === 4 ? 0x3e6678
+    : (stageId === 16 || stageId === 13 ? 0x4a3d6e : 0x54626c)));
+  const geo = new THREE.RingGeometry(11.0, 25.0, 48, 1);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     transparent: true,
@@ -177,7 +176,7 @@ function createGroundMist(mode, stageId, uTime) {
     uniforms: {
       uTime,
       uColor: { value: new THREE.Color(mistHex) },
-      uOpacity: { value: mode === 3 ? 0.18 : 0.20 }
+      uOpacity: { value: mode === 3 ? 0.16 : 0.18 }
     },
     vertexShader: `
       varying vec3 vWPos;
@@ -191,22 +190,13 @@ function createGroundMist(mode, stageId, uTime) {
       uniform float uTime;
       uniform vec3 uColor;
       uniform float uOpacity;
-      float _mh(vec2 p) {
-        p = fract(p * vec2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
-      }
-      float _mn(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(_mh(i), _mh(i + vec2(1, 0)), f.x), mix(_mh(i + vec2(0, 1)), _mh(i + vec2(1, 1)), f.x), f.y);
-      }
       void main() {
         float r = length(vWPos.xz);
-        float ring = smoothstep(9.5, 15.0, r) * (1.0 - smoothstep(19.5, 24.0, r));
-        vec2 p = vWPos.xz * 0.14 + vec2(uTime * 0.06, -uTime * 0.04);
-        float n = _mn(p) * 0.65 + _mn(p * 2.1 - vec2(uTime * 0.04, 0.0)) * 0.35;
-        float a = ring * smoothstep(0.30, 0.82, n) * uOpacity;
+        float ring = smoothstep(11.5, 16.5, r) * (1.0 - smoothstep(20.5, 25.0, r));
+        vec2 p = vWPos.xz * 0.16 + vec2(uTime * 0.06, -uTime * 0.04);
+        float n = 0.5 + 0.30 * sin(p.x * 1.3 + p.y * 0.8) * cos(p.y * 1.1 - p.x * 0.7)
+                      + 0.20 * sin(p.x * 2.7 - p.y * 2.1 + uTime * 0.08);
+        float a = ring * smoothstep(0.28, 0.80, n) * uOpacity;
         gl_FragColor = vec4(uColor, a);
       }`
   });
@@ -217,7 +207,7 @@ function createGroundMist(mode, stageId, uTime) {
   return { mesh, geo, mat };
 }
 
-export function createGroundClutter(stageId, plan, groundPoint, groundMode) {
+export function createGroundClutter(stageId, plan, groundPoint, groundMode, arenaSpots) {
   const group = new THREE.Group();
   group.name = 'ground-clutter-' + stageId;
   const rng = makeRng(stageId * 7919 + groundMode * 313 + 17);
@@ -226,33 +216,40 @@ export function createGroundClutter(stageId, plan, groundPoint, groundMode) {
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
 
-  // Collect outer grounded prop positions (r >= 5.2m) so undergrowth hugs prop bases without cluttering central arena
+  // Wave H3 (v563): 실제 배치된 arena.spots(1.48x + 17.5m 밀기 적용 완료) 좌표를 그대로 사용해 프롭 발밑에만 밀착
   const propAnchors = [];
-  if (plan && Array.isArray(plan.slots)) {
+  if (Array.isArray(arenaSpots) && arenaSpots.length > 0) {
+    for (let i = 0; i < arenaSpots.length; i++) {
+      const sp = arenaSpots[i];
+      if (!sp || sp.key === 'skyLantern' || sp.key === 'mossySteps' || sp.key === 'woodenBridge' || sp.key === 'ribBridge') continue;
+      if (Math.hypot(sp.x, sp.z) >= 8.5) propAnchors.push({ x: sp.x, z: sp.z, cr: sp.cr || 1.2 });
+    }
+  } else if (plan && Array.isArray(plan.slots)) {
     for (let i = 0; i < plan.slots.length; i++) {
       const sl = plan.slots[i];
       if (!sl || sl[0] === 'skyLantern' || sl[0] === 'mossySteps') continue;
       const pt = groundPoint(sl[1], sl[2]);
-      if (Math.hypot(pt.x, pt.z) >= 5.2) propAnchors.push(pt);
+      const px = pt.x * 1.48, pz = pt.z * 1.48;
+      if (Math.hypot(px, pz) >= 8.5) propAnchors.push({ x: px, z: pz, cr: 1.2 });
     }
   }
 
-  // 1) Primary 3D Low-Profile Fern / Sedge Rosettes (InstancedMesh #1)
+  // 1) Primary 3D Upright-Curving Grass / Bamboo-Shoot Clumps (InstancedMesh #1)
   const isForest = groundMode === 2;
   const isSnow = groundMode === 3;
   const isRiver = groundMode === 4;
-  const tuftCount = isForest ? 165 : (isRiver ? 130 : (isSnow ? 48 : 105));
-  const tuftR = isForest ? 0.56 : (isRiver ? 0.50 : (isSnow ? 0.38 : 0.42));
-  const tuftH = isForest ? 0.34 : (isRiver ? 0.46 : (isSnow ? 0.26 : 0.24));
-  const tuftGeo = makeTuftGeo(tuftR, tuftH, isForest ? 0.42 : 0.32);
+  const tuftCount = isForest ? 120 : (isRiver ? 96 : (isSnow ? 36 : 72));
+  const tuftR = isForest ? 0.42 : (isRiver ? 0.38 : (isSnow ? 0.32 : 0.34));
+  const tuftH = isForest ? 0.62 : (isRiver ? 0.68 : (isSnow ? 0.42 : 0.44));
+  const tuftGeo = makeTuftGeo(tuftR, tuftH, isForest ? 0.92 : 0.76);
   const tuftMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.88,
+    roughness: 0.90,
     metalness: 0.01,
     side: THREE.DoubleSide
   });
-  attachWindSway(tuftMat, uTime, isForest ? 0.09 : (isRiver ? 0.12 : 0.05));
+  attachWindSway(tuftMat, uTime, isForest ? 0.11 : (isRiver ? 0.14 : 0.06));
   const tuftMesh = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount);
   tuftMesh.name = 'clutter-tufts';
   tuftMesh.castShadow = false;
@@ -260,35 +257,35 @@ export function createGroundClutter(stageId, plan, groundPoint, groundMode) {
 
   const isDarkViolet = stageId === 16 || stageId === 13 || stageId === 12;
   const tuftPal = isForest
-    ? [0x172920, 0x1e3427, 0x243b2a, 0x13221c, 0x293e2c]
+    ? [0x101f17, 0x15281d, 0x1b3022, 0x0d1a14, 0x203524]
     : (isSnow
-      ? [0x4c483e, 0x3b4844, 0x5c5446, 0x343e44]
+      ? [0x3d3b34, 0x313d3b, 0x4a443a, 0x2b343a]
       : (isRiver
-        ? [0x243326, 0x313c28, 0x3d3b2c, 0x1c2822]
+        ? [0x1c2a20, 0x263122, 0x303025, 0x15211c]
         : (isDarkViolet
-          ? [0x1e1c30, 0x26223c, 0x171d2a, 0x222a32]
-          : [0x1e2c24, 0x263428, 0x2c322e, 0x18221e])));
+          ? [0x191828, 0x211e34, 0x131824, 0x1c232a]
+          : [0x18241e, 0x1f2b22, 0x252b27, 0x131c18])));
 
-  // 75% tightly hugging prop bases, 25% along outer perimeter rim (r >= 10.2m) — ZERO scattered confetti in open combat lane
-  const propQuota = propAnchors.length > 0 ? Math.floor(tuftCount * (isSnow ? 0.90 : 0.78)) : 0;
+  // 85% tightly hugging actual outer prop bases, 15% strictly on far outer perimeter (r >= 16.5m) — 100% clean combat clearing
+  const propQuota = propAnchors.length > 0 ? Math.floor(tuftCount * 0.85) : 0;
   for (let i = 0; i < tuftCount; i++) {
     let x = 0, z = 0;
     if (i < propQuota) {
       const ctr = propAnchors[i % propAnchors.length];
       const ang = rng() * Math.PI * 2;
-      const spread = 0.45 + rng() * 1.35;
+      const spread = (ctr.cr * 0.45) + rng() * 1.45;
       x = ctr.x + Math.cos(ang) * spread;
       z = ctr.z + Math.sin(ang) * spread;
     } else {
       const ang = rng() * Math.PI * 2;
-      const d = 10.2 + rng() * 8.8;
+      const d = 16.5 + rng() * 6.5;
       x = Math.cos(ang) * d;
       z = Math.sin(ang) * d;
     }
-    const sc = 0.75 + rng() * 0.85;
+    const sc = 0.72 + rng() * 0.78;
     dummy.position.set(x, 0.0, z);
     dummy.rotation.set((rng() - 0.5) * 0.08, rng() * Math.PI * 2, (rng() - 0.5) * 0.08);
-    dummy.scale.set(sc, sc * (0.78 + rng() * 0.44), sc);
+    dummy.scale.set(sc, sc * (0.76 + rng() * 0.48), sc);
     dummy.updateMatrix();
     tuftMesh.setMatrixAt(i, dummy.matrix);
     col.setHex(tuftPal[Math.floor(rng() * tuftPal.length)]);
@@ -300,8 +297,8 @@ export function createGroundClutter(stageId, plan, groundPoint, groundMode) {
   disposables.push(tuftGeo, tuftMat);
 
   // 2) Secondary 3D Ground Clutter: Flat Mossy Stepping-Stones / Weathered Root-Boulders (InstancedMesh #2)
-  const rockCount = isSnow ? 28 : 48;
-  const rockGeo = makePebbleGeo(0.36, 0.13, 0.28);
+  const rockCount = isSnow ? 24 : 38;
+  const rockGeo = makePebbleGeo(0.36, 0.12, 0.28);
   const rockMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
@@ -314,33 +311,33 @@ export function createGroundClutter(stageId, plan, groundPoint, groundMode) {
   rockMesh.receiveShadow = true;
 
   const rockPal = isSnow
-    ? [0x38414b, 0x46505b, 0x2c343d, 0x525d68]
+    ? [0x323b44, 0x3e4852, 0x262e36, 0x48525c]
     : (isForest
-      ? [0x242e28, 0x2f362e, 0x1c2520, 0x36362c]
+      ? [0x1e2722, 0x272e27, 0x161f1b, 0x2d2e26]
       : (isRiver
-        ? [0x242b30, 0x302e2a, 0x1c2428, 0x3a3630]
+        ? [0x1e252a, 0x282724, 0x161e22, 0x322e29]
         : (isDarkViolet
-          ? [0x201e30, 0x2a263c, 0x181626, 0x322e44]
-          : [0x262c34, 0x323840, 0x1e242c, 0x3c3a36])));
+          ? [0x1c1a2a, 0x242134, 0x141220, 0x2b283c]
+          : [0x20262d, 0x2a3037, 0x181e25, 0x33312e])));
 
   for (let i = 0; i < rockCount; i++) {
     let x = 0, z = 0;
-    const sc = 0.72 + rng() * 0.95;
-    if (propAnchors.length > 0 && i < rockCount * 0.72) {
+    const sc = 0.70 + rng() * 0.90;
+    if (propAnchors.length > 0 && i < rockCount * 0.80) {
       const a = propAnchors[i % propAnchors.length];
       const ang = rng() * Math.PI * 2;
-      const d = 0.60 + rng() * 1.55;
+      const d = (a.cr * 0.55) + rng() * 1.65;
       x = a.x + Math.cos(ang) * d;
       z = a.z + Math.sin(ang) * d;
     } else {
       const ang = rng() * Math.PI * 2;
-      const d = 9.8 + rng() * 9.0;
+      const d = 16.0 + rng() * 6.5;
       x = Math.cos(ang) * d;
       z = Math.sin(ang) * d;
     }
     dummy.position.set(x, 0.0, z);
     dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-    dummy.scale.set(sc, sc * (0.62 + rng() * 0.38), sc * (0.82 + rng() * 0.32));
+    dummy.scale.set(sc, sc * (0.60 + rng() * 0.36), sc * (0.82 + rng() * 0.32));
     dummy.updateMatrix();
     rockMesh.setMatrixAt(i, dummy.matrix);
     col.setHex(rockPal[Math.floor(rng() * rockPal.length)]);
@@ -361,16 +358,16 @@ export function createGroundClutter(stageId, plan, groundPoint, groundMode) {
   group.add(mist.mesh);
   disposables.push(mist.geo, mist.mat);
 
-  return {
-    group,
-    tick(dt) {
-      uTime.value += dt;
-    },
-    dispose() {
-      for (let i = 0; i < disposables.length; i++) {
-        try { disposables[i].dispose(); } catch (e) { /* noop */ }
-      }
-      disposables.length = 0;
+  function update(dt) {
+    uTime.value += dt || 0.016;
+  }
+
+  function dispose() {
+    for (let i = 0; i < disposables.length; i++) {
+      try { disposables[i].dispose(); } catch (e) { /* non-fatal */ }
     }
-  };
+    disposables.length = 0;
+  }
+
+  return { group, update, dispose };
 }
