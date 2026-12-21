@@ -41,9 +41,55 @@ function getPropShadowMat() {
   return _propShadowMat;
 }
 
+let _fireSpriteMat = null;
+let _firePoolMat = null;
+function getFireSpriteMat() {
+  if (_fireSpriteMat) return _fireSpriteMat;
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(64, 68, 2, 64, 64, 62);
+  g.addColorStop(0.0, 'rgba(255,252,225,1.0)');
+  g.addColorStop(0.18, 'rgba(255,210,105,0.95)');
+  g.addColorStop(0.42, 'rgba(255,112,28,0.62)');
+  g.addColorStop(0.72, 'rgba(215,52,12,0.18)');
+  g.addColorStop(1.0, 'rgba(180,30,0,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  const m = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  m.userData._sharedPropShadowMat = true;
+  _fireSpriteMat = m;
+  return _fireSpriteMat;
+}
+function getFirePoolMat() {
+  if (_firePoolMat) return _firePoolMat;
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0.0, 'rgba(255,172,74,0.44)');
+  g.addColorStop(0.42, 'rgba(245,118,38,0.22)');
+  g.addColorStop(0.78, 'rgba(180,68,18,0.06)');
+  g.addColorStop(1.0, 'rgba(120,30,0,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  m.userData._sharedPropShadowMat = true;
+  _firePoolMat = m;
+  return _firePoolMat;
+}
+
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v558', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v559', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -166,6 +212,42 @@ export function attachSlotModels(group, slots) {
           shadowMesh.matrixAutoUpdate = false;
           shadowMesh.updateMatrix();
           group.add(shadowMesh);
+        }
+      }
+      /* Wave G1 (v559): 전 스테이지 화로/향로/등롱/풍등 실물 화염 글로우 + 바닥 온광 풀(프롭 좌표 100% 정렬) */
+      if (slot.key === 'ironBrazier' || slot.key === 'bronzeCenser' || slot.key === 'lantern' || slot.key === 'skyLantern') {
+        const fMat = getFireSpriteMat();
+        if (fMat) {
+          const flame = new THREE.Sprite(fMat);
+          flame.name = 'scenery-flame-' + slot.key;
+          const fY = isFloating ? 2.65 : propH * (slot.key === 'lantern' ? 0.72 : 0.88);
+          const fSz = slot.key === 'lantern' ? 1.15 : (isFloating ? 1.35 : 1.55);
+          flame.position.set(slot.x, fY, slot.z);
+          flame.scale.set(fSz, fSz * 1.18, 1);
+          flame.renderOrder = 4;
+          group.add(flame);
+          if (slot.key === 'ironBrazier' || slot.key === 'bronzeCenser') {
+            const tongue = new THREE.Sprite(fMat);
+            tongue.name = 'scenery-flame-tongue-' + slot.key;
+            tongue.position.set(slot.x, fY + 0.24, slot.z);
+            tongue.scale.set(fSz * 0.48, fSz * 0.96, 1);
+            tongue.renderOrder = 5;
+            group.add(tongue);
+          }
+        }
+        if (!isFloating) {
+          const pMat = getFirePoolMat();
+          if (pMat) {
+            const pool = new THREE.Mesh(getPropShadowGeo(), pMat);
+            pool.name = 'scenery-firepool-' + slot.key;
+            const pDiam = slot.key === 'lantern' ? 4.8 : 6.4;
+            pool.position.set(slot.x, 0.034, slot.z);
+            pool.scale.set(pDiam, 1, pDiam);
+            pool.renderOrder = 2;
+            pool.matrixAutoUpdate = false;
+            pool.updateMatrix();
+            group.add(pool);
+          }
         }
       }
       slot.bone.scale.setScalar(0.00001);

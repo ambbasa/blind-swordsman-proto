@@ -148,8 +148,16 @@ export function attachGroundInkShader(material, uniforms) {
             creviceAo = mix(0.76, 1.0, smoothstep(0.22, 0.62, armRG.r));
           #endif
           vec2 wp = vInkWorldPos.xz;
+          vec2 tileUv = fract(wp * 0.56);
+          vec2 tileId = floor(wp * 0.56);
+          float grout = smoothstep(0.0, 0.032, min(tileUv.x, 1.0 - tileUv.x))
+                      * smoothstep(0.0, 0.032, min(tileUv.y, 1.0 - tileUv.y));
+          float bevelHi = (1.0 - smoothstep(0.032, 0.085, tileUv.x)) * smoothstep(0.015, 0.035, tileUv.x)
+                        + (1.0 - smoothstep(0.032, 0.085, tileUv.y)) * smoothstep(0.015, 0.035, tileUv.y);
+          float tileHash = fract(sin(dot(tileId, vec2(127.1, 311.7))) * 43758.5453);
+          float stoneRelief = mix(0.87, 1.0, grout) * (0.94 + 0.12 * tileHash) + bevelHi * 0.045;
           float microWet = smoothstep(0.42, 0.88, stoneVar);
-          gl_FragColor.rgb *= creviceAo * mix(1.0, 0.90, microWet * 0.45);
+          gl_FragColor.rgb *= creviceAo * stoneRelief * mix(1.0, 0.90, microWet * 0.45);
           vec3 mLight = normalize(vec3(-0.42, 0.72, 0.55));
           vec3 hVec = normalize(mLight + vDir);
           float wetSpec = pow(max(hVec.y, 0.0), 32.0) * microWet;

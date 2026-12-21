@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v558';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v558';
-import { createQuarksVfx } from './quarksVfx.js?v=v558';
-import { createSkyRays } from './skyRays3d.js?v=v558';
+import { devWarn } from './combatJuice.js?v=v559';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v559';
+import { createQuarksVfx } from './quarksVfx.js?v=v559';
+import { createSkyRays } from './skyRays3d.js?v=v559';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -341,7 +341,7 @@ async function makeWorld() {
 }
 
 /* 후처리 fade 소스: cardstock 의 공유 uniform 을 그대로 읽고, 화면 좌표만 여기서 더한다. */
-const WF_POST = { uWfHero: rt.WF.uWfHero, uWfRange: rt.WF.uWfRange, uWfAmt: rt.WF.uWfAmt, uWfColor: rt.WF.uWfColor, uWfDirK: rt.WF.uWfDirK, heroScreen: new rt.THREE.Vector2(0.5, 0.5), post: 0.50 };
+const WF_POST = { uWfHero: rt.WF.uWfHero, uWfRange: rt.WF.uWfRange, uWfAmt: rt.WF.uWfAmt, uWfColor: rt.WF.uWfColor, uWfDirK: rt.WF.uWfDirK, heroScreen: new rt.THREE.Vector2(0.5, 0.5), post: 0.22 };
 /* 품질 변경으로 포스트 체인이 다시 만들어져도 안개 소스를 다시 묶는다(새 패스는 소스가 없다). */
 function wireFadeSource() {
   try {

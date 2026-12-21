@@ -352,7 +352,7 @@ function createArenaWorld(opts) {
   writeJars();
 
   /* ---------- 영웅을 따라오는 등불(무대 위 조명) — Wave D3: 바닥 백화 억제 + 따뜻한 호박색 강조 */
-  const heroLight = new THREE.PointLight(0xffaa4c, 5.4, 15.0, 1.95);
+  const heroLight = new THREE.PointLight(0xffaa4c, 5.4, 26.0, 1.25);
   heroLight.position.set(0, 3.4, 1.6);
   group.add(heroLight);
   /* Wave D6 + F1 (v557): 전 16개 스테이지 상단 랜드마크 백라이트 — 1.48x 정렬 + 전 스테이지 폴백 */
