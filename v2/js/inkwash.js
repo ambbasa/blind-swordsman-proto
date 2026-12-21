@@ -174,7 +174,7 @@ void main(){
   float acc = smoothstep(uSatLo, uSatHi, sat) * smoothstep(0.004, 0.03, l);
   vec3 accent = src * uBoost;
   /* Wave G2 (v560): 한색 바닥+난색 온광 경계에서 채도 상쇄로 어두운 고리가 생기는 현상 차단 */
-  vec3 softNeutral = mix(tone, src * 1.28, smoothstep(0.08, 0.34, l));
+  vec3 softNeutral = mix(tone, src * 1.08, smoothstep(0.08, 0.34, l));
   vec3 col = mix(softNeutral, accent, acc);
   col += max(src - 1.0, 0.0);
 
@@ -247,7 +247,7 @@ void main(){
   outc *= mix(1.0, 0.86, _fgFrame * (1.0 - cleanMask));
   outc += selectiveBloom(uv, px) * 0.32 * (1.0 - cleanMask);
   /* Wave H3 (v561): 나뭇잎·바위 상단 백탁(chalky clipping) 방지 필름 하이라이트 롤오프 */
-  outc = mix(outc, outc / (1.0 + max(outc - 0.82, 0.0) * 0.48), 1.0 - cleanMask);
+  outc = mix(outc, outc / (1.0 + max(outc - 0.74, 0.0) * 0.72), 1.0 - cleanMask);
   gl_FragColor = vec4(max(outc, 0.0), mix(1.0, 0.5, cleanMask));
 }`;
 

@@ -1,4 +1,4 @@
-/* tests/unit/waveEAllStageAdditive.test.mjs — Wave E/F2 (v555~v558) 전 스테이지 공통 역방향 추가 레이어 회귀 테스트 */
+/* tests/unit/waveEAllStageAdditive.test.mjs — Wave E/F2/H2 (v555~v562) 전 스테이지 공통 역방향 추가 레이어 회귀 테스트 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,10 +17,11 @@ test('Layer 1 (inklights.js): universal stone-grain micro-specular & ARM crevice
   assert.match(src, /wetSpec\s*=\s*pow\(max\(hVec\.y,\s*0\.0\),\s*30\.0\)\s*\*\s*microWet/);
 });
 
-test('Layer 2 (glbprops.js): universal prop ground-contact AO & upper moonlight rim shader', () => {
+test('Layer 2 (glbprops.js): universal prop ground-contact AO, chalk compression & upper moonlight rim shader', () => {
   const src = read('v2/js/glbprops.js');
   assert.match(src, /prop-diorama-v555/);
-  assert.match(src, /_gAo\s*=\s*mix\(0\.68,\s*1\.0,\s*smoothstep\(0\.0,\s*0\.65/);
+  assert.match(src, /_gAo\s*=\s*mix\(0\.54,\s*1\.0,\s*smoothstep\(0\.0,\s*0\.85/);
+  assert.match(src, /_chalkMask\s*=/);
   assert.match(src, /_pRim\s*=\s*smoothstep\(0\.32,\s*0\.85/);
 });
 

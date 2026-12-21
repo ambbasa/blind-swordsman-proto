@@ -1,4 +1,4 @@
-/* tests/unit/waveF1AlderfordBloomDepth.test.mjs — Wave F1/F2 (v557~v558) + Wave H3 (v561) 선택적 블룸 & 명도 계층 회귀 테스트 */
+/* tests/unit/waveF1AlderfordBloomDepth.test.mjs — Wave F1/F2 (v557~v558) + Wave H2/H3 (v561~v562) 선택적 블룸 & 명도 계층 회귀 테스트 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('Wave F2 + Wave H3 (inkwash.js): noise-free tight 8-tap selective HDR bloom + filmic highlight shoulder (0 extra FBO/draw calls, HUD excluded)', () => {
+test('Wave F2 + Wave H2/H3 (inkwash.js): noise-free tight 8-tap selective HDR bloom + filmic highlight shoulder (0 extra FBO/draw calls, HUD excluded)', () => {
   const src = read('v2/js/inkwash.js');
   assert.match(src, /vec3 selectiveBloom\(\s*vec2 uv,\s*vec2 px\s*\)/);
   assert.match(src, /float rad = \( i < 4 \) \? 1\.8 : 3\.6;/);
   assert.match(src, /selectiveBloom\(uv,\s*px\)\s*\*\s*0\.32\s*\*\s*\(1\.0 - cleanMask\)/);
-  assert.match(src, /outc \/ \(1\.0 \+ max\(outc - 0\.82, 0\.0\) \* 0\.48\)/);
+  assert.match(src, /outc \/ \(1\.0 \+ max\(outc - 0\.74, 0\.0\) \* 0\.72\)/);
 });
 
 test('Wave F2 (inkwash.js): foreground framing & asymmetric top fog without gray top wash', () => {
