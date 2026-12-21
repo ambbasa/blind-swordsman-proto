@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v567', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v568', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -253,6 +253,12 @@ export function attachSlotModels(group, slots) {
             pool.matrixAutoUpdate = false;
             pool.updateMatrix();
             group.add(pool);
+          }
+          if ((slot.key === 'ironBrazier' || slot.key === 'bronzeCenser' || slot.key === 'lantern') && (group.userData._fireLightCount || 0) < 3) {
+            group.userData._fireLightCount = (group.userData._fireLightCount || 0) + 1;
+            const fl = new THREE.PointLight(0xff9b3d, slot.key === 'lantern' ? 2.4 : 3.6, 11.5, 1.8);
+            fl.position.set(slot.x, propH * 0.92, slot.z);
+            group.add(fl);
           }
         }
       }

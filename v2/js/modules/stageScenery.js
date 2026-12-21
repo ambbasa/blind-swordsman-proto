@@ -165,7 +165,7 @@ export const STAGE_SCENERY = {
       ['mossySteps', 4.6, -8.8, -12, 1.12],
       ['rock_cluster', -5.8, -7.6, 30, 1.14]
     ] },
-  6: { name: '설산 폐사찰', edge: '#414958', mid: '#839297', path: '#b9c3c0', ground: 'trail',
+  6: { name: '설산 폐사찰', edge: '#9cb2ca', mid: '#d6e2ee', path: '#eef5fb', ground: 'trail',
     route: [[10,-15],[3,-6],[5,2],[-6,13]],
     slots: [
       // 북서: 눈 쌓인 무너진 법당 + 향로(꺼지지 않은 향) + 계단
