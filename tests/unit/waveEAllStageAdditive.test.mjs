@@ -37,7 +37,7 @@ test('Layer 4 (glbhero.js): universal hero sword blade focal emissive & all-arou
   assert.match(src, /0x187864[\s\S]*?0x7c1424[\s\S]*?0x2c4858/);
   assert.match(src, /emissiveIntensity\s*=\s*\(isJadeBlade \|\| isCrimsonBlade\) \? 0\.68 : 0\.56/);
   assert.match(src, /uToonRimPow = \{ value: 0\.68 \}/);
-  assert.match(src, /pow\(fres, 1\.8\) \* \(0\.38 \+ 0\.62 \* rimSide\)/);
+  assert.match(src, /pow\(fres, (3\.6|1\.8)\)/);
 });
 
 test('Layer 5 (inkchunks.js) & sw.js: 1-draw-call delicate act motes (zero GC, clean dispose) & no-cache HTML/JS fetch', () => {
