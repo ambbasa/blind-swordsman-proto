@@ -17,11 +17,10 @@ test('Layer 1 (inklights.js): universal stone-grain micro-specular & ARM crevice
   assert.match(src, /wetSpec\s*=\s*pow\(max\(hVec\.y,\s*0\.0\),\s*14\.0\)/);
 });
 
-test('Layer 2 (glbprops.js): universal prop ground-contact AO, chalk compression & upper moonlight rim shader', () => {
+test('Layer 2 (glbprops.js): v592 clean-slate pure PBR without fake post-tonemap rim', () => {
   const src = read('v2/js/glbprops.js');
-  assert.match(src, /prop-diorama-v555/);
-  assert.match(src, /_gAo\s*=\s*mix\(0\.58,\s*1\.0,\s*smoothstep\(0\.0,\s*0\.65/);
-  assert.match(src, /_pRim\s*=\s*smoothstep\(0\.18,\s*0\.85/);
+  assert.match(src, /prop-pbr-clean-v592/);
+  assert.doesNotMatch(src, /_pRim\s*=/);
 });
 
 test('Layer 3 (inkwash.js): universal split-toning & S-curve micro-contrast preserving ink wash', () => {
@@ -32,12 +31,12 @@ test('Layer 3 (inkwash.js): universal split-toning & S-curve micro-contrast pres
   assert.match(src, /flatLumAtten\s*=/);
 });
 
-test('Layer 4 (glbhero.js): universal hero sword blade focal emissive & all-around silhouette rim', () => {
+test('Layer 4 (glbhero.js): v592 clean-slate pure PBR hero without fake toon rim', () => {
   const src = read('v2/js/glbhero.js');
   assert.match(src, /0x187864[\s\S]*?0x7c1424[\s\S]*?0x2c4858/);
   assert.match(src, /emissiveIntensity\s*=\s*\(isJadeBlade \|\| isCrimsonBlade\) \? 0\.68 : 0\.56/);
-  assert.match(src, /uToonRimPow = \{ value: 0\.68 \}/);
-  assert.match(src, /pow\(fres, (3\.6|1\.8)\)/);
+  assert.match(src, /hero-pbr-clean-v592/);
+  assert.doesNotMatch(src, /uToonRimCol/);
 });
 
 test('Layer 5 (inkchunks.js) & sw.js: 1-draw-call delicate act motes (zero GC, clean dispose) & no-cache HTML/JS fetch', () => {

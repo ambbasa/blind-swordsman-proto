@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v591';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v591';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v591';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v591';
+import { makeRig, tickPose } from './glbpose.js?v=v592';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v592';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v592';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v592';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v591', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v592', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -41,7 +41,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v591', e);
+    console.warn('[심안] hero.glb?v=v592', e);
     pending = null;
     return null;
   });
@@ -143,18 +143,15 @@ export function makeHeroGlb(height) {
           targetMat.customProgramCacheKey = function () { return 'hero-head-ink-rim-v590'; };
         }
         mat = targetMat;
-        /* v454: 하드 툰 셀·순백 코팅 제거 -> 몬스터와 동일한 기본 외형 + 얇은 수묵 림라이트(0.18) */
+        /* v592 clean-slate pure PBR: zero fake post-tonemap toon/rim; keep cloak skin tint only */
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
-        mat.userData.uToonRimCol = { value: new THREE.Color(0xffe29a) };
-        mat.userData.uToonRimPow = { value: 0.68 };
-        mat.onBeforeCompile = function (shader) {
-          shader.uniforms.uCloakTint = mat.userData.uCloakTint;
-          shader.uniforms.uCloakMix = mat.userData.uCloakMix;
-          shader.uniforms.uToonRimCol = mat.userData.uToonRimCol;
-          shader.uniforms.uToonRimPow = mat.userData.uToonRimPow;
-          shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nuniform vec3 uToonRimCol;\nuniform float uToonRimPow;\n" + shader.fragmentShader;
-          if (!isHead) {
+        mat.customProgramCacheKey = function () { return isHead ? 'hero-head-pbr-clean-v592' : 'hero-pbr-clean-v592'; };
+        if (!isHead) {
+          mat.onBeforeCompile = function (shader) {
+            shader.uniforms.uCloakTint = mat.userData.uCloakTint;
+            shader.uniforms.uCloakMix = mat.userData.uCloakMix;
+            shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\n" + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace(
               "#include <map_fragment>",
               "#include <map_fragment>\n" +
@@ -165,19 +162,8 @@ export function makeHeroGlb(height) {
               "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uCloakTint, uCloakMix * isCloth);\n" +
               "}"
             );
-          }
-          shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <dithering_fragment>",
-            "vec3 vn = normalize(vNormal);\n" +
-            "vec3 vv = normalize(vViewPosition);\n" +
-            "float fres = 1.0 - clamp(abs(dot(vn, vv)), 0.0, 1.0);\n" +
-            "float rimSide = smoothstep(-0.10, 0.45, dot(vn, normalize(vec3(-0.75, 0.55, 0.35))));\n" +
-            "float tightRim = pow(fres, 3.6) * smoothstep(0.46, 0.90, fres) * (0.44 + 0.56 * rimSide);\n" +
-            "float backEdge = pow(fres, 4.2) * smoothstep(0.58, 0.94, fres) * (1.0 - rimSide);\n" +
-            "gl_FragColor.rgb += uToonRimCol * tightRim * uToonRimPow + vec3(0.42, 0.66, 0.82) * backEdge * 0.24;\n" +
-            "#include <dithering_fragment>"
-          );
-        };
+          };
+        }
         o.castShadow = true;
         bodyMeshes.push(o);
       }
