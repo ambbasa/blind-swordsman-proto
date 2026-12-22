@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v587';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v587';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v587';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v587';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v588';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v588';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v588';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v588';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -29,7 +29,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v587', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v588', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -215,11 +215,11 @@ export function makeBossGlb(height, species) {
           texMap.minFilter = THREE.LinearMipmapLinearFilter;
           texMap.magFilter = THREE.LinearFilter;
         }
-        /* v587: 보스·몬스터 본체를 실제 PBR MeshStandardMaterial로 전환 (가짜 8단 계단화/언릿 제거) */
+        /* v588: 보스·몬스터 본체를 실제 PBR MeshStandardMaterial로 전환 (가짜 8단 계단화/언릿 제거) */
         const pbrMat = (srcMat && srcMat.isMeshStandardMaterial) ? srcMat.clone() : new THREE.MeshStandardMaterial({ map: texMap, color: 0xffffff });
-        pbrMat.roughness = bossSp ? 0.58 : 0.66;
-        pbrMat.metalness = bossSp ? 0.24 : 0.14;
-        pbrMat.envMapIntensity = bossSp ? 0.85 : 0.65;
+        pbrMat.roughness = bossSp ? 0.64 : 0.68;
+        pbrMat.metalness = bossSp ? 0.18 : 0.12;
+        pbrMat.envMapIntensity = bossSp ? 0.78 : 0.62;
         if (srcMat && srcMat.normalMap) pbrMat.normalMap = srcMat.normalMap;
         if (srcMat && srcMat.roughnessMap) pbrMat.roughnessMap = srcMat.roughnessMap;
         if (srcMat && srcMat.metalnessMap) pbrMat.metalnessMap = srcMat.metalnessMap;
@@ -229,7 +229,7 @@ export function makeBossGlb(height, species) {
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
         pbrMat.userData.uRimPow = { value: rimPow };
         pbrMat.userData.uRimCol = { value: rimCol };
-        pbrMat.customProgramCacheKey = function () { return 'monster-pbr-rim-v587'; };
+        pbrMat.customProgramCacheKey = function () { return 'monster-pbr-rim-v588'; };
         pbrMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
           shader.uniforms.uRimPow = pbrMat.userData.uRimPow;
@@ -258,8 +258,8 @@ export function makeBossGlb(height, species) {
               'float _fr = 1.0 - clamp(abs(dot(_n, _v)), 0.0, 1.0);\n' +
               'float _rim = pow(_fr, 3.6) * smoothstep(0.45, 0.90, _fr);\n' +
               'float _alL = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));\n' +
-              'float _specHint = smoothstep(0.24, 0.62, _alL) * pow(max(dot(_n, normalize(vec3(0.25, 0.85, 0.45))), 0.0), 10.0) * 0.16;\n' +
-              'gl_FragColor.rgb += vec3(_specHint) + uRimCol * (_rim * uRimPow * 0.72);\n' +
+              'float _specHint = smoothstep(0.28, 0.68, _alL) * (1.0 - smoothstep(0.76, 0.96, _alL)) * pow(max(dot(_n, normalize(vec3(0.25, 0.85, 0.45))), 0.0), 16.0) * 0.065;\n' +
+              'gl_FragColor.rgb += vec3(_specHint) + uRimCol * (_rim * uRimPow * 0.64);\n' +
               '#include <dithering_fragment>\n' +
               'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
             );

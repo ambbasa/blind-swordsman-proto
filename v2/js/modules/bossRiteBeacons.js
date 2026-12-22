@@ -1,5 +1,5 @@
-/* v2/js/modules/bossRiteBeacons.js — v587 visible 3D beacons & luminous cores for boss signature props */
-import { SWIRL_VERT, BOSS_RUNE_FRAG } from './simanVfxShaders.js?v=v587';
+/* v2/js/modules/bossRiteBeacons.js — v588 visible 3D beacons & luminous cores for boss signature props */
+import { SWIRL_VERT, BOSS_RUNE_FRAG } from './simanVfxShaders.js?v=v588';
 
 export function addRitePropBeacon(THREE, parent, p) {
   const isPearl = p.model === 'interactiveBloodstone';
@@ -32,4 +32,20 @@ export function addRitePropBeacon(THREE, parent, p) {
   core.userData.baseY = core.position.y;
   core.visible = !p.used;
   parent.add(core);
+}
+
+export function tintRitePropModel(THREE, model, p) {
+  if (!THREE || !model || !model.traverse) return;
+  const isPearlM = p.model === 'interactiveBloodstone';
+  const isLanternM = p.model === 'lantern';
+  const tintCol = new THREE.Color(isPearlM ? 0x4ee8cc : (isLanternM ? 0xffa64a : 0xffc852));
+  model.traverse(function (n) {
+    if (!n.isMesh || !n.material) return;
+    const nm = n.material.clone ? n.material.clone() : n.material;
+    if (nm.color && nm.color.lerp) nm.color.lerp(tintCol, isPearlM ? 0.28 : 0.22);
+    if (nm.emissive && nm.emissive.copy) { nm.emissive.copy(tintCol); nm.emissiveIntensity = isPearlM ? 0.42 : 0.34; }
+    if ('roughness' in nm) nm.roughness = isPearlM ? 0.38 : 0.46;
+    if ('envMapIntensity' in nm) nm.envMapIntensity = 1.05;
+    n.material = nm;
+  });
 }

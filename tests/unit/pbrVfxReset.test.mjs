@@ -187,18 +187,18 @@ assert.equal(fx._zones[0].mesh.visible, false, 'clear must hide persistent groun
 fx.dispose();
 assert.equal(scene.children.length, 0, 'dispose must detach vfx group from scene');
 
-// v587 Phase 5-6 contracts: 3D elite gimmick shaders, elemental blade flow, tight rim
+// v588 Phase 5-6 contracts: 3D elite gimmick shaders, elemental blade flow, tight rim
 const wepSrc = fs.readFileSync('v2/js/weapons3d.js', 'utf8');
 assert.match(wepSrc, /uFlowCol/, 'weapons3d.js must define uFlowCol for elemental blade emissive flow');
 assert.match(wepSrc, /uFlowStrength/, 'weapons3d.js must define uFlowStrength');
 assert.match(wepSrc, /vec3\(1\.62\)/, 'weapons3d.js must allow HDR > 1.32 cutting core bloom');
 
 const heroSrc = fs.readFileSync('v2/js/glbhero.js', 'utf8');
-assert.match(heroSrc, /hero-ink-rim-v587/, 'glbhero.js must use v587 tight Fresnel silhouette rim');
+assert.match(heroSrc, /hero-ink-rim-v588/, 'glbhero.js must use v588 tight Fresnel silhouette rim');
 assert.match(heroSrc, /uFlowStrength/, 'glbhero.js must tick weapon elemental flow');
 
 const bossSrc = fs.readFileSync('v2/js/glbboss.js', 'utf8');
-assert.match(bossSrc, /monster-pbr-rim-v587/, 'glbboss.js must use v587 crisp silhouette rim');
+assert.match(bossSrc, /monster-pbr-rim-v588/, 'glbboss.js must use v588 crisp silhouette rim');
 
 const wtSrc = fs.readFileSync('v2/js/weaponTrail.js', 'utf8');
 assert.match(wtSrc, /tonemapping_fragment/, 'weaponTrail.js must include ACES tonemapping fragment');
