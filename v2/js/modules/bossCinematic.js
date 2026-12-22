@@ -4,7 +4,7 @@
  */
 
 import { getStoryCutscene } from './storyData.js';
-import { clamp01 } from './mathUtil.js?v=v586';
+import { clamp01 } from './mathUtil.js?v=v587';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -237,11 +237,11 @@ export function createBossCinematic(rt) {
     /* 클로즈업 목표 좌표: 보스 전방 사선 로우앵글 + 서서히 선회 */
     const orbitProg = clamp01((state.t - 0.1) / Math.max(0.1, outAt - 0.1));
     const ang = state.baseAng - 0.14 + orbitProg * 0.28;
-    const dist = (state.isPhaseCut ? 10.2 : (state.isFinale ? 9.6 : 9.8)) * (_asp < 0.75 ? 1.52 : (_asp < 0.95 ? 1.24 : 1.0));
+    const dist = (state.isPhaseCut ? 10.2 : (state.isFinale ? 9.6 : 9.8)) * (_asp < 0.75 ? 1.72 : (_asp < 0.95 ? 1.32 : 1.0));
     const closeX = b.x + Math.cos(ang) * dist;
-    const closeY = gy + 5.2;
+    const closeY = gy + 5.4;
     const closeZ = b.z + Math.sin(ang) * dist;
-    const closeLookY = gy + 2.05;
+    const closeLookY = gy + 2.15;
 
     let px, py, pz, lx, ly, lz;
     if (state.t < roarAt) {

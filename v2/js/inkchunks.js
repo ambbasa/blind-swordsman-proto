@@ -29,7 +29,7 @@ function loadPbrGroundSet(biomeKey, rep) {
   const k = biomeKey + ':' + rep;
   if (PBR_GROUND_CACHE.has(k)) return PBR_GROUND_CACHE.get(k);
   const mk = (suf, isSrgb) => {
-    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v586', import.meta.url).href;
+    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v587', import.meta.url).href;
     const tx = _pbrTexLoader.load(url);
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
     tx.repeat.set(rep, rep);
@@ -664,12 +664,12 @@ function createArenaWorld(opts) {
     .map(function (p) { return new THREE.Vector2(p[0], p[1]); });
   const jarGeo = new THREE.LatheGeometry(jarPts, 16);
   const jarMat = new THREE.MeshStandardMaterial({
-    color: 0x24242c, roughness: 0.42, metalness: 0.14,
-    emissive: new THREE.Color(0.05, 0.06, 0.1), emissiveIntensity: 0.9
+    color: 0x2a2420, roughness: 0.68, metalness: 0.08,
+    emissive: new THREE.Color(0, 0, 0), emissiveIntensity: 0.0
   });
   const sealMat = new THREE.MeshStandardMaterial({
-    map: plainSet('paper').map, color: 0xffe0b0, side: THREE.DoubleSide,
-    emissive: new THREE.Color(1, 0.62, 0.28), emissiveIntensity: 0.85, roughness: 0.9
+    map: plainSet('paper').map, color: 0xc8aa78, side: THREE.DoubleSide,
+    emissive: new THREE.Color(0.32, 0.18, 0.06), emissiveIntensity: 0.16, roughness: 0.92
   });
   const sealGeo = new THREE.PlaneGeometry(0.26, 0.42);
   const jars = [];

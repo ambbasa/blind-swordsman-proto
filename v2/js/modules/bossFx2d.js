@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v586';
+import { clamp } from './mathUtil.js?v=v587';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -487,7 +487,7 @@ export const bossFx2dMethods = {
     ctx.save();
     const innerR = 28, outerR = 28 + 56 * frac;
     const pal = this._pal();
-    /* v586: 3D rhythmGroup 바닥 링과 중복되던 거대 2D 회전 별·이중 원 제거 — 최소 타이밍 라벨만 유지 */
+    /* v587: 3D rhythmGroup 바닥 링과 중복되던 거대 2D 회전 별·이중 원 제거 — 최소 타이밍 라벨만 유지 */
     ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
     const txt = (inJust ? '막기! ' : '리듬 패링 ') + (beatIdx + 1) + '/' + totalBeats;
     drawOutlinedLabel(ctx, txt, hs.x, hs.y - innerR - 10, inJust ? '#85F5D4' : '#F2CC79', null, 4);

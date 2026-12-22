@@ -51,7 +51,7 @@ function getFireSpriteMat() {
   const ctx = c.getContext('2d');
   if (!ctx) return null;
   const g = ctx.createRadialGradient(64, 68, 2, 64, 64, 62);
-  g.addColorStop(0.0, 'rgba(255,252,225,1.0)');
+  g.addColorStop(0.0, 'rgba(255,232,175,0.88)');
   g.addColorStop(0.18, 'rgba(255,210,105,0.95)');
   g.addColorStop(0.42, 'rgba(255,112,28,0.62)');
   g.addColorStop(0.72, 'rgba(215,52,12,0.18)');
@@ -60,7 +60,7 @@ function getFireSpriteMat() {
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
-  const m = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
   m.userData._sharedPropShadowMat = true;
   _fireSpriteMat = m;
   return _fireSpriteMat;
@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v586', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v587', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
