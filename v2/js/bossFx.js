@@ -1,3 +1,4 @@
+import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v581';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -13,10 +14,8 @@
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-
-import { clamp } from './modules/mathUtil.js?v=v580';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v580';
-
+import { clamp } from './modules/mathUtil.js?v=v581';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v581';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -24,7 +23,6 @@ function loadSprite(url) {
   img.src = url;
   return img;
 }
-
 
 /* v0.53: 직선 피자 조각 대신 손붓으로 쓸어낸 동양 수묵 초승달 횡참 3D 바닥 텍스처 생성 */
 function makeSweepBrushTex(THREE) {
@@ -813,7 +811,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v580').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v581').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -927,6 +925,7 @@ export class BossFx {
           model.scale.multiplyScalar(scale);
           model.position.set(p.x - asset.center.x * scale, -asset.base * scale, p.z - asset.center.z * scale);
           model.userData.anchor = model.position.clone();
+          addRitePropBeacon(THREE, this.signatureProps, p);
           model.userData.riteProp = p;
           model.visible = !p.used;
           this.signatureProps.add(model);
@@ -936,6 +935,7 @@ export class BossFx {
     for (const model of this.signatureProps.children) {
       const p = model.userData.riteProp, anchor = model.userData.anchor;
       model.visible = !p.used;
+      if (!anchor) continue;
       if (rite?.kind === 'shoulder') model.position.y = anchor.y + 0.6 + clamp(rite.time / rite.duration, 0, 1);
       if (rite?.kind === 'sheath' && hero) {
         const u = rite.beat === 0 ? 0 : rite.beat === 1 ? clamp(rite.time / rite.duration, 0, 1) : 1;

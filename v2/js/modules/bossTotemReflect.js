@@ -1,5 +1,5 @@
 /* v2/js/modules/bossTotemReflect.js — 심안: 묵검 v445 보스 소환수·토템·반사 궤적 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v580';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v581';
 
 export function createBossTotemReflect(deps) {
   const {

@@ -19,8 +19,8 @@
 import * as THREE from 'three';
 import * as TEX from './inktex3d.js';
 import { SKIN_VERT } from './inkbody3d.js';
-import { INK3D } from './inkhero3d.js?v=v580';
-import { attachSlotModels } from './glbprops.js?v=v580';
+import { INK3D } from './inkhero3d.js?v=v581';
+import { attachSlotModels } from './glbprops.js?v=v581';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from './modules/stageScenery.js';
 import { actFromStageId, getActTheme3D, applyThemeToInkUniforms } from './modules/actTheme3d.js';
 import { mulberry } from './inkbake.js';
@@ -85,7 +85,7 @@ const PAL = {
   13: { wood: 0x451212, woodDark: 0x1f0a0c, plaster: 0x8a6967, tile: 0x1c1014, stone: 0x2f1f22, pine: 0x1c1214, bamboo: 0x261414, cloth: 0x6b2224, glow: 0xff5442 },
   14: { wood: 0x25242e, woodDark: 0x14151f, plaster: 0x8b96a6, tile: 0x161a26, stone: 0x2c3240, pine: 0x141e26, bamboo: 0x1c2630, cloth: 0x465266, glow: 0x8fd8ff },
   15: { wood: 0x281e22, woodDark: 0x140f12, plaster: 0x8f8286, tile: 0x151218, stone: 0x2e2930, pine: 0x18151a, bamboo: 0x201c22, cloth: 0x5c2b2f, glow: 0xff7848 },
-  16: { wood: 0x182328, woodDark: 0x10181c, plaster: 0x2a383e, tile: 0x131c20, stone: 0x1a262c, pine: 0x121e22, bamboo: 0x142226, cloth: 0x22343a, glow: 0x5be8c4 }
+  16: { wood: 0x2b3c46, woodDark: 0x1c2830, plaster: 0x5c727e, tile: 0x263842, stone: 0x3b505c, pine: 0x1f363c, bamboo: 0x243e44, cloth: 0x3a545e, glow: 0x6ef2cf }
 };
 
 /* zone 번호 — inktex3d 아틀라스 칸 */

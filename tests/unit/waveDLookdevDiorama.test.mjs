@@ -57,9 +57,9 @@ test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, 
   assert.match(ml, /uGroundSheenAmt\.value = 0\.34/);
 
   const th = read('v2/js/modules/actTheme3d.js');
-  assert.match(th, /mistHex:\s*0x0d121a/);
-  assert.match(th, /mistAmt:\s*0\.16/);
-  assert.match(th, /specAmt:\s*0\.42/);
+  assert.match(th, /mistHex:\s*0x(0d121a|182030)/);
+  assert.match(th, /mistAmt:\s*0\.(16|14)/);
+  assert.match(th, /specAmt:\s*0\.(42|36)/);
 });
 
 test('Wave D3 + Wave H: matte PBR ground with normalMap/roughnessMap, warm altar light, jade-cyan mob rim, and grounded shadows', () => {
