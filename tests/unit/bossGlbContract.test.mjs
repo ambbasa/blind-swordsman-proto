@@ -27,6 +27,32 @@ export function auditBossGlbBuffer(bossKey, buf) {
   const gltf = parseGlbJson(buf, relPath);
   const errors = [];
 
+  // Verify BIN chunk bounds for every bufferView and EXT_meshopt_compression offset
+  const jsonChunkLen = buf.readUInt32LE(12);
+  const binOff = 20 + jsonChunkLen;
+  if (binOff + 8 <= buf.length && buf.readUInt32LE(binOff + 4) === 0x004e4942) {
+    const binLen = buf.readUInt32LE(binOff);
+    for (let i = 0; i < (gltf.bufferViews || []).length; i++) {
+      const bv = gltf.bufferViews[i];
+      const ext = bv.extensions?.EXT_meshopt_compression;
+      if (ext) {
+        const eOff = ext.byteOffset || 0;
+        const eLen = ext.byteLength || 0;
+        if (eOff + eLen > binLen) {
+          errors.push(
+            `${relPath}: bufferView[${i}] EXT_meshopt_compression out of bounds (${eOff}+${eLen} > ${binLen}) — run WebP conversion BEFORE gltf-transform meshopt`
+          );
+        }
+      } else if ((bv.buffer || 0) === 0) {
+        const bOff = bv.byteOffset || 0;
+        const bLen = bv.byteLength || 0;
+        if (bOff + bLen > binLen) {
+          errors.push(`${relPath}: bufferView[${i}] out of bounds (${bOff}+${bLen} > ${binLen})`);
+        }
+      }
+    }
+  }
+
   const nodeNames = new Set((gltf.nodes || []).map((n) => n.name).filter(Boolean));
   for (const bone of REQUIRED_BONES) {
     if (!nodeNames.has(bone)) {
