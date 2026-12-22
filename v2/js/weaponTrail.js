@@ -13,20 +13,14 @@ function makeGlintTexture() {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 64;
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
-  g.addColorStop(0.0, 'rgba(255,252,235,1)');
-  g.addColorStop(0.22, 'rgba(255,220,130,0.92)');
-  g.addColorStop(0.55, 'rgba(255,96,64,0.35)');
-  g.addColorStop(1.0, 'rgba(255,60,40,0)');
+  /* v593: 인위적인 십자(+) 선을 제거하고 부드러운 광학 글로우만 유지 */
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+  g.addColorStop(0.0, 'rgba(255,252,240,0.92)');
+  g.addColorStop(0.20, 'rgba(255,226,158,0.52)');
+  g.addColorStop(0.52, 'rgba(255,148,78,0.14)');
+  g.addColorStop(1.0, 'rgba(255,100,48,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
-  /* 십자 별빛 */
-  ctx.strokeStyle = 'rgba(255,250,225,0.95)';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(4, 32); ctx.lineTo(60, 32);
-  ctx.moveTo(32, 4); ctx.lineTo(32, 60);
-  ctx.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
   return tex;
@@ -123,6 +117,7 @@ export function createWeaponTrail(rootParent, anchorBone, opts) {
     transparent: true,
     opacity: 0,
     depthWrite: false,
+    toneMapped: true,
     blending: THREE.AdditiveBlending
   });
   const glint = new THREE.Sprite(glintMat);
