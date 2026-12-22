@@ -1,5 +1,5 @@
-import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v583';
-import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v583';
+import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v584';
+import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v584';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -15,8 +15,8 @@ import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v583'
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v583';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v583';
+import { clamp } from './modules/mathUtil.js?v=v584';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v584';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -694,8 +694,8 @@ export class BossFx {
 
     /* v280: 삼연격(rhythm) 3D 수축 패링 토러스 링 + 목표 내측 링 */
     const rhythmGroup = new THREE.Group();
-    const rhythmOuterMat = makeRuneRingMat(0x52f5cc, 8.0, 4.0, 0.045, 0.94);
-    const rhythmInnerMat = makeRuneRingMat(0xffe488, 8.0, -2.5, 0.055, 0.82);
+    const rhythmOuterMat = makeRuneRingMat(0x52f5cc, 8.0, 4.0, 0.024, 0.86);
+    const rhythmInnerMat = makeRuneRingMat(0xdcb868, 8.0, -2.5, 0.026, 0.72);
     const rhythmOuter = new THREE.Mesh(geo, rhythmOuterMat);
     rhythmOuter.position.y = 0.078;
     rhythmOuter.renderOrder = 5;
@@ -703,10 +703,7 @@ export class BossFx {
     rhythmInner.position.y = 0.068;
     rhythmInner.scale.set(1.05, 1, 1.05);
     rhythmInner.renderOrder = 4;
-    const rhythmDecMat = new THREE.MeshBasicMaterial({
-      map: jadeVortexTex, transparent: true, opacity: 0.45,
-      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
-    });
+    const rhythmDecMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.24 }, uColor: { value: new THREE.Color(0x5fa890) } }, vertexShader: SWIRL_VERT, fragmentShader: BOSS_RUNE_FRAG, transparent: true, depthWrite: false, depthTest: true, fog: false, side: THREE.DoubleSide });
     const rhythmDec = new THREE.Mesh(geo, rhythmDecMat);
     rhythmDec.position.y = 0.056;
     rhythmDec.renderOrder = 3;
@@ -742,7 +739,7 @@ export class BossFx {
           if (r > 1.0) discard;
           float ang = atan(p.y, p.x); // -PI..PI
           float normA = fract((ang + 1.5707963) / 6.2831853);
-          /* v583: 시계 눈금 제거 — 얇은 금박 카운트다운 호 + 은은한 청옥 잔광 */
+          /* v584: 시계 눈금 제거 — 얇은 금박 카운트다운 호 + 은은한 청옥 잔광 */
           float outerBand = exp(-pow((r - 0.84) / 0.026, 2.0));
           float inArc = step(normA, max(0.02, uFrac));
           float tipGlow = exp(-pow(abs(normA - uFrac) / 0.032, 2.0)) * outerBand * 0.95;
@@ -799,7 +796,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v583').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v584').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -1472,7 +1469,7 @@ export class BossFx {
         g.rhythmInner.scale.set((sweet ? 1.12 : 1.05) * 2.0, 1, (sweet ? 1.12 : 1.05) * 2.0);
         if (g.rhythmInnerMat) g.rhythmInnerMat.uniforms.uTime.value = nowT;
         g.rhythmDec.scale.set(1.25, 1, 1.25);
-        g.rhythmDec.rotation.y = nowT * 2.2;
+        g.rhythmDec.rotation.y = nowT * 2.2; if (g.rhythmDec.material.uniforms) g.rhythmDec.material.uniforms.uTime.value = nowT;
       }
     }
 

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v583';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v583';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v583';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v583';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v584';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v584';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v584';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v584';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -29,7 +29,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v583', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v584', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -215,17 +215,25 @@ export function makeBossGlb(height, species) {
           texMap.minFilter = THREE.LinearMipmapLinearFilter;
           texMap.magFilter = THREE.LinearFilter;
         }
-        const inkMat = new THREE.MeshBasicMaterial({ map: texMap, color: 0xffffff });
-        const rimPow = bossSp ? 0.36 : 0.30;
+        /* v584: 보스·몬스터 본체를 실제 PBR MeshStandardMaterial로 전환 (가짜 8단 계단화/언릿 제거) */
+        const pbrMat = (srcMat && srcMat.isMeshStandardMaterial) ? srcMat.clone() : new THREE.MeshStandardMaterial({ map: texMap, color: 0xffffff });
+        pbrMat.roughness = bossSp ? 0.58 : 0.66;
+        pbrMat.metalness = bossSp ? 0.24 : 0.14;
+        pbrMat.envMapIntensity = bossSp ? 0.85 : 0.65;
+        if (srcMat && srcMat.normalMap) pbrMat.normalMap = srcMat.normalMap;
+        if (srcMat && srcMat.roughnessMap) pbrMat.roughnessMap = srcMat.roughnessMap;
+        if (srcMat && srcMat.metalnessMap) pbrMat.metalnessMap = srcMat.metalnessMap;
+        if (srcMat && srcMat.emissiveMap) pbrMat.emissiveMap = srcMat.emissiveMap;
+        const rimPow = bossSp ? 0.30 : 0.24;
         const rimCol = new THREE.Color(bossSp ? 0xff7058 : 0x3adcb4);
-        inkMat.userData.uCleanAlpha = { value: 1.0 };
-        inkMat.userData.uRimPow = { value: rimPow };
-        inkMat.userData.uRimCol = { value: rimCol };
-        inkMat.customProgramCacheKey = function () { return 'monster-hades-ink-v583'; };
-        inkMat.onBeforeCompile = function (shader) {
-          shader.uniforms.uCleanAlpha = inkMat.userData.uCleanAlpha;
-          shader.uniforms.uRimPow = inkMat.userData.uRimPow;
-          shader.uniforms.uRimCol = inkMat.userData.uRimCol;
+        pbrMat.userData.uCleanAlpha = { value: 1.0 };
+        pbrMat.userData.uRimPow = { value: rimPow };
+        pbrMat.userData.uRimCol = { value: rimCol };
+        pbrMat.customProgramCacheKey = function () { return 'monster-pbr-rim-v584'; };
+        pbrMat.onBeforeCompile = function (shader) {
+          shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
+          shader.uniforms.uRimPow = pbrMat.userData.uRimPow;
+          shader.uniforms.uRimCol = pbrMat.userData.uRimCol;
           shader.vertexShader = shader.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
             .replace('#include <project_vertex>',
@@ -247,36 +255,15 @@ export function makeBossGlb(height, species) {
             .replace('#include <dithering_fragment>',
               'vec3 _n = normalize(vCelNormal);\n' +
               'vec3 _v = normalize(vCelViewPos);\n' +
-              'vec3 _l = normalize(vec3(0.26, 0.84, 0.52));\n' +
-              'float _ndl = dot(_n, _l);\n' +
-              'vec3 _col = gl_FragColor.rgb;\n' +
-              'float _rawLum = dot(_col, vec3(0.299, 0.587, 0.114));\n' +
-              '_col = pow(max(_col, vec3(0.001)), vec3(0.78));\n' +
-              'float _lum = dot(_col, vec3(0.299, 0.587, 0.114));\n' +
-              'float _satMask = smoothstep(0.08, 0.20, _rawLum);\n' +
-              '_col = mix(vec3(_lum), _col, mix(1.0, 1.32, _satMask));\n' +
-              'float _qMask = smoothstep(0.12, 0.24, _rawLum);\n' +
-              '_col = mix(_col, floor(_col * 8.0 + 0.5) / 8.0, _qMask * 0.62);\n' +
-              'float _fw = max(0.018, fwidth(_ndl));\n' +
-              'float _deepInk = smoothstep(-0.42 - _fw, -0.42 + _fw, _ndl);\n' +
-              'float _midLit  = smoothstep(-0.02 - _fw, -0.02 + _fw, _ndl);\n' +
-              'float _hiLit   = smoothstep(0.64 - _fw, 0.64 + _fw, _ndl);\n' +
-              'vec3 _midShadow = _col * vec3(0.72, 0.76, 0.84);\n' +
-              'vec3 _out = mix(_col * vec3(0.46, 0.50, 0.60), _midShadow, _deepInk);\n' +
-              '_out = mix(_out, _col * vec3(1.08, 1.06, 1.01), _midLit);\n' +
-              '_out = mix(_out, _col * vec3(1.18, 1.16, 1.10), _hiLit * 0.45);\n' +
-              'float _nv = clamp(abs(dot(_n, _v)), 0.0, 1.0);\n' +
-              'float _fr = 1.0 - _nv;\n' +
-              'float _rSide = smoothstep(-0.12, 0.42, dot(_n, normalize(vec3(-0.75, 0.55, 0.35))));\n' +
-              'float _rim = pow(_fr, 3.4) * smoothstep(0.42, 0.88, _fr) * (0.42 + 0.58 * _rSide);\n' +
-              '_out = mix(_out, uRimCol, _rim * uRimPow * 1.18);\n' +
-              'gl_FragColor.rgb = min(_out, vec3(1.04));\n' +
+              'float _fr = 1.0 - clamp(abs(dot(_n, _v)), 0.0, 1.0);\n' +
+              'float _rim = pow(_fr, 3.6) * smoothstep(0.45, 0.90, _fr);\n' +
+              'gl_FragColor.rgb += uRimCol * (_rim * uRimPow * 0.72);\n' +
               '#include <dithering_fragment>\n' +
               'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
             );
         };
-        mat = inkMat;
-        o.userData._needsInkOutline = true;
+        mat = pbrMat;
+        o.userData._needsInkOutline = false;
       }
       o.material = mat;
       if (!body) body = o;
