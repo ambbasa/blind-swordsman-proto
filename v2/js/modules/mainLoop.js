@@ -75,11 +75,11 @@ function applyStageAtmo(st) {
       rt.three.moon.intensity = 2.15; /* v567 clean rebuild step 1 */
       if (a.moonCol != null && rt.three.moon.color) rt.three.moon.color.setHex(a.moonCol);
     }
-    if (rt.three.amb) rt.three.amb.intensity = 0.42; /* v588 restore readable dark-fantasy floor fill */
-    if (rt.three.fill) rt.three.fill.intensity = 0.55; /* v588 soft side fill for Stage 16 silhouettes */
-    if (rt.three.rim) rt.three.rim.intensity = 0.65; /* v588 silhouette separation rim */
+    if (rt.three.amb) rt.three.amb.intensity = 0.42; /* v589 restore readable dark-fantasy floor fill */
+    if (rt.three.fill) rt.three.fill.intensity = 0.55; /* v589 soft side fill for Stage 16 silhouettes */
+    if (rt.three.rim) rt.three.rim.intensity = 0.65; /* v589 silhouette separation rim */
     if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.28;
-    if (rt.three.hemi) rt.three.hemi.intensity = 0.88; /* v588 arena-wide floor readability */
+    if (rt.three.hemi) rt.three.hemi.intensity = 0.88; /* v589 arena-wide floor readability */
     if (rt.three.hemi && a.hemi != null) rt.three.hemi.color.setHex(a.hemi);
     if (rt.three.hemi && a.ground != null) rt.three.hemi.groundColor.setHex(a.ground);
     if (rt.three.renderer) rt.three.renderer.setClearColor(clear, 1);

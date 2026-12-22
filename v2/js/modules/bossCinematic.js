@@ -4,7 +4,7 @@
  */
 
 import { getStoryCutscene } from './storyData.js';
-import { clamp01 } from './mathUtil.js?v=v588';
+import { clamp01 } from './mathUtil.js?v=v589';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -164,6 +164,10 @@ export function createBossCinematic(rt) {
     rt.S.paused = 'bossIntro';
     if (rt.setDrawingActive) rt.setDrawingActive(false);
 
+    if (rt.three && rt.three.lights && rt.three.lights.burst) {
+      const bCol = act === 1 ? 0xff7a42 : (act === 2 ? 0x4ae8cc : (act === 3 ? 0xe04868 : 0x52c8e8));
+      rt.three.lights.burst(boss.x - Math.cos(baseAng) * 3.2, 3.6, boss.z - Math.sin(baseAng) * 3.2, { color: bCol, intensity: 5.5, duration: dur });
+    }
     state = {
       boss, act, stageId, storyId, isFinale,
       t: 0, dur,
