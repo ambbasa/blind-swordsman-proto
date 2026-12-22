@@ -1,5 +1,5 @@
-/* v2/js/modules/bossRiteBeacons.js — v582 3D PBR/Fresnel beacons for boss signature props */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v582';
+/* v2/js/modules/bossRiteBeacons.js — v583 3D PBR/Fresnel beacons for boss signature props */
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v583';
 
 export function addRitePropBeacon(THREE, parent, p) {
   const col = p.model === 'interactiveBloodstone' ? 0x5ef0d4 : (p.model === 'lantern' ? 0xffa64a : 0xffcc5c);

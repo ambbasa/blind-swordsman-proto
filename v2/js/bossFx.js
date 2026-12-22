@@ -1,5 +1,5 @@
-import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v582';
-import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v582';
+import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v583';
+import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v583';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -15,8 +15,8 @@ import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v582'
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v582';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v582';
+import { clamp } from './modules/mathUtil.js?v=v583';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v583';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -742,20 +742,17 @@ export class BossFx {
           if (r > 1.0) discard;
           float ang = atan(p.y, p.x); // -PI..PI
           float normA = fract((ang + 1.5707963) / 6.2831853);
-          /* 1) 외곽 카운트다운 아크 (잔여 빈틈 시간 직관 표시) */
-          float outerBand = exp(-pow((r - 0.82) / 0.048, 2.0));
+          /* v583: 시계 눈금 제거 — 얇은 금박 카운트다운 호 + 은은한 청옥 잔광 */
+          float outerBand = exp(-pow((r - 0.84) / 0.026, 2.0));
           float inArc = step(normA, max(0.02, uFrac));
-          float tipGlow = exp(-pow(abs(normA - uFrac) / 0.045, 2.0)) * outerBand * 1.4;
-          /* 2) 역회전 8방위 파훼 눈금 룬 */
-          float ticks = smoothstep(0.65, 0.96, sin(ang * 8.0 - uTime * 2.6)) * exp(-pow((r - 0.66) / 0.055, 2.0));
-          /* 3) 내부 4갈래 균열 파동 + 부드러운 청옥-금빛 코어 광채 */
-          float innerRing = exp(-pow((r - 0.48) / 0.035, 2.0)) * (0.55 + 0.45 * sin(ang * 4.0 + uTime * 3.8));
-          float softPool = exp(-r * r * 3.6) * 0.28;
-          vec3 goldCol = vec3(1.0, 0.84, 0.42);
-          vec3 jadeCol = vec3(0.42, 0.96, 0.82);
-          vec3 hotCol  = vec3(1.0, 0.98, 0.88);
-          float alpha = (outerBand * (0.16 + 0.82 * inArc) + tipGlow + ticks * 0.65 + innerRing * 0.48 + softPool) * uOpacity;
-          vec3 col = mix(goldCol, jadeCol, innerRing * 0.55 + softPool * 0.8) + hotCol * tipGlow * 0.65;
+          float tipGlow = exp(-pow(abs(normA - uFrac) / 0.032, 2.0)) * outerBand * 0.95;
+          float innerRing = exp(-pow((r - 0.58) / 0.018, 2.0)) * (0.45 + 0.25 * sin(ang * 3.0 + uTime * 2.2));
+          float softPool = exp(-r * r * 4.2) * 0.10;
+          vec3 goldCol = vec3(0.84, 0.66, 0.30);
+          vec3 jadeCol = vec3(0.28, 0.72, 0.60);
+          vec3 hotCol  = vec3(0.98, 0.90, 0.68);
+          float alpha = (outerBand * (0.10 + 0.58 * inArc) + tipGlow + innerRing * 0.30 + softPool) * uOpacity;
+          vec3 col = mix(goldCol, jadeCol, innerRing * 0.45 + softPool * 0.6) + hotCol * tipGlow * 0.45;
           gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -767,10 +764,7 @@ export class BossFx {
     openSigilMesh.renderOrder = 4;
     openRing.add(openSigilMesh);
 
-    const openMandalaMat = new THREE.MeshBasicMaterial({
-      map: jadeVortexTex, color: 0xffdc7a, transparent: true, opacity: 0.34,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-    });
+    const openMandalaMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.24 }, uColor: { value: new THREE.Color(0x5fa890) } }, vertexShader: SWIRL_VERT, fragmentShader: BOSS_RUNE_FRAG, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
     const openMandalaMesh = new THREE.Mesh(geo, openMandalaMat);
     openMandalaMesh.position.y = 0.058;
     openMandalaMesh.renderOrder = 3;
@@ -795,20 +789,17 @@ export class BossFx {
 
     // Models share the scenery loader's geometry and textures. Only detach clones.
     // The cut edge is 0.15 world units past the centre, exactly as in the hit test.
-    const shoulderWard = makePlane(mandalaTex, 0.057);
-    shoulderWard.material.onBeforeCompile = shader => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
-        #include <map_fragment>
-        vec2 blade = vMapUv * 2.0 - 1.0;
-        if (length(blade) > 1.0 || blade.x < -0.03) discard;
-        diffuseColor.rgb = mix(vec3(0.72, 0.10, 0.06), vec3(1.0, 0.78, 0.42), diffuseColor.a);
-        diffuseColor.a = max(0.18 * opacity, diffuseColor.a);
-      `);
-    };
+    const shoulderWard = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.45 }, uColor: { value: new THREE.Color(0xc85a32) } },
+      vertexShader: SWIRL_VERT, fragmentShader: BOSS_RUNE_FRAG,
+      transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide
+    }));
+    shoulderWard.position.y = 0.057;
+    shoulderWard.renderOrder = 3;
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v582').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v583').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -907,7 +898,7 @@ export class BossFx {
       ward.position.set(boss.x,0.057,boss.z);
       ward.scale.set(5,1,5);
       ward.rotation.y = -(rite.angle + rite.side * Math.PI / 2);
-      ward.material.opacity = 0.5 + 0.45 * clamp(rite.time / rite.duration,0,1);
+      const _wo = 0.5 + 0.45 * clamp(rite.time / rite.duration,0,1); if (ward.material.uniforms) { ward.material.uniforms.uOpacity.value = _wo; ward.material.uniforms.uTime.value = rite.time || 0; } else ward.material.opacity = _wo;
     }
     if (rite !== this.visibleSignature) {
       this.visibleSignature = rite;
@@ -1505,7 +1496,8 @@ export class BossFx {
         if (ud && ud.mandala) {
           ud.mandala.scale.set(r * 1.65, 1, r * 1.65);
           ud.mandala.rotation.y = -nowT * 1.35;
-          ud.mandalaMat.opacity = (0.14 + 0.24 * frac);
+          if (ud.mandalaMat.uniforms) { ud.mandalaMat.uniforms.uOpacity.value = 0.14 + 0.20 * frac; ud.mandalaMat.uniforms.uTime.value = nowT; }
+          else ud.mandalaMat.opacity = (0.14 + 0.20 * frac);
         }
         if (ud && ud.motes) {
           ud.moteMat.opacity = 0.35 + 0.55 * frac;
