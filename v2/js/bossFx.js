@@ -1,5 +1,5 @@
-import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v584';
-import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v584';
+import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v585';
+import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v585';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -15,8 +15,8 @@ import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v584'
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v584';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v584';
+import { clamp } from './modules/mathUtil.js?v=v585';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v585';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -317,14 +317,14 @@ export class BossFx {
       'precision mediump float; uniform float uTime, uProg, uSafe; varying vec2 vUv;',
       'void main() {',
       '  float ex = abs(vUv.x - 0.5) * 2.0, ey = abs(vUv.y - 0.5) * 2.0;',
-      '  float edgeX = exp(-pow((ex - 0.92) / 0.055, 2.0));',
+      '  float edgeX = exp(-pow((ex - 0.95) / 0.022, 2.0));',
       '  float edgeFadeY = 1.0 - smoothstep(0.76, 1.0, ey);',
       '  float flow = 0.78 + 0.22 * sin(vUv.y * 12.0 - uTime * 5.0);',
       '  vec3 safeC = vec3(0.10, 0.56, 0.42), warnC = mix(vec3(0.58, 0.08, 0.06), vec3(0.92, 0.28, 0.10), uProg);',
       '  vec3 col = uSafe > 0.5 ? safeC : warnC;',
       '  float fill = (uSafe > 0.5 ? 0.08 : (0.09 + 0.13 * uProg)) * flow;',
       '  float a = (fill + edgeX * (uSafe > 0.5 ? 0.56 : (0.58 + 0.24 * uProg))) * edgeFadeY;',
-      '  gl_FragColor = vec4(col * (1.0 + edgeX * 0.65), clamp(a, 0.0, 0.66));',
+      '  gl_FragColor = vec4(col * (1.0 + edgeX * 0.34), clamp(a, 0.0, 0.56));',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
       '}'
@@ -739,7 +739,7 @@ export class BossFx {
           if (r > 1.0) discard;
           float ang = atan(p.y, p.x); // -PI..PI
           float normA = fract((ang + 1.5707963) / 6.2831853);
-          /* v584: 시계 눈금 제거 — 얇은 금박 카운트다운 호 + 은은한 청옥 잔광 */
+          /* v585: 시계 눈금 제거 — 얇은 금박 카운트다운 호 + 은은한 청옥 잔광 */
           float outerBand = exp(-pow((r - 0.84) / 0.026, 2.0));
           float inArc = step(normA, max(0.02, uFrac));
           float tipGlow = exp(-pow(abs(normA - uFrac) / 0.032, 2.0)) * outerBand * 0.95;
@@ -796,7 +796,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v584').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v585').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -900,26 +900,30 @@ export class BossFx {
     if (rite !== this.visibleSignature) {
       this.visibleSignature = rite;
       this.signatureProps.clear();
-      if (rite?.props.length) this.propAssets.then(assets => {
-        if (this.visibleSignature !== rite) return;
-        for (const p of rite.props) {
-          const asset = assets.get(p.model);
-          if (!asset) continue;
-          const model = asset.scene.clone();
-          const scale = p.height / asset.height;
-          model.scale.multiplyScalar(scale);
-          model.position.set(p.x - asset.center.x * scale, -asset.base * scale, p.z - asset.center.z * scale);
-          model.userData.anchor = model.position.clone();
-          addRitePropBeacon(THREE, this.signatureProps, p);
-          model.userData.riteProp = p;
-          model.visible = !p.used;
-          this.signatureProps.add(model);
-        }
-      });
+      if (rite?.props.length) {
+        for (const p of rite.props) addRitePropBeacon(THREE, this.signatureProps, p);
+        this.propAssets.then(assets => {
+          if (this.visibleSignature !== rite) return;
+          for (const p of rite.props) {
+            const asset = assets.get(p.model);
+            if (!asset) continue;
+            const model = asset.scene.clone();
+            const scale = p.height / asset.height;
+            model.scale.multiplyScalar(scale);
+            model.position.set(p.x - asset.center.x * scale, -asset.base * scale, p.z - asset.center.z * scale);
+            model.userData.anchor = model.position.clone();
+            model.userData.riteProp = p;
+            model.visible = !p.used;
+            this.signatureProps.add(model);
+          }
+        });
+      }
     }
     for (const model of this.signatureProps.children) {
       const p = model.userData.riteProp, anchor = model.userData.anchor;
       model.visible = !p.used;
+      if (model.material?.uniforms?.uTime) model.material.uniforms.uTime.value = t || 0;
+      if (model.userData.beaconCore && model.visible) { model.position.y = model.userData.baseY + Math.sin((t || 0) * 3.4 + p.x) * 0.14; model.rotation.y = (t || 0) * 1.4; }
       if (!anchor) continue;
       if (rite?.kind === 'shoulder') model.position.y = anchor.y + 0.6 + clamp(rite.time / rite.duration, 0, 1);
       if (rite?.kind === 'sheath' && hero) {

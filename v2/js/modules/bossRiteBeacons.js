@@ -1,33 +1,35 @@
-/* v2/js/modules/bossRiteBeacons.js — v584 3D PBR/Fresnel beacons for boss signature props */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v584';
+/* v2/js/modules/bossRiteBeacons.js — v585 visible 3D beacons & luminous cores for boss signature props */
+import { SWIRL_VERT, BOSS_RUNE_FRAG } from './simanVfxShaders.js?v=v585';
 
 export function addRitePropBeacon(THREE, parent, p) {
-  const col = p.model === 'interactiveBloodstone' ? 0x5ef0d4 : (p.model === 'lantern' ? 0xffa64a : 0xffcc5c);
+  const isPearl = p.model === 'interactiveBloodstone';
+  const isLantern = p.model === 'lantern';
+  const col = isPearl ? 0x5ef0d4 : (isLantern ? 0xffa64a : 0xffc852);
   const bRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.62, 0.92, 32),
+    new THREE.PlaneGeometry(isPearl ? 2.1 : 2.6, isPearl ? 2.1 : 2.6),
     new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Color(col) }, uOpacity: { value: 0.80 }, uRimPow: { value: 1.4 }, uGain: { value: 1.35 } },
-      vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.92 }, uColor: { value: new THREE.Color(col) } },
+      vertexShader: SWIRL_VERT, fragmentShader: BOSS_RUNE_FRAG,
+      transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide
     })
   );
   bRing.rotation.x = -Math.PI / 2;
-  bRing.position.set(p.x, 0.06, p.z);
+  bRing.position.set(p.x, 0.08, p.z);
+  bRing.renderOrder = 4;
   bRing.userData.riteProp = p;
   bRing.visible = !p.used;
   parent.add(bRing);
 
-  const bH = Math.max(2.2, (p.height || 1.4) * 1.5);
-  const bRay = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.34, bH, 16, 1, true),
-    new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Color(col) }, uOpacity: { value: 0.34 }, uRimPow: { value: 1.8 }, uGain: { value: 1.28 } },
-      vertexShader: GLOW_SHELL_VERT, fragmentShader: GLOW_SHELL_FRAG,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide
-    })
-  );
-  bRay.position.set(p.x, bH * 0.5, p.z);
-  bRay.userData.riteProp = p;
-  bRay.visible = !p.used;
-  parent.add(bRay);
+  const coreGeo = isPearl ? new THREE.SphereGeometry(0.32, 16, 12) : new THREE.OctahedronGeometry(0.40, 0);
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: col, emissive: new THREE.Color(col), emissiveIntensity: 1.55,
+    roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.95
+  });
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  core.position.set(p.x, isPearl ? 0.62 : 0.88, p.z);
+  core.userData.riteProp = p;
+  core.userData.beaconCore = true;
+  core.userData.baseY = core.position.y;
+  core.visible = !p.used;
+  parent.add(core);
 }
