@@ -1,15 +1,15 @@
-import { createCombatJuice } from './combatJuice.js?v=v583';
-import { advanceTrial } from './actTrials.js?v=v583';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v583';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v583';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v583';
-import { createBossOverlay } from './bossOverlay.js?v=v583';
-import { createBossProjectiles } from './bossProjectiles.js?v=v583';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v583';
-import { createEnemySpecials } from './enemySpecials.js?v=v583';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v583';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v583';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v583';
+import { createCombatJuice } from './combatJuice.js?v=v584';
+import { advanceTrial } from './actTrials.js?v=v584';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v584';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v584';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v584';
+import { createBossOverlay } from './bossOverlay.js?v=v584';
+import { createBossProjectiles } from './bossProjectiles.js?v=v584';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v584';
+import { createEnemySpecials } from './enemySpecials.js?v=v584';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v584';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v584';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v584';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
