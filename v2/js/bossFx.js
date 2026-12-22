@@ -1,4 +1,5 @@
-import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v581';
+import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v582';
+import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v582';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -14,8 +15,8 @@ import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v581';
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v581';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v581';
+import { clamp } from './modules/mathUtil.js?v=v582';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v582';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -23,7 +24,6 @@ function loadSprite(url) {
   img.src = url;
   return img;
 }
-
 /* v0.53: 직선 피자 조각 대신 손붓으로 쓸어낸 동양 수묵 초승달 횡참 3D 바닥 텍스처 생성 */
 function makeSweepBrushTex(THREE) {
   if (typeof document === 'undefined') return null;
@@ -32,7 +32,6 @@ function makeSweepBrushTex(THREE) {
   const ctx = c.getContext('2d');
   const cx = sz * 0.5, cy = sz * 0.5, R = sz * 0.45;
   const half = 1.05; /* ~120도 호, +X 방향 중심 */
-
   /* 1) 바깥쪽 칼날 호로 갈수록 짙어지고 안쪽은 투명하게 번지는 수묵·주홍 워시 (직선 모서리 없음!) */
   ctx.save();
   ctx.beginPath();
@@ -47,7 +46,6 @@ function makeSweepBrushTex(THREE) {
   rg.addColorStop(1.0, 'rgba(232,68,44,0.0)');
   ctx.fillStyle = rg;
   ctx.fill();
-
   /* 2) 갈필(건필) 먹붓 호선 6겹 — 자연스럽게 양 끝이 가늘어지는 동양 수묵 초승달 */
   const steps = 48;
   for (let b = 0; b < 6; b++) {
@@ -72,7 +70,6 @@ function makeSweepBrushTex(THREE) {
       ctx.stroke();
     }
   }
-
   /* 3) 외곽 날카로운 주홍·먹 초승달 날(끝단으로 갈수록 자연 소멸) */
   for (let i = 0; i < steps; i++) {
     const t0 = i / steps, t1 = (i + 1) / steps;
@@ -87,13 +84,11 @@ function makeSweepBrushTex(THREE) {
     ctx.stroke();
   }
   ctx.restore();
-
   const tx = new THREE.CanvasTexture(c);
   if ('colorSpace' in tx && THREE.SRGBColorSpace) tx.colorSpace = THREE.SRGBColorSpace;
   tx.needsUpdate = true;
   return tx;
 }
-
 export class BossFx {
   constructor() {
     this.events = [];
@@ -108,7 +103,6 @@ export class BossFx {
       wave:     loadSprite('assets/boss-fx/boss-wave.webp')
     };
   }
-
   /* v0.52.1: 보스 마법진·균열 크레이터를 Three.js 실제 바닥(y=0.055, depthTest=true)에 배치해
      주인공·보스 3D 모델이 항상 마법진 위로 선명히 렌더링되도록(절대 가리지 않도록) 보장한다. */
   attachScene(THREE, scene) {
@@ -124,7 +118,6 @@ export class BossFx {
     const mandalaTex = loadTex('assets/boss-fx/boss-mandala.webp');
     const impactTex = loadTex('assets/boss-fx/boss-impact.webp');
     const sweepTex = makeSweepBrushTex(THREE);
-
     const makePlane = function (tex, y) {
       const mat = new THREE.MeshBasicMaterial({
         map: tex, transparent: true, opacity: 0,
@@ -138,14 +131,15 @@ export class BossFx {
       scene.add(m);
       return m;
     };
-
-    const bossMandala = makePlane(mandalaTex, 0.056);
+    const mkRunePlane = (y, hex) => {
+      const mat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.72 }, uColor: { value: new THREE.Color(hex) } }, vertexShader: SWIRL_VERT, fragmentShader: BOSS_RUNE_FRAG, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(geo, mat); m.position.y = y; m.visible = false; m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m;
+    };
+    const bossMandala = mkRunePlane(0.056, 0xd9b468);
     const sweepMesh = makePlane(sweepTex, 0.054);
-    const hazardPool = [];
-    for (let i = 0; i < 6; i++) hazardPool.push(makePlane(mandalaTex, 0.052));
+    const hazardPool = []; for (let i = 0; i < 6; i++) hazardPool.push(mkRunePlane(0.052, 0xd9483b));
     const impactPool = [];
     for (let i = 0; i < 6; i++) impactPool.push({ mesh: makePlane(impactTex, 0.060), active: false, x: 0, z: 0, r: 3, t: 0, dur: 1.2, seed: 0 });
-
     /* v277: Three.js 3D GLSL 스킬 빔 셰이더 (십자 검기 · 선풍 검기 · 돌진 레인) */
     const beamVert = [
       'varying vec2 vUv;',
@@ -180,6 +174,8 @@ export class BossFx {
       '  col = mix(col, goldCore, clamp(core * (0.45 + 0.55 * chargeMask) + headLine * 0.9 + rim * 0.55, 0.0, 1.0));',
       '  float alpha = (body * (0.34 + 0.34 * chargeMask + 0.18 * uUrgent) + rim * 0.52 + core * 0.42 + headLine * 0.65) * endFade * flow;',
       '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
       '}'
     ].join('\n');
     const beamPool = [];
@@ -206,7 +202,6 @@ export class BossFx {
       scene.add(bmMesh);
       beamPool.push(bmMesh);
     }
-
     /* v277: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
     const zoneFrag = [
       'precision mediump float;',
@@ -292,6 +287,8 @@ export class BossFx {
       '    alpha = (inCone * (inkWash + waveR * 0.85 + outerArc * 0.78) + coneRim * 0.72 * smoothstep(0.12, 0.35, r)) * (1.0 - smoothstep(0.96, 1.0, r));',
       '  }',
       '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
       '}'
     ].join('\n');
     const zoneMat = new THREE.ShaderMaterial({
@@ -315,23 +312,21 @@ export class BossFx {
     zoneMesh.frustumCulled = false;
     zoneMesh.renderOrder = 2;
     scene.add(zoneMesh);
-
     /* v277: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
     const bandFrag = [
-      'precision mediump float;',
-      'uniform float uTime;',
-      'uniform float uProg;',
-      'uniform float uSafe;',
-      'varying vec2 vUv;',
+      'precision mediump float; uniform float uTime, uProg, uSafe; varying vec2 vUv;',
       'void main() {',
-      '  float ex = abs(vUv.x - 0.5) * 2.0;',
-      '  float ey = abs(vUv.y - 0.5) * 2.0;',
-      '  float edgeX = smoothstep(0.84, 0.96, ex);',
-      '  float edgeFadeY = 1.0 - smoothstep(0.82, 1.0, ey);',
-      '  float flow = 0.80 + 0.20 * sin(vUv.y * 18.0 - uTime * 7.0);',
-      '  vec3 col = uSafe > 0.5 ? vec3(0.20, 0.96, 0.68) : mix(vec3(0.92, 0.16, 0.14), vec3(1.0, 0.55, 0.22), uProg * 0.6);',
-      '  float alpha = ((uSafe > 0.5 ? 0.24 : (0.22 + 0.26 * uProg)) * flow + edgeX * 0.55) * edgeFadeY;',
-      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));',
+      '  float ex = abs(vUv.x - 0.5) * 2.0, ey = abs(vUv.y - 0.5) * 2.0;',
+      '  float edgeX = exp(-pow((ex - 0.92) / 0.055, 2.0));',
+      '  float edgeFadeY = 1.0 - smoothstep(0.76, 1.0, ey);',
+      '  float flow = 0.78 + 0.22 * sin(vUv.y * 12.0 - uTime * 5.0);',
+      '  vec3 safeC = vec3(0.10, 0.56, 0.42), warnC = mix(vec3(0.58, 0.08, 0.06), vec3(0.92, 0.28, 0.10), uProg);',
+      '  vec3 col = uSafe > 0.5 ? safeC : warnC;',
+      '  float fill = (uSafe > 0.5 ? 0.08 : (0.09 + 0.13 * uProg)) * flow;',
+      '  float a = (fill + edgeX * (uSafe > 0.5 ? 0.56 : (0.58 + 0.24 * uProg))) * edgeFadeY;',
+      '  gl_FragColor = vec4(col * (1.0 + edgeX * 0.65), clamp(a, 0.0, 0.66));',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
       '}'
     ].join('\n');
     const bandPool = [];
@@ -353,7 +348,6 @@ export class BossFx {
       scene.add(bMesh);
       bandPool.push(bMesh);
     }
-
     /* v277: 3D 저주 혈석 기물 풀 (수묵 핏빛 소용돌이/균열 바닥 오라 + 부유하는 3D 혈석 수정·위성·고리) */
     const wardVortexTex = loadTex('assets/fx-sumie/boss_blood_vortex.webp');
     const wardCrackTex = loadTex('assets/fx-sumie/boss_crimson_crack.webp');
@@ -419,7 +413,6 @@ export class BossFx {
         crystalGrp: crystalGrp, haloMesh: haloMesh, shards: shards
       });
     }
-
     /* v277: 구미호 원혼 흡수(soulOrbs) 3D 입체 원혼 구슬 + 3D 여우불 고리 + 보스 연결 광선 풀 */
     const soulOrbGeo = new THREE.IcosahedronGeometry(0.36, 1);
     const soulOrbRingGeo = new THREE.TorusGeometry(0.58, 0.024, 12, 36);
@@ -465,14 +458,12 @@ export class BossFx {
       sg.visible = false;
       sg.frustumCulled = false;
       scene.add(sg);
-
       const beam = new THREE.Mesh(soulBeamGeo, soulBeamMat);
       beam.visible = false;
       beam.frustumCulled = false;
       scene.add(beam);
       soulOrbPool.push({ group: sg, decMesh: decMesh, orbGrp: orbGrp, r1: r1, r2: r2, beam: beam });
     }
-
     /* v277: 3D 혈월 멸살 엄폐 석비 + 3D 연쇄 낙뢰 번개 말뚝 풀 */
     const jadeVortexTex = loadTex('assets/fx-sumie/jade_vortex.webp');
     const losPillarGeo = new THREE.BoxGeometry(0.95, 2.35, 0.65);
@@ -601,6 +592,8 @@ export class BossFx {
           '  float a = (mainRing * (0.45 + 0.55 * tickWave) + innerTick * 0.55) * uOpacity;',
           '  vec3 col = mix(uColor, vec3(1.0, 0.98, 0.90), hotEdge * 0.48);',
           '  gl_FragColor = vec4(col, clamp(a, 0.0, 0.96));',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
           '}'
         ].join('\n')
       });
@@ -636,6 +629,8 @@ export class BossFx {
       '  vec3 baseC = mix(vec3(0.95, 0.66, 0.18), vec3(1.0, 0.90, 0.56), uProg * 0.5 + 0.25 * rise);',
       '  float alpha = vFade * streak * rise * (0.48 + 0.32 * uProg);',
       '  gl_FragColor = vec4(baseC, clamp(alpha, 0.0, 0.88));',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
       '}'
     ].join('\n');
     const soakColMat = new THREE.ShaderMaterial({
@@ -762,6 +757,8 @@ export class BossFx {
           float alpha = (outerBand * (0.16 + 0.82 * inArc) + tipGlow + ticks * 0.65 + innerRing * 0.48 + softPool) * uOpacity;
           vec3 col = mix(goldCol, jadeCol, innerRing * 0.55 + softPool * 0.8) + hotCol * tipGlow * 0.65;
           gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `
     });
@@ -811,7 +808,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v581').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v582').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -988,7 +985,7 @@ export class BossFx {
         bm.position.set(bx, 0.056, bz);
         bm.scale.set(R, 1, R);
         bm.rotation.y = rot;
-        bm.material.opacity = op;
+        if (bm.material.uniforms) { bm.material.uniforms.uOpacity.value = op; bm.material.uniforms.uTime.value = (t || 0); } else bm.material.opacity = op;
       }
       /* 1.5) v0.53 언월 횡참 수묵 초승달 3D 바닥 데칼 (주인공/보스 아래) */
       if (sw) {

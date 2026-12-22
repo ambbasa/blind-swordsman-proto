@@ -2794,7 +2794,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v581') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v582') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3772,8 +3772,8 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   right: 12px;
 }
 #app.boss-active #comboLabel {
-  top: calc(52px + env(safe-area-inset-top, 0px));
-  right: 78px;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 146px;
 }
 
 /* 2) 우하단 엽전 · 스타일 등급을 좌하단 HP 바(bottom: 14px)에 바닥 정렬 */
@@ -5990,3 +5990,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+/* v582 boss cast bar spacing below poise bar */
+#app.boss-active #bossWarnBar, #app.boss-active .boss-cast-bar { margin-top: 8px; }
