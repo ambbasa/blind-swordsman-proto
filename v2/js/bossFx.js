@@ -1,5 +1,5 @@
-import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v586';
-import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v586';
+import { addRitePropBeacon } from './modules/bossRiteBeacons.js?v=v587';
+import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v587';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -15,8 +15,8 @@ import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v586'
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v586';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v586';
+import { clamp } from './modules/mathUtil.js?v=v587';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v587';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -107,6 +107,7 @@ export class BossFx {
      주인공·보스 3D 모델이 항상 마법진 위로 선명히 렌더링되도록(절대 가리지 않도록) 보장한다. */
   attachScene(THREE, scene) {
     if (!THREE || !scene || this.ground3d) return;
+    this._THREE = THREE;
     const loader = new THREE.TextureLoader();
     const loadTex = function (url) {
       const tx = loader.load(url);
@@ -739,7 +740,7 @@ export class BossFx {
           if (r > 1.0) discard;
           float ang = atan(p.y, p.x); // -PI..PI
           float normA = fract((ang + 1.5707963) / 6.2831853);
-          /* v586: 시계 눈금 제거 — 얇은 금박 카운트다운 호 + 은은한 청옥 잔광 */
+          /* v587: 시계 눈금 제거 — 얇은 금박 카운트다운 호 + 은은한 청옥 잔광 */
           float outerBand = exp(-pow((r - 0.84) / 0.026, 2.0));
           float inArc = step(normA, max(0.02, uFrac));
           float tipGlow = exp(-pow(abs(normA - uFrac) / 0.032, 2.0)) * outerBand * 0.95;
@@ -796,7 +797,7 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v586').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v587').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
         try { return [key, await loadPropModel(key + '.glb')]; } catch (_) { return [key, null]; }
       }));
@@ -901,7 +902,7 @@ export class BossFx {
       this.visibleSignature = rite;
       this.signatureProps.clear();
       if (rite?.props.length) {
-        for (const p of rite.props) addRitePropBeacon(THREE, this.signatureProps, p);
+        for (const p of rite.props) if (this._THREE) addRitePropBeacon(this._THREE, this.signatureProps, p);
         this.propAssets.then(assets => {
           if (this.visibleSignature !== rite) return;
           for (const p of rite.props) {

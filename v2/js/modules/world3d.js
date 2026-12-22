@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v586';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v586';
-import { createQuarksVfx } from './quarksVfx.js?v=v586';
-import { createSkyRays } from './skyRays3d.js?v=v586';
+import { devWarn } from './combatJuice.js?v=v587';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v587';
+import { createQuarksVfx } from './quarksVfx.js?v=v587';
+import { createSkyRays } from './skyRays3d.js?v=v587';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
