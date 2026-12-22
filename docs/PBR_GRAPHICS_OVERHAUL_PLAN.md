@@ -95,3 +95,9 @@
 - `v2/css/siman.css`: `#app.boss-active #toast`에 `top: auto; bottom: 136px; height: auto;` 적용해 세로 50% 박스 늘어남 버그 제거. `#app.boss-active #comboLabel`을 상단 안전 영역(`top: 52px; right: 78px;`)으로 이동해 보스 시전 예고 바 겹침 해소.
 - `v2/js/modules/actTheme3d.js` · `v2/js/inkarena.js`: 4막 조명(`fogHex: 0x131b2b`, `ambHex: 0x2c3648`, `fillHex: 0x4b5c7a`, `rimStrength: 0.82`)과 16장 팔레트 명도를 상향해 칠흑 암전 해소.
 - `v2/js/bossFx.js`: `반납 제단`·`여의주 파편`·`울릴 대종`·`혼등` 3D 기믹 프롭에 지면 3D 발광 링 + 수직 비콘을 추가해 어두운 바닥 위에서도 즉시 인지 가능하게 개선.
+
+### v582 완료 (보스 연출 레이어 리셋: 16장 암전 근본 해결 · `bossFx.js` ACES 톤매핑 · `삼재 파동` 정상화 · 2D 마법진 제거)
+- `v2/js/modules/mainLoop.js`: `amb.intensity = 0.0` / `fill = 0.0` / `rim = 0.0` 하드코딩을 해제(`0.42` / `0.55` / `0.65`, `hemi = 0.88`)해 16장 암흑 지형 근본 해결.
+- `v2/js/bossFx.js`: 모든 인라인 GLSL 셰이더 6곳에 `#include <tonemapping_fragment>` / `#include <colorspace_fragment>` 적용. `삼재 파동` `bandFrag`를 파스텔 살구/민트 불투명 띠에서 반투명 다크 판타지 틴트 + 선명한 경계선으로 전면 재설계.
+- `v2/js/modules/simanVfxShaders.js` · `v2/js/bossFx.js`: `bossMandala`·`hazardPool`의 구버전 2D `boss-mandala.webp` 스티커를 3D 절차적 `BOSS_RUNE_FRAG` 셰이더로 교체.
+- `v2/css/siman.css`: `#app.boss-active #comboLabel`을 상단 빈 여백(`top: 14px; right: 146px;`)으로 이동하고 강인도 문구·시전 바 간격 확보.
