@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v582';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v582';
+import { devWarn } from './combatJuice.js?v=v583';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v583';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -556,7 +556,7 @@ function renderCharge() {
   /* 게이지가 꽉 찬 순간, 매 판 최소 1회 불꽃 버튼 탭 안내를 띄운다. */
   if (full && rt.S && rt.S.playing && !rt.S.chargeReadyHint) {
     rt.S.chargeReadyHint = true;
-    showGuide('참 준비 — 우측 하단 <b>불꽃</b>을 눌러 참을 터뜨리세요', 3.6);
+    if (!(rt.S.boss && rt.S.boss.alive)) showGuide('참 준비 — 우측 하단 <b>불꽃</b>을 눌러 참을 터뜨리세요', 3.6);
     if (rt.audio && rt.audio.gong) rt.audio.gong();
     if (rt.markSeen('charge')) rt.telemetry.event('first_moment', { kind: 'charge', stage: rt.S.stageNo });
   }
