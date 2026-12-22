@@ -1819,19 +1819,27 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.ops.pose.armature_apply(selected=False)
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    if drop_deg >= 55.0:
+    if drop_deg >= 30.0:
         import statistics
         bpy.ops.object.select_all(action='DESELECT')
         tmp_arm.select_set(True)
         bpy.context.view_layer.objects.active = tmp_arm
         bpy.ops.object.mode_set(mode='EDIT')
         for side, sign in (('l', 1.0), ('r', -1.0)):
-            def _band_med(z0, z1, ax_min):
-                pts = [
-                    v.co for v in hero_mesh.data.vertices
-                    if z0 <= v.co.z <= z1 and (v.co.x * sign) >= ax_min
-                ]
-                if len(pts) < 8:
+            arm_all = [
+                v.co for v in hero_mesh.data.vertices
+                if (v.co.x * sign) >= 0.205 and 0.70 <= v.co.z <= 1.44
+            ]
+            if len(arm_all) < 24:
+                continue
+            max_ax = max(p.x * sign for p in arm_all)
+            span = max(0.08, max_ax - 0.205)
+
+            def _x_band_med(f0, f1):
+                lo_x = 0.205 + f0 * span
+                hi_x = 0.205 + f1 * span
+                pts = [p for p in arm_all if lo_x <= (p.x * sign) <= hi_x]
+                if len(pts) < 6:
                     return None
                 return Vector((
                     statistics.median(p.x for p in pts),
@@ -1839,11 +1847,11 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                     statistics.median(p.z for p in pts),
                 ))
 
-            up_med = _band_med(1.14, 1.32, 0.20)
-            el_med = _band_med(0.96, 1.12, 0.21)
-            ha_med = _band_med(0.76, 0.90, 0.23)
+            up_med = _x_band_med(0.00, 0.28)
+            el_med = _x_band_med(0.42, 0.58)
+            ha_med = _x_band_med(0.75, 0.94)
             if up_med and el_med and ha_med:
-                sh_head = Vector((sign * 0.185, up_med.y, min(1.36, up_med.z + 0.12)))
+                sh_head = Vector((sign * 0.185, up_med.y, min(1.375, max(1.32, up_med.z + 0.06))))
                 eb_clav = tmp_arm.data.edit_bones.get(f'clavicle_{side}')
                 eb_up = tmp_arm.data.edit_bones.get(f'upperarm_{side}')
                 eb_lo = tmp_arm.data.edit_bones.get(f'lowerarm_{side}')
@@ -1859,9 +1867,9 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                 if eb_ha:
                     eb_ha.head = ha_med
                     hdir = ha_med - el_med
-                    eb_ha.tail = ha_med + (hdir.normalized() if hdir.length > 1e-4 else Vector((0.0, 0.0, -1.0))) * 0.08
+                    eb_ha.tail = ha_med + (hdir.normalized() if hdir.length > 1e-4 else Vector((sign, 0.0, -1.0)).normalized()) * 0.08
                 print(
-                    f'[HeroPipeline:PoseLift] Fitted {side} A-pose centerline: '
+                    f'[HeroPipeline:PoseLift] Fitted {side} A-pose centerline (radial span={span:.3f}m): '
                     f'sh=({sh_head.x:+.3f},{sh_head.y:+.3f},{sh_head.z:+.3f}) '
                     f'el=({el_med.x:+.3f},{el_med.y:+.3f},{el_med.z:+.3f}) '
                     f'ha=({ha_med.x:+.3f},{ha_med.y:+.3f},{ha_med.z:+.3f})'
@@ -2012,7 +2020,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
         ax = abs(v.co.x)
         vz = v.co.z
         side = 'l' if v.co.x >= 0.0 else 'r'
-        if drop_deg >= 55.0:
+        if drop_deg >= 30.0:
             gap_x = 0.185 + max(0.0, 1.08 - vz) * 0.18
             in_upper_arm = False
             in_fore_hand = (ax >= gap_x and 0.68 <= vz <= 1.06)
@@ -2076,7 +2084,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                     waist_clean_cnt += 1
     print(f'[HeroPipeline:PoseLift] Symmetric A-pose arm isolation stripped torso leak on {arm_iso_cnt} verts, waist arm leak on {waist_clean_cnt} verts')
 
-    if drop_deg >= 55.0:
+    if drop_deg >= 30.0:
         flank_feather_cnt = 0
         flank_arm_idxs = {vg.index for vg in hero_mesh.vertex_groups if any(k in vg.name.lower() for k in ('upperarm', 'lowerarm', 'hand'))}
         for v in hero_mesh.data.vertices:
@@ -2121,7 +2129,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.context.view_layer.objects.active = tmp_arm
     bpy.ops.object.mode_set(mode='POSE')
     from mathutils import Quaternion
-    if drop_deg >= 55.0:
+    if drop_deg >= 30.0:
         for side_s, sign_s in (('l', 1.0), ('r', -1.0)):
             pb_c = tmp_arm.pose.bones.get(f'clavicle_{side_s}')
             db_u = donor_arm.data.bones.get(f'upperarm_{side_s}')
@@ -2183,8 +2191,8 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
             sh_cnt += 1
     if sh_cnt > 0:
         smod = hero_mesh.modifiers.new(name='ShoulderCreaseSmooth', type='SMOOTH')
-        smod.factor = 0.55
-        smod.iterations = 12
+        smod.factor = 0.40
+        smod.iterations = 6
         smod.vertex_group = sh_vg.name
         bpy.ops.object.modifier_apply(modifier=smod.name)
         print(f'[HeroPipeline:PoseLift] Smoothed shoulder joint crease on {sh_cnt} verts')
@@ -2192,7 +2200,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     if vg_rm:
         hero_mesh.vertex_groups.remove(vg_rm)
 
-    if drop_deg >= 55.0:
+    if drop_deg >= 30.0:
         fl_vg = hero_mesh.vertex_groups.new(name='_flank_smooth_tmp')
         fl_cnt = 0
         for v in hero_mesh.data.vertices:
@@ -2259,7 +2267,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     print(f'[HeroPipeline:PoseLift] Lifted to T-pose: X-span={bmax2.x - bmin2.x:.3f}m, Y-span={bmax2.z - bmin2.z:.3f}m')
 
     # 깊은 A-포즈에서 T-포즈로 올린 뒤, 팔과 몸통이 완전히 분리된 상태에서 donor_arm 기준 Bone-Heat 재스키닝 수행
-    if drop_deg >= 55.0 and not already_weighted:
+    if drop_deg >= 30.0 and not already_weighted:
         hero_mesh.vertex_groups.clear()
         saved_deform = {}
         for b in donor_arm.data.bones:

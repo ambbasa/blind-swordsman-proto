@@ -185,13 +185,13 @@ def build_cutouts(turnaround_path: Path, weapon_path: Path, out_dir: Path) -> di
     return manifest
 
 
-def run_hunyuan_2mv(manifest: dict, out_dir: Path, phase: str, octree: int, tex_res: int, low_vram: bool) -> None:
+def run_hunyuan_2mv(manifest: dict, out_dir: Path, phase: str, octree: int, tex_res: int, low_vram: bool, only: str = "all") -> None:
     worker = REPO_ROOT / "scripts/local_hunyuan3d.py"
     raw_dir = out_dir / "raw_glb"
     raw_dir.mkdir(parents=True, exist_ok=True)
 
     # 주의: 기본값으로 Delight를 활성화(--skip-delight 미지정)해 2D 음영이 baseColor에 구워지지 않도록 방지
-    if "hero_siman" in manifest["assets"]:
+    if only in ("all", "hero") and "hero_siman" in manifest["assets"]:
         mv_dir = out_dir / "mv_hero_siman"
         mv_dir.mkdir(parents=True, exist_ok=True)
         for vname in VIEW_NAMES:
@@ -212,7 +212,7 @@ def run_hunyuan_2mv(manifest: dict, out_dir: Path, phase: str, octree: int, tex_
         print("[clawmancer-pipeline] Running:", " ".join(cmd))
         subprocess.run(cmd, check=True)
 
-    if "hero_jade_sword" in manifest["assets"]:
+    if only in ("all", "weapon") and "hero_jade_sword" in manifest["assets"]:
         mv_dir = out_dir / "mv_hero_jade_sword"
         mv_dir.mkdir(parents=True, exist_ok=True)
         sw_front = mv_dir / "front.png"
@@ -288,8 +288,13 @@ def normalize_with_blender(in_glb: Path, out_glb: Path, asset_type: str, blender
     tmp_py.write_text(BLENDER_NORMALIZE_SNIPPET, encoding="utf-8")
     try:
         cmd = [blender_bin, "--background", "--python-exit-code", "1", "--python", str(tmp_py), "--", str(in_glb), str(out_glb), asset_type]
-        print("[clawmancer-pipeline] Running:", " ".join(cmd))
-        subprocess.run(cmd, check=True)
+        for attempt in range(1, 5):
+            print(f"[clawmancer-pipeline] Running (attempt {attempt}):", " ".join(cmd))
+            res = subprocess.run(cmd, check=False)
+            if res.returncode == 0:
+                return
+            if res.returncode not in (3221225477, -1073741819) or attempt == 4:
+                raise subprocess.CalledProcessError(res.returncode, cmd)
     finally:
         if tmp_py.exists():
             tmp_py.unlink()
@@ -310,6 +315,7 @@ def main() -> int:
     ap.add_argument("--asset-type", choices=("character", "weapon"), default="weapon")
     ap.add_argument("--normalize-blender", action="store_true")
     ap.add_argument("--blender-bin", default="blender")
+    ap.add_argument("--only", choices=("all", "hero", "weapon"), default="all", help="실행 대상 선택 (all/hero/weapon)")
     args = ap.parse_args()
 
     if args.from_glb is not None:
@@ -327,12 +333,17 @@ def main() -> int:
         return 0
 
     if args.run_hunyuan:
-        run_hunyuan_2mv(manifest, args.out_dir, args.phase, args.octree, args.tex_res, args.low_vram)
+        run_hunyuan_2mv(manifest, args.out_dir, args.phase, args.octree, args.tex_res, args.low_vram, only=args.only)
 
     if args.normalize_blender:
         raw_dir = args.out_dir / "raw_glb"
         norm_dir = args.out_dir / "normalized"
-        for name, atype in (("hero_siman", "character"), ("hero_jade_sword", "weapon")):
+        targets = (("hero_siman", "character"), ("hero_jade_sword", "weapon"))
+        if args.only == "hero":
+            targets = (("hero_siman", "character"),)
+        elif args.only == "weapon":
+            targets = (("hero_jade_sword", "weapon"),)
+        for name, atype in targets:
             src = raw_dir / f"{name}_raw.glb"
             if src.exists():
                 normalize_with_blender(src, norm_dir / f"{name}_norm.glb", atype, args.blender_bin)
