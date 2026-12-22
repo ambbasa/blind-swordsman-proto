@@ -2794,7 +2794,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v580') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v581') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3772,7 +3772,8 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   right: 12px;
 }
 #app.boss-active #comboLabel {
-  top: calc(108px + env(safe-area-inset-top, 0px));
+  top: calc(52px + env(safe-area-inset-top, 0px));
+  right: 78px;
 }
 
 /* 2) 우하단 엽전 · 스타일 등급을 좌하단 HP 바(bottom: 14px)에 바닥 정렬 */
@@ -4891,8 +4892,12 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   text-wrap: balance;
 }
 #app.boss-active #toast {
-  top: calc(190px + env(safe-area-inset-top, 0px));
+  top: auto;
+  bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+  height: auto;
+  padding: 8px 16px;
   font-size: 13px;
+  max-width: min(86vw, 380px);
 }
 
 /* ==================== v417 스토리 컷씬 2.5D 리라이팅 & 시네마틱 무대 고도화 ==================== */

@@ -90,3 +90,8 @@
 ### v580 완료 (화염·독무 상태이상 & 지형 파동 링 Fresnel 셰이더 마감)
 - `v2/js/inkmonsters3d.js`: 몬스터 **화염(`fireVfx`)**·**독무(`poisonVfx`)** 단색 `MeshBasicMaterial` → `GLOW_SHELL` Fresnel HDR `ShaderMaterial` 전환 (1024줄, 상한 1050줄 미만).
 - `v2/js/modules/inkTerrain3d.js`: 종 파동 토러스 링(`tMat1`, `tMat2`)과 혈석 링(`ringMat`) 단색 `MeshBasicMaterial` → `GLOW_SHELL` Fresnel HDR `ShaderMaterial` 전환 (`uOpacity` 애니메이션 연동).
+
+### v581 완료 (보스전 토스트 늘어남·16장 칠흑 암전·콤보 겹침·기믹 비콘 수정)
+- `v2/css/siman.css`: `#app.boss-active #toast`에 `top: auto; bottom: 136px; height: auto;` 적용해 세로 50% 박스 늘어남 버그 제거. `#app.boss-active #comboLabel`을 상단 안전 영역(`top: 52px; right: 78px;`)으로 이동해 보스 시전 예고 바 겹침 해소.
+- `v2/js/modules/actTheme3d.js` · `v2/js/inkarena.js`: 4막 조명(`fogHex: 0x131b2b`, `ambHex: 0x2c3648`, `fillHex: 0x4b5c7a`, `rimStrength: 0.82`)과 16장 팔레트 명도를 상향해 칠흑 암전 해소.
+- `v2/js/bossFx.js`: `반납 제단`·`여의주 파편`·`울릴 대종`·`혼등` 3D 기믹 프롭에 지면 3D 발광 링 + 수직 비콘을 추가해 어두운 바닥 위에서도 즉시 인지 가능하게 개선.
