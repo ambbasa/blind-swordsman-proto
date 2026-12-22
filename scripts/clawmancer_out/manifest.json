@@ -12,6 +12,16 @@
         223,
         218
       ],
+      "alignment": {
+        "top_drift_px": 0,
+        "bot_drift_px": 0,
+        "widths": {
+          "front": 518,
+          "left": 204,
+          "right": 194,
+          "back": 516
+        }
+      },
       "views": {
         "front": {
           "path": "scripts\\clawmancer_out\\cutouts\\hero_siman_front.png",
@@ -22,6 +32,12 @@
           "size": [
             1024,
             1024
+          ],
+          "silhouette_bbox": [
+            253,
+            61,
+            770,
+            961
           ]
         },
         "left": {
@@ -33,6 +49,12 @@
           "size": [
             1024,
             1024
+          ],
+          "silhouette_bbox": [
+            410,
+            61,
+            613,
+            961
           ]
         },
         "right": {
@@ -44,6 +66,12 @@
           "size": [
             1024,
             1024
+          ],
+          "silhouette_bbox": [
+            415,
+            61,
+            608,
+            961
           ]
         },
         "back": {
@@ -55,6 +83,12 @@
           "size": [
             1024,
             1024
+          ],
+          "silhouette_bbox": [
+            254,
+            61,
+            769,
+            961
           ]
         }
       }
@@ -73,6 +107,12 @@
       "size": [
         1024,
         1024
+      ],
+      "silhouette_bbox": [
+        443,
+        61,
+        580,
+        961
       ]
     }
   }
