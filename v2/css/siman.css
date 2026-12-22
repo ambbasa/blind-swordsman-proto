@@ -2794,7 +2794,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v585') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v586') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5991,9 +5991,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   }
 }
 
-/* v585: 취약 배지가 엽전 표시를 덮지 않도록 HP 바 우상단 외부 배치 */
+/* v586: 취약 배지가 엽전 표시를 덮지 않도록 HP 바 우상단 외부 배치 */
 #hud #hpWrap { overflow: visible; }
 #hud .vuln-badge { position: absolute; left: 46px; right: auto; bottom: calc(100% + 17px); margin-left: 0; white-space: nowrap; z-index: 6; pointer-events: none; }
 
-/* v585: 보스 컷신 타이틀 띠를 하단 대사 바로 위로 내려 보스 전신 가림 방지 */
+/* v586: 보스 컷신 타이틀 띠를 하단 대사 바로 위로 내려 보스 전신 가림 방지 */
 #bossCinema .bcin-splash { top: auto; bottom: calc(116px + env(safe-area-inset-bottom, 0px)); transform: none; }

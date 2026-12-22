@@ -101,8 +101,8 @@ vec3 selectiveBloom( vec2 uv, vec2 px ) {
   for ( int i = 0; i < 8; i++ ) {
     float a = float( i ) * 0.78539816;
     vec2 dir = vec2( cos( a ), sin( a ) );
-    float rad = ( i < 4 ) ? 1.8 : 3.6;
-    float w = ( i < 4 ) ? 0.68 : 0.32;
+    float rad = ( i == 0 || i == 2 || i == 4 || i == 6 ) ? 1.8 : 2.6;
+    float w = ( i == 0 || i == 2 || i == 4 || i == 6 ) ? 0.56 : 0.44;
     vec2 suv = clamp( uv + dir * px * rad, vec2( 0.002 ), vec2( 0.998 ) );
     vec3 sc = texture2D( tDiffuse, suv ).rgb;
     float sl = luma( sc );
