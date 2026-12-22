@@ -83,7 +83,7 @@ function getFirePoolMat() {
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
-  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
   m.userData._sharedPropShadowMat = true;
   _firePoolMat = m;
   return _firePoolMat;
@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v592', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v593', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
