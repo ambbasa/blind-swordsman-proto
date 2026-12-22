@@ -1669,6 +1669,97 @@ def smooth_joint_weights(mesh_obj, donor_bone_names, neck_z=1.36, iterations=3, 
     print(f'[HeroPipeline:JointSmooth] Polished shoulder/elbow/wrist/neck transitions on {len(target_bands)} verts')
 
 
+def sculpt_tpose_armpit_silhouette(hero_mesh):
+    def _smoothstep(edge0, edge1, x):
+        t = max(0.0, min(1.0, (x - edge0) / max(1e-6, edge1 - edge0)))
+        return t * t * (3.0 - 2.0 * t)
+
+    def _percentile(vals, q, fallback):
+        if not vals:
+            return fallback
+        s = sorted(vals)
+        idx = min(len(s) - 1, max(0, int(len(s) * q)))
+        return s[idx]
+
+    tucked_indices = set()
+    max_disp = 0.0
+    z_bots = {'l': 0.0, 'r': 0.0}
+
+    for side, sgn, k_fillet, fb_z in (('l', 1.0, 0.00042, 1.265), ('r', -1.0, 0.00032, 1.278)):
+        arm_zs = [
+            v.co.z for v in hero_mesh.data.vertices
+            if 0.40 <= (v.co.x * sgn) <= 0.50 and v.co.z >= 1.15
+        ]
+        z_arm_bot = max(1.255, min(1.285, _percentile(arm_zs, 0.05, fb_z)))
+        z_bots[side] = z_arm_bot
+
+        waist_xs = [
+            v.co.x * sgn for v in hero_mesh.data.vertices
+            if 1.00 <= v.co.z <= 1.08 and 0.0 < (v.co.x * sgn) < 0.25
+        ]
+        x_waist = max(0.150, min(0.168, _percentile(waist_xs, 0.95, 0.156)))
+
+        for v in hero_mesh.data.vertices:
+            vz = v.co.z
+            if not (1.06 <= vz < z_arm_bot):
+                continue
+            ax = v.co.x * sgn
+            if not (0.155 <= ax <= 0.46):
+                continue
+            x_torso = x_waist + 0.022 * max(0.0, min(1.0, (vz - 1.06) / 0.20))
+            du = ax - x_torso
+            dv = z_arm_bot - vz
+            if du > 1e-4 and dv > 1e-4 and (du * dv) > k_fillet:
+                a = du * dv
+                b = du * du + dv * dv
+                disc = max(0.0, (du * du - dv * dv) ** 2 + 4.0 * k_fillet * a)
+                t = (b - math.sqrt(disc)) / (2.0 * a)
+                du_new = max(0.0, du - t * dv)
+                dv_new = max(0.0, dv - t * du)
+                wz = _smoothstep(1.06, 1.11, vz)
+                wx = 1.0 - _smoothstep(0.39, 0.45, ax)
+                w = wz * wx
+                if w <= 1e-6:
+                    continue
+                ax_final = ax + w * ((x_torso + du_new) - ax)
+                z_final = vz + w * ((z_arm_bot - dv_new) - vz)
+                disp = math.hypot(ax_final - ax, z_final - vz)
+                if disp > max_disp:
+                    max_disp = disp
+                v.co.x = sgn * ax_final
+                v.co.z = z_final
+                tucked_indices.add(v.index)
+
+    hero_mesh.data.update()
+
+    if tucked_indices:
+        vg_nm = '_armpit_tuck_smooth_tmp'
+        sm_vg = hero_mesh.vertex_groups.get(vg_nm) or hero_mesh.vertex_groups.new(name=vg_nm)
+        sm_cnt = 0
+        for v in hero_mesh.data.vertices:
+            if (v.index in tucked_indices) or (1.10 <= v.co.z <= 1.32 and 0.14 <= abs(v.co.x) <= 0.42):
+                sm_vg.add([v.index], 1.0, 'REPLACE')
+                sm_cnt += 1
+        if sm_cnt > 0:
+            bpy.ops.object.select_all(action='DESELECT')
+            hero_mesh.select_set(True)
+            bpy.context.view_layer.objects.active = hero_mesh
+            smod = hero_mesh.modifiers.new(name='ArmpitTuckSmooth', type='SMOOTH')
+            smod.factor = 0.38
+            smod.iterations = 6
+            smod.vertex_group = sm_vg.name
+            bpy.ops.object.modifier_apply(modifier=smod.name)
+        vg_rm = hero_mesh.vertex_groups.get(vg_nm)
+        if vg_rm:
+            hero_mesh.vertex_groups.remove(vg_rm)
+        hero_mesh.data.update()
+
+    print(
+        f'[HeroPipeline:ArmpitTuck] Tucked bat-wing silhouette on {len(tucked_indices)} verts '
+        f'(L_zbot={z_bots["l"]:.3f}, R_zbot={z_bots["r"]:.3f}, max_disp={max_disp:.3f}m)'
+    )
+
+
 def fit_donor_limb_bones_to_tpose_mesh(hero_mesh, donor_arm):
     import statistics
 
@@ -2407,6 +2498,8 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
             bmin2, bmax2 = world_bbox([hero_mesh])
             print(f'[HeroPipeline:PoseLift] Clamped T-pose wingspan outside shoulders: ratio={(bmax2.x - bmin2.x) / max(1e-4, bmax2.z - bmin2.z):.3f}')
     print(f'[HeroPipeline:PoseLift] Lifted to T-pose: X-span={bmax2.x - bmin2.x:.3f}m, Y-span={bmax2.z - bmin2.z:.3f}m')
+    if drop_deg >= 30.0:
+        sculpt_tpose_armpit_silhouette(hero_mesh)
     fit_donor_limb_bones_to_tpose_mesh(hero_mesh, donor_arm)
 
     # 깊은 A-포즈에서 T-포즈로 올린 뒤, 팔과 몸통이 완전히 분리된 상태에서 donor_arm 기준 Bone-Heat 재스키닝 수행
