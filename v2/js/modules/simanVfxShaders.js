@@ -388,7 +388,7 @@ void main() {
     col += uColor * cracks * emberLife * 1.45;
     alpha = clamp((basin * 0.72 + rim * 0.42) * fadeIn * fadeOut, 0.0, 0.84);
   } else if (uMode < 1.5) {
-    /* 1: v589 Organic crystalline frost patch (no radial lemon-slice spokes or thick white rim) */
+    /* 1: v590 Organic crystalline frost patch (no radial lemon-slice spokes or thick white rim) */
     float iceNoise = svFbm(p * 4.2 + vec2(uSeed, -uSeed * 0.7));
     float crystal = svFbm(p * 10.5 + vec2(-uSeed * 0.4, uSeed * 0.9));
     float patchMask = 1.0 - smoothstep(0.28, 0.92, r + (iceNoise - 0.5) * 0.38);
@@ -409,7 +409,7 @@ void main() {
     col = vec3(0.02, 0.022, 0.026) + uColor * seam * emberLife * 1.4;
     alpha = clamp((gouge * 0.62 + seam * 0.35 * emberLife) * fadeIn * fadeOut, 0.0, 0.78);
   } else {
-    /* 3: Grounded dark ink / crimson stain (v589: subtle, never white/beige) */
+    /* 3: Grounded dark ink / crimson stain (v590: subtle, never white/beige) */
     float blob = 1.0 - smoothstep(0.18, 0.86, r + (n1 - 0.5) * 0.52 + (n2 - 0.5) * 0.22);
     col = mix(uColor * 0.16, uColor * 0.38, n2);
     alpha = clamp(blob * 0.42 * fadeIn * fadeOut, 0.0, 0.46);
@@ -622,7 +622,7 @@ void main() {
 }
 `;
 
-/* ---------- v589 Crystalline Fresnel Frost Shell Shader ---------- */
+/* ---------- v590 Crystalline Fresnel Frost Shell Shader ---------- */
 export const ICE_SHELL_VERT = /* glsl */`
 varying vec3 vNormalV;
 varying vec3 vViewDir;
@@ -666,7 +666,7 @@ void main() {
 }
 `;
 
-/* ---------- v589 Shared PBR/Fresnel Emissive Energy Shader ---------- */
+/* ---------- v590 Shared PBR/Fresnel Emissive Energy Shader ---------- */
 export const GLOW_SHELL_VERT = /* glsl */`
 varying vec3 vNormV;
 varying vec3 vViewD;
@@ -700,7 +700,7 @@ void main() {
 }
 `;
 
-/* ---------- v589 Minimal 3D Boss Rune Ring (replaces flat boss-mandala.webp sticker) ---------- */
+/* ---------- v590 Minimal 3D Boss Rune Ring (replaces flat boss-mandala.webp sticker) ---------- */
 export const BOSS_RUNE_FRAG = /* glsl */`
 uniform float uTime;
 uniform float uOpacity;
