@@ -15,6 +15,8 @@ export const ACT_THEMES_3D = Object.freeze({
     fillHex: 0x4e7982,
     ambHex: 0x2a3f45,
     rimHex: 0x7ef2dc,
+    hemiSkyHex: 0x9ab0b8,
+    sheenHex: 0xdcccb0,
     rimStrength: 0.42,
     mistHex: 0x1c2e33,
     mistAmt: 0.30,
@@ -40,6 +42,8 @@ export const ACT_THEMES_3D = Object.freeze({
     fillHex: 0x6ea89f,
     ambHex: 0x45605b,
     rimHex: 0x8ef0d8,
+    hemiSkyHex: 0x92b5ad,
+    sheenHex: 0xc4d8cc,
     rimStrength: 0.36,
     mistHex: 0x2e4a45,
     mistAmt: 0.32,
@@ -65,6 +69,8 @@ export const ACT_THEMES_3D = Object.freeze({
     fillHex: 0x995866,
     ambHex: 0x5c3c3a,
     rimHex: 0xff987d,
+    hemiSkyHex: 0xd09888,
+    sheenHex: 0xe6a88c,
     rimStrength: 0.38,
     mistHex: 0x4a292d,
     mistAmt: 0.34,
@@ -90,6 +96,8 @@ export const ACT_THEMES_3D = Object.freeze({
     fillHex: 0x4b5c7a,
     ambHex: 0x2c3648,
     rimHex: 0xc4ddf6,
+    hemiSkyHex: 0xa4b2d2,
+    sheenHex: 0xbac8e4,
     rimStrength: 0.82,
     mistHex: 0x182030,
     mistAmt: 0.14,
@@ -161,7 +169,7 @@ export function syncSceneActTheme3D({ actNo, scene, lights, arena, paperFx, hero
     }
     if (lights.fill && lights.fill.color && lights.fill.color.setHex) lights.fill.color.setHex(t.fillHex);
     if (lights.amb && lights.amb.color && lights.amb.color.setHex) lights.amb.color.setHex(t.ambHex);
-    if (lights.hemi && lights.hemi.color && lights.hemi.color.setHex) lights.hemi.color.setHex(t.rimHex);
+    if (lights.hemi && lights.hemi.color && lights.hemi.color.setHex) lights.hemi.color.setHex(t.hemiSkyHex || t.keyHex);
     if (lights.hemi && lights.hemi.groundColor && lights.hemi.groundColor.setHex) lights.hemi.groundColor.setHex(t.hemiGroundHex);
     if (lights.rim && lights.rim.color && lights.rim.color.setHex) lights.rim.color.setHex(t.rimHex);
     if (lights.sky && lights.sky.material && lights.sky.material.uniforms) {
@@ -179,7 +187,7 @@ export function syncSceneActTheme3D({ actNo, scene, lights, arena, paperFx, hero
       lights.setShadowDir(t.moonDir[0], t.moonDir[1], t.moonDir[2]);
     }
     if (lights.inkUniforms && lights.inkUniforms.uGroundSheenCol && lights.inkUniforms.uGroundSheenCol.value && lights.inkUniforms.uGroundSheenCol.value.setHex) {
-      lights.inkUniforms.uGroundSheenCol.value.setHex(t.rimHex);
+      lights.inkUniforms.uGroundSheenCol.value.setHex(t.sheenHex || t.keyHex);
     }
   }
 

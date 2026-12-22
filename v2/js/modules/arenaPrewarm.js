@@ -235,14 +235,7 @@ export function createArenaPrewarm(rt) {
       m.rotation.x = -Math.PI / 2;
       return m;
     });
-    if (rt.three && rt.three.vfxLab && rt.three.vfxLab.lazyPresetNames) {
-      rt.three.vfxLab.lazyPresetNames().forEach(function (pName) {
-        add('vfxLab:' + pName, function () {
-          const list = rt.three.vfxLab.ensurePreset(pName);
-          return list && list[0] && list[0].group;
-        });
-      });
-    }
+    /* v595: vfxLab prewarm retired */
     ['jade', 'fire', 'ice', 'poison', 'lightning'].forEach(function (el) {
       add('slash:' + el, function () {
         const s = rt.createInkSlash({ from: { x: 0, z: 0 }, to: { x: 0, z: 1 }, elem: el });

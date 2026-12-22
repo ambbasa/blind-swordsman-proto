@@ -29,7 +29,12 @@ export class SimanVfx3D {
 
     this._impact = { t: 0, dur: 0, seed: 1, mode: 'center', safe: false };
     this._flashTimes = [];
+    this._lights = null;
     this._biome = { dustHex: SMOKE_TINTS.dust, debrisHex: 0x4b4642, smokeTint: 'dust' };
+  }
+
+  attachLights(lightPool) {
+    this._lights = lightPool || null;
   }
 
   setBiomePalette(groundMode) {
@@ -468,7 +473,10 @@ export class SimanVfx3D {
       });
     }
     if (opts.crater) {
-      this.spawnGroundMark(x, z, { mode: 'crater', radius: radius * 0.95, colorHex, dur: opts.markDur || 4.0 });
+      this.spawnGroundMark(x, z, { mode: 'crater', radius: radius * 0.95, colorHex, dur: opts.markDur || 12.0 });
+    }
+    if (this._lights) {
+      this._lights.burst(x, 1.5, z, { color: colorHex, intensity: Math.min(10, 4.5 + radius * 1.1), duration: 0.22 });
     } else if (opts.markMode) {
       this.spawnGroundMark(x, z, { mode: opts.markMode, radius: radius * 0.9, colorHex, dur: opts.markDur || 2.8 });
     }
@@ -510,7 +518,10 @@ export class SimanVfx3D {
     this.spawnSparks(x, z, 36, { y: 0.7, color: isIce ? 0xaef2ff : 0xffb848, speed: 9.6 });
     this.spawnDebris(x, z, 24, { colorHex: isIce ? 0x8ccbe6 : 0x484440, speed: 8.2, scale: 1.15 });
     this.spawnSmokePlume(x, z, 12, { tint: isIce ? 'snow' : 'soot', scale: 1.55, speed: 4.2, spread: 1.6, life: 0.95 });
-    this.spawnGroundMark(x, z, { mode: isIce ? 'frost' : 'crater', radius: R * 0.62, colorHex: isIce ? 0x78dcff : 0xff6e2e, dur: 4.2 });
+    this.spawnGroundMark(x, z, { mode: isIce ? 'frost' : 'crater', radius: R * 0.62, colorHex: isIce ? 0x78dcff : 0xff6e2e, dur: 14.0 });
+    if (this._lights) {
+      this._lights.burst(x, 2.0, z, { color: isIce ? 0x78dcff : 0xff8c3a, intensity: 9.5, duration: 0.30 });
+    }
     const baseAng = Math.random() * Math.PI * 2;
     for (let li = 0; li < 4; li++) {
       const la = baseAng + li * (Math.PI * 0.5) + (Math.random() - 0.5) * 0.45;

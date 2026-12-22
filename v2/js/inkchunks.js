@@ -427,12 +427,18 @@ function createArenaWorld(opts) {
   const _pbrRep = _pbrBiome === 'snow' ? 10 : (_pbrBiome === 'slate' ? 12 : (_pbrBiome === 'dirt' || _pbrBiome === 'rocky' ? 14 : 16));
   const { diffTex: groundDiffTex, normalTex: groundNormalTex, roughTex: groundRoughTex } = loadPbrGroundSet(_pbrBiome, _pbrRep);
   const _nScale = _pbrBiome === 'snow' ? 0.42 : (_pbrBiome === 'stone' ? 1.32 : (_pbrBiome === 'rocky' ? 1.24 : (_pbrBiome === 'slate' ? 1.15 : 1.08)));
+  const _groundTint = _groundMode === 3 ? 0xcad8e8
+    : (_pbrBiome === 'slate' || _pbrBiome === 'stone' || _pbrBiome === 'rocky' ? 0x768090
+    : (_groundMode === 4 ? 0x6c727e : 0x737975));
+  const _groundRough = _groundMode === 3 ? 0.66
+    : (_pbrBiome === 'slate' || _pbrBiome === 'stone' || _groundMode === 4 ? 0.48 : 0.58);
   const groundMat = new THREE.MeshStandardMaterial({
-    map: groundDiffTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale, _nScale),
+    map: groundDiffTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale * 1.22, _nScale * 1.22),
     roughnessMap: groundRoughTex, bumpMap: null,
-    color: new THREE.Color(_groundMode === 3 ? 0xf8fbff : 0xe4e8ec),
-    roughness: _groundMode <= 1 ? 0.80 : (_groundMode === 3 ? 0.86 : 0.90),
-    metalness: 0.04,
+    color: new THREE.Color(_groundTint),
+    roughness: _groundRough,
+    metalness: 0.05,
+    envMapIntensity: 1.15,
     vertexColors: true
   });
   groundMat.userData.inkGround = true;

@@ -31,31 +31,22 @@ export function createBossCinematic(rt) {
   }
 
   function triggerActVfx(boss, act) {
-    const vl = rt.three && rt.three.vfxLab;
-    const fx = rt.three && rt.three.shaderFx3d;
+    const v3 = rt.three && rt.three.vfx3d;
     const bx = boss.x, bz = boss.z;
-    if (vl) {
-      if (act === 1) {
-        vl.spawnFlamePillar(bx, bz, { scale: 1.15, speed: 1.0 });
-        vl.spawnBossBurst(bx, bz, { scale: 1.05, speed: 1.1 });
-      } else if (act === 2) {
-        vl.spawnSpiralWard(bx, bz, { scale: 1.2, speed: 1.05 });
-        vl.spawnBlackHole(bx, bz, { scale: 0.95, speed: 1.15 });
-      } else if (act === 3) {
-        vl.spawnThunderStrike(bx, bz, { scale: 1.1, speed: 0.95 });
-        vl.spawnBlackHole(bx, bz, { scale: 1.0, speed: 1.1 });
-      } else {
-        vl.spawnFrostNova(bx, bz, { scale: 1.2, speed: 1.0 });
-        vl.spawnThunderStrike(bx, bz, { scale: 1.05, speed: 0.95 });
+    const col = act === 1 ? 0xff6230 : (act === 2 ? 0x4ae6c4 : (act === 3 ? 0xe03254 : 0x62d4ff));
+    if (v3) {
+      v3.spawnSwirl(bx, bz, { colorHex: col, radius: 3.4, dur: 1.25 });
+      v3.spawnShockRing(bx, bz, { colorHex: col, r0: 0.6, r1: 6.8, dur: 0.68 });
+      v3.spawnImpactBurst(bx, bz, { colorHex: col, radius: 3.6, debris: 14, smoke: 8, crater: true, markDur: 12.0 });
+      if (act === 3 || act === 4) {
+        v3.spawnLightning({ x: bx, y: 11, z: bz }, { x: bx, y: 0.1, z: bz }, { colorHex: act === 4 ? 0x86e0ff : 0xff5278, width: 0.16 });
       }
     }
-    if (fx && fx.spawnShockwave) {
-      const col = act === 1 ? 0xff6230 : (act === 2 ? 0x4ae6c4 : (act === 3 ? 0xe03254 : 0x62d4ff));
-      fx.spawnShockwave(bx, bz, { r0: 0.6, r1: 6.5, colorHex: col, dur: 0.65 });
-    }
     if (rt.three && rt.three.lights) {
-      const lcol = act === 1 ? 0xff5a28 : (act === 2 ? 0x42e8c8 : (act === 3 ? 0xd82848 : 0x5cc8ff));
-      rt.three.lights.burst(bx, 2.2, bz, { color: lcol, intensity: 8.0, duration: 0.85 });
+      rt.three.lights.burst(bx, 2.4, bz, { color: col, intensity: 10.5, duration: 0.95 });
+    }
+    if (rt.three && rt.three.bloom && rt.three.bloom.pulseChromatic) {
+      rt.three.bloom.pulseChromatic(0.8);
     }
   }
 
@@ -208,7 +199,7 @@ export function createBossCinematic(rt) {
         try { rt.audio.gong(); } catch (_) { /* non-fatal fallback */ }
       }
       if (!rt.a11yShake() && !rt.reducedMotion()) {
-        rt.S.shake = Math.max(rt.S.shake || 0, 0.58);
+        if (rt.S) rt.S.shake = Math.max(rt.S.shake || 0, 0.58);
       }
       rt.haptic && rt.haptic([28, 22, 52]);
       triggerActVfx(b, state.act);
@@ -277,7 +268,7 @@ export function createBossCinematic(rt) {
 
     /* 보스 포효 순간 시네마틱 쉐이크 반영 */
     let sx = 0, sy = 0, sz = 0;
-    if (rt.S.shake > 0) {
+    if (rt.S && rt.S.shake > 0) {
       rt.S.shake = Math.max(0, rt.S.shake - (dt || 0.016) * 1.45);
       rt.S._shakePhase = (rt.S._shakePhase || 0) + (dt || 0.016) * 32.0;
       const tr = Math.min(1.0, rt.S.shake);

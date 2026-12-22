@@ -108,13 +108,14 @@ export function makeHeroGlb(height) {
           const phys = new THREE.MeshPhysicalMaterial({
             color: 0xffffff,
             map: mat.map || null,
-            normalMap: null,
+            normalMap: mat.normalMap || null,
+            normalScale: new THREE.Vector2(0.85, 0.85),
             roughnessMap: mat.roughnessMap || null,
-            roughness: 0.94,
+            roughness: mat.roughnessMap ? 0.88 : 0.78,
             metalness: 0.0,
-            sheen: 0.04,
-            sheenRoughness: 0.92,
-            sheenColor: new THREE.Color(0x88847c)
+            sheen: 0.14,
+            sheenRoughness: 0.68,
+            sheenColor: new THREE.Color(0x9ca4b0)
           });
           if (phys.map) {
             phys.map.anisotropy = 4;
@@ -127,11 +128,9 @@ export function makeHeroGlb(height) {
           mat.dispose();
           targetMat = phys;
         } else {
-          targetMat.roughness = 0.94;
+          targetMat.roughness = targetMat.roughnessMap ? 0.86 : 0.76;
           targetMat.metalness = 0.0;
-          targetMat.normalMap = null;
-          targetMat.roughnessMap = null;
-          targetMat.metalnessMap = null;
+          if (targetMat.normalMap) targetMat.normalScale = new THREE.Vector2(0.75, 0.75);
           if (targetMat.color) targetMat.color.setHex(0xffffff);
           if (targetMat.map) {
             targetMat.map.anisotropy = 4;

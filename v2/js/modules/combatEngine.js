@@ -477,9 +477,10 @@ function applyPath(from, to, rec, skip) {
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 0.9, z: z.z }, { x: near.x, y: 0.5, z: near.z }, { color: 0x7ab4ff, core: 0xf4f9ff, hold: 0.12, fade: 0.16, sparks: 6 });
         cTargets[ci] = null;
       }
-      if (swordChain > 0 && rt.three && rt.three.vfxLab && (!rt.S._lastThunderFxT || (nowEl - rt.S._lastThunderFxT) >= 0.35)) {
+      if (swordChain > 0 && rt.three && rt.three.vfx3d && (!rt.S._lastThunderFxT || (nowEl - rt.S._lastThunderFxT) >= 0.35)) {
         rt.S._lastThunderFxT = nowEl;
-        rt.three.vfxLab.spawnThunderStrike(z.x, z.z, { scale: 0.85, noDisc: true, speed: 1.35 });
+        rt.three.vfx3d.spawnLightning({ x: z.x, y: 9.5, z: z.z }, { x: z.x, y: 0.1, z: z.z }, { colorHex: 0x8ce4ff, width: 0.11 });
+        if (rt.three.lights) rt.three.lights.burst(z.x, 1.8, z.z, { color: 0x7ad8ff, intensity: 6.0, duration: 0.18 });
       }
     }
     if (wasAlive && !z.alive) killN++;
