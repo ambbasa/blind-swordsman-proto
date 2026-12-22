@@ -817,6 +817,56 @@ def merge_vertex_groups(mesh_obj, src_armature, donor_bone_names):
 
 
 
+def _cap_holes_with_uv(bm, affected_vcoords, max_sides=24):
+    """Fill small boundary holes touching affected_vcoords, triangulate, copy neighbor UVs, and align winding."""
+    if not affected_vcoords or len(affected_vcoords) > 400:
+        return 0
+    open_edges = [
+        e for e in bm.edges
+        if e.is_boundary and any(
+            (e.verts[0].co - sc).length < 1e-4 or (e.verts[1].co - sc).length < 1e-4
+            for sc in affected_vcoords
+        )
+    ]
+    if not (0 < len(open_edges) <= 160):
+        return 0
+    try:
+        res = bmesh.ops.holes_fill(bm, edges=open_edges, sides=max_sides)
+    except Exception:
+        return 0
+    raw_faces = list(res.get('faces', []))
+    if not raw_faces:
+        return 0
+    tri = bmesh.ops.triangulate(bm, faces=raw_faces)
+    new_faces = [f for f in tri.get('faces', []) if f.is_valid]
+    new_set = set(new_faces)
+
+    # Orient each cap face to match adjacent non-cap face winding (opposite half-edge direction).
+    for nf in new_faces:
+        vote = 0
+        for lp in nf.loops:
+            for olp in lp.edge.link_loops:
+                if olp.face not in new_set:
+                    vote += -1 if olp.vert == lp.vert else 1
+        if vote < 0:
+            nf.normal_flip()
+
+    uv_layer = bm.loops.layers.uv.active
+    if uv_layer is not None:
+        for nf in new_faces:
+            for lp in nf.loops:
+                nbr_uvs = [
+                    olp[uv_layer].uv for olp in lp.vert.link_loops
+                    if olp.face not in new_set
+                ]
+                if nbr_uvs:
+                    lp[uv_layer].uv = (
+                        sum(u.x for u in nbr_uvs) / len(nbr_uvs),
+                        sum(u.y for u in nbr_uvs) / len(nbr_uvs),
+                    )
+    return len(new_faces)
+
+
 def sever_fused_bridge_faces(mesh_obj, max_rest_edge=0.18):
     """
     A-포즈 3D 생성 시 손/팔이 허리/코트 자락에 융합되어 T-포즈 리프트 후
@@ -836,20 +886,10 @@ def sever_fused_bridge_faces(mesh_obj, max_rest_edge=0.18):
         loose_verts = [v for v in bm.verts if len(v.link_faces) == 0]
         if loose_verts:
             bmesh.ops.delete(bm, geom=loose_verts, context='VERTS')
-        # Only cap small holes created by severing (never touch pre-existing UV-seam open edges)
-        if len(severed_vcoords) <= 400:
-            open_edges = [
-                e for e in bm.edges
-                if e.is_boundary and any((e.verts[0].co - sc).length < 1e-4 for sc in severed_vcoords)
-            ]
-            if 0 < len(open_edges) <= 120:
-                try:
-                    bmesh.ops.holes_fill(bm, edges=open_edges, sides=16)
-                except Exception:
-                    pass
+        capped = _cap_holes_with_uv(bm, severed_vcoords, max_sides=24)
         bm.to_mesh(mesh_obj.data)
         mesh_obj.data.update()
-        print(f'[HeroPipeline:SeverWebbing] Removed {len(bad_faces)} stretched hand-hip bridge faces (>{max_rest_edge:.2f}m) & capped cleanly')
+        print(f'[HeroPipeline:SeverWebbing] Removed {len(bad_faces)} stretched hand-hip bridge faces (>{max_rest_edge:.2f}m), capped {capped} tris')
     else:
         print(f'[HeroPipeline:SeverWebbing] 0 stretched bridge faces (>{max_rest_edge:.2f}m) [CLEAN]')
     bm.free()
@@ -1399,11 +1439,16 @@ def kill_pose_spikes_all_clips(mesh_obj, arm_obj, edge_thresh=0.19, max_rounds=6
                         if any((min(e.verts[0].index, e.verts[1].index), max(e.verts[0].index, e.verts[1].index)) in bad_edge_pairs for e in f.edges)
                     ]
                     if 0 < len(bad_faces) <= 40:
+                        severed_vcoords = [v.co.copy() for f in bad_faces for v in f.verts]
                         bmesh.ops.delete(bm_s, geom=bad_faces, context='FACES')
+                        loose_s = [v for v in bm_s.verts if len(v.link_faces) == 0]
+                        if loose_s:
+                            bmesh.ops.delete(bm_s, geom=loose_s, context='VERTS')
+                        capped_s = _cap_holes_with_uv(bm_s, severed_vcoords, max_sides=24)
                         bm_s.to_mesh(me)
                         me.update()
                         severed = len(bad_faces)
-                        print(f'[HeroPipeline:SpikeHealer] Round {rnd}: severed {severed} stubborn stretched bridge faces (worst_edge={worst_edge:.4f}m)')
+                        print(f'[HeroPipeline:SpikeHealer] Round {rnd}: severed {severed} stubborn stretched bridge faces (capped {capped_s} tris, worst_edge={worst_edge:.4f}m)')
                     bm_s.free()
                     if severed > 0:
                         clean_floating_islands(mesh_obj, min_ratio=0.008, min_verts=48, max_gap=0.035)
@@ -2031,6 +2076,44 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                     waist_clean_cnt += 1
     print(f'[HeroPipeline:PoseLift] Symmetric A-pose arm isolation stripped torso leak on {arm_iso_cnt} verts, waist arm leak on {waist_clean_cnt} verts')
 
+    if drop_deg >= 55.0:
+        flank_feather_cnt = 0
+        flank_arm_idxs = {vg.index for vg in hero_mesh.vertex_groups if any(k in vg.name.lower() for k in ('upperarm', 'lowerarm', 'hand'))}
+        for v in hero_mesh.data.vertices:
+            ax = abs(v.co.x)
+            vz = v.co.z
+            if not (1.04 <= vz <= 1.32):
+                continue
+            x0, x1 = (0.170, 0.215) if vz < 1.16 else (0.155, 0.210)
+            if ax >= x1:
+                continue
+            u = max(0.0, min(1.0, (ax - x0) / (x1 - x0)))
+            arm_keep = u * u * (3.0 - 2.0 * u)
+            rem = 0.0
+            kept = {}
+            for g in list(v.groups):
+                if g.group in flank_arm_idxs and g.weight > 1e-6:
+                    keep_w = g.weight * arm_keep
+                    rem += (g.weight - keep_w)
+                    if keep_w > 1e-6:
+                        kept[g.group] = keep_w
+                elif g.weight > 1e-6:
+                    kept[g.group] = g.weight
+            if rem > 1e-6:
+                tgt_name = 'spine_02' if vz < 1.22 else 'spine_03'
+                tgt_vg = vg_map_ap.get(tgt_name) or hero_mesh.vertex_groups.new(name=tgt_name)
+                vg_map_ap[tgt_name] = tgt_vg
+                kept[tgt_vg.index] = kept.get(tgt_vg.index, 0.0) + rem
+                top4 = sorted(kept.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    for g in list(v.groups):
+                        hero_mesh.vertex_groups[g.group].remove([v.index])
+                    for gidx, w in top4:
+                        hero_mesh.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+                    flank_feather_cnt += 1
+        print(f'[HeroPipeline:PoseLift] Feathered A-pose flank/rib arm weights on {flank_feather_cnt} verts')
+
 
     # 5) 임시 Armature 양팔(clavicle 미세 리프트 + upperarm + lowerarm)을 T-포즈((±1,0,0))로 들어올려 Apply
     bpy.ops.object.select_all(action='DESELECT')
@@ -2108,6 +2191,24 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     vg_rm = hero_mesh.vertex_groups.get('_shoulder_smooth_tmp')
     if vg_rm:
         hero_mesh.vertex_groups.remove(vg_rm)
+
+    if drop_deg >= 55.0:
+        fl_vg = hero_mesh.vertex_groups.new(name='_flank_smooth_tmp')
+        fl_cnt = 0
+        for v in hero_mesh.data.vertices:
+            if 1.04 <= v.co.z <= 1.30 and 0.12 <= abs(v.co.x) <= 0.25:
+                fl_vg.add([v.index], 1.0, 'REPLACE')
+                fl_cnt += 1
+        if fl_cnt > 0:
+            fmod = hero_mesh.modifiers.new(name='FlankArmpitSmooth', type='SMOOTH')
+            fmod.factor = 0.45
+            fmod.iterations = 8
+            fmod.vertex_group = fl_vg.name
+            bpy.ops.object.modifier_apply(modifier=fmod.name)
+            print(f'[HeroPipeline:PoseLift] Smoothed flank/armpit geometry on {fl_cnt} verts')
+        fl_rm = hero_mesh.vertex_groups.get('_flank_smooth_tmp')
+        if fl_rm:
+            hero_mesh.vertex_groups.remove(fl_rm)
 
     # Upper-arm volume guard: strictly mid-bicep (0.31..0.46) so deltoid cap stays silky smooth
     for side_sgn, side_lbl in ((1.0, 'L'), (-1.0, 'R')):
@@ -2244,6 +2345,43 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                 b = donor_arm.data.bones.get(bname)
                 if b is not None:
                     b.use_deform = prev_flag
+
+        vg_map_t = {vg.name: vg for vg in hero_mesh.vertex_groups}
+        t_arm_idxs = {vg.index for vg in hero_mesh.vertex_groups if any(k in vg.name.lower() for k in ('upperarm', 'lowerarm', 'hand'))}
+        t_flank_cnt = 0
+        for v in hero_mesh.data.vertices:
+            ax = abs(v.co.x)
+            vz = v.co.z
+            if not (1.04 <= vz <= 1.26 and ax <= 0.26):
+                continue
+            uz = max(0.0, min(1.0, (vz - 1.14) / 0.12))
+            ux = max(0.0, min(1.0, (ax - 0.17) / 0.09))
+            u = uz * ux
+            arm_keep = u * u * (3.0 - 2.0 * u)
+            rem = 0.0
+            kept = {}
+            for g in list(v.groups):
+                if g.group in t_arm_idxs and g.weight > 1e-6:
+                    keep_w = g.weight * arm_keep
+                    rem += (g.weight - keep_w)
+                    if keep_w > 1e-6:
+                        kept[g.group] = keep_w
+                elif g.weight > 1e-6:
+                    kept[g.group] = g.weight
+            if rem > 1e-6:
+                tgt_name = 'spine_02' if vz < 1.18 else 'spine_03'
+                tgt_vg = vg_map_t.get(tgt_name) or hero_mesh.vertex_groups.new(name=tgt_name)
+                vg_map_t[tgt_name] = tgt_vg
+                kept[tgt_vg.index] = kept.get(tgt_vg.index, 0.0) + rem
+                top4 = sorted(kept.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    for g in list(v.groups):
+                        hero_mesh.vertex_groups[g.group].remove([v.index])
+                    for gidx, w in top4:
+                        hero_mesh.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+                    t_flank_cnt += 1
+        print(f'[HeroPipeline:PoseLift] Feathered T-pose lower-flank weights on {t_flank_cnt} verts')
     return True
 
 # ---------------------------------------------------------------------------
