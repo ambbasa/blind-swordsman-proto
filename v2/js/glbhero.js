@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v584';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v584';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v584';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v584';
+import { makeRig, tickPose } from './glbpose.js?v=v585';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v585';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v585';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v585';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v584', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v585', import.meta.url).href;
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -41,7 +41,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v584', e);
+    console.warn('[심안] hero.glb?v=v585', e);
     pending = null;
     return null;
   });
@@ -123,7 +123,7 @@ export function makeHeroGlb(height) {
           }
           phys.emissive = new THREE.Color(0x000000);
           phys.emissiveIntensity = 0.0;
-          phys.customProgramCacheKey = function () { return 'hero-ink-rim-v584'; };
+          phys.customProgramCacheKey = function () { return 'hero-ink-rim-v585'; };
           mat.dispose();
           targetMat = phys;
         } else {
@@ -140,7 +140,7 @@ export function makeHeroGlb(height) {
           }
           targetMat.emissive = new THREE.Color(0x000000);
           targetMat.emissiveIntensity = 0.0;
-          targetMat.customProgramCacheKey = function () { return 'hero-head-ink-rim-v584'; };
+          targetMat.customProgramCacheKey = function () { return 'hero-head-ink-rim-v585'; };
         }
         mat = targetMat;
         /* v454: 하드 툰 셀·순백 코팅 제거 -> 몬스터와 동일한 기본 외형 + 얇은 수묵 림라이트(0.18) */
