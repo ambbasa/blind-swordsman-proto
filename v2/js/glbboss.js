@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v591';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v591';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v591';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v591';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v592';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v592';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v592';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v592';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -29,7 +29,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v591', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v592', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -236,42 +236,13 @@ export function makeBossGlb(height, species) {
           pbrMat.emissive = new THREE.Color(0xffffff);
           pbrMat.emissiveIntensity = bossSp ? 1.25 : 0.85;
         }
-        const rimPow = bossSp ? 0.36 : 0.26;
-        const rimCol = new THREE.Color(bossSp ? 0xff7058 : 0x3adcb4);
+        /* v592 clean-slate pure PBR: zero fake red/cyan rim coating — real PBR maps + scene lighting only */
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
-        pbrMat.userData.uRimPow = { value: rimPow };
-        pbrMat.userData.uRimCol = { value: rimCol };
-        pbrMat.customProgramCacheKey = function () { return 'monster-pbr-rim-v590'; };
+        pbrMat.customProgramCacheKey = function () { return 'monster-pbr-clean-v592'; };
         pbrMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
-          shader.uniforms.uRimPow = pbrMat.userData.uRimPow;
-          shader.uniforms.uRimCol = pbrMat.userData.uRimCol;
-          shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', '#include <common>\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
-            .replace('#include <project_vertex>',
-              '#include <project_vertex>\n' +
-              'vec3 _cn = objectNormal;\n' +
-              '#ifdef USE_SKINNING\n' +
-              '  mat4 _cbm = mat4(0.0);\n' +
-              '  _cbm += skinWeight.x * getBoneMatrix(skinIndex.x);\n' +
-              '  _cbm += skinWeight.y * getBoneMatrix(skinIndex.y);\n' +
-              '  _cbm += skinWeight.z * getBoneMatrix(skinIndex.z);\n' +
-              '  _cbm += skinWeight.w * getBoneMatrix(skinIndex.w);\n' +
-              '  _cn = mat3(_cbm) * _cn;\n' +
-              '#endif\n' +
-              'vCelNormal = normalize(normalMatrix * _cn);\n' +
-              'vCelViewPos = -mvPosition.xyz;'
-            );
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uRimPow;\nuniform vec3 uRimCol;\nvarying vec3 vCelNormal;\nvarying vec3 vCelViewPos;')
-            .replace('#include <emissivemap_fragment>',
-              '#include <emissivemap_fragment>\n' +
-              'vec3 _n = normalize(vCelNormal);\n' +
-              'vec3 _v = normalize(vCelViewPos);\n' +
-              'float _fr = 1.0 - clamp(abs(dot(_n, _v)), 0.0, 1.0);\n' +
-              'float _rim = pow(_fr, 3.4) * smoothstep(0.42, 0.92, _fr);\n' +
-              'totalEmissiveRadiance += uRimCol * (_rim * uRimPow * 0.95);'
-            )
+            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;')
             .replace('#include <dithering_fragment>',
               '#include <dithering_fragment>\n' +
               'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
@@ -423,10 +394,7 @@ export function hookBossGlb(G, H) {
     mesh.onBeforeRender = function () {
       m.color.setRGB(col.r * H.tint[0], col.g * H.tint[1], col.b * H.tint[2]);
       if (m.emissive) {
-        base.copy(em);
-        const rimBoost = Math.max(0, (H.rimOp || 0) - 0.38) * 0.20;
-        if (rimBoost > 0.001 && H.rimCol) m.emissive.copy(H.rimCol).multiplyScalar(rimBoost).add(base);
-        else m.emissive.copy(base);
+        m.emissive.copy(em);
       }
     };
   });

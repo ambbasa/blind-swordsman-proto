@@ -191,14 +191,16 @@ assert.equal(scene.children.length, 0, 'dispose must detach vfx group from scene
 const wepSrc = fs.readFileSync('v2/js/weapons3d.js', 'utf8');
 assert.match(wepSrc, /uFlowCol/, 'weapons3d.js must define uFlowCol for elemental blade emissive flow');
 assert.match(wepSrc, /uFlowStrength/, 'weapons3d.js must define uFlowStrength');
-assert.match(wepSrc, /vec3\(1\.62\)/, 'weapons3d.js must allow HDR > 1.32 cutting core bloom');
+assert.match(wepSrc, /weapon-pbr-clean-v592/, 'weapons3d.js must use v592 clean PBR without cartoon toonBand/hardRim');
+assert.doesNotMatch(wepSrc, /weapon-ember-glow-v590/, 'weapons3d.js must not use legacy v590 cartoon toonBand/hardRim weapon shader');
 
 const heroSrc = fs.readFileSync('v2/js/glbhero.js', 'utf8');
-assert.match(heroSrc, /hero-ink-rim-v590/, 'glbhero.js must use v590 tight Fresnel silhouette rim');
+assert.match(heroSrc, /hero-pbr-clean-v592/, 'glbhero.js must use v592 clean PBR without fake toon rim');
 assert.match(heroSrc, /uFlowStrength/, 'glbhero.js must tick weapon elemental flow');
 
 const bossSrc = fs.readFileSync('v2/js/glbboss.js', 'utf8');
-assert.match(bossSrc, /monster-pbr-rim-v590/, 'glbboss.js must use v590 crisp silhouette rim');
+assert.match(bossSrc, /monster-pbr-clean-v592/, 'glbboss.js must use v592 clean PBR without fake red rim');
+assert.doesNotMatch(bossSrc, /0xff7058/, 'glbboss.js must not inject hardcoded red rim tint');
 
 const wtSrc = fs.readFileSync('v2/js/weaponTrail.js', 'utf8');
 assert.match(wtSrc, /tonemapping_fragment/, 'weaponTrail.js must include ACES tonemapping fragment');

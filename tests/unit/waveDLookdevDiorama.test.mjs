@@ -33,11 +33,10 @@ test('glbprops.js: Wave H matte painterly stone PBR relief (roughness 0.78, envM
   assert.match(src, /rgba\(4,6,10,0\.78\)/);
 });
 
-test('glbhero.js: warm gold-parchment silhouette rim for crowd figure-ground separation', () => {
+test('glbhero.js: v592 clean-slate pure PBR without fake post-tonemap toon rim', () => {
   const src = read('v2/js/glbhero.js');
-  assert.match(src, /uToonRimCol = \{ value: new THREE\.Color\(0xffe29a\) \}/);
-  assert.match(src, /uToonRimPow = \{ value: 0\.(42|68) \}/);
-  assert.match(src, /pow\(fres, (3\.6|2\.2|1\.8)\)/);
+  assert.match(src, /hero-pbr-clean-v592/);
+  assert.doesNotMatch(src, /uToonRimCol/);
 });
 
 test('screen-overhaul.css: Wave D obsidian-ink & antique-gold HUD framing present', () => {
@@ -80,9 +79,9 @@ test('Wave D3 + Wave H: matte PBR ground with normalMap/roughnessMap, warm altar
   assert.match(scenery, /\['ironBrazier',\s*3\.4,\s*10\.6/);
 
   const boss = read('v2/js/glbboss.js');
-  assert.match(boss, /const rimCol = new THREE\.Color\(bossSp \? 0xff7058 : 0x3adcb4\)/);
-  assert.match(boss, /uRimCol/);
-  assert.match(boss, /MeshStandardMaterial|monster-pbr-rim-v590/);
+  assert.doesNotMatch(boss, /0xff7058/);
+  assert.doesNotMatch(boss, /uRimCol/);
+  assert.match(boss, /monster-pbr-clean-v592/);
 
   const mon = read('v2/js/inkmonsters3d.js');
   assert.match(mon, /rgba\(6,8,12,0\.82\)/);

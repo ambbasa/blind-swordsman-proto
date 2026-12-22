@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v591', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v592', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -114,29 +114,8 @@ function loadModel(file) {
           };
           if (source.normalMap) matOpts.normalScale = new THREE.Vector2(0.85, 0.85);
           const mat = new THREE.MeshStandardMaterial(matOpts);
-          mat.customProgramCacheKey = () => 'prop-diorama-v555';
-          mat.onBeforeCompile = (shader) => { /* v569 clean contact AO + crisp moonlit grazing rim */
-            shader.vertexShader = shader.vertexShader
-              .replace('#include <common>', '#include <common>\nvarying vec3 vPropWPos;\nvarying vec3 vPropWNrm;')
-              .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
-                vec4 _pwp = vec4(transformed, 1.0);
-                #ifdef USE_INSTANCING
-                  _pwp = instanceMatrix * _pwp;
-                #endif
-                _pwp = modelMatrix * _pwp;
-                vPropWPos = _pwp.xyz;
-                vPropWNrm = normalize(mat3(modelMatrix) * objectNormal);`);
-            shader.fragmentShader = shader.fragmentShader
-              .replace('#include <common>', '#include <common>\nvarying vec3 vPropWPos;\nvarying vec3 vPropWNrm;')
-              .replace('#include <dithering_fragment>', `
-                float _gAo = mix(0.58, 1.0, smoothstep(0.0, 0.65, max(0.0, vPropWPos.y)));
-                gl_FragColor.rgb *= _gAo;
-                vec3 _pn = normalize(vPropWNrm);
-                vec3 _pv = normalize(cameraPosition - vPropWPos);
-                float _pRim = smoothstep(0.18, 0.85, _pn.y) * pow(1.0 - clamp(abs(dot(_pn, _pv)), 0.0, 1.0), 3.0);
-                gl_FragColor.rgb += vec3(0.64, 0.76, 0.90) * _pRim * 0.11;
-                #include <dithering_fragment>`);
-          };
+          /* v592 clean-slate pure PBR: zero fake post-tonemap blue rim or artificial AO darken */
+          mat.customProgramCacheKey = () => 'prop-pbr-clean-v592';
           materials.set(source, mat);
         }
         return materials.get(source);
