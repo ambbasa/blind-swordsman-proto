@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v585';
+import { clamp } from './mathUtil.js?v=v586';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -487,28 +487,10 @@ export const bossFx2dMethods = {
     ctx.save();
     const innerR = 28, outerR = 28 + 56 * frac;
     const pal = this._pal();
-    ctx.strokeStyle = inJust ? pal.parry : 'rgba(242,184,75,0.82)';
-    ctx.lineWidth = inJust ? 4.0 : 2.4;
-    ctx.beginPath(); ctx.arc(hs.x, hs.y, outerR, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = inJust ? '#FFF8D6' : 'rgba(242,184,75,0.34)';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(hs.x, hs.y, innerR, 0, Math.PI * 2); ctx.stroke();
+    /* v586: 3D rhythmGroup 바닥 링과 중복되던 거대 2D 회전 별·이중 원 제거 — 최소 타이밍 라벨만 유지 */
     ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
     const txt = (inJust ? '막기! ' : '리듬 패링 ') + (beatIdx + 1) + '/' + totalBeats;
-    drawOutlinedLabel(ctx, txt, hs.x, hs.y - innerR - 12, inJust ? '#85F5D4' : '#F2CC79', null, 4);
-    const tp = project(bx, bz, 1.5);
-    const gr = inJust ? 26 : 14;
-    ctx.translate(tp.x, tp.y);
-    ctx.rotate(t * 4);
-    ctx.fillStyle = inJust ? '#85F5D4' : '#FF785A';
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      const r = (i % 2 === 0) ? gr : gr * 0.22;
-      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    ctx.closePath(); ctx.fill();
+    drawOutlinedLabel(ctx, txt, hs.x, hs.y - innerR - 10, inJust ? '#85F5D4' : '#F2CC79', null, 4);
     ctx.restore();
   },
 

@@ -11,7 +11,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 test('Wave F2 + Wave H2/H3 (inkwash.js): noise-free tight 8-tap selective HDR bloom + filmic highlight shoulder (0 extra FBO/draw calls, HUD excluded)', () => {
   const src = read('v2/js/inkwash.js');
   assert.match(src, /vec3 selectiveBloom\(\s*vec2 uv,\s*vec2 px\s*\)/);
-  assert.match(src, /float rad = \( i < 4 \) \? 1\.8 : 3\.6;/);
+  assert.match(src, /float rad = \( i == 0 \|\| i == 2 \|\| i == 4 \|\| i == 6 \) \? 1\.8 : 2\.6;/);
   assert.match(src, /selectiveBloom\(uv,\s*px\)\s*\*\s*0\.32\s*\*\s*\(1\.0 - cleanMask\)/);
   assert.match(src, /outc \/ \(1\.0 \+ max\(outc - 0\.74, 0\.0\) \* 0\.72\)/);
 });

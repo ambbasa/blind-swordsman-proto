@@ -29,7 +29,7 @@ function load(url) {
 
 let p = null;
 export function preloadFx() {
-  /* v585: legacy 2D paper-cutout sprite sheets permanently retired; SimanVfx3D handles all 3D VFX. */
+  /* v586: legacy 2D paper-cutout sprite sheets permanently retired; SimanVfx3D handles all 3D VFX. */
   if (p) return p;
   state.started = true;
   state.ready = true;
@@ -169,7 +169,7 @@ export class PaperFx {
   }
 
   /** 시트 하나를 띄운다. o: {x,y,z, size, dur, tint, spin, drift, grow, ground, alpha} */
-  emit() { return false; /* v585: retired legacy 2D sheets */ }
+  emit() { return false; /* v586: retired legacy 2D sheets */ }
   _retiredEmit(kind, o) {
     if (!this.enabled) return null;
     const batch = this.batches[kind + (o && o.ground ? ':g' : '')];
