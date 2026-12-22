@@ -1010,8 +1010,8 @@ def sanitize_hero_weights(mesh_obj, donor_bone_names, neck_z=1.36, is_apose=Fals
                     for gidx, w in top4:
                         mesh_obj.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
 
-        # T-pose outer arm/hand guard: strip ALL residual spine/pelvis/leg weights from outer arms (|x| > 0.245, z > 1.18)
-        if (not is_apose) and abs(x) > 0.245 and z > 1.18:
+        # T-pose outer arm/hand guard: strip ALL residual spine/pelvis/leg weights from outer arms (|x| > 0.245, z > 1.14)
+        if (not is_apose) and abs(x) > 0.245 and z > 1.14:
             lower_idxs = {
                 idx for idx, nm in vg_names.items()
                 if any(k in nm.lower() for k in LOWER_BODY_BONE_KEYS) or ('spine' in nm.lower())
@@ -1669,6 +1669,147 @@ def smooth_joint_weights(mesh_obj, donor_bone_names, neck_z=1.36, iterations=3, 
     print(f'[HeroPipeline:JointSmooth] Polished shoulder/elbow/wrist/neck transitions on {len(target_bands)} verts')
 
 
+def fit_donor_limb_bones_to_tpose_mesh(hero_mesh, donor_arm):
+    import statistics
+
+    to_arm = donor_arm.matrix_world.inverted() @ hero_mesh.matrix_world
+    verts = [to_arm @ v.co for v in hero_mesh.data.vertices]
+    if not verts:
+        return
+
+    # 1) Measure symmetric arm centerline across 4 X-bands on L and R
+    band_ys = []
+    band_zs = []
+    x_bands = ((0.24, 0.36), (0.36, 0.48), (0.48, 0.62), (0.62, 0.78))
+    for sgn in (1.0, -1.0):
+        for x0, x1 in x_bands:
+            pts = [v for v in verts if x0 <= (v.x * sgn) <= x1 and v.z >= 1.14]
+            if len(pts) >= 8:
+                band_ys.append(statistics.median(v.y for v in pts))
+                band_zs.append(statistics.median(v.z for v in pts))
+
+    dy = 0.0
+    dz = 0.0
+    target_arm_y = 0.0
+    target_arm_z = 0.0
+    if band_ys and band_zs:
+        target_arm_y = sum(band_ys) / len(band_ys)
+        target_arm_z = sum(band_zs) / len(band_zs)
+        arm_heads = [
+            donor_arm.data.bones[bn].head_local
+            for bn in ('upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r')
+            if bn in donor_arm.data.bones
+        ]
+        if arm_heads:
+            cur_arm_y = sum(h.y for h in arm_heads) / len(arm_heads)
+            cur_arm_z = sum(h.z for h in arm_heads) / len(arm_heads)
+            dy = max(-0.040, min(0.030, target_arm_y - cur_arm_y))
+            dz = max(-0.080, min(0.040, target_arm_z - cur_arm_z))
+
+    # 2) Measure symmetric leg X-centering from lower leg/ankle and hip bounds
+    dx_leg = 0.0
+    cur_thigh_x = 0.0
+    ankle_meds = []
+    for sgn in (1.0, -1.0):
+        pts = [v.x * sgn for v in verts if 0.08 <= v.z <= 0.36 and (v.x * sgn) >= 0.04]
+        if len(pts) >= 20:
+            ankle_meds.append(statistics.median(pts))
+    hip_xs = sorted(abs(v.x) for v in verts if 0.78 <= v.z <= 0.88 and abs(v.x) >= 0.02)
+    bl_thigh = donor_arm.data.bones.get('thigh_l')
+    br_thigh = donor_arm.data.bones.get('thigh_r')
+    if len(ankle_meds) == 2 and len(hip_xs) >= 20 and bl_thigh and br_thigh:
+        ankle_med_x = 0.5 * (ankle_meds[0] + ankle_meds[1])
+        p95_idx = min(len(hip_xs) - 1, int(len(hip_xs) * 0.95))
+        max_hip_x = hip_xs[p95_idx]
+        cur_thigh_x = 0.5 * (abs(bl_thigh.head_local.x) + abs(br_thigh.head_local.x))
+        target_leg_x = min(max_hip_x - 0.048, ankle_med_x - 0.012)
+        dx_leg = max(-0.020, min(0.050, target_leg_x - cur_thigh_x))
+
+    # 3) Apply rigid subtree translations in Edit Mode while preserving exact bone rolls
+    def _collect_subtree(root_eb, out):
+        out.append(root_eb)
+        for ch in root_eb.children:
+            _collect_subtree(ch, out)
+
+    bpy.ops.object.select_all(action='DESELECT')
+    donor_arm.select_set(True)
+    bpy.context.view_layer.objects.active = donor_arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    try:
+        arm_offset = Vector((0.0, dy, dz))
+        for root_nm in ('clavicle_l', 'clavicle_r'):
+            root_eb = donor_arm.data.edit_bones.get(root_nm)
+            if root_eb is None:
+                continue
+            nodes = []
+            _collect_subtree(root_eb, nodes)
+            saved_roll = {eb.name: eb.roll for eb in nodes}
+            for eb in nodes:
+                eb.head = eb.head + arm_offset
+                eb.tail = eb.tail + arm_offset
+            for eb in nodes:
+                eb.roll = saved_roll[eb.name]
+
+        for root_nm, sgn in (('thigh_l', 1.0), ('thigh_r', -1.0)):
+            root_eb = donor_arm.data.edit_bones.get(root_nm)
+            if root_eb is None or abs(dx_leg) < 1e-6:
+                continue
+            nodes = []
+            _collect_subtree(root_eb, nodes)
+            saved_roll = {eb.name: eb.roll for eb in nodes}
+            leg_offset = Vector((sgn * dx_leg, 0.0, 0.0))
+            for eb in nodes:
+                eb.head = eb.head + leg_offset
+                eb.tail = eb.tail + leg_offset
+            for eb in nodes:
+                eb.roll = saved_roll[eb.name]
+    finally:
+        bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.context.view_layer.update()
+
+    print(
+        f'[HeroPipeline:SkeletonFit] Rigidly aligned donor arm subtrees by '
+        f'dY={dy:+.4f}m, dZ={dz:+.4f}m (target Y={target_arm_y:+.3f}, Z={target_arm_z:+.3f}) '
+        f'& leg subtrees by dX=±{dx_leg:.4f}m (target |X|={cur_thigh_x + dx_leg:.3f})'
+    )
+
+    # 4) Post-fit quantitative centering audit
+    for side in ('l', 'r'):
+        for bn, use_mid in ((f'upperarm_{side}', True), (f'lowerarm_{side}', False), (f'hand_{side}', False)):
+            b = donor_arm.data.bones.get(bn)
+            if b is None:
+                continue
+            pt = (b.head_local + b.tail_local) * 0.5 if use_mid else b.head_local
+            pts = [v for v in verts if abs(v.x - pt.x) <= 0.03 and v.z >= 1.14]
+            if not pts:
+                print(f'[HeroPipeline:SkeletonFit]   {bn:12s}: pt=({pt.x:+.3f},{pt.y:+.3f},{pt.z:+.3f}) NO_SLICE_VERTS')
+                continue
+            my = statistics.median(v.y for v in pts)
+            mz = statistics.median(v.z for v in pts)
+            in_y = min(v.y for v in pts) <= pt.y <= max(v.y for v in pts)
+            in_z = min(v.z for v in pts) <= pt.z <= max(v.z for v in pts)
+            print(
+                f'[HeroPipeline:SkeletonFit]   {bn:12s}: dY={pt.y - my:+.3f} dZ={pt.z - mz:+.3f} '
+                f'inMesh=({in_y},{in_z})'
+            )
+        fb = donor_arm.data.bones.get(f'foot_{side}')
+        if fb is not None:
+            pt = fb.head_local
+            pts = [
+                v for v in verts
+                if abs(v.z - pt.z) <= 0.03 and (v.x >= 0.0 if side == 'l' else v.x <= 0.0)
+            ]
+            if pts:
+                mx = statistics.median(v.x for v in pts)
+                my = statistics.median(v.y for v in pts)
+                in_x = min(v.x for v in pts) <= pt.x <= max(v.x for v in pts)
+                in_y = min(v.y for v in pts) <= pt.y <= max(v.y for v in pts)
+                print(
+                    f'[HeroPipeline:SkeletonFit]   {"foot_" + side:12s}: dX={pt.x - mx:+.3f} dY={pt.y - my:+.3f} '
+                    f'inMesh=({in_x},{in_y})'
+                )
+
+
 def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=1.36, already_weighted=False):
     """
     Tripo / Hunyuan3D / TRELLIS 출력이 A-포즈(팔 내림 22°~76°)일 때
@@ -1678,6 +1819,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     is_apose, aspect = is_apose_mesh(hero_mesh)
     if not is_apose:
         print(f'[HeroPipeline:PoseLift] Native 90-deg T-pose detected (W/H={aspect:.2f}); skipping A->T lift!')
+        fit_donor_limb_bones_to_tpose_mesh(hero_mesh, donor_arm)
         if not already_weighted:
             saved_deform = {}
             for b in donor_arm.data.bones:
@@ -2265,6 +2407,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
             bmin2, bmax2 = world_bbox([hero_mesh])
             print(f'[HeroPipeline:PoseLift] Clamped T-pose wingspan outside shoulders: ratio={(bmax2.x - bmin2.x) / max(1e-4, bmax2.z - bmin2.z):.3f}')
     print(f'[HeroPipeline:PoseLift] Lifted to T-pose: X-span={bmax2.x - bmin2.x:.3f}m, Y-span={bmax2.z - bmin2.z:.3f}m')
+    fit_donor_limb_bones_to_tpose_mesh(hero_mesh, donor_arm)
 
     # 깊은 A-포즈에서 T-포즈로 올린 뒤, 팔과 몸통이 완전히 분리된 상태에서 donor_arm 기준 Bone-Heat 재스키닝 수행
     if drop_deg >= 30.0 and not already_weighted:
