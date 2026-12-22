@@ -182,3 +182,9 @@ production/qa/evidence/
 scripts/blender/_raw/
 scripts/blender/_raw_bosses/
 scripts/blender/_concepts/
+
+# Clawmancer local 3D generation outputs (keep cutouts/ and manifest.json tracked)
+scripts/clawmancer_out/raw_glb/
+scripts/clawmancer_out/normalized/
+scripts/clawmancer_out/mv_hero_*/
+scripts/clawmancer_out/previews/

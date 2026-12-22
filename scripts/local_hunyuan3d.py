@@ -178,8 +178,8 @@ def load_mv_images(mv_dir: str):
             if os.path.isfile(cand):
                 views[k] = prepare_rgba(cand)
                 break
-    if "front" not in views or len(views) < 2:
-        raise FileNotFoundError(f"Multi-view folder {mv_dir} must contain front.png and at least one side/back view.")
+    if "front" not in views:
+        raise FileNotFoundError(f"Multi-view folder {mv_dir} must contain front.png.")
     return views
 
 

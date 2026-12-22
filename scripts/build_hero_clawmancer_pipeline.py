@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -67,8 +68,8 @@ def cutout_rgba(rgb: np.ndarray, bg_rgb: np.ndarray, exclude_br_watermark: bool 
     h, w, _ = work.shape
     if exclude_br_watermark:
         # 우하단 작은 별 워터마크 영역 제외
-        wm_h = min(130, h // 6)
-        wm_w = min(130, w // 6)
+        wm_h = min(170, h // 5)
+        wm_w = min(170, w // 5)
         work[h - wm_h : h, w - wm_w : w] = bg_rgb.astype(np.uint8)
 
     dist = np.linalg.norm(work.astype(np.float32) - bg_rgb, axis=2)
@@ -191,34 +192,41 @@ def run_hunyuan_2mv(manifest: dict, out_dir: Path, phase: str, octree: int, tex_
 
     # 주의: 기본값으로 Delight를 활성화(--skip-delight 미지정)해 2D 음영이 baseColor에 구워지지 않도록 방지
     if "hero_siman" in manifest["assets"]:
-        front = REPO_ROOT / manifest["assets"]["hero_siman"]["views"]["front"]["path"]
+        mv_dir = out_dir / "mv_hero_siman"
+        mv_dir.mkdir(parents=True, exist_ok=True)
+        for vname in VIEW_NAMES:
+            vinfo = manifest["assets"]["hero_siman"]["views"].get(vname)
+            if vinfo:
+                shutil.copy2(REPO_ROOT / vinfo["path"], mv_dir / f"{vname}.png")
+        front = mv_dir / "front.png"
         out_glb = raw_dir / "hero_siman_raw.glb"
         cmd = [
             sys.executable, str(worker),
-            "--image", str(front),
+            "--in", str(front),
+            "--mv-dir", str(mv_dir),
             "--out", str(out_glb),
             "--phase", phase,
             "--octree", str(octree),
             "--tex-res", str(tex_res),
         ]
-        if low_vram:
-            cmd.append("--low-vram")
         print("[clawmancer-pipeline] Running:", " ".join(cmd))
         subprocess.run(cmd, check=True)
 
     if "hero_jade_sword" in manifest["assets"]:
-        sw = REPO_ROOT / manifest["assets"]["hero_jade_sword"]["path"]
+        mv_dir = out_dir / "mv_hero_jade_sword"
+        mv_dir.mkdir(parents=True, exist_ok=True)
+        sw_front = mv_dir / "front.png"
+        shutil.copy2(REPO_ROOT / manifest["assets"]["hero_jade_sword"]["path"], sw_front)
         out_glb = raw_dir / "hero_jade_sword_raw.glb"
         cmd = [
             sys.executable, str(worker),
-            "--image", str(sw),
+            "--in", str(sw_front),
+            "--mv-dir", str(mv_dir),
             "--out", str(out_glb),
             "--phase", phase,
             "--octree", str(octree),
             "--tex-res", str(min(tex_res, 1024)),
         ]
-        if low_vram:
-            cmd.append("--low-vram")
         print("[clawmancer-pipeline] Running:", " ".join(cmd))
         subprocess.run(cmd, check=True)
 
@@ -228,7 +236,8 @@ import bpy, mathutils, sys
 argv = sys.argv[sys.argv.index('--') + 1:]
 in_glb, out_glb, asset_type = argv[0], argv[1], argv[2]
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.import_scene.gltf(filepath=in_glb)
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
 if not meshes:
@@ -270,11 +279,15 @@ print('[blender-normalize] Exported', out_glb)
 
 
 def normalize_with_blender(in_glb: Path, out_glb: Path, asset_type: str, blender_bin: str = "blender") -> None:
+    if blender_bin == "blender" and shutil.which("blender") is None:
+        win_blender = Path(r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
+        if win_blender.exists():
+            blender_bin = str(win_blender)
     out_glb.parent.mkdir(parents=True, exist_ok=True)
     tmp_py = out_glb.parent / "_tmp_normalize.py"
     tmp_py.write_text(BLENDER_NORMALIZE_SNIPPET, encoding="utf-8")
     try:
-        cmd = [blender_bin, "--background", "--python", str(tmp_py), "--", str(in_glb), str(out_glb), asset_type]
+        cmd = [blender_bin, "--background", "--python-exit-code", "1", "--python", str(tmp_py), "--", str(in_glb), str(out_glb), asset_type]
         print("[clawmancer-pipeline] Running:", " ".join(cmd))
         subprocess.run(cmd, check=True)
     finally:

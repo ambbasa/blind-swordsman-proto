@@ -42,7 +42,8 @@ def parse_args():
 
 
 def clear_scene():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
 
 
 def project_2d_concept_onto_uv(mesh_obj, concept_path, blend_strength=0.82):
@@ -70,7 +71,10 @@ def project_2d_concept_onto_uv(mesh_obj, concept_path, blend_strength=0.82):
     cw, ch = c_img.size[0], c_img.size[1]
     c_px = np.array(c_img.pixels[:], dtype=np.float32).reshape(ch, cw, 4)
     # Note: Blender images are bottom-to-top (row 0 = bottom = minZ, row ch-1 = top = maxZ!)
-    fg = (c_px[:, :, 0] < 0.94) | (c_px[:, :, 1] < 0.94) | (c_px[:, :, 2] < 0.94)
+    if float(c_px[:, :, 3].min()) < 0.95:
+        fg = c_px[:, :, 3] > 0.15
+    else:
+        fg = (c_px[:, :, 0] < 0.94) | (c_px[:, :, 1] < 0.94) | (c_px[:, :, 2] < 0.94)
     ys, xs = np.where(fg)
     if len(xs) < 10:
         bpy.data.images.remove(c_img)
@@ -354,15 +358,18 @@ def main():
 
     final_tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
     os.makedirs(os.path.dirname(os.path.abspath(args.out_glb)), exist_ok=True)
-    bpy.ops.export_scene.gltf(
+    valid_export_props = {p.identifier for p in bpy.ops.export_scene.gltf.get_rna_type().properties}
+    exp_kw = dict(
         filepath=args.out_glb,
         export_format="GLB",
         export_yup=True,
         export_texcoords=True,
         export_normals=True,
         export_materials="EXPORT",
-        export_image_format="AUTO",
+        export_image_format="WEBP" if "export_image_format" in valid_export_props else "AUTO",
+        export_image_quality=88,
     )
+    bpy.ops.export_scene.gltf(**{k: v for k, v in exp_kw.items() if k in valid_export_props})
     print(f"[WeaponGLB] {args.key}: {final_tris:,} tris -> {args.out_glb} ({os.path.getsize(args.out_glb)/1024:.0f}KB)")
 
     if args.preview:

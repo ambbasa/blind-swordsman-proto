@@ -173,7 +173,11 @@ def parse_args():
 
 
 def clear_scene():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    for col in (bpy.data.actions, bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.images):
+        for item in list(col):
+            col.remove(item)
 
 
 def strip_webp_extension_to_temp_glb(src_path):
@@ -1770,6 +1774,55 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
     bpy.ops.pose.armature_apply(selected=False)
     bpy.ops.object.mode_set(mode='OBJECT')
 
+    if drop_deg >= 55.0:
+        import statistics
+        bpy.ops.object.select_all(action='DESELECT')
+        tmp_arm.select_set(True)
+        bpy.context.view_layer.objects.active = tmp_arm
+        bpy.ops.object.mode_set(mode='EDIT')
+        for side, sign in (('l', 1.0), ('r', -1.0)):
+            def _band_med(z0, z1, ax_min):
+                pts = [
+                    v.co for v in hero_mesh.data.vertices
+                    if z0 <= v.co.z <= z1 and (v.co.x * sign) >= ax_min
+                ]
+                if len(pts) < 8:
+                    return None
+                return Vector((
+                    statistics.median(p.x for p in pts),
+                    statistics.median(p.y for p in pts),
+                    statistics.median(p.z for p in pts),
+                ))
+
+            up_med = _band_med(1.14, 1.32, 0.20)
+            el_med = _band_med(0.96, 1.12, 0.21)
+            ha_med = _band_med(0.76, 0.90, 0.23)
+            if up_med and el_med and ha_med:
+                sh_head = Vector((sign * 0.185, up_med.y, min(1.36, up_med.z + 0.12)))
+                eb_clav = tmp_arm.data.edit_bones.get(f'clavicle_{side}')
+                eb_up = tmp_arm.data.edit_bones.get(f'upperarm_{side}')
+                eb_lo = tmp_arm.data.edit_bones.get(f'lowerarm_{side}')
+                eb_ha = tmp_arm.data.edit_bones.get(f'hand_{side}')
+                if eb_clav:
+                    eb_clav.tail = sh_head
+                if eb_up:
+                    eb_up.head = sh_head
+                    eb_up.tail = el_med
+                if eb_lo:
+                    eb_lo.head = el_med
+                    eb_lo.tail = ha_med
+                if eb_ha:
+                    eb_ha.head = ha_med
+                    hdir = ha_med - el_med
+                    eb_ha.tail = ha_med + (hdir.normalized() if hdir.length > 1e-4 else Vector((0.0, 0.0, -1.0))) * 0.08
+                print(
+                    f'[HeroPipeline:PoseLift] Fitted {side} A-pose centerline: '
+                    f'sh=({sh_head.x:+.3f},{sh_head.y:+.3f},{sh_head.z:+.3f}) '
+                    f'el=({el_med.x:+.3f},{el_med.y:+.3f},{el_med.z:+.3f}) '
+                    f'ha=({ha_med.x:+.3f},{ha_med.y:+.3f},{ha_med.z:+.3f})'
+                )
+        bpy.ops.object.mode_set(mode='OBJECT')
+
     # 3) A-포즈 메쉬에 Bone-Heat(ARMATURE_AUTO) 스키닝 적용 (비다양체 메쉬 실패 시 1.4cm 수밀 Voxel 프록시 + 캡슐 폴백)
     def _seg_dist(pt, a, b):
         ab = b - a
@@ -1834,6 +1887,7 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                 hero_mesh.modifiers.remove(mod)
         arm_tmp_mod = hero_mesh.modifiers.new(name='Armature', type='ARMATURE')
         arm_tmp_mod.object = tmp_arm
+        arm_tmp_mod.use_deform_preserve_volume = True
         print('[HeroPipeline:PoseLift] Reusing mapped source skin weights for A->T pose lift')
     else:
         bpy.ops.object.select_all(action='DESELECT')
@@ -1895,19 +1949,34 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                 hero_mesh.modifiers.remove(mod)
         arm_tmp_mod = hero_mesh.modifiers.new(name='Armature', type='ARMATURE')
         arm_tmp_mod.object = tmp_arm
+        arm_tmp_mod.use_deform_preserve_volume = True
         hero_mesh.parent = tmp_arm
 
     # 4) A-포즈 전용 가드 적용 + 좌/우 팔/전완/손 대칭 토르소 웨이트 분리
-    sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=True)
+    # 깊은 A-포즈(drop_deg >= 55)는 겨드랑이 하드 절단(sanitize_hero_weights is_apose)을 건너뛰어
+    # Bone-Heat의 부드러운 어깨/겨드랑이 그라데이션을 보존한다.
+    if drop_deg < 55.0:
+        sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z, is_apose=True)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
     vg_map_ap = {vg.name: vg for vg in hero_mesh.vertex_groups}
     torso_idxs = {vg.index for vg in hero_mesh.vertex_groups if any(k in vg.name.lower() for k in ('spine', 'pelvis', 'thigh', 'calf'))}
     arm_iso_cnt = 0
+    waist_clean_cnt = 0
+    arm_bone_idxs = {vg.index for vg in hero_mesh.vertex_groups if any(k in vg.name.lower() for k in ('upperarm', 'lowerarm', 'hand'))}
     for v in hero_mesh.data.vertices:
         ax = abs(v.co.x)
         vz = v.co.z
-        in_upper_arm = (ax >= 0.195 and 1.05 <= vz <= 1.42)
-        in_fore_hand = (ax >= 0.28 and 0.62 <= vz < 1.05)
+        side = 'l' if v.co.x >= 0.0 else 'r'
+        if drop_deg >= 55.0:
+            gap_x = 0.185 + max(0.0, 1.08 - vz) * 0.18
+            in_upper_arm = False
+            in_fore_hand = (ax >= gap_x and 0.68 <= vz <= 1.06)
+            in_waist_core = (vz < 0.62) or (ax < (gap_x - 0.012) and vz < 1.06)
+        else:
+            in_upper_arm = (ax >= 0.195 and 1.05 <= vz <= 1.42)
+            in_fore_hand = (ax >= 0.28 and 0.62 <= vz < 1.05)
+            in_waist_core = False
+
         if in_upper_arm or in_fore_hand:
             strip_frac = min(1.0, (ax - 0.195) / 0.030) if in_upper_arm else 1.0
             rem = 0.0
@@ -1922,10 +1991,9 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                 elif g.weight > 1e-6:
                     kept[g.group] = g.weight
             if rem > 1e-6:
-                side = 'l' if v.co.x >= 0.0 else 'r'
-                if vz >= 1.08:
+                if vz > 1.06:
                     tgt_name = f'upperarm_{side}'
-                elif vz >= 0.84:
+                elif vz >= 0.88:
                     tgt_name = f'lowerarm_{side}'
                 else:
                     tgt_name = f'hand_{side}'
@@ -1940,27 +2008,77 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
                     for gidx, w in top4:
                         hero_mesh.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
                     arm_iso_cnt += 1
-    print(f'[HeroPipeline:PoseLift] Symmetric A-pose arm isolation stripped torso leak on {arm_iso_cnt} verts')
+        elif in_waist_core:
+            rem = 0.0
+            kept = {}
+            for g in list(v.groups):
+                if g.group in arm_bone_idxs and g.weight > 1e-6:
+                    rem += g.weight
+                elif g.weight > 1e-6:
+                    kept[g.group] = g.weight
+            if rem > 1e-6:
+                tgt_name = 'pelvis' if vz < 0.92 else 'spine_01'
+                tgt_vg = vg_map_ap.get(tgt_name) or hero_mesh.vertex_groups.new(name=tgt_name)
+                vg_map_ap[tgt_name] = tgt_vg
+                kept[tgt_vg.index] = kept.get(tgt_vg.index, 0.0) + rem
+                top4 = sorted(kept.items(), key=lambda kv: kv[1], reverse=True)[:4]
+                tot = sum(w for _, w in top4)
+                if tot > 1e-6:
+                    for g in list(v.groups):
+                        hero_mesh.vertex_groups[g.group].remove([v.index])
+                    for gidx, w in top4:
+                        hero_mesh.vertex_groups[gidx].add([v.index], w / tot, 'REPLACE')
+                    waist_clean_cnt += 1
+    print(f'[HeroPipeline:PoseLift] Symmetric A-pose arm isolation stripped torso leak on {arm_iso_cnt} verts, waist arm leak on {waist_clean_cnt} verts')
 
 
-    # 5) 임시 Armature 양팔을 다시 +58도 들어올려 T-포즈로 변형 후 Armature 모디파이어 Apply
+    # 5) 임시 Armature 양팔(clavicle 미세 리프트 + upperarm + lowerarm)을 T-포즈((±1,0,0))로 들어올려 Apply
     bpy.ops.object.select_all(action='DESELECT')
     tmp_arm.select_set(True)
     bpy.context.view_layer.objects.active = tmp_arm
     bpy.ops.object.mode_set(mode='POSE')
     from mathutils import Quaternion
+    if drop_deg >= 55.0:
+        for side_s, sign_s in (('l', 1.0), ('r', -1.0)):
+            pb_c = tmp_arm.pose.bones.get(f'clavicle_{side_s}')
+            db_u = donor_arm.data.bones.get(f'upperarm_{side_s}')
+            if pb_c and db_u:
+                c_mat = pb_c.bone.matrix_local.to_3x3()
+                cur_dir = (pb_c.bone.tail_local - pb_c.bone.head_local).normalized()
+                tgt_dir = (Vector((db_u.head_local.x, db_u.head_local.y, db_u.head_local.z)) - pb_c.bone.head_local).normalized()
+                axis_w = cur_dir.cross(tgt_dir)
+                if axis_w.length > 1e-4:
+                    ang = min(math.radians(16.0), cur_dir.angle(tgt_dir))
+                    axis_l = (c_mat.inverted() @ axis_w.normalized()).normalized()
+                    pb_c.rotation_mode = 'QUATERNION'
+                    pb_c.rotation_quaternion = Quaternion(axis_l, ang)
+        bpy.context.view_layer.update()
     for bname, target_x in (('upperarm_l', 1.0), ('upperarm_r', -1.0)):
         pb = tmp_arm.pose.bones.get(bname)
         if pb:
-            b_mat = pb.bone.matrix_local.to_3x3()
-            world_dir = (b_mat @ Vector((0, 1, 0))).normalized()
+            p_mat = pb.matrix.to_3x3()
+            world_dir = (p_mat @ Vector((0, 1, 0))).normalized()
             target_dir = Vector((target_x, 0.0, 0.0))
             rot_axis_world = world_dir.cross(target_dir)
             if rot_axis_world.length > 1e-4:
                 angle = world_dir.angle(target_dir)
-                rot_axis_local = (b_mat.inverted() @ rot_axis_world.normalized()).normalized()
+                rot_axis_local = (p_mat.inverted() @ rot_axis_world.normalized()).normalized()
                 pb.rotation_mode = 'QUATERNION'
                 pb.rotation_quaternion = Quaternion(rot_axis_local, angle)
+    bpy.context.view_layer.update()
+    for bname, target_x in (('lowerarm_l', 1.0), ('lowerarm_r', -1.0)):
+        pb = tmp_arm.pose.bones.get(bname)
+        if pb:
+            p_mat = pb.matrix.to_3x3()
+            cur_dir = (p_mat @ Vector((0, 1, 0))).normalized()
+            target_dir = Vector((target_x, 0.0, 0.0))
+            rot_axis_world = cur_dir.cross(target_dir)
+            if rot_axis_world.length > 1e-4:
+                angle = cur_dir.angle(target_dir)
+                rot_axis_local = (p_mat.inverted() @ rot_axis_world.normalized()).normalized()
+                pb.rotation_mode = 'QUATERNION'
+                pb.rotation_quaternion = Quaternion(rot_axis_local, angle)
+    bpy.context.view_layer.update()
     bpy.ops.object.mode_set(mode='OBJECT')
 
     bpy.ops.object.select_all(action='DESELECT')
@@ -2038,6 +2156,94 @@ def lift_apose_to_tpose_and_skin(hero_mesh, donor_arm, donor_bone_names, neck_z=
             bmin2, bmax2 = world_bbox([hero_mesh])
             print(f'[HeroPipeline:PoseLift] Clamped T-pose wingspan outside shoulders: ratio={(bmax2.x - bmin2.x) / max(1e-4, bmax2.z - bmin2.z):.3f}')
     print(f'[HeroPipeline:PoseLift] Lifted to T-pose: X-span={bmax2.x - bmin2.x:.3f}m, Y-span={bmax2.z - bmin2.z:.3f}m')
+
+    # 깊은 A-포즈에서 T-포즈로 올린 뒤, 팔과 몸통이 완전히 분리된 상태에서 donor_arm 기준 Bone-Heat 재스키닝 수행
+    if drop_deg >= 55.0 and not already_weighted:
+        hero_mesh.vertex_groups.clear()
+        saved_deform = {}
+        for b in donor_arm.data.bones:
+            bl = b.name.lower()
+            if bl == 'root' or 'leaf' in bl or any(bl.startswith(p) for p in FINGER_BONE_PREFIXES):
+                saved_deform[b.name] = b.use_deform
+                b.use_deform = False
+        try:
+            bpy.ops.object.select_all(action='DESELECT')
+            hero_mesh.select_set(True)
+            donor_arm.select_set(True)
+            bpy.context.view_layer.objects.active = donor_arm
+            try:
+                bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+            except Exception as e:
+                print(f'[HeroPipeline:PoseLift] Fresh T-pose ARMATURE_AUTO exception ({e})')
+
+            total_v = max(1, len(hero_mesh.data.vertices))
+            weighted_v = sum(1 for v in hero_mesh.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+            if weighted_v < int(total_v * 0.90):
+                print(f'[HeroPipeline:PoseLift] Fresh T-pose Bone-Heat weighted only {weighted_v}/{total_v}; running 14mm watertight proxy')
+                for mod in list(hero_mesh.modifiers):
+                    if mod.type == 'ARMATURE':
+                        hero_mesh.modifiers.remove(mod)
+                bpy.ops.object.select_all(action='DESELECT')
+                hero_mesh.select_set(True)
+                bpy.context.view_layer.objects.active = hero_mesh
+                bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+                hero_mesh.vertex_groups.clear()
+
+                proxy_data = hero_mesh.data.copy()
+                proxy_obj = bpy.data.objects.new('_BoneHeat_T_Reskin_Proxy', proxy_data)
+                bpy.context.scene.collection.objects.link(proxy_obj)
+                proxy_obj.matrix_world = hero_mesh.matrix_world.copy()
+                try:
+                    pmod = proxy_obj.modifiers.new(name='HeatVoxel', type='REMESH')
+                    pmod.mode = 'VOXEL'
+                    pmod.voxel_size = 0.014
+                    bpy.ops.object.select_all(action='DESELECT')
+                    proxy_obj.select_set(True)
+                    bpy.context.view_layer.objects.active = proxy_obj
+                    bpy.ops.object.modifier_apply(modifier=pmod.name)
+
+                    bpy.ops.object.select_all(action='DESELECT')
+                    proxy_obj.select_set(True)
+                    donor_arm.select_set(True)
+                    bpy.context.view_layer.objects.active = donor_arm
+                    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+
+                    p_tot = max(1, len(proxy_obj.data.vertices))
+                    p_weighted = sum(1 for v in proxy_obj.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+                    if p_weighted >= int(p_tot * 0.85):
+                        dt_p = hero_mesh.modifiers.new(name='ProxyHeatTransfer', type='DATA_TRANSFER')
+                        dt_p.object = proxy_obj
+                        dt_p.use_vert_data = True
+                        dt_p.data_types_verts = {'VGROUP_WEIGHTS'}
+                        dt_p.vert_mapping = 'POLYINTERP_NEAREST'
+                        dt_p.mix_mode = 'REPLACE'
+                        bpy.ops.object.select_all(action='DESELECT')
+                        hero_mesh.select_set(True)
+                        bpy.context.view_layer.objects.active = hero_mesh
+                        bpy.ops.object.datalayout_transfer(modifier=dt_p.name)
+                        bpy.ops.object.modifier_apply(modifier=dt_p.name)
+                except Exception as pe:
+                    print(f'[HeroPipeline:PoseLift] Fresh T-pose proxy failed ({pe})')
+                finally:
+                    bpy.data.objects.remove(proxy_obj, do_unlink=True)
+                    if proxy_data.users == 0:
+                        bpy.data.meshes.remove(proxy_data)
+
+            _assign_capsule_weights(hero_mesh, donor_arm, only_unweighted=True)
+            weighted_v = sum(1 for v in hero_mesh.data.vertices if any(g.weight > 1e-4 for g in v.groups))
+            print(f'[HeroPipeline:PoseLift] Fresh T-pose Bone-Heat reskin on donor_arm: weighted {weighted_v}/{total_v}')
+            for mod in list(hero_mesh.modifiers):
+                if mod.type == 'ARMATURE':
+                    hero_mesh.modifiers.remove(mod)
+            bpy.ops.object.select_all(action='DESELECT')
+            hero_mesh.select_set(True)
+            bpy.context.view_layer.objects.active = hero_mesh
+            bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+        finally:
+            for bname, prev_flag in saved_deform.items():
+                b = donor_arm.data.bones.get(bname)
+                if b is not None:
+                    b.use_deform = prev_flag
     return True
 
 # ---------------------------------------------------------------------------
@@ -3763,6 +3969,8 @@ def main():
         start_f = int(act.frame_range[0]) if (act.frame_range and len(act.frame_range) >= 2) else 0
         strip = track.strips.new(clean_name, start_f, act)
         strip.name = clean_name
+        if hasattr(strip, 'action_slot') and getattr(act, 'slots', None) and len(act.slots) > 0:
+            strip.action_slot = act.slots[0]
     print(f'[HeroPipeline] Preserved {len(seen_clean)} animations: {sorted(seen_clean)}')
 
     # 2. 소스 모델 임포트 (1덩이 또는 2분할) + 초기 부유 파편/와인딩 정리
@@ -3944,7 +4152,7 @@ def main():
         bpy.ops.object.datalayout_transfer(modifier=dt.name)
         bpy.ops.object.modifier_apply(modifier=dt.name)
 
-    sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.14)
+    sever_fused_bridge_faces(hero_mesh, max_rest_edge=0.22)
     clean_floating_islands(hero_mesh)
     sanitize_hero_weights(hero_mesh, donor_bone_names, neck_z=neck_z)
     collapse_finger_weights_to_hand(hero_mesh, donor_bone_names)
