@@ -8,7 +8,7 @@
       "type": "character_4view",
       "source": "assets/concept_art/turnarounds_4view/hero_siman_4view.png",
       "bg_rgb": [
-        223,
+        224,
         223,
         218
       ],
@@ -16,8 +16,8 @@
         "front": {
           "path": "scripts/clawmancer_out/cutouts/hero_siman_front.png",
           "source_x_range": [
-            40,
-            365
+            45,
+            427
           ],
           "size": [
             1024,
@@ -27,8 +27,8 @@
         "left": {
           "path": "scripts/clawmancer_out/cutouts/hero_siman_left.png",
           "source_x_range": [
-            477,
-            608
+            482,
+            632
           ],
           "size": [
             1024,
@@ -38,8 +38,8 @@
         "right": {
           "path": "scripts/clawmancer_out/cutouts/hero_siman_right.png",
           "source_x_range": [
-            737,
-            879
+            712,
+            855
           ],
           "size": [
             1024,
@@ -49,8 +49,8 @@
         "back": {
           "path": "scripts/clawmancer_out/cutouts/hero_siman_back.png",
           "source_x_range": [
-            980,
-            1304
+            917,
+            1299
           ],
           "size": [
             1024,
