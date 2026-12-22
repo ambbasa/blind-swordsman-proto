@@ -1,0 +1,79 @@
+{
+  "pipeline": "clawmancer-style-hunyuan3d-2mv",
+  "background_hex": "#E0DED9",
+  "target_size": 1024,
+  "delight_enabled_by_default": true,
+  "assets": {
+    "hero_siman": {
+      "type": "character_4view",
+      "source": "assets/concept_art/turnarounds_4view/hero_siman_4view.png",
+      "bg_rgb": [
+        224,
+        223,
+        218
+      ],
+      "views": {
+        "front": {
+          "path": "scripts/clawmancer_out/cutouts/hero_siman_front.png",
+          "source_x_range": [
+            49,
+            335
+          ],
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        "left": {
+          "path": "scripts/clawmancer_out/cutouts/hero_siman_left.png",
+          "source_x_range": [
+            465,
+            597
+          ],
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        "right": {
+          "path": "scripts/clawmancer_out/cutouts/hero_siman_right.png",
+          "source_x_range": [
+            747,
+            891
+          ],
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        "back": {
+          "path": "scripts/clawmancer_out/cutouts/hero_siman_back.png",
+          "source_x_range": [
+            1010,
+            1293
+          ],
+          "size": [
+            1024,
+            1024
+          ]
+        }
+      }
+    },
+    "hero_jade_sword": {
+      "type": "weapon_single",
+      "pivot_rule": "grip_bottom_20pct",
+      "longest_axis_m": 1.0,
+      "source": "assets/concept_art/weapons_2d/hero_jade_sword.png",
+      "bg_rgb": [
+        224,
+        223,
+        218
+      ],
+      "path": "scripts/clawmancer_out/cutouts/hero_jade_sword.png",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  }
+}
