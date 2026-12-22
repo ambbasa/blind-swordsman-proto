@@ -43,7 +43,12 @@ export function createCombatJuice(rt) {
   }
 
   function addCamPunch(val) {
-    if (rt.S && val > 0) rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, val));
+    if (rt.S && val > 0) {
+      rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, val));
+      if (val >= 2.2 && rt.three && rt.three.bloom && rt.three.bloom.pulseChromatic) {
+        rt.three.bloom.pulseChromatic(Math.min(1.0, val / 4.2));
+      }
+    }
   }
 
   /* WCAG 2.3.1: 초당 3회 이하 플래시 상한(최소 0.34초 간격) */

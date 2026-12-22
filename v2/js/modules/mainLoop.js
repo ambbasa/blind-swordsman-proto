@@ -72,14 +72,14 @@ function applyStageAtmo(st) {
     if (rt.three.sky && rt.three.sky.material && rt.three.sky.material.color) rt.three.sky.material.color.set(clear);
     /* v550 Wave D2: 3.2:1 디오라마 주광·암부 대비 유지 + 젖은 현무암 달빛 광택 상향 */
     if (rt.three.moon) {
-      rt.three.moon.intensity = 2.15; /* v567 clean rebuild step 1 */
+      rt.three.moon.intensity = 2.05; /* v595 Alderford dark-fantasy key contrast */
       if (a.moonCol != null && rt.three.moon.color) rt.three.moon.color.setHex(a.moonCol);
     }
-    if (rt.three.amb) rt.three.amb.intensity = 0.42; /* v590 restore readable dark-fantasy floor fill */
-    if (rt.three.fill) rt.three.fill.intensity = 0.55; /* v590 soft side fill for Stage 16 silhouettes */
-    if (rt.three.rim) rt.three.rim.intensity = 0.65; /* v590 silhouette separation rim */
+    if (rt.three.amb) rt.three.amb.intensity = 0.14; /* v595 kill washed-out flat shadows */
+    if (rt.three.fill) rt.three.fill.intensity = 0.30; /* v595 subtle shadow-side readability */
+    if (rt.three.rim) rt.three.rim.intensity = 0.88; /* v595 crisp cool back-rim silhouette separation */
     if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.28;
-    if (rt.three.hemi) rt.three.hemi.intensity = 0.88; /* v590 arena-wide floor readability */
+    if (rt.three.hemi) rt.three.hemi.intensity = 0.42; /* v595 moody sky/ground bounce without washing floor */
     if (rt.three.hemi && a.hemi != null) rt.three.hemi.color.setHex(a.hemi);
     if (rt.three.hemi && a.ground != null) rt.three.hemi.groundColor.setHex(a.ground);
     if (rt.three.renderer) rt.three.renderer.setClearColor(clear, 1);
@@ -420,15 +420,7 @@ function loop(ts) {
       if (rt.three.vfx3d.syncEliteGimmicks) rt.three.vfx3d.syncEliteGimmicks(rt.S && rt.S.zombies, rt.CFG, _vfxDt);
       rt.three.vfx3d.update(_vfxDt);
     }
-    if (rt.three.quarks) rt.three.quarks.update(dt);
-    if (rt.three.shaderFx3d) {
-      if (rt.S && rt.S.hero) rt.three.shaderFx3d.syncHeroShield(rt.S.hero.x, rt.S.hero.z, !!(rt.S.playing && (((rt.S.wardHp || 0) > 0) || (rt.relicOn(rt.save, 'mirror') && !rt.S.mirrorUsed))), false);
-      else rt.three.shaderFx3d.syncHeroShield(0, 0, false, false);
-      rt.three.shaderFx3d.update(_vfxDt, rt.three.camera);
-    }
-    if (rt.three.vfxLab) {
-      rt.three.vfxLab.update(_vfxDt, rt.three.camera);
-    }
+    /* v595: dead quarks/shaderFx3d/vfxLab frame ticks retired; SimanVfx3D owns all 3D combat VFX */
     /* v0.40 4단계: 초점 거리 = 주인공 가슴. 디오라마의 접사 초점 밴드가 주인공에 고정된다. */
     try {
       const dp = rt.dofPassOf();

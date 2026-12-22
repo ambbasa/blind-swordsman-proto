@@ -209,9 +209,9 @@ async function makeWorld() {
   /* v333 Phase 2-1: 3점 조형 라이팅(주광·보조광·상시 림라이트) + 막별 색온도 동기화 */
   const amb = new rt.THREE.AmbientLight(rt.palColor('rigAmbient'), 0.0); /* v564 clean reset: flat ambient OFF */
   scene.add(amb);
-  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), 0.58);
+  const hemi = new rt.THREE.HemisphereLight(rt.palColor('rigHemiSky'), rt.palColor('rigHemiGround'), 0.48);
   scene.add(hemi);
-  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 2.40);
+  const moon = new rt.THREE.DirectionalLight(rt.palColor('rigMoonlight'), 2.35);
   moon.position.set(-22, 19, 12);
   moon.castShadow = true;
   const initShadowSz = rt.IS_MOBILE ? 1024 : 2048;
@@ -226,12 +226,11 @@ async function makeWorld() {
   moon.target.position.set(0, 0, 0);
   scene.add(moon);
   scene.add(moon.target);
-  /* 그림자 진 곳을 살리는 반대편 보조광(그림자 없음) — 모바일에서도 경량 활성 */
-  const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), 0.0); /* v564 clean reset: fill OFF */
+  /* v595: 물리 3점 라이팅 복구 — 어두운 젖은 바닥 위 캐릭터 그림자면·윤곽 분리 */
+  const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), 0.28);
   fill.position.set(14, 12, -16);
   scene.add(fill);
-  /* 어두운 수묵 바닥에서 영웅·보스 실루엣을 선명히 분리하는 상시 후면 림라이트 */
-  const rim = new rt.THREE.DirectionalLight(0x7ef2dc, 0.0); /* v564 clean reset: cyan rim OFF */
+  const rim = new rt.THREE.DirectionalLight(0x8cd4f0, 0.56);
   rim.position.set(-10, 14, -18);
   scene.add(rim);
 
@@ -255,7 +254,7 @@ async function makeWorld() {
   };
   /* 점광원 풀은 재질 예열(prewarmInkSlash) 전에 만든다 — 조명 개수가 바뀌면 예열한 프로그램이 다시 링크된다.
      상시 visible(강도 0) 점광원은 모든 조명 재질의 프래그먼트 비용이므로, 품질이 high 가 아니면 2개만 만든다. */
-  world.lights = new rt.InkLightPool(scene, { maxLights: rt.fxQ === 'high' ? 4 : 2, distance: 13 });
+  world.lights = new rt.InkLightPool(scene, { maxLights: rt.fxQ === 'high' ? 6 : 3, distance: 15 });
   world.inkUniforms = rt.createWorldInkUniforms();
   /* v514: Studio PMREM HDRI light-card envMap so metallic weapons/armor & Hunyuan3D 2.1 PBR catch crisp reflections */
   const _cleanPbrVfx = true;
@@ -312,7 +311,10 @@ async function makeWorld() {
     world.ink = _cleanPbrVfx ? null : new rt.InkParticles(scene, { base: rt.FXINK_BASE, quality: rt.fxQ === 'high' ? 'high' : 'low' });
     try { world.paper = _cleanPbrVfx ? null : new rt.PaperFx(scene, { quality: 'high' }); } catch (e) { world.paper = null; }
     try { world.traces = _cleanPbrVfx ? null : new rt.TraceField(scene, { cap: rt.fxQ === 'high' ? 10 : 6 }); } catch (e) { world.traces = null; }
-    try { world.vfx3d = new rt.SimanVfx3D(scene, { quality: rt.fxQ === 'off' ? 'off' : 'high' }); } catch (e) { world.vfx3d = null; }
+    try {
+      world.vfx3d = new rt.SimanVfx3D(scene, { quality: rt.fxQ === 'off' ? 'off' : 'high' });
+      if (world.vfx3d && world.vfx3d.attachLights && world.lights) world.vfx3d.attachLights(world.lights);
+    } catch (e) { world.vfx3d = null; }
     try { world.shaderFx3d = _cleanPbrVfx ? null : new rt.SimanShaderFx3D(scene, { quality: 'high' }); } catch (e) { world.shaderFx3d = null; }
     try { world.vfxLab = (!_cleanPbrVfx && rt.VfxLabFx3D) ? new rt.VfxLabFx3D(rt.THREE, scene, { quality: rt.fxQ === 'off' ? 'off' : 'high' }) : null; } catch (e) { console.warn('[vfxLab] init failed', e); world.vfxLab = null; }
     if (world.ink && world.ink.decals) world.ink.decals.mesh.visible = false;

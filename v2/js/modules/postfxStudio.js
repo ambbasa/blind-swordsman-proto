@@ -29,7 +29,7 @@ export function installStudioPbrEnv(THREE, renderer, scene) {
 
     const rt = pmrem.fromScene(envScene, 0.032);
     scene.environment = rt.texture;
-    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.34;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.48;
     envScene.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       if (o.material) o.material.dispose();
@@ -54,6 +54,8 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
   let q = o.quality || 'high';
   let composer = null;
   let bloom = null;
+  let chroma = null;
+  let chromaT = 0;
   let disposed = false;
 
   if (typeof document !== 'undefined') {
@@ -63,18 +65,23 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
       composer.addPass(new PP.RenderPass(scene, camera));
       bloom = new PP.BloomEffect({
         mipmapBlur: true,
-        luminanceThreshold: o.threshold != null ? o.threshold : 1.32,
+        luminanceThreshold: o.threshold != null ? o.threshold : 1.24,
         luminanceSmoothing: 0.24,
-        intensity: q === 'off' ? 0 : (o.strength != null ? o.strength : 0.26),
-        radius: o.radius != null ? o.radius : 0.44,
+        intensity: q === 'off' ? 0 : (o.strength != null ? o.strength : 0.30),
+        radius: o.radius != null ? o.radius : 0.46,
         kernelSize: PP.KernelSize.MEDIUM
       });
       const smaa = new PP.SMAAEffect();
       const tone = new PP.ToneMappingEffect({ mode: PP.ToneMappingMode.ACES_FILMIC });
-      composer.addPass(new PP.EffectPass(camera, smaa, bloom, tone));
+      const vig = new PP.VignetteEffect({ eskil: false, offset: 0.28, darkness: 0.52 });
+      composer.addPass(new PP.EffectPass(camera, smaa, bloom, vig, tone));
+      try {
+        chroma = new PP.ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.35 });
+        composer.addPass(new PP.EffectPass(camera, chroma));
+      } catch (ce) { chroma = null; }
       const sz = renderer.getSize(new THREE.Vector2());
       composer.setSize(sz.x, sz.y);
-    }).catch((err) => { void err; });
+    }).catch((err) => { console.warn('[postfxStudio] composer init failed:', err); });
   }
 
   return {
@@ -83,7 +90,21 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
     get bloomPass() { return bloom; },
     get post() { return []; },
     get hasDepth() { return false; },
+    pulseChromatic(strength) {
+      if (q === 'off') return;
+      chromaT = Math.min(1.0, Math.max(chromaT, strength || 0.7));
+    },
     render(dt) {
+      if (chroma) {
+        if (chromaT > 0.004) {
+          const amt = chromaT * 0.0026;
+          chroma.offset.set(amt, amt * 0.45);
+          chromaT *= Math.exp(-(dt || 0.016) * 11.0);
+        } else if (chromaT > 0) {
+          chromaT = 0;
+          chroma.offset.set(0, 0);
+        }
+      }
       if (composer) composer.render(dt);
       else renderer.render(scene, camera);
     },
