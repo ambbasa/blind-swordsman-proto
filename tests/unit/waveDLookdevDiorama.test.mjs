@@ -82,7 +82,7 @@ test('Wave D3 + Wave H: matte PBR ground with normalMap/roughnessMap, warm altar
   const boss = read('v2/js/glbboss.js');
   assert.match(boss, /const rimCol = new THREE\.Color\(bossSp \? 0xff7058 : 0x3adcb4\)/);
   assert.match(boss, /uRimCol/);
-  assert.match(boss, /MeshStandardMaterial|monster-pbr-rim-v589/);
+  assert.match(boss, /MeshStandardMaterial|monster-pbr-rim-v590/);
 
   const mon = read('v2/js/inkmonsters3d.js');
   assert.match(mon, /rgba\(6,8,12,0\.82\)/);

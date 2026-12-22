@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v589';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v589';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v589';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v589';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v590';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v590';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v590';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v590';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -29,7 +29,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v589', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v590', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -215,7 +215,7 @@ export function makeBossGlb(height, species) {
           texMap.minFilter = THREE.LinearMipmapLinearFilter;
           texMap.magFilter = THREE.LinearFilter;
         }
-        /* v589: 보스·몬스터 본체 풀 PBR(ORM + AO + Normal + Emissive + PMREM) & 톤맵 이전 림 라이트 */
+        /* v590: 보스·몬스터 본체 풀 PBR(ORM + AO + Normal + Emissive + PMREM) & 톤맵 이전 림 라이트 */
         const pbrMat = (srcMat && srcMat.isMeshStandardMaterial) ? srcMat.clone() : new THREE.MeshStandardMaterial({ map: texMap, color: 0xffffff });
         const hasOrm = !!(srcMat && (srcMat.roughnessMap || srcMat.metalnessMap));
         pbrMat.roughness = hasOrm ? 1.0 : (bossSp ? 0.64 : 0.68);
@@ -241,7 +241,7 @@ export function makeBossGlb(height, species) {
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
         pbrMat.userData.uRimPow = { value: rimPow };
         pbrMat.userData.uRimCol = { value: rimCol };
-        pbrMat.customProgramCacheKey = function () { return 'monster-pbr-rim-v589'; };
+        pbrMat.customProgramCacheKey = function () { return 'monster-pbr-rim-v590'; };
         pbrMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
           shader.uniforms.uRimPow = pbrMat.userData.uRimPow;
