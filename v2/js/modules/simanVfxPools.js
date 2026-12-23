@@ -17,7 +17,8 @@ import {
   GROUND_ZONE_FRAG,
   ELITE_RING_FRAG,
   ELITE_LANE_FRAG,
-} from './simanVfxShaders.js?v=v595';
+  BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG,
+} from './simanVfxShaders.js?v=v596';
 
 export const SMOKE_TINTS = {
   dust:   0x6b645c,
@@ -567,4 +568,43 @@ export function initVfxPools(self) {
     g.add(mesh);
     self._eliteLanes.push({ mesh, mat });
   }
+
+  initBattleScarPool(self, g);
+}
+
+function initBattleScarPool(self, g) {
+  /* 14) v596 Zero-GC Instanced Combat Scar Ring Buffer (48 slots, 18-25s) */
+  self._maxScars = 48;
+  self._scarCursor = 0;
+  self._scars = [];
+  for (let i = 0; i < self._maxScars; i++) {
+    self._scars.push({ active: false, age: 99, dur: 20 });
+  }
+  self._scarBase = new THREE.PlaneGeometry(1, 1);
+  self._scarBase.rotateX(-Math.PI / 2);
+  self._scarGeo = new THREE.InstancedBufferGeometry();
+  self._scarGeo.index = self._scarBase.index;
+  self._scarGeo.attributes.position = self._scarBase.attributes.position;
+  self._scarGeo.attributes.uv = self._scarBase.attributes.uv;
+  self._sPos = new Float32Array(self._maxScars * 3);
+  self._sRotScale = new Float32Array(self._maxScars * 3);
+  self._sLife = new Float32Array(self._maxScars * 2);
+  self._sCol = new Float32Array(self._maxScars * 3);
+  for (let i = 0; i < self._maxScars; i++) {
+    self._sLife[i * 2] = 99;
+    self._sLife[i * 2 + 1] = 20;
+  }
+  self._scarGeo.setAttribute('aScarPos', new THREE.InstancedBufferAttribute(self._sPos, 3));
+  self._scarGeo.setAttribute('aScarRotScale', new THREE.InstancedBufferAttribute(self._sRotScale, 3));
+  self._scarGeo.setAttribute('aScarLife', new THREE.InstancedBufferAttribute(self._sLife, 2));
+  self._scarGeo.setAttribute('aScarColor', new THREE.InstancedBufferAttribute(self._sCol, 3));
+  self._scarGeo.instanceCount = self._maxScars;
+  self._scarMat = new THREE.ShaderMaterial({
+    vertexShader: BATTLE_SCAR_VERT, fragmentShader: BATTLE_SCAR_FRAG,
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+  });
+  self._scarMesh = new THREE.Mesh(self._scarGeo, self._scarMat);
+  self._scarMesh.frustumCulled = false;
+  self._scarMesh.renderOrder = 2;
+  g.add(self._scarMesh);
 }

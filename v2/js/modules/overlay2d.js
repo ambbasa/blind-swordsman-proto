@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v595';
+import { createDashController } from './dashController.js?v=v596';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -929,25 +929,32 @@ function drawV31(ctx, r, hs, t) {
           ctx.fillText('탭 패링!', mx, my + 0.5);
         }
       }
-      const cx = p.x, cy = p.y - 31;
-      const tagMap = {
-        shield: (z.shieldBroken ? '파훼! 무방비' : '철갑 · 등 뒤로 꺾기!'),
-        ward: '혈석 · 주변 혈석 먼저!',
-        fog: '흑무 · 가까이 붙어 베기!',
-        rush: (z.rushState === 'tele' ? '돌진 · 지금 탭 패링!' : '돌진 · 경로 피하고 패링'),
-        split: '분열 · 4초 내 동시 처치!'
-      };
-      const tag = tagMap[z.eliteAttr] || '정예 · 강적';
-      ctx.font = '700 10.5px "InkSerif", sans-serif';
-      const tw = Math.max(54, Math.min(134, ctx.measureText(tag).width + 16));
+      const isTele = !!(z.eliteAttr === 'rush' && z.rushState === 'tele');
       const isBroken = !!(z.eliteAttr === 'shield' && z.shieldBroken);
-      ctx.fillStyle = isBroken ? 'rgba(16,44,36,0.92)' : 'rgba(18,12,10,0.92)';
-      ctx.strokeStyle = isBroken ? '#6ef2c4' : '#ffe07a';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.roundRect(cx - tw * 0.5, cy - 10, tw, 20, 7); ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = isBroken ? '#b8fff0' : '#ffea9f';
-      ctx.fillText(tag, cx, cy + 0.5, tw - 10);
+      const liveAge = Math.max(0, (rt.S.elapsed || 0) - (z._bornT || (z._bornT = (rt.S.elapsed || 0))));
+      const showTag = isTele || isBroken || liveAge < 4.5;
+      if (showTag) {
+        const cx = p.x, cy = p.y - 28;
+        const tagMap = {
+          shield: (isBroken ? '파훼!' : '철갑 · 등 뒤!'),
+          ward: '혈석 먼저!',
+          fog: '흑무 · 근접!',
+          rush: (isTele ? '지금 패링!' : '돌진 · 패링!'),
+          split: '분열 · 동시!'
+        };
+        const tag = tagMap[z.eliteAttr] || '정예';
+        const tagAlpha = (isTele || isBroken) ? 1.0 : rt.clamp((4.5 - liveAge) / 0.9, 0, 1);
+        ctx.globalAlpha *= tagAlpha;
+        ctx.font = '700 10.5px "InkSerif", sans-serif';
+        const tw = Math.max(46, Math.min(92, ctx.measureText(tag).width + 14));
+        ctx.fillStyle = isBroken ? 'rgba(16,44,36,0.88)' : (isTele ? 'rgba(120,18,16,0.92)' : 'rgba(16,12,10,0.86)');
+        ctx.strokeStyle = isBroken ? '#6ef2c4' : '#ffe07a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(cx - tw * 0.5, cy - 8.5, tw, 17, 6); ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = isBroken ? '#b8fff0' : '#ffea9f';
+        ctx.fillText(tag, cx, cy + 0.5, tw - 8);
+      }
       ctx.restore();
     }
   });
@@ -1138,6 +1145,13 @@ function failHint() {
 function showJudge(text) {
   const el = $('judgeFlash');
   if (!el) return;
+  const app = $('app');
+  if (app) app.classList.add('judge-active');
+  if (showJudge._clr) clearTimeout(showJudge._clr);
+  showJudge._clr = setTimeout(function () {
+    const a = $('app');
+    if (a) a.classList.remove('judge-active');
+  }, 640);
   el.hidden = false;
   el.textContent = text;
   /* v2.21: 동기 레이아웃 강제 리플로우(offsetWidth) 제거 — Web Animations API 우선 재시작 */
