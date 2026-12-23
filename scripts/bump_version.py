@@ -82,6 +82,9 @@ def main():
         res_static = subprocess.run(["node", "scripts/js_static_audit.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res_static.stdout.strip().splitlines()[-3:]:
             print(" ", line)
+        res_uiux = subprocess.run(["node", "scripts/ui_ux_audit.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
+        for line in res_uiux.stdout.strip().splitlines()[-3:]:
+            print(" ", line)
         unit_tests = sorted((ROOT / "tests" / "unit").glob("*.test.mjs"))
         priority = ["modules.test.mjs", "runtime-smoke.test.mjs"]
         unit_tests.sort(key=lambda p: (priority.index(p.name) if p.name in priority else len(priority), p.name))
