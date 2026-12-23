@@ -33,6 +33,9 @@ jobs:
           node scripts/ui_ux_audit.mjs
           node scripts/file_bloat_audit.mjs
 
+      - name: Install Python Test Deps
+        run: python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet pillow numpy
+
       - name: Unit Tests
         run: |
           for t in tests/unit/*.test.mjs; do
