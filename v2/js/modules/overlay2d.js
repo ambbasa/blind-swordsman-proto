@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v596';
+import { createDashController } from './dashController.js?v=v597';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -721,38 +721,24 @@ function drawV31(ctx, r, hs, t) {
       const frac = rt.clamp((thr.t || 0) / tellW, 0, 1);
       const hs = rt.heroScreen();
       ctx.save();
-      /* 1) v1.58 주인공 발밑 3D 원근 수축 타이밍 룬 링 */
-      const innerR = 26, outerR = 26 + 42 * frac;
-      ctx.strokeStyle = inJust ? 'rgba(215,228,238,0.92)' : 'rgba(217,180,104,0.68)';
-      ctx.lineWidth = inJust ? 3.0 : 1.8;
-      ctx.beginPath(); ctx.ellipse(hs.x, hs.y + 6, outerR, outerR * 0.58, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = inJust ? 'rgba(245,206,104,0.90)' : 'rgba(245,206,104,0.32)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.ellipse(hs.x, hs.y + 6, innerR, innerR * 0.58, 0, 0, Math.PI * 2); ctx.stroke();
-      if (inJust) {
-        ctx.font = '700 12px "InkSerif", "Gowun Batang", serif';
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,14,18,0.92)';
-        ctx.strokeText('막기!', hs.x, hs.y - 24);
-        ctx.fillStyle = '#9effe4';
-        ctx.fillText('막기!', hs.x, hs.y - 24);
-      }
-      /* 2) 위협 대상 무기/투사체 4각 경고 섬광 */
+      /* v597: 단색 2중 타원·8각 폴리곤 제거 → 은은한 수묵 패링 글로우 + 무기 끝 방사 섬광 */
+      const rad = 22 + 30 * frac;
+      const pg = ctx.createRadialGradient(hs.x, hs.y + 4, Math.max(4, rad * 0.55), hs.x, hs.y + 4, rad);
+      pg.addColorStop(0, 'rgba(0,0,0,0)');
+      pg.addColorStop(0.78, inJust ? 'rgba(116,238,208,0.34)' : 'rgba(218,176,92,0.22)');
+      pg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.ellipse(hs.x, hs.y + 4, rad, rad * 0.56, 0, 0, Math.PI * 2); ctx.fill();
       const src = thr.z || thr.sh;
       if (src) {
         const tp = rt.projectXZ(src.x, src.z, thr.sh ? 0.7 : 1.35);
-        const glintR = inJust ? 22 : 13;
-        ctx.translate(tp.x, tp.y);
-        ctx.rotate((1 - frac) * 0.9);
-        ctx.fillStyle = inJust ? 'rgba(158,255,228,0.95)' : 'rgba(255,142,102,0.88)';
-        ctx.beginPath();
-        for (let gi = 0; gi < 8; gi++) {
-          const ga = (gi * Math.PI) / 4;
-          const gr = (gi % 2 === 0) ? glintR : glintR * 0.22;
-          if (gi === 0) ctx.moveTo(Math.cos(ga) * gr, Math.sin(ga) * gr);
-          else ctx.lineTo(Math.cos(ga) * gr, Math.sin(ga) * gr);
-        }
-        ctx.closePath(); ctx.fill();
+        const glintR = inJust ? 18 : 11;
+        const gg = ctx.createRadialGradient(tp.x, tp.y, 1, tp.x, tp.y, glintR);
+        gg.addColorStop(0, inJust ? 'rgba(220,255,244,0.92)' : 'rgba(255,198,136,0.78)');
+        gg.addColorStop(0.45, inJust ? 'rgba(72,226,188,0.45)' : 'rgba(232,118,74,0.32)');
+        gg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.arc(tp.x, tp.y, glintR, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
@@ -961,12 +947,15 @@ function drawV31(ctx, r, hs, t) {
   (rt.S.bolts || []).forEach(function (b) {
     if (b.done) return;
     const c = rt.projectXZ(b.x, b.z, 0.05);
-    const rx = b.r * wpp, ry = rx * 0.58;
+    const rx = Math.max(10, b.r * wpp * (0.65 + 0.35 * rt.clamp(b.t / Math.max(0.01, b.delay), 0, 1)));
     const u = rt.clamp(b.t / Math.max(0.01, b.delay), 0, 1);
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,214,110,' + (0.30 + 0.55 * u).toFixed(3) + ')';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(c.x, c.y, Math.max(8, rx * (0.55 + 0.45 * u)), Math.max(5, ry * (0.55 + 0.45 * u)), 0, 0, Math.PI * 2); ctx.stroke();
+    const bg = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, rx);
+    bg.addColorStop(0, 'rgba(196,228,255,' + (0.28 * u).toFixed(3) + ')');
+    bg.addColorStop(0.7, 'rgba(232,190,104,' + (0.22 * u).toFixed(3) + ')');
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, rx * 0.56, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   });
 

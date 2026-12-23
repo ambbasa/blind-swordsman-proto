@@ -2794,7 +2794,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v596') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v597') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3792,7 +3792,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   width: 74px;
   height: 74px;
 }
-#hud #chargeText { position: absolute; inset: 0; margin: 0; padding: 6px 4px 0 0; display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 16px; font-weight: 900; color: #0b1618; text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.85); z-index: 2; }
+#hud #chargeText { position: absolute; inset: 0; margin: 0; padding: 6px 4px 0 0; display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 15.5px; font-weight: 900; color: #e2fff6; text-shadow: 0 1px 4px rgba(4, 10, 12, 0.96), 0 0 8px rgba(18, 96, 82, 0.65); z-index: 2; }
 #hud #btnCleave.full {
   filter: drop-shadow(0 0 12px rgba(42, 245, 198, 0.92)) drop-shadow(0 0 22px rgba(24, 210, 168, 0.65));
   animation: cleaveJadeBlaze 0.72s ease-in-out infinite alternate;
@@ -5562,15 +5562,16 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   z-index: 18;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse 68% 64% at 50% 50%, rgba(168, 18, 22, 0) 54%, rgba(178, 22, 28, 0.42) 100%);
+  /* v597: 외곽 35% 빨간 워시 제거 → 극외곽 12% 좁은 암적색 비네트로 중앙 전장 색감 보호 */
+  background: radial-gradient(ellipse 78% 76% at 50% 50%, rgba(92, 10, 14, 0) 74%, rgba(96, 12, 16, 0.26) 100%);
   transition: opacity 0.28s ease-out;
 }
 .low-hp-vignette.on {
   opacity: 1;
-  animation: lowHpPulse 1.15s ease-in-out infinite;
+  animation: lowHpPulse 1.35s ease-in-out infinite;
 }
 .low-hp-vignette.critical {
-  background: radial-gradient(ellipse 64% 60% at 50% 50%, rgba(188, 16, 22, 0) 48%, rgba(212, 24, 34, 0.56) 100%);
+  background: radial-gradient(ellipse 74% 72% at 50% 50%, rgba(112, 10, 16, 0) 68%, rgba(132, 16, 22, 0.36) 100%);
   animation: lowHpPulse 0.72s ease-in-out infinite;
 }
 @keyframes lowHpPulse {

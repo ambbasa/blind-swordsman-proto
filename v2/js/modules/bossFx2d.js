@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v596';
+import { clamp } from './mathUtil.js?v=v597';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -190,69 +190,65 @@ export const bossFx2dMethods = {
     const isIntro = age < 1.1;
     const pulse = 0.5 + 0.5 * Math.sin(nowT * 24);
 
-    const w = Math.min(360, r.width - 24);
-    const h = 52;
+    /* v597: 52px 대형 보라/빨강 박스 제거 → 38px 슬림 다크 옵시디언·금박 보스 시전 바 (월드 오버레이 위 최상위 렌더) */
+    const w = Math.min(336, r.width - 32);
+    const h = 38;
     const cx = r.width * 0.5;
-    const cy = 166;
+    const cy = 154;
 
     ctx.save();
     ctx.translate(cx, cy);
     if (isIntro) {
-      const sc = 0.92 + 0.08 * popIn;
+      const sc = 0.96 + 0.04 * popIn;
       ctx.scale(sc, sc);
     }
 
-    /* 통합 DBM 배너 배경 */
     ctx.fillStyle = isNow
-      ? (info.mode === 'parry' ? 'rgba(92,64,14,0.94)' : (info.mode === 'burn' ? 'rgba(12,56,46,0.94)' : 'rgba(84,18,16,0.94)'))
-      : S.bg;
+      ? (info.mode === 'parry' ? 'rgba(34,24,10,0.94)' : (info.mode === 'burn' ? 'rgba(10,28,24,0.94)' : 'rgba(36,12,12,0.94)'))
+      : 'rgba(12,11,15,0.92)';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 8);
+    if (ctx.roundRect) ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 5);
     else ctx.rect(-w * 0.5, -h * 0.5, w, h);
     ctx.fill();
 
-    ctx.strokeStyle = (isNow || isIntro) ? ('rgba(255,244,196,' + (0.72 + 0.28 * pulse).toFixed(3) + ')') : S.border;
-    ctx.lineWidth = (isNow || isIntro) ? 2.4 : 1.6;
+    ctx.strokeStyle = isNow
+      ? ('rgba(246,214,132,' + (0.65 + 0.30 * pulse).toFixed(3) + ')')
+      : 'rgba(202,174,116,0.42)';
+    ctx.lineWidth = isNow ? 1.5 : 1.0;
     ctx.stroke();
 
-    /* 좌측 역할 배지 */
-    const bw = 60;
+    /* 좌측 슬림 역할 배지 */
+    const bw = 46;
     ctx.fillStyle = S.accent;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(-w * 0.5 + 7, -h * 0.5 + 6, bw, 18, 4);
-    else ctx.rect(-w * 0.5 + 7, -h * 0.5 + 6, bw, 18);
+    if (ctx.roundRect) ctx.roundRect(-w * 0.5 + 6, -h * 0.5 + 6, bw, 15, 3);
+    else ctx.rect(-w * 0.5 + 6, -h * 0.5 + 6, bw, 15);
     ctx.fill();
-    ctx.font = '700 11px "InkSerif", sans-serif';
-    ctx.fillStyle = '#140f0c';
+    ctx.font = '700 10px "InkSerif", sans-serif';
+    ctx.fillStyle = '#120e0b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(S.tag, -w * 0.5 + 7 + bw * 0.5, -h * 0.5 + 15);
+    ctx.fillText(S.tag, -w * 0.5 + 6 + bw * 0.5, -h * 0.5 + 13.5);
 
-    /* 1행 중앙: 스킬명 · 우측: 남은 시전 시간 */
+    /* 1행: 핵심 행동 지시문(축약) + 우측 남은 시간 */
     ctx.textAlign = 'left';
-    ctx.font = '700 12.5px "InkSerif", serif';
-    ctx.fillStyle = '#fff5dc';
-    ctx.fillText(info.name || '', -w * 0.5 + bw + 13, -h * 0.5 + 15, w - bw - 108);
+    ctx.font = '700 12px "InkSerif", "Gowun Batang", sans-serif';
+    ctx.fillStyle = (isNow || isIntro) ? '#fff2bc' : '#efe3c6';
+    const actTxt = (info.wowAlert || info.hint || info.name || S.hint);
+    ctx.fillText(actTxt, -w * 0.5 + bw + 12, -h * 0.5 + 14, w - bw - 82);
 
     ctx.textAlign = 'right';
-    ctx.font = '700 11.5px "InkSerif", sans-serif';
+    ctx.font = '700 10.5px "InkSerif", sans-serif';
     const urgent = isNow || (hasRem && info.rem <= 0.65);
-    ctx.fillStyle = urgent ? '#fff08a' : 'rgba(235,215,175,0.92)';
-    const statusCore = info.mode === 'burn' ? '극딜' : (isNow ? (info.mode === 'parry' ? '지금 탭!' : (info.mode === 'dodge' ? '지금 회피!' : '지금 파훼!')) : '시전');
-    ctx.fillText(hasRem ? (statusCore + ' ' + info.rem.toFixed(1) + '초') : statusCore, w * 0.5 - 10, -h * 0.5 + 15, 86);
+    ctx.fillStyle = urgent ? '#ffe88a' : 'rgba(218,198,162,0.85)';
+    const statusCore = info.mode === 'burn' ? '극딜' : (isNow ? (info.mode === 'parry' ? '지금 탭' : (info.mode === 'dodge' ? '회피' : '파훼')) : '');
+    ctx.fillText(hasRem ? ((statusCore ? statusCore + ' ' : '') + info.rem.toFixed(1) + 's') : (statusCore || '시전'), w * 0.5 - 8, -h * 0.5 + 14, 68);
 
-    /* 2행: 크고 선명한 즉시 행동 지시문 */
-    ctx.textAlign = 'center';
-    ctx.font = '800 14.5px "InkSerif", "Gowun Batang", sans-serif';
-    ctx.fillStyle = (isNow || isIntro) ? '#fff6b2' : '#ffd88a';
-    const actTxt = '▶ ' + (info.wowAlert || info.hint || S.hint);
-    ctx.fillText(actTxt, 0, 7, w - 18);
-
-    /* 하단 타이밍 바 */
-    const bx = -w * 0.5 + 7, by = h * 0.5 - 10, barW = w - 14, barH = 5;
-    ctx.fillStyle = 'rgba(10,8,8,0.75)';
+    /* 하단 3px 슬림 게이지 바 */
+    const bx = -w * 0.5 + 6, by = h * 0.5 - 7, barW = w - 12, barH = 3;
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
     ctx.fillRect(bx, by, barW, barH);
-    ctx.fillStyle = isNow ? '#fff4be' : S.accent;
+    ctx.fillStyle = isNow ? '#ffe89c' : S.accent;
     ctx.fillRect(bx, by, barW * f, barH);
     ctx.restore();
   },
@@ -890,13 +886,13 @@ export const bossFx2dMethods = {
   drawKiaiFocalGauge(ctx, r, hs, f, g0, open, lock, t) {
     const u = clamp(f || 0, 0, 1);
     const pulse = 0.5 + 0.5 * Math.sin((t || 0) * 28);
-    const w = Math.min(256, r.width - 56);
-    const h = 48;
+    const w = Math.min(244, r.width - 64);
+    const h = 42;
     const x = (r.width - w) * 0.5;
     const y = clamp((hs ? hs.y : r.height * 0.5) + 64, r.height * 0.58, r.height * 0.72);
 
     ctx.save();
-    ctx.fillStyle = open && !lock ? 'rgba(92,64,12,0.94)' : 'rgba(22,16,14,0.88)';
+    ctx.fillStyle = open && !lock ? 'rgba(38,28,12,0.94)' : 'rgba(12,11,15,0.92)';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x, y, w, h, 10);
     else ctx.rect(x, y, w, h);
@@ -1082,7 +1078,7 @@ export const bossFx2dMethods = {
     ctx.save();
     for (let i = 0; i < lim; i++) {
       const head = project(near[i].sh.x, near[i].sh.z, 0.92);
-      drawOutlinedLabel(ctx, '탭!', head.x, head.y - 24, '#ffe580', '700 12px "InkSerif", serif', 3, 'rgba(16,12,8,0.9)', 'middle');
+      /* v597: 공중 2D '탭!' 텍스트 제거 — 금빛 패링 부적의 3D 금박 후광 링으로 직관 표현 */
     }
     ctx.restore();
   },

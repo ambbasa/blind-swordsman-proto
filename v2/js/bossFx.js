@@ -1,5 +1,5 @@
-import { addRitePropBeacon, tintRitePropModel } from './modules/bossRiteBeacons.js?v=v596';
-import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v596';
+import { addRitePropBeacon, tintRitePropModel } from './modules/bossRiteBeacons.js?v=v597';
+import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from './modules/simanVfxShaders.js?v=v597';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -15,8 +15,8 @@ import { SWIRL_VERT, BOSS_RUNE_FRAG } from './modules/simanVfxShaders.js?v=v596'
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v596';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v596';
+import { clamp } from './modules/mathUtil.js?v=v597';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v597';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -156,25 +156,31 @@ export class BossFx {
       'uniform float uUrgent;',
       'uniform float uOneWay;',
       'varying vec2 vUv;',
+      'float _bh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float _bn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(_bh(i),_bh(i+vec2(1.,0.)),f.x),mix(_bh(i+vec2(0.,1.)),_bh(i+vec2(1.,1.)),f.x),f.y); }',
       'void main() {',
-      '  float edgeY = abs(vUv.y - 0.5) * 2.0;',
-      '  float body = 1.0 - smoothstep(0.18, 0.96, edgeY);',
-      '  float core = 1.0 - smoothstep(0.0, 0.22, edgeY);',
-      '  float rim = smoothstep(0.68, 0.84, edgeY) * (1.0 - smoothstep(0.84, 0.98, edgeY));',
-      '  float endFade = smoothstep(0.0, 0.06, vUv.x) * (1.0 - smoothstep(0.94, 1.0, vUv.x));',
-      '  float streak = sin(vUv.x * 22.0 - uTime * 12.0 + sin(vUv.y * 14.0 + uTime * 4.0) * 1.8) * 0.5 + 0.5;',
-      '  float ridge = 1.0 - abs(2.0 * streak - 1.0);',
-      '  float flow = 0.66 + 0.34 * (ridge * ridge);',
+      '  /* v597: 직사각 레이저·흰 가로선 제거 — 먹물 찢김 경계 + 그을린 적동색 돌진 예고 궤적 */',
+      '  float nEdge = _bn(vec2(vUv.x * 11.0 - uTime * 3.2, vUv.y * 5.0)) * 0.55 + _bn(vec2(vUv.x * 23.0 - uTime * 6.0, vUv.y * 9.0)) * 0.45;',
+      '  float edgeY = abs(vUv.y - 0.5) * 2.0 + (nEdge - 0.5) * 0.24;',
+      '  float body = 1.0 - smoothstep(0.12, 0.92, edgeY);',
+      '  float inkBorder = smoothstep(0.58, 0.80, edgeY) * (1.0 - smoothstep(0.80, 0.96, edgeY));',
+      '  float core = 1.0 - smoothstep(0.0, 0.24, edgeY);',
+      '  float endFade = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.84, 1.0, vUv.x));',
+      '  float flow = 0.55 + 0.45 * _bn(vec2(vUv.x * 16.0 - uTime * 8.5, vUv.y * 6.0));',
       '  float progDist = uOneWay > 0.5 ? vUv.x : abs(vUv.x - 0.5) * 2.0;',
-      '  float chargeMask = 1.0 - smoothstep(max(0.0, uProg - 0.08), uProg + 0.02, progDist);',
-      '  float headLine = smoothstep(uProg - 0.05, uProg, progDist) * (1.0 - smoothstep(uProg, uProg + 0.05, progDist));',
-      '  vec3 crimson = vec3(0.92, 0.16, 0.12);',
-      '  vec3 ember = vec3(1.0, 0.48, 0.22);',
-      '  vec3 goldCore = vec3(1.0, 0.95, 0.76);',
-      '  vec3 col = mix(crimson, ember, body * 0.65 * flow);',
-      '  col = mix(col, goldCore, clamp(core * (0.45 + 0.55 * chargeMask) + headLine * 0.9 + rim * 0.55, 0.0, 1.0));',
-      '  float alpha = (body * (0.34 + 0.34 * chargeMask + 0.18 * uUrgent) + rim * 0.52 + core * 0.42 + headLine * 0.65) * endFade * flow;',
-      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));',
+      '  float chargeMask = 1.0 - smoothstep(max(0.0, uProg - 0.12), uProg + 0.04, progDist);',
+      '  float waveTip = exp(-pow((progDist - uProg) / 0.055, 2.0)) * body;',
+      '  vec3 darkInk = vec3(0.08, 0.03, 0.03);',
+      '  vec3 crimson = vec3(0.64, 0.12, 0.09);',
+      '  vec3 ember = vec3(0.92, 0.36, 0.14);',
+      '  vec3 warmGold = vec3(0.96, 0.72, 0.38);',
+      '  vec3 col = mix(darkInk, crimson, body * 0.82);',
+      '  col = mix(col, ember, clamp(body * flow * (0.45 + 0.45 * chargeMask), 0.0, 1.0));',
+      '  col = mix(col, warmGold, clamp(core * 0.32 * chargeMask + waveTip * 0.52, 0.0, 0.78));',
+      '  col = mix(col, darkInk, inkBorder * 0.65);',
+      '  float alpha = (body * (0.28 + 0.32 * chargeMask + 0.14 * uUrgent) + inkBorder * 0.36 + waveTip * 0.32) * endFade;',
+      '  if (alpha < 0.015) discard;',
+      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
       '}'
@@ -366,10 +372,20 @@ export class BossFx {
       color: 0xffa488, transparent: true, opacity: 0.72,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const wardHaloMat = new THREE.MeshBasicMaterial({
-      color: 0xff4c38, transparent: true, opacity: 0.88,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
+        const _energyMats = [];
+    const mkEnergyMat = (hex, op, side) => {
+      const colVal = new THREE.Color(hex);
+      const sm = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: colVal }, uOpacity: { value: op }, uTime: { value: 0 } },
+        vertexShader: BOSS_ENERGY_VERT, fragmentShader: BOSS_ENERGY_FRAG,
+        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+        side: side || THREE.DoubleSide
+      });
+      sm.color = colVal;
+      _energyMats.push(sm);
+      return sm;
+    };
+    const wardHaloMat = mkEnergyMat(0xd94832, 0.56);
     const wardShardMat = new THREE.MeshBasicMaterial({
       color: 0xff7054, transparent: true, opacity: 0.92,
       blending: THREE.AdditiveBlending, depthWrite: false
@@ -427,14 +443,8 @@ export class BossFx {
       color: 0xff6880, transparent: true, opacity: 0.55,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const soulOrbRingMat = new THREE.MeshBasicMaterial({
-      color: 0xffe488, transparent: true, opacity: 0.90,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const soulBeamMat = new THREE.MeshBasicMaterial({
-      color: 0xff4c62, transparent: true, opacity: 0.72,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
+    const soulOrbRingMat = mkEnergyMat(0x3ec8d8, 0.54);
+    const soulBeamMat = mkEnergyMat(0x4ad6e6, 0.46);
     const soulOrbPool = [];
     for (let si = 0; si < 6; si++) {
       const sg = new THREE.Group();
@@ -471,8 +481,8 @@ export class BossFx {
     const losCapGeo = new THREE.BoxGeometry(1.12, 0.22, 0.80);
     const losRuneGeo = new THREE.BoxGeometry(0.18, 1.65, 0.68);
     const losStoneMat = new THREE.MeshStandardMaterial({ color: 0x262830, roughness: 0.78, metalness: 0.15, flatShading: true });
-    const losRuneMat = new THREE.MeshBasicMaterial({ color: 0x3cf2aa, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
-    const losShadowMat = new THREE.MeshBasicMaterial({ color: 0x2ef2a8, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const losRuneMat = mkEnergyMat(0x38c892, 0.60);
+    const losShadowMat = mkEnergyMat(0x2cb884, 0.22);
     const losPillarPool = [];
     for (let li = 0; li < 2; li++) {
       const lg = new THREE.Group();
@@ -496,7 +506,7 @@ export class BossFx {
     const stakeCrystalGeo = new THREE.OctahedronGeometry(0.30, 0);
     stakeCrystalGeo.scale(0.65, 2.3, 0.65);
     const stakeMat = new THREE.MeshStandardMaterial({ color: 0x0d2c44, emissive: 0x4ad8ff, emissiveIntensity: 1.55, roughness: 0.22, metalness: 0.45, flatShading: true });
-    const stakeBeamMat = new THREE.MeshBasicMaterial({ color: 0x80e8ff, transparent: true, opacity: 0.80, blending: THREE.AdditiveBlending, depthWrite: false });
+    const stakeBeamMat = mkEnergyMat(0x70c8e8, 0.56);
     const chainStakePool = [];
     for (let ki = 0; ki < 2; ki++) {
       const kg = new THREE.Group();
@@ -526,14 +536,8 @@ export class BossFx {
       color: 0x1e1836, emissive: 0x8e7cf0, emissiveIntensity: 0.85,
       roughness: 0.35, metalness: 0.35, flatShading: true
     });
-    const sealHaloMat = new THREE.MeshBasicMaterial({
-      color: 0x7efce0, transparent: true, opacity: 0.92,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const sealLinkMat = new THREE.MeshBasicMaterial({
-      color: 0x62f2c8, transparent: true, opacity: 0.72,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
+    const sealHaloMat = mkEnergyMat(0x42c89e, 0.56);
+    const sealLinkMat = mkEnergyMat(0x9a7ad8, 0.42);
     const sealNodePool = [];
     for (let ni = 0; ni < 3; ni++) {
       const ng = new THREE.Group();
@@ -668,10 +672,7 @@ export class BossFx {
     }
 
     /* v280: 혈사슬 결속(tether) 3D 붉은 사슬 광선 + 절단 경계 3D 링 */
-    const tetherBeamMat = new THREE.MeshBasicMaterial({
-      color: 0xff4638, transparent: true, opacity: 0.88,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
+    const tetherBeamMat = mkEnergyMat(0xd97a42, 0.60);
     const tetherBeam = new THREE.Mesh(soulBeamGeo, tetherBeamMat);
     tetherBeam.visible = false;
     tetherBeam.frustumCulled = false;
@@ -740,17 +741,18 @@ export class BossFx {
           if (r > 1.0) discard;
           float ang = atan(p.y, p.x); // -PI..PI
           float normA = fract((ang + 1.5707963) / 6.2831853);
-          /* v590: 시계 눈금 제거 — 얇은 금박 카운트다운 호 + 은은한 청옥 잔광 */
-          float outerBand = exp(-pow((r - 0.84) / 0.026, 2.0));
+          /* v597: 단색 2중 원 제거 — 부드러운 먹금박 카운트다운 안개 호 */
+          float nWob = 0.025 * sin(ang * 5.0 + uTime * 1.8) + 0.015 * cos(ang * 9.0 - uTime * 2.4);
+          float rr = r + nWob;
+          float outerBand = exp(-pow((rr - 0.82) / 0.055, 2.0));
           float inArc = step(normA, max(0.02, uFrac));
-          float tipGlow = exp(-pow(abs(normA - uFrac) / 0.032, 2.0)) * outerBand * 0.95;
-          float innerRing = exp(-pow((r - 0.58) / 0.018, 2.0)) * (0.45 + 0.25 * sin(ang * 3.0 + uTime * 2.2));
-          float softPool = exp(-r * r * 4.2) * 0.10;
-          vec3 goldCol = vec3(0.84, 0.66, 0.30);
-          vec3 jadeCol = vec3(0.28, 0.72, 0.60);
-          vec3 hotCol  = vec3(0.98, 0.90, 0.68);
-          float alpha = (outerBand * (0.10 + 0.58 * inArc) + tipGlow + innerRing * 0.30 + softPool) * uOpacity;
-          vec3 col = mix(goldCol, jadeCol, innerRing * 0.45 + softPool * 0.6) + hotCol * tipGlow * 0.45;
+          float tipGlow = exp(-pow(abs(normA - uFrac) / 0.045, 2.0)) * outerBand * 0.72;
+          float softPool = exp(-rr * rr * 3.6) * 0.14;
+          vec3 goldCol = vec3(0.76, 0.56, 0.24);
+          vec3 jadeCol = vec3(0.20, 0.58, 0.48);
+          vec3 hotCol  = vec3(0.94, 0.82, 0.54);
+          float alpha = (outerBand * (0.08 + 0.46 * inArc) + tipGlow + softPool) * uOpacity;
+          vec3 col = mix(goldCol, jadeCol, softPool * 1.4) + hotCol * tipGlow * 0.35;
           gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -797,9 +799,9 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v596').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v597').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
-        try { return [key, await loadPropModel(key + '.glb?v=v596')]; } catch (_) { return [key, null]; }
+        try { return [key, await loadPropModel(key + '.glb?v=v597')]; } catch (_) { return [key, null]; }
       }));
       const map = new Map(entries);
       /* v406: Forma v0.4.5 프로시저럴 3D GLB 에셋을 보스 기믹 풀(석비·혈석·번개말뚝)에 자동 마운트 */
@@ -868,7 +870,7 @@ export class BossFx {
       soakPillarPool, soakColMat,
       tetherBeam, tetherBeamMat, tetherRing, tetherRingMat, vortexBoundRing, vortexBoundMat,
       rhythmGroup, rhythmOuter, rhythmOuterMat, rhythmInner, rhythmDec,
-      openRing, openRingMat
+      openRing, openRingMat, _energyMats
     };
   }
 
@@ -889,6 +891,7 @@ export class BossFx {
   syncGround3D(boss, hazards, t, dt, slamR, wards, hero, shrinkPillars) {
     const g = this.ground3d;
     if (!g) return;
+    if (g._energyMats) { for (let _ei = 0; _ei < g._energyMats.length; _ei++) g._energyMats[_ei].uniforms.uTime.value = t || 0; }
     const rite = boss?.alive && (boss.signature || (boss.trial?.props && boss.trial)) || null;
     const ward = this.shoulderWard;
     ward.visible = rite?.kind === 'shoulder';

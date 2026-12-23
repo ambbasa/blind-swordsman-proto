@@ -29,7 +29,7 @@ function loadPbrGroundSet(biomeKey, rep) {
   const k = biomeKey + ':' + rep;
   if (PBR_GROUND_CACHE.has(k)) return PBR_GROUND_CACHE.get(k);
   const mk = (suf, isSrgb) => {
-    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v596', import.meta.url).href;
+    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v597', import.meta.url).href;
     const tx = _pbrTexLoader.load(url);
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
     tx.repeat.set(rep, rep);
@@ -486,8 +486,8 @@ function createArenaWorld(opts) {
     vermilionMoonUniforms = { uTime: { value: 0.0 } };
     const moonGroup = new THREE.Group();
     moonGroup.name = 'vermilionMoonGroup';
-    /* 카메라(+18, +36, +18) 시선 기준 상단 좌측 하늘·수평선 바로 위에 거대하게 걸리도록 배치 */
-    moonGroup.position.set(-15.0, 4.5, -10.4);
+    /* v597: 상단 중앙 보스 HP 바·콤보 HUD와 겹치지 않도록 원경 측면 하늘로 이동 */
+    moonGroup.position.set(-22.8, 4.2, -9.8);
     moonGroup.lookAt(18, 36, 18);
 
     const moonMat = new THREE.ShaderMaterial({
@@ -567,12 +567,13 @@ function createArenaWorld(opts) {
           vec2 clUv = vec2(p.x * 1.45 - uTime * 0.042, p.y * 2.6 + 0.4);
           float cloud = smoothstep(0.48, 0.78, _fbm(clUv)) * (1.0 - smoothstep(-0.75, 0.45, p.y));
           col = mix(col, vec3(0.10, 0.03, 0.05), cloud * 0.68);
-          /* 가장자리 미세 대기 번짐 */
-          col += vec3(0.95, 0.22, 0.12) * smoothstep(0.84, 0.99, r) * 0.35;
-          gl_FragColor = vec4(col, edgeAlpha);
+          /* v597: 대기 안개 감쇠(35%)로 보스전 상단 대비 보호 */
+          col = mix(col * 0.72, vec3(0.14, 0.04, 0.05), 0.18);
+          col += vec3(0.75, 0.18, 0.10) * smoothstep(0.84, 0.99, r) * 0.22;
+          gl_FragColor = vec4(col, edgeAlpha * 0.86);
         }`
     });
-    const moon = new THREE.Mesh(new THREE.CircleGeometry(3.75, 64), moonMat);
+    const moon = new THREE.Mesh(new THREE.CircleGeometry(2.05, 64), moonMat);
     moon.name = 'vermilionMoon';
     moon.renderOrder = 1;
     moonGroup.add(moon);
@@ -599,11 +600,11 @@ function createArenaWorld(opts) {
           float inner = exp(-max(0.0, r - 0.34) * 5.2);
           float outer = exp(-r * 2.2) * (1.0 - smoothstep(0.62, 1.0, r));
           float pulse = 0.94 + 0.06 * sin(uTime * 0.85);
-          vec3 col = vec3(1.0, 0.26, 0.12) * inner * 0.52 + vec3(0.68, 0.08, 0.09) * outer * 0.46;
-          gl_FragColor = vec4(col * pulse, clamp((inner + outer) * 0.65, 0.0, 1.0));
+          vec3 col = vec3(0.82, 0.20, 0.10) * inner * 0.36 + vec3(0.52, 0.07, 0.08) * outer * 0.30;
+          gl_FragColor = vec4(col * pulse, clamp((inner + outer) * 0.45, 0.0, 0.85));
         }`
     });
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 17.5), haloMat);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 10.5), haloMat);
     halo.name = 'vermilionMoonHalo';
     halo.position.z = -0.18;
     halo.renderOrder = 0;
@@ -632,13 +633,13 @@ function createArenaWorld(opts) {
           float shimmer = smoothstep(0.32, 0.92, rip);
           float fall = pow(1.0 - d, 1.85);
           vec3 col = mix(vec3(0.62, 0.09, 0.09), vec3(1.0, 0.34, 0.18), shimmer * fall);
-          gl_FragColor = vec4(col * fall * (0.20 + 0.28 * shimmer), fall * 0.58);
+          gl_FragColor = vec4(col * fall * (0.12 + 0.16 * shimmer), fall * 0.36);
         }`
     });
-    const refl = new THREE.Mesh(new THREE.PlaneGeometry(17, 17), reflMat);
+    const refl = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 11.5), reflMat);
     refl.name = 'vermilionMoonReflect';
     refl.rotation.x = -Math.PI / 2;
-    refl.position.set(-10.5, 0.036, -7.2);
+    refl.position.set(-16.2, 0.036, -7.2);
     refl.renderOrder = 2;
     group.add(refl);
 

@@ -1,5 +1,5 @@
 /* v2/js/modules/bossProjectiles.js — v1.55 보스·원거리 몬스터 투사체(3D 종족별 투사체) 및 다중 장판 오브젝트 풀 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v596';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG, SHOT_ORB_VERT, SHOT_ORB_FRAG, SHOT_TAIL_VERT, SHOT_TAIL_FRAG } from './simanVfxShaders.js?v=v597';
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;
@@ -24,10 +24,14 @@ function makeTalismanCanvasTex(THREE, isGold) {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 192;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = isGold ? '#fff3c4' : '#f4e0bc';
+  /* v597: 저명도 고지(古紙) 한지 + 그을린 가장자리로 어두운 PBR 바닥과 명도 통일 */
+  const bg = ctx.createRadialGradient(64, 96, 16, 64, 96, 112);
+  bg.addColorStop(0, isGold ? '#b89448' : '#8a7658');
+  bg.addColorStop(1, isGold ? '#5a3f16' : '#3a2d20');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 128, 192);
-  ctx.strokeStyle = isGold ? '#d48812' : '#b82028';
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = isGold ? '#e8ba4c' : '#8a1e20';
+  ctx.lineWidth = 9;
   ctx.strokeRect(8, 8, 112, 176);
   ctx.strokeStyle = isGold ? '#9e5808' : '#8a141c';
   ctx.lineWidth = 6;
@@ -58,11 +62,12 @@ export function createBossProjectiles(deps) {
 
   function ensureShotGeos() {
     const T = rt.THREE;
-    if (!_coreGeo) _coreGeo = new T.SphereGeometry(0.18, 10, 8);
-    if (!_orbGeo) _orbGeo = new T.IcosahedronGeometry(0.28, 1);
+    if (!_coreGeo) _coreGeo = new T.SphereGeometry(0.15, 12, 10);
+    if (!_orbGeo) _orbGeo = new T.SphereGeometry(0.27, 16, 12);
     if (!_flameConeGeo) {
-      /* 3D 화염 꼬리 원뿔 (비행 반대 방향 -Z로 뻗는 유선형 불꽃) */
-      _flameConeGeo = new T.ConeGeometry(0.28, 0.85, 8);
+      /* v597: 유기적 셰이더 페이드 연기·화염 꼬리 (오픈 테이퍼 원뿔, 날카로운 삼각 경계 제거) */
+      _flameConeGeo = new T.ConeGeometry(0.24, 1.38, 14, 6, true);
+      _flameConeGeo.translate(0, -0.45, 0);
       _flameConeGeo.rotateX(-Math.PI * 0.5);
     }
     if (!_wispGeo) {
@@ -104,9 +109,12 @@ export function createBossProjectiles(deps) {
       if (k === 'talisman' || k === 'gold') {
         if (k === 'gold' && !_talTexGold) _talTexGold = makeTalismanCanvasTex(T, true);
         if (k === 'talisman' && !_talTexRed) _talTexRed = makeTalismanCanvasTex(T, false);
-        talMat = new T.MeshBasicMaterial({
+        talMat = new T.MeshStandardMaterial({
           map: k === 'gold' ? _talTexGold : _talTexRed,
-          color: 0xffffff,
+          color: k === 'gold' ? 0xf2d58a : 0xc8b89e,
+          emissive: new T.Color(k === 'gold' ? 0xd89a28 : 0x3a100c),
+          emissiveIntensity: k === 'gold' ? 0.55 : 0.14,
+          roughness: 0.76, metalness: 0.10,
           side: T.DoubleSide
         });
       }
@@ -116,14 +124,36 @@ export function createBossProjectiles(deps) {
         transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false,
         side: side || T.FrontSide
       });
+      const orbShader = new T.ShaderMaterial({
+        uniforms: {
+          uCoreCol: { value: new T.Color(cfg.core) },
+          uOuterCol: { value: new T.Color(cfg.outer) },
+          uBodyCol: { value: new T.Color(cfg.body) },
+          uTime: { value: 0 }
+        },
+        vertexShader: SHOT_ORB_VERT, fragmentShader: SHOT_ORB_FRAG,
+        transparent: true, depthWrite: true, fog: false
+      });
+      const tailShader = new T.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new T.Color(cfg.outer) },
+          uCoreCol: { value: new T.Color(cfg.core) },
+          uTime: { value: 0 },
+          uOpacity: { value: 0.72 }
+        },
+        vertexShader: SHOT_TAIL_VERT, fragmentShader: SHOT_TAIL_FRAG,
+        transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false,
+        side: T.DoubleSide
+      });
       _styleMats[k] = {
-        core: mkGlow(cfg.core, 0.96, 1.4, 1.55),
-        body: new T.MeshStandardMaterial({
-          color: cfg.body, emissive: cfg.outer, emissiveIntensity: 1.38,
-          roughness: 0.28, metalness: 0.28, flatShading: false
+        core: mkGlow(cfg.core, 0.72, 1.7, 1.15),
+        body: orbShader,
+        solidBody: new T.MeshStandardMaterial({
+          color: cfg.body, emissive: cfg.outer, emissiveIntensity: 0.58,
+          roughness: 0.36, metalness: 0.32, flatShading: false
         }),
-        outer: mkGlow(cfg.outer, 0.68, 2.2, 1.15, T.DoubleSide),
-        ring: mkGlow(cfg.ring, 0.78, 1.8, 1.25, T.DoubleSide),
+        outer: tailShader,
+        ring: mkGlow(cfg.ring, 0.62, 2.0, 1.05, T.DoubleSide),
         tal: talMat
       };
     }
@@ -154,10 +184,10 @@ export function createBossProjectiles(deps) {
     u.ring.material = mats.ring;
     u.ring2.material = mats.ring;
     u.talisman.material = mats.tal || mats.outer;
-    u.feather.material = mats.body;
-    u.wave.material = mats.outer;
-    if (u.arrow) u.arrow.material = mats.body;
-    if (u.frost) u.frost.material = mats.body;
+    u.feather.material = mats.solidBody || mats.body;
+    u.wave.material = mats.ring;
+    if (u.arrow) u.arrow.material = mats.solidBody || mats.body;
+    if (u.frost) u.frost.material = mats.solidBody || mats.body;
 
     u.core.visible = (k !== 'wave' && k !== 'fanblade' && k !== 'talisman' && k !== 'gold');
     u.orb.visible = false;
@@ -180,9 +210,9 @@ export function createBossProjectiles(deps) {
       u.flame.scale.set(1.15, 1.15, 1.35);
       u.ring.visible = false;
     } else if (k === 'talisman' || k === 'gold') {
-      /* 무당령 살부적 / 금빛 패링 부적: 한지 텍스처가 그려진 3D 회전 부적판 */
+      /* 무당령 살부적 / 금빛 패링 부적: 고지 한지 3D 회전 부적판 (패링 가능 금빛 부적은 3D 금박 후광 링으로 직관 표시) */
       u.talisman.visible = true;
-      u.ring.visible = false;
+      u.ring.visible = (k === 'gold');
       u.ring2.visible = false;
     } else if (k === 'sunfeather') {
       /* 삼족오 태양 깃털: 예리한 3D 태양 칼날 깃털 */
@@ -321,12 +351,16 @@ export function createBossProjectiles(deps) {
         if (u && u.ring) {
           u.ring.rotation.z += dt * 9.5;
           if (u.ring2 && u.ring2.visible) u.ring2.rotation.y -= dt * 8.2;
-          if (u.orb && u.orb.visible) { u.orb.rotation.x += dt * 5.2; u.orb.rotation.y += dt * 4.4; }
+          if (u.orb && u.orb.visible) {
+            u.orb.rotation.x += dt * 5.2; u.orb.rotation.y += dt * 4.4;
+            if (u.orb.material && u.orb.material.uniforms && u.orb.material.uniforms.uTime) u.orb.material.uniforms.uTime.value = sh.t;
+          }
           if (u.talisman && u.talisman.visible) u.talisman.rotation.z += dt * 11.0;
           if (u.feather && u.feather.visible) u.feather.rotation.z += dt * 12.0;
           if (u.flame && u.flame.visible) {
-            const fl = 1.05 + Math.sin(sh.t * 24) * 0.16;
-            u.flame.scale.set(fl, fl, 1.35);
+            const fl = 1.02 + Math.sin(sh.t * 20) * 0.10;
+            u.flame.scale.set(fl, fl, 1.28);
+            if (u.flame.material && u.flame.material.uniforms && u.flame.material.uniforms.uTime) u.flame.material.uniforms.uTime.value = sh.t;
           }
           if (u.wisp && u.wisp.visible) {
             const ws = 1.08 + Math.sin(sh.t * 20) * 0.16;
