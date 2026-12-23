@@ -61,42 +61,46 @@ function drawBossPat(ctx, r, hs) {
         if (panel && !panel.hidden) { panel.hidden = true; panel.classList.remove('show'); }
       }
     }
-    const elapsedT = rt.S.elapsed || 0;
-    if (rt.bossFx.drawRaidWarning) {
-      rt.bossFx.drawRaidWarning(ctx, r, bInfo, elapsedT, function (mode) {
-        if (rt.audio && rt.audio.bell) rt.audio.bell(0, mode === 'parry' || mode === 'burn' ? 'bolt' : 'hline');
-      });
-    }
+    rt.S._pendingRaidBanner = bInfo;
   }
   if (rt.S.sealFx > 0) {
     const k = rt.clamp(rt.S.sealFx / 0.9, 0, 1);
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '400 ' + Math.round(Math.min(r.width, r.height) * 0.32) + 'px "InkBrush", "InkSerif", serif';
-    ctx.strokeStyle = 'rgba(0,0,0,' + (0.65 * k).toFixed(3) + ')';
-    ctx.lineWidth = 8;
-    ctx.strokeText('봉', r.width * 0.5, r.height * 0.42);
-    ctx.fillStyle = 'rgba(232,192,74,' + (0.85 * k).toFixed(3) + ')';
-    ctx.fillText('봉', r.width * 0.5, r.height * 0.42);
+    ctx.font = '400 ' + Math.round(Math.min(r.width, r.height) * 0.19) + 'px "InkBrush", "InkSerif", serif';
+    ctx.strokeStyle = 'rgba(6,5,8,' + (0.62 * k).toFixed(3) + ')';
+    ctx.lineWidth = 5;
+    ctx.strokeText('봉', r.width * 0.5, r.height * 0.44);
+    ctx.fillStyle = 'rgba(224,186,92,' + (0.78 * k).toFixed(3) + ')';
+    ctx.fillText('봉', r.width * 0.5, r.height * 0.44);
     ctx.restore();
   }
-  /* 기물: 발밑 보랏빛 고리. 다음에 쏠 기물은 쏘기 직전 밝게 맥동한다.
-     §4.1: 지금 역류할 수 있는 순간(보스 예고 중)이면 고리가 금빛으로 바뀐다 — '받아쳐라'의 색이다. */
+  /* v597: 평면 2D 보라 타원(ctx.ellipse) 전면 제거 — 역류 가능·발사 직전 기물에만 은은한 바닥 잔광 점으로 표시 */
   if (z && z.alive) {
     const M = bossPat().summon, tt = rt.S.elapsed || 0, wpc0 = rt.worldPerCss();
     const canReflect = reflectReady();
-    ctx.save();
-    bossMinions().forEach(function (q) {
-    const f = rt.projectXZ(q.x, q.z, 0.05);
-    const warn = q === rt.S.totemNext && (rt.S.totemShotT || 0) < M.shotWarn;
-    ctx.lineWidth = canReflect ? 4 : (warn ? 4 : 2);
-    const col = canReflect
-      ? 'rgba(232,192,74,' + (0.65 + 0.35 * Math.sin(tt * 9)).toFixed(3) + ')'
-      : (warn ? 'rgba(201,166,255,' + (0.6 + 0.4 * Math.sin(tt * 30)).toFixed(3) + ')' : 'rgba(201,166,255,0.45)');
-    ctx.strokeStyle = col;
-    ctx.beginPath(); ctx.ellipse(f.x, f.y, 0.9 * wpc0, 0.5 * wpc0, 0, 0, Math.PI * 2); ctx.stroke();
-    });
-    ctx.restore();
+    if (canReflect || (rt.S.totemNext && (rt.S.totemShotT || 0) < M.shotWarn)) {
+      ctx.save();
+      bossMinions().forEach(function (q) {
+        const warn = q === rt.S.totemNext && (rt.S.totemShotT || 0) < M.shotWarn;
+        if (!canReflect && !warn) return;
+        const f = rt.projectXZ(q.x, q.z, 0.05);
+        if (!f || !f.ok) return;
+        const rx = Math.max(10, 0.85 * wpc0);
+        const pulse = 0.55 + 0.45 * Math.sin(tt * (canReflect ? 9 : 22));
+        const g = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, rx);
+        if (canReflect) {
+          g.addColorStop(0, 'rgba(236,192,84,' + (0.38 * pulse).toFixed(3) + ')');
+          g.addColorStop(1, 'rgba(236,192,84,0)');
+        } else {
+          g.addColorStop(0, 'rgba(186,120,235,' + (0.34 * pulse).toFixed(3) + ')');
+          g.addColorStop(1, 'rgba(186,120,235,0)');
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, rx * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    }
   }
   /* v2.34 심안 반경 밖 보스 스킬 예고 증발 버그 수정: 보스가 살아 있으면 거리 무관 항상 예고 렌더링 */
   if (!z || !z.alive) return;
@@ -401,6 +405,14 @@ function drawBossPat(ctx, r, hs) {
     }
   }
   ctx.restore();
+  /* v597: 보스 시전 배너를 모든 월드 2D 오버레이 완료 후 최상위 레이어에 그려 Z-겹침 원천 차단 */
+  const _pendBanner = rt.S._pendingRaidBanner;
+  rt.S._pendingRaidBanner = null;
+  if (_pendBanner && rt.bossFx.drawRaidWarning) {
+    rt.bossFx.drawRaidWarning(ctx, r, _pendBanner, rt.S.elapsed || 0, function (mode) {
+      if (rt.audio && rt.audio.bell) rt.audio.bell(0, mode === 'parry' || mode === 'burn' ? 'bolt' : 'hline');
+    });
+  }
 }
 
   return { drawBossPat };

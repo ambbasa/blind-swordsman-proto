@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v596';
+} from './glbhero.js?v=v597';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v596';
+} from './hd2dSprite.js?v=v597';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -800,21 +800,15 @@ export function buildHeroCosmeticRig(cloakId, forgeLv) {
     }
   };
 
-  /* v453: 과한 광배(halo)·이중 링 제거 -> 수묵 톤에 맞춘 얇은 단일 바닥 링 + 3~4개 미세 입자 (로비·인게임 1:1 통일) */
+  /* v597: 주인공 발밑 단색 아케이드 원형 선(RingGeometry) 전면 제거 — 미세 부유 기운 입자만으로 PBR 통일 */
   if (cloakId === 'snow_sage') {
-    floorRing = mkRing(0.56, 0.64, 0x8ef4ff, 0.26, 0.04);
     addMotes(3, 0xbef8ff, false);
   } else if (cloakId === 'crimson_guard') {
-    floorRing = mkRing(0.56, 0.64, 0xff5a42, 0.28, 0.04);
     addMotes(4, 0xff784e, true);
   } else if (cloakId === 'gilded_eclipse') {
-    floorRing = mkRing(0.56, 0.65, 0xffd666, 0.32, 0.04);
     addMotes(4, 0xffe488, false);
   } else if (flv >= 6) {
-    floorRing = mkRing(0.56, 0.64, 0xffcf54, 0.28, 0.04);
     addMotes(3, 0xffe07a, false);
-  } else if (flv > 0) {
-    floorRing = mkRing(0.56, 0.62, 0xf2c864, 0.16 + Math.min(5, flv) * 0.025, 0.04);
   }
 
   rig.userData.anim = { halo: null, floorRing: floorRing, floorRing2: null, orbiters: orbiters };
@@ -938,7 +932,7 @@ export function setSchoolAura(group, schoolId, tier) {
     aura = new THREE.Group();
     aura.name = 'heroSchoolAura3d';
     const rMat = new THREE.MeshBasicMaterial({
-      color: cfg.ring, transparent: true, opacity: 0.42,
+      color: cfg.ring, transparent: true, opacity: 0.0,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
     });
     const sMat = new THREE.MeshBasicMaterial({

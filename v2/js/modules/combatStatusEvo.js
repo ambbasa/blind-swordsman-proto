@@ -20,8 +20,11 @@ function applyElement(z, elem, rec) {
   if (!z.alive || !elem) return;
   if (blocksBossStatus(z)) return;
   if(z.isBoss && elem==='ice'){ z.chilled=true; z.slowT = Math.max(z.slowT || 0, 3.0 * schoolFreezeMul()); z.frozen = 0; z.chillIceT = 0; tintZombie(z); hurtZombie(z,rt.frostImpact(rt.elemLv('ice')),'ice-impact',rec); return; }
-  /* v0.41: 원소 스킬 시트 — 붙은 자리에서 그 원소가 종이 컷으로 터진다. */
-  if (rt.three && rt.three.paper) rt.three.paper.elem(elem, z.x, z.z, { size: 1.6, ringR: 1.8 });
+  /* v597: 구세대 2D 종이 컷 빌보드 중복 제거 — 3D PBR 파편·연기·스파크(vfx3d) 단일 파이프라인으로 통일 */
+  if (rt.three && rt.three.vfx3d) {
+    const _eCol = elem === 'fire' ? 0xff7838 : elem === 'ice' ? 0x78dcff : 0x56c86a;
+    rt.three.vfx3d.spawnSparks(z.x, z.z, 6, { color: _eCol, speed: 4.8 });
+  }
   /* v0.43: 같은 순간 바닥에 흔적이 남는다 — 궤적·터짐·흔적이 한 프레임에 맞물린다. */
   groundTrace(elem, z.x, z.z);
   if (elem === 'fire') {
@@ -75,7 +78,7 @@ function shatterZombie(z, rec) {
   z.freezeAt = null;
   z.frozen = 0;
   if (rec) rec.shatter = (rec.shatter || []).concat([z.id]);
-  spawnArtFx('ice-shatter', z.x, z.z, 2.4);
+  /* v597: 3D vfx3d.spawnImpactBurst 단일화 (2D ice-shatter 빌보드 중복 제거) */
   if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.0, colorHex: 0x78dcff, coreHex: 0xf4fcff, debrisColor: 0x8ccbe6, debrisCount: 6, smokeTint: 'snow', smokeCount: 3, sparkCount: 10, markMode: 'frost' });
   }
@@ -93,7 +96,7 @@ function shatterZombie(z, rec) {
       rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 2.4, colorHex: 0xdbe8f0, coreHex: 0xffffff, dur: 0.34 });
       rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xffa64a, speed: 6.4 });
     }
-    spawnArtFx('ink-splat', z.x, z.z, 2.2);
+    /* v597: 3D 증기 파편/연기 단일화 */
   }
 }
 function explodeZombie(z, rec) {
@@ -103,7 +106,7 @@ function explodeZombie(z, rec) {
   if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: rt.CFG.explodeR || 2.6, colorHex: 0xff6a28, crater: true, ring: true, sparkCount: 16, debrisCount: 8, smokeTint: 'soot', smokeCount: 5 });
   }
-  spawnArtFx('poison-burst', z.x, z.z, 2.6);
+  /* v597: 3D vfx3d.spawnImpactBurst 단일화 (2D poison-burst 빌보드 중복 제거) */
   addShake(0.2);
   hurtZombie(z, Math.max(rt.CFG.explodeDmg,rt.fireImpact(rt.elemLv('fire'))) + .5*Math.max(0,stacks-1), 'explode', rec);
   rt.S.zombies.forEach(function (o) {

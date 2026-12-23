@@ -705,24 +705,135 @@ void main() {
 }
 `;
 
-/* ---------- v590 Minimal 3D Boss Rune Ring (replaces flat boss-mandala.webp sticker) ---------- */
+/* ---------- v597 Dark-Fantasy Brushed-Ink 3D Boss Rune Ring (no thin arcade concentric circles) ---------- */
 export const BOSS_RUNE_FRAG = /* glsl */`
 uniform float uTime;
 uniform float uOpacity;
 uniform vec3 uColor;
 varying vec2 vUv;
+${NOISE_GLSL}
 void main() {
   vec2 p = (vUv - 0.5) * 2.0;
   float r = length(p);
-  if (r > 0.98) discard;
+  if (r > 0.99) discard;
   float ang = atan(p.y, p.x);
-  float outerRing = exp(-pow((r - 0.86) / 0.022, 2.0));
-  float innerRing = exp(-pow((r - 0.62) / 0.016, 2.0)) * 0.55;
-  float arcSweep = smoothstep(0.25, 0.85, sin(ang * 3.0 + uTime * 1.4)) * exp(-pow((r - 0.74) / 0.018, 2.0)) * 0.62;
-  float glow = exp(-pow(r / 0.68, 2.0)) * 0.09;
-  float a = clamp((outerRing * 0.72 + innerRing + arcSweep + glow) * uOpacity, 0.0, 0.76);
+  float n1 = fbm(p * 3.8 + vec2(uTime * 0.22, -uTime * 0.18));
+  float n2 = fbm(vec2(ang * 2.2, r * 4.5 - uTime * 0.55));
+  float rr = r + (n1 - 0.5) * 0.085;
+  /* Organic ink-wash outer rim + soft charred floor mist instead of crisp neon bullseyes */
+  float inkBand = exp(-pow((rr - 0.82) / 0.075, 2.0)) * (0.42 + 0.58 * smoothstep(0.22, 0.78, n2));
+  float emberEdge = exp(-pow((rr - 0.84) / 0.024, 2.0)) * smoothstep(0.32, 0.84, sin(ang * 2.0 + uTime * 1.15) * 0.5 + 0.5 + (n1 - 0.45) * 0.65);
+  float wash = exp(-pow(rr / 0.72, 2.0)) * (0.07 + 0.09 * n1);
+  float a = clamp((inkBand * 0.48 + emberEdge * 0.52 + wash) * uOpacity, 0.0, 0.68);
   if (a < 0.012) discard;
-  vec3 col = uColor * (0.85 + outerRing * 0.45 + arcSweep * 0.55);
+  vec3 darkInk = mix(vec3(0.05, 0.04, 0.05), uColor * 0.42, 0.45);
+  vec3 col = mix(darkInk, uColor * 1.18, clamp(emberEdge * 1.15 + n2 * 0.28, 0.0, 1.0));
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- v597 Organic Dark-Fantasy Projectile Orb & Tapered Smoke-Ember Tail ---------- */
+export const SHOT_ORB_VERT = /* glsl */`
+varying vec3 vNormalV;
+varying vec3 vViewPos;
+varying vec3 vLocalPos;
+void main() {
+  vLocalPos = position;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vViewPos = -mv.xyz;
+  vNormalV = normalize(normalMatrix * normal);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+export const SHOT_ORB_FRAG = /* glsl */`
+uniform vec3 uCoreCol;
+uniform vec3 uOuterCol;
+uniform vec3 uBodyCol;
+uniform float uTime;
+varying vec3 vNormalV;
+varying vec3 vViewPos;
+varying vec3 vLocalPos;
+${NOISE_GLSL}
+void main() {
+  vec3 N = normalize(vNormalV);
+  vec3 V = normalize(vViewPos);
+  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+  float fres = pow(1.0 - ndv, 1.85);
+  float turb = fbm(vLocalPos.xy * 4.5 + vec2(vLocalPos.z * 3.2 - uTime * 3.8, uTime * 2.1));
+  /* Dark volcanic/ink center with glowing turbulent ember rim — reads as PBR fire/spirit, not flat orange sphere */
+  vec3 col = mix(uBodyCol * 0.55, uOuterCol * 0.95, smoothstep(0.18, 0.82, turb * 0.72 + fres * 0.58));
+  col = mix(col, uCoreCol * 1.25, smoothstep(0.58, 0.95, fres * 0.78 + turb * 0.42));
+  float alpha = clamp(0.86 + fres * 0.14, 0.0, 1.0);
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+export const SHOT_TAIL_VERT = /* glsl */`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const SHOT_TAIL_FRAG = /* glsl */`
+uniform vec3 uColor;
+uniform vec3 uCoreCol;
+uniform float uTime;
+uniform float uOpacity;
+varying vec2 vUv;
+${NOISE_GLSL}
+void main() {
+  /* vUv.y = 0 at orb base, 1 at trailing tip */
+  float along = vUv.y;
+  float n = fbm(vec2(vUv.x * 5.0 + uTime * 1.4, along * 4.5 - uTime * 4.6));
+  float dissolve = smoothstep(0.06, 0.92, (1.0 - along) * (0.68 + 0.55 * n));
+  float baseFade = smoothstep(0.0, 0.14, along);
+  float tipFade = 1.0 - smoothstep(0.68, 1.0, along);
+  float a = dissolve * baseFade * tipFade * uOpacity;
+  if (a < 0.015) discard;
+  vec3 col = mix(uColor * 0.78, uCoreCol * 1.15, (1.0 - along) * 0.65 * n);
+  gl_FragColor = vec4(col, clamp(a, 0.0, 0.85));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- v597 Shared Dark-Fantasy Energy Shader (replaces 20+ legacy MeshBasicMaterial gimmicks) ---------- */
+export const BOSS_ENERGY_VERT = /* glsl */`
+varying vec2 vUv;
+varying vec3 vNormalV;
+varying vec3 vViewPos;
+void main() {
+  vUv = uv;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vViewPos = -mv.xyz;
+  vNormalV = normalize(normalMatrix * normal);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+export const BOSS_ENERGY_FRAG = /* glsl */`
+uniform vec3 uColor;
+uniform float uOpacity;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vNormalV;
+varying vec3 vViewPos;
+${NOISE_GLSL}
+void main() {
+  vec3 N = normalize(vNormalV);
+  vec3 V = normalize(vViewPos);
+  float fres = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 1.45);
+  float flow = fbm(vec2(vUv.x * 4.0 + uTime * 0.8, vUv.y * 4.5 - uTime * 1.6));
+  float a = clamp((0.28 + 0.52 * fres + 0.32 * flow) * uOpacity, 0.0, 0.82);
+  if (a < 0.012) discard;
+  vec3 col = mix(uColor * 0.52, uColor * 1.25, clamp(fres * 0.7 + flow * 0.45, 0.0, 1.0));
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
