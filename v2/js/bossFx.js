@@ -1,5 +1,5 @@
-import { addRitePropBeacon, tintRitePropModel } from './modules/bossRiteBeacons.js?v=v597';
-import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from './modules/simanVfxShaders.js?v=v597';
+import { addRitePropBeacon, tintRitePropModel } from './modules/bossRiteBeacons.js?v=v598';
+import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from './modules/simanVfxShaders.js?v=v598';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -15,8 +15,8 @@ import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from '
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v597';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v597';
+import { clamp } from './modules/mathUtil.js?v=v598';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v598';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -30,57 +30,49 @@ function makeSweepBrushTex(THREE) {
   const sz = 512, c = document.createElement('canvas');
   c.width = sz; c.height = sz;
   const ctx = c.getContext('2d');
-  const cx = sz * 0.5, cy = sz * 0.5, R = sz * 0.45;
-  const half = 1.05; /* ~120도 호, +X 방향 중심 */
-  /* 1) 바깥쪽 칼날 호로 갈수록 짙어지고 안쪽은 투명하게 번지는 수묵·주홍 워시 (직선 모서리 없음!) */
+  const cx = sz * 0.5, cy = sz * 0.5, R = sz * 0.45, half = 1.05, steps = 56;
   ctx.save();
+  /* 1) 수묵 먹번짐 + 그을린 주홍 그라데이션 (평면 베이지/지그재그 제거) */
   ctx.beginPath();
   ctx.arc(cx, cy, R, -half, half, false);
-  ctx.arc(cx, cy, R * 0.28, half, -half, true);
+  ctx.arc(cx, cy, R * 0.34, half, -half, true);
   ctx.closePath();
-  const rg = ctx.createRadialGradient(cx, cy, R * 0.25, cx, cy, R);
-  rg.addColorStop(0.0, 'rgba(180,34,24,0.0)');
-  rg.addColorStop(0.45, 'rgba(176,34,26,0.14)');
-  rg.addColorStop(0.82, 'rgba(196,42,30,0.34)');
-  rg.addColorStop(0.95, 'rgba(232,68,44,0.58)');
-  rg.addColorStop(1.0, 'rgba(232,68,44,0.0)');
+  const rg = ctx.createRadialGradient(cx, cy, R * 0.32, cx, cy, R);
+  rg.addColorStop(0.0, 'rgba(12,8,10,0.0)');
+  rg.addColorStop(0.55, 'rgba(24,10,12,0.16)');
+  rg.addColorStop(0.84, 'rgba(124,24,18,0.28)');
+  rg.addColorStop(0.95, 'rgba(186,44,26,0.46)');
+  rg.addColorStop(1.0, 'rgba(186,44,26,0.0)');
   ctx.fillStyle = rg;
   ctx.fill();
-  /* 2) 갈필(건필) 먹붓 호선 6겹 — 자연스럽게 양 끝이 가늘어지는 동양 수묵 초승달 */
-  const steps = 48;
-  for (let b = 0; b < 6; b++) {
-    const rFrac = 0.54 + b * 0.082;
-    const isInk = b % 2 === 0;
+  /* 2) 매끄러운 수묵 갈필 호선 4겹 (지그재그 없이 자연스러운 붓결 테이퍼) */
+  ctx.lineCap = 'round';
+  for (let b = 0; b < 4; b++) {
+    const rFrac = 0.62 + b * 0.105, isInk = b % 2 === 0;
     for (let i = 0; i < steps; i++) {
       const t0 = i / steps, t1 = (i + 1) / steps;
-      const a0 = -half * 0.96 + t0 * half * 1.92;
-      const a1 = -half * 0.96 + t1 * half * 1.92;
-      const env = Math.sin(((t0 + t1) * 0.5) * Math.PI); /* 양 끝 테이퍼 */
-      const jitter = Math.sin(i * 1.9 + b * 2.7) * 5;
-      const rad0 = R * rFrac + jitter;
-      const rad1 = R * rFrac + Math.sin((i + 1) * 1.9 + b * 2.7) * 5;
+      const a0 = -half * 0.96 + t0 * half * 1.92, a1 = -half * 0.96 + t1 * half * 1.92;
+      const env = Math.pow(Math.sin(((t0 + t1) * 0.5) * Math.PI), 1.15);
+      const rad0 = R * rFrac + Math.sin(t0 * Math.PI * 2 + b * 1.3) * 2.2;
+      const rad1 = R * rFrac + Math.sin(t1 * Math.PI * 2 + b * 1.3) * 2.2;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a0) * rad0, cy + Math.sin(a0) * rad0);
       ctx.lineTo(cx + Math.cos(a1) * rad1, cy + Math.sin(a1) * rad1);
-      ctx.lineCap = 'round';
-      ctx.lineWidth = (isInk ? 9 : 5.5) * (0.25 + 0.95 * env);
-      ctx.strokeStyle = isInk
-        ? ('rgba(22,12,12,' + (0.48 * env).toFixed(3) + ')')
-        : ('rgba(246,88,56,' + (0.68 * env).toFixed(3) + ')');
+      ctx.lineWidth = (isInk ? 8.5 : 4.2) * (0.2 + 0.85 * env);
+      ctx.strokeStyle = isInk ? ('rgba(14,8,10,' + (0.46 * env).toFixed(3) + ')') : ('rgba(198,54,32,' + (0.56 * env).toFixed(3) + ')');
       ctx.stroke();
     }
   }
-  /* 3) 외곽 날카로운 주홍·먹 초승달 날(끝단으로 갈수록 자연 소멸) */
+  /* 3) 외곽 그을린 금적 칼날 호선 */
   for (let i = 0; i < steps; i++) {
     const t0 = i / steps, t1 = (i + 1) / steps;
-    const a0 = -half + t0 * half * 2;
-    const a1 = -half + t1 * half * 2;
-    const env = Math.sin(((t0 + t1) * 0.5) * Math.PI);
+    const a0 = -half + t0 * half * 2, a1 = -half + t1 * half * 2;
+    const env = Math.pow(Math.sin(((t0 + t1) * 0.5) * Math.PI), 1.2);
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(a0) * R * 0.96, cy + Math.sin(a0) * R * 0.96);
     ctx.lineTo(cx + Math.cos(a1) * R * 0.96, cy + Math.sin(a1) * R * 0.96);
-    ctx.lineWidth = 11 * env + 1;
-    ctx.strokeStyle = 'rgba(255,152,96,' + (0.72 * env).toFixed(3) + ')';
+    ctx.lineWidth = 6.5 * env + 0.8;
+    ctx.strokeStyle = 'rgba(232,126,72,' + (0.62 * env).toFixed(3) + ')';
     ctx.stroke();
   }
   ctx.restore();
@@ -212,88 +204,83 @@ export class BossFx {
     /* v277: Three.js 3D GLSL 통합 구역 마법진 셰이더 (낙화 장판 · 도넛 · 부채꼴 · 시선 · 혈월 멸살 · 혈석진) */
     const zoneFrag = [
       'precision mediump float;',
-      'uniform float uTime;',
-      'uniform float uProg;',
-      'uniform float uMode;',
-      'uniform float uParam1;',
-      'uniform float uParam2;',
-      'varying vec2 vUv;',
+      'uniform float uTime, uProg, uMode, uParam1, uParam2; varying vec2 vUv;',
+      'float _zh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float _zn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(_zh(i),_zh(i+vec2(1.,0.)),f.x),mix(_zh(i+vec2(0.,1.)),_zh(i+vec2(1.,1.)),f.x),f.y); }',
+      'float _zf(vec2 p){ return _zn(p)*0.6 + _zn(p*2.15 + vec2(3.1,1.7))*0.4; }',
       'void main() {',
-      '  vec2 p = vUv * 2.0 - 1.0;',
-      '  float r = length(p);',
-      '  if (r > 1.0) discard;',
+      '  vec2 p = vUv * 2.0 - 1.0; float r = length(p); if (r > 1.0) discard;',
       '  float ang = atan(-p.y, p.x);',
-      '  vec2 np = vec2(ang * 1.9 + r * 3.0 - uTime * 0.9, r * 4.5 - uTime * 1.4);',
-      '  float f1 = sin(np.x * 2.1 + cos(np.y * 1.7)) * 0.5 + 0.5;',
-      '  float f2 = sin(np.x * 4.3 - np.y * 3.1 + uTime * 2.2) * 0.5 + 0.5;',
-      '  float swirl = 0.62 + 0.38 * (f1 * 0.65 + f2 * 0.35);',
-      '  vec3 dangerC = vec3(0.95, 0.18, 0.14);',
-      '  vec3 emberC = vec3(1.0, 0.56, 0.24);',
-      '  vec3 safeC = vec3(0.20, 0.94, 0.68);',
-      '  vec3 goldC = vec3(1.0, 0.94, 0.72);',
-      '  vec3 col = dangerC;',
-      '  float alpha = 0.0;',
+      '  float nW = _zf(p * 4.5 + vec2(uTime * 0.35, -uTime * 0.28));',
+      '  float nFine = _zn(p * 11.0 - vec2(uTime * 0.9, uTime * 0.6));',
+      '  float rw = r + (nW - 0.5) * 0.032;',
+      '  vec3 inkC=vec3(0.05,0.03,0.04), dangerC=vec3(0.52,0.09,0.07), emberC=vec3(0.84,0.28,0.11);',
+      '  vec3 safeC=vec3(0.11,0.48,0.39), safeRimC=vec3(0.28,0.72,0.58), goldC=vec3(0.86,0.66,0.34);',
+      '  vec3 col = inkC; float alpha = 0.0;',
       '  if (uMode < 0.5) {',
-      '    /* mode 0: 원형 장판 (낙화 · 혈월 원) */',
-      '    float outerRing = smoothstep(0.968, 0.986, r) * (1.0 - smoothstep(0.986, 1.0, r));',
-      '    float waveRing = smoothstep(uProg - 0.024, uProg, r) * (1.0 - smoothstep(uProg, uProg + 0.018, r));',
-      '    float fillA = (1.0 - smoothstep(0.0, 0.96, r)) * (0.24 + 0.24 * uProg) * swirl;',
-      '    float innerFill = (1.0 - smoothstep(uProg - 0.06, uProg, r)) * 0.28;',
-      '    col = mix(dangerC, emberC, innerFill * 2.0);',
-      '    col = mix(col, goldC, clamp(waveRing + outerRing * 0.45, 0.0, 1.0));',
-      '    alpha = fillA + innerFill + outerRing * 0.85 + waveRing * 0.85;',
+      '    float outerInk = exp(-pow((rw - 0.95) / 0.035, 2.0));',
+      '    float outerRim = exp(-pow((rw - 0.95) / 0.014, 2.0));',
+      '    float waveR = exp(-pow((rw - uProg * 0.95) / 0.022, 2.0));',
+      '    float wash = (1.0 - smoothstep(0.0, 0.96, rw)) * (0.10 + 0.18 * uProg) * (0.55 + 0.45 * nW);',
+      '    col = mix(inkC, mix(dangerC, emberC, nFine * uProg), 0.75);',
+      '    col = mix(col, goldC, clamp(waveR * 0.75 + outerRim * 0.35, 0.0, 1.0));',
+      '    alpha = wash + outerInk * 0.42 + outerRim * 0.38 + waveR * 0.58;',
       '  } else if (uMode < 1.5) {',
-      '    /* mode 1: 도넛 결계 (uParam1 = innerR / outerR, uParam2 = safeInside 1 or 0) */',
+      '    /* v598: 도넛 결계 — 살구/민트 단색 원판 제거, 수묵 먹번짐·화염맥·비취 안개 경계 */',
       '    float inR = clamp(uParam1, 0.15, 0.85);',
       '    bool safeIn = uParam2 > 0.5;',
-      '    bool isIn = r < inR;',
-      '    float ringEdge = smoothstep(inR - 0.012, inR, r) * (1.0 - smoothstep(inR, inR + 0.012, r));',
-      '    float outerEdge = smoothstep(0.975, 0.990, r) * (1.0 - smoothstep(0.990, 1.0, r));',
+      '    float dIn = rw - inR;',
+      '    float inkSep = exp(-pow(dIn / 0.036, 2.0));',
+      '    float rimSep = exp(-pow(dIn / 0.013, 2.0)) * (0.72 + 0.28 * nFine);',
+      '    float outerFade = 1.0 - smoothstep(0.88, 1.0, rw);',
+      '    float outerInk = exp(-pow((rw - 0.96) / 0.03, 2.0));',
       '    if (safeIn) {',
-      '      col = isIn ? safeC : mix(dangerC, emberC, 0.35 * swirl);',
-      '      alpha = isIn ? (0.26 * swirl) : ((0.24 + 0.22 * uProg) * swirl);',
-      '      float conv = inR + (1.0 - inR) * (1.0 - uProg);',
-      '      float convRing = smoothstep(conv - 0.012, conv, r) * (1.0 - smoothstep(conv, conv + 0.012, r));',
-      '      col = mix(col, goldC, clamp(convRing + ringEdge * 0.5, 0.0, 1.0));',
-      '      alpha += ringEdge * 0.85 + outerEdge * 0.7 + convRing * 0.75;',
+      '      float inMask = 1.0 - smoothstep(inR - 0.025, inR + 0.01, rw);',
+      '      float outMask = smoothstep(inR - 0.01, inR + 0.03, rw) * outerFade;',
+      '      float conv = inR + (0.96 - inR) * (1.0 - uProg);',
+      '      float convR = exp(-pow((rw - conv) / 0.018, 2.0)) * (0.65 + 0.35 * nFine);',
+      '      float safeRimGlow = exp(-pow((rw - (inR - 0.04)) / 0.075, 2.0)) * inMask;',
+      '      float dangerRim = exp(-pow((rw - (inR + 0.06)) / 0.14, 2.0)) * outMask;',
+      '      vec3 dCol = mix(inkC, mix(dangerC, emberC, smoothstep(0.35, 0.85, nW) * (0.45 + 0.55 * uProg)), 0.72);',
+      '      vec3 sCol = mix(safeC, safeRimC, safeRimGlow * 0.85);',
+      '      float dA = outMask * ((0.10 + 0.15 * uProg) * (0.45 + 0.55 * nW) + dangerRim * 0.16);',
+      '      float sA = inMask * (0.05 * nW + safeRimGlow * 0.28);',
+      '      col = mix(mix(mix(mix(dCol, sCol, inMask), inkC, inkSep * 0.55), safeRimC, rimSep * 0.78), goldC, convR * 0.85);',
+      '      alpha = dA + sA + inkSep * 0.34 + rimSep * 0.52 + convR * 0.58 + outerInk * 0.24;',
       '    } else {',
-      '      col = isIn ? mix(dangerC, emberC, 0.35 * swirl) : safeC;',
-      '      alpha = isIn ? ((0.28 + 0.22 * uProg) * swirl) : (0.22 * (1.0 - smoothstep(inR, 1.0, r)) * swirl);',
+      '      float inMask = 1.0 - smoothstep(inR - 0.02, inR + 0.02, rw);',
+      '      float outMask = smoothstep(inR - 0.01, inR + 0.03, rw) * (1.0 - smoothstep(inR + 0.05, min(1.0, inR + 0.28), rw));',
       '      float expR = inR * uProg;',
-      '      float expRing = smoothstep(expR - 0.012, expR, r) * (1.0 - smoothstep(expR, expR + 0.012, r));',
-      '      col = mix(col, goldC, clamp(expRing + ringEdge * 0.4, 0.0, 1.0));',
-      '      alpha += ringEdge * 0.85 + expRing * 0.75;',
+      '      float expWave = exp(-pow((rw - expR) / 0.022, 2.0)) * inMask * (0.68 + 0.32 * nFine);',
+      '      vec3 dCol = mix(inkC, mix(dangerC, emberC, smoothstep(0.32, 0.82, nW) * (0.5 + 0.5 * uProg)), 0.76);',
+      '      float dA = inMask * ((0.14 + 0.18 * uProg) * (0.48 + 0.52 * nW));',
+      '      float sA = outMask * (0.16 * (0.55 + 0.45 * nW));',
+      '      col = mix(mix(mix(mix(safeC, dCol, inMask), inkC, inkSep * 0.58), safeRimC, rimSep * 0.72), goldC, expWave * 0.88);',
+      '      alpha = dA + sA + inkSep * 0.36 + rimSep * 0.50 + expWave * 0.62;',
       '    }',
       '  } else if (uMode < 2.5) {',
-      '    /* mode 2: 6등분 부채꼴 피자 (uParam1 = oddDanger 1 or 0) */',
       '    float a6 = mod(ang + 6.2831853, 6.2831853) / 1.0471975;',
-      '    float sliceIdx = floor(a6);',
-      '    float frac = fract(a6);',
-      '    float seam = (1.0 - smoothstep(0.0, 0.018, frac)) + smoothstep(0.982, 1.0, frac);',
-      '    bool isOdd = mod(sliceIdx, 2.0) > 0.5;',
-      '    bool isDanger = (uParam1 > 0.5) ? isOdd : !isOdd;',
-      '    float outerEdge = smoothstep(0.978, 0.992, r) * (1.0 - smoothstep(0.992, 1.0, r));',
-      '    col = isDanger ? mix(dangerC, emberC, 0.4 * uProg * swirl) : safeC;',
-      '    alpha = isDanger ? ((0.24 + 0.24 * uProg) * swirl) : (0.22 * swirl);',
-      '    col = mix(col, isDanger ? goldC : safeC, clamp(seam * 0.65 + outerEdge * 0.5, 0.0, 1.0));',
-      '    alpha += seam * 0.45 + outerEdge * 0.65;',
+      '    float sliceIdx = floor(a6), frac = fract(a6);',
+      '    float seam = (1.0 - smoothstep(0.0, 0.024, frac)) + smoothstep(0.976, 1.0, frac);',
+      '    bool isDanger = (uParam1 > 0.5) ? (mod(sliceIdx, 2.0) > 0.5) : (mod(sliceIdx, 2.0) <= 0.5);',
+      '    float outerEdge = exp(-pow((rw - 0.96) / 0.02, 2.0));',
+      '    col = isDanger ? mix(inkC, mix(dangerC, emberC, nW * uProg), 0.72) : safeC;',
+      '    alpha = isDanger ? ((0.12 + 0.16 * uProg) * (0.5 + 0.5 * nW)) : (0.09 * nW);',
+      '    col = mix(col, isDanger ? goldC : safeRimC, clamp(seam * 0.55 + outerEdge * 0.4, 0.0, 1.0));',
+      '    alpha += seam * 0.32 + outerEdge * 0.36;',
       '  } else if (uMode < 3.5) {',
-      '    /* mode 3: v356 수묵 갈필 횡참 호선 (다층 먹물 붓결 + 백열 칼날 림 + 팽창 검기 파동) */',
-      '    float dAng = abs(atan(sin(ang), cos(ang)));',
-      '    float halfA = max(0.2, uParam1);',
+      '    float dAng = abs(atan(sin(ang), cos(ang))), halfA = max(0.2, uParam1);',
       '    float inCone = 1.0 - smoothstep(halfA - 0.05, halfA + 0.015, dAng);',
       '    float coneRim = smoothstep(halfA - 0.055, halfA - 0.015, dAng) * (1.0 - smoothstep(halfA - 0.015, halfA + 0.02, dAng));',
-      '    float outerArc = smoothstep(0.84, 0.94, r) * (1.0 - smoothstep(0.95, 1.0, r));',
-      '    float brush = 0.55 + 0.45 * sin(ang * 22.0 + r * 14.0 - uTime * 3.5) * cos(r * 18.0 + uTime * 2.2);',
-      '    float waveR = smoothstep(uProg - 0.065, uProg, r) * (1.0 - smoothstep(uProg, uProg + 0.035, r));',
-      '    float inkWash = smoothstep(0.18, 0.92, r) * (0.14 + 0.22 * uProg) * (0.65 + 0.35 * brush);',
-      '    vec3 darkInk = vec3(0.08, 0.03, 0.04);',
-      '    col = mix(darkInk, dangerC, smoothstep(0.25, 0.85, r) * 0.85 + 0.15);',
-      '    col = mix(col, goldC, clamp(waveR * 1.15 + outerArc * 0.65 + coneRim * 0.45, 0.0, 1.0));',
-      '    col = mix(col, vec3(1.0, 0.97, 0.88), clamp(waveR * 0.55 + outerArc * 0.35, 0.0, 1.0));',
-      '    alpha = (inCone * (inkWash + waveR * 0.85 + outerArc * 0.78) + coneRim * 0.72 * smoothstep(0.12, 0.35, r)) * (1.0 - smoothstep(0.96, 1.0, r));',
+      '    float outerArc = exp(-pow((rw - 0.93) / 0.024, 2.0));',
+      '    float waveR = exp(-pow((rw - uProg * 0.93) / 0.026, 2.0));',
+      '    float inkWash = smoothstep(0.18, 0.92, rw) * (0.10 + 0.16 * uProg) * (0.5 + 0.5 * nW);',
+      '    col = mix(inkC, dangerC, smoothstep(0.25, 0.85, rw) * 0.75 + 0.15);',
+      '    col = mix(col, goldC, clamp(waveR * 0.85 + outerArc * 0.5 + coneRim * 0.35, 0.0, 1.0));',
+      '    alpha = (inCone * (inkWash + waveR * 0.62 + outerArc * 0.52) + coneRim * 0.52 * smoothstep(0.12, 0.35, rw)) * (1.0 - smoothstep(0.96, 1.0, rw));',
       '  }',
-      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));',
+      '  if (alpha < 0.012) discard;',
+      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.74));',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
       '}'
@@ -322,16 +309,25 @@ export class BossFx {
     /* v277: Three.js 3D GLSL 삼재 파동 안전/위험 띠 3개 */
     const bandFrag = [
       'precision mediump float; uniform float uTime, uProg, uSafe; varying vec2 vUv;',
+      'float _sh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float _sn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(_sh(i),_sh(i+vec2(1.,0.)),f.x),mix(_sh(i+vec2(0.,1.)),_sh(i+vec2(1.,1.)),f.x),f.y); }',
       'void main() {',
-      '  float ex = abs(vUv.x - 0.5) * 2.0, ey = abs(vUv.y - 0.5) * 2.0;',
-      '  float edgeX = exp(-pow((ex - 0.95) / 0.022, 2.0));',
-      '  float edgeFadeY = 1.0 - smoothstep(0.76, 1.0, ey);',
-      '  float flow = 0.78 + 0.22 * sin(vUv.y * 12.0 - uTime * 5.0);',
-      '  vec3 safeC = vec3(0.10, 0.56, 0.42), warnC = mix(vec3(0.58, 0.08, 0.06), vec3(0.92, 0.28, 0.10), uProg);',
-      '  vec3 col = uSafe > 0.5 ? safeC : warnC;',
-      '  float fill = (uSafe > 0.5 ? 0.08 : (0.09 + 0.13 * uProg)) * flow;',
-      '  float a = (fill + edgeX * (uSafe > 0.5 ? 0.56 : (0.58 + 0.24 * uProg))) * edgeFadeY;',
-      '  gl_FragColor = vec4(col * (1.0 + edgeX * 0.34), clamp(a, 0.0, 0.56));',
+      '  float n1 = _sn(vec2(vUv.x * 5.5, vUv.y * 14.0 - uTime * 2.2));',
+      '  float n2 = _sn(vec2(vUv.x * 13.0 + 1.7, vUv.y * 28.0 - uTime * 4.5));',
+      '  float fbm = n1 * 0.62 + n2 * 0.38;',
+      '  float ex = abs(vUv.x - 0.5) * 2.0 + (fbm - 0.5) * 0.14;',
+      '  float ey = abs(vUv.y - 0.5) * 2.0;',
+      '  float body = 1.0 - smoothstep(0.80, 0.98, ex);',
+      '  float inkBorder = exp(-pow((ex - 0.88) / 0.055, 2.0)) * (0.65 + 0.35 * n2);',
+      '  float edgeFadeY = 1.0 - smoothstep(0.68, 0.98, ey);',
+      '  vec3 inkC = vec3(0.05, 0.03, 0.04);',
+      '  vec3 safeC = mix(vec3(0.07, 0.30, 0.25), vec3(0.18, 0.54, 0.42), fbm);',
+      '  vec3 warnC = mix(vec3(0.36, 0.06, 0.05), vec3(0.76, 0.22, 0.09), fbm * (0.45 + 0.55 * uProg));',
+      '  vec3 col = mix(uSafe > 0.5 ? safeC : warnC, inkC, inkBorder * 0.55);',
+      '  float fill = body * (uSafe > 0.5 ? (0.06 + 0.08 * fbm) : ((0.09 + 0.15 * uProg) * (0.45 + 0.55 * fbm)));',
+      '  float a = (fill + inkBorder * (uSafe > 0.5 ? 0.22 : (0.28 + 0.14 * uProg))) * edgeFadeY;',
+      '  if (a < 0.012) discard;',
+      '  gl_FragColor = vec4(col, clamp(a, 0.0, 0.44));',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
       '}'
@@ -571,14 +567,14 @@ export class BossFx {
     /* v401: 공용 GLSL 수묵-룬 링 셰이더 팩토리 (구식 단색 플라스틱 토러스 4종 전면 교체) */
     const makeRuneRingMat = function (hexCol, tickCount, speed, thickness, baseOpacity) {
       return new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        transparent: true, depthWrite: false, blending: THREE.NormalBlending, side: THREE.DoubleSide,
         uniforms: {
           uTime: { value: 0 },
           uColor: { value: new THREE.Color(hexCol) },
-          uOpacity: { value: baseOpacity != null ? baseOpacity : 0.88 },
+          uOpacity: { value: baseOpacity != null ? baseOpacity : 0.68 },
           uTicks: { value: tickCount || 8.0 },
           uSpeed: { value: speed || 2.2 },
-          uThick: { value: thickness || 0.048 }
+          uThick: { value: thickness || 0.036 }
         },
         vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: [
@@ -586,24 +582,25 @@ export class BossFx {
           'uniform float uTime; uniform vec3 uColor; uniform float uOpacity; uniform float uTicks; uniform float uSpeed; uniform float uThick;',
           'varying vec2 vUv;',
           'void main() {',
-          '  vec2 p = vUv * 2.0 - 1.0;',
-          '  float r = length(p);',
-          '  if (r > 1.0) discard;',
+          '  vec2 p = vUv * 2.0 - 1.0; float r = length(p); if (r > 1.0) discard;',
           '  float ang = atan(p.y, p.x);',
-          '  float mainRing = exp(-pow((r - 0.86) / uThick, 2.0));',
-          '  float tickWave = 0.55 + 0.45 * sin(ang * uTicks + uTime * uSpeed);',
-          '  float innerTick = smoothstep(0.58, 0.95, sin(ang * uTicks - uTime * uSpeed * 1.2)) * exp(-pow((r - 0.72) / (uThick * 0.9), 2.0));',
-          '  float hotEdge = exp(-pow((r - 0.86) / (uThick * 0.35), 2.0)) * tickWave;',
-          '  float a = (mainRing * (0.45 + 0.55 * tickWave) + innerTick * 0.55) * uOpacity;',
-          '  vec3 col = mix(uColor, vec3(1.0, 0.98, 0.90), hotEdge * 0.48);',
-          '  gl_FragColor = vec4(col, clamp(a, 0.0, 0.96));',
-      '  #include <tonemapping_fragment>',
-      '  #include <colorspace_fragment>',
+          '  float wob = 0.014 * sin(ang * 5.0 + uTime * 1.4) + 0.008 * cos(ang * 11.0 - uTime * 2.0);',
+          '  float rr = r + wob;',
+          '  float inkHalo = exp(-pow((rr - 0.86) / (uThick * 2.1), 2.0));',
+          '  float mainRing = exp(-pow((rr - 0.86) / uThick, 2.0));',
+          '  float brushMod = 0.58 + 0.42 * sin(ang * uTicks + uTime * uSpeed);',
+          '  float fineArc = exp(-pow((rr - 0.77) / (uThick * 0.55), 2.0)) * smoothstep(0.25, 0.85, sin(ang * 3.0 - uTime * uSpeed * 0.6));',
+          '  float a = (inkHalo * 0.42 + mainRing * brushMod * 0.82 + fineArc * 0.36) * uOpacity;',
+          '  if (a < 0.012) discard;',
+          '  vec3 col = mix(vec3(0.05, 0.04, 0.05), uColor, clamp(mainRing * 0.9 + fineArc * 0.7, 0.0, 1.0));',
+          '  gl_FragColor = vec4(col, clamp(a, 0.0, 0.78));',
+          '  #include <tonemapping_fragment>',
+          '  #include <colorspace_fragment>',
           '}'
         ].join('\n')
       });
     };
-    const riteRingMat = makeRuneRingMat(0x68f5cc, 6.0, 2.4, 0.046, 0.88);
+    const riteRingMat = makeRuneRingMat(0x4a9e86, 6.0, 2.0, 0.034, 0.68);
     const riteAnchor = new THREE.Group();
     const riteDecMat = new THREE.MeshBasicMaterial({
       map: jadeVortexTex, transparent: true, opacity: 0.65,
@@ -621,19 +618,19 @@ export class BossFx {
     scene.add(riteAnchor);
 
     /* v280: 결계 기둥(soak) & 결계 조임(shrink) 3D GLSL 빛기둥 + 토러스 풀 (3슬롯) */
-    const soakColGeo = new THREE.CylinderGeometry(0.42, 0.78, 5.8, 16, 1, true);
+    const soakColGeo = new THREE.CylinderGeometry(0.32, 0.56, 4.6, 16, 1, true);
     const soakColFrag = [
-      'precision mediump float;',
-      'uniform float uTime;',
-      'uniform float uProg;',
-      'varying vec2 vUv;',
+      'precision mediump float; uniform float uTime, uProg; varying vec2 vUv;',
+      'float _kh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float _kn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(_kh(i),_kh(i+vec2(1.,0.)),f.x),mix(_kh(i+vec2(0.,1.)),_kh(i+vec2(1.,1.)),f.x),f.y); }',
       'void main() {',
-      '  float vFade = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));',
-      '  float streak = 0.65 + 0.35 * sin(vUv.x * 37.699 + uTime * 4.5 + vUv.y * 6.0);',
-      '  float rise = 0.72 + 0.28 * sin(vUv.y * 16.0 - uTime * 8.5);',
-      '  vec3 baseC = mix(vec3(0.95, 0.66, 0.18), vec3(1.0, 0.90, 0.56), uProg * 0.5 + 0.25 * rise);',
-      '  float alpha = vFade * streak * rise * (0.48 + 0.32 * uProg);',
-      '  gl_FragColor = vec4(baseC, clamp(alpha, 0.0, 0.88));',
+      '  float vFade = smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.42, 0.96, vUv.y));',
+      '  float n = _kn(vec2(vUv.x * 10.0 + uTime * 1.6, vUv.y * 7.0 - uTime * 2.8)) * 0.65 + _kn(vec2(vUv.x * 22.0 - uTime * 2.2, vUv.y * 14.0 - uTime * 5.0)) * 0.35;',
+      '  float wisp = smoothstep(0.28, 0.86, n);',
+      '  vec3 col = mix(vec3(0.08, 0.06, 0.05), mix(vec3(0.72, 0.48, 0.16), vec3(0.92, 0.76, 0.42), uProg * 0.55), wisp);',
+      '  float alpha = vFade * (0.14 + 0.54 * wisp) * (0.45 + 0.28 * uProg);',
+      '  if (alpha < 0.015) discard;',
+      '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.62));',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
       '}'
@@ -643,21 +640,18 @@ export class BossFx {
       vertexShader: beamVert,
       fragmentShader: soakColFrag,
       transparent: true,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide
     });
-    const soakHaloMat = makeRuneRingMat(0xffdc78, 8.0, -3.0, 0.052, 0.88);
+    const soakHaloMat = makeRuneRingMat(0xc89a44, 6.0, -2.2, 0.036, 0.68);
     const soakPillarPool = [];
     for (let si = 0; si < 3; si++) {
       const sg = new THREE.Group();
       const colMesh = new THREE.Mesh(soakColGeo, soakColMat);
-      colMesh.position.y = 2.9;
+      colMesh.position.y = 2.3;
       colMesh.renderOrder = 4;
-      const decMat = new THREE.MeshBasicMaterial({
-        map: jadeVortexTex, color: 0xffd268, transparent: true, opacity: 0.82,
-        blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
-      });
+      const decMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.42 }, uColor: { value: new THREE.Color(0xc4943e) } }, vertexShader: SWIRL_VERT, fragmentShader: BOSS_RUNE_FRAG, transparent: true, depthWrite: false, depthTest: true, fog: false, side: THREE.DoubleSide });
       const dec = new THREE.Mesh(geo, decMat);
       dec.position.y = 0.057;
       dec.renderOrder = 3;
@@ -678,7 +672,7 @@ export class BossFx {
     tetherBeam.frustumCulled = false;
     tetherBeam.renderOrder = 5;
     scene.add(tetherBeam);
-    const tetherRingMat = makeRuneRingMat(0xff6248, 12.0, 2.2, 0.032, 0.72);
+    const tetherRingMat = makeRuneRingMat(0xc44c3a, 8.0, 1.8, 0.028, 0.64);
     const tetherRing = new THREE.Mesh(geo, tetherRingMat);
     tetherRing.position.y = 0.064;
     tetherRing.visible = false;
@@ -686,7 +680,7 @@ export class BossFx {
     tetherRing.renderOrder = 4;
     scene.add(tetherRing);
     /* v409: 흑월 흡인(vortexPull) 3D 바닥 GLSL 청옥 탈출 룬 경계 (2D 점선 타원 완전 대체) */
-    const vortexBoundMat = makeRuneRingMat(0x4ef5c8, 16.0, 2.8, 0.028, 0.86);
+    const vortexBoundMat = makeRuneRingMat(0x3e9e86, 8.0, 1.8, 0.028, 0.66);
     const vortexBoundRing = new THREE.Mesh(geo, vortexBoundMat);
     vortexBoundRing.position.y = 0.066;
     vortexBoundRing.visible = false;
@@ -696,7 +690,7 @@ export class BossFx {
 
     /* v280: 삼연격(rhythm) 3D 수축 패링 토러스 링 + 목표 내측 링 */
     const rhythmGroup = new THREE.Group();
-    const rhythmOuterMat = makeRuneRingMat(0x52f5cc, 8.0, 4.0, 0.024, 0.86);
+    const rhythmOuterMat = makeRuneRingMat(0x4ca88e, 6.0, 3.2, 0.024, 0.68);
     const rhythmInnerMat = makeRuneRingMat(0xdcb868, 8.0, -2.5, 0.026, 0.72);
     const rhythmOuter = new THREE.Mesh(geo, rhythmOuterMat);
     rhythmOuter.position.y = 0.078;
@@ -799,9 +793,9 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v597').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v598').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
-        try { return [key, await loadPropModel(key + '.glb?v=v597')]; } catch (_) { return [key, null]; }
+        try { return [key, await loadPropModel(key + '.glb?v=v598')]; } catch (_) { return [key, null]; }
       }));
       const map = new Map(entries);
       /* v406: Forma v0.4.5 프로시저럴 3D GLB 에셋을 보스 기믹 풀(석비·혈석·번개말뚝)에 자동 마운트 */
@@ -1397,7 +1391,7 @@ export class BossFx {
           slot.group.visible = true;
           slot.group.position.set(pk.x, 0, pk.z);
           slot.dec.scale.set(r * (1.05 + 0.1 * Math.sin(nowT * 6 + pi)), 1, r * (1.05 + 0.1 * Math.sin(nowT * 6 + pi)));
-          slot.dec.rotation.y = nowT * 1.6 + pi;
+          slot.dec.rotation.y = nowT * 1.2 + pi; if (slot.dec.material.uniforms) slot.dec.material.uniforms.uTime.value = nowT;
           slot.halo.scale.set(r * 2.1, 1, r * 2.1);
           slot.halo.position.y = 0.072;
           if (g.soakHaloMat) g.soakHaloMat.uniforms.uTime.value = nowT;
@@ -1453,7 +1447,7 @@ export class BossFx {
         g.vortexBoundRing.position.set(boss.x, 0.066, boss.z);
         g.vortexBoundRing.scale.set(vr * 2.0, 1, vr * 2.0);
         g.vortexBoundMat.uniforms.uTime.value = nowT;
-        g.vortexBoundMat.uniforms.uOpacity.value = 0.65 + 0.28 * Math.sin(nowT * 8.0);
+        g.vortexBoundMat.uniforms.uOpacity.value = 0.56 + 0.16 * Math.sin(nowT * 5.0);
       }
     }
 

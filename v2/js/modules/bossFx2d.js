@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v597';
+import { clamp } from './mathUtil.js?v=v598';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -52,12 +52,12 @@ function drawGroundSprite(ctx, project, img, cx, cz, R, rot, alpha, composite) {
 }
 
 const BANNER_STYLE = {
-  dodge:  { tag: '회피',     accent: '#f05a42', bg: 'rgba(54,16,14,0.88)',  border: 'rgba(244,96,70,0.92)',   hint: '일섬으로 이탈!' },
+  dodge:  { tag: '회피',     accent: '#c84a38', bg: 'rgba(26,12,12,0.90)',  border: 'rgba(196,74,56,0.78)',   hint: '일섬으로 이탈!' },
   parry:  { tag: '받아치기', accent: '#f6d268', bg: 'rgba(46,34,12,0.90)',  border: 'rgba(248,212,102,0.95)', hint: '금빛 구간에서 탭!' },
   break:  { tag: '파훼',     accent: '#c9a6ff', bg: 'rgba(28,18,46,0.90)',  border: 'rgba(201,166,255,0.94)', hint: '대상 즉시 일섬!' },
   seal:   { tag: '봉인',     accent: '#ffd872', bg: 'rgba(44,30,10,0.92)',  border: 'rgba(255,222,120,0.98)', hint: '보스 일섬으로 마무리!' },
   soak:   { tag: '엄폐·진입', accent: '#f2b84b', bg: 'rgba(46,32,10,0.90)', border: 'rgba(242,184,75,0.95)',  hint: '안전 구역·기둥으로 일섬!' },
-  burn:   { tag: '극딜',     accent: '#5be8c4', bg: 'rgba(10,44,38,0.92)',  border: 'rgba(91,232,196,0.96)',  hint: '보스 집중 일섬!' }
+  burn:   { tag: '극딜',     accent: '#4ea88e', bg: 'rgba(10,20,18,0.90)',  border: 'rgba(78,168,142,0.78)',  hint: '보스 집중 일섬!' }
 };
 
 const INK_SERIF_FONT = '"InkSerif", "Gowun Batang", serif';
@@ -269,15 +269,13 @@ export const bossFx2dMethods = {
     ctx.strokeStyle = col;
     ctx.lineWidth = 2.6;
     ctx.stroke();
-    /* 2) 주인공 발밑 -> 전용 혼령 유도 점선 */
+    /* 2) 주인공 발밑 -> 전용 혼령 수묵 페이드 유도선 (점선 제거) */
     if (hero) {
       const hp = project(hero.x, hero.z, 0.35);
-      ctx.strokeStyle = colRgba;
-      ctx.lineWidth = 2.0;
-      ctx.setLineDash([7, 6]);
-      ctx.lineDashOffset = -(t || 0) * 44;
+      const gg = ctx.createLinearGradient(hp.x, hp.y, p.x, p.y);
+      gg.addColorStop(0, 'rgba(0,0,0,0)'); gg.addColorStop(1, isGold ? 'rgba(202,162,84,0.52)' : 'rgba(78,168,142,0.52)');
+      ctx.strokeStyle = gg; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(hp.x, hp.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-      ctx.setLineDash([]);
     }
     /* 3) 혼령 구슬 외곽 맥동 링 */
     ctx.beginPath();
@@ -420,11 +418,9 @@ export const bossFx2dMethods = {
 
       /* 바깥 안전 경계선 */
       groundPoly(ctx, project, bx, bz, innerR + 0.45, 42, t * 0.3);
-      ctx.setLineDash([8, 6]);
-      ctx.strokeStyle = '#3cf2aa';
-      ctx.lineWidth = 3.0;
+      ctx.strokeStyle = 'rgba(74,162,136,0.72)';
+      ctx.lineWidth = 2.0;
       ctx.stroke();
-      ctx.setLineDash([]);
     }
     ctx.restore();
   },
@@ -465,10 +461,8 @@ export const bossFx2dMethods = {
     const pal = this._pal();
     ctx.strokeStyle = frac >= 0.78 ? pal.parry : pal.danger;
     ctx.lineWidth = 3.6;
-    ctx.setLineDash([10, 6]);
-    ctx.lineDashOffset = -t * 60;
+    ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(bp.x, bp.y); ctx.lineTo(hp.x, hp.y); ctx.stroke();
-    ctx.setLineDash([]);
     const mx = (bp.x + hp.x) * 0.5, my = (bp.y + hp.y) * 0.5 - 16;
     ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
     const txt = '사슬 절단 ' + Math.round(frac * 100) + '%';
@@ -653,25 +647,23 @@ export const bossFx2dMethods = {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    /* 1) 바깥 도넛 호(초승달 영역)만 수묵 농담으로 은은히 채움 — 중심 삼각형 노이즈 제거 */
-    ctx.beginPath();
-    for (let i = 0; i <= segs; i++) {
-      const a = aimA - half + (i / segs) * (half * 2);
-      const p = project(bx + Math.cos(a) * R, bz + Math.sin(a) * R, 0.05);
-      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-    }
-    for (let i = segs; i >= 0; i--) {
-      const a = aimA - half + (i / segs) * (half * 2);
-      const p = project(bx + Math.cos(a) * rIn, bz + Math.sin(a) * rIn, 0.05);
-      ctx.lineTo(p.x, p.y);
-    }
-    ctx.closePath();
+    /* 1) v598: 평면 베이지/단색 2D 부채꼴 스티커 제거 — 3D 수묵 초승달 텍스처 위 극저채도 먹물 음영만 유지 */
     if (isMelee) {
-      ctx.fillStyle = urgent ? 'rgba(255,212,118,0.18)' : ('rgba(218,142,68,' + (0.08 + 0.08 * u).toFixed(3) + ')');
-    } else {
-      ctx.fillStyle = urgent ? 'rgba(232,52,40,0.26)' : ('rgba(164,26,28,' + (0.12 + 0.12 * u).toFixed(3) + ')');
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const a = aimA - half + (i / segs) * (half * 2);
+        const p = project(bx + Math.cos(a) * R, bz + Math.sin(a) * R, 0.05);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      for (let i = segs; i >= 0; i--) {
+        const a = aimA - half + (i / segs) * (half * 2);
+        const p = project(bx + Math.cos(a) * rIn, bz + Math.sin(a) * rIn, 0.05);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = urgent ? 'rgba(138,38,24,0.14)' : ('rgba(32,14,12,' + (0.06 + 0.06 * u).toFixed(3) + ')');
+      ctx.fill();
     }
-    ctx.fill();
 
     /* 2) 수묵 갈필 외곽 궤적 2겹(먹선 + 외곽 날빛) */
     ctx.beginPath();
