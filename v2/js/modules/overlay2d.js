@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v594';
+import { createDashController } from './dashController.js?v=v595';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1081,15 +1081,18 @@ function drawEnemyBars(ctx) {
     ctx.textBaseline = 'middle';
     const lbl = '황금 도깨비 ' + Math.max(0, z.fleeT || 0).toFixed(1) + '초';
     const lw = ctx.measureText(lbl).width + 14;
+    const vb = rt.viewBox ? rt.viewBox() : { width: 390, height: 844 };
+    const gx = rt.clamp(gp.x, lw * 0.5 + 10, Math.max(lw * 0.5 + 10, vb.width - lw * 0.5 - 10));
+    const gy = rt.clamp(gp.y, 52, Math.max(52, vb.height - 80));
     ctx.fillStyle = 'rgba(32,22,8,0.86)';
     ctx.strokeStyle = '#ffd85c';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(gp.x - lw * 0.5, gp.y - 11, lw, 22, 11);
-    else ctx.rect(gp.x - lw * 0.5, gp.y - 11, lw, 22);
+    if (ctx.roundRect) ctx.roundRect(gx - lw * 0.5, gy - 11, lw, 22, 11);
+    else ctx.rect(gx - lw * 0.5, gy - 11, lw, 22);
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff3b8';
-    ctx.fillText(lbl, gp.x, gp.y + 0.5);
+    ctx.fillText(lbl, gx, gy + 0.5);
     ctx.restore();
   });
   rt.S.zombies.forEach(function (z) {
@@ -1162,7 +1165,7 @@ function stampSkill(kind, x, z) {
 const { ringSpiritBell, triggerComboBurst, comboBreak, comboReward, scoreDash, triggerSightWave, clampPointToArena, worldBounds, resolvePropCollision, clipWorld, clipBound, clampHeroToArena, dashEndPoint, enqueueInputBuf, consumeInputBuf, beginDash, beginFreeDash, startSeg, resolveDash, landDash, landingShock } = createDashController(rt, { showJudge, stampSkill });
 /* 제자리 탭 → 칼집 패링: 반경 2.4m 넉백·경직·0.5 피해. 성공 시 parry 사운드 + 히트스톱. */
 /* v1.32 제로-GC 수묵 플로팅 데미지 & 기예 점수 팝업 풀 */
-const _FLOATER_MAX_ACTIVE = 10;
+const _FLOATER_MAX_ACTIVE = 6;
 const _floaters = [];
 for (let _fi = 0; _fi < 14; _fi++) _floaters.push({ alive: false, x: 0, z: 0, text: '', kind: 'dmg', t: 0, dur: 0.65, ox: 0, oy: 0, dmgSum: 0 });
 let _floaterNext = 0;
@@ -1176,9 +1179,17 @@ function spawnFloater(x, z, text, kind) {
   const isMinor = k === 'tick' || k === 'dmg';
   const parsed = (isMinor || k === 'crit') ? _parseFloaterDmg(text) : null;
   let nearCount = 0, aliveCount = 0, oldestMinor = null, oldestAny = null;
+  const maxAct = (typeof window !== 'undefined' && window.innerWidth <= 520) ? 4 : _FLOATER_MAX_ACTIVE;
   for (let i = 0; i < _floaters.length; i++) {
     const o = _floaters[i];
     if (!o.alive) continue;
+    /* v595: 다단 관통 점수 팝업(+1000 ×14관통)은 0.55초 내 단일 팝업으로 병합해 화면 가림 방지 */
+    if (k === 'score' && o.kind === 'score' && o.t < 0.55) {
+      o.text = String(text);
+      o.x = x; o.z = z;
+      o.t = Math.min(o.t, 0.06);
+      return;
+    }
     aliveCount++;
     if (!oldestAny || o.t > oldestAny.t) oldestAny = o;
     if ((o.kind === 'tick' || o.kind === 'dmg') && (!oldestMinor || o.t > oldestMinor.t)) oldestMinor = o;
@@ -1200,7 +1211,7 @@ function spawnFloater(x, z, text, kind) {
     }
   }
   let f = null;
-  if (aliveCount >= _FLOATER_MAX_ACTIVE) {
+  if (aliveCount >= maxAct) {
     if (isMinor && !oldestMinor) return;
     f = oldestMinor || oldestAny;
   } else {
@@ -1274,16 +1285,16 @@ function drawFloaters(ctx, dt) {
     const p = rt.projectXZ(f.x, f.z, f.kind === 'score' ? 1.55 : (isTactic ? 1.38 : 1.15));
     const rise = (1 - Math.pow(1 - u, 2)) * (f.kind === 'score' ? 38 : (isTactic ? 34 : 26)) - (f.oy || 0);
     const alpha = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
-    const sc = u < 0.14 ? (0.75 + (u / 0.14) * 0.48) : (1.23 - Math.min(0.23, (u - 0.14) * 0.42));
+    const sc = u < 0.14 ? (0.80 + (u / 0.14) * 0.32) : (1.12 - Math.min(0.14, (u - 0.14) * 0.30));
     const isBig = f.kind === 'weak' || f.kind === 'backstab' || f.kind === 'wallslam' || f.kind === 'crit';
-    const px = f.kind === 'weak' ? 21
-      : (f.kind === 'backstab' || f.kind === 'wallslam' ? 18
-        : (f.kind === 'dual' || f.kind === 'crit' ? 17
-          : (f.kind === 'score' ? 15 : (f.kind === 'tick' ? 11 : 13))));
+    const px = f.kind === 'weak' ? 17
+      : (f.kind === 'backstab' || f.kind === 'wallslam' ? 15
+        : (f.kind === 'dual' || f.kind === 'crit' ? 14
+          : (f.kind === 'score' ? 13 : (f.kind === 'tick' ? 10 : 12))));
     ctx.globalAlpha = f.kind === 'tick' ? alpha * 0.72 : alpha;
     ctx.font = (isBig ? '900 ' : '800 ') + Math.round(px * sc) + 'px system-ui, -apple-system, sans-serif';
-    ctx.lineWidth = isBig ? 4.4 : 3.0;
-    ctx.strokeStyle = f.kind === 'weak' ? 'rgba(48, 8, 8, 0.94)' : 'rgba(10, 9, 12, 0.92)';
+    ctx.lineWidth = isBig ? 3.2 : 2.2;
+    ctx.strokeStyle = f.kind === 'weak' ? 'rgba(48, 8, 8, 0.92)' : 'rgba(10, 9, 12, 0.88)';
     ctx.fillStyle = f.kind === 'weak' ? '#ff644c'
       : (f.kind === 'backstab' ? '#ffe27a'
         : (f.kind === 'wallslam' ? '#ff9e42'
@@ -1291,8 +1302,11 @@ function drawFloaters(ctx, dt) {
             : (f.kind === 'score' ? '#7ef5d4'
               : (f.kind === 'crit' ? '#ffd978'
                 : (f.kind === 'warn' ? '#ff5c4a' : '#f4efe6'))))));
-    ctx.strokeText(f.text, p.x + f.ox, p.y - rise);
-    ctx.fillText(f.text, p.x + f.ox, p.y - rise);
+    const vbF = rt.viewBox ? rt.viewBox() : { width: 390, height: 844 };
+    const fx = rt.clamp(p.x + f.ox, 48, Math.max(48, vbF.width - 48));
+    const fy = p.y - rise;
+    ctx.strokeText(f.text, fx, fy);
+    ctx.fillText(f.text, fx, fy);
   }
   ctx.restore();
 }

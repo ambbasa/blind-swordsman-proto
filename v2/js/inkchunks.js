@@ -29,7 +29,7 @@ function loadPbrGroundSet(biomeKey, rep) {
   const k = biomeKey + ':' + rep;
   if (PBR_GROUND_CACHE.has(k)) return PBR_GROUND_CACHE.get(k);
   const mk = (suf, isSrgb) => {
-    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v594', import.meta.url).href;
+    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v595', import.meta.url).href;
     const tx = _pbrTexLoader.load(url);
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
     tx.repeat.set(rep, rep);
@@ -427,10 +427,10 @@ function createArenaWorld(opts) {
   const _pbrRep = _pbrBiome === 'snow' ? 10 : (_pbrBiome === 'slate' ? 12 : (_pbrBiome === 'dirt' || _pbrBiome === 'rocky' ? 14 : 16));
   const { diffTex: groundDiffTex, normalTex: groundNormalTex, roughTex: groundRoughTex } = loadPbrGroundSet(_pbrBiome, _pbrRep);
   const _nScale = _pbrBiome === 'snow' ? 0.42 : (_pbrBiome === 'stone' ? 1.32 : (_pbrBiome === 'rocky' ? 1.24 : (_pbrBiome === 'slate' ? 1.15 : 1.08)));
-  const _groundTint = _groundMode === 3 ? 0xcad8e8
+  const _groundTint = _groundMode === 3 ? 0xdce8f4
     : (_pbrBiome === 'slate' || _pbrBiome === 'stone' || _pbrBiome === 'rocky' ? 0x768090
     : (_groundMode === 4 ? 0x6c727e : 0x737975));
-  const _groundRough = _groundMode === 3 ? 0.66
+  const _groundRough = _groundMode === 3 ? 0.60
     : (_pbrBiome === 'slate' || _pbrBiome === 'stone' || _groundMode === 4 ? 0.48 : 0.58);
   const groundMat = new THREE.MeshStandardMaterial({
     map: groundDiffTex, normalMap: groundNormalTex, normalScale: new THREE.Vector2(_nScale * 1.22, _nScale * 1.22),
