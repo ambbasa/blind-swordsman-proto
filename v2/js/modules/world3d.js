@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v594';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v594';
-import { createQuarksVfx } from './quarksVfx.js?v=v594';
-import { createSkyRays } from './skyRays3d.js?v=v594';
+import { devWarn } from './combatJuice.js?v=v595';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v595';
+import { createQuarksVfx } from './quarksVfx.js?v=v595';
+import { createSkyRays } from './skyRays3d.js?v=v595';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -261,45 +261,13 @@ async function makeWorld() {
   world.studioEnv = installStudioPbrEnv(rt.THREE, renderer, scene);
   world.quarks = _cleanPbrVfx ? null : createQuarksVfx(rt.THREE, scene, { quality: rt.fxQ });
   try {
+    /* v595: 스튜디오 PostFX(Bloom + Vignette + Chromatic + ACES)를 데스크톱·모바일 공통 실구동 */
     world.bloom = rt.fxQ === 'off' ? null : createStudioPostComposer(rt.THREE, renderer, scene, camera, {
-      quality: rt.fxQ,
-      strength: 0.26,
-      threshold: 1.32,
-      radius: 0.44
-    });
-    const _skipPost = true;
-    const _usePmndrs = !_skipPost && typeof location !== 'undefined' && location.search.includes('postfx=studio');
-    if (_usePmndrs) {
-      world.bloom = createStudioPostComposer(rt.THREE, renderer, scene, camera, {
-        quality: (rt.IS_MOBILE && rt.fxQ !== 'high') ? 'off' : rt.fxQ,
-        strength: 0.36, threshold: 0.88, radius: 0.56
-      });
-    } else
-    /* post() 는 build() 때마다 다시 불리므로(품질 변경) 패스도 매번 새로 만든다 — dispose 된 패스를 재사용하지 않게. */
-    world.bloom = rt.setupBloom(renderer, scene, camera, {
-      quality: (rt.IS_MOBILE && rt.fxQ !== 'high') ? 'off' : rt.fxQ,
-      depth: true,
-      fxaa: !rt.IS_MOBILE,
-      override: { strength: 0.22, threshold: 1.32, radius: 0.28 },
-      post: function () {
-        if (rt.PIXEL_LOOK) {
-          const px = rt.createPixelLookPass();
-          px.setPixelRatio(renderer.getPixelRatio());
-          return [rt.createCinematicPass(), px];
-        }
-        const wash = rt.createInkWashPass();
-        /* v0.72: 모바일에서는 DepthCapture + TiltShift(DoF) 2패스를 생략해 GPU 필레이트 25~30% 절감 */
-        if (rt.IS_MOBILE && rt.fxQ !== 'high') {
-          return [wash, rt.createCinematicPass()];
-        }
-        wash.enableDepth(camera.near, camera.far);
-        const dof = rt.createTiltShiftPass({ amount: 0.72, band: 6.5, soft: 14.0 });
-        const dep = rt.createDepthCapture(dof);
-        dof.setCamera(camera);
-        dep.setCamera(camera);
-        dof.setLevel(0);
-        return [dep, wash, rt.createCinematicPass(), dof];
-      }
+      quality: rt.IS_MOBILE && rt.fxQ !== 'high' ? 'mobile' : rt.fxQ,
+      isMobile: !!rt.IS_MOBILE,
+      strength: rt.IS_MOBILE ? 0.26 : 0.30,
+      threshold: 1.24,
+      radius: 0.46
     });
   } catch (e) { world.bloom = null; }
   /* v0.39 2단계: 후처리에도 같은 월드 안개 목표를 넘긴다 — 재질이 놓친 픽셀(하늘·구멍)을 한 겹 더 잠근다. */

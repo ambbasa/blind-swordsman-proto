@@ -462,7 +462,7 @@ export class StageAtmosphere {  constructor(scene, stageId) {
     if (st === 6) {
       this.fields.push(new DriftField(scene, { count: 140, texture: moteTexture(), mode: 0, box: [32, 16, 32], size: 0.068, fall: 0.95, drift: 0.85, color: 0xf2f8ff, opacity: 0.56, rot: 0.35 }));
     } else if (st === 1 || st === 2 || st === 3 || st === 5 || st === 7 || st === 10 || st === 14) {
-      this.fields.push(new CrispRainField(scene, { count: st === 3 || st === 7 ? 150 : 110, color: st === 3 ? 0xc4e2d8 : 0xb8d4e8, opacity: st === 3 ? 0.25 : 0.20, len: 0.78 }));
+      this.fields.push(new CrispRainField(scene, { count: st === 3 || st === 7 ? 70 : 54, color: st === 3 ? 0xb8d4cc : 0xaec8de, opacity: st === 3 ? 0.13 : 0.11, len: 0.50 }));
     }
     const add = function (f) { if (f && f.dispose) { try { f.dispose(); } catch (e) { /* non-fatal dispose */ } } }; /* legacy confetti OFF */
     const mk = function (o) { return new DriftField(scene, o); };

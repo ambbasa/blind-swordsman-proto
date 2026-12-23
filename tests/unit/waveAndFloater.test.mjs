@@ -26,7 +26,7 @@ assert.match(combatSrc, /dmgVal\s*<\s*15\s*\?\s*'tick'\s*:\s*'dmg'/, 'Small hit 
 
 /* 4. Live execution of overlay2d.js floater pool: aggregation, <=10 cap, tactical callout protection */
 const overlaySrc = fs.readFileSync('v2/js/modules/overlay2d.js', 'utf8');
-const startIdx = overlaySrc.indexOf('const _FLOATER_MAX_ACTIVE = 10;');
+const startIdx = overlaySrc.indexOf('const _FLOATER_MAX_ACTIVE = 6;');
 const endIdx = overlaySrc.indexOf('/* v340 Phase 6-1:', startIdx);
 assert.ok(startIdx >= 0 && endIdx > startIdx, 'Floater block not found in overlay2d.js');
 const floaterSnippet = overlaySrc.slice(startIdx, endIdx);
@@ -36,7 +36,7 @@ vm.createContext(sandbox);
 vm.runInContext(floaterSnippet + '\nthis._api = { _floaters, _FLOATER_MAX_ACTIVE, spawnFloater, _parseFloaterDmg };', sandbox);
 const { _floaters, _FLOATER_MAX_ACTIVE, spawnFloater, _parseFloaterDmg } = sandbox._api;
 
-assert.equal(_FLOATER_MAX_ACTIVE, 10);
+assert.equal(_FLOATER_MAX_ACTIVE, 6);
 assert.deepEqual({ ..._parseFloaterDmg('9') }, { prefix: '', val: 9 });
 assert.deepEqual({ ..._parseFloaterDmg('치명! 52') }, { prefix: '치명! ', val: 52 });
 assert.equal(_parseFloaterDmg('혈석 · 피하기!'), null);
@@ -62,10 +62,16 @@ assert.ok(activeB.length <= 10, `Expected <=10 active floaters, got ${activeB.le
 
 /* 4c. Tactical callouts are protected when minor ticks arrive at cap */
 resetPool();
-for (let i = 0; i < 10; i++) spawnFloater(i * 5, 0, '배후! ' + (100 + i), 'backstab');
+for (let i = 0; i < 6; i++) spawnFloater(i * 5, 0, '배후! ' + (100 + i), 'backstab');
 spawnFloater(99, 99, '4', 'tick');
 const activeC = _floaters.filter(f => f.alive);
-assert.equal(activeC.length, 10);
+assert.equal(activeC.length, 6);
 assert.ok(activeC.every(f => f.kind === 'backstab'), 'Minor tick evicted a tactical callout');
 
 console.log('[waveAndFloater.test] ALL PASSED');
+
+/* 4d. v595: 14 rapid pierce score floaters merge into 1 clean floater */
+resetPool();
+for (let i = 0; i < 14; i++) spawnFloater(i * 0.4, 0, '+1000 ×14관통', 'score');
+const activeD = _floaters.filter(f => f.alive);
+assert.equal(activeD.length, 1, `Expected 1 merged score floater, got ${activeD.length}`);

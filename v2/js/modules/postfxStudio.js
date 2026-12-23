@@ -61,20 +61,25 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
   if (typeof document !== 'undefined') {
     import('postprocessing').then((PP) => {
       if (disposed) return;
-      composer = new PP.EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
+      const isMob = !!(o.isMobile || q === 'mobile');
+      composer = new PP.EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
       composer.addPass(new PP.RenderPass(scene, camera));
       bloom = new PP.BloomEffect({
         mipmapBlur: true,
         luminanceThreshold: o.threshold != null ? o.threshold : 1.24,
         luminanceSmoothing: 0.24,
-        intensity: q === 'off' ? 0 : (o.strength != null ? o.strength : 0.30),
+        intensity: q === 'off' ? 0 : (o.strength != null ? o.strength : (isMob ? 0.26 : 0.30)),
         radius: o.radius != null ? o.radius : 0.46,
-        kernelSize: PP.KernelSize.MEDIUM
+        kernelSize: isMob ? PP.KernelSize.SMALL : PP.KernelSize.MEDIUM
       });
-      const smaa = new PP.SMAAEffect();
       const tone = new PP.ToneMappingEffect({ mode: PP.ToneMappingMode.ACES_FILMIC });
-      const vig = new PP.VignetteEffect({ eskil: false, offset: 0.28, darkness: 0.52 });
-      composer.addPass(new PP.EffectPass(camera, smaa, bloom, vig, tone));
+      const vig = new PP.VignetteEffect({ eskil: false, offset: 0.28, darkness: isMob ? 0.46 : 0.52 });
+      if (isMob) {
+        composer.addPass(new PP.EffectPass(camera, bloom, vig, tone));
+      } else {
+        const smaa = new PP.SMAAEffect();
+        composer.addPass(new PP.EffectPass(camera, smaa, bloom, vig, tone));
+      }
       try {
         chroma = new PP.ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.35 });
         composer.addPass(new PP.EffectPass(camera, chroma));
@@ -87,6 +92,8 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
   return {
     get quality() { return q; },
     get composer() { return composer; },
+    get isStudio() { return true; },
+    get active() { return !!composer; },
     get bloomPass() { return bloom; },
     get post() { return []; },
     get hasDepth() { return false; },

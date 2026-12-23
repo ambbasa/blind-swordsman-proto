@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v594';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v594';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v594';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v594';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v595';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v595';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v595';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v595';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -29,7 +29,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v594', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v595', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -218,9 +218,9 @@ export function makeBossGlb(height, species) {
         /* v590: 보스·몬스터 본체 풀 PBR(ORM + AO + Normal + Emissive + PMREM) & 톤맵 이전 림 라이트 */
         const pbrMat = (srcMat && srcMat.isMeshStandardMaterial) ? srcMat.clone() : new THREE.MeshStandardMaterial({ map: texMap, color: 0xffffff });
         const hasOrm = !!(srcMat && (srcMat.roughnessMap || srcMat.metalnessMap));
-        pbrMat.roughness = hasOrm ? 1.0 : (bossSp ? 0.64 : 0.68);
-        pbrMat.metalness = hasOrm ? 1.0 : (bossSp ? 0.18 : 0.12);
-        pbrMat.envMapIntensity = bossSp ? 1.15 : 0.75;
+        pbrMat.roughness = hasOrm ? 1.0 : (bossSp ? 0.60 : 0.54);
+        pbrMat.metalness = hasOrm ? 1.0 : (bossSp ? 0.18 : 0.14);
+        pbrMat.envMapIntensity = bossSp ? 1.25 : 1.45;
         if (srcMat && srcMat.normalMap) {
           pbrMat.normalMap = srcMat.normalMap;
           if (pbrMat.normalScale) pbrMat.normalScale.set(0.92, 0.92);
@@ -235,6 +235,10 @@ export function makeBossGlb(height, species) {
           pbrMat.emissiveMap = srcMat.emissiveMap;
           pbrMat.emissive = new THREE.Color(0xffffff);
           pbrMat.emissiveIntensity = bossSp ? 1.25 : 0.85;
+        } else if (!bossSp) {
+          /* v595: 어두운 잡몹/브루트 실루엣 뭉개짐 방지용 미세 달빛 리프트 */
+          pbrMat.emissive = new THREE.Color(0x1f2a33);
+          pbrMat.emissiveIntensity = 0.30;
         }
         /* v592 clean-slate pure PBR: zero fake red/cyan rim coating — real PBR maps + scene lighting only */
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
