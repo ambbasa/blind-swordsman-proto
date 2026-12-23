@@ -17,27 +17,56 @@ function lineAt(src, idx) {
   return line;
 }
 
+const COMBAT_2D_OVERLAY_FILES = new Set([
+  'inkfx.js',
+  'bossOverlay.js',
+  'bossFx2d.js',
+  'overlay2d.js',
+]);
+
 export function auditCanvasPerfSource(source, file = '<memory>') {
   const violations = [];
-  if (!source || !source.includes('shadowBlur')) return violations;
+  if (!source) return violations;
+  const hasShadow = source.includes('shadowBlur');
+  const isCombat2d = COMBAT_2D_OVERLAY_FILES.has(path.basename(file));
+  const hasDash = isCombat2d && source.includes('setLineDash');
+  if (!hasShadow && !hasDash) return violations;
 
   // Strip comments while preserving newlines so line numbers stay exact
   const clean = source
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
     .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
 
-  // Catch any `.shadowBlur = <expr>` where <expr> is not literal 0 / 0.0
-  const re = /\.shadowBlur\s*=\s*([^;,\n}]+)/g;
-  for (const m of clean.matchAll(re)) {
-    const rhs = m[1].trim();
-    if (/^0(?:\.0+)?$/.test(rhs)) continue;
-    violations.push({
-      file,
-      line: lineAt(clean, m.index),
-      rule: 'no-canvas-shadowBlur',
-      value: rhs,
-      message: `Canvas 2D '.shadowBlur = ${rhs}' causes severe mobile frame drops. Use a double-stroke glow or pre-baked sprite instead.`
-    });
+  if (hasShadow) {
+    // Catch any `.shadowBlur = <expr>` where <expr> is not literal 0 / 0.0
+    const re = /\.shadowBlur\s*=\s*([^;,\n}]+)/g;
+    for (const m of clean.matchAll(re)) {
+      const rhs = m[1].trim();
+      if (/^0(?:\.0+)?$/.test(rhs)) continue;
+      violations.push({
+        file,
+        line: lineAt(clean, m.index),
+        rule: 'no-canvas-shadowBlur',
+        value: rhs,
+        message: `Canvas 2D '.shadowBlur = ${rhs}' causes severe mobile frame drops. Use a double-stroke glow or pre-baked sprite instead.`
+      });
+    }
+  }
+
+  if (hasDash) {
+    // Catch non-empty `.setLineDash([...])` in combat 2D overlay files (breaks sumi-e cohesion & hurts mobile stroke perf)
+    const dashRe = /\.setLineDash\s*\(\s*([^)]*)\)/g;
+    for (const m of clean.matchAll(dashRe)) {
+      const arg = m[1].trim();
+      if (/^\[\s*\]$/.test(arg)) continue;
+      violations.push({
+        file,
+        line: lineAt(clean, m.index),
+        rule: 'no-combat-setLineDash',
+        value: arg,
+        message: `Combat 2D '.setLineDash(${arg})' breaks sumi-e visual cohesion and hurts Canvas 2D stroke perf. Use solid ink-backed strokes or 3D FBM shader rings instead.`
+      });
+    }
   }
 
   return violations;
