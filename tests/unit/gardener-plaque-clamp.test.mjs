@@ -22,7 +22,7 @@ function makeMockCtx(vw = 390, vh = 844) {
 }
 
 export function checkOverlayDelegatesWardPlaque(overlaySrc) {
-  const m = overlaySrc.match(/function drawCursedWards[\s\S]*?\n\}\n/);
+  const m = overlaySrc.replace(/\r\n/g, '\n').match(/function drawCursedWards[\s\S]*?\n\}\n/);
   if (!m) return ['drawCursedWards not found'];
   const body = m[0];
   if (!body.includes('drawWorldTag(')) {
