@@ -1,4 +1,4 @@
-import { createDashController } from './dashController.js?v=v597';
+import { createDashController } from './dashController.js?v=v598';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -304,9 +304,9 @@ function updateMarks() {
       const hy = (-_proj.v.y * 0.5 + 0.5) * r.height;
       const tscr = rt.screenOf(tgt);
       ctx.save();
-      ctx.strokeStyle = 'rgba(232,192,74,0.6)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 6]);
+      const ag = ctx.createLinearGradient(hx, hy, tscr.x, tscr.y);
+      ag.addColorStop(0, 'rgba(204,168,94,0.08)'); ag.addColorStop(1, 'rgba(204,168,94,0.48)');
+      ctx.strokeStyle = ag; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tscr.x, tscr.y); ctx.stroke();
       ctx.restore();
     }
@@ -844,9 +844,8 @@ function drawV31(ctx, r, hs, t) {
         ctx.save();
         ctx.strokeStyle = 'rgba(202,146,255,0.88)';
         ctx.lineWidth = 2.2;
-        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = 'rgba(176,136,214,0.52)'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.ellipse(sp.x, sp.y, 18, 10, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
         ctx.restore();
       }
     }
@@ -889,9 +888,8 @@ function drawV31(ctx, r, hs, t) {
         if (fp.ok) {
           ctx.strokeStyle = 'rgba(155,130,232,0.58)';
           ctx.lineWidth = 2.5;
-          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = 'rgba(142,122,198,0.42)'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.ellipse(fp.x, fp.y, 30, 18, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
         }
       } else if (!_has3dElite && z.eliteAttr === 'rush' && z.rushState === 'tele' && z.rushDir && rt.projectXZ) {
         const r0 = rt.projectXZ(z.x, z.z, 0.14);
@@ -1394,9 +1392,8 @@ function drawArenaLayoutBounds(ctx, t) {
       [wb.x - hw, wb.z - hl], [wb.x + hw, wb.z - hl],
       [wb.x + hw, wb.z + hl], [wb.x - hw, wb.z + hl]
     ];
-    ctx.strokeStyle = 'rgba(218, 178, 108, 0.52)';
-    ctx.lineWidth = 3.0;
-    ctx.setLineDash([10, 6]);
+    ctx.strokeStyle = 'rgba(196, 160, 96, 0.38)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     for (let s = 0; s < 4; s++) {
       const a = pts[s], b = pts[(s + 1) % 4];
@@ -1411,7 +1408,6 @@ function drawArenaLayoutBounds(ctx, t) {
     }
     ctx.closePath();
     ctx.stroke();
-    ctx.setLineDash([]);
     // 회랑 좌우 경계 말뚝 표식
     ctx.fillStyle = 'rgba(232, 192, 92, 0.78)';
     for (let zi = -3; zi <= 3; zi++) {
@@ -1425,9 +1421,8 @@ function drawArenaLayoutBounds(ctx, t) {
   } else if (al.kind === 'altar') {
     const rad = al.r || 21.5;
     const pulse = 0.36 + 0.12 * Math.sin(t * 2.2);
-    ctx.strokeStyle = 'rgba(196, 56, 52, ' + pulse.toFixed(2) + ')';
-    ctx.lineWidth = 2.6;
-    ctx.setLineDash([12, 8]);
+    ctx.strokeStyle = 'rgba(168, 52, 46, ' + (pulse * 0.85).toFixed(2) + ')';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     let started = false;
     const segs = 32;
@@ -1439,7 +1434,6 @@ function drawArenaLayoutBounds(ctx, t) {
       else ctx.lineTo(p.x, p.y);
     }
     ctx.stroke();
-    ctx.setLineDash([]);
   }
   ctx.restore();
 }
@@ -1481,18 +1475,20 @@ function drawCursedWards(ctx, t) {
     if (w.armed && i < 2 && (_wDist < 4.5 || w._hinted && (w.age || 0) < 2.2)) {
       const lbl = w.bossWard ? '저주 혈석 · 회피!' : '혈석 · 피하기!';
       ctx.font = '700 10.5px "InkSerif", "Gowun Batang", sans-serif';
-      const tw = Math.min(108, ctx.measureText(lbl).width + 12);
-      const ly = c.y - 26;
-      ctx.fillStyle = 'rgba(26, 10, 12, 0.86)';
-      ctx.strokeStyle = 'rgba(255, 96, 80, 0.85)';
-      ctx.lineWidth = 1.3;
+      const tw = Math.min(116, ctx.measureText(lbl).width + 14);
+      const vw = (ctx.canvas && ctx.canvas.clientWidth) || 390, vh = (ctx.canvas && ctx.canvas.clientHeight) || 844;
+      const lx = rt.clamp(c.x, tw * 0.5 + 10, vw - tw * 0.5 - 10);
+      const ly = rt.clamp(c.y - 26, 58, vh - 96);
+      ctx.fillStyle = 'rgba(18, 10, 11, 0.86)';
+      ctx.strokeStyle = 'rgba(184, 68, 54, 0.74)';
+      ctx.lineWidth = 1.0;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(c.x - tw * 0.5, ly - 9, tw, 18, 9);
-      else ctx.rect(c.x - tw * 0.5, ly - 9, tw, 18);
+      if (ctx.roundRect) ctx.roundRect(lx - tw * 0.5, ly - 9, tw, 18, 3);
+      else ctx.rect(lx - tw * 0.5, ly - 9, tw, 18);
       ctx.fill(); ctx.stroke();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffd4cc';
-      ctx.fillText(lbl, c.x, ly + 0.5, tw - 8);
+      ctx.fillStyle = '#efc6bc';
+      ctx.fillText(lbl, lx, ly + 0.5, tw - 8);
     }
   }
   ctx.restore();
@@ -1525,12 +1521,12 @@ function drawFreePreview(ctx, t) {
     const mp = rt.projectXZ(z.x, z.z, 0.12);
     if (!mp.ok) continue;
     const mr = z.isBoss ? 34 : 20;
-    ctx.strokeStyle = z.isBoss ? 'rgba(255,214,96,0.92)' : 'rgba(126,245,212,0.88)';
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = z.isBoss ? 'rgba(212,174,102,0.72)' : 'rgba(104,184,162,0.62)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.ellipse(mp.x, mp.y, mr, mr * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
-  // 2) 허용 구간 수묵 예측선 (1 -> 2 -> ... -> N)
+  // 2) 허용 구간 수묵 예측선 (v598: 형광 민트 톤 다운 → 절제된 먹그림자 + 비취·금박 붓선)
   for (let i = 0; i < plan.segments.length; i++) {
     const sg = plan.segments[i];
     const p0 = rt.projectXZ(sg.from.x, sg.from.z, 0.14);
@@ -1538,20 +1534,20 @@ function drawFreePreview(ctx, t) {
     const p1 = rt.projectXZ(endW.x, endW.z, 0.14);
     if (!p0.ok || !p1.ok) continue;
     const isDanger = !!sg.forbidden;
-    // 외곽 글로우
-    ctx.strokeStyle = isDanger ? 'rgba(255,58,48,0.45)' : 'rgba(94,238,206,0.34)';
-    ctx.lineWidth = 10 + i * 1.4;
+    // 외곽 먹그림자
+    ctx.strokeStyle = isDanger ? 'rgba(168,38,32,0.34)' : 'rgba(10,14,16,0.44)';
+    ctx.lineWidth = 6.2 + i * 0.8;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-    // 중심선
-    ctx.strokeStyle = isDanger ? '#ff4638' : (i === 0 ? '#9effe4' : '#ffe082');
-    ctx.lineWidth = 3.6 + i * 0.5;
+    // 중심선 (비취/고금 톤 다운)
+    ctx.strokeStyle = isDanger ? '#d4483a' : (i === 0 ? 'rgba(116,194,172,0.76)' : 'rgba(214,176,102,0.82)');
+    ctx.lineWidth = 2.2 + i * 0.35;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
 
     // 꼭짓점 순번 배지
-    ctx.fillStyle = isDanger ? '#b81814' : '#102428';
-    ctx.strokeStyle = isDanger ? '#ffb8a8' : '#ffe494';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(p1.x, p1.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isDanger ? 'rgba(42,12,12,0.90)' : 'rgba(12,14,16,0.88)';
+    ctx.strokeStyle = isDanger ? 'rgba(218,118,104,0.82)' : 'rgba(202,166,94,0.78)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(p1.x, p1.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.font = '700 11px "InkSerif", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
@@ -1568,9 +1564,8 @@ function drawFreePreview(ctx, t) {
 
   // 3) 허용 일섬 횟수 초과 구간(흐린 점선)
   if (plan.overflowSegments && plan.overflowSegments.length) {
-    ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = 'rgba(200,205,212,0.45)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(168,162,152,0.28)';
+    ctx.lineWidth = 1.6;
     for (let j = 0; j < plan.overflowSegments.length; j++) {
       const osg = plan.overflowSegments[j];
       const op0 = rt.projectXZ(osg.from.x, osg.from.z, 0.14);
@@ -1578,7 +1573,6 @@ function drawFreePreview(ctx, t) {
       if (!op0.ok || !op1.ok) continue;
       ctx.beginPath(); ctx.moveTo(op0.x, op0.y); ctx.lineTo(op1.x, op1.y); ctx.stroke();
     }
-    ctx.setLineDash([]);
   }
 
   // 4) v2.16: 손가락 2D 궤적 위 실시간 꼭짓점 마커(금빛 마름모 + 순번) 및 연쇄 횟수 배지

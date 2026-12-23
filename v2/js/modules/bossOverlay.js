@@ -3,25 +3,29 @@
 export function createBossOverlay(rt, deps) {
   const { bossPat, kiaiWin, bossMinions, reflectReady, bossPatList, bossBannerInfo } = deps;
 
-/* WoW WeakAuras/DBM식 전장 바닥·대상 위 직접 행동 라벨 (Zero-GC) */
+/* v598: 절제된 옵시디언·금박·비취 서각 명패 + 모바일 뷰포트 안전 클램핑 (형광 알약·우측 잘림 원천 차단) */
 function drawWorldTag(ctx, x, y, text, fg, bg, border) {
   if (!text) return;
   ctx.save();
-  ctx.font = '700 11.5px "InkSerif", "Gowun Batang", sans-serif';
-  const tw = Math.min(132, Math.max(54, ctx.measureText(text).width + 16));
-  const th = 22;
-  ctx.fillStyle = bg || 'rgba(14,12,14,0.88)';
-  ctx.strokeStyle = border || '#ffe07a';
-  ctx.lineWidth = 1.6;
+  ctx.font = '700 11px "InkSerif", "Gowun Batang", sans-serif';
+  const tw = Math.min(134, Math.max(52, ctx.measureText(text).width + 16));
+  const th = 20;
+  const vw = (ctx.canvas && ctx.canvas.clientWidth) || 390;
+  const vh = (ctx.canvas && ctx.canvas.clientHeight) || 844;
+  const cx = rt.clamp(x, tw * 0.5 + 10, vw - tw * 0.5 - 10);
+  const cy = rt.clamp(y, 58, vh - 96);
+  ctx.fillStyle = bg || 'rgba(12,11,14,0.86)';
+  ctx.strokeStyle = border || 'rgba(196,158,84,0.72)';
+  ctx.lineWidth = 1.0;
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x - tw * 0.5, y - th * 0.5, tw, th, 11);
-  else ctx.rect(x - tw * 0.5, y - th * 0.5, tw, th);
+  if (ctx.roundRect) ctx.roundRect(cx - tw * 0.5, cy - th * 0.5, tw, th, 3);
+  else ctx.rect(cx - tw * 0.5, cy - th * 0.5, tw, th);
   ctx.fill();
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = fg || '#fff4d4';
-  ctx.fillText(text, x, y + 0.5, tw - 10);
+  ctx.fillStyle = fg || '#efe3c6';
+  ctx.fillText(text, cx, cy + 0.5, tw - 10);
   ctx.restore();
 }
 
@@ -124,7 +128,7 @@ function drawBossPat(ctx, r, hs) {
     const f = rt.clamp(z.stateT / z.slam.tele, 0, 1);
     rt.bossFx.drawSlamTele(ctx, rt.projectXZ, z.slam.x, z.slam.z, P.slam.r, f, t);
     const spSlam = rt.projectXZ(z.slam.x, z.slam.z, 0.2);
-    if (spSlam.ok) drawWorldTag(ctx, spSlam.x, spSlam.y, '원 밖 회피!', '#ffcbc2', 'rgba(54,14,12,0.88)', '#ff5e4d');
+    if (spSlam.ok) drawWorldTag(ctx, spSlam.x, spSlam.y, '원 밖 회피!', '#efc6bc', 'rgba(22,10,10,0.86)', 'rgba(184,68,54,0.74)');
   }
   /* 언월 횡참 예고: v0.53 3D 바닥 수묵 초승달 붓결 + 수렴 백금 칼날 호선 */
   if (z.state === 'sweepTele' && z.sweep) {
@@ -141,18 +145,18 @@ function drawBossPat(ctx, r, hs) {
     const tt2 = rt.S.elapsed || 0;
     if (z.state === 'donut' && z.donut) {
       const dpSafe = z.donut.safeInside ? rt.projectXZ(z.x, z.z, 0.25) : rt.projectXZ(z.x, z.z + (z.donut.outerR || 6.5) + 1.2, 0.25);
-      if (dpSafe.ok) drawWorldTag(ctx, dpSafe.x, dpSafe.y, z.donut.safeInside ? '안쪽 안전!' : '바깥 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
+      if (dpSafe.ok) drawWorldTag(ctx, dpSafe.x, dpSafe.y, z.donut.safeInside ? '안쪽 안전!' : '바깥 안전!', '#cbe8dc', 'rgba(10,18,17,0.86)', 'rgba(74,158,134,0.72)');
     } else if (z.state === 'soak' && z.soak) {
       /* v280: 결계 기둥은 bossFx 3D GLSL 빛기둥으로 렌더링 — 2D는 이름표만 표시 */
       for (let pi = 0; pi < (z.soak.pillars || []).length; pi++) {
         const pk = z.soak.pillars[pi];
         if (!pk || pk.done) continue;
         const pp = rt.projectXZ(pk.x, pk.z, 1.4);
-        if (pp.ok) drawWorldTag(ctx, pp.x, pp.y, '일섬 파괴!', '#ffe89c', 'rgba(46,30,10,0.90)', '#f2b84b');
+        if (pp.ok) drawWorldTag(ctx, pp.x, pp.y, '일섬 파괴!', '#f0dcb0', 'rgba(18,14,10,0.86)', 'rgba(196,154,78,0.74)');
       }
     } else if (z.state === 'tether' && z.tether && rt.S.hero) {
       /* v280: 혈사슬은 bossFx 3D 사슬 광선·경계 링으로 렌더링 — 2D는 이름표만 표시 */
-      drawWorldTag(ctx, hs.x, hs.y - 44, '외곽으로 끊기!', '#ffe89c', 'rgba(46,20,14,0.90)', '#ff785a');
+      drawWorldTag(ctx, hs.x, hs.y - 44, '외곽으로 끊기!', '#f0d4b8', 'rgba(22,12,10,0.86)', 'rgba(188,82,62,0.74)');
     } else if (z.state === 'rhythm' && z.rhythm && rt.S.hero) {
       /* v280: 삼연격 수축 링은 bossFx 3D 토러스 링으로 렌더링 — 2D는 박자 태그만 표시 */
       const dur = z.rhythm.beats[z.rhythm.idx] || 0.6;
@@ -160,9 +164,9 @@ function drawBossPat(ctx, r, hs) {
       const sweet = rem <= 0.22;
       drawWorldTag(ctx, hs.x, hs.y - 46,
         '삼연격 ' + (z.rhythm.idx + 1) + '/' + z.rhythm.beats.length + (sweet ? ' · 지금 탭!' : ' · 대기'),
-        sweet ? '#ffe89c' : '#a8ffdf',
-        sweet ? 'rgba(54,36,8,0.94)' : 'rgba(10,44,34,0.90)',
-        sweet ? '#ffe078' : '#3cf2aa');
+        sweet ? '#f0dcb0' : '#cbe8dc',
+        sweet ? 'rgba(22,16,10,0.88)' : 'rgba(10,18,17,0.86)',
+        sweet ? 'rgba(204,166,88,0.78)' : 'rgba(74,158,134,0.72)');
     } else if (z.state === 'gaze' && z.gaze) {
       const backA = z.gaze.aimA + Math.PI;
       const gpSafe = rt.projectXZ(z.x + Math.cos(backA) * 3.6, z.z + Math.sin(backA) * 3.6, 0.3);
@@ -171,14 +175,14 @@ function drawBossPat(ctx, r, hs) {
       const direction = Math.atan2(gpSafe.y - tagY, gpSafe.x - tagX);
       const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
       const label = tagX === gpSafe.x && tagY === gpSafe.y ? '등 뒤 안전!' : arrows[(Math.round(direction / (Math.PI / 4)) + 8) % 8] + ' 등 뒤로';
-      if (gpSafe.ok) drawWorldTag(ctx, tagX, tagY, label, '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
+      if (gpSafe.ok) drawWorldTag(ctx, tagX, tagY, label, '#cbe8dc', 'rgba(10,18,17,0.86)', 'rgba(74,158,134,0.72)');
     } else if (z.state === 'pizza' && z.pizza) {
       for (let ps = 0; ps < 6; ps++) {
         const isDanger = (ps % 2 === 1) === !!z.pizza.oddDanger;
         if (isDanger) continue;
         const midA = z.pizza.baseA + (ps + 0.5) * (Math.PI / 3);
         const spSafe = rt.projectXZ(z.x + Math.cos(midA) * 5.2, z.z + Math.sin(midA) * 5.2, 0.2);
-        if (spSafe.ok) drawWorldTag(ctx, spSafe.x, spSafe.y, '안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
+        if (spSafe.ok) drawWorldTag(ctx, spSafe.x, spSafe.y, '안전!', '#cbe8dc', 'rgba(10,18,17,0.86)', 'rgba(74,158,134,0.72)');
       }
     }
     for (let zi = 0; zi < (rt.S.spirits || []).length; zi++) {
@@ -218,7 +222,7 @@ function drawBossPat(ctx, r, hs) {
     sk.pillars.forEach(function (p) {
       if (!p.alive) return;
       const f = rt.projectXZ(p.x, p.z, 1.4);
-      if (f.ok) drawWorldTag(ctx, f.x, f.y, '기둥 파괴!', '#ffe89c', 'rgba(46,30,10,0.90)', '#f2b84b');
+      if (f.ok) drawWorldTag(ctx, f.x, f.y, '기둥 파괴!', '#f0dcb0', 'rgba(18,14,10,0.86)', 'rgba(196,154,78,0.74)');
     });
   }
   /* 기세 붕괴: 보스 무릎 꿇기 모션 + 발밑 HP 바 금빛 '빈틈 ×1.3'으로 표시 */
@@ -233,11 +237,11 @@ function drawBossPat(ctx, r, hs) {
     const s = z.shuffle, gold = s.gold > 0;
     if (gold) {
       ctx.save();
-      ctx.setLineDash([8, 6]);
-      ctx.lineDashOffset = -((t || 0) * 28);
-      ctx.beginPath(); ctx.ellipse(bp.x, bp.y, 1.7 * wpc * 1.1, 1.0 * wpc * 1.1, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,220,118,0.86)'; ctx.lineWidth = 2.0; ctx.stroke();
-      ctx.setLineDash([]);
+      const rot0 = (t || 0) * 1.4;
+      ctx.strokeStyle = 'rgba(206,170,96,0.72)'; ctx.lineWidth = 1.6;
+      for (let ai = 0; ai < 3; ai++) {
+        ctx.beginPath(); ctx.ellipse(bp.x, bp.y, 1.7 * wpc * 1.1, 1.0 * wpc * 1.1, 0, rot0 + ai * 2.094, rot0 + ai * 2.094 + 1.3); ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -256,19 +260,19 @@ function drawBossPat(ctx, r, hs) {
     const cs = z.crossSlash;
     const midA = cs.baseAng + Math.PI * 0.25;
     const pSafe = rt.projectXZ(z.x + Math.cos(midA) * 4.2, z.z + Math.sin(midA) * 4.2, 0.25);
-    if (pSafe.ok && _needPill('crossSlash')) drawWorldTag(ctx, pSafe.x, pSafe.y, '빈 칸 안전!', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
+    if (pSafe.ok && _needPill('crossSlash')) drawWorldTag(ctx, pSafe.x, pSafe.y, '빈 칸 안전!', '#cbe8dc', 'rgba(10,18,17,0.86)', 'rgba(74,158,134,0.72)');
   }
   /* v277: 낙화 연쇄 장판은 bossFx 3D GLSL 마법진으로 렌더링 */
   if (z.state === 'meteor' && z.meteor) {
     const mp = rt.projectXZ(z.meteor.x, z.meteor.z, 0.25);
-    if (mp.ok && _needPill('meteor')) drawWorldTag(ctx, mp.x, mp.y, '이탈!', '#ffcbc2', 'rgba(54,14,12,0.88)', '#ff5e4d');
+    if (mp.ok && _needPill('meteor')) drawWorldTag(ctx, mp.x, mp.y, '이탈!', '#efc6bc', 'rgba(22,10,10,0.86)', 'rgba(184,68,54,0.74)');
   }
   /* v277: 삼재 파동은 bossFx 3D GLSL 3레인 셰이더로 렌더링 */
   if (z.state === 'safetyDance' && z.safetyDance) {
     const sd = z.safetyDance;
     const xs = [sd.cx - sd.bandW, sd.cx, sd.cx + sd.bandW];
     const sc = rt.projectXZ(xs[sd.safeBand], sd.cz, 0.25);
-    if (sc.ok && _needPill('safetyDance')) drawWorldTag(ctx, sc.x, sc.y, '안전 · 여기로!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
+    if (sc.ok && _needPill('safetyDance')) drawWorldTag(ctx, sc.x, sc.y, '안전 · 여기로!', '#cbe8dc', 'rgba(10,18,17,0.86)', 'rgba(74,158,134,0.72)');
   }
   /* v277: 원혼 흡수 3D 구슬·연결 광선은 bossFx.syncGround3D에서 렌더 — 2D는 이름표만 표시 */
   if (z.state === 'soulOrbs' && z.soulOrbs) {
@@ -278,13 +282,13 @@ function drawBossPat(ctx, r, hs) {
       if (!ob || !ob.alive) continue;
       const op = rt.projectXZ(ob.x, ob.z, 1.05);
       if (!op.ok) continue;
-      drawWorldTag(ctx, op.x, op.y - 24, '일섬 차단!', '#ffe89c', 'rgba(52,14,16,0.90)', '#ff6858');
+      drawWorldTag(ctx, op.x, op.y - 24, '일섬 차단!', '#f0d4b8', 'rgba(22,11,12,0.86)', 'rgba(184,72,58,0.74)');
     }
   }
   /* v2.34 + v2.37 WoW 기믹 3: 흑월 흡인 (3D 소용돌이 셰이더 미지원 시에만 2D 폴백 원 표시 — 이중 링 어긋남 제거) */
   if (z.state === 'vortexPull' && z.vortexPull) {
     const vpOut = rt.projectXZ(z.x, z.z + (z.vortexPull.r || 6.5) + 1.0, 0.25);
-    if (vpOut.ok && _needPill('vortexPull')) drawWorldTag(ctx, vpOut.x, vpOut.y, '원 밖 탈출!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
+    if (vpOut.ok && _needPill('vortexPull')) drawWorldTag(ctx, vpOut.x, vpOut.y, '원 밖 탈출!', '#cbe8dc', 'rgba(10,18,17,0.86)', 'rgba(74,158,134,0.72)');
   }
   /* v409: 흑월 흡인 2D 점선/실선 타원 완전 제거 — 3D bossFx.vortexBoundRing GLSL 룬 경계로 이전 */
   /* v278: 1~3막 시련(hunt/feint/seal) & 4막 묵흔 역류(inkRite) 바닥·입체 연출은 bossFx 3D GLSL/메시로 렌더 — 2D는 고대비 이름표만 표시 */
@@ -292,7 +296,7 @@ function drawBossPat(ctx, r, hs) {
   const rite = z.signature || (trial?.props && trial);
   if (rite?.kind === 'sheath' && rite.beat === 1) {
     const hero = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 2.2);
-    if (hero.ok) drawWorldTag(ctx, hero.x, hero.y, '지금 탭!', '#fff6cc', '#563616', '#ffd175');
+    if (hero.ok) drawWorldTag(ctx, hero.x, hero.y, '지금 탭!', '#f2dfb4', 'rgba(22,16,10,0.88)', 'rgba(204,166,88,0.78)');
   }
   // Keep the actionable boundary legible above terrain, bloom and impact effects.
   function footprint(p, radius, color) {
@@ -322,8 +326,9 @@ function drawBossPat(ctx, r, hs) {
     if (nearest) {
       const from = rt.projectXZ(hero.x,hero.z,0.18), to = rt.projectXZ(nearest.x,nearest.z,0.18);
       ctx.save();
-      ctx.strokeStyle = '#ffe8a1'; ctx.lineWidth = 2.5;
-      ctx.setLineDash([7,7]); ctx.lineDashOffset = -t * 18;
+      const lg = ctx.createLinearGradient(from.x, from.y, to.x, to.y);
+      lg.addColorStop(0, 'rgba(206,170,96,0.12)'); lg.addColorStop(1, 'rgba(224,188,112,0.68)');
+      ctx.strokeStyle = lg; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.moveTo(from.x,from.y); ctx.lineTo(to.x,to.y); ctx.stroke();
       ctx.restore();
     }
@@ -338,16 +343,16 @@ function drawBossPat(ctx, r, hs) {
     const angle = Math.atan2(tagY-y,pt.x-x);
     const arrow = ['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(angle/(Math.PI/4))+8)%8];
     const tag = Math.hypot(pt.x-x,tagY-y)>12 ? arrow+' '+label : label;
-    drawWorldTag(ctx, x, y, tag, '#ffe8ae', 'rgba(39,24,14,0.88)', '#d4a45b');
+    drawWorldTag(ctx, x, y, tag, '#ede0be', 'rgba(16,13,10,0.86)', 'rgba(186,148,82,0.70)');
   }
   if (trial?.kind === 'hunt') {
     const pt = rt.projectXZ(trial.origin.x, trial.origin.z, 0.25);
-    if (pt.ok) drawWorldTag(ctx, pt.x, pt.y, trial.beat ? '교차 사선 이탈!' : '사선 밖으로 일섬!', '#ffcbc2', 'rgba(54,14,12,0.92)', '#ff5e4d');
+    if (pt.ok) drawWorldTag(ctx, pt.x, pt.y, trial.beat ? '교차 사선 이탈!' : '사선 밖으로 일섬!', '#efc6bc', 'rgba(22,10,10,0.86)', 'rgba(184,68,54,0.74)');
   } else if (trial?.kind === 'feint') {
     if (bp.ok) drawWorldTag(ctx, bp.x, bp.y - 38, trial.beat ? '실검 · 지금 탭!' : '허초 · 탭 금지!',
-      trial.beat ? '#ffe68c' : '#ffcbc2',
-      trial.beat ? 'rgba(14,48,38,0.94)' : 'rgba(52,14,18,0.90)',
-      trial.beat ? '#50f5c4' : '#ff6858');
+      trial.beat ? '#f0dcb0' : '#efc6bc',
+      trial.beat ? 'rgba(10,18,17,0.88)' : 'rgba(22,10,12,0.86)',
+      trial.beat ? 'rgba(74,158,134,0.76)' : 'rgba(184,68,54,0.74)');
   } else if (trial?.kind === 'seal') {
     trial.nodes.forEach((node, i) => {
       if (i < trial.beat) return;
@@ -355,9 +360,9 @@ function drawBossPat(ctx, r, hs) {
       if (!pt.ok) return;
       const isCur = i === trial.beat;
       drawWorldTag(ctx, pt.x, pt.y - 22, (i + 1) + (isCur ? ' · 일섬 절단!' : ' · 대기'),
-        isCur ? '#a8ffdf' : '#d6cff2',
-        isCur ? 'rgba(10,44,34,0.92)' : 'rgba(28,22,46,0.86)',
-        isCur ? '#3cf2aa' : '#9c8be6');
+        isCur ? '#cbe8dc' : '#cfc8df',
+        isCur ? 'rgba(10,18,17,0.86)' : 'rgba(16,14,22,0.84)',
+        isCur ? 'rgba(74,158,134,0.74)' : 'rgba(134,120,178,0.62)');
     });
   }
   if (z.inkRite) {
@@ -367,19 +372,19 @@ function drawBossPat(ctx, r, hs) {
     if (mark.ok) {
       drawWorldTag(ctx, mark.x, mark.y,
         recall ? '① 안전지대 복귀!' : (rite.beat === 1 ? '① 기억 후 이탈!' : '② 폭발 이탈!'),
-        recall ? '#a8ffdf' : '#ffcbc2',
-        recall ? 'rgba(10,44,34,0.94)' : 'rgba(54,14,12,0.92)',
-        recall ? '#3cf2aa' : '#ff5e4d');
+        recall ? '#cbe8dc' : '#efc6bc',
+        recall ? 'rgba(10,18,17,0.88)' : 'rgba(22,10,10,0.86)',
+        recall ? 'rgba(74,158,134,0.76)' : 'rgba(184,68,54,0.74)');
     }
     if (!recall && rite.beat === 2) {
       const first = rt.projectXZ(rite.first.x, rite.first.z, 0.25);
-      if (first.ok) drawWorldTag(ctx, first.x, first.y - 18, '① 돌아올 안전지대', '#a8ffdf', 'rgba(10,44,34,0.90)', '#3cf2aa');
+      if (first.ok) drawWorldTag(ctx, first.x, first.y - 18, '① 돌아올 안전지대', '#cbe8dc', 'rgba(10,18,17,0.86)', 'rgba(74,158,134,0.72)');
     }
   }
   /* v277: 선풍 검기는 bossFx 3D GLSL 회전 광선으로 렌더링 */
   if (z.state === 'laserSweep' && z.laserSweep) {
     const isWarn = z.stateT < z.laserSweep.warn;
-    if (_needPill('laserSweep')) drawWorldTag(ctx, bp.x, bp.y - 38, isWarn ? '측면 이동!' : '따라 돌기!', '#ffe89c', 'rgba(52,16,14,0.90)', '#ff6a52');
+    if (_needPill('laserSweep')) drawWorldTag(ctx, bp.x, bp.y - 38, isWarn ? '측면 이동!' : '따라 돌기!', '#f0d4b8', 'rgba(22,11,12,0.86)', 'rgba(184,72,58,0.74)');
   }
   /* v277: 혈월 멸살 3D 석비·안전 그림자는 bossFx.syncGround3D에서 렌더 — 2D는 이름표만 표시 */
   if (z.state === 'losBlast' && z.losBlast) {
@@ -387,7 +392,7 @@ function drawBossPat(ctx, r, hs) {
     for (let i = 0; i < lb.pillars.length; i++) {
       const pl = lb.pillars[i];
       const midSafe = rt.projectXZ(z.x + Math.cos(pl.ang) * 8.2, z.z + Math.sin(pl.ang) * 8.2, 0.25);
-      if (midSafe.ok) drawWorldTag(ctx, midSafe.x, midSafe.y, '엄폐 · 여기로!', '#a8ffdf', 'rgba(10,44,34,0.92)', '#3cf2aa');
+      if (midSafe.ok) drawWorldTag(ctx, midSafe.x, midSafe.y, '엄폐 · 여기로!', '#cbe8dc', 'rgba(10,18,17,0.86)', 'rgba(74,158,134,0.72)');
     }
   }
   /* v277: 연쇄 낙뢰 3D 번개 말뚝·전격 광선은 bossFx.syncGround3D에서 렌더 — 2D는 이름표만 표시 */
@@ -398,7 +403,7 @@ function drawBossPat(ctx, r, hs) {
       if (!sk || !sk.alive) continue;
       const sp = rt.projectXZ(sk.x, sk.z, 1.1);
       if (!sp.ok) continue;
-      drawWorldTag(ctx, sp.x, sp.y - 24, '일섬 절단!', '#d6f7ff', 'rgba(12,32,48,0.90)', '#74dcff');
+      drawWorldTag(ctx, sp.x, sp.y - 24, '일섬 절단!', '#cce6ee', 'rgba(12,18,22,0.86)', 'rgba(96,158,178,0.72)');
     }
   }
   ctx.restore();
