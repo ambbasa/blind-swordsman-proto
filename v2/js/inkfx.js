@@ -157,7 +157,8 @@ function drawBand(ctx, e, k, project, hero) {
   const a = Math.sin(Math.PI * k);
   ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.closePath();
   ctx.fillStyle = rgba(e.color, a * 0.22); ctx.fill();
-  ctx.setLineDash([8, 6]); ctx.strokeStyle = rgba(e.color, a * 0.9); ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = rgba([10, 9, 12], a * 0.52); ctx.lineWidth = 3.2; ctx.stroke();
+  ctx.strokeStyle = rgba(e.color, a * 0.78); ctx.lineWidth = 1.4; ctx.stroke();
 }
 
 function groundEllipse(ctx, project, cx, cz, R) {
