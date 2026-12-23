@@ -8,14 +8,15 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BOSS_SCRIPT = path.join(ROOT, 'scripts', 'build_bosses_clawmancer_pipeline.py');
 const HERO_SCRIPT = path.join(ROOT, 'scripts', 'build_hero_clawmancer_pipeline.py');
+const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 
-execFileSync('python', ['-m', 'py_compile', BOSS_SCRIPT, HERO_SCRIPT], { cwd: ROOT, stdio: 'pipe' });
+execFileSync(PYTHON, ['-m', 'py_compile', BOSS_SCRIPT, HERO_SCRIPT], { cwd: ROOT, stdio: 'pipe' });
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'siman-boss-pipeline-'));
 try {
   // 1. Full 24-boss dry-run discovers all 24 non-hero turnarounds and maps dungeon keys properly
   const allOut = path.join(tmpDir, 'all');
-  execFileSync('python', [BOSS_SCRIPT, '--dry-run', '--out-dir', allOut], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync(PYTHON, [BOSS_SCRIPT, '--dry-run', '--out-dir', allOut], { cwd: ROOT, stdio: 'pipe' });
 
   const manifestPath = path.join(allOut, 'boss_manifest.json');
   assert.ok(fs.existsSync(manifestPath), 'boss_manifest.json must be written');
@@ -52,7 +53,7 @@ try {
 
   // 2. Comma-separated --boss filter selects exact subset
   const filterOut = path.join(tmpDir, 'filter');
-  execFileSync('python', [BOSS_SCRIPT, '--boss', 'dokkaebi_boss,dungeon_archive', '--dry-run', '--out-dir', filterOut], {
+  execFileSync(PYTHON, [BOSS_SCRIPT, '--boss', 'dokkaebi_boss,dungeon_archive', '--dry-run', '--out-dir', filterOut], {
     cwd: ROOT,
     stdio: 'pipe',
   });
@@ -61,7 +62,7 @@ try {
 
   // 3. Unified hero entrypoint routes --only bosses cleanly
   const unifiedOut = path.join(tmpDir, 'unified');
-  execFileSync('python', [HERO_SCRIPT, '--only', 'bosses', '--boss', 'dokkaebi_boss', '--dry-run', '--out-dir', unifiedOut], {
+  execFileSync(PYTHON, [HERO_SCRIPT, '--only', 'bosses', '--boss', 'dokkaebi_boss', '--dry-run', '--out-dir', unifiedOut], {
     cwd: ROOT,
     stdio: 'pipe',
   });

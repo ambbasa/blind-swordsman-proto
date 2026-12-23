@@ -18,7 +18,7 @@ import {
   ELITE_RING_FRAG,
   ELITE_LANE_FRAG,
   BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG,
-} from './simanVfxShaders.js?v=v600';
+} from './simanVfxShaders.js?v=v601';
 
 export const SMOKE_TINTS = {
   dust:   0x6b645c,
