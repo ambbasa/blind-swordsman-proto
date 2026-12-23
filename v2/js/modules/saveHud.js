@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v601';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v601';
+import { devWarn } from './combatJuice.js?v=v602';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v602';
 
 export function createSaveHud(rt) {
   const $ = rt.$;

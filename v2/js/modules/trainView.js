@@ -3,7 +3,7 @@
 import {
   extractCleanVertices,
   segmentDamageMultiplier
-} from './freeSlash.js?v=v601';
+} from './freeSlash.js?v=v602';
 import {
   GIMMICK_DRILLS,
   getDrillDef,
@@ -12,7 +12,7 @@ import {
   stepDrill,
   handleDrillInput,
   drawDrillCanvas
-} from './trainingDrills.js?v=v601';
+} from './trainingDrills.js?v=v602';
 
 export const TRAIN_SHAPES = Object.freeze(['slash1', 'slash2', 'slash3', 'ward', 'tap']);
 
