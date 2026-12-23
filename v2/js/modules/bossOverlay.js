@@ -26,6 +26,29 @@ function drawWorldTag(ctx, x, y, text, fg, bg, border) {
 }
 
 /* 보스 패턴 그림: 예고 색 고리·문구, 기모으기 게이지, 내려찍기 원, 탄막 부채, 영창, 은신 방울, 기세, 봉인. */
+function drawMinionGlow(ctx, z) {
+  if (!z || !z.alive) return;
+  const M = bossPat().summon, tt = rt.S.elapsed || 0, wpc0 = rt.worldPerCss();
+  const canReflect = reflectReady();
+  if (!canReflect && !(rt.S.totemNext && (rt.S.totemShotT || 0) < M.shotWarn)) return;
+  ctx.save();
+  bossMinions().forEach(function (q) {
+    const warn = q === rt.S.totemNext && (rt.S.totemShotT || 0) < M.shotWarn;
+    if (!canReflect && !warn) return;
+    const f = rt.projectXZ(q.x, q.z, 0.05);
+    if (!f || !f.ok) return;
+    const rx = Math.max(10, 0.85 * wpc0);
+    const pulse = 0.55 + 0.45 * Math.sin(tt * (canReflect ? 9 : 22));
+    const g = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, rx);
+    const rgb = canReflect ? '236,192,84,' : '186,120,235,';
+    g.addColorStop(0, 'rgba(' + rgb + ((canReflect ? 0.38 : 0.34) * pulse).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + rgb + '0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, rx * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+}
+
 function drawBossPat(ctx, r, hs) {
   if ((rt.isBossIntroActive && rt.isBossIntroActive()) || (rt.S && (rt.S.bossFinishT || 0) > 0)) return;
   const _stNo = (rt.S && rt.S.stageNo) || 1;
@@ -75,33 +98,7 @@ function drawBossPat(ctx, r, hs) {
     ctx.fillText('봉', r.width * 0.5, r.height * 0.44);
     ctx.restore();
   }
-  /* v597: 평면 2D 보라 타원(ctx.ellipse) 전면 제거 — 역류 가능·발사 직전 기물에만 은은한 바닥 잔광 점으로 표시 */
-  if (z && z.alive) {
-    const M = bossPat().summon, tt = rt.S.elapsed || 0, wpc0 = rt.worldPerCss();
-    const canReflect = reflectReady();
-    if (canReflect || (rt.S.totemNext && (rt.S.totemShotT || 0) < M.shotWarn)) {
-      ctx.save();
-      bossMinions().forEach(function (q) {
-        const warn = q === rt.S.totemNext && (rt.S.totemShotT || 0) < M.shotWarn;
-        if (!canReflect && !warn) return;
-        const f = rt.projectXZ(q.x, q.z, 0.05);
-        if (!f || !f.ok) return;
-        const rx = Math.max(10, 0.85 * wpc0);
-        const pulse = 0.55 + 0.45 * Math.sin(tt * (canReflect ? 9 : 22));
-        const g = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, rx);
-        if (canReflect) {
-          g.addColorStop(0, 'rgba(236,192,84,' + (0.38 * pulse).toFixed(3) + ')');
-          g.addColorStop(1, 'rgba(236,192,84,0)');
-        } else {
-          g.addColorStop(0, 'rgba(186,120,235,' + (0.34 * pulse).toFixed(3) + ')');
-          g.addColorStop(1, 'rgba(186,120,235,0)');
-        }
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, rx * 0.56, 0, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.restore();
-    }
-  }
+  drawMinionGlow(ctx, z);
   /* v2.34 심안 반경 밖 보스 스킬 예고 증발 버그 수정: 보스가 살아 있으면 거리 무관 항상 예고 렌더링 */
   if (!z || !z.alive) return;
   const P = bossPat(), t = rt.S.elapsed || 0;
