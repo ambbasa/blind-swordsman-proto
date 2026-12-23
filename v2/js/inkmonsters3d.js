@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v595';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v595';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v596';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v596';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,8 +26,8 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { ICE_SHELL_VERT, ICE_SHELL_FRAG, GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './modules/simanVfxShaders.js?v=v595';
-import { INK3D } from './inkhero3d.js?v=v595';
+import { ICE_SHELL_VERT, ICE_SHELL_FRAG, GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './modules/simanVfxShaders.js?v=v596';
+import { INK3D } from './inkhero3d.js?v=v596';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -784,7 +784,7 @@ export function setIceCage(group, on) {
   if (flag) {
     const A = getIceCageAssets();
     if (A.mat.uniforms && A.mat.uniforms.uOpacity) A.mat.uniforms.uOpacity.value = 0.88;
-    A.edgeMat.opacity = 0.14;
+    A.edgeMat.opacity = 0.06;
     const cage = ensureIceCage(group, H);
     cage.visible = true;
     H.iceAnim = 0.001;

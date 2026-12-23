@@ -118,7 +118,7 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
     setSize(w, h) { if (composer) composer.setSize(w, h); },
     setQuality(nq) {
       q = nq;
-      if (bloom) bloom.intensity = nq === 'off' ? 0 : (nq === 'low' ? 0.16 : (o.strength != null ? o.strength : 0.26));
+      if (bloom) bloom.intensity = nq === 'off' ? 0 : (nq === 'low' ? 0.14 : (o.strength != null ? o.strength : (nq === 'mobile' ? 0.26 : 0.30)));
     },
     setStrength(s) { if (bloom) bloom.intensity = s; },
     dispose() { disposed = true; if (composer) composer.dispose(); composer = null; }

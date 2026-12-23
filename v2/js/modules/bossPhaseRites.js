@@ -1,7 +1,7 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v595';
-import { newSignature, signatureHint } from './signatureRites.js?v=v595';
-import { createTrial } from './actTrials.js?v=v595';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v596';
+import { newSignature, signatureHint } from './signatureRites.js?v=v596';
+import { createTrial } from './actTrials.js?v=v596';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -541,11 +541,17 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
     }
   }
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) {
+    rt.S.slowMul = 0.25;
+    rt.S.slowMulT = Math.max(rt.S.slowMulT || 0, 0.35);
     rt.S.camZoomT = Math.max(rt.S.camZoomT || 0, 1.35);
-    rt.S.camZoomAmt = Math.max(rt.S.camZoomAmt || 0, nextPhase === 3 ? 4.8 : 3.6);
+    rt.S.camZoomAmt = Math.max(rt.S.camZoomAmt || 0, nextPhase === 3 ? 5.0 : 4.5);
+  }
+  if (rt.three && rt.three.bloom && rt.three.bloom.pulseChromatic) {
+    rt.three.bloom.pulseChromatic(0.85);
   }
   if (rt.three && rt.three.vfx3d) {
-    rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 1.4, r1: Math.max(5.8, pfx.swirlR * 1.25), colorHex: pfx.hex, coreHex: pfx.core || 0xfff8ee, dur: 0.56 });
+    rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 1.4, r1: Math.max(6.2, pfx.swirlR * 1.3), colorHex: pfx.hex, coreHex: pfx.core || 0xfff8ee, dur: 0.56 });
+    rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.5, r1: Math.max(3.6, pfx.swirlR * 0.72), colorHex: pfx.core || 0xfff8ee, coreHex: 0xffffff, dur: 0.34 });
   }
   addShake(nextPhase === 3 ? 0.85 : 0.72);
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.07);

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
-} from './simanVfxPools.js?v=v595';
+} from './simanVfxPools.js?v=v596';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -343,6 +343,37 @@ export class SimanVfx3D {
     return slot.mesh;
   }
 
+  /* ---------- v596 Zero-GC Persistent Battle Scar Ring Buffer (18-25s) ---------- */
+  spawnBattleScar(x, z, opts = {}) {
+    if (this.quality === 'off' || !this._scars || !this._scarGeo) return;
+    const idx = this._scarCursor % this._maxScars;
+    this._scarCursor = (this._scarCursor + 1) % this._maxScars;
+    const sc = this._scars[idx];
+    const dur = opts.dur != null ? opts.dur : (18.0 + Math.random() * 6.0);
+    sc.active = true;
+    sc.age = 0;
+    sc.dur = dur;
+    const o3 = idx * 3, o2 = idx * 2;
+    this._sPos[o3] = x; this._sPos[o3 + 1] = 0.032 + (idx % 5) * 0.001; this._sPos[o3 + 2] = z;
+    this._sRotScale[o3] = opts.rotY != null ? opts.rotY : Math.random() * Math.PI * 2;
+    this._sRotScale[o3 + 1] = opts.length != null ? opts.length : (1.8 + Math.random() * 1.1);
+    this._sRotScale[o3 + 2] = opts.width != null ? opts.width : (0.68 + Math.random() * 0.36);
+    this._sLife[o2] = 0; this._sLife[o2 + 1] = dur;
+    this._tmpCol.setHex(opts.colorHex != null ? opts.colorHex : 0x4a1e22);
+    this._sCol[o3] = this._tmpCol.r; this._sCol[o3 + 1] = this._tmpCol.g; this._sCol[o3 + 2] = this._tmpCol.b;
+    this._scarGeo.attributes.aScarPos.needsUpdate = true;
+    this._scarGeo.attributes.aScarRotScale.needsUpdate = true;
+    this._scarGeo.attributes.aScarLife.needsUpdate = true;
+    this._scarGeo.attributes.aScarColor.needsUpdate = true;
+  }
+
+  getActiveScarCount() {
+    if (!this._scars) return 0;
+    let c = 0;
+    for (let i = 0; i < this._scars.length; i++) if (this._scars[i].active) c++;
+    return c;
+  }
+
   /* ---------- NEW 5: Clean Terrain-Aligned 3D Shockwave Ring ---------- */
   spawnShockRing(x, z, opts = {}) {
     if (this.quality === 'off') return;
@@ -477,7 +508,8 @@ export class SimanVfx3D {
     }
     if (this._lights) {
       this._lights.burst(x, 1.5, z, { color: colorHex, intensity: Math.min(10, 4.5 + radius * 1.1), duration: 0.22 });
-    } else if (opts.markMode) {
+    }
+    if (opts.markMode) {
       this.spawnGroundMark(x, z, { mode: opts.markMode, radius: radius * 0.9, colorHex, dur: opts.markDur || 2.8 });
     }
   }
@@ -494,6 +526,11 @@ export class SimanVfx3D {
       this.spawnSmokePlume(px, pz, 1, { tintHex: dustHex, y: 0.14, scale: 0.68, speed: 0.9, life: 0.48, opacity: 0.34, spread: 0.25 });
     }
     this.spawnSparks(to.x, to.z, 3, { y: 0.35, color: opts.colorHex != null ? opts.colorHex : 0xd8c8a8, speed: 4.0 });
+    const ang = Math.atan2(to.z - from.z, to.x - from.x);
+    this.spawnBattleScar((from.x + to.x) * 0.5, (from.z + to.z) * 0.5, {
+      rotY: -ang, length: Math.min(4.6, Math.max(1.8, Math.hypot(to.x - from.x, to.z - from.z) * 0.55)),
+      width: 0.62, colorHex: opts.colorHex != null ? opts.colorHex : 0x52d8c0, dur: 19.0,
+    });
   }
 
   spawnParryClash(x, z, opts = {}) {
@@ -519,6 +556,12 @@ export class SimanVfx3D {
     this.spawnDebris(x, z, 24, { colorHex: isIce ? 0x8ccbe6 : 0x484440, speed: 8.2, scale: 1.15 });
     this.spawnSmokePlume(x, z, 12, { tint: isIce ? 'snow' : 'soot', scale: 1.55, speed: 4.2, spread: 1.6, life: 0.95 });
     this.spawnGroundMark(x, z, { mode: isIce ? 'frost' : 'crater', radius: R * 0.62, colorHex: isIce ? 0x78dcff : 0xff6e2e, dur: 14.0 });
+    for (let si = 0; si < 3; si++) {
+      const sa = si * (Math.PI / 3) + Math.random() * 0.4;
+      this.spawnBattleScar(x + Math.cos(sa) * 1.1, z + Math.sin(sa) * 1.1, {
+        rotY: sa, length: Math.min(5.2, R * 0.52), width: 1.05, colorHex: isIce ? 0x78dcff : 0xff7838, dur: 24.0,
+      });
+    }
     if (this._lights) {
       this._lights.burst(x, 2.0, z, { color: isIce ? 0x78dcff : 0xff8c3a, intensity: 9.5, duration: 0.30 });
     }
@@ -812,6 +855,20 @@ export class SimanVfx3D {
       this._wardPulse = Math.max(0, this._wardPulse - d * 3.8);
       this._wardMat.uniforms.uHitPulse.value = this._wardPulse;
     }
+
+    /* 12) v596 Instanced Battle Scars update */
+    if (this._scars && this._scarGeo) {
+      let sDirty = false;
+      for (let i = 0; i < this._maxScars; i++) {
+        const sc = this._scars[i];
+        if (!sc.active) continue;
+        sc.age += d;
+        if (sc.age >= sc.dur) { sc.active = false; this._sLife[i * 2] = sc.dur; sDirty = true; continue; }
+        this._sLife[i * 2] = sc.age;
+        sDirty = true;
+      }
+      if (sDirty) this._scarGeo.attributes.aScarLife.needsUpdate = true;
+    }
   }
 
   /* ---------- NEW: 3D Ground-Hugging Elite Gimmicks (shield / ward / fog / rush / split) ---------- */
@@ -892,6 +949,10 @@ export class SimanVfx3D {
     if (this._eliteRings) for (let i = 0; i < this._eliteRings.length; i++) this._eliteRings[i].mesh.visible = false;
     if (this._eliteLanes) for (let i = 0; i < this._eliteLanes.length; i++) this._eliteLanes[i].mesh.visible = false;
     if (this._wardMesh) this._wardMesh.visible = false;
+    if (this._scars && this._scarGeo) {
+      for (let i = 0; i < this._maxScars; i++) { this._scars[i].active = false; this._sLife[i * 2] = 99; }
+      this._scarGeo.attributes.aScarLife.needsUpdate = true;
+    }
     this._wardPulse = 0;
     this._impact.t = 0;
   }
@@ -919,5 +980,8 @@ export class SimanVfx3D {
     if (this._eliteRings) for (let i = 0; i < this._eliteRings.length; i++) this._eliteRings[i].mat.dispose();
     if (this._eliteLaneGeo) this._eliteLaneGeo.dispose();
     if (this._eliteLanes) for (let i = 0; i < this._eliteLanes.length; i++) this._eliteLanes[i].mat.dispose();
+    if (this._scarGeo) this._scarGeo.dispose();
+    if (this._scarBase) this._scarBase.dispose();
+    if (this._scarMat) this._scarMat.dispose();
   }
 }

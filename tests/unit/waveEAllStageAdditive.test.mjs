@@ -11,10 +11,10 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 test('Layer 1 (inklights.js): universal stone-grain micro-specular & ARM crevice AO with 0 extra draw calls', () => {
   const src = read('v2/js/inklights.js');
   assert.match(src, /creviceAo\s*=\s*mix\(0\.76,\s*1\.0/);
-  assert.match(src, /puddle\s*=\s*smoothstep\(0\.56,\s*0\.78,/);
+  assert.match(src, /puddle\s*=\s*smoothstep\(0\.56,\s*0\.72,/);
   assert.match(src, /uGroundMode/);
   assert.match(src, /uGroundTime/);
-  assert.match(src, /wetSpec\s*=\s*pow\(max\(hVec\.y,\s*0\.0\),\s*14\.0\)/);
+  assert.match(src, /wetSpec\s*=\s*pow\(max\(hVec\.y,\s*0\.0\),\s*22\.0\)/);
 });
 
 test('Layer 2 (glbprops.js): v592 clean-slate pure PBR without fake post-tonemap rim', () => {

@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v595';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v595';
+import { devWarn } from './combatJuice.js?v=v596';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v596';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -553,12 +553,15 @@ function renderCharge() {
   if (btn) btn.classList.toggle('full', full);
 
   if (t) setHudText(t, full ? '참' : String(Math.floor(c)));
-  /* 게이지가 꽉 찬 순간, 매 판 최소 1회 불꽃 버튼 탭 안내를 띄운다. */
+  /* v596: '참 준비' 텍스트 가이드는 세이브당 최초 1회만 표시하고, 이후에는 우측 하단 불꽃 버튼 펄스+징 소리로 전달 */
   if (full && rt.S && rt.S.playing && !rt.S.chargeReadyHint) {
     rt.S.chargeReadyHint = true;
-    if (!(rt.S.boss && rt.S.boss.alive)) showGuide('참 준비 — 우측 하단 <b>불꽃</b>을 눌러 참을 터뜨리세요', 3.6);
+    const isFirstCharge = rt.markSeen('charge');
+    if (isFirstCharge) {
+      if (!(rt.S.boss && rt.S.boss.alive)) showGuide('참 준비 — 우측 하단 <b>불꽃</b>을 눌러 참을 터뜨리세요', 3.0);
+      rt.telemetry.event('first_moment', { kind: 'charge', stage: rt.S.stageNo });
+    }
     if (rt.audio && rt.audio.gong) rt.audio.gong();
-    if (rt.markSeen('charge')) rt.telemetry.event('first_moment', { kind: 'charge', stage: rt.S.stageNo });
   }
 }
 

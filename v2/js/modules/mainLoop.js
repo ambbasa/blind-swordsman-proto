@@ -251,17 +251,22 @@ function loop(ts) {
       const avg60 = sum60 / 60;
       const curDpr = rt.three.renderer.getPixelRatio ? rt.three.renderer.getPixelRatio() : 1;
       if (rt._drsTargetDpr == null) rt._drsTargetDpr = curDpr;
-      if (avg60 < 44 && curDpr > 1.02) {
+      if (rt._drsTargetBloomQ == null && rt.three.bloom) rt._drsTargetBloomQ = rt.three.bloom.quality || 'mobile';
+      if (avg60 < 34) {
         rt._drsStableCount = 0;
-        rt.three.renderer.setPixelRatio(Math.max(1.0, +(curDpr - 0.25).toFixed(2)));
-      } else if (avg60 < 34 && rt.three.moon && rt.three.moon.castShadow) {
+        if (curDpr > 1.02) rt.three.renderer.setPixelRatio(Math.max(1.0, +(curDpr - 0.25).toFixed(2)));
+        if (rt.three.moon && rt.three.moon.castShadow) rt.three.moon.castShadow = false;
+        if (rt.three.bloom && rt.three.bloom.setQuality && rt.three.bloom.quality !== 'off') rt.three.bloom.setQuality('off');
+      } else if (avg60 < 44) {
         rt._drsStableCount = 0;
-        rt.three.moon.castShadow = false;
-      } else if (avg60 >= 57 && curDpr < rt._drsTargetDpr - 0.04) {
+        if (curDpr > 1.02) rt.three.renderer.setPixelRatio(Math.max(1.0, +(curDpr - 0.25).toFixed(2)));
+        if (rt.three.bloom && rt.three.bloom.setQuality && rt.three.bloom.quality !== 'low' && rt.three.bloom.quality !== 'off') rt.three.bloom.setQuality('low');
+      } else if (avg60 >= 57 && (curDpr < rt._drsTargetDpr - 0.04 || (rt.three.bloom && rt.three.bloom.quality !== rt._drsTargetBloomQ))) {
         rt._drsStableCount = (rt._drsStableCount || 0) + 1;
         if (rt._drsStableCount >= 2) {
           rt._drsStableCount = 0;
-          rt.three.renderer.setPixelRatio(Math.min(rt._drsTargetDpr, +(curDpr + 0.15).toFixed(2)));
+          if (curDpr < rt._drsTargetDpr - 0.04) rt.three.renderer.setPixelRatio(Math.min(rt._drsTargetDpr, +(curDpr + 0.15).toFixed(2)));
+          if (rt.three.bloom && rt.three.bloom.setQuality && rt._drsTargetBloomQ && rt.three.bloom.quality !== rt._drsTargetBloomQ) rt.three.bloom.setQuality(rt._drsTargetBloomQ);
         }
       } else {
         rt._drsStableCount = 0;

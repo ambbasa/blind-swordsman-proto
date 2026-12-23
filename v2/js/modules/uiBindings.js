@@ -1,8 +1,8 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v595';
-import { devWarn } from './combatJuice.js?v=v595';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v595';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v596';
+import { devWarn } from './combatJuice.js?v=v596';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v596';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -213,7 +213,7 @@ function bindUi() {
     b.addEventListener('click', function () { rt.buy(b.getAttribute('data-buy')); });
   });
   /* v0.30 §7.2 모드 선택 · §8.1 수련 다시 보기 · §11 접근성 · 튜토리얼 건너뛰기 */
-  $('judgeFlash').addEventListener('animationend', function () { this.hidden = true; });
+  $('judgeFlash').addEventListener('animationend', function () { this.hidden = true; const a = $('app'); if (a) a.classList.remove('judge-active'); });
   if ($('btnA11y')) $('btnA11y').addEventListener('click', function (e) {
     if (e && e.stopPropagation) e.stopPropagation();
     const r = $('titleA11y');

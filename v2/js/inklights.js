@@ -180,8 +180,10 @@ export function attachGroundInkShader(material, uniforms) {
       .replace('#include <dithering_fragment>', `
         if (uSonarAlpha > 0.001) {
           float dSonar = abs(length(vInkWorldPos.xz - uSonarOrigin.xz) - uSonarRadius);
-          float ring = 1.0 - smoothstep(0.0, uSonarWidth, dSonar);
-          gl_FragColor.rgb += uSonarColor * ring * uSonarAlpha * 1.35;
+          float wMod = 0.52 + 0.48 * _gWave(vInkWorldPos.xz * 2.1 + uSonarOrigin.xz * 0.4);
+          float ring = (1.0 - smoothstep(0.0, max(0.08, uSonarWidth * 0.62), dSonar)) * wMod;
+          vec3 waveTint = mix(uSonarColor, vec3(0.76, 0.90, 0.88), 0.35);
+          gl_FragColor.rgb += waveTint * ring * uSonarAlpha * 0.48;
         }
         if (uCrackHeatAmt > 0.002) {
           float dHeat = length(vInkWorldPos.xz - uCrackHeatPos.xz);
@@ -220,13 +222,13 @@ export function attachGroundInkShader(material, uniforms) {
             float wMacro = _gWave(wp * 0.19 + vec2(1.4, -2.3));
             float wMid = _gWave(wp * 0.55 + vec2(-3.2, 4.1));
             float wFine = _gWave(wp * 2.1 + vec2(2.7, -1.5));
-            float puddle = smoothstep(0.56, 0.78, wMacro * 0.68 + wMid * 0.32);
+            float puddle = smoothstep(0.56, 0.72, wMacro * 0.68 + wMid * 0.32);
             float wear = 0.90 + 0.16 * wMid + 0.06 * wFine;
-            /* 젖은 웅덩이 안쪽은 돌 명도를 어둡게 눌러 선명한 습기 경계 형성 */
-            gl_FragColor.rgb *= creviceAo * wear * mix(1.0, 0.72, puddle);
-            float wetSpec = pow(max(hVec.y, 0.0), 14.0) * (0.12 + 0.88 * puddle);
-            float rimGlint = fres * (0.14 + 0.58 * puddle + 0.22 * stoneVar);
-            gl_FragColor.rgb += uGroundSheenCol * (rimGlint + wetSpec * 0.44) * distFade * uGroundSheenAmt;
+            /* v596: 건조한 돌은 매트하게, 젖은 웅덩이 안쪽만 깊고 선명한 월광·화로 거울 반사 */
+            gl_FragColor.rgb *= creviceAo * wear * mix(1.0, 0.64, puddle);
+            float wetSpec = pow(max(hVec.y, 0.0), 22.0) * (0.04 + 0.96 * puddle);
+            float rimGlint = fres * (0.06 + 0.78 * puddle + 0.14 * stoneVar);
+            gl_FragColor.rgb += uGroundSheenCol * (rimGlint + wetSpec * 0.68) * distFade * uGroundSheenAmt;
           } else if (uGroundMode < 2.5) {
             /* Mode 2 (trail-forest: 3장 대나무 골, 7장 고목 골): 순수 회전 삼각 FBM(45도 격자 0%) + 풍성한 이끼·흙길·낙엽 결 */
             float macro = _gWave(wp * 0.14 + vec2(2.3, -1.7));
@@ -242,8 +244,10 @@ export function attachGroundInkShader(material, uniforms) {
             gl_FragColor.rgb *= creviceAo * canopyDapple * grainContrast;
             gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * mossTint, mossMask * 0.68);
             gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * earthTint, dampSoil * 0.44);
-            float dewSpec = pow(max(hVec.y, 0.0), 22.0) * smoothstep(0.56, 0.86, microN) * (0.30 + 0.70 * mossMask);
-            gl_FragColor.rgb += uGroundSheenCol * (fres * 0.18 + dewSpec * 0.20) * distFade * uGroundSheenAmt;
+            float mudPuddle = smoothstep(0.60, 0.76, (1.0 - macro) * 0.64 + midN * 0.36);
+            gl_FragColor.rgb *= mix(1.0, 0.68, mudPuddle);
+            float dewSpec = pow(max(hVec.y, 0.0), 24.0) * (smoothstep(0.58, 0.86, microN) * 0.35 + mudPuddle * 0.95);
+            gl_FragColor.rgb += uGroundSheenCol * (fres * (0.10 + 0.54 * mudPuddle) + dewSpec * 0.42) * distFade * uGroundSheenAmt;
           } else if (uGroundMode < 3.5) {
             /* Mode 3 (trail-snow: 6장 설산 폐사찰): v569 은백색 설원 보존 + 푸른 바람결 음영 + 서리 결정 반짝임 */
             vec2 windP = vec2(wp.x * 0.16 + wp.y * 0.09, wp.y * 0.30 - wp.x * 0.16);

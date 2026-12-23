@@ -388,15 +388,20 @@ void main() {
     col += uColor * cracks * emberLife * 1.45;
     alpha = clamp((basin * 0.72 + rim * 0.42) * fadeIn * fadeOut, 0.0, 0.84);
   } else if (uMode < 1.5) {
-    /* 1: v590 Organic crystalline frost patch (no radial lemon-slice spokes or thick white rim) */
+    /* 1: v596 FBM frost-crack fissures + cold mist + fresnel rim + HDR emissive crystal core */
+    float ang = atan(p.y, p.x);
     float iceNoise = svFbm(p * 4.2 + vec2(uSeed, -uSeed * 0.7));
-    float crystal = svFbm(p * 10.5 + vec2(-uSeed * 0.4, uSeed * 0.9));
-    float patchMask = 1.0 - smoothstep(0.28, 0.92, r + (iceNoise - 0.5) * 0.38);
-    float rime = smoothstep(0.58, 0.88, crystal) * patchMask;
-    float edge = exp(-pow((r - 0.68) / 0.09, 2.0)) * smoothstep(0.36, 0.80, iceNoise) * 0.28;
-    col = mix(uColor * 0.26, uColor * 0.72, rime * 0.65 + iceNoise * 0.25);
-    col += vec3(0.52, 0.76, 0.90) * edge * 0.65;
-    alpha = clamp((patchMask * 0.28 + rime * 0.18 + edge) * fadeIn * fadeOut, 0.0, 0.44);
+    float crystal = svFbm(p * 11.2 + vec2(-uSeed * 0.4, uSeed * 0.9));
+    float patchMask = 1.0 - smoothstep(0.24, 0.92, r + (iceNoise - 0.5) * 0.36);
+    float crackLine = smoothstep(0.66, 0.90, svNoise(vec2(ang * 5.2 + iceNoise * 2.2 + uSeed, r * 7.8))) * (1.0 - smoothstep(0.18, 0.82, r));
+    float mist = smoothstep(0.30, 0.82, svFbm(p * 3.0 + vec2(uProgress * 1.1, -uProgress * 0.9 + uSeed))) * patchMask;
+    float rim = exp(-pow((r - 0.72) / 0.08, 2.0)) * smoothstep(0.34, 0.80, iceNoise);
+    float corePeak = pow(max(0.0, 1.0 - r * 1.65), 2.4) * pow(max(0.0, 1.0 - uProgress * 1.45), 1.3);
+    float rime = smoothstep(0.56, 0.88, crystal) * patchMask;
+    col = mix(vec3(0.08, 0.24, 0.36), uColor * 0.88, rime * 0.55 + mist * 0.45);
+    col += vec3(0.72, 0.98, 1.18) * (crackLine * 0.85 + rim * 0.62);
+    col += vec3(1.18, 1.46, 1.72) * (corePeak * 0.95 + crackLine * corePeak * 0.75);
+    alpha = clamp((patchMask * 0.36 + rime * 0.22 + crackLine * 0.34 + rim * 0.30 + mist * 0.16) * fadeIn * fadeOut, 0.0, 0.78);
   } else if (uMode < 2.5) {
     /* 2: Gouged blade slash scar along local X with cooling energy fissure */
     float px = p.x;
@@ -473,13 +478,13 @@ void main() {
   vec3 N = normalize(vNorm);
   vec3 V = normalize(vViewPos);
   float ndv = abs(dot(N, V));
-  float fres = pow(max(0.0, 1.0 - ndv), 2.6);
-  float band = 0.5 + 0.5 * sin(vLocal.y * 12.0 - uTime * 3.8);
-  float lattice = smoothstep(0.76, 0.98, sin(atan(vLocal.z, vLocal.x) * 8.0) * 0.5 + 0.5) * 0.22;
-  float baseRim = fres * (0.68 + 0.24 * band + lattice);
-  float pulse = uHitPulse * (0.35 + fres * 0.85);
-  vec3 col = mix(uColor, uRim, clamp(fres * 0.7 + uHitPulse * 0.6, 0.0, 1.0)) * (1.15 + uHitPulse * 0.9);
-  float alpha = clamp(baseRim + pulse * 0.55, 0.0, 0.82);
+  float fres = pow(max(0.0, 1.0 - ndv), 3.15);
+  float band = 0.5 + 0.5 * sin(vLocal.y * 10.0 - uTime * 3.2);
+  float topFade = smoothstep(-0.35, 0.65, vLocal.y);
+  float baseRim = fres * (0.42 + 0.20 * band) * (0.55 + 0.45 * topFade);
+  float pulse = uHitPulse * (0.28 + fres * 0.78);
+  vec3 col = mix(uColor * 0.82, uRim, clamp(fres * 0.75 + uHitPulse * 0.6, 0.0, 1.0)) * (0.95 + uHitPulse * 0.95);
+  float alpha = clamp(baseRim + pulse * 0.50, 0.0, 0.62);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
@@ -657,8 +662,8 @@ void main() {
   vec3 deepIce = vec3(0.16, 0.44, 0.62);
   vec3 rimIce = vec3(0.76, 0.94, 1.08);
   vec3 col = mix(deepIce, rimIce, clamp(fres * 0.85 + vein * 0.35 + frostBase * 0.35, 0.0, 1.0));
-  col += vec3(0.92, 0.98, 1.12) * spec * 0.85;
-  float alpha = clamp((0.10 + fres * 0.62 + vein * 0.14 + frostBase * 0.32 + spec * 0.30) * groundFade * uOpacity, 0.0, 0.72);
+  col += vec3(1.18, 1.38, 1.56) * spec * 1.15 + vec3(0.42, 0.74, 0.96) * fres * 0.36;
+  float alpha = clamp((0.12 + fres * 0.66 + vein * 0.18 + frostBase * 0.34 + spec * 0.36) * groundFade * uOpacity, 0.0, 0.78);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
@@ -719,6 +724,62 @@ void main() {
   if (a < 0.012) discard;
   vec3 col = uColor * (0.85 + outerRing * 0.45 + arcSweep * 0.55);
   gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* ---------- v596 Zero-GC Instanced Combat Scar / Slash Decal Ring Buffer ---------- */
+export const BATTLE_SCAR_VERT = /* glsl */`
+attribute vec3 aScarPos;
+attribute vec3 aScarRotScale;
+attribute vec2 aScarLife;
+attribute vec3 aScarColor;
+varying vec2 vUv;
+varying float vAge;
+varying float vDur;
+varying vec3 vColor;
+varying float vSeed;
+void main() {
+  vUv = uv;
+  vAge = aScarLife.x;
+  vDur = max(0.01, aScarLife.y);
+  vColor = aScarColor;
+  vSeed = aScarPos.x * 1.7 + aScarPos.z * 2.3;
+  float c = cos(aScarRotScale.x);
+  float s = sin(aScarRotScale.x);
+  vec3 scaled = vec3(position.x * aScarRotScale.y, 0.0, position.z * aScarRotScale.z);
+  vec3 rotated = vec3(scaled.x * c - scaled.z * s, 0.0, scaled.x * s + scaled.z * c);
+  vec3 worldPos = aScarPos + rotated;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
+}
+`;
+
+export const BATTLE_SCAR_FRAG = /* glsl */`
+varying vec2 vUv;
+varying float vAge;
+varying float vDur;
+varying vec3 vColor;
+varying float vSeed;
+${NOISE_GLSL}
+void main() {
+  if (vAge >= vDur) discard;
+  vec2 p = (vUv - 0.5) * 2.0;
+  float u = clamp(vAge / vDur, 0.0, 1.0);
+  float fadeIn = smoothstep(0.0, 0.03, u);
+  float fadeOut = 1.0 - smoothstep(0.76, 1.0, u);
+  float n = svFbm(p * 4.0 + vec2(vSeed, -vSeed * 0.6));
+  float py = p.y * (1.0 + 0.42 * p.x * p.x);
+  float dY = abs(py + (n - 0.5) * 0.14);
+  float taper = 1.0 - smoothstep(0.42, 0.98, abs(p.x));
+  float gouge = (1.0 - smoothstep(0.04, 0.24, dY)) * taper;
+  float splatter = (1.0 - smoothstep(0.18, 0.85, length(p) + (n - 0.5) * 0.45)) * 0.34;
+  float ember = exp(-pow(dY / 0.045, 2.0)) * taper * pow(max(0.0, 1.0 - u * 4.5), 1.8);
+  vec3 charCol = vec3(0.018, 0.016, 0.020);
+  vec3 col = mix(charCol, vColor * 0.42, splatter) + vColor * ember * 1.45;
+  float alpha = clamp((gouge * 0.68 + splatter * 0.52 + ember * 0.35) * fadeIn * fadeOut, 0.0, 0.76);
+  if (alpha < 0.015) discard;
+  gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
