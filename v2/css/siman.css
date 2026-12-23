@@ -5562,7 +5562,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   z-index: 18;
   pointer-events: none;
   opacity: 0;
-  /* v597: 외곽 35% 빨간 워시 제거 → 극외곽 12% 좁은 암적색 비네트로 중앙 전장 색감 보호 */
   background: radial-gradient(ellipse 78% 76% at 50% 50%, rgba(92, 10, 14, 0) 74%, rgba(96, 12, 16, 0.26) 100%);
   transition: opacity 0.28s ease-out;
 }
