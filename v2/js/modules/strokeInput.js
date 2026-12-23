@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v603';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v603';
+import { signatureInput } from './signatureRites.js?v=v604';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v604';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function createStrokeInput(rt) {
@@ -390,10 +390,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v603',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v603',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v603',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v603'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v604',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v604',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v604',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v604'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
