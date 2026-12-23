@@ -1,4 +1,5 @@
 import { createDashController } from './dashController.js?v=v598';
+import { drawWorldTag } from './bossOverlay.js?v=v598';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1474,21 +1475,7 @@ function drawCursedWards(ctx, t) {
     if (_firstWard) { w._hinted = true; rt.S._wardPillShown = true; }
     if (w.armed && i < 2 && (_wDist < 4.5 || w._hinted && (w.age || 0) < 2.2)) {
       const lbl = w.bossWard ? '저주 혈석 · 회피!' : '혈석 · 피하기!';
-      ctx.font = '700 10.5px "InkSerif", "Gowun Batang", sans-serif';
-      const tw = Math.min(116, ctx.measureText(lbl).width + 14);
-      const vw = (ctx.canvas && ctx.canvas.clientWidth) || 390, vh = (ctx.canvas && ctx.canvas.clientHeight) || 844;
-      const lx = rt.clamp(c.x, tw * 0.5 + 10, vw - tw * 0.5 - 10);
-      const ly = rt.clamp(c.y - 26, 58, vh - 96);
-      ctx.fillStyle = 'rgba(18, 10, 11, 0.86)';
-      ctx.strokeStyle = 'rgba(184, 68, 54, 0.74)';
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(lx - tw * 0.5, ly - 9, tw, 18, 3);
-      else ctx.rect(lx - tw * 0.5, ly - 9, tw, 18);
-      ctx.fill(); ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#efc6bc';
-      ctx.fillText(lbl, lx, ly + 0.5, tw - 8);
+      drawWorldTag(ctx, c.x, c.y - 26, lbl, '#efc6bc', 'rgba(18, 10, 11, 0.86)', 'rgba(184, 68, 54, 0.74)');
     }
   }
   ctx.restore();

@@ -1,10 +1,7 @@
 /* v2/js/modules/bossOverlay.js — 보스 패턴 2D 캔버스 예고·배너·기물·기세·봉인 오버레이 렌더러 */
 
-export function createBossOverlay(rt, deps) {
-  const { bossPat, kiaiWin, bossMinions, reflectReady, bossPatList, bossBannerInfo } = deps;
-
-/* v598: 절제된 옵시디언·금박·비취 서각 명패 + 모바일 뷰포트 안전 클램핑 (형광 알약·우측 잘림 원천 차단) */
-function drawWorldTag(ctx, x, y, text, fg, bg, border) {
+/* 공용 옵시디언 서각 명패 + 모바일 뷰포트 안전 클램핑 (화면 밖 잘림 구조적 차단) */
+export function drawWorldTag(ctx, x, y, text, fg, bg, border) {
   if (!text) return;
   ctx.save();
   ctx.font = '700 11px "InkSerif", "Gowun Batang", sans-serif';
@@ -12,8 +9,8 @@ function drawWorldTag(ctx, x, y, text, fg, bg, border) {
   const th = 20;
   const vw = (ctx.canvas && ctx.canvas.clientWidth) || 390;
   const vh = (ctx.canvas && ctx.canvas.clientHeight) || 844;
-  const cx = rt.clamp(x, tw * 0.5 + 10, vw - tw * 0.5 - 10);
-  const cy = rt.clamp(y, 58, vh - 96);
+  const cx = Math.max(tw * 0.5 + 10, Math.min(vw - tw * 0.5 - 10, x));
+  const cy = Math.max(58, Math.min(vh - 96, y));
   ctx.fillStyle = bg || 'rgba(12,11,14,0.86)';
   ctx.strokeStyle = border || 'rgba(196,158,84,0.72)';
   ctx.lineWidth = 1.0;
@@ -28,6 +25,9 @@ function drawWorldTag(ctx, x, y, text, fg, bg, border) {
   ctx.fillText(text, cx, cy + 0.5, tw - 10);
   ctx.restore();
 }
+
+export function createBossOverlay(rt, deps) {
+  const { bossPat, kiaiWin, bossMinions, reflectReady, bossPatList, bossBannerInfo } = deps;
 
 /* 보스 패턴 그림: 예고 색 고리·문구, 기모으기 게이지, 내려찍기 원, 탄막 부채, 영창, 은신 방울, 기세, 봉인. */
 function drawMinionGlow(ctx, z) {
