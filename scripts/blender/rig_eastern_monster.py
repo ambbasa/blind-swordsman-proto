@@ -23,6 +23,7 @@ Rigging & Animation features (6 dedicated archetypes):
 import argparse
 import math
 import os
+import statistics
 import sys
 
 import bmesh
@@ -547,6 +548,116 @@ def build_armature(key, archetype, bbox):
     return arm_obj
 
 
+def fit_arm_bones_to_mesh(body, arm_obj, key, archetype, bbox):
+    """Fit upperarm/forearm/hand bones directly onto the sculpted A-pose/T-pose arm centerline."""
+    if archetype not in ("humanoid", "robe", "float", "serpent"):
+        return
+
+    H = bbox["h"]
+    D = bbox["d"]
+    verts = [v.co for v in body.data.vertices]
+    if not verts:
+        return
+
+    def _med_vec(pts):
+        return Vector((
+            statistics.median(p.x for p in pts),
+            statistics.median(p.y for p in pts),
+            statistics.median(p.z for p in pts),
+        ))
+
+    fitted = {}
+    sh_xs = []
+    for s, tag in ((-1.0, "l"), (1.0, "r")):
+        arm_pts = [
+            p for p in verts
+            if (p.x * s) >= 0.16 * H and 0.38 * H <= p.z <= 0.85 * H
+            and (key != "gumiho_boss" or p.y <= 0.08 * D)
+        ]
+        if len(arm_pts) < 24:
+            continue
+        max_ax = max(p.x * s for p in arm_pts)
+        sh_x = max(0.14 * H, min(0.22 * H, max_ax * 0.36))
+        span = max_ax - sh_x
+        if span < 0.12 * H:
+            continue
+
+        def _band(f0, f1):
+            lo = sh_x + f0 * span
+            hi = sh_x + f1 * span
+            return [p for p in arm_pts if lo <= (p.x * s) <= hi]
+
+        sh_band = _band(0.00, 0.24)
+        el_band = _band(0.42, 0.58)
+        palm_lo = max_ax - min(0.095, 0.20 * span)
+        palm_hi = max_ax - 0.012
+        palm_band = [p for p in arm_pts if palm_lo <= (p.x * s) <= palm_hi]
+        if len(palm_band) < 6:
+            palm_band = _band(0.78, 0.96)
+        if len(sh_band) < 4 or len(el_band) < 4 or len(palm_band) < 4:
+            continue
+
+        sh_m = _med_vec(sh_band)
+        el_m = _med_vec(el_band)
+        pa_m = _med_vec(palm_band)
+
+        sh = Vector((
+            s * sh_x,
+            max(-0.10 * H, min(0.10 * H, sh_m.y)),
+            max(0.73 * H, min(0.82 * H, sh_m.z + 0.025 * H)),
+        ))
+        el = Vector((
+            el_m.x,
+            max(-0.16 * H, min(0.16 * H, el_m.y)),
+            max(0.52 * H, min(0.76 * H, el_m.z)),
+        ))
+        pa = Vector((
+            pa_m.x,
+            max(-0.20 * H, min(0.20 * H, pa_m.y)),
+            max(0.38 * H, min(0.74 * H, pa_m.z)),
+        ))
+        fdir = pa - el
+        if fdir.length < 1e-4:
+            fdir = Vector((s, 0.0, -0.3))
+        fdir.normalize()
+        ha_tail = pa + fdir * (0.045 * H)
+        fitted[tag] = (sh, el, pa, ha_tail)
+        sh_xs.append(sh_x)
+
+    if not fitted:
+        return
+
+    bpy.ops.object.select_all(action="DESELECT")
+    arm_obj.select_set(True)
+    bpy.context.view_layer.objects.active = arm_obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm_obj.data.edit_bones
+    try:
+        for tag, (sh, el, pa, ha_tail) in fitted.items():
+            b_up = eb.get(f"upperarm_{tag}")
+            b_fo = eb.get(f"forearm_{tag}")
+            b_ha = eb.get(f"hand_{tag}")
+            if b_up is not None:
+                b_up.head = sh
+                b_up.tail = el
+            if b_fo is not None:
+                b_fo.head = el
+                b_fo.tail = pa
+            if b_ha is not None:
+                b_ha.head = pa
+                b_ha.tail = ha_tail
+    finally:
+        bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.update()
+
+    avg_sh = sum(sh_xs) / len(sh_xs)
+    lp = fitted["l"][2] if "l" in fitted else None
+    rp = fitted["r"][2] if "r" in fitted else None
+    ls = f"({lp.x:+.3f},{lp.y:+.3f},{lp.z:+.3f})" if lp else "skip"
+    rs = f"({rp.x:+.3f},{rp.y:+.3f},{rp.z:+.3f})" if rp else "skip"
+    print(f"  + [FitArms] {key}: sh_x={avg_sh:.3f}, L_palm={ls}, R_palm={rs}")
+
+
 def point_seg_dist(p, a, b):
     ab = b - a
     denom = ab.dot(ab)
@@ -666,99 +777,401 @@ def skin_mesh_to_armature(body, arm_obj, key, archetype, bbox):
     # Specialized anatomical locks to prevent tail tearing & horn/antler scattering
     H = bbox["h"]
     D = bbox["d"]
-    if key == "gumiho_boss" and "tail_mid" in body.vertex_groups:
-        tail_bones = [(b.name, b.head_local.copy(), b.tail_local.copy())
-                      for b in arm_obj.data.bones if b.name in ("tail_mid", "tail_l", "tail_r")]
-        y_cut = 0.14 * D
+    min_z = bbox["min_z"]
+
+    def _is_gumiho_tail(co):
+        if key != "gumiho_boss":
+            return False
+        return (
+            (co.y > 0.04 * D and 0.08 * H <= co.z <= 0.99 * H)
+            or (abs(co.x) > 0.14 * H and co.y > 0.005 * D and 0.14 * H <= co.z <= 0.99 * H)
+            or (abs(co.x) > 0.13 * H and co.z > min_z + 0.85 * H)
+        )
+
+    # Helper to clamp a vertex to top-4 normalized bone weights
+    def _set_vertex_top4(vidx, weight_dict):
+        items = [(gi, w) for gi, w in weight_dict.items() if w > 1e-5]
+        items.sort(key=lambda kv: kv[1], reverse=True)
+        top4 = items[:4]
+        tot = sum(w for _, w in top4)
+        v = body.data.vertices[vidx]
+        for g in list(v.groups):
+            body.vertex_groups[g.group].remove([vidx])
+        if tot > 1e-6:
+            for gi, w in top4:
+                body.vertex_groups[gi].add([vidx], w / tot, "REPLACE")
+
+    sh_x_est = 0.18 * H
+    up_r = arm_obj.data.bones.get("upperarm_r")
+    if up_r is not None:
+        sh_x_est = max(0.12 * H, abs(up_r.head_local.x))
+
+    tail_bones_g = [
+        (b.name, b.head_local.copy(), b.tail_local.copy())
+        for b in arm_obj.data.bones
+        if b.name in ("tail_mid", "tail_l", "tail_r")
+    ]
+    if key == "gumiho_boss" and tail_bones_g and "tail_mid" in body.vertex_groups:
         tail_locked = 0
         for v in body.data.vertices:
-            if v.co.y > y_cut and 0.12 * H <= v.co.z <= 0.99 * H:
-                for vg in body.vertex_groups:
-                    vg.remove([v.index])
-                raw = [(bn, 1.0 / ((point_seg_dist(v.co, a, b) + 0.04) ** 2.8)) for bn, a, b in tail_bones]
-                s = sum(w for _, w in raw) or 1.0
-                for bn, w in raw:
-                    body.vertex_groups[bn].add([v.index], w / s, "REPLACE")
+            if _is_gumiho_tail(v.co):
+                wdict = {}
+                for bn, a, b in tail_bones_g:
+                    vg = body.vertex_groups.get(bn)
+                    if vg is not None:
+                        wdict[vg.index] = 1.0 / ((point_seg_dist(v.co, a, b) + 0.04) ** 2.8)
+                _set_vertex_top4(v.index, wdict)
                 tail_locked += 1
         print(f"  + Isolated Gumiho tail fan vertices ({tail_locked} verts -> tail_mid/l/r)")
 
-    # Distance-based arm vs torso/skirt weight isolation (eliminates ALL hand-skirt & shoulder-arm spikes)
-    if archetype in ("humanoid", "robe", "float"):
-        arm_bone_segs = [
-            (b.name, b.head_local.copy(), b.tail_local.copy())
-            for b in arm_obj.data.bones
-            if any(b.name.startswith(p) for p in ("forearm_", "hand_"))
-        ]
-        body_bone_segs = [
-            (b.name, b.head_local.copy(), b.tail_local.copy())
-            for b in arm_obj.data.bones
-            if b.name in ("pelvis", "spine", "chest", "thigh_l", "thigh_r", "shin_l", "shin_r", "skirt_f", "skirt_b", "skirt_l", "skirt_r")
-        ]
-        arm_groups = {
-            vg.index for vg in body.vertex_groups
-            if any(vg.name.startswith(p) for p in ("upperarm_", "forearm_", "hand_"))
-        }
-        body_groups = {
-            vg.index for vg in body.vertex_groups
-            if vg.name in ("pelvis", "spine", "chest", "thigh_l", "thigh_r", "shin_l", "shin_r", "foot_l", "foot_r", "skirt_f", "skirt_b", "skirt_l", "skirt_r")
-        }
+    # Distance-based & anatomical arm vs torso/skirt/leg/tail isolation
+    # NOTE: rig_eastern_monster.py places _l bones on -X and _r bones on +X!
+    if archetype in ("humanoid", "robe", "float", "serpent"):
+        arm_bone_names = ("upperarm_l", "forearm_l", "hand_l", "upperarm_r", "forearm_r", "hand_r")
+        leg_bone_names = ("thigh_l", "thigh_r", "shin_l", "shin_r", "foot_l", "foot_r")
+        body_bone_names = (
+            "pelvis", "spine", "chest",
+            *leg_bone_names,
+            "skirt_mid", "skirt_hem",
+            "tail_mid", "tail_l", "tail_r", "tail_1", "tail_2", "tail_3",
+        )
+        arm_l_segs = [(b.name, b.head_local.copy(), b.tail_local.copy()) for b in arm_obj.data.bones if b.name in ("upperarm_l", "forearm_l", "hand_l")]
+        arm_r_segs = [(b.name, b.head_local.copy(), b.tail_local.copy()) for b in arm_obj.data.bones if b.name in ("upperarm_r", "forearm_r", "hand_r")]
+        body_bone_segs = [(b.name, b.head_local.copy(), b.tail_local.copy()) for b in arm_obj.data.bones if b.name in body_bone_names]
+        arm_groups = {vg.index for vg in body.vertex_groups if vg.name in arm_bone_names}
+        leg_groups = {vg.index for vg in body.vertex_groups if vg.name in leg_bone_names}
+        body_groups = {vg.index for vg in body.vertex_groups if vg.name in body_bone_names}
         pelvis_vg = body.vertex_groups.get("pelvis")
+        spine_vg = body.vertex_groups.get("spine") or pelvis_vg
+        chest_vg = body.vertex_groups.get("chest") or spine_vg
+        neck_vg = body.vertex_groups.get("neck") or chest_vg
+        head_vg = body.vertex_groups.get("head") or neck_vg
         thigh_l_vg = body.vertex_groups.get("thigh_l")
         thigh_r_vg = body.vertex_groups.get("thigh_r")
-        hand_l_vg = body.vertex_groups.get("hand_l") or body.vertex_groups.get("forearm_l")
-        hand_r_vg = body.vertex_groups.get("hand_r") or body.vertex_groups.get("forearm_r")
+
+        def _same_side_arm_weights(co):
+            segs = arm_r_segs if co.x >= 0.0 else arm_l_segs
+            wdict = {}
+            for bn, a, b in segs:
+                vg = body.vertex_groups.get(bn)
+                if vg is not None:
+                    d = point_seg_dist(co, a, b)
+                    wdict[vg.index] = 1.0 / ((d + 0.05) ** 2.6)
+            return wdict
+
+        def _torso_fallback_vg(z_rel, vx):
+            if z_rel < 0.46 and abs(vx) <= sh_x_est * 1.15 and thigh_l_vg and thigh_r_vg:
+                return thigh_r_vg if vx >= 0.0 else thigh_l_vg
+            if z_rel < 0.56:
+                return pelvis_vg
+            if z_rel < 0.70:
+                return spine_vg
+            if z_rel < 0.84:
+                return chest_vg
+            return head_vg
+
+        # Dynamic arm floor & rear-cape Y bound from fitted arm bones
+        outer_arm_segs = [(n, a, b) for n, a, b in (arm_l_segs + arm_r_segs) if n.startswith(("forearm_", "hand_"))]
+        arm_all_segs = arm_l_segs + arm_r_segs
+        palm_zs = [arm_obj.data.bones[bn].head_local.z for bn in ("hand_l", "hand_r") if bn in arm_obj.data.bones]
+        min_palm_z_rel = ((min(palm_zs) - min_z) / max(1e-4, H)) if palm_zs else 0.42
+        arm_ys = [
+            arm_obj.data.bones[bn].head_local.y
+            for bn in ("upperarm_l", "upperarm_r", "forearm_l", "forearm_r", "hand_l", "hand_r")
+            if bn in arm_obj.data.bones
+        ]
+        arm_max_y = max(arm_ys) if arm_ys else 0.0
+        outer_arm_ys = [
+            arm_obj.data.bones[bn].head_local.y
+            for bn in ("forearm_l", "forearm_r", "hand_l", "hand_r")
+            if bn in arm_obj.data.bones
+        ]
+        outer_arm_y = max(outer_arm_ys) if outer_arm_ys else arm_max_y
+        if key == "gumiho_boss":
+            z_min_arm = 0.47
+        elif key == "gate_wraith_midboss":
+            z_min_arm = 0.30
+        else:
+            z_min_arm = max(0.35, min(0.45, min_palm_z_rel - 0.055))
+        cape_y_limit = 0.005 * D if key == "gumiho_boss" else max(0.0, outer_arm_y) + 0.052 * H
+
+        def _dist_outer_arm(co):
+            return min((point_seg_dist(co, a, b) for _, a, b in outer_arm_segs), default=99.0)
+
+        def _dist_all_arm(co):
+            return min((point_seg_dist(co, a, b) for _, a, b in arm_all_segs), default=99.0)
+
+        from collections import deque
+        n_v = len(body.data.vertices)
+        adj = [[] for _ in range(n_v)]
+        for e in body.data.edges:
+            a_i, b_i = e.vertices[0], e.vertices[1]
+            adj[a_i].append(b_i)
+            adj[b_i].append(a_i)
+
+        skirt_connected = set()
+        _sq = deque()
+        for v in body.data.vertices:
+            if _is_gumiho_tail(v.co):
+                continue
+            if ((v.co.z - min_z) / max(1e-4, H)) < 0.30:
+                skirt_connected.add(v.index)
+                _sq.append(v.index)
+        while _sq:
+            ui = _sq.popleft()
+            for ni in adj[ui]:
+                if ni in skirt_connected:
+                    continue
+                cn = body.data.vertices[ni].co
+                if _is_gumiho_tail(cn):
+                    continue
+                if ((cn.z - min_z) / max(1e-4, H)) < 0.46 and _dist_all_arm(cn) >= 0.068 * H:
+                    skirt_connected.add(ni)
+                    _sq.append(ni)
+
+        midline_bridge_verts = set()
+        for e in body.data.edges:
+            a_i, b_i = e.vertices[0], e.vertices[1]
+            ca, cb = body.data.vertices[a_i].co, body.data.vertices[b_i].co
+            if (
+                ca.x * cb.x <= 0.0
+                and (ca - cb).length < 0.15 * H
+                and ((ca.z - min_z) / max(1e-4, H)) < 0.45
+                and ((cb.z - min_z) / max(1e-4, H)) < 0.45
+            ):
+                midline_bridge_verts.add(a_i)
+                midline_bridge_verts.add(b_i)
+        _frontier = set(midline_bridge_verts)
+        for _ in range(2):
+            _nxt = set()
+            for ui in _frontier:
+                for ni in adj[ui]:
+                    if ni not in midline_bridge_verts:
+                        cn = body.data.vertices[ni].co
+                        if abs(cn.x) < 0.11 * H and ((cn.z - min_z) / max(1e-4, H)) < 0.45:
+                            midline_bridge_verts.add(ni)
+                            _nxt.add(ni)
+            _frontier = _nxt
+
+        def _in_outer_arm_zone(co, z_rel, d_outer=None, vi=None):
+            if (vi is not None and vi in skirt_connected) or _is_gumiho_tail(co) or co.y > cape_y_limit or z_rel > 0.85:
+                return False
+            d_o = d_outer if d_outer is not None else _dist_outer_arm(co)
+            return (
+                (abs(co.x) > sh_x_est + 0.04 * H and z_rel >= z_min_arm)
+                or (d_o < 0.095 * H and abs(co.x) > sh_x_est)
+            )
+
+        # 1) Hard anatomical caps: preserve wide-stance boots below 0.36*H; protect rear capes; no arms above 0.85*H
+        cap_leg = 0
+        cap_arm_top = 0
         cleaned_body = 0
         cleaned_arm = 0
-        if arm_bone_segs and body_bone_segs and pelvis_vg is not None:
+        for v in body.data.vertices:
+            if _is_gumiho_tail(v.co):
+                continue
+            z_rel = (v.co.z - min_z) / max(1e-4, H)
+            d_outer = _dist_outer_arm(v.co)
+            d_all_arm = _dist_all_arm(v.co)
+            wmap = {g.group: g.weight for g in v.groups if g.weight > 1e-4}
+            changed = False
+
+            # Cap leg bones strictly above pelvis or high wide sleeves (never strip boots/toes below 0.36*H)
+            if (z_rel > 0.50 or (z_rel > 0.36 and abs(v.co.x) > sh_x_est * 1.15)) and any(gi in leg_groups for gi in wmap):
+                rem = sum(w for gi, w in wmap.items() if gi in leg_groups)
+                wmap = {gi: w for gi, w in wmap.items() if gi not in leg_groups}
+                if _in_outer_arm_zone(v.co, z_rel, d_outer, v.index):
+                    for gi, w in _same_side_arm_weights(v.co).items():
+                        wmap[gi] = wmap.get(gi, 0.0) + w * rem
+                else:
+                    fb = _torso_fallback_vg(max(0.50, z_rel), v.co.x)
+                    if fb is not None:
+                        wmap[fb.index] = wmap.get(fb.index, 0.0) + rem
+                cap_leg += 1
+                changed = True
+
+            # Cap arm bones strictly below head/ears zone (z_rel <= 0.85)
+            if z_rel > 0.85 and any(gi in arm_groups for gi in wmap):
+                rem = sum(w for gi, w in wmap.items() if gi in arm_groups)
+                wmap = {gi: w for gi, w in wmap.items() if gi not in arm_groups}
+                if key == "gumiho_boss" and tail_bones_g and (abs(v.co.x) > 0.13 * H or v.co.y > 0.03 * D):
+                    for bn, a, b in tail_bones_g:
+                        vg = body.vertex_groups.get(bn)
+                        if vg is not None:
+                            wmap[vg.index] = wmap.get(vg.index, 0.0) + 1.0 / ((point_seg_dist(v.co, a, b) + 0.04) ** 2.8)
+                elif head_vg is not None:
+                    wmap[head_vg.index] = wmap.get(head_vg.index, 0.0) + rem
+                cap_arm_top += 1
+                changed = True
+
+            # Outer arm & hanging sleeve zone: 100% same-side arm chain (rear capes excluded)
+            if _in_outer_arm_zone(v.co, z_rel, d_outer, v.index):
+                if any(gi in body_groups for gi in wmap):
+                    wmap = {gi: w for gi, w in wmap.items() if gi not in body_groups}
+                    if not wmap:
+                        wmap = _same_side_arm_weights(v.co)
+                    cleaned_arm += 1
+                    changed = True
+            # Core torso / lower skirt hem / rear cape zone: strip arm leaks
+            elif (
+                v.index in skirt_connected
+                or abs(v.co.x) < sh_x_est - 0.02 * H
+                or (z_rel < z_min_arm and d_outer >= 0.11 * H)
+                or (v.co.y > cape_y_limit and z_rel < 0.72 and d_all_arm >= 0.08 * H)
+            ) and z_rel <= 0.85:
+                if any(gi in arm_groups for gi in wmap):
+                    wmap = {gi: w for gi, w in wmap.items() if gi not in arm_groups}
+                    if not wmap:
+                        fb = _torso_fallback_vg(z_rel if z_rel <= 0.46 else max(0.50, z_rel), v.co.x)
+                        if fb is not None:
+                            wmap[fb.index] = 1.0
+                    cleaned_body += 1
+                    changed = True
+
+            if changed:
+                _set_vertex_top4(v.index, wmap)
+
+        print(
+            f"  + Isolated arm/body weights (z_min_arm={z_min_arm:.2f}, cape_y={cape_y_limit:+.2f}, "
+            f"cap_leg={cap_leg}, cap_arm_top={cap_arm_top}, body_cleaned={cleaned_body}, arm_cleaned={cleaned_arm})"
+        )
+
+        # 2) Strict opposite-side L/R strip (_l sits on -X, _r sits on +X)
+        left_groups = {vg.index for vg in body.vertex_groups if vg.name.endswith("_l")}
+        right_groups = {vg.index for vg in body.vertex_groups if vg.name.endswith("_r")}
+        same_l_segs = [(b.name, b.head_local.copy(), b.tail_local.copy()) for b in arm_obj.data.bones if b.use_deform and not b.name.endswith("_r")]
+        same_r_segs = [(b.name, b.head_local.copy(), b.tail_local.copy()) for b in arm_obj.data.bones if b.use_deform and not b.name.endswith("_l")]
+        lr_cleaned = 0
+        for v in body.data.vertices:
+            if v.co.x > 0.02 * H:
+                bad_groups = left_groups
+                segs = same_r_segs
+            elif v.co.x < -0.02 * H:
+                bad_groups = right_groups
+                segs = same_l_segs
+            else:
+                continue
+            z_rel = (v.co.z - min_z) / max(1e-4, H)
+            if (v.index in midline_bridge_verts) or (archetype == "robe" and z_rel < 0.45 and abs(v.co.x) < 0.09 * H):
+                bad_groups = bad_groups - leg_groups
+            if any(g.group in bad_groups and g.weight > 1e-4 for g in v.groups):
+                kept = {g.group: g.weight for g in v.groups if g.group not in bad_groups and g.weight > 1e-4}
+                if not kept and segs:
+                    cands = [it for it in segs if not ((z_rel > 0.50 or (z_rel > 0.36 and abs(v.co.x) > sh_x_est * 1.15)) and it[0] in leg_bone_names)]
+                    cands = [it for it in cands if not (z_rel > 0.85 and it[0] in arm_bone_names)] or segs
+                    best_bn = min(cands, key=lambda it: point_seg_dist(v.co, it[1], it[2]))[0]
+                    best_vg = body.vertex_groups.get(best_bn)
+                    if best_vg is not None:
+                        kept[best_vg.index] = 1.0
+                _set_vertex_top4(v.index, kept)
+                lr_cleaned += 1
+        print(f"  + Stripped opposite-side L/R leaks ({lr_cleaned} verts)")
+
+        # 3) Guaranteed palm skinning so sculpted hands always follow hand_l/hand_r firmly
+        palm_fixed = 0
+        for sgn, tag in ((-1.0, "l"), (1.0, "r")):
+            hb = arm_obj.data.bones.get(f"hand_{tag}")
+            hvg = body.vertex_groups.get(f"hand_{tag}")
+            fvg = body.vertex_groups.get(f"forearm_{tag}")
+            if hb is None or hvg is None:
+                continue
+            ha, hb_t = hb.head_local.copy(), hb.tail_local.copy()
+            r_palm = 0.065 * H
             for v in body.data.vertices:
-                z_rel = (v.co.z - bbox["min_z"]) / max(1e-4, H)
-                if z_rel > 0.72:
+                if (v.co.x * sgn) <= 0.05 * H or _is_gumiho_tail(v.co):
                     continue
-                d_arm = min(point_seg_dist(v.co, a, b) for _, a, b in arm_bone_segs)
-                d_body = min(point_seg_dist(v.co, a, b) for _, a, b in body_bone_segs)
-                if d_body <= d_arm * 0.95:
-                    # Vertex belongs to torso/skirt/leg -> strip ALL arm/hand weights
-                    if any(g.group in arm_groups and g.weight > 1e-4 for g in v.groups):
-                        rem_w = 0.0
-                        for g in list(v.groups):
-                            if g.group in arm_groups:
-                                body.vertex_groups[g.group].remove([v.index])
-                            else:
-                                rem_w += g.weight
-                        if rem_w < 1e-4:
-                            if z_rel < 0.46 and thigh_l_vg and thigh_r_vg:
-                                (thigh_l_vg if v.co.x >= 0 else thigh_r_vg).add([v.index], 1.0, "REPLACE")
-                            else:
-                                pelvis_vg.add([v.index], 1.0, "REPLACE")
-                        else:
-                            for g in list(v.groups):
-                                body.vertex_groups[g.group].add([v.index], g.weight / rem_w, "REPLACE")
-                        cleaned_body += 1
-                elif d_arm < d_body * 0.85 and z_rel >= 0.25:
-                    # Vertex belongs to forearm/hand -> strip ALL torso/skirt/leg weights
-                    if any(g.group in body_groups and g.weight > 1e-4 for g in v.groups):
-                        rem_w = 0.0
-                        for g in list(v.groups):
-                            if g.group in body_groups:
-                                body.vertex_groups[g.group].remove([v.index])
-                            else:
-                                rem_w += g.weight
-                        if rem_w < 1e-4:
-                            fb = hand_l_vg if v.co.x >= 0 else hand_r_vg
-                            if fb is not None:
-                                fb.add([v.index], 1.0, "REPLACE")
-                        else:
-                            for g in list(v.groups):
-                                body.vertex_groups[g.group].add([v.index], g.weight / rem_w, "REPLACE")
-                        cleaned_arm += 1
-        print(f"  + Distance-isolated arm/body weights (body_cleaned={cleaned_body}, arm_cleaned={cleaned_arm})")
+                d_h = point_seg_dist(v.co, ha, hb_t)
+                if d_h > r_palm:
+                    continue
+                d_b = min((point_seg_dist(v.co, a, b) for _, a, b in body_bone_segs), default=99.0)
+                if d_h >= d_b:
+                    continue
+                t = max(0.0, min(1.0, 1.0 - d_h / r_palm))
+                hw = 0.50 + 0.50 * t
+                cur_hw = 0.0
+                for g in v.groups:
+                    if g.group == hvg.index:
+                        cur_hw = g.weight
+                        break
+                if cur_hw < hw - 0.02:
+                    kept = {hvg.index: hw}
+                    if fvg is not None and (1.0 - hw) > 1e-4:
+                        kept[fvg.index] = 1.0 - hw
+                    _set_vertex_top4(v.index, kept)
+                    palm_fixed += 1
+        print(f"  + Guaranteed palm skinning ({palm_fixed} hand verts reinforced)")
+
+        # 4) 4-pass topological 1-ring diffusion on the shoulder/armpit/sleeve transition band
+        band_verts = []
+        for v in body.data.vertices:
+            if not adj[v.index] or _is_gumiho_tail(v.co):
+                continue
+            z_rel = (v.co.z - min_z) / max(1e-4, H)
+            ax = abs(v.co.x)
+            if (
+                ((sh_x_est - 0.06 * H) <= ax <= (sh_x_est + 0.08 * H) and 0.26 <= z_rel <= 0.84)
+                or (abs(z_rel - z_min_arm) <= 0.06 and ax > sh_x_est - 0.04 * H and v.co.y <= cape_y_limit + 0.08 * H)
+                or (abs(v.co.y - cape_y_limit) <= 0.06 * H and 0.25 <= z_rel <= 0.75 and ax > sh_x_est - 0.04 * H)
+                or (archetype == "robe" and z_rel < 0.45 and ax < 0.10 * H)
+                or (v.index in midline_bridge_verts)
+            ):
+                band_verts.append(v.index)
+        vg_names_all = {vg.index: vg.name for vg in body.vertex_groups}
+        for _ in range(4):
+            snap = [{g.group: g.weight for g in body.data.vertices[vi].groups if g.weight > 1e-5} for vi in range(n_v)]
+            updates = {}
+            for vi in band_verts:
+                co = body.data.vertices[vi].co
+                z_rel = (co.z - min_z) / max(1e-4, H)
+                bad_suf = "_l" if co.x > 0.02 * H else ("_r" if co.x < -0.02 * H else "")
+                robe_mid = (vi in midline_bridge_verts) or (archetype == "robe" and z_rel < 0.45 and abs(co.x) < 0.10 * H)
+                acc = {}
+                for ni in adj[vi]:
+                    if _is_gumiho_tail(body.data.vertices[ni].co):
+                        continue
+                    for gi, w in snap[ni].items():
+                        gnm = vg_names_all.get(gi, "")
+                        if bad_suf and gnm.endswith(bad_suf) and not (robe_mid and gnm in leg_bone_names):
+                            continue
+                        if (z_rel > 0.50 or (z_rel > 0.36 and abs(co.x) > sh_x_est * 1.15)) and gnm in leg_bone_names:
+                            continue
+                        if z_rel > 0.85 and gnm in arm_bone_names:
+                            continue
+                        acc[gi] = acc.get(gi, 0.0) + w
+                if not acc:
+                    continue
+                acc_sum = sum(acc.values())
+                cur = snap[vi]
+                blended = {}
+                for gi in set(cur.keys()) | set(acc.keys()):
+                    gnm = vg_names_all.get(gi, "")
+                    if bad_suf and gnm.endswith(bad_suf) and not (robe_mid and gnm in leg_bone_names):
+                        continue
+                    if (z_rel > 0.50 or (z_rel > 0.36 and abs(co.x) > sh_x_est * 1.15)) and gnm in leg_bone_names:
+                        continue
+                    if z_rel > 0.85 and gnm in arm_bone_names:
+                        continue
+                    blended[gi] = 0.45 * cur.get(gi, 0.0) + 0.55 * (acc.get(gi, 0.0) / acc_sum)
+                if blended:
+                    updates[vi] = blended
+            for vi, bm_w in updates.items():
+                _set_vertex_top4(vi, bm_w)
+        print(f"  + Diffused shoulder/armpit transition band (4 passes, {len(band_verts)} verts)")
+
+    # Final global Top-4 bone influence clamp + normalization
+    for v in body.data.vertices:
+        wmap = {g.group: g.weight for g in v.groups if g.weight > 1e-5}
+        if len(wmap) > 4 or abs(sum(wmap.values()) - 1.0) > 1e-3:
+            _set_vertex_top4(v.index, wmap)
 
     if key in HEAD_LOCK_KEYS and "head" in body.vertex_groups:
         z_cut = 0.87 * H
         head_locked = 0
         for v in body.data.vertices:
+            if _is_gumiho_tail(v.co):
+                continue
             if v.co.z >= z_cut:
-                for vg in body.vertex_groups:
+                for vg in list(body.vertex_groups):
                     vg.remove([v.index])
                 body.vertex_groups["head"].add([v.index], 1.0, "REPLACE")
                 head_locked += 1
@@ -768,6 +1181,308 @@ def skin_mesh_to_armature(body, arm_obj, key, archetype, bbox):
         f"  + Skinned ({archetype}, {len(deform_bones)} deform bones, "
         f"welded_heat={heat_ok}, fallback_verts={unweighted}, smooth_iters={iters})"
     )
+
+
+def heal_boss_pose_spikes(body, arm_obj, key, archetype, bbox):
+    """Stress-test extreme Cast/Slam/Attack poses and heal stretched spike vertices."""
+    if archetype not in ("humanoid", "robe", "float", "serpent"):
+        return
+
+    H = bbox["h"]
+    D = bbox["d"]
+    min_z = bbox["min_z"]
+    me = body.data
+    n_verts = len(me.vertices)
+    if n_verts == 0:
+        return
+
+    sh_x_est = 0.18 * H
+    up_r = arm_obj.data.bones.get("upperarm_r")
+    if up_r is not None:
+        sh_x_est = max(0.12 * H, abs(up_r.head_local.x))
+
+    def _is_gumiho_tail(co):
+        if key != "gumiho_boss":
+            return False
+        return (
+            (co.y > 0.04 * D and 0.08 * H <= co.z <= 0.99 * H)
+            or (abs(co.x) > 0.14 * H and co.y > 0.005 * D and 0.14 * H <= co.z <= 0.99 * H)
+            or (abs(co.x) > 0.13 * H and co.z > min_z + 0.85 * H)
+        )
+
+    adj = [[] for _ in range(n_verts)]
+    rest_edges = []
+    for e in me.edges:
+        a, b = e.vertices[0], e.vertices[1]
+        adj[a].append(b)
+        adj[b].append(a)
+        rl = (me.vertices[a].co - me.vertices[b].co).length
+        if rl >= 0.005:
+            rest_edges.append((a, b, rl))
+
+    stress_poses = [
+        (
+            {
+                "upperarm_r": (-92, 14, 30), "forearm_r": (-46, 0, 0),
+                "upperarm_l": (-90, -14, -30), "forearm_l": (-48, 0, 0),
+                "chest": (-16, 0, 0),
+            },
+            {"pelvis": (0.0, 0.0, -0.06 * H)},
+        ),
+        (
+            {
+                "upperarm_r": (-86, 26, 38), "forearm_r": (-50, 0, 0),
+                "upperarm_l": (-30, -18, -12), "chest": (-12, 22, 0),
+                "thigh_l": (-24, 0, 0), "shin_l": (40, 0, 0),
+            },
+            {},
+        ),
+        (
+            {
+                "upperarm_r": (48, -44, -20), "forearm_r": (-20, 0, 0),
+                "upperarm_l": (-45, 22, -24), "chest": (18, -22, 0),
+            },
+            {},
+        ),
+        (
+            {
+                "thigh_l": (32, 0, 0), "shin_l": (-40, 0, 0),
+                "thigh_r": (-28, 0, 0), "shin_r": (-15, 0, 0),
+                "upperarm_l": (-22, 0, -10), "upperarm_r": (24, 0, 10),
+            },
+            {},
+        ),
+    ]
+
+    arm_bone_names = ("upperarm_l", "forearm_l", "hand_l", "upperarm_r", "forearm_r", "hand_r")
+    leg_bone_names = ("thigh_l", "thigh_r", "shin_l", "shin_r", "foot_l", "foot_r")
+    body_bone_names = (
+        "pelvis", "spine", "chest",
+        *leg_bone_names,
+        "skirt_mid", "skirt_hem",
+        "tail_mid", "tail_l", "tail_r", "tail_1", "tail_2", "tail_3",
+    )
+    deform_segs = [(b.name, b.head_local.copy(), b.tail_local.copy()) for b in arm_obj.data.bones if b.use_deform]
+    arm_segs = [(n, a, b) for n, a, b in deform_segs if n in arm_bone_names]
+    body_segs = [(n, a, b) for n, a, b in deform_segs if n in body_bone_names]
+    tail_segs = [(n, a, b) for n, a, b in deform_segs if n in ("tail_mid", "tail_l", "tail_r")]
+    vg_name_by_idx = {vg.index: vg.name for vg in body.vertex_groups}
+
+    outer_arm_segs_h = [(n, a, b) for n, a, b in arm_segs if n.startswith(("forearm_", "hand_"))]
+    palm_zs = [arm_obj.data.bones[bn].head_local.z for bn in ("hand_l", "hand_r") if bn in arm_obj.data.bones]
+    min_palm_z_rel = ((min(palm_zs) - min_z) / max(1e-4, H)) if palm_zs else 0.42
+    arm_ys = [
+        arm_obj.data.bones[bn].head_local.y
+        for bn in ("upperarm_l", "upperarm_r", "forearm_l", "forearm_r", "hand_l", "hand_r")
+        if bn in arm_obj.data.bones
+    ]
+    arm_max_y = max(arm_ys) if arm_ys else 0.0
+    outer_arm_ys_h = [
+        arm_obj.data.bones[bn].head_local.y
+        for bn in ("forearm_l", "forearm_r", "hand_l", "hand_r")
+        if bn in arm_obj.data.bones
+    ]
+    outer_arm_y_h = max(outer_arm_ys_h) if outer_arm_ys_h else arm_max_y
+    if key == "gumiho_boss":
+        z_min_arm_h = 0.47
+    elif key == "gate_wraith_midboss":
+        z_min_arm_h = 0.30
+    else:
+        z_min_arm_h = max(0.35, min(0.45, min_palm_z_rel - 0.055))
+    cape_y_limit_h = 0.005 * D if key == "gumiho_boss" else max(0.0, outer_arm_y_h) + 0.052 * H
+
+    from collections import deque
+    skirt_connected_h = set()
+    _sq_h = deque()
+    for vi_h, v_h in enumerate(me.vertices):
+        if _is_gumiho_tail(v_h.co):
+            continue
+        if ((v_h.co.z - min_z) / max(1e-4, H)) < 0.30:
+            skirt_connected_h.add(vi_h)
+            _sq_h.append(vi_h)
+    while _sq_h:
+        ui_h = _sq_h.popleft()
+        for ni_h in adj[ui_h]:
+            if ni_h in skirt_connected_h:
+                continue
+            cn_h = me.vertices[ni_h].co
+            if _is_gumiho_tail(cn_h):
+                continue
+            d_all_h = min((point_seg_dist(cn_h, a, b) for _, a, b in arm_segs), default=99.0)
+            if ((cn_h.z - min_z) / max(1e-4, H)) < 0.46 and d_all_h >= 0.068 * H:
+                skirt_connected_h.add(ni_h)
+                _sq_h.append(ni_h)
+
+    midline_bridge_h = set()
+    for e_h in me.edges:
+        a_h, b_h = e_h.vertices[0], e_h.vertices[1]
+        ca_h, cb_h = me.vertices[a_h].co, me.vertices[b_h].co
+        if (
+            ca_h.x * cb_h.x <= 0.0
+            and (ca_h - cb_h).length < 0.15 * H
+            and ((ca_h.z - min_z) / max(1e-4, H)) < 0.45
+            and ((cb_h.z - min_z) / max(1e-4, H)) < 0.45
+        ):
+            midline_bridge_h.add(a_h)
+            midline_bridge_h.add(b_h)
+    _fr_h = set(midline_bridge_h)
+    for _ in range(2):
+        _nx_h = set()
+        for ui_h in _fr_h:
+            for ni_h in adj[ui_h]:
+                if ni_h not in midline_bridge_h:
+                    cn_h = me.vertices[ni_h].co
+                    if abs(cn_h.x) < 0.11 * H and ((cn_h.z - min_z) / max(1e-4, H)) < 0.45:
+                        midline_bridge_h.add(ni_h)
+                        _nx_h.add(ni_h)
+        _fr_h = _nx_h
+
+    def _in_outer_arm_zone_h(co, z_rel, d_outer, vi=None):
+        if (vi is not None and vi in skirt_connected_h) or _is_gumiho_tail(co) or co.y > cape_y_limit_h or z_rel > 0.85:
+            return False
+        return (abs(co.x) > sh_x_est + 0.04 * H and z_rel >= z_min_arm_h) or (d_outer < 0.095 * H and abs(co.x) > sh_x_est)
+
+    def _allowed_bone(gnm, co, z_rel, bad_suf, d_outer, d_all_arm, vi):
+        robe_mid = (vi in midline_bridge_h) or (archetype == "robe" and z_rel < 0.45 and abs(co.x) < 0.10 * H)
+        if bad_suf and gnm.endswith(bad_suf) and not (robe_mid and gnm in leg_bone_names):
+            return False
+        if vi in skirt_connected_h and gnm in arm_bone_names:
+            return False
+        if (z_rel > 0.50 or (z_rel > 0.36 and abs(co.x) > sh_x_est * 1.15)) and gnm in leg_bone_names:
+            return False
+        if (z_rel > 0.85 or _is_gumiho_tail(co)) and gnm in arm_bone_names:
+            return False
+        if (not _is_gumiho_tail(co)) and gnm in body_bone_names and (
+            (d_outer < 0.055 * H and abs(co.x) > sh_x_est and co.y <= cape_y_limit_h)
+            or (abs(co.x) > sh_x_est + 0.09 * H and z_min_arm_h + 0.06 <= z_rel <= 0.85 and co.y <= cape_y_limit_h - 0.04 * H)
+        ):
+            return False
+        if (not _is_gumiho_tail(co)) and gnm in arm_bone_names and (
+            (z_rel < z_min_arm_h - 0.09 and d_outer >= 0.12 * H)
+            or (co.y > cape_y_limit_h + 0.05 * H and z_rel < 0.72 and d_all_arm >= 0.09 * H)
+        ):
+            return False
+        return True
+
+    def _reset_pose():
+        for pb in arm_obj.pose.bones:
+            pb.location = (0.0, 0.0, 0.0)
+            pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+            pb.rotation_euler = (0.0, 0.0, 0.0)
+            pb.scale = (1.0, 1.0, 1.0)
+            pb.matrix_basis.identity()
+        bpy.context.view_layer.update()
+
+    def _apply_pose(rot_map, loc_map):
+        _reset_pose()
+        for pb in arm_obj.pose.bones:
+            if pb.name in rot_map:
+                rx, ry, rz = rot_map[pb.name]
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
+            if pb.name in loc_map:
+                pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(loc_map[pb.name])
+        bpy.context.view_layer.update()
+
+    def _set_v_top4(vi, wmap):
+        items = [(gi, w) for gi, w in wmap.items() if w > 1e-5]
+        items.sort(key=lambda kv: kv[1], reverse=True)
+        top4 = items[:4]
+        tot = sum(w for _, w in top4)
+        for g in list(me.vertices[vi].groups):
+            body.vertex_groups[g.group].remove([vi])
+        if tot > 1e-6:
+            for gi, w in top4:
+                body.vertex_groups[gi].add([vi], w / tot, "REPLACE")
+
+    if arm_obj.animation_data:
+        arm_obj.animation_data.action = None
+
+    final_worst = 0.0
+    final_worst_st = 0.0
+    final_cnt = 0
+    edge_cap = 0.11 * H
+
+    for _rnd in range(14):
+        spiked_verts = set()
+        spiked_edges = 0
+        worst = 0.0
+        worst_st = 0.0
+        for rot_map, loc_map in stress_poses:
+            _apply_pose(rot_map, loc_map)
+            deps = bpy.context.evaluated_depsgraph_get()
+            ev = body.evaluated_get(deps)
+            ev_me = ev.to_mesh()
+            vcos = [v.co.copy() for v in ev_me.vertices]
+            for a, b, rl in rest_edges:
+                el = (vcos[a] - vcos[b]).length
+                st = el / rl
+                if el > worst:
+                    worst = el
+                    worst_st = st
+                if el > max(edge_cap, 2.6 * rl):
+                    spiked_edges += 1
+                    spiked_verts.add(a)
+                    spiked_verts.add(b)
+            ev.to_mesh_clear()
+
+        final_worst = worst
+        final_worst_st = worst_st
+        final_cnt = spiked_edges
+        if not spiked_verts:
+            break
+
+        band = set(spiked_verts)
+        for vi in list(spiked_verts):
+            band.update(adj[vi])
+
+        snap = {vi: {g.group: g.weight for g in me.vertices[vi].groups if g.weight > 1e-5} for vi in band}
+        for vi in band:
+            for ni in adj[vi]:
+                if ni not in snap:
+                    snap[ni] = {g.group: g.weight for g in me.vertices[ni].groups if g.weight > 1e-5}
+
+        updates = {}
+        for vi in band:
+            co = me.vertices[vi].co
+            z_rel = (co.z - min_z) / max(1e-4, H)
+            bad_suf = "_l" if co.x > 0.02 * H else ("_r" if co.x < -0.02 * H else "")
+            d_outer = min((point_seg_dist(co, a, b) for _, a, b in outer_arm_segs_h), default=99.0)
+            d_all_arm = min((point_seg_dist(co, a, b) for _, a, b in arm_segs), default=99.0)
+            nbr_acc = {}
+            for ni in adj[vi]:
+                for gi, w in snap[ni].items():
+                    if _allowed_bone(vg_name_by_idx.get(gi, ""), co, z_rel, bad_suf, d_outer, d_all_arm, vi):
+                        nbr_acc[gi] = nbr_acc.get(gi, 0.0) + w
+            if nbr_acc:
+                nsum = sum(nbr_acc.values())
+                if vi in spiked_verts:
+                    w_out = {gi: w / nsum for gi, w in nbr_acc.items()}
+                else:
+                    cur = {gi: w for gi, w in snap[vi].items() if _allowed_bone(vg_name_by_idx.get(gi, ""), co, z_rel, bad_suf, d_outer, d_all_arm, vi)}
+                    csum = sum(cur.values()) or 1.0
+                    keys_all = set(cur.keys()) | set(nbr_acc.keys())
+                    w_out = {gi: 0.45 * (cur.get(gi, 0.0) / csum) + 0.55 * (nbr_acc.get(gi, 0.0) / nsum) for gi in keys_all}
+            else:
+                if _is_gumiho_tail(co) and tail_segs:
+                    cands = tail_segs
+                elif _in_outer_arm_zone_h(co, z_rel, d_outer, vi):
+                    cands = [it for it in arm_segs if not (bad_suf and it[0].endswith(bad_suf))]
+                else:
+                    d_body = min((point_seg_dist(co, a, b) for _, a, b in body_segs), default=99.0)
+                    base_cands = arm_segs if (d_all_arm < d_body * 0.92 and z_rel <= 0.85 and not _is_gumiho_tail(co)) else body_segs
+                    cands = [it for it in base_cands if _allowed_bone(it[0], co, z_rel, bad_suf, d_outer, d_all_arm, vi)] or [it for it in deform_segs if _allowed_bone(it[0], co, z_rel, bad_suf, d_outer, d_all_arm, vi)] or deform_segs
+                best_bn = min(cands, key=lambda it: point_seg_dist(co, it[1], it[2]))[0]
+                best_vg = body.vertex_groups.get(best_bn)
+                w_out = {best_vg.index: 1.0} if best_vg is not None else {}
+            if w_out:
+                updates[vi] = w_out
+
+        for vi, w_out in updates.items():
+            _set_v_top4(vi, w_out)
+
+    _reset_pose()
+    print(f"  + [SpikeHealer] {key}: final_worst_edge={final_worst:.3f}m ({final_worst_st:.1f}x), remaining_spiked_edges={final_cnt}")
 
 
 def set_pose_key(arm_obj, frame, rot_map, loc_map=None):
@@ -1190,7 +1905,9 @@ def main():
     clear_scene()
     body, bbox = import_and_prepare_mesh(args)
     arm_obj = build_armature(args.key, args.archetype, bbox)
+    fit_arm_bones_to_mesh(body, arm_obj, args.key, args.archetype, bbox)
     skin_mesh_to_armature(body, arm_obj, args.key, args.archetype, bbox)
+    heal_boss_pose_spikes(body, arm_obj, args.key, args.archetype, bbox)
     create_archetype_animations(arm_obj, args.key, args.archetype, bbox["h"])
     apply_spring_bone_physics(arm_obj, args.archetype, args.key)
     verify_export(body, arm_obj, args.key)

@@ -49,6 +49,7 @@ DEFAULT_WEAPON = REPO_ROOT / "assets/concept_art/weapons_2d/hero_jade_sword.png"
 DEFAULT_OUT = REPO_ROOT / "scripts/clawmancer_out"
 DEFAULT_HERO_OUT = REPO_ROOT / "v2/assets/models/hero.glb"
 DEFAULT_WEAPON_OUT = REPO_ROOT / "v2/assets/models/weapons/hero_jade_dao.glb"
+DEFAULT_BOSS_OUT_DIR = REPO_ROOT / "v2/assets/models/monsters"
 DEFAULT_DONOR_PRIMARY = REPO_ROOT / "build/hero_v593_backup.glb"
 DEFAULT_DONOR_FALLBACK = REPO_ROOT / "build/hero_donor_backup.glb"
 
@@ -241,12 +242,27 @@ def resolve_blender_bin(blender_bin: str = "blender") -> str:
     return blender_bin
 
 
-def run_blender_with_retry(script_path: Path, script_args: Sequence[str], blender_bin: str = "blender", attempts: int = 4) -> None:
+def run_blender_with_retry(
+    script_path: Path,
+    script_args: Sequence[str],
+    blender_bin: str = "blender",
+    attempts: int = 4,
+    timeout_sec: int = 360,
+) -> None:
     resolved = resolve_blender_bin(blender_bin)
     cmd = [resolved, "--background", "--python-exit-code", "1", "--python", str(script_path), "--", *script_args]
     for attempt in range(1, attempts + 1):
         print(f"[clawmancer-pipeline] Blender (attempt {attempt}/{attempts}): {' '.join(cmd)}")
-        res = subprocess.run(cmd, check=False)
+        try:
+            res = subprocess.run(cmd, check=False, timeout=timeout_sec)
+        except subprocess.TimeoutExpired:
+            print(
+                f"[clawmancer-pipeline] Blender timed out after {timeout_sec}s "
+                f"(attempt {attempt}/{attempts})"
+            )
+            if attempt == attempts:
+                raise
+            continue
         if res.returncode == 0:
             return
         if res.returncode not in BLENDER_CRASH_CODES or attempt == attempts:
@@ -591,14 +607,64 @@ def main() -> int:
     ap.add_argument("--weapon-out", type=Path, default=DEFAULT_WEAPON_OUT)
     ap.add_argument("--bump-version", default="", help="선택적 캐시 버스트 버전 (예: v595)")
     ap.add_argument("--blender-bin", default="blender")
-    ap.add_argument("--only", choices=("all", "hero", "weapon"), default="all", help="실행 대상 선택 (all/hero/weapon)")
+    ap.add_argument("--only", choices=("all", "hero", "weapon", "bosses"), default="all", help="실행 대상 선택 (all/hero/weapon/bosses)")
+    ap.add_argument("--include-bosses", action="store_true", help="--only all 실행 시 24종 보스 일괄 파이프라인까지 함께 실행")
+    ap.add_argument("--boss-group", choices=("all", "finale", "midboss", "dungeon"), default="all", help="보스 그룹 필터")
+    ap.add_argument("--boss", default="", help="쉼표 구분 보스 키 또는 턴어라운드 스템 필터")
+    ap.add_argument("--boss-out-dir", type=Path, default=DEFAULT_BOSS_OUT_DIR, help="보스 최종 GLB 출력 디렉터리")
+    ap.add_argument("--cutouts-dir", type=Path, default=None, help="기존 보스 컷아웃 PNG 디렉터리 지정 (선택)")
+    ap.add_argument("--force-bosses", action="store_true", help="기존 raw/rigged GLB 캐시 무시하고 보스 전 단계 재실행")
+    ap.add_argument("--force-cutouts", action="store_true", help="기존 컷아웃 PNG가 있어도 4뷰에서 다시 분할")
+    ap.add_argument("--boss-tex-res", type=int, default=1024, help="보스 텍스처 해상도 (기본 1024)")
+    ap.add_argument("--skip-delight", action="store_true", help="Hunyuan3D-2mv Paint 단계에서 Delight 생략")
+    ap.add_argument("--boss-preview", action="store_true", help="보스별 Blender 프리뷰 PNG 생성")
+    ap.add_argument("--rot-z-deg", type=float, default=0.0, help="보스 raw GLB 추가 Z축 회전 보정(도)")
+    ap.add_argument("--no-normal-bake", action="store_true", help="보스 탄젠트 노멀맵 베이크 생략")
+    ap.add_argument("--no-project", action="store_true", help="보스 4뷰 직교 텍스처 투영 생략")
+    ap.add_argument("--force-project", action="store_true", help="복잡 실루엣 보스에도 4뷰 투영 강제 적용")
+    ap.add_argument("--no-meshopt", action="store_true", help="gltf-transform meshopt 압축 생략")
+    ap.add_argument("--fail-fast", action="store_true", help="보스 일괄 실행 중 실패 즉시 중단")
     args = ap.parse_args()
 
     out_dir = args.out_dir.resolve()
     hero_out = args.hero_out.resolve()
     weapon_out = args.weapon_out.resolve()
+    boss_out_dir = args.boss_out_dir.resolve()
     raw_dir = out_dir / "raw_glb"
     norm_dir = out_dir / "normalized"
+
+    if args.only == "bosses":
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        from build_bosses_clawmancer_pipeline import parse_boss_filter, run_boss_pipeline
+
+        return run_boss_pipeline(
+            turnaround_dir=REPO_ROOT / "assets/concept_art/turnarounds_4view",
+            out_dir=out_dir,
+            boss_out_dir=boss_out_dir,
+            cutouts_dir=args.cutouts_dir.resolve() if args.cutouts_dir else None,
+            group=args.boss_group,
+            only_keys=parse_boss_filter(args.boss),
+            dry_run=args.dry_run,
+            skip_hunyuan=args.skip_hunyuan,
+            force=args.force_bosses,
+            force_cutouts=args.force_cutouts,
+            phase=args.phase,
+            octree=args.octree,
+            tex_res=args.boss_tex_res,
+            skip_delight=args.skip_delight,
+            preview=args.boss_preview,
+            rot_z_deg=args.rot_z_deg,
+            no_normal_bake=args.no_normal_bake,
+            no_project=args.no_project,
+            force_project=args.force_project,
+            no_meshopt=args.no_meshopt,
+            blender_bin=args.blender_bin,
+            fail_fast=args.fail_fast,
+            skip_tests=args.skip_tests or not (args.verify_tests or args.all),
+            bump_version=args.bump_version,
+        )
 
     do_hunyuan = args.run_hunyuan or (args.all and not args.skip_hunyuan and args.from_glb is None)
     do_normalize = args.normalize_blender or args.all
@@ -705,6 +771,42 @@ def main() -> int:
     # Stage 7: X-Ray & Flank/Slash2/Armed QA sheets + automated metrics gate
     if want_hero and do_qa:
         render_and_check_qa_sheets(hero_out, weapon_out, out_dir, args.blender_bin)
+
+    # Optional Stage 7.5: 24-boss batch pipeline when --include-bosses is passed
+    if args.include_bosses and args.only == "all":
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        from build_bosses_clawmancer_pipeline import parse_boss_filter, run_boss_pipeline
+
+        rc = run_boss_pipeline(
+            turnaround_dir=REPO_ROOT / "assets/concept_art/turnarounds_4view",
+            out_dir=out_dir,
+            boss_out_dir=boss_out_dir,
+            cutouts_dir=args.cutouts_dir.resolve() if args.cutouts_dir else None,
+            group=args.boss_group,
+            only_keys=parse_boss_filter(args.boss),
+            dry_run=False,
+            skip_hunyuan=args.skip_hunyuan,
+            force=args.force_bosses,
+            force_cutouts=args.force_cutouts,
+            phase=args.phase,
+            octree=args.octree,
+            tex_res=args.boss_tex_res,
+            skip_delight=args.skip_delight,
+            preview=args.boss_preview,
+            rot_z_deg=args.rot_z_deg,
+            no_normal_bake=args.no_normal_bake,
+            no_project=args.no_project,
+            force_project=args.force_project,
+            no_meshopt=args.no_meshopt,
+            blender_bin=args.blender_bin,
+            fail_fast=args.fail_fast,
+            skip_tests=True,
+            bump_version="",
+        )
+        if rc != 0:
+            return rc
 
     # Stage 8: 12-Gate hero validator + optional version bump + Node/Seam gates
     if do_validate or do_tests or args.bump_version:

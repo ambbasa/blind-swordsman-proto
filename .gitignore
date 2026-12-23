@@ -187,4 +187,10 @@ scripts/blender/_concepts/
 scripts/clawmancer_out/raw_glb/
 scripts/clawmancer_out/normalized/
 scripts/clawmancer_out/mv_hero_*/
+scripts/clawmancer_out/mv_bosses/
+scripts/clawmancer_out/boss_rigged/
+scripts/clawmancer_out/boss_anim/
+scripts/clawmancer_out/boss_blend/
+scripts/clawmancer_out/boss_manifest.json
+scripts/clawmancer_out/boss_batch_report.json
 scripts/clawmancer_out/previews/
