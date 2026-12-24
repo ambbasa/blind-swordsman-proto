@@ -7,7 +7,7 @@ import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
-} from './simanVfxPools.js?v=v608';
+} from './simanVfxPools.js?v=v609';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -188,7 +188,7 @@ export class SimanVfx3D {
     const len = Math.max(0.8, Math.hypot(dx, dz));
     const ux = dx / len, uz = dz / len;
     const nx = -uz, nz = ux;
-    const width = opts.width != null ? opts.width : (opts.isBoss ? 1.35 : 0.62);
+    const width = (opts.width != null ? opts.width : (opts.isBoss ? 1.35 : 0.62)) * (opts.isBoss ? 1.0 : 1.45);
     const arcLift = opts.arcLift != null ? opts.arcLift : (opts.isBoss ? 1.05 : 0.72);
     const baseH = opts.height != null ? opts.height : (opts.isBoss ? 1.15 : 0.92);
     const sideSign = opts.side != null ? opts.side : (Math.random() < 0.5 ? 1 : -1);
@@ -504,7 +504,7 @@ export class SimanVfx3D {
       this.spawnSmokePlume(x, z, smokeCount, {
         tint: opts.smokeTint || this._biome.smokeTint,
         tintHex: opts.smokeHex,
-        scale: Math.max(0.7, radius * 0.48),
+        scale: Math.max(0.7, radius * (opts.crater ? 0.62 : 0.48)),
         speed: opts.smokeSpeed || 1.9,
       });
     }
@@ -534,7 +534,11 @@ export class SimanVfx3D {
     const ang = Math.atan2(to.z - from.z, to.x - from.x);
     this.spawnBattleScar(midX, midZ, {
       rotY: -ang, length: Math.min(4.6, Math.max(1.8, Math.hypot(to.x - from.x, to.z - from.z) * 0.55)),
-      width: 0.34, colorHex: (opts.colorHex != null && opts.elementTrail) ? opts.colorHex : 0x9fd8ff, dur: 1.6,
+      width: 0.62, colorHex: (opts.colorHex != null && opts.elementTrail) ? opts.colorHex : 0x9fd8ff, dur: 1.6,
+    });
+    this.spawnSlashRibbon(from, to, {
+      straight: true, width: 0.95, height: 0.42, arcLift: 0.2,
+      colorHex: (opts.colorHex != null && opts.elementTrail) ? opts.colorHex : 0x8fd0ff, coreHex: 0xffffff, dur: 1.6,
     });
     this.spawnSparks(midX, midZ, 3, { y: 0.25, color: 0xcfefff, speed: 1.6 });
   }
@@ -547,13 +551,13 @@ export class SimanVfx3D {
     if (this.quality === 'off') return;
     const isJust = !!opts.isJust;
     const sc = opts.scale != null ? opts.scale : 1.0;
-    this.spawnShockRing(x, z, { r0: 0.3 * sc, r1: (isJust ? 2.6 : 1.8) * sc, colorHex: isJust ? 0xffd36a : 0xffe2a0, coreHex: 0xffffff, dur: isJust ? 0.30 : 0.22 });
-    this.spawnSparks(x, z, isJust ? 16 : 10, { y: 1.05, color: isJust ? 0xfff1b0 : 0xffd36a, speed: isJust ? 11.0 : 9.0 });
+    this.spawnShockRing(x, z, { r0: 0.3 * sc, r1: (isJust ? 3.0 : 2.1) * sc, colorHex: isJust ? 0xffc83a : 0xffe2a0, coreHex: 0xffffff, dur: isJust ? 0.34 : 0.24 });
+    this.spawnSparks(x, z, isJust ? 22 : 14, { y: 1.05, color: isJust ? 0xfff1b0 : 0xffd36a, speed: isJust ? 12.0 : 9.5 });
     this._tmpCol.setHex(isJust ? 0xffd36a : 0xfff4dc);
     this._tmpCoreCol.setHex(0xffffff);
-    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, (isJust ? 2.2 : 1.6) * sc, 0.09);
-    this._spawnCrossGlint(x, 1.1, z, (isJust ? 1.9 : 1.4) * sc, 0.09);
-    if (this._lights) this._lights.burst(x, 1.3, z, { color: isJust ? 0xffd36a : 0xfff1d0, intensity: isJust ? 8.0 : 6.0, duration: isJust ? 0.22 : 0.16, distance: 11 });
+    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, (isJust ? 2.8 : 1.9) * sc, 0.12);
+    this._spawnCrossGlint(x, 1.1, z, (isJust ? 4.6 : 3.2) * sc, 0.12);
+    if (this._lights) this._lights.burst(x, 1.3, z, { color: isJust ? 0xffd36a : 0xfff1d0, intensity: isJust ? 12.0 : 8.0, duration: isJust ? 0.24 : 0.16, distance: 12 });
   }
 
   spawnCleaveNova(x, z, opts = {}) {
@@ -563,23 +567,23 @@ export class SimanVfx3D {
     const colHex = isIce ? 0x8fe6ff : 0x3fd8ff;
     this._tmpCol.setHex(colHex);
     this._tmpCoreCol.setHex(0xffffff);
-    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, 3.2, 0.11);
+    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, 4.2, 0.16);
     const base = Math.random() * Math.PI * 2;
     for (let i = 0; i < 3; i++) {
       const a = base + i * (Math.PI * 2 / 3), rr = R * 0.55 * 0.55;
-      this.spawnSlashRibbon({ x: x + Math.cos(a - 0.9) * rr, z: z + Math.sin(a - 0.9) * rr }, { x: x + Math.cos(a + 0.9) * rr, z: z + Math.sin(a + 0.9) * rr }, { width: 1.05, arcLift: 0.9, bowMul: 0.42, side: i % 2 ? -1 : 1, colorHex: colHex, coreHex: 0xffffff, inkHex: 0x08121a, dur: 0.36 });
+      this.spawnSlashRibbon({ x: x + Math.cos(a - 0.9) * rr, z: z + Math.sin(a - 0.9) * rr }, { x: x + Math.cos(a + 0.9) * rr, z: z + Math.sin(a + 0.9) * rr }, { width: 1.75, arcLift: 1.0, bowMul: 0.42, side: i % 2 ? -1 : 1, colorHex: colHex, coreHex: 0xffffff, inkHex: 0x08121a, dur: 0.36 });
     }
     this.spawnShockRing(x, z, { r0: 0.8, r1: R * 0.9, colorHex: colHex, coreHex: 0xffffff, dur: 0.42 });
     this.spawnShockRing(x, z, { r0: 0.6, r1: R * 0.7, colorHex: 0x7fe4ff, coreHex: 0xffffff, dur: 0.41 });
-    this.spawnSparks(x, z, 18, { y: 0.7, color: isIce ? 0xd8f6ff : 0xbfefff, speed: 9.6 });
+    this.spawnSparks(x, z, 28, { y: 0.7, color: isIce ? 0xd8f6ff : 0xffdca0, speed: 10.5 });
     this.spawnDebris(x, z, 14, { colorHex: isIce ? 0x8ccbe6 : 0x484440, speed: 8.2, scale: 1.15 });
-    this.spawnSmokePlume(x, z, 8, { tint: isIce ? 'snow' : 'soot', scale: 1.55, speed: 4.2, spread: 1.6, life: 0.9 });
+    this.spawnSmokePlume(x, z, 12, { tint: isIce ? 'snow' : 'soot', scale: 2.0, speed: 4.2, spread: 1.8, life: 1.0 });
     this.spawnGroundMark(x, z, { mode: isIce ? 'frost' : 'stain', radius: R * 0.42, colorHex: isIce ? 0x8fe6ff : 0x1a242c, dur: 2.6 });
     for (let li = 0; li < 2; li++) {
       const la = base + li * Math.PI + (Math.random() - 0.5) * 0.45;
       this.spawnLightning({ x, y: 1.2, z }, { x: x + Math.cos(la) * R * 0.7, y: 0.14, z: z + Math.sin(la) * R * 0.7 }, { color: colHex, core: 0xf4fbff, hold: 0.10, fade: 0.14, sparks: 4, widthMul: 1.0, haloR: 2.2 });
     }
-    if (this._lights) this._lights.burst(x, 2.2, z, { color: isIce ? 0xb8f0ff : 0x7fe4ff, intensity: 10.0, duration: 0.36, distance: 20 });
+    if (this._lights) this._lights.burst(x, 2.2, z, { color: isIce ? 0xb8f0ff : 0x7fe4ff, intensity: 16.0, duration: 0.40, distance: 22 });
   }
 
   triggerImpactFrame(opts = {}) { this._impact.dur = Math.min(0.08, opts.dur || 0.06); this._impact.t = this._impact.dur; this._impact.safe = true; }

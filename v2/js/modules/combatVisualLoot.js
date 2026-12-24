@@ -34,9 +34,9 @@ function makeSlash(from, to, shape) {
     const vfx = rt.three.vfx3d;
     const _step = (rt.art && rt.art.comboStep && rt.three.heroSpr) ? rt.art.comboStep(rt.three.heroSpr) : 1;
     const _ARC = {
-      1: { side:  1, bowMul: 0.18, width: 0.55, lenMul: 0.90, arcLift: 0.60, dur: 0.26, colorHex: 0x9fd8ff, coreHex: 0xffffff },
-      2: { side: -1, bowMul: 0.30, width: 0.62, lenMul: 1.00, arcLift: 1.15, dur: 0.30, colorHex: 0xb8e4ff, coreHex: 0xffffff },
-      3: { side:  1, bowMul: 0.40, width: 0.85, lenMul: 1.25, arcLift: 0.90, dur: 0.38, colorHex: 0x6fbfff, coreHex: 0xfff8e8 },
+      1: { side:  1, bowMul: 0.18, width: 0.92, lenMul: 0.95, arcLift: 0.62, dur: 0.30, colorHex: 0x7cc8ff, coreHex: 0xffffff },
+      2: { side: -1, bowMul: 0.34, width: 1.08, lenMul: 1.05, arcLift: 1.25, dur: 0.34, colorHex: 0xd8f2ff, coreHex: 0xffffff },
+      3: { side:  1, bowMul: 0.46, width: 1.40, lenMul: 1.30, arcLift: 0.95, dur: 0.42, colorHex: 0xffc861, coreHex: 0xffffff },
     };
     const _C = _ARC[_step] || _ARC[1];
     ribbonMesh = vfx.spawnSlashRibbon(from, to, {

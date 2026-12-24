@@ -57,6 +57,7 @@ class ColorBase {
   setHex(h) { this.r = ((h >> 16) & 255) / 255; this.g = ((h >> 8) & 255) / 255; this.b = (h & 255) / 255; return this; }
   copy(c) { this.r = c.r; this.g = c.g; this.b = c.b; return this; }
   multiplyScalar(s) { this.r *= s; this.g *= s; this.b *= s; return this; }
+  setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; return this; }
 }
 class Attr {
   constructor(array, itemSize) { this.array = array; this.itemSize = itemSize; this.needsUpdate = false; }
@@ -98,9 +99,19 @@ export class InstancedBufferGeometry extends Geo {}
 export class PlaneGeometry extends Geo {}
 export class DodecahedronGeometry extends Geo {}
 export class SphereGeometry extends Geo {}
+export class Sprite extends Mesh {
+  constructor(mat) { super(null, mat); }
+}
+export class DataTexture { constructor() { this.needsUpdate = false; } }
+export class TextureLoader {
+  load() { return { needsUpdate: false }; }
+}
 export class BufferAttribute extends Attr {}
 export class InstancedBufferAttribute extends Attr {}
 export class ShaderMaterial extends Mat {}
+export class SpriteMaterial extends Mat {
+  constructor(opts = {}) { super(opts); this.color = new ColorBase(opts.color); }
+}
 export class MeshStandardMaterial extends Mat {}
 export class Matrix4 extends Mat4 {}
 export class Vector3 extends Vec3 {}

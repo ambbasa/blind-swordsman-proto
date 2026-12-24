@@ -228,7 +228,7 @@ export function updateWeaponTrail(T, dt, emitting) {
     pos[pIdx + 3] = r.b.x; pos[pIdx + 4] = r.b.y; pos[pIdx + 5] = r.b.z;
 
     const cIdx = i * 8;
-    col[cIdx]     = cr; col[cIdx + 1] = cg; col[cIdx + 2] = cb; col[cIdx + 3] = alpha * 0.35;
+    col[cIdx]     = cr; col[cIdx + 1] = cg; col[cIdx + 2] = cb; col[cIdx + 3] = alpha * 0.62;
     col[cIdx + 4] = cr; col[cIdx + 5] = cg; col[cIdx + 6] = cb; col[cIdx + 7] = alpha;
   }
   T.geo.attributes.position.needsUpdate = true;

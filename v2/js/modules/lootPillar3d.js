@@ -1,8 +1,3 @@
-/* v2/js/modules/lootPillar3d.js — 뱀서류 잭팟 전리품 3겹 빛기둥 오브젝트 풀
- * - 일반 엽전(coin)·경험치 구슬(xp)은 제외해 난전 시야 오염 방지
- * - 부적 상자(charm)·자석(magnet)·종(bell)·회복(heal/herb)·일섬+(dashplus)·화약(bang)만 3겹 빛기둥 표시
- * - 고정 풀(8슬롯) + 공유 Geometry 3종으로 런타임 할당 0 & GPU 누수 방지
- */
 export const JACKPOT_PILLAR_COLORS = {
   charm: 0xffd65c,
   magnet: 0xffb84d,
@@ -17,12 +12,34 @@ export function isJackpotLootKind(kind) {
   return !!(kind && JACKPOT_PILLAR_COLORS[kind]);
 }
 
+function paintRadial(THREE, geo, shade) {
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const v = shade(Math.hypot(pos.getX(i), pos.getZ(i)));
+    col[i * 3] = v; col[i * 3 + 1] = v; col[i * 3 + 2] = v;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+}
+
+function glowMaterial(THREE, opts) {
+  return new THREE.MeshBasicMaterial(Object.assign({
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexColors: true,
+    toneMapped: false
+  }, opts));
+}
+
 export function createLootPillar3d(rt, THREE) {
   const POOL_SIZE = 8;
   let root = null;
-  let coreGeo = null;
-  let bodyGeo = null;
-  let ringGeo = null;
+  let auraGeo = null;
+  let runeGeo = null;
+  let beamGeo = null;
+  let orbGeo = null;
   let slots = [];
 
   function ensurePool(scene) {
@@ -33,70 +50,71 @@ export function createLootPillar3d(rt, THREE) {
     root = new THREE.Group();
     root.name = 'loot-pillars-pool';
 
-    /* 공유 지오메트리 3종 (코어 빔 / 본체 기둥 / 바닥 글로우 링) */
-    coreGeo = new THREE.CylinderGeometry(0.045, 0.065, 3.4, 8, 1, true);
-    coreGeo.translate(0, 1.7, 0);
-    coreGeo.userData.sharedGeom = true;
+    auraGeo = new THREE.CircleGeometry(1.0, 32);
+    auraGeo.rotateX(-Math.PI / 2);
+    paintRadial(THREE, auraGeo, (r) => Math.pow(Math.max(0, 1 - r), 2.4));
+    auraGeo.userData.sharedGeom = true;
 
-    bodyGeo = new THREE.CylinderGeometry(0.11, 0.24, 2.6, 10, 1, true);
-    bodyGeo.translate(0, 1.3, 0);
-    bodyGeo.userData.sharedGeom = true;
+    runeGeo = new THREE.RingGeometry(0.5, 0.92, 36, 3);
+    runeGeo.rotateX(-Math.PI / 2);
+    {
+      const pos = runeGeo.attributes.position;
+      const col = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i);
+        const r = Math.hypot(x, z);
+        const band = Math.sin(Math.PI * Math.min(1, Math.max(0, (r - 0.5) / 0.42)));
+        const spokes = 0.35 + 0.65 * Math.pow(Math.abs(Math.cos(Math.atan2(z, x) * 6)), 3);
+        const v = band * band * spokes;
+        col[i * 3] = v; col[i * 3 + 1] = v; col[i * 3 + 2] = v;
+      }
+      runeGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    runeGeo.userData.sharedGeom = true;
 
-    ringGeo = new THREE.RingGeometry(0.24, 0.58, 16);
-    ringGeo.rotateX(-Math.PI / 2);
-    ringGeo.userData.sharedGeom = true;
+    beamGeo = new THREE.CylinderGeometry(0.17, 0.24, 3.6, 14, 6, true);
+    beamGeo.translate(0, 1.8, 0);
+    {
+      const pos = beamGeo.attributes.position;
+      const nrm = beamGeo.attributes.normal;
+      const col = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const h = Math.min(1, Math.max(0, pos.getY(i) / 3.6));
+        const facing = 0.3 + 0.7 * Math.abs(nrm.getZ(i));
+        const v = Math.pow(1 - h, 1.35) * facing;
+        col[i * 3] = v; col[i * 3 + 1] = v; col[i * 3 + 2] = v;
+      }
+      beamGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    beamGeo.userData.sharedGeom = true;
+
+    orbGeo = new THREE.SphereGeometry(0.24, 14, 10);
+    orbGeo.userData.sharedGeom = true;
 
     for (let i = 0; i < POOL_SIZE; i++) {
       const g = new THREE.Group();
       g.visible = false;
 
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.72,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const bodyMat = new THREE.MeshBasicMaterial({
-        color: 0xffd65c,
-        transparent: true,
-        opacity: 0.34,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xffd65c,
-        transparent: true,
-        opacity: 0.48,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
+      const auraMat = glowMaterial(THREE, { color: 0xffd65c, opacity: 0.42 });
+      const runeMat = glowMaterial(THREE, { color: 0xffd65c, opacity: 0.95 });
+      const beamMat = glowMaterial(THREE, { color: 0xffd65c, opacity: 0.62 });
+      const orbMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 
-      const core = new THREE.Mesh(coreGeo, coreMat);
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.position.y = 0.045;
-      ring.renderOrder = 2;
-      body.renderOrder = 3;
-      core.renderOrder = 4;
+      const aura = new THREE.Mesh(auraGeo, auraMat);
+      aura.position.y = 0.035;
+      aura.renderOrder = 2;
+      const rune = new THREE.Mesh(runeGeo, runeMat);
+      rune.position.y = 0.045;
+      rune.renderOrder = 2;
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.renderOrder = 3;
+      const orb = new THREE.Mesh(orbGeo, orbMat);
+      orb.renderOrder = 4;
 
-      g.add(ring);
-      g.add(body);
-      g.add(core);
+      g.add(aura, rune, beam, orb);
       root.add(g);
 
-      slots.push({
-        group: g,
-        coreMat: coreMat,
-        bodyMat: bodyMat,
-        ringMat: ringMat,
-        ring: ring,
-        body: body,
-        colorHex: 0
-      });
+      slots.push({ group: g, aura, rune, beam, orb, auraMat, runeMat, beamMat, orbMat, colorHex: 0 });
     }
     scene.add(root);
   }
@@ -128,25 +146,34 @@ export function createLootPillar3d(rt, THREE) {
 
       if (s.colorHex !== hex) {
         s.colorHex = hex;
-        s.bodyMat.color.setHex(hex);
-        s.ringMat.color.setHex(hex);
+        s.auraMat.color.setHex(hex);
+        s.runeMat.color.setHex(hex);
+        s.beamMat.color.setHex(hex);
       }
 
       const isGrand = it.kind === 'charm';
-      const pulse = reduced ? 1.0 : (1.0 + 0.14 * Math.sin(t * 3.4 + (it.id || used) * 1.1));
-      const scaleXZ = (isGrand ? 1.28 : 1.0) * pulse;
-      const scaleY = isGrand ? 1.25 : 0.92;
-      s.body.scale.set(scaleXZ, scaleY, scaleXZ);
-      s.ring.scale.set(scaleXZ, 1, scaleXZ);
-      s.coreMat.opacity = isGrand ? 0.82 : 0.62;
-      s.bodyMat.opacity = (isGrand ? 0.40 : 0.28) * (reduced ? 1.0 : (0.88 + 0.12 * Math.sin(t * 4.2 + used)));
-      s.ringMat.opacity = isGrand ? 0.56 : 0.42;
+      const phase = t * 3.2 + (it.id || used) * 1.1;
+      const pulse = reduced ? 1.0 : 1.0 + 0.1 * Math.sin(phase);
+      const k = (isGrand ? 1.3 : 1.0) * pulse;
+      s.aura.scale.set(k, 1, k);
+      s.rune.scale.set(k, 1, k);
+      s.beam.scale.set(k, isGrand ? 1.25 : 1.0, k);
+      if (!reduced) s.rune.rotation.y = t * 0.7 + used;
+      const breath = reduced ? 1.0 : 1.0 + 0.16 * Math.sin(phase * 1.3);
+      s.orb.position.y = 0.95 + (reduced ? 0 : 0.07 * Math.sin(phase));
+      s.orb.scale.setScalar((isGrand ? 1.35 : 1.0) * breath);
+      s.orbMat.color.setHex(hex).lerp(_white, 0.55);
+      s.auraMat.opacity = (isGrand ? 0.56 : 0.44) * pulse;
+      s.runeMat.opacity = isGrand ? 1.0 : 0.85;
+      s.beamMat.opacity = isGrand ? 0.95 : 0.8;
     }
 
     for (let j = used; j < slots.length; j++) {
       if (slots[j].group.visible) slots[j].group.visible = false;
     }
   }
+
+  const _white = new THREE.Color(0xffffff);
 
   function hideAll() {
     for (let i = 0; i < slots.length; i++) {
@@ -157,17 +184,17 @@ export function createLootPillar3d(rt, THREE) {
   function dispose() {
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
-      if (s.coreMat && s.coreMat.dispose) s.coreMat.dispose();
-      if (s.bodyMat && s.bodyMat.dispose) s.bodyMat.dispose();
-      if (s.ringMat && s.ringMat.dispose) s.ringMat.dispose();
+      s.auraMat.dispose();
+      s.runeMat.dispose();
+      s.beamMat.dispose();
+      s.orbMat.dispose();
     }
     slots.length = 0;
-    if (coreGeo && coreGeo.dispose) coreGeo.dispose();
-    if (bodyGeo && bodyGeo.dispose) bodyGeo.dispose();
-    if (ringGeo && ringGeo.dispose) ringGeo.dispose();
-    coreGeo = null;
-    bodyGeo = null;
-    ringGeo = null;
+    for (const g of [auraGeo, runeGeo, beamGeo, orbGeo]) if (g) g.dispose();
+    auraGeo = null;
+    runeGeo = null;
+    beamGeo = null;
+    orbGeo = null;
     if (root && root.parent) root.parent.remove(root);
     root = null;
   }

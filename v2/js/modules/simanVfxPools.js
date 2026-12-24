@@ -19,7 +19,7 @@ import {
   ELITE_LANE_FRAG,
   BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG,
   BOSS_AFTERIMAGE_VERT, BOSS_AFTERIMAGE_FRAG,
-} from './simanVfxShaders.js?v=v608';
+} from './simanVfxShaders.js?v=v609';
 
 const _texCache = {};
 let _fallbackTex = null;
@@ -33,7 +33,7 @@ function loadVfxTex(name, opts = {}) {
   const key = name + (opts.noColorSpace ? ':lin' : ':srgb');
   if (_texCache[key]) return _texCache[key];
   if (typeof Image === 'undefined') return getFallbackTex();
-  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v608');
+  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v609');
   tex.colorSpace = opts.noColorSpace ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -606,7 +606,7 @@ function initCrossAndAfterimagePools(self, g) {
   for (let i = 0; i < 2; i++) {
     const mat = new THREE.SpriteMaterial({
       map: crossTex, color: 0xffffff, transparent: true, opacity: 0,
-      depthWrite: false, blending: THREE.AdditiveBlending,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
     });
     const sprite = new THREE.Sprite(mat);
     sprite.visible = false; sprite.frustumCulled = false; sprite.renderOrder = 9;
@@ -647,6 +647,7 @@ export function spawnCrossGlint(self, x, y, z, size, dur) {
   g.active = true; g.age = 0; g.dur = dur || 0.09; g.size = size || 1.5;
   g.sprite.position.set(x, y, z);
   g.sprite.material.rotation = (Math.random() - 0.5) * 0.52;
+  g.sprite.material.color.setRGB(3.2, 2.9, 2.2);
   g.sprite.material.opacity = 1;
   g.sprite.scale.set(g.size * 0.4, g.size * 0.4, 1);
   g.sprite.visible = true;
