@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v607';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v608';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v607';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v607';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v608';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v608';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -83,11 +83,15 @@ function startReadyRun(opts) {
   rt.hudCtrl.syncActTheme(_curAct);
   if (rt.actMonsterPreloadKeys) {
     const _actKeys = rt.actMonsterPreloadKeys(_curAct).slice();
-    if (st && st.bossGlbKey && _actKeys.indexOf(st.bossGlbKey) < 0) _actKeys.push(st.bossGlbKey);
+    if (st && st.bossGlbKey) {
+      const _bi = _actKeys.indexOf(st.bossGlbKey);
+      if (_bi > 0) _actKeys.splice(_bi, 1);
+      if (_bi !== 0) _actKeys.unshift(st.bossGlbKey);
+    }
     for (let _pi = 0; _pi < _actKeys.length; _pi++) {
       const _mk = _actKeys[_pi];
-      if (_pi < 2) rt.preloadMonsterGlb(_mk);
-      else setTimeout(function () { rt.preloadMonsterGlb(_mk); }, (_pi - 1) * 180);
+      if (_pi < 3) rt.preloadMonsterGlb(_mk);
+      else setTimeout(function () { rt.preloadMonsterGlb(_mk); }, (_pi - 2) * 140);
     }
     if (rt.evictUnusedMonsterGlbs) rt.evictUnusedMonsterGlbs(_actKeys, rt.IS_MOBILE ? 7 : 15);
   } else {
