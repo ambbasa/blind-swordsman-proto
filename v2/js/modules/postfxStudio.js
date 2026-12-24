@@ -55,6 +55,7 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
   let composer = null;
   let bloom = null;
   let chroma = null;
+  let chromaPass = null;
   let chromaT = 0;
   let disposed = false;
 
@@ -82,7 +83,9 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
       }
       try {
         chroma = new PP.ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.35 });
-        composer.addPass(new PP.EffectPass(camera, chroma));
+        chromaPass = new PP.EffectPass(camera, chroma);
+        chromaPass.enabled = false;
+        composer.insertPass(chromaPass, composer.passes.length - 1);
       } catch (ce) { chroma = null; }
       const sz = renderer.getSize(new THREE.Vector2());
       composer.setSize(sz.x, sz.y);
@@ -100,6 +103,7 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
     pulseChromatic(strength) {
       if (q === 'off') return;
       chromaT = Math.min(1.0, Math.max(chromaT, strength || 0.7));
+      if (chromaPass) chromaPass.enabled = true;
     },
     render(dt) {
       if (chroma) {
@@ -110,6 +114,7 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
         } else if (chromaT > 0) {
           chromaT = 0;
           chroma.offset.set(0, 0);
+          if (chromaPass) chromaPass.enabled = false;
         }
       }
       if (composer) composer.render(dt);

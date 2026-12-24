@@ -245,7 +245,7 @@ function loop(ts) {
     if (rt.fps.samples.length > 300) rt.fps.samples.shift();
     rt.fps.last = f;
     /* v395: 양방향 동적 해상도(Bidirectional DRS) — 부하 시 하향(바닥 1.0), 안정 시 목표 DPR로 부드럽게 복원 */
-    if ((rt._frameId % 120) === 0 && rt.S && rt.S.playing && rt.three && rt.three.renderer && rt.fps.samples.length >= 60) {
+    if ((rt._frameId % 120) === 0 && rt.S && rt.S.playing && rt.S.paused && rt.three && rt.three.renderer && rt.fps.samples.length >= 60) {
       let sum60 = 0;
       for (let fi = rt.fps.samples.length - 60; fi < rt.fps.samples.length; fi++) sum60 += rt.fps.samples[fi];
       const avg60 = sum60 / 60;

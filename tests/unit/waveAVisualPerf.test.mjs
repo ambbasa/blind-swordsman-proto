@@ -98,7 +98,7 @@ assert.ok(disposedGeo && disposedMat && removedFromParent, 'SkyRays dispose must
 
 /* 3. Weapons3D PMREM studio envMap & zero-GC lightning chain contracts */
 const wepSrc = fs.readFileSync('v2/js/weapons3d.js', 'utf8');
-assert.ok(wepSrc.includes('getMetalStudioEnv'), 'weapons3d.js must bind shared PMREM studio envMap');
+assert.ok(wepSrc.includes('getCachedMetalStudioEnv'), 'weapons3d.js must bind shared PMREM studio envMap');
 assert.ok(wepSrc.includes('styledMat.envMapIntensity = 0.92'), 'weapons3d.js must set explicit envMapIntensity');
 
 const combSrc = fs.readFileSync('v2/js/modules/combatEngine.js', 'utf8');

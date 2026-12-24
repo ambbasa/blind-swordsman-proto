@@ -3,7 +3,7 @@
    - 캐릭터 몸체와 동일한 2단 하드 툰 색면 + 선택적 발광 코어(비취/용암/홍련/도깨비불) 셰이더 적용
    - 공유 BufferGeometry(sharedGeom=true) + 인스턴스별 독립 Material, 로비·도감·전투·WeaponTrail 100% 연동 */
 import * as THREE from 'three';
-import { getMetalStudioEnv, getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
+import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 const WEAPON_URLS = {
   hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v608', import.meta.url).href,
@@ -502,14 +502,6 @@ function cloneWeaponInstance(weaponId, castShadow) {
       if (preEnv) {
         styledMat.envMap = preEnv;
         styledMat.envMapIntensity = 0.92;
-      } else {
-        o.onBeforeRender = function (r) {
-          if (!styledMat.envMap && r) {
-            const env = getMetalStudioEnv(r);
-            if (env) { styledMat.envMap = env; styledMat.envMapIntensity = 0.92; styledMat.needsUpdate = true; }
-          }
-          o.onBeforeRender = function () {};
-        };
       }
     }
     o.name = 'Weapon_' + weaponId;

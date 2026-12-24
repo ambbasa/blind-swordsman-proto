@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { applyForgedMetal, getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
+import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
 import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v608';
 import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v608';
 import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v608';
@@ -207,11 +207,6 @@ export function makeBossGlb(height, species) {
         if (preEnv) {
           mat.envMap = preEnv;
           mat.envMapIntensity = 0.94;
-        } else {
-          o.onBeforeRender = function (r) {
-            if (!mat.envMap && r) applyForgedMetal(mat, r, { roughness: bossSp ? 0.22 : 0.30, envMapIntensity: 0.94 });
-            o.onBeforeRender = function () {};
-          };
         }
       } else {
         /* v1.81 하데스/수묵 코믹 잉크 셀 셰이더: 순수 언릿 3단 칼명암 + 사선 먹선 해칭 + 림 + Inverted-Hull 먹선 외곽선 */

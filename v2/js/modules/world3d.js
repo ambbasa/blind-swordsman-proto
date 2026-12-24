@@ -1,4 +1,5 @@
 import { getActTheme3D } from './actTheme3d.js';
+import { installStaticShadowCache } from './staticShadowCache.js';
 import { devWarn } from './combatJuice.js?v=v608';
 import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v608';
 import { createQuarksVfx } from './quarksVfx.js?v=v608';
@@ -196,7 +197,7 @@ async function makeWorld() {
   try { renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug'); } catch (e) { devWarn('[world3d] debug query', e); }
   const clear = rt.nightColor();
   renderer.setClearColor(clear, 1);
-  import('./metalStudioEnv.js?v=v608').then(function (m) { if (m && m.getMetalStudioEnv) m.getMetalStudioEnv(renderer); }).catch(function (e) { devWarn('[world3d] metalStudioEnv prewarm', e); });
+  import('./metalStudioEnv.js').then(function (m) { if (m && m.getMetalStudioEnv) m.getMetalStudioEnv(renderer); }).catch(function (e) { devWarn('[world3d] metalStudioEnv prewarm', e); });
   view.appendChild(renderer.domElement);
 
   const scene = new rt.THREE.Scene();
@@ -227,6 +228,7 @@ async function makeWorld() {
   moon.target.position.set(0, 0, 0);
   scene.add(moon);
   scene.add(moon.target);
+  installStaticShadowCache(rt.THREE, renderer, scene, moon);
   /* v595: 물리 3점 라이팅 복구 — 어두운 젖은 바닥 위 캐릭터 그림자면·윤곽 분리 */
   const fill = new rt.THREE.DirectionalLight(rt.palColor('rigFill'), 0.28);
   fill.position.set(14, 12, -16);
