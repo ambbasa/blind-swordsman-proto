@@ -3,6 +3,12 @@
 import * as THREE from 'three';
 
 const _envCache = new WeakMap();
+let _lastEnvTex = null;
+
+/** 이미 베이킹된 최신 PMREM 큐브맵을 즉시 반환합니다(런타임 onBeforeRender 셰이더 재컴파일 방지). */
+export function getCachedMetalStudioEnv() {
+  return _lastEnvTex;
+}
 
 /** 렌더러당 1회만 다크 HDR 스튜디오 카드 룸을 PMREM 큐브맵으로 베이킹해 캐시합니다. */
 export function getMetalStudioEnv(renderer) {
@@ -51,6 +57,7 @@ export function getMetalStudioEnv(renderer) {
       }
     });
     _envCache.set(renderer, tex);
+    _lastEnvTex = tex;
     return tex;
   } catch (_) {
     return null;
@@ -80,5 +87,6 @@ export function clearMetalStudioEnv(renderer) {
   if (!renderer || !_envCache.has(renderer)) return;
   const tex = _envCache.get(renderer);
   _envCache.delete(renderer);
+  if (_lastEnvTex === tex) _lastEnvTex = null;
   if (tex && tex.dispose) { try { tex.dispose(); } catch (_) { /* non-fatal dispose */ } }
 }

@@ -1,8 +1,8 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { devWarn } from './combatJuice.js?v=v607';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v607';
-import { createQuarksVfx } from './quarksVfx.js?v=v607';
-import { createSkyRays } from './skyRays3d.js?v=v607';
+import { devWarn } from './combatJuice.js?v=v608';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v608';
+import { createQuarksVfx } from './quarksVfx.js?v=v608';
+import { createSkyRays } from './skyRays3d.js?v=v608';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -196,6 +196,7 @@ async function makeWorld() {
   try { renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug'); } catch (e) { devWarn('[world3d] debug query', e); }
   const clear = rt.nightColor();
   renderer.setClearColor(clear, 1);
+  import('./metalStudioEnv.js?v=v608').then(function (m) { if (m && m.getMetalStudioEnv) m.getMetalStudioEnv(renderer); }).catch(function (e) { devWarn('[world3d] metalStudioEnv prewarm', e); });
   view.appendChild(renderer.domElement);
 
   const scene = new rt.THREE.Scene();
@@ -462,7 +463,16 @@ function applyQuality(level) {
   if (w.vfxLab && w.vfxLab.setQuality) w.vfxLab.setQuality(rt.fxQ === 'off' ? 'off' : 'high');
   const dprSteps = [w.dprCap, w.dprCap, Math.max(1, w.dprCap - 0.25), Math.max(1, w.dprCap - 0.5), 1];
   const d = Math.round(dprSteps[Math.min(level, QL_LEVELS - 1)] * 10) / 10;
-  if (Math.abs((w.dprNow || 0) - d) > 0.01) { w.dprNow = d; w.renderer.setPixelRatio(d); rt.onResize(); }
+  const dprDelta = Math.abs((w.dprNow || w.dprCap) - d);
+  const inCombat = !!(rt.S && rt.S.playing && !rt.S.paused);
+  const nowSec = (w.ql && w.ql.t) || 0;
+  const dprReady = !inCombat || (dprDelta >= 0.24 && (nowSec - (w._lastDprResizeT || -99)) >= 6);
+  if (dprDelta > 0.01 && dprReady) {
+    w._lastDprResizeT = nowSec;
+    w.dprNow = d;
+    w.renderer.setPixelRatio(d);
+    rt.onResize();
+  }
 }
 function stepQuality(real) {
   const w = rt.three;
@@ -475,10 +485,10 @@ function stepQuality(real) {
   q.highT = fpsNow >= rt.CFG.qlHighFps ? q.highT + real : 0;
   if (q.lowT >= rt.CFG.qlDownSec && q.level < QL_LEVELS - 1) {
     if (q.t - q.lastUp < 10) q.lockAt = q.level;
-    q.level++; q.lowT = 0; q.highT = 0; q.cool = 2;
+    q.level++; q.lowT = 0; q.highT = 0; q.cool = 5;
     applyQuality(q.level);
   } else if (q.highT >= rt.CFG.qlUpSec && q.level > 0 && q.level - 1 < q.lockAt) {
-    q.level--; q.lowT = 0; q.highT = 0; q.cool = 2; q.lastUp = q.t;
+    q.level--; q.lowT = 0; q.highT = 0; q.cool = 5; q.lastUp = q.t;
     applyQuality(q.level);
   }
 }

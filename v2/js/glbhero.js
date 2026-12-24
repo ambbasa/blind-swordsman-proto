@@ -1,12 +1,13 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v607';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v607';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v607';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v607';
+import { makeRig, tickPose } from './glbpose.js?v=v608';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v608';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v608';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v608';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v607', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v608', import.meta.url).href;
+const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
 let cloneSkinned = null;
@@ -41,7 +42,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v607', e);
+    console.warn('[심안] hero.glb?v=v608', e);
     pending = null;
     return null;
   });
@@ -416,7 +417,7 @@ export function applyHeroGlbCloak(G, prof, forgeLv) {
     const m = G.swordMeshes[i].material;
     if (!m || !m.userData.baseEmissive) continue;
     m.emissive.copy(m.userData.baseEmissive);
-    if (flv > 0) m.emissive.lerp(new THREE.Color(prof.rimCol || 0xffe4ad), flv * 0.16);
+    if (flv > 0) m.emissive.lerp(_tmpHeroGlowCol.setHex(prof.rimCol || 0xffe4ad), flv * 0.16);
   }
   setHeroGlbTint(G, 1, 1, 1);
 }
@@ -432,7 +433,7 @@ export function applyHeroGlbSwordTrail(G, swordHex, coreHex, hotHex) {
     if (!m || !m.userData.baseEmissive) continue;
     m.emissive.copy(m.userData.baseEmissive);
     if (swordHex != null) {
-      m.emissive.lerp(new THREE.Color(swordHex), 0.52);
+      m.emissive.lerp(_tmpHeroGlowCol.setHex(swordHex), 0.52);
       m.emissiveIntensity = 1.24;
       if (m.userData.uFlowCol) m.userData.uFlowCol.value.setHex(swordHex);
     }

@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v607';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v607';
+import { devWarn } from './combatJuice.js?v=v608';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v608';
 
 export function createSaveHud(rt) {
   const $ = rt.$;
@@ -172,9 +172,18 @@ if (typeof window !== 'undefined' && !window.__simanSaveFlushBound) {
 }
 function persist(touch) {
   if (touch !== false) rt.save.lastSeen = Date.now();
-  /* v2.05: 전투 중 매 킬마다 동기 localStorage 쓰기로 인한 50~120ms 끊김 제거 (2초 디바운스, 비전투 시 즉시 저장) */
+  /* v608: 전투 중 동기 JSON.stringify/localStorage/IDB 히치 제거 (12초 디바운스 + 유휴 프레임 지연, 일시정지·종료·이탈 시 즉시 저장) */
   if (rt.S && rt.S.playing && !rt.S.paused) {
-    if (!_persistTimer) _persistTimer = setTimeout(flushPersist, 2000);
+    if (!_persistTimer) {
+      _persistTimer = setTimeout(function () {
+        _persistTimer = null;
+        if (typeof requestIdleCallback === 'function') {
+          requestIdleCallback(flushPersist, { timeout: 2000 });
+        } else {
+          flushPersist();
+        }
+      }, 12000);
+    }
     return;
   }
   flushPersist();

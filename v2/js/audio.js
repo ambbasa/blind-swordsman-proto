@@ -3,8 +3,8 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v607';
-import { devWarn } from './modules/combatJuice.js?v=v607';
+import { clamp01 } from './modules/mathUtil.js?v=v608';
+import { devWarn } from './modules/combatJuice.js?v=v608';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -30,7 +30,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v607', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v608', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -205,19 +205,30 @@ export function createAudio() {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d);
   }
 
+  let _cachedNoiseCtx = null;
+  let _cachedNoiseBuf = null;
   function noiseBuf(dur) {
     const c = ac();
-    const n = Math.max(1, Math.floor((c.sampleRate * dur) | 0));
+    const needDur = Math.max(2.0, dur || 0.05);
+    if (_cachedNoiseCtx === c && _cachedNoiseBuf && _cachedNoiseBuf.duration >= needDur) {
+      return _cachedNoiseBuf;
+    }
+    const n = Math.max(1, Math.floor((c.sampleRate * needDur) | 0));
     const b = c.createBuffer(1, n, c.sampleRate);
     const d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    _cachedNoiseCtx = c;
+    _cachedNoiseBuf = b;
     return b;
   }
 
   function noise(t0, dur, type, freq, q, gain, dest) {
     const c = ac();
     const src = c.createBufferSource();
-    src.buffer = noiseBuf(Math.max(dur, 0.05));
+    const buf = noiseBuf(Math.max(dur, 0.05));
+    src.buffer = buf;
+    const maxOff = Math.max(0, buf.duration - (dur + 0.04));
+    const off = maxOff > 0 ? Math.random() * maxOff : 0;
     const f = c.createBiquadFilter();
     f.type = type || 'highpass';
     f.frequency.setValueAtTime(freq, t0);
@@ -225,7 +236,7 @@ export function createAudio() {
     const g = c.createGain();
     env(g, t0, 0.008, dur, gain);
     src.connect(f); f.connect(g); g.connect(dest || sfxGain);
-    src.start(t0); src.stop(t0 + dur + 0.02);
+    src.start(t0, off, dur + 0.02);
   }
 
   function tone(t0, freq, dur, peak, type, dest, slide) {
