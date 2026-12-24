@@ -8,7 +8,7 @@ const GLBBOSS_PATH = path.join(ROOT, 'v2', 'js', 'glbboss.js');
 const MONSTERS_DIR = path.join(ROOT, 'v2', 'assets', 'models', 'monsters');
 
 const REQUIRED_CLIPS = ['Idle', 'Walk', 'Attack', 'Slam', 'Cast', 'Stagger', 'Hit', 'Die'];
-const REQUIRED_BONES = ['pelvis', 'hand_r', 'hand_l'];
+const REQUIRED_BONE_GROUPS = [['pelvis', 'mixamorig:Hips'], ['hand_r'], ['hand_l']];
 const MIN_ACTIVE_ROT_CHANNELS = 6;
 const MIN_CLIP_DURATION_SEC = 0.15;
 
@@ -54,9 +54,9 @@ export function auditBossGlbBuffer(bossKey, buf) {
   }
 
   const nodeNames = new Set((gltf.nodes || []).map((n) => n.name).filter(Boolean));
-  for (const bone of REQUIRED_BONES) {
-    if (!nodeNames.has(bone)) {
-      errors.push(`${relPath}: missing required rig bone "${bone}" (needed by glbboss.js / weapons3d.js)`);
+  for (const group of REQUIRED_BONE_GROUPS) {
+    if (!group.some((bone) => nodeNames.has(bone))) {
+      errors.push(`${relPath}: missing required rig bone "${group.join('" or "')}" (needed by glbboss.js / weapons3d.js)`);
     }
   }
 
