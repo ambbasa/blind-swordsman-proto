@@ -357,8 +357,8 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 }
 .choices .btn:active, .shop-item:active { background: rgba(200,40,30,.25); }
 #app.hurt::after {
-  box-shadow: inset 0 0 80px 24px rgba(160, 14, 10, 0.72);
-  background: radial-gradient(ellipse at center, rgba(120,0,0,0) 40%, rgba(120,0,0,.28) 100%);
+  box-shadow: inset 0 0 70px 20px rgba(160, 14, 10, 0.50);
+  background: radial-gradient(ellipse at var(--hurt-x, 50%) var(--hurt-y, 50%), rgba(255,42,36,0) 35%, rgba(255,42,36,.48) 100%);
 }
 .choices .btn strong { display: block; margin-bottom: 2px; color: var(--gold); font: 400 24px/1.1 "InkBrush", serif; letter-spacing: .02em; }
 .choices .btn { color: var(--paper-dim); }

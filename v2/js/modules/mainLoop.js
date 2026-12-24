@@ -308,13 +308,55 @@ function loop(ts) {
     rt.S.bossFinishT = Math.max(0, rt.S.bossFinishT - real);
     if (rt.S.bossFinishT <= 0) { if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0); if (rt.maybeEnd) rt.maybeEnd(); }
   }
+  if (rt.S && rt.S.heroHurtFlashT > 0) {
+    rt.S.heroHurtFlashT = Math.max(0, rt.S.heroHurtFlashT - real);
+    const hs = rt.three && rt.three.heroSpr;
+    const bm = hs && hs.userData && hs.userData.glb && hs.userData.glb.bodyMeshes;
+    if (bm && bm.length) {
+      const p = 1 - rt.S.heroHurtFlashT / 0.08;
+      const hex = rt.S.heroHurtFlashT <= 0 ? 0x000000 : (p < 0.375 ? 0xffffff : 0xff2a24);
+      const ei = rt.S.heroHurtFlashT <= 0 ? 0 : (p < 0.375 ? 1.4 : 0.9 * (1 - p));
+      for (let i = 0; i < bm.length; i++) {
+        const m = bm[i] && bm[i].material;
+        if (m && m.emissive) { m.emissive.setHex(hex); m.emissiveIntensity = ei; }
+      }
+    }
+  }
+  if (rt.S && rt.S.playing && rt.S.heroDying && (rt.S.heroDeathT || 0) > 0) {
+    rt.S.heroDeathT = Math.max(0, rt.S.heroDeathT - real);
+    const elT = 0.9 - rt.S.heroDeathT;
+    const hs = rt.three && rt.three.heroSpr;
+    if (hs) {
+      const cP = Math.min(1, Math.max(0, (elT - 0.12) / 0.58));
+      hs.rotation.z = cP * 1.2;
+      hs.position.y = -0.08 * cP;
+    }
+    if (!rt.S.heroDeathBurst && elT >= 0.30 && rt.three && rt.three.vfx3d && rt.S.hero) {
+      rt.S.heroDeathBurst = true;
+      rt.three.vfx3d.spawnSmokePlume(rt.S.hero.x, rt.S.hero.z, 6, { tint: 'soot', scale: 1.0, speed: 1.8 });
+      rt.three.vfx3d.spawnDebris(rt.S.hero.x, rt.S.hero.z, 6, { colorHex: 0x3a3330, speed: 4.5 });
+      rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 4, { y: 0.9, color: 0xff8a2a, speed: 4.2 });
+    }
+    const imp = typeof document !== 'undefined' ? (rt._impactEl || (rt._impactEl = document.getElementById('impactPulse'))) : null;
+    if (imp) {
+      const fP = Math.min(1, Math.max(0, (elT - 0.45) / 0.45));
+      imp.style.opacity = fP > 0 ? '1' : '0';
+      imp.style.background = 'rgba(5,4,6,' + (fP * 0.85).toFixed(3) + ')';
+    }
+    if (rt.S.heroDeathT <= 0) {
+      rt.S.heroDying = false;
+      if (hs) { hs.rotation.z = 0; hs.position.y = 0; }
+      if (imp) imp.style.opacity = '0';
+      rt.endRun(false, rt.S.heroDeathMsg || '귀물에게 닿았습니다.');
+    }
+  }
   if (rt.S && rt.S.playing && rt.S.paused) rt.S.stopT = (rt.S.stopT || 0) + real;
   if (rt.S && rt.S.hitstop > 0) {
     rt.S.hitstop -= raw;
     if (rt.S.hitstop < 0) rt.S.hitstop = 0;
-    if (rt.S.dash) rt.stepDash(dt * 0.28);
+    if (rt.S.dash && !rt.S.heroDying) rt.stepDash(dt * 0.28);
   } else {
-    if (rt.S && rt.S.playing && !rt.S.paused) {
+    if (rt.S && rt.S.playing && !rt.S.paused && !rt.S.heroDying) {
       rt.step(dt);
       /* v547 game-audio-director: 0.25초 간격 제로-GC 전투 긴장도 BGM 변조 */
       _audioIntensityCd -= raw;
@@ -329,7 +371,7 @@ function loop(ts) {
         rt.audio.setCombatIntensity(hasBoss ? Math.max(0.65, comboK * 0.4 + 0.6) : Math.min(1, crowdK * 0.55 + comboK * 0.45));
       }
     }
-    rt.stepDash(dt);
+    if (!(rt.S && rt.S.heroDying)) rt.stepDash(dt);
   }
   rt.updateCam(dt, raw);
   if (rt.three) {

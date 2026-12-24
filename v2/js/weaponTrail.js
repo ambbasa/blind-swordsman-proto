@@ -3,7 +3,7 @@
    - 주인공 환도(1·2·3타 색변화) / 보스 언월도(횡베기·내려찍기) / 중갑 철퇴에 공용 적용 */
 import * as THREE from 'three';
 
-const SEGMENTS = 14;
+const SEGMENTS = 22;
 const _vA = new THREE.Vector3();
 const _vB = new THREE.Vector3();
 const _invM = new THREE.Matrix4();
@@ -143,8 +143,8 @@ export function createWeaponTrail(rootParent, anchorBone, opts) {
     ring: ring,
     head: 0,
     active: false,
-    color: new THREE.Color(o.color != null ? o.color : 0xeaf6ff),
-    tailColor: new THREE.Color(o.tailColor != null ? o.tailColor : 0x5be8c4),
+    color: new THREE.Color(o.color != null ? o.color : 0xffffff),
+    tailColor: new THREE.Color(o.tailColor != null ? o.tailColor : 0x2e6fa8),
     glintT: 0,
     glintDur: 0.22,
     glintScale: o.glintScale || 1.15
@@ -194,7 +194,7 @@ export function updateWeaponTrail(T, dt, emitting) {
     const cur = T.ring[i];
     cur.a.copy(prev.a);
     cur.b.copy(prev.b);
-    cur.life = Math.max(0, prev.life - dt * 6.8);
+    cur.life = Math.max(0, prev.life - dt * 5.2);
     if (cur.life > 0.01) anyAlive = true;
   }
   if (emitting) {
@@ -218,7 +218,7 @@ export function updateWeaponTrail(T, dt, emitting) {
   for (let i = 0; i <= SEGMENTS; i++) {
     const r = T.ring[i];
     const f = 1 - i / SEGMENTS;
-    const alpha = Math.max(0, Math.min(1, r.life * f * f));
+    const alpha = Math.max(0, Math.min(1, r.life * Math.pow(f, 1.6)));
     const cr = T.tailColor.r + (T.color.r - T.tailColor.r) * f;
     const cg = T.tailColor.g + (T.color.g - T.tailColor.g) * f;
     const cb = T.tailColor.b + (T.color.b - T.tailColor.b) * f;

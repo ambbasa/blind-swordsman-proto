@@ -195,8 +195,48 @@ function calcHeroDamage(n) {
   const enr = (rt.S && rt.S.boss && rt.S.boss.enrageStacks) ? (1 + 0.15 * rt.S.boss.enrageStacks) : 1.0;
   return Math.max(1, Math.round(base * vMul * enr));
 }
-function heroHurt(n, why) {
-  if (!rt.S || !rt.S.playing) return;
+function onHeroHurtFx(src) {
+  const app = $('app');
+  if (app) {
+    if (src && rt.S && rt.S.hero && rt.projectXZ) {
+      const hp = rt.projectXZ(rt.S.hero.x, rt.S.hero.z, 0.5);
+      const sp = rt.projectXZ(src.x, src.z, 0.5);
+      const dx = sp.x - hp.x, dy = sp.y - hp.y, dl = Math.hypot(dx, dy) || 1;
+      app.style.setProperty('--hurt-x', (50 - (dx / dl) * 28).toFixed(1) + '%');
+      app.style.setProperty('--hurt-y', (50 - (dy / dl) * 28).toFixed(1) + '%');
+    } else {
+      app.style.setProperty('--hurt-x', '50%');
+      app.style.setProperty('--hurt-y', '50%');
+    }
+    app.classList.add('hurt');
+  }
+  if (rt.S) {
+    rt.S.heroHurtFlashT = 0.08;
+    rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, 1.6));
+  }
+  const v3 = rt.three && rt.three.vfx3d;
+  if (v3 && rt.S && rt.S.hero) {
+    v3.spawnSparks(rt.S.hero.x, rt.S.hero.z, 6, { y: 1.0, color: 0xff6a4a, speed: 5.2 });
+    if (v3._spawnStrikeHalo) {
+      v3._tmpCol.setHex(0xff2a24);
+      v3._tmpCoreCol.setHex(0xffffff);
+      v3._spawnStrikeHalo(rt.S.hero.x, rt.S.hero.z, v3._tmpCol, v3._tmpCoreCol, 1.2, 0.08);
+    }
+  }
+}
+function beginHeroDeath(why) {
+  const deathMsg = why || '귀물에게 닿았습니다.';
+  const reduced = (rt.reducedMotion && rt.reducedMotion()) || (rt.qa && rt.qa.noDelay);
+  if (reduced) { rt.endRun(false, deathMsg); return; }
+  rt.S.heroDying = true;
+  rt.S.heroDeathT = 0.9;
+  rt.S.heroDeathBurst = false;
+  rt.S.heroDeathMsg = deathMsg;
+  rt.S.slowT = Math.max(rt.S.slowT || 0, 0.58);
+  rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.12);
+}
+function heroHurt(n, why, src) {
+  if (!rt.S || !rt.S.playing || rt.S.heroDying) return;
   if ((rt.S.iframe || 0) > 0 || rt.S.dash) return;
   if (mirrorSave(why)) return;
   noteHit();
@@ -211,11 +251,10 @@ function heroHurt(n, why) {
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.08);
   if (rt.three && rt.three.heroSpr && rt.art.kickChar) rt.art.kickChar(rt.three.heroSpr, 1);
-  const app = $('app');
-  if (app) app.classList.add('hurt');
+  onHeroHurtFx(src);
   playAudio('drum');
   rt.renderHud();
-  if (rt.S.hp <= 0) rt.endRun(false, why || '귀물에게 닿았습니다.');
+  if (rt.S.hp <= 0) beginHeroDeath(why);
 }
 function bomberBlast(z) {
   const kd = rt.CFG.zombieTypes.bomber || {};
@@ -234,6 +273,6 @@ function bomberBlast(z) {
 
   return {
     stepEnemySpecial, noteHit, mirrorSave, relicDmgAdd, enemyAtkScale,
-    calcHeroDamage, heroHurt, bomberBlast
+    calcHeroDamage, heroHurt, onHeroHurtFx, beginHeroDeath, bomberBlast
   };
 }

@@ -32,15 +32,24 @@ function makeSlash(from, to, shape) {
 
   if (rt.three && rt.three.vfx3d) {
     const vfx = rt.three.vfx3d;
-    const _step = (rt.S && rt.S.combo) || 0;
-    const _side = _step % 2 === 0 ? 1 : -1;
-    const _arcLift = (_step % 3 === 2) ? 1.08 : (isCustomTrail ? 0.92 : 0.72);
+    const _step = (rt.art && rt.art.comboStep && rt.three.heroSpr) ? rt.art.comboStep(rt.three.heroSpr) : 1;
+    const _ARC = {
+      1: { side:  1, bowMul: 0.18, width: 0.55, lenMul: 0.90, arcLift: 0.60, dur: 0.26, colorHex: 0x9fd8ff, coreHex: 0xffffff },
+      2: { side: -1, bowMul: 0.30, width: 0.62, lenMul: 1.00, arcLift: 1.15, dur: 0.30, colorHex: 0xb8e4ff, coreHex: 0xffffff },
+      3: { side:  1, bowMul: 0.40, width: 0.85, lenMul: 1.25, arcLift: 0.90, dur: 0.38, colorHex: 0x6fbfff, coreHex: 0xfff8e8 },
+    };
+    const _C = _ARC[_step] || _ARC[1];
     ribbonMesh = vfx.spawnSlashRibbon(from, to, {
-      width: (isCustomTrail ? 1.55 : (isTranscend ? 1.48 : 1.24)) * wMul,
+      width: (isCustomTrail ? _C.width * 1.15 : (isTranscend ? _C.width * 1.1 : _C.width)) * wMul,
       height: (trId === 'gold_leaf' ? 1.15 : 0.92),
-      arcLift: _arcLift,
-      side: _side,
-      colorHex, coreHex, inkHex, dur: 0.34
+      arcLift: _C.arcLift,
+      side: _C.side,
+      bowMul: _C.bowMul,
+      lenMul: _C.lenMul,
+      colorHex: isCustomTrail ? colorHex : (elemNow ? colorHex : _C.colorHex),
+      coreHex: isCustomTrail ? coreHex : _C.coreHex,
+      inkHex,
+      dur: _C.dur
     });
     vfx.spawnGroundMark(midX, midZ, {
       mode: elemNow === 'ice' ? 'frost' : 'slash',

@@ -109,7 +109,6 @@ function preciseParry(prec, rec) {
   }
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust });
-    if (rt.three.lights) rt.three.lights.burst(rt.S.hero.x, 1.35, rt.S.hero.z, { color: isJust ? 0x7ef5d4 : 0xffd26a, intensity: isJust ? 7.5 : 5.2, duration: 0.22, distance: 12 });
   }
   if (prec.kind === 'charger' && prec.z && prec.z.alive) {
     const z = prec.z;
@@ -359,11 +358,10 @@ function castCleave(rec) {
   rt.S.slowT = Math.max(rt.S.slowT || 0, 0.35);
   addHitstop(0.12);
   if (rt.audio) { rt.audio.explode(); rt.audio.bell(0, 'bolt'); }
-  const _clCol = iceCleave ? 0x7ce8ff : 0x4eead0;
-  if (rt.three && rt.three.lights && rt.S.hero) rt.three.lights.burst(rt.S.hero.x, 2.4, rt.S.hero.z, { color: _clCol, intensity: 11.5, duration: 0.44, distance: 22 });
+  const _clCol = iceCleave ? 0xb8f0ff : 0x7fe4ff;
+  if (rt.three && rt.three.lights && rt.S.hero) rt.three.lights.burst(rt.S.hero.x, 2.2, rt.S.hero.z, { color: _clCol, intensity: 10.0, duration: 0.36, distance: 20 });
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnCleaveNova(rt.S.hero.x, rt.S.hero.z, { radius: R, ice: iceCleave });
-    triggerGroundCrackHeat(rt.S.hero.x, rt.S.hero.z, R * 0.95, _clCol);
   }
   rt.showJudge('참!');
   rt.renderHud();

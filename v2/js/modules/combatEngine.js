@@ -996,7 +996,7 @@ function killZombie(z, rec, cause) {
     const _scCol = _wasFrozenKill ? 0x78dcff : (_wasBurnKill ? 0xff6a28 : (_wasPoisonKill ? 0x4ea860 : 0x562024));
     const _scAng = rt.S && rt.S.hero ? Math.atan2(z.z - rt.S.hero.z, z.x - rt.S.hero.x) : Math.random() * Math.PI * 2;
     rt.three.vfx3d.spawnBattleScar(z.x, z.z, {
-      rotY: -_scAng, length: z.isBoss ? 4.4 : (_isMajorKill ? 2.8 : 2.0), width: z.isBoss ? 1.4 : 0.78, colorHex: _scCol, dur: z.isBoss ? 25.0 : 21.0,
+      rotY: -_scAng, length: z.isBoss ? 4.4 : (_isMajorKill ? 2.8 : 2.0), width: z.isBoss ? 1.4 : 0.78, colorHex: _scCol, dur: z.isBoss ? 6.0 : 4.0,
     });
   }
   /* v361: 백골 원귀 처치 시 뼈 파편 반경 2.2m 넉백 · 수살귀 처치 시 흑수 웅덩이 생성 */

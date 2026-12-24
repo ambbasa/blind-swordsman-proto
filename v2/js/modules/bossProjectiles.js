@@ -396,31 +396,55 @@ export function createBossProjectiles(deps) {
     list.length = w;
   }
 
+  let _hazardRuneTex = null;
+  function getHazardRuneTex(T) {
+    if (_hazardRuneTex) return _hazardRuneTex;
+    if (typeof Image === 'undefined') {
+      _hazardRuneTex = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+      _hazardRuneTex.needsUpdate = true;
+      return _hazardRuneTex;
+    }
+    _hazardRuneTex = new T.TextureLoader().load('assets/textures/vfx/hazard_rune_ring.png?v=v608');
+    _hazardRuneTex.colorSpace = T.NoColorSpace;
+    _hazardRuneTex.wrapS = T.ClampToEdgeWrapping;
+    _hazardRuneTex.wrapT = T.ClampToEdgeWrapping;
+    _hazardRuneTex.generateMipmaps = false;
+    _hazardRuneTex.minFilter = T.LinearFilter;
+    return _hazardRuneTex;
+  }
   function takeHazardMesh() {
     let h = hazardPool.pop();
+    const T = rt.THREE;
     if (!h) {
-      const T = rt.THREE;
       const mat = new T.ShaderMaterial({
         uniforms: {
           uProgress: { value: 0 },
-          uColor: { value: new T.Color(0xc83428) },
+          uFade: { value: 1 },
+          uTime: { value: 0 },
+          uNoFlicker: { value: 0 },
+          uRune: { value: getHazardRuneTex(T) },
+          uRingCol: { value: new T.Color(rt.bossFx && rt.bossFx.cb ? 0xff8c24 : 0xff3b2f) },
         },
         vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
         fragmentShader: [
-          'uniform float uProgress;',
-          'uniform vec3 uColor;',
-          'varying vec2 vUv;',
+          'uniform float uProgress; uniform float uFade; uniform float uTime; uniform float uNoFlicker;',
+          'uniform sampler2D uRune; uniform vec3 uRingCol; varying vec2 vUv;',
           'void main(){',
-          '  vec2 p = (vUv - 0.5) * 2.0;',
-          '  float r = length(p);',
+          '  vec2 p = (vUv - 0.5) * 2.0; float r = length(p);',
           '  if (r > 0.99) discard;',
-          '  float outerRim = exp(-pow((r - 0.94) / 0.045, 2.0));',
-          '  float fillMask = smoothstep(0.0, 0.06, uProgress - r);',
+          '  float cs = cos(uTime * 0.25), sn = sin(uTime * 0.25);',
+          '  vec2 q = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs) * 0.5 + 0.5;',
+          '  vec4 t = texture2D(uRune, q);',
           '  float crit = smoothstep(0.78, 0.98, uProgress);',
-          '  float disc = (1.0 - smoothstep(0.86, 0.99, r)) * 0.16;',
-          '  vec3 baseCol = mix(uColor, vec3(1.0, 0.86, 0.56), crit * outerRim * 0.85);',
-          '  float alpha = clamp(disc + fillMask * 0.28 + outerRim * (0.68 + crit * 0.26), 0.0, 0.86);',
-          '  gl_FragColor = vec4(baseCol * (1.0 + crit * 0.45), alpha);',
+          '  float pulse = mix(0.75 + 0.25 * sin(uTime * 37.7), 1.0, uNoFlicker);',
+          '  float fillR = 0.24 + 0.66 * uProgress;',
+          '  float fill = 1.0 - smoothstep(fillR - 0.03, fillR + 0.01, r);',
+          '  vec3 ring = mix(uRingCol * 1.3, vec3(1.8, 1.55, 1.05) * pulse, crit);',
+          '  vec3 col = ring * t.r + vec3(1.0, 0.42, 0.16) * t.g * (0.55 + 0.45 * fill) + vec3(1.0, 0.69, 0.29) * t.b;',
+          '  float base = (1.0 - smoothstep(0.20, 0.90, r)) * 0.22;',
+          '  float a = clamp(t.r * 0.9 + t.g * (0.35 + 0.45 * fill) + t.b * 0.8 + base, 0.0, 0.92) * uFade;',
+          '  if (a < 0.01) discard;',
+          '  gl_FragColor = vec4(col + vec3(0.48, 0.06, 0.07) * base, a);',
           '}'
         ].join('\n'),
         transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -430,7 +454,12 @@ export function createBossProjectiles(deps) {
       mesh.renderOrder = 3;
       h = { mesh: mesh, mat: mat };
     }
-    if (h.mat.uniforms && h.mat.uniforms.uProgress) h.mat.uniforms.uProgress.value = 0;
+    if (h.mat.uniforms) {
+      if (h.mat.uniforms.uProgress) h.mat.uniforms.uProgress.value = 0;
+      if (h.mat.uniforms.uFade) h.mat.uniforms.uFade.value = 1;
+      if (h.mat.uniforms.uTime) h.mat.uniforms.uTime.value = 0;
+      if (h.mat.uniforms.uRingCol) h.mat.uniforms.uRingCol.value.setHex(rt.bossFx && rt.bossFx.cb ? 0xff8c24 : 0xff3b2f);
+    }
     h.mesh.visible = true;
     if (h.mesh.parent !== rt.three.scene) rt.three.scene.add(h.mesh);
     return h;
@@ -444,33 +473,52 @@ export function createBossProjectiles(deps) {
   }
   function spawnHazard(x, z, r, delay) {
     if (!rt.S || !rt.three) return null;
-    while (rt.S.hazards.length >= HAZARD_POOL_MAX) {
+    const maxActive = Math.min(6, HAZARD_POOL_MAX);
+    while (rt.S.hazards.length >= maxActive) {
       const old = rt.S.hazards.shift();
       if (old && old.mesh) releaseHazardMesh(old.mesh, old.mat);
     }
     const R = r || rt.CFG.hazardR || 2.5;
     const taken = takeHazardMesh();
     const mat = taken.mat, mesh = taken.mesh;
+    const visR = R / 0.90;
     mesh.position.set(x, 0.06, z);
-    mesh.scale.set(R, R, 1);
-    const h = { x: x, z: z, r: R, t: 0, delay: delay != null ? delay : (rt.CFG.hazardDelay || 1.05), done: false, mesh: mesh, mat: mat, life: rt.CFG.hazardLife || 2.6 };
+    mesh.scale.set(visR, visR, 1);
+    const h = { x: x, z: z, r: R, t: 0, delay: delay != null ? delay : (rt.CFG.hazardDelay || 1.05), done: false, fadeT: 0, mesh: mesh, mat: mat, life: rt.CFG.hazardLife || 2.6 };
     rt.S.hazards.push(h);
     return h;
   }
   function stepHazards(dt) {
     if (!rt.S || !rt.S.hazards || !rt.S.hazards.length) return;
     const hList = rt.S.hazards;
+    const noFlicker = ((rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion())) ? 1 : 0;
     for (let hi = 0; hi < hList.length; hi++) {
       const h = hList[hi];
+      if (h.done) {
+        h.fadeT = Math.max(0, (h.fadeT || 0) - dt);
+        if (h.mat && h.mat.uniforms && h.mat.uniforms.uFade) {
+          h.mat.uniforms.uFade.value = Math.pow(h.fadeT / 0.25, 1.5);
+        }
+        if (h.fadeT <= 0) {
+          if (h.mesh) { releaseHazardMesh(h.mesh, h.mat); h.mesh = null; }
+          h.dead = true;
+        }
+        continue;
+      }
       h.t += dt;
       const u = Math.min(1, h.t / Math.max(0.01, h.delay));
-      if (h.mesh) {
-        if (h.mat.uniforms && h.mat.uniforms.uProgress) h.mat.uniforms.uProgress.value = u;
-        h.mesh.scale.set(h.r, h.r, 1);
+      if (h.mesh && h.mat && h.mat.uniforms) {
+        const uni = h.mat.uniforms;
+        if (uni.uProgress) uni.uProgress.value = u;
+        if (uni.uTime) uni.uTime.value = h.t;
+        if (uni.uFade) uni.uFade.value = Math.min(1, h.t / 0.12);
+        if (uni.uNoFlicker) uni.uNoFlicker.value = noFlicker;
+        const visR = h.r / 0.90;
+        h.mesh.scale.set(visR, visR, 1);
       }
-      if (!h.done && h.t >= h.delay) {
+      if (h.t >= h.delay) {
         h.done = true;
-        h.t = 0;
+        h.fadeT = 0.25;
         rt.bossFx.triggerHazardBlast(h.x, h.z, h.r);
         if (rt.three) {
           if (rt.three.lights) rt.three.lights.burst(h.x, 1.4, h.z, { color: 0xff5a36, intensity: 6.0, duration: 0.30, distance: 14 });
@@ -478,11 +526,8 @@ export function createBossProjectiles(deps) {
           rt.triggerGroundCrackHeat(h.x, h.z, (h.r || 2.5) * 1.2, 0xff5a36);
         }
         if (rt.audio) rt.audio.explode();
-        if (rt.three && rt.three.lights) rt.three.lights.burst(h.x, 1.0, h.z, { color: 0xe64532, intensity: 4.5, duration: 0.35 });
         rt.S.shake = Math.max(rt.S.shake || 0, 0.4);
         if (rt.S.hero && Math.hypot(rt.S.hero.x - h.x, rt.S.hero.z - h.z) <= h.r + 0.4) hurtForce(rt.CFG.hazardDmg || 20, '혈월의 장판에 닿았습니다.', { vuln: true });
-        if (h.mesh) { releaseHazardMesh(h.mesh, h.mat); h.mesh = null; }
-        h.dead = true;
       }
     }
     let hw = 0;

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
+  spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
 } from './simanVfxPools.js?v=v608';
 
 export class SimanVfx3D {
@@ -187,11 +188,12 @@ export class SimanVfx3D {
     const len = Math.max(0.8, Math.hypot(dx, dz));
     const ux = dx / len, uz = dz / len;
     const nx = -uz, nz = ux;
-    const width = opts.width != null ? opts.width : (opts.isBoss ? 1.85 : 1.15);
+    const width = opts.width != null ? opts.width : (opts.isBoss ? 1.35 : 0.62);
     const arcLift = opts.arcLift != null ? opts.arcLift : (opts.isBoss ? 1.05 : 0.72);
     const baseH = opts.height != null ? opts.height : (opts.isBoss ? 1.15 : 0.92);
     const sideSign = opts.side != null ? opts.side : (Math.random() < 0.5 ? 1 : -1);
-    const bow = Math.min(2.6, Math.max(0.45, len * 0.24)) * sideSign;
+    const bowK = opts.bowMul != null ? opts.bowMul : 0.24;
+    const bow = Math.min(2.6, Math.max(opts.straight ? 0.05 : 0.35, len * bowK * (opts.lenMul || 1))) * sideSign;
     const arr = slot.posArr;
 
     for (let s = 0; s <= SLASH_SEGMENTS; s++) {
@@ -219,9 +221,10 @@ export class SimanVfx3D {
     slot.mesh.visible = true;
     slot.mat.uniforms.uProgress.value = 0;
     slot.mat.uniforms.uSeed.value = Math.random() * 24;
-    slot.mat.uniforms.uColor.value.setHex(opts.colorHex != null ? opts.colorHex : (opts.isBoss ? 0xd83b28 : 0x9eb8cc));
-    slot.mat.uniforms.uCore.value.setHex(opts.coreHex != null ? opts.coreHex : (opts.isBoss ? 0xffe2be : 0xfff8e6));
+    slot.mat.uniforms.uColor.value.setHex(opts.colorHex != null ? opts.colorHex : (opts.isBoss ? 0xd83b28 : 0x9fd8ff));
+    slot.mat.uniforms.uCore.value.setHex(opts.coreHex != null ? opts.coreHex : (opts.isBoss ? 0xffe2be : 0xffffff));
     slot.mat.uniforms.uInk.value.setHex(opts.inkHex != null ? opts.inkHex : (opts.isBoss ? 0x160708 : 0x0b0e12));
+    if (slot.mat.uniforms.uUseMask) slot.mat.uniforms.uUseMask.value = opts.straight ? 0 : 1;
     return slot.mesh;
   }
 
@@ -346,10 +349,12 @@ export class SimanVfx3D {
   /* ---------- v596 Zero-GC Persistent Battle Scar Ring Buffer (18-25s) ---------- */
   spawnBattleScar(x, z, opts = {}) {
     if (this.quality === 'off' || !this._scars || !this._scarGeo) return;
-    const idx = this._scarCursor % this._maxScars;
-    this._scarCursor = (this._scarCursor + 1) % this._maxScars;
+    let activeCnt = 0, oldestIdx = -1, oldestAge = -1;
+    for (let i = 0; i < this._maxScars; i++) if (this._scars[i].active) { activeCnt++; if (this._scars[i].age > oldestAge) { oldestAge = this._scars[i].age; oldestIdx = i; } }
+    const idx = (activeCnt >= 8 && oldestIdx >= 0) ? oldestIdx : (this._scarCursor % this._maxScars);
+    if (activeCnt < 8) this._scarCursor = (this._scarCursor + 1) % this._maxScars;
     const sc = this._scars[idx];
-    const dur = opts.dur != null ? opts.dur : (18.0 + Math.random() * 6.0);
+    const dur = opts.dur != null ? opts.dur : (4.0 + Math.random() * 0.6);
     sc.active = true;
     sc.age = 0;
     sc.dur = dur;
@@ -504,7 +509,7 @@ export class SimanVfx3D {
       });
     }
     if (opts.crater) {
-      this.spawnGroundMark(x, z, { mode: 'crater', radius: radius * 0.95, colorHex, dur: opts.markDur || 12.0 });
+      this.spawnGroundMark(x, z, { mode: 'crater', radius: radius * 0.95, colorHex, dur: opts.markDur || 3.0 });
     }
     if (this._lights) {
       this._lights.burst(x, 1.5, z, { color: colorHex, intensity: Math.min(10, 4.5 + radius * 1.1), duration: 0.22 });
@@ -525,67 +530,60 @@ export class SimanVfx3D {
       const pz = from.z + (to.z - from.z) * u;
       this.spawnSmokePlume(px, pz, 1, { tintHex: dustHex, y: 0.14, scale: 0.68, speed: 0.9, life: 0.48, opacity: 0.34, spread: 0.25 });
     }
-    this.spawnSparks(to.x, to.z, 3, { y: 0.35, color: opts.colorHex != null ? opts.colorHex : 0xd8c8a8, speed: 4.0 });
+    const midX = (from.x + to.x) * 0.5, midZ = (from.z + to.z) * 0.5;
     const ang = Math.atan2(to.z - from.z, to.x - from.x);
-    this.spawnBattleScar((from.x + to.x) * 0.5, (from.z + to.z) * 0.5, {
+    this.spawnBattleScar(midX, midZ, {
       rotY: -ang, length: Math.min(4.6, Math.max(1.8, Math.hypot(to.x - from.x, to.z - from.z) * 0.55)),
-      width: 0.62, colorHex: opts.colorHex != null ? opts.colorHex : 0x52d8c0, dur: 19.0,
+      width: 0.34, colorHex: (opts.colorHex != null && opts.elementTrail) ? opts.colorHex : 0x9fd8ff, dur: 1.6,
     });
+    this.spawnSparks(midX, midZ, 3, { y: 0.25, color: 0xcfefff, speed: 1.6 });
   }
+
+  _spawnCrossGlint(x, y, z, size, dur) { spawnCrossGlint(this, x, y, z, size, dur); }
+  spawnBossAfterimage(from, to, obj, opts) { spawnBossAfterimagePool(this, from, to, obj, opts); }
+  precompile(renderer, camera, rtTarget) { precompileVfxPools(this, renderer, camera, rtTarget); }
 
   spawnParryClash(x, z, opts = {}) {
     if (this.quality === 'off') return;
     const isJust = !!opts.isJust;
     const sc = opts.scale != null ? opts.scale : 1.0;
-    const colHex = isJust ? 0x7ef5d4 : 0xffcf6a;
-    this.spawnShockRing(x, z, { r0: 0.38 * sc, r1: (isJust ? 2.8 : 1.95) * sc, colorHex: colHex, coreHex: 0xfffce8, dur: isJust ? 0.30 : 0.22 });
-    this.spawnSparks(x, z, isJust ? 22 : 12, { y: 1.05, color: isJust ? 0xffe49c : 0xffc862, speed: isJust ? 8.6 : 6.8 });
-    this._tmpCol.setHex(colHex);
-    this._tmpCoreCol.setHex(0xfffdf2);
-    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, (isJust ? 2.0 : 1.4) * sc, 0.10);
+    this.spawnShockRing(x, z, { r0: 0.3 * sc, r1: (isJust ? 2.6 : 1.8) * sc, colorHex: isJust ? 0xffd36a : 0xffe2a0, coreHex: 0xffffff, dur: isJust ? 0.30 : 0.22 });
+    this.spawnSparks(x, z, isJust ? 16 : 10, { y: 1.05, color: isJust ? 0xfff1b0 : 0xffd36a, speed: isJust ? 11.0 : 9.0 });
+    this._tmpCol.setHex(isJust ? 0xffd36a : 0xfff4dc);
+    this._tmpCoreCol.setHex(0xffffff);
+    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, (isJust ? 2.2 : 1.6) * sc, 0.09);
+    this._spawnCrossGlint(x, 1.1, z, (isJust ? 1.9 : 1.4) * sc, 0.09);
+    if (this._lights) this._lights.burst(x, 1.3, z, { color: isJust ? 0xffd36a : 0xfff1d0, intensity: isJust ? 8.0 : 6.0, duration: isJust ? 0.22 : 0.16, distance: 11 });
   }
 
   spawnCleaveNova(x, z, opts = {}) {
     if (this.quality === 'off') return;
     const R = opts.radius != null ? opts.radius : 12;
     const isIce = !!opts.ice;
-    const colHex = isIce ? 0x78dcff : 0x4eead0;
-    this.spawnShockRing(x, z, { r0: 1.0, r1: R * 0.92, colorHex: colHex, coreHex: 0xfff6d2, dur: 0.44 });
-    this.spawnSwirl(x, z, { r0: 1.2, r1: R * 0.68, accentHex: colHex, dur: 0.46 });
-    this.spawnSparks(x, z, 36, { y: 0.7, color: isIce ? 0xaef2ff : 0xffb848, speed: 9.6 });
-    this.spawnDebris(x, z, 24, { colorHex: isIce ? 0x8ccbe6 : 0x484440, speed: 8.2, scale: 1.15 });
-    this.spawnSmokePlume(x, z, 12, { tint: isIce ? 'snow' : 'soot', scale: 1.55, speed: 4.2, spread: 1.6, life: 0.95 });
-    this.spawnGroundMark(x, z, { mode: isIce ? 'frost' : 'crater', radius: R * 0.62, colorHex: isIce ? 0x78dcff : 0xff6e2e, dur: 14.0 });
-    for (let si = 0; si < 3; si++) {
-      const sa = si * (Math.PI / 3) + Math.random() * 0.4;
-      this.spawnBattleScar(x + Math.cos(sa) * 1.1, z + Math.sin(sa) * 1.1, {
-        rotY: sa, length: Math.min(5.2, R * 0.52), width: 1.05, colorHex: isIce ? 0x78dcff : 0xff7838, dur: 24.0,
-      });
+    const colHex = isIce ? 0x8fe6ff : 0x3fd8ff;
+    this._tmpCol.setHex(colHex);
+    this._tmpCoreCol.setHex(0xffffff);
+    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, 3.2, 0.11);
+    const base = Math.random() * Math.PI * 2;
+    for (let i = 0; i < 3; i++) {
+      const a = base + i * (Math.PI * 2 / 3), rr = R * 0.55 * 0.55;
+      this.spawnSlashRibbon({ x: x + Math.cos(a - 0.9) * rr, z: z + Math.sin(a - 0.9) * rr }, { x: x + Math.cos(a + 0.9) * rr, z: z + Math.sin(a + 0.9) * rr }, { width: 1.05, arcLift: 0.9, bowMul: 0.42, side: i % 2 ? -1 : 1, colorHex: colHex, coreHex: 0xffffff, inkHex: 0x08121a, dur: 0.36 });
     }
-    if (this._lights) {
-      this._lights.burst(x, 2.0, z, { color: isIce ? 0x78dcff : 0xff8c3a, intensity: 9.5, duration: 0.30 });
+    this.spawnShockRing(x, z, { r0: 0.8, r1: R * 0.9, colorHex: colHex, coreHex: 0xffffff, dur: 0.42 });
+    this.spawnShockRing(x, z, { r0: 0.6, r1: R * 0.7, colorHex: 0x7fe4ff, coreHex: 0xffffff, dur: 0.41 });
+    this.spawnSparks(x, z, 18, { y: 0.7, color: isIce ? 0xd8f6ff : 0xbfefff, speed: 9.6 });
+    this.spawnDebris(x, z, 14, { colorHex: isIce ? 0x8ccbe6 : 0x484440, speed: 8.2, scale: 1.15 });
+    this.spawnSmokePlume(x, z, 8, { tint: isIce ? 'snow' : 'soot', scale: 1.55, speed: 4.2, spread: 1.6, life: 0.9 });
+    this.spawnGroundMark(x, z, { mode: isIce ? 'frost' : 'stain', radius: R * 0.42, colorHex: isIce ? 0x8fe6ff : 0x1a242c, dur: 2.6 });
+    for (let li = 0; li < 2; li++) {
+      const la = base + li * Math.PI + (Math.random() - 0.5) * 0.45;
+      this.spawnLightning({ x, y: 1.2, z }, { x: x + Math.cos(la) * R * 0.7, y: 0.14, z: z + Math.sin(la) * R * 0.7 }, { color: colHex, core: 0xf4fbff, hold: 0.10, fade: 0.14, sparks: 4, widthMul: 1.0, haloR: 2.2 });
     }
-    const baseAng = Math.random() * Math.PI * 2;
-    for (let li = 0; li < 4; li++) {
-      const la = baseAng + li * (Math.PI * 0.5) + (Math.random() - 0.5) * 0.45;
-      this.spawnLightning(
-        { x, y: 1.2, z },
-        { x: x + Math.cos(la) * R * 0.76, y: 0.14, z: z + Math.sin(la) * R * 0.76 },
-        { color: colHex, core: 0xf4fffc, hold: 0.16, fade: 0.22, sparks: 6, widthMul: 1.18, haloR: 2.8 }
-      );
-    }
+    if (this._lights) this._lights.burst(x, 2.2, z, { color: isIce ? 0xb8f0ff : 0x7fe4ff, intensity: 10.0, duration: 0.36, distance: 20 });
   }
 
-  /* Kept safe/no-op for callers checking impact frame methods */
-  triggerImpactFrame(opts = {}) {
-    this._impact.dur = Math.min(0.08, opts.dur || 0.06);
-    this._impact.t = this._impact.dur;
-    this._impact.safe = true;
-  }
-
-  drawImpactFrame() {
-    /* Purged 2D anime speedline triangles in PBR zero-reset */
-  }
+  triggerImpactFrame(opts = {}) { this._impact.dur = Math.min(0.08, opts.dur || 0.06); this._impact.t = this._impact.dur; this._impact.safe = true; }
+  drawImpactFrame() {}
 
   update(dt) {
     const d = Math.min(0.05, Number(dt || 0.016));
@@ -869,6 +867,8 @@ export class SimanVfx3D {
       }
       if (sDirty) this._scarGeo.attributes.aScarLife.needsUpdate = true;
     }
+
+    updateCrossAndAfterimages(this, d);
   }
 
   /* ---------- NEW: 3D Ground-Hugging Elite Gimmicks (shield / ward / fog / rush / split) ---------- */
@@ -953,6 +953,7 @@ export class SimanVfx3D {
       for (let i = 0; i < this._maxScars; i++) { this._scars[i].active = false; this._sLife[i * 2] = 99; }
       this._scarGeo.attributes.aScarLife.needsUpdate = true;
     }
+    clearCrossAndAfterimages(this);
     this._wardPulse = 0;
     this._impact.t = 0;
   }

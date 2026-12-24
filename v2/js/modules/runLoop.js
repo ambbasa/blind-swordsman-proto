@@ -1027,8 +1027,7 @@ function step(dt) {
         rt.S.hitIframe = mobIfr;
         rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.06);
         rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
-        const app = $('app');
-        if (app) app.classList.add('hurt');
+        if (rt.onHeroHurtFx) rt.onHeroHurtFx(z); else { const app = $('app'); if (app) app.classList.add('hurt'); }
         const kn = z.isBoss ? (rt.CFG.hitKnock || 0.6) : 0.25;
         rt.S.hero.x += (rt.S.hero.x - z.x) / d * kn;
         rt.S.hero.z += (rt.S.hero.z - z.z) / d * kn;
@@ -1045,7 +1044,7 @@ function step(dt) {
                 : (z.type === 'brute'
                   ? '장정에게 닿았습니다. 갑옷을 깬 뒤 일섬으로 거리를 벌리세요.'
                   : '원귀에게 닿았습니다. 몸이 닿기 전에 가로 일섬이나 제자리 탭 패링으로 밀어내세요.')));
-          endRun(false, deathMsg);
+          if (rt.beginHeroDeath) rt.beginHeroDeath(deathMsg); else endRun(false, deathMsg);
           return;
         }
       }

@@ -78,7 +78,7 @@ function startReadyRun(opts) {
   const runMode = rt.modeOf(rt.save.mode || 'jeongseok').id;
   /* 소개 카드를 거치지 않고 바로 시작하는 경로(QA·다시 버튼)도 예열은 반드시 거친다.
      다만 QA에서 소프트웨어 GL이라 셰이더 컴파일이 분 단위가 되는 환경이면 qa.skipWarm으로 빠진다. */
-  if (!rt.qa.skipWarm && !rt.shadersWarmed()) warmShaders();
+  if (!rt.qa.skipWarm && !rt.shadersWarmed() && !(rt.S && rt.S.playing)) { /* precompiled synchronously via vfx3d.precompile below */ }
   const _curAct = rt.actOf(stageNo);
   rt.hudCtrl.syncActTheme(_curAct);
   if (rt.actMonsterPreloadKeys) {
@@ -237,6 +237,10 @@ function startReadyRun(opts) {
   if (wantTut) rt.startTutorial(!!opts.replay);
   if (rt.three) { rt.three.camera.position.set(rt.CFG.camOff.x, rt.CFG.camOff.y, rt.CFG.camOff.z); }
   rt.syncHeroWeaponCosmetic();
+  if (rt.three && rt.three.vfx3d && rt.three.vfx3d.precompile) {
+    const _ib = rt.three.bloom && rt.three.bloom.composer && rt.three.bloom.composer.inputBuffer;
+    rt.three.vfx3d.precompile(rt.three.renderer, rt.three.camera, _ib || null);
+  }
   rt.telemetry.event('stage_start', { stage: opts.sandbox ? 0 : stageNo, mode: rt.S.mode, run: opts.sandbox ? 0 : (rt.save.runs || 0) + 1, sandbox: !!opts.sandbox, streak: rt.S.streak, help: rt.S.help.slice() });
   if (!opts.sandbox) {
     if (rt.S.newShape) rt.markSeen('shape:' + rt.S.newShape.shape);

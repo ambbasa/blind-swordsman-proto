@@ -1562,24 +1562,7 @@ export class BossFx {
       }
     }
 
-    /* 2) 다중 장판 마법진 풀 (v1.07 Zero-GC 인덱스 순회) */
-    let hi = 0;
-    const hLen = hazards ? hazards.length : 0;
-    for (let i = 0; i < g.hazardPool.length; i++) {
-      const m = g.hazardPool[i];
-      let h = null;
-      while (hi < hLen) {
-        const cand = hazards[hi++];
-        if (cand && !cand.done && !cand.dead) { h = cand; break; }
-      }
-      if (!h) { m.visible = false; continue; }
-      const u = clamp(h.t / Math.max(0.01, h.delay), 0, 1);
-      m.visible = true;
-      m.position.set(h.x, 0.052, h.z);
-      m.scale.set(h.r * 1.02, 1, h.r * 1.02);
-      m.rotation.y = (t || 0) * 0.8 + i;
-      m.material.opacity = 0.42 + 0.46 * u;
-    }
+    for (let i = 0; i < g.hazardPool.length; i++) g.hazardPool[i].visible = false;
 
     /* 3) 지면 균열 크레이터 풀 */
     for (let i = 0; i < g.impactPool.length; i++) {
@@ -1658,9 +1641,12 @@ export class BossFx {
     const rad = r || 3.0;
     if (this._vfx3d) {
       this._vfx3d.spawnImpactBurst(x, z, {
-        radius: rad, colorHex: 0xff6228, coreHex: 0xffecc4,
-        ring: true, crater: true, sparkCount: 22, debrisCount: 18, smokeCount: 7, smokeTint: 'soot'
+        radius: rad, colorHex: 0xff8a2a, coreHex: 0xffffff,
+        ring: true, ringDur: 0.38, crater: true, markDur: 3.0,
+        sparkCount: 18, sparkColor: 0xffb04a, debrisCount: 12, debrisColor: 0x4b4642,
+        smokeCount: 8, smokeTint: 'soot'
       });
+      this._vfx3d.spawnShockRing(x, z, { r0: 0.5, r1: rad * 0.8, colorHex: 0xffb04a, coreHex: 0xfff1b0, dur: 0.44 });
       return;
     }
     this.spawnImpact3D(x, z, rad, 1.35);

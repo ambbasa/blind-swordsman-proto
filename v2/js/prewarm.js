@@ -99,6 +99,7 @@ export function warmScene(opts) {
       stepTex();
     };
     const step = function () {
+      if (opts.shouldPause && opts.shouldPause()) { setTimeout(step, 300); return; }
       const t = (typeof performance !== 'undefined' ? performance.now() : Date.now());
       const batch = new THREE.Group();
       while (state.step < recipes.length) {
@@ -117,7 +118,13 @@ export function warmScene(opts) {
       }
       /* 이번 프레임에 붙은 재질만 실제로 링크된다(이미 링크된 것은 캐시로 통과). */
       try {
-        if (batch.children.length) renderer.compile(batch, camera, scene);
+        if (batch.children.length) {
+          const rtT = opts.getRenderTarget ? opts.getRenderTarget() : null;
+          const prevRT = (rtT && renderer.getRenderTarget) ? renderer.getRenderTarget() : null;
+          if (rtT && renderer.setRenderTarget) renderer.setRenderTarget(rtT);
+          renderer.compile(batch, camera, scene);
+          if (rtT && renderer.setRenderTarget) renderer.setRenderTarget(prevRT);
+        }
       } catch (e) { /* non-fatal fallback */ }
       group.add(batch);
       if (state.step < recipes.length) { state.phase = 'compile'; nextFrame(step); return; }
@@ -125,8 +132,14 @@ export function warmScene(opts) {
       finish();
     };
     nextFrame(function () {
-      // Compile the stage once; later slices only visit newly built recipes.
-      try { renderer.compile(scene, camera); } catch (e) { /* non-fatal fallback */ }
+      if (opts.shouldPause && opts.shouldPause()) { setTimeout(step, 300); return; }
+      try {
+        const rtT = opts.getRenderTarget ? opts.getRenderTarget() : null;
+        const prevRT = (rtT && renderer.getRenderTarget) ? renderer.getRenderTarget() : null;
+        if (rtT && renderer.setRenderTarget) renderer.setRenderTarget(rtT);
+        renderer.compile(scene, camera);
+        if (rtT && renderer.setRenderTarget) renderer.setRenderTarget(prevRT);
+      } catch (e) { /* non-fatal fallback */ }
       nextFrame(step);
     });
   });

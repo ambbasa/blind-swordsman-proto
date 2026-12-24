@@ -167,17 +167,36 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
       g.dashCount++;
       g.step = g.dashCount;
       const a = Math.atan2(hero.z - z.z, hero.x - z.x) + (g.dashCount % 2 === 0 ? 0.18 : -0.18);
+      const _fx0 = { x: z.x, z: z.z };
       const cl = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * (spec.stepDist || 4.3), z: z.z + Math.sin(a) * (spec.stepDist || 4.3) })
         : { x: z.x + Math.cos(a) * 4.3, z: z.z + Math.sin(a) * 4.3 };
       z.x = cl.x; z.z = cl.z;
       if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
-      if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.2, colorHex: spec.colorHex, sparkCount: 10, debrisCount: 4, smokeCount: 3 });
+      const v3 = rt.three && rt.three.vfx3d;
+      if (v3) {
+        const col = spec.colorHex;
+        v3.spawnSlashRibbon(_fx0, { x: z.x, z: z.z }, {
+          isBoss: true, width: 1.1, height: 1.0, bowMul: 0.02, straight: true,
+          colorHex: col, coreHex: 0xffffff, dur: 0.28,
+        });
+        if (v3.spawnBossAfterimage) v3.spawnBossAfterimage(_fx0, { x: z.x, z: z.z }, z.obj, { count: 3, dur: 0.22, tintHex: col });
+        v3.spawnImpactBurst(z.x, z.z, {
+          radius: 2.4, colorHex: col, coreHex: 0xffffff,
+          ring: true, ringDur: 0.32, sparkCount: 12, debrisCount: 5, smokeCount: 3,
+          smokeTint: 'dust', markMode: 'crater', markDur: 1.2,
+        });
+        if (rt.three.lights) rt.three.lights.burst(z.x, 1.4, z.z, { color: col, intensity: 5.5, duration: 0.22, distance: 12 });
+      }
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
       if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2 && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
     }
   } else if (spec.kind === 'zone_slam') {
     const pulses = spec.pulses || 2;
     const stepT = g.dur / (pulses + 0.5);
+    if (!g._zoneTeleShown) {
+      g._zoneTeleShown = true;
+      if (rt.spawnHazard) rt.spawnHazard(z.x, z.z, spec.hitR || 4.3, stepT * 0.8);
+    }
     if (g.pulseCount < pulses && t >= stepT * (g.pulseCount + 0.8)) {
       g.pulseCount++;
       g.step = g.pulseCount;

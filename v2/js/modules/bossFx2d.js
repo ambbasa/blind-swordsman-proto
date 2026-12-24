@@ -661,7 +661,7 @@ export const bossFx2dMethods = {
         ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
-      ctx.fillStyle = urgent ? 'rgba(138,38,24,0.14)' : ('rgba(32,14,12,' + (0.06 + 0.06 * u).toFixed(3) + ')');
+      ctx.fillStyle = urgent ? 'rgba(138,38,24,0.07)' : ('rgba(32,14,12,' + (0.03 + 0.03 * u).toFixed(3) + ')');
       ctx.fill();
     }
 
@@ -674,14 +674,14 @@ export const bossFx2dMethods = {
     }
     /* v409: 두꺼운 6.5px 만화 검정 테두리 제거 -> 부드러운 발광 외곽 오라 + 날카로운 검기 선 */
     ctx.strokeStyle = isMelee
-      ? (urgent ? 'rgba(255,224,132,0.34)' : 'rgba(255,172,72,0.22)')
-      : (urgent ? 'rgba(255,108,76,0.38)' : 'rgba(220,52,44,0.22)');
-    ctx.lineWidth = urgent ? 7.0 : 5.0;
+      ? (urgent ? 'rgba(255,226,160,0.42)' : 'rgba(255,59,47,0.32)')
+      : (urgent ? 'rgba(255,226,160,0.44)' : 'rgba(255,59,47,0.34)');
+    ctx.lineWidth = urgent ? 5.0 : 4.0;
     ctx.stroke();
     ctx.strokeStyle = isMelee
-      ? (urgent ? 'rgba(255,248,220,0.92)' : 'rgba(255,204,112,0.78)')
-      : (urgent ? 'rgba(255,232,188,0.92)' : 'rgba(255,96,68,0.82)');
-    ctx.lineWidth = urgent ? 2.0 : 1.5;
+      ? (urgent ? '#ffe2a0' : '#ff3b2f')
+      : (urgent ? '#ffe2a0' : '#ff3b2f');
+    ctx.lineWidth = urgent ? 2.0 : 1.6;
     ctx.stroke();
 
     /* 3) 안쪽에서 바깥 호로 뻗어나가는 백열 타이밍 초승달 호선 */
@@ -695,9 +695,7 @@ export const bossFx2dMethods = {
       const p = project(bx + Math.cos(a) * rr, bz + Math.sin(a) * rr, 0.07);
       if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
     }
-    ctx.strokeStyle = isMelee
-      ? (urgent ? '#ffffff' : 'rgba(255,232,160,0.92)')
-      : (urgent ? '#fff8dc' : 'rgba(255,186,120,0.88)');
+    ctx.strokeStyle = urgent ? '#ffffff' : '#ffe2a0';
     ctx.lineWidth = urgent ? 3.4 : 2.4;
     ctx.stroke();
 

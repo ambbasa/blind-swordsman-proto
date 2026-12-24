@@ -18,7 +18,30 @@ import {
   ELITE_RING_FRAG,
   ELITE_LANE_FRAG,
   BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG,
+  BOSS_AFTERIMAGE_VERT, BOSS_AFTERIMAGE_FRAG,
 } from './simanVfxShaders.js?v=v608';
+
+const _texCache = {};
+let _fallbackTex = null;
+function getFallbackTex() {
+  if (_fallbackTex) return _fallbackTex;
+  _fallbackTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  _fallbackTex.needsUpdate = true;
+  return _fallbackTex;
+}
+function loadVfxTex(name, opts = {}) {
+  const key = name + (opts.noColorSpace ? ':lin' : ':srgb');
+  if (_texCache[key]) return _texCache[key];
+  if (typeof Image === 'undefined') return getFallbackTex();
+  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v608');
+  tex.colorSpace = opts.noColorSpace ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = !!opts.mipmaps;
+  if (!opts.mipmaps) tex.minFilter = THREE.LinearFilter;
+  _texCache[key] = tex;
+  return tex;
+}
 
 export const SMOKE_TINTS = {
   dust:   0x6b645c,
@@ -384,12 +407,14 @@ export function initVfxPools(self) {
     geo.setIndex(new THREE.BufferAttribute(self._slashIdx, 1));
     const mat = new THREE.ShaderMaterial({
       vertexShader: SLASH_RIBBON_VERT, fragmentShader: SLASH_RIBBON_FRAG,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: {
         uProgress: { value: 1 }, uSeed: { value: i * 5.3 },
-        uColor: { value: new THREE.Color(0xd8e2ec) },
-        uCore: { value: new THREE.Color(0xfff9ea) },
+        uColor: { value: new THREE.Color(0x9fd8ff) },
+        uCore: { value: new THREE.Color(0xffffff) },
         uInk: { value: new THREE.Color(0x0c0e12) },
+        uMask: { value: loadVfxTex('slash_arc_mask.png') },
+        uUseMask: { value: 1 },
       },
     });
     const mesh = new THREE.Mesh(geo, mat);
@@ -452,6 +477,7 @@ export function initVfxPools(self) {
   self._plumeMat = new THREE.ShaderMaterial({
     vertexShader: SMOKE_PLUME_VERT, fragmentShader: SMOKE_PLUME_FRAG,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+    uniforms: { uSmokeTex: { value: loadVfxTex('smoke_plume_soft.png') } },
   });
   self._plumeMesh = new THREE.Mesh(self._plumeGeo, self._plumeMat);
   self._plumeMesh.frustumCulled = false; self._plumeMesh.renderOrder = 5;
@@ -469,6 +495,7 @@ export function initVfxPools(self) {
       uniforms: {
         uProgress: { value: 1 }, uMode: { value: 0 }, uSeed: { value: i * 7.1 },
         uColor: { value: new THREE.Color(0xff6a28) },
+        uCraterTex: { value: loadVfxTex('ground_crater_scorch.png', { mipmaps: true }) },
       },
     });
     const mesh = new THREE.Mesh(self._markGeo, mat);
@@ -570,6 +597,176 @@ export function initVfxPools(self) {
   }
 
   initBattleScarPool(self, g);
+  initCrossAndAfterimagePools(self, g);
+}
+
+function initCrossAndAfterimagePools(self, g) {
+  const crossTex = loadVfxTex('parry_cross_glint.png');
+  self._crossPool = [];
+  for (let i = 0; i < 2; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: crossTex, color: 0xffffff, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.visible = false; sprite.frustumCulled = false; sprite.renderOrder = 9;
+    g.add(sprite);
+    self._crossPool.push({ active: false, sprite, age: 0, dur: 0.09, size: 1.5 });
+  }
+
+  self._maxAfterimages = 3;
+  self._afterimages = [];
+  for (let i = 0; i < self._maxAfterimages; i++) {
+    self._afterimages.push({ active: false, age: 0, dur: 0.22, a0: 0.45 });
+  }
+  const base = new THREE.PlaneGeometry(1, 1);
+  self._aiGeo = new THREE.InstancedBufferGeometry();
+  self._aiGeo.index = base.index;
+  self._aiGeo.attributes.position = base.attributes.position;
+  self._aiGeo.attributes.uv = base.attributes.uv;
+  self._aiPos = new Float32Array(self._maxAfterimages * 3);
+  self._aiSize = new Float32Array(self._maxAfterimages * 2);
+  self._aiAlpha = new Float32Array(self._maxAfterimages);
+  self._aiCol = new Float32Array(self._maxAfterimages * 3);
+  self._aiGeo.setAttribute('aPos', new THREE.InstancedBufferAttribute(self._aiPos, 3));
+  self._aiGeo.setAttribute('aSize', new THREE.InstancedBufferAttribute(self._aiSize, 2));
+  self._aiGeo.setAttribute('aAlpha', new THREE.InstancedBufferAttribute(self._aiAlpha, 1));
+  self._aiGeo.setAttribute('aColor', new THREE.InstancedBufferAttribute(self._aiCol, 3));
+  self._aiMat = new THREE.ShaderMaterial({
+    vertexShader: BOSS_AFTERIMAGE_VERT, fragmentShader: BOSS_AFTERIMAGE_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  });
+  self._aiMesh = new THREE.Mesh(self._aiGeo, self._aiMat);
+  self._aiMesh.frustumCulled = false; self._aiMesh.renderOrder = 7;
+  g.add(self._aiMesh);
+}
+
+export function spawnCrossGlint(self, x, y, z, size, dur) {
+  if (!self._crossPool || !self._crossPool.length) return;
+  const g = self._crossPool.find((s) => !s.active) || self._crossPool[0];
+  g.active = true; g.age = 0; g.dur = dur || 0.09; g.size = size || 1.5;
+  g.sprite.position.set(x, y, z);
+  g.sprite.material.rotation = (Math.random() - 0.5) * 0.52;
+  g.sprite.material.opacity = 1;
+  g.sprite.scale.set(g.size * 0.4, g.size * 0.4, 1);
+  g.sprite.visible = true;
+}
+
+export function spawnBossAfterimagePool(self, from, to, obj, opts = {}) {
+  if (self.quality === 'off' || !self._afterimages || !self._aiGeo) return;
+  const count = Math.min(self._maxAfterimages, opts.count || 3);
+  const dur = opts.dur || 0.22;
+  const h = (obj && obj.userData && obj.userData.worldH) || 2.8;
+  const w = h * 0.58;
+  const alphas = [0.45, 0.32, 0.20];
+  self._tmpCol.setHex(opts.tintHex != null ? opts.tintHex : 0xff8a2a);
+  for (let i = 0; i < count; i++) {
+    const u = (i + 1) / (count + 1);
+    const s = self._afterimages[i];
+    s.active = true; s.age = 0; s.dur = dur; s.a0 = alphas[i] || 0.25;
+    self._aiPos[i * 3] = from.x + (to.x - from.x) * u;
+    self._aiPos[i * 3 + 1] = h * 0.52;
+    self._aiPos[i * 3 + 2] = from.z + (to.z - from.z) * u;
+    self._aiSize[i * 2] = w; self._aiSize[i * 2 + 1] = h;
+    self._aiAlpha[i] = s.a0;
+    self._aiCol[i * 3] = self._tmpCol.r;
+    self._aiCol[i * 3 + 1] = self._tmpCol.g;
+    self._aiCol[i * 3 + 2] = self._tmpCol.b;
+  }
+  self._aiGeo.attributes.aPos.needsUpdate = true;
+  self._aiGeo.attributes.aSize.needsUpdate = true;
+  self._aiGeo.attributes.aAlpha.needsUpdate = true;
+  self._aiGeo.attributes.aColor.needsUpdate = true;
+}
+
+export function updateCrossAndAfterimages(self, d) {
+  if (self._crossPool) {
+    for (let i = 0; i < self._crossPool.length; i++) {
+      const g = self._crossPool[i];
+      if (!g.active) continue;
+      g.age += d;
+      const p = g.age / g.dur;
+      if (p >= 1) { g.active = false; g.sprite.visible = false; continue; }
+      const sc = g.size * (0.4 + 0.6 * (1 - Math.pow(1 - p, 3)));
+      g.sprite.scale.set(sc, sc, 1);
+      g.sprite.material.opacity = Math.pow(1 - p, 1.5);
+    }
+  }
+  if (self._afterimages && self._aiGeo) {
+    let aiDirty = false;
+    for (let i = 0; i < self._maxAfterimages; i++) {
+      const s = self._afterimages[i];
+      if (!s.active) { if (self._aiAlpha[i] !== 0) { self._aiAlpha[i] = 0; aiDirty = true; } continue; }
+      s.age += d;
+      if (s.age >= s.dur) { s.active = false; self._aiAlpha[i] = 0; aiDirty = true; continue; }
+      self._aiAlpha[i] = s.a0 * (1 - s.age / s.dur);
+      aiDirty = true;
+    }
+    if (aiDirty) self._aiGeo.attributes.aAlpha.needsUpdate = true;
+  }
+}
+
+export function clearCrossAndAfterimages(self) {
+  if (self._crossPool) for (let i = 0; i < self._crossPool.length; i++) { self._crossPool[i].active = false; self._crossPool[i].sprite.visible = false; }
+  if (self._afterimages && self._aiGeo) {
+    for (let i = 0; i < self._maxAfterimages; i++) { self._afterimages[i].active = false; self._aiAlpha[i] = 0; }
+    self._aiGeo.attributes.aAlpha.needsUpdate = true;
+  }
+}
+
+export function precompileVfxPools(self, renderer, camera, renderTarget) {
+  if (!renderer || !camera || !self || !self.scene) return;
+  const hidden = [];
+  const showOne = (arr) => {
+    if (!arr || !arr.length) return;
+    const m = arr[0].mesh || arr[0].sprite || arr[0];
+    if (m && !m.visible) { m.visible = true; hidden.push(m); }
+  };
+  showOne(self._slashes); showOne(self._rings); showOne(self._marks);
+  showOne(self._swirls); showOne(self._halos); showOne(self._crossPool);
+  showOne(self._zones); showOne(self._eliteRings); showOne(self._eliteLanes);
+  if (self._wardMesh && !self._wardMesh.visible) { self._wardMesh.visible = true; hidden.push(self._wardMesh); }
+  const prevDebris = self._debrisMesh ? self._debrisMesh.count : 0;
+  if (self._debrisMesh && prevDebris === 0) self._debrisMesh.count = 1;
+
+  const dummies = [];
+  const ft = getFallbackTex();
+  const dGeo = new THREE.BufferGeometry();
+  dGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -99, 0, 0.01, -99, 0, 0, -99, 0.01]), 3));
+  dGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+  dGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
+  dGeo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4));
+  dGeo.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+  const bone = new THREE.Bone();
+  const skel = new THREE.Skeleton([bone]);
+  const addDummy = (mat, skinned) => {
+    const m = skinned ? new THREE.SkinnedMesh(dGeo, mat) : new THREE.Mesh(dGeo, mat);
+    if (skinned) { m.add(bone.clone()); m.bind(skel); }
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+    self.scene.add(m);
+    dummies.push({ m, mat });
+  };
+  const env = self.scene.environment || null;
+  addDummy(new THREE.MeshStandardMaterial({ map: ft, envMap: env, roughness: 0.4, metalness: 0.8 }), false);
+  addDummy(new THREE.MeshStandardMaterial({ map: ft, envMap: env, roughness: 0.85, metalness: 0.1 }), true);
+  addDummy(new THREE.MeshPhysicalMaterial({ map: ft, envMap: env, roughness: 0.9, metalness: 0.05, sheen: 0.14 }), true);
+
+  const prevRT = renderer.getRenderTarget ? renderer.getRenderTarget() : null;
+  try {
+    if (renderTarget && renderer.setRenderTarget) renderer.setRenderTarget(renderTarget);
+    renderer.compile(self.scene, camera);
+    if (renderer.shadowMap && renderer.shadowMap.enabled && renderer.render) {
+      renderer.render(self.scene, camera);
+    }
+  } catch (e) { void e; }
+  if (renderer.setRenderTarget) renderer.setRenderTarget(prevRT);
+  for (let i = 0; i < dummies.length; i++) {
+    self.scene.remove(dummies[i].m);
+    dummies[i].mat.dispose();
+  }
+  dGeo.dispose();
+  if (self._debrisMesh && prevDebris === 0) self._debrisMesh.count = 0;
+  for (let i = 0; i < hidden.length; i++) hidden[i].visible = false;
 }
 
 function initBattleScarPool(self, g) {

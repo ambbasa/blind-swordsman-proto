@@ -230,15 +230,31 @@ export function attachSlotModels(group, slots) {
             group.add(pool);
           }
           if ((slot.key === 'ironBrazier' || slot.key === 'bronzeCenser' || slot.key === 'lantern') && (group.userData._fireLightCount || 0) < 4) {
-            group.userData._fireLightCount = (group.userData._fireLightCount || 0) + 1;
-            const fl = new THREE.PointLight(0xff9c3e, slot.key === 'lantern' ? 3.6 : 5.2, 14.5, 1.65);
-            fl.position.set(slot.x, propH * 0.92, slot.z);
-            group.add(fl);
+            let root = group;
+            while (root && root.parent) root = root.parent;
+            const pool = root && root.userData && root.userData._sceneryLightPool;
+            const freeSlot = pool && pool.find((s) => !s.owner);
+            if (freeSlot) {
+              group.userData._fireLightCount = (group.userData._fireLightCount || 0) + 1;
+              freeSlot.owner = group;
+              freeSlot.light.color.setHex(0xff9c3e);
+              freeSlot.light.intensity = slot.key === 'lantern' ? 3.6 : 5.2;
+              freeSlot.light.distance = 14.5;
+              freeSlot.light.position.set(slot.x + (group.position ? group.position.x : 0), propH * 0.92, slot.z + (group.position ? group.position.z : 0));
+            }
           }
         }
       }
       if (slot.bone) slot.bone.scale.setScalar(0.00001);
     });
   }
-  return { dispose() { disposed = true; } };
+  return {
+    dispose() {
+      disposed = true;
+      let root = group;
+      while (root && root.parent) root = root.parent;
+      const pool = root && root.userData && root.userData._sceneryLightPool;
+      if (pool) for (const s of pool) if (s.owner === group) { s.owner = null; s.light.intensity = 0; }
+    }
+  };
 }

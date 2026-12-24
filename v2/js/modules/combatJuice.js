@@ -57,7 +57,8 @@ export function createCombatJuice(rt) {
     const now = rt.S.elapsed || 0;
     if (now - (rt.S._lastFlashT || -9) < 0.34) return;
     rt.S._lastFlashT = now;
-    rt.S.impactFrameT = Math.max(rt.S.impactFrameT || 0, dur);
+    rt.S._impactDur = Math.min(0.085, Math.max(0.05, dur || 0.06));
+    rt.S.impactFrameT = Math.max(rt.S.impactFrameT || 0, rt.S._impactDur);
   }
 
   function removeSceneObj(obj) {

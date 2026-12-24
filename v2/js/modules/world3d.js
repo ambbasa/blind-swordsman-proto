@@ -258,6 +258,14 @@ async function makeWorld() {
   /* 점광원 풀은 재질 예열(prewarmInkSlash) 전에 만든다 — 조명 개수가 바뀌면 예열한 프로그램이 다시 링크된다.
      상시 visible(강도 0) 점광원은 모든 조명 재질의 프래그먼트 비용이므로, 품질이 high 가 아니면 2개만 만든다. */
   world.lights = new rt.InkLightPool(scene, { maxLights: rt.fxQ === 'high' ? 6 : 3, distance: 15 });
+  const sceneryLightPool = [];
+  for (let si = 0; si < 4; si++) {
+    const sl = new rt.THREE.PointLight(0xff9c3e, 0, 14.5, 1.65);
+    sl.castShadow = false;
+    scene.add(sl);
+    sceneryLightPool.push({ light: sl, owner: null });
+  }
+  scene.userData._sceneryLightPool = sceneryLightPool;
   world.inkUniforms = rt.createWorldInkUniforms();
   /* v514: Studio PMREM HDRI light-card envMap so metallic weapons/armor & Hunyuan3D 2.1 PBR catch crisp reflections */
   const _cleanPbrVfx = true;
@@ -479,6 +487,7 @@ function applyQuality(level) {
 function stepQuality(real) {
   const w = rt.three;
   if (!w || !w.renderer || DPR_QUERY || w.fxForced || !w.ql || !(real > 0) || real > 0.5) return;
+  if (rt.S && rt.S.playing) return;
   const q = w.ql;
   q.t += real;
   if (q.cool > 0) { q.cool -= real; return; }

@@ -20,12 +20,7 @@ export function addRitePropBeacon(THREE, parent, p) {
   bRing.visible = !p.used;
   parent.add(bRing);
 
-  /* v597: 원시 팔면체 덩어리 대신 은은한 PBR 등불 잔광 점광원(PointLight)으로 상호작용 기물 강조 */
-  const ptLight = new THREE.PointLight(col, isPearl ? 2.2 : 1.8, 7.5, 1.8);
-  ptLight.position.set(p.x, isPearl ? 1.1 : 1.8, p.z);
-  ptLight.userData.riteProp = p;
-  ptLight.visible = !p.used;
-  parent.add(ptLight);
+
 }
 
 export function tintRitePropModel(THREE, model, p) {

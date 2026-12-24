@@ -376,7 +376,7 @@ function stepBoss(z, dt) {
    bomber: 붙으면 부풀어 터진다. 셋 다 몸빛(테두리)으로 미리 구분된다. */
 const {
   stepEnemySpecial, noteHit, mirrorSave, relicDmgAdd, enemyAtkScale,
-  calcHeroDamage, heroHurt, bomberBlast
+  calcHeroDamage, heroHurt, onHeroHurtFx, beginHeroDeath, bomberBlast
 } = createEnemySpecials({
   $, rt, playAudio, addShake, addGoldEdge,
   spawnShot: function (a, b, c, d, e) { return spawnShot(a, b, c, d, e); }
@@ -1066,7 +1066,7 @@ function stepBossPat(z, dt) {
       rt.bossFx.triggerSlamImpact(z.x, z.z, L.r);
       if (rt.three) {
         const sr = L.r || 3.4;
-        if (rt.three.lights) rt.three.lights.burst(z.x, 1.6, z.z, { color: 0xff6230, intensity: 7.8, duration: 0.38, distance: 18 });
+        if (rt.three.lights) rt.three.lights.burst(z.x, 1.4, z.z, { color: 0xff8a2a, intensity: 8.5, duration: 0.34, distance: 16 });
         if (rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.8, r1: sr, colorHex: 0xff542e, coreHex: 0xfff0c4, dur: 0.42 });
         if (rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xff923e, speed: 9.0 });
         rt.triggerGroundCrackHeat(z.x, z.z, sr * 1.35, 0xff6230);
@@ -1250,5 +1250,5 @@ function maybeEnd() {
     }
     return _origDashAtBoss.apply(this, arguments);
   };
-  return { applySkin, bossCfg, calcHeroDamage, bossHasNewGimmick, bossMinions, bossPat, bossPatList, bossPhaseCheck, bossPoise, bossVisualOf, breakPillar, breakTotem, chantStroke, clashStroke, clearOrbitSpirits, cloneHeld, codexBoss, codexEvo, codexMon, dashAtBoss: _wrappedDashAtBoss, drawBossPat, endBossSide, endShrink, goldShotMaterial, hazardGeo, hazardPool, heroHurt, heroHurtForce, kiaiTap: _wrappedKiaiTap, kiaiWin, makePillarObj, makeReflectMesh, makeTotemObj, maybeEnd, mirrorSave, noteHit, notePatSeen, popClone, reflectGoldShots, reflectReady, refreshBossGlyphs, releaseShotMesh, relicDmgAdd, revealBoss, rhythmTap, sealStroke, shotGeo, shotMaterial, shotPool, showBossCard, spawnHazard, spawnShot, startBossPattern, startSeal, stepBoss, stepBossSummons, stepEnemySpecial, stepHazards, stepReflects, stepShots, stepShrink, summonDodgeTarget, syncBossOrbitSpirits, totemPool, trailMaterial, veilStroke };
+  return { applySkin, bossCfg, calcHeroDamage, bossHasNewGimmick, bossMinions, bossPat, bossPatList, bossPhaseCheck, bossPoise, bossVisualOf, breakPillar, breakTotem, chantStroke, clashStroke, clearOrbitSpirits, cloneHeld, codexBoss, codexEvo, codexMon, dashAtBoss: _wrappedDashAtBoss, drawBossPat, endBossSide, endShrink, goldShotMaterial, hazardGeo, hazardPool, heroHurt, heroHurtForce, onHeroHurtFx, beginHeroDeath, kiaiTap: _wrappedKiaiTap, kiaiWin, makePillarObj, makeReflectMesh, makeTotemObj, maybeEnd, mirrorSave, noteHit, notePatSeen, popClone, reflectGoldShots, reflectReady, refreshBossGlyphs, releaseShotMesh, relicDmgAdd, revealBoss, rhythmTap, sealStroke, shotGeo, shotMaterial, shotPool, showBossCard, spawnHazard, spawnShot, startBossPattern, startSeal, stepBoss, stepBossSummons, stepEnemySpecial, stepHazards, stepReflects, stepShots, stepShrink, summonDodgeTarget, syncBossOrbitSpirits, totemPool, trailMaterial, veilStroke };
 }

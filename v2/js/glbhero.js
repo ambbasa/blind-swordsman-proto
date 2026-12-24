@@ -209,8 +209,8 @@ export function makeHeroGlb(height) {
   const trail = trailAnchor ? createWeaponTrail(fit, trailAnchor, {
     baseLocal: heroDao ? heroDao.baseLocal : new THREE.Vector3(0, 0.12, 0.0),
     tipLocal: heroDao ? heroDao.tipLocal : new THREE.Vector3(0, 1.05, 0.0),
-    color: 0xf4f8ff,
-    tailColor: 0x5be8c4,
+    color: 0xffffff,
+    tailColor: 0x2e6fa8,
     glintScale: 1.05
   }) : null;
 
@@ -296,9 +296,9 @@ export function triggerHeroGlbBurst(G, name, shape) {
       } else if (shape === 'hline') {
         setTrailStyle(G.trail, 0xd8fff4, 0x48e0b8);
       } else {
-        if (clipKey === 'slash3') setTrailStyle(G.trail, 0xffe49a, 0xe84838);
-        else if (clipKey === 'slash2') setTrailStyle(G.trail, 0xd8fff4, 0x3ec8a8);
-        else setTrailStyle(G.trail, 0xf6f8ff, 0x7cb8ff);
+        if (clipKey === 'slash3') setTrailStyle(G.trail, 0xfff8e8, 0x6fbfff);
+        else if (clipKey === 'slash2') setTrailStyle(G.trail, 0xffffff, 0xb8e4ff);
+        else setTrailStyle(G.trail, 0xffffff, 0x9fd8ff);
       }
     }
   } else if (name === 'dodge') {

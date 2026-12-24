@@ -259,6 +259,8 @@ export function createArenaPrewarm(rt) {
       THREE: rt.THREE, renderer: rt.three.renderer, scene: rt.three.scene, camera: rt.three.camera,
       recipes: prewarmRecipes(),
       budgetMs: budget || 8, texPerFrame: 2,
+      shouldPause: function () { return !!(rt.S && rt.S.playing); },
+      getRenderTarget: function () { return rt.three && rt.three.bloom && rt.three.bloom.composer && rt.three.bloom.composer.inputBuffer; },
       textures: [rt.art.trailTex, rt.art.torchGlow, rt.art.glowTex, rt.art.shadowTex,
         rt.art.images && rt.art.images.inkStroke, rt.art.images && rt.art.images.inkLit, rt.art.images && rt.art.images.inkDab]
     }).then(function (r) {

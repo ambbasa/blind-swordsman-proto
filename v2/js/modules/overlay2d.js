@@ -416,7 +416,6 @@ function drawOverlays(ctx, r, hs) {
   }
   /* 4) 보스 돌진 예고선: v0.50 수묵·주홍 테이퍼 레인 + 전진 화살 펄스 */
   /* v277: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
-  rt.bossFx.drawHazards(ctx, rt.projectXZ, rt.S.hazards, t);
   rt.bossFx.drawShots(ctx, rt.projectXZ, rt.S.shots, t, rt.S.hero);
   const lesson = rt.S.aimLesson;
   if (lesson && rt.S.playing && !rt.S.paused && lesson.target.alive && t < lesson.until && !rt.S.dash) {
@@ -744,8 +743,34 @@ function drawV31(ctx, r, hs, t) {
       ctx.restore();
     }
   }
-  if (rt.S && rt.S.justParryInvertT > 0) rt.S.justParryInvertT = 0;
-  if (rt.S && rt.S.impactFrameT > 0) rt.S.impactFrameT = 0;
+  const _impEl = typeof document !== 'undefined' ? (rt._impactEl || (rt._impactEl = document.getElementById('impactPulse'))) : null;
+  const _impDt = Math.min(0.05, rt.frameDt || 0.016);
+  let _impFlash = 0, _impDark = 0;
+  if (rt.S && rt.S.justParryInvertT > 0) {
+    const k = Math.min(1, rt.S.justParryInvertT / 0.14);
+    _impFlash = Math.max(_impFlash, 0.30 * k);
+    _impDark = Math.max(_impDark, 0.35 * Math.sin(k * Math.PI));
+    rt.S.justParryInvertT = Math.max(0, rt.S.justParryInvertT - _impDt);
+  }
+  if (rt.S && rt.S.impactFrameT > 0) {
+    const dur = rt.S._impactDur || 0.06;
+    const p = Math.min(1, Math.max(0, 1 - rt.S.impactFrameT / dur));
+    const fl = p < 0.33 ? 0.35 : 0.35 * Math.pow(Math.max(0, 1 - (p - 0.33) / 0.67), 1.5);
+    const dk = 0.55 * Math.sin(Math.min(1, Math.max(0, (p - 0.25) / 0.75)) * Math.PI);
+    _impFlash = Math.max(_impFlash, fl);
+    _impDark = Math.max(_impDark, dk);
+    rt.S.impactFrameT = Math.max(0, rt.S.impactFrameT - _impDt);
+  }
+  if (_impEl && !(rt.S && rt.S.heroDying)) {
+    if (_impFlash > 0.005 || _impDark > 0.005) {
+      _impEl.style.opacity = '1';
+      _impEl.style.background =
+        'radial-gradient(ellipse at 50% 50%, rgba(5,7,10,0) 45%, rgba(5,7,10,' + _impDark.toFixed(3) + ') 100%),' +
+        'rgba(255,255,255,' + _impFlash.toFixed(3) + ')';
+    } else if (_impEl.style.opacity !== '0') {
+      _impEl.style.opacity = '0';
+    }
+  }
   if (rt.S && rt.S.cleaveCutT > 0) {
     rt.S.cleaveCutT = Math.max(0, rt.S.cleaveCutT - Math.min(0.05, rt.frameDt || 0.016));
     if (rt.S.cleaveCutT <= 0 && rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
