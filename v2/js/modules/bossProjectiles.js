@@ -1,5 +1,5 @@
 /* v2/js/modules/bossProjectiles.js — v1.55 보스·원거리 몬스터 투사체(3D 종족별 투사체) 및 다중 장판 오브젝트 풀 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG, SHOT_ORB_VERT, SHOT_ORB_FRAG, SHOT_TAIL_VERT, SHOT_TAIL_FRAG } from './simanVfxShaders.js?v=v612';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG, SHOT_ORB_VERT, SHOT_ORB_FRAG, SHOT_TAIL_VERT, SHOT_TAIL_FRAG } from './simanVfxShaders.js?v=v613';
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;
@@ -404,7 +404,7 @@ export function createBossProjectiles(deps) {
       _hazardRuneTex.needsUpdate = true;
       return _hazardRuneTex;
     }
-    _hazardRuneTex = new T.TextureLoader().load('assets/textures/vfx/hazard_rune_ring.png?v=v612');
+    _hazardRuneTex = new T.TextureLoader().load('assets/textures/vfx/hazard_rune_ring.png?v=v613');
     _hazardRuneTex.colorSpace = T.NoColorSpace;
     _hazardRuneTex.wrapS = T.ClampToEdgeWrapping;
     _hazardRuneTex.wrapT = T.ClampToEdgeWrapping;

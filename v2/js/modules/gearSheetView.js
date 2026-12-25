@@ -1,9 +1,9 @@
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
 import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf, computeCombatPower, stageRecommendedPower } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v612';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v612';
-import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v612';
+import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v613';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v613';
+import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v613';
 
 let _rail = 'stat';
 let _lastPower = null;
@@ -18,7 +18,7 @@ const STAT_ART = Object.freeze({
 });
 
 function imgArt(file) {
-  return '<img class="g4-art-img" src="assets/ui/' + file + '?v=v612" alt="" width="44" height="44" decoding="async">';
+  return '<img class="g4-art-img" src="assets/ui/' + file + '?v=v613" alt="" width="44" height="44" decoding="async">';
 }
 
 function activeBuyMul() {
@@ -169,42 +169,44 @@ function relicRowsOf(save, swordBlueprint) {
   });
 }
 
-function supplyRowsOf(save) {
+export function supplyRowsOf(save) {
   const coins = save.coins || 0;
   const dk = todayKey();
-  const offer = getEnergyShopOffer(save, dk);
-  const inkOff = getInkShopOffer(save, dk);
-  const blessCost = 140;
-  const blessOn = !!save.bless;
+  const offer = getEnergyShopOffer(save, Date.now(), dk);
+  const energyAtLimit = offer.reason === 'limit';
+  const inkOff = getInkShopOffer(save, 1, dk);
+  const inkAtCap = inkOff.reason === 'limit' || inkOff.remDaily <= 0;
+  const blessCost = 250;
+  const blessOn = !!save.runBlessing;
   const regenMin = Math.round(ENERGY_REGEN_MS / 60000);
   return [
     {
-      id: 'energy', art: imgArt('ico_energy.webp'), name: '기력 충전',
-      badge: '오늘 ' + offer.usedToday + '/' + offer.maxPerDay,
-      delta: '기력 +' + offer.amount + ' 즉시 충전 (' + regenMin + '분마다 1 자동 회복)',
-      costTxt: offer.canBuy ? (offer.cost.toLocaleString() + '엽전') : '오늘 한도 완료',
-      can: offer.canBuy && coins >= offer.cost,
-      act: 'buy-energy',
-      btnLbl: offer.canBuy ? '충전' : '완료'
+      id: 'energy', art: imgArt('ico_supply_energy.webp'), name: '기력 충전',
+      badge: '오늘 ' + offer.bought + '/' + offer.maxDaily,
+      delta: '기력 +' + offer.gain + ' 즉시 충전 (' + regenMin + '분마다 1 자동 회복)',
+      costTxt: energyAtLimit ? '오늘 한도 완료' : (offer.cost.toLocaleString() + '엽전'),
+      can: !!offer.canBuy,
+      act: energyAtLimit ? '' : 'buy-energy',
+      btnLbl: energyAtLimit ? '완료' : (offer.canBuy ? '충전' : '부족')
     },
     {
-      id: 'ink', art: imgArt('ico_ink.webp'), name: '먹묵 보충',
-      badge: inkOff.atCap ? '완료' : ('+' + inkOff.amount + ' 먹묵'),
+      id: 'ink', art: imgArt('ico_supply_ink.webp'), name: '먹묵 보충',
+      badge: inkAtCap ? '완료' : ('+' + inkOff.gain + ' 먹묵'),
       delta: '무구 벼림·비전서 연마용 먹묵 (' + inkOff.usedToday + '/' + inkOff.dailyCap + ')',
-      costTxt: inkOff.atCap ? '오늘 한도 완료' : (inkOff.cost.toLocaleString() + '엽전'),
-      can: inkOff.canBuy && coins >= inkOff.cost,
-      act: 'buy-ink',
-      btnLbl: inkOff.atCap ? '완료' : '구매'
+      costTxt: inkAtCap ? '오늘 한도 완료' : (inkOff.cost.toLocaleString() + '엽전'),
+      can: !!inkOff.canBuy,
+      act: inkAtCap ? '' : 'buy-ink',
+      btnLbl: inkAtCap ? '완료' : (inkOff.canBuy ? '구매' : '부족')
     },
     {
-      id: 'bless', art: imgArt('ico_bless.webp'), name: '출정 축복',
+      id: 'bless', art: imgArt('ico_supply_bless.webp'), name: '출정 축복',
       badge: blessOn ? '적용 중' : '1판 한정',
-      delta: '다음 판 시작 시 첫 검의 각성 즉시 발동',
+      delta: '다음 판 시작 시 리롤 +2 · 시작 참 50%',
       costTxt: blessOn ? '다음 판 발동 대기' : (blessCost + '엽전'),
       equipped: blessOn,
       can: !blessOn && coins >= blessCost,
       act: blessOn ? '' : 'buy-bless',
-      btnLbl: blessOn ? '적용 중' : '축복'
+      btnLbl: blessOn ? '적용 중' : (coins >= blessCost ? '축복' : '부족')
     }
   ];
 }
@@ -218,8 +220,8 @@ function samsaraRowsOf(save) {
     const chk = open && !max ? canUpgradeSamsaraSink(save, d.id) : { ok: false };
     return {
       id: d.id, art: imgArt(d.ico), name: d.name,
-      badge: open ? ('Lv.' + lv + '/' + d.maxLv) : '16장 해금',
-      delta: !open ? '16장 돌파(윤회 진입) 시 해금' : (max ? ('최대 ' + d.effectText(lv)) : (d.effectText(lv) + ' → ' + d.effectText(lv + 1))),
+      badge: open ? ('Lv.' + lv + '/' + d.maxLv) : '잠김',
+      delta: !open ? ('최대 ' + d.effectText(d.maxLv)) : (max ? ('최대 ' + d.effectText(lv)) : (d.effectText(lv) + ' → ' + d.effectText(lv + 1))),
       costTxt: !open || max ? '' : formatSinkCostLabel(cost),
       locked: !open,
       can: !!chk.ok,
@@ -235,8 +237,8 @@ function samsaraRowsOf(save) {
     const atCap = open && off1.reason === 'limit';
     rows.push({
       id: sm.id, art: imgArt(sm.ico), name: sm.name,
-      badge: open ? ('보유 ' + have.toLocaleString() + ' · ' + off1.usedToday + '/' + off1.dailyCap) : '16장 해금',
-      delta: !open ? '16장 돌파(윤회 진입) 시 해금' : (atCap ? '오늘 주조 한도 완료' : sm.desc),
+      badge: open ? ('보유 ' + have.toLocaleString() + ' · ' + off1.usedToday + '/' + off1.dailyCap) : '잠김',
+      delta: !open ? sm.desc : (atCap ? '오늘 주조 한도 완료' : sm.desc),
       costTxt: !open || atCap ? '' : (sm.coins.toLocaleString() + '엽전'),
       locked: !open,
       can: open && off1.ok,
@@ -251,6 +253,10 @@ function samsaraRowsOf(save) {
 
 export function getActiveGearRail() {
   return _rail;
+}
+
+export function setActiveGearRail(rail) {
+  _rail = rail || 'stat';
 }
 
 export function renderGearSheetHtml(opts) {
@@ -280,7 +286,7 @@ export function renderGearSheetHtml(opts) {
 
   const tabsHtml = rails.map((r) =>
     '<button type="button" class="g4-tab-btn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico" src="assets/ui/' + r.ico + '?v=v612" alt="" width="18" height="18"><span>' + r.name + '</span></button>'
+      '<img class="ui-ico" src="assets/ui/' + r.ico + '?v=v613" alt="" width="18" height="18"><span>' + r.name + '</span></button>'
   ).join('');
 
   const myPw = computeCombatPower(save);
@@ -335,9 +341,14 @@ export function renderGearSheetHtml(opts) {
     '</div>';
   }).join('');
 
+  const bannerHtml = (_rail === 'samsara' && !isSamsaraSinkUnlocked(save))
+    ? '<div class="g6-unlock-banner">16장 돌파(윤회 진입) 시 모든 윤회 연성·주조가 해금됩니다.</div>'
+    : '';
+
   return '<div class="g4-shell g5-shell">' +
     '<div class="g4-tabs-top" role="tablist" aria-label="성장 분류">' + tabsHtml + '</div>' +
     powerBarHtml +
+    bannerHtml +
     '<div class="g4-list">' + listHtml + '</div>' +
     mulHtml +
   '</div>';

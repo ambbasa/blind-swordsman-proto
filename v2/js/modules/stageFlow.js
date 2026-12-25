@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v612';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v613';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v612';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v612';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v613';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v613';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -1175,9 +1175,11 @@ function refreshTitleHelp() {
     const s3Goal = (st.star3 && st.star3.text) ? st.star3.text : ('콤보 ' + Math.ceil((st.starCombo || 14) * ((rt.CFG && rt.CFG.star3ComboMul) || 0.8)) + ' 달성');
     const br = (rt.save.bossRanks && rt.save.bossRanks[String(st.id)]) || null;
     const rankStr = (br && br.grade) ? (' · 최고 등급 <b>' + br.grade + '</b> (' + br.bestSec + '초)') : '';
-    note.innerHTML = '제' + chAct + '막 ' + chActName + alName + ' · ' + st.tag + ' · ' + timeFmt + ' · '
-      + '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) + rankStr
-      + '<br><span class="sn-exam">★3 시험 조건: <b>' + s3Goal + '</b> · ' + rt.curMode().name + '</span>';
+    const recPw = rt.stageRecommendedPower ? rt.stageRecommendedPower(st.id) : 0;
+    const recStr = recPw ? (' · 권장 전투력 <b>' + recPw.toLocaleString() + '</b>') : '';
+    note.innerHTML = '<div class="sn-head"><b>제' + st.id + '장 · ' + st.name + '</b><span>' + '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) + '</span></div>'
+      + '<div class="sn-meta">제' + chAct + '막 ' + chActName + alName + ' · ' + timeFmt + recStr + rankStr + '</div>'
+      + '<div class="sn-exam">★3 조건: <b>' + s3Goal + '</b> · ' + rt.curMode().name + '</div>';
   }
   rt.renderModes();
   renderStageSelect(sel);
@@ -1203,8 +1205,9 @@ function renderStageSelect(sel) {
       for (let i = 0; i < 4; i++) stars += ((rt.save.stars || {})[first + i] || 0);
       const on = a === titleAct;
       const aName = rt.actNameOf ? rt.actNameOf(a) : (rt.ACT_NAMES[((a - 1) % 4) + 1] || '');
+      const unlockHint = (first - 1) + '장 돌파';
       return '<button type="button" class="act-tab' + (on ? ' on' : '') + (openA ? '' : ' lock') + '" data-act="' + a + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">'
-        + '<b>제' + a + '막</b><span>' + aName + '</span><i>' + (openA ? ('★ ' + stars + '/12') : '잠김') + '</i></button>';
+        + '<b>제' + a + '막</b><span>' + aName + '</span><i>' + (openA ? ('★ ' + stars + '/12') : unlockHint) + '</i></button>';
     }).join('');
     tabs.querySelectorAll('[data-act]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1226,10 +1229,10 @@ function renderStageSelect(sel) {
     const br = (rt.save.bossRanks && rt.save.bossRanks[String(s2.id)]) || null;
     const rankPip = (!lock && br && br.grade) ? ('<em class="rank-pip g-' + br.grade.toLowerCase() + '">' + br.grade + '</em>') : '';
     const st = lock ? '' : ('<span class="st">' + '★'.repeat(stars) + '<i>' + '☆'.repeat(Math.max(0, 3 - stars)) + '</i>' + rankPip + '</span>');
-    const s3Txt = (!lock && s2.star3 && s2.star3.text) ? ('<span class="s3-tag">★3 ' + s2.star3.text + '</span>') : '';
     const tLabel = rt.formatStageTime ? rt.formatStageTime(s2.time) : (s2.time + '초');
+    const lockTxt = lock ? ('<span class="tm">' + Math.max(1, s2.id - 1) + '장 돌파 해금</span>') : ('<span class="tm">' + tLabel + '</span>');
     return '<button type="button" class="stage-chip' + (s2.id === cur ? ' on' : '') + (lock ? ' lock' : '') + '" data-stage="' + s2.id + '"' + (lock ? ' disabled' : '') + '>'
-      + '<b>' + (lock ? '·' : (s2.id + '장')) + '</b>' + (lock ? '잠김<br>' + s2.name : s2.name) + st + s3Txt + '<span class="tm">' + tLabel + '</span></button>';
+      + '<b>' + s2.id + '장</b><span class="sc-name">' + s2.name + '</span>' + st + lockTxt + '</button>';
   }).join('');
   box.querySelectorAll('[data-stage]').forEach(function (b) {
     b.addEventListener('click', function () {

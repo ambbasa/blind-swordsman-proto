@@ -4,7 +4,7 @@
    ov-pause 는 넣지 않는다: game.js(guardEvents)의 ESC 가 일시정지/재개를 맡는다. 이 리스너가 먼저 등록되므로
    여기서도 재개하면 곧이어 game.js 가 다시 일시정지해 ESC 로 풀리지 않는다. */
 const CLOSE_MAP = {
-  'ov-stages': 'btnStagesClose',
+  'ov-stages': 'btnStagesX',
   'ov-shop': 'btnShopClose',
   'ov-cosmetic': 'btnCosClose',
   'ov-daily': 'btnDailyClose',
@@ -27,6 +27,13 @@ export function initOverlayShell() {
 
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    const a11y = document.getElementById('titleA11y');
+    if (a11y && !a11y.hidden) {
+      e.preventDefault(); a11y.hidden = true;
+      const bd = document.getElementById('settingsBackdrop');
+      if (bd) bd.hidden = true;
+      return;
+    }
     const sdp = document.getElementById('schoolDetailPop');
     if (sdp && !sdp.hidden) {
       const sdpClose = document.getElementById('btnSdpClose');

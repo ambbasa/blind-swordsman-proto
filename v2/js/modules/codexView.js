@@ -5,7 +5,7 @@ import { ARCHIVED_EVOLUTIONS, REQUIRED_EVOLUTIONS } from './upgrades.js';
 import { STAGES, ACT_NAMES } from './stages.js';
 import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
 import { PAT_CODE, patternGimmickIconOf } from './bossCatalog.js';
-import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v612';
+import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v613';
 
 export const CODEX_SPECIES = [
   ['hero', '심안'],
@@ -85,11 +85,11 @@ export function codexSpeciesCategoryOf(sp) {
 }
 
 export function codexPortraitPathOf(sp) {
-  if (sp === 'hero') return 'assets/portraits/portrait_hero.webp?v=v612';
-  if (sp.indexOf('dungeon_') === 0) return 'assets/portraits/portrait_' + sp + '.webp?v=v612';
-  if (BOSS_PORTRAIT_OVERRIDES[sp]) return 'assets/portraits/' + BOSS_PORTRAIT_OVERRIDES[sp] + '.webp?v=v612';
-  if (/_midboss$/.test(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v612';
-  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v612';
+  if (sp === 'hero') return 'assets/portraits/portrait_hero.webp?v=v613';
+  if (sp.indexOf('dungeon_') === 0) return 'assets/portraits/portrait_' + sp + '.webp?v=v613';
+  if (BOSS_PORTRAIT_OVERRIDES[sp]) return 'assets/portraits/' + BOSS_PORTRAIT_OVERRIDES[sp] + '.webp?v=v613';
+  if (/_midboss$/.test(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v613';
+  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v613';
   return null;
 }
 
@@ -311,9 +311,15 @@ export function renderCodexView(opts) {
     }
   } else if (ctab === 'mon') {
     out.push('<div class="codex-group"><h3>귀물 ' + counts.mon + '/8</h3><div class="codex-grid">');
+    const _monHint = {
+      imp: '출현: 제1막 · 1장~', brute: '출현: 제1막 · 2장~', stone: '출현: 제1막 · 3장~',
+      elite: '출현: 제1막 · 3장~ (먹묵 +1)', charger: '출현: 제2막 · 5장~', thrower: '출현: 제2막 · 5장~',
+      bomber: '출현: 제2막 · 6장~', clone: '출현: 제2막 · 8장 보스전'
+    };
     monCode.forEach(function (m) {
       const on = !!(save.codex.mon && save.codex.mon[m.id]);
-      out.push('<div class="codex-cell' + (on ? ' on' : ' unknown') + '"><b>' + (on ? m.name : '???') + '</b><span>' + (on ? m.desc : '') + '</span></div>');
+      const hint = _monHint[m.id] || '전투에서 조우 시 해금';
+      out.push('<div class="codex-cell' + (on ? ' on' : ' unknown') + '"><b>' + (on ? m.name : '???') + '</b><span>' + (on ? m.desc : hint) + '</span></div>');
     });
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>보스 ' + counts.boss + '/' + STAGES.length + '</h3><div class="codex-grid">');
@@ -324,9 +330,11 @@ export function renderCodexView(opts) {
       const br = (save.bossRanks && save.bossRanks[String(st.id)]) || null;
       const rankHtml = (rec && br && br.grade) ? ('<em class="cx-rank g-' + br.grade.toLowerCase() + '">' + br.grade + ' · ' + br.bestSec + '초</em>') : '';
       const _pKey = st.bossPortrait || _actPort[st.id];
-      const portHtml = (rec && _pKey) ? ('<img class="cx-port" src="assets/portraits/' + _pKey + '.webp?v=v612" alt="' + st.bossName + '" width="32" height="32">') : '';
+      const portHtml = (rec && _pKey) ? ('<img class="cx-port" src="assets/portraits/' + _pKey + '.webp?v=v613" alt="' + st.bossName + '" width="32" height="32">') : '';
       const spAttr = (rec && _act3d[st.id]) ? (' data-dgboss="' + _act3d[st.id] + '"') : '';
-      out.push('<div class="codex-cell' + (rec ? ' on' : ' unknown') + (portHtml ? ' has-art' : '') + '"' + spAttr + '>' + portHtml + '<div><b>' + (rec ? st.bossName : '???') + '</b><span>' + (rec ? st.name : '') + '</span>' + rankHtml + '</div></div>');
+      const actNo = Math.ceil((st.id || 1) / 4);
+      const bossHint = '출현: 제' + actNo + '막 ' + st.id + '장 보스전';
+      out.push('<div class="codex-cell' + (rec ? ' on' : ' unknown') + (portHtml ? ' has-art' : '') + '"' + spAttr + '>' + portHtml + '<div><b>' + (rec ? st.bossName : '???') + '</b><span>' + (rec ? st.name : bossHint) + '</span>' + rankHtml + '</div></div>');
     });
     out.push('</div></div>');
     const _dgKeys = ['vault', 'furnace', 'archive', 'trial_flash', 'trial_flame', 'trial_frost', 'trial_poison', 'trial_shadow'];
@@ -334,16 +342,21 @@ export function renderCodexView(opts) {
     _dgKeys.forEach(function (dk) {
       const bp = DUNGEON_BOSS_PROFILES[dk];
       if (!bp) return;
-      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v612" alt="' + bp.name + '" width="32" height="32">') : '';
+      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v613" alt="' + bp.name + '" width="32" height="32">') : '';
       out.push('<div class="codex-cell on has-art" data-dgboss="dungeon_' + dk + '">' + portHtml + '<div><b>' + bp.name + '</b><span>' + bp.gimmickTag + ' · ' + bp.gimmickDesc + '</span></div></div>');
     });
     out.push('</div></div>');
   } else {
-    out.push('<div class="codex-group"><h3>보스 6대 핵심 기믹 (4색 예고 공략)</h3><div class="codex-gimmick-list">');
+    out.push('<div class="codex-group"><h3>보스 6대 핵심 기믹 (예고 색 범례)</h3>' +
+      '<div class="cx-cue-legend" aria-label="예고 색 범례">' +
+        '<span class="cx-cue-chip cue-jade"><i aria-hidden="true"></i>청록 · 기믹/안전지대</span>' +
+        '<span class="cx-cue-chip cue-gold"><i aria-hidden="true"></i>황금 · 패링/파괴</span>' +
+        '<span class="cx-cue-chip cue-red"><i aria-hidden="true"></i>적홍 · 치명/회피</span>' +
+      '</div><div class="codex-gimmick-list">');
     PAT_CODE.filter(function (p) { return p.slot >= 13 && p.slot <= 18; }).forEach(function (p) {
       const cue = (patCue && patCue[p.id]) || 'jade';
       const ico = patternGimmickIconOf(p.id);
-      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v612" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
+      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v613" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
     });
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>진화 ' + counts.evo + '/' + evoSlots + '</h3><div class="codex-grid">');

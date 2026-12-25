@@ -75,12 +75,12 @@ test('v4 itemArt ships 10 trail WebPs and 7 dedicated cloak WebPs on disk', asyn
   assert.equal(ICON_ASSET_COUNTS.cloaks, 7);
   for (const tid of ['ink', 'jade_bamboo', 'crimson_moon', 'gold_leaf', 'samsara_lotus', 'samsara_crimson', 'samsara_abyss', 'celadon_wave', 'obsidian_lightning', 'astral_gold_void']) {
     const tag = getCosmeticSvg('trail', tid);
-    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v612'), 'Trail WebP tag missing: ' + tid);
+    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v613'), 'Trail WebP tag missing: ' + tid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_' + tid + '.webp')), 'Trail WebP file missing: ' + tid);
   }
   for (const cid of ['celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
     const tag = getCosmeticSvg('cloak', cid);
-    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v612'), 'Cloak WebP tag missing: ' + cid);
+    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v613'), 'Cloak WebP tag missing: ' + cid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_' + cid + '.webp')), 'Cloak WebP file missing: ' + cid);
   }
 });
@@ -94,13 +94,13 @@ test('v4 ilseom VFX removes 1.6s lingering white ribbon and emits crisp straight
   assert.ok(cvlSrc.includes('0x38f2be') && cvlSrc.includes('vfx.spawnLightning('), 'makeSlash must emit jade/trail straight lightning');
 });
 
-test('codex 3d viewer resolves all 11 monster portrait WebPs with v612 cache bust', async () => {
+test('codex 3d viewer resolves all 11 monster portrait WebPs with v613 cache bust', async () => {
   const { CODEX_SPECIES, codexSpeciesCategoryOf, codexPortraitPathOf } = await import('../../v2/js/modules/codexView.js');
   const monsters = CODEX_SPECIES.map(([id]) => id).filter(id => codexSpeciesCategoryOf(id) === 'mon');
   assert.equal(monsters.length, 11);
   for (const id of monsters) {
     const p = codexPortraitPathOf(id);
-    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v612');
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v613');
     assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
   }
 });
@@ -161,4 +161,45 @@ test('v5 codex 3d detail card renders species info, category, and bonus for all 
   assert.equal(info.cat, '귀물');
   const card = renderCodexDetailCardHtml('baekgol_skeleton', save, 5);
   assert.ok(card.includes('백골 무사') && card.includes('도감 보너스 엽전 +5%'));
+});
+
+test('v613 supply tab: zero undefined strings and all supply icons exist on disk', async () => {
+  const { supplyRowsOf, renderGearSheetHtml, setActiveGearRail } = await import('../../v2/js/modules/gearSheetView.js');
+  const save = { stage: 6, coins: 1200, ink: 10, energy: { cur: 50, updatedAt: Date.now(), boughtDate: '2026-12-25', boughtCount: 0 } };
+  const rows = supplyRowsOf(save);
+  assert.equal(rows.length, 3);
+  for (const r of rows) {
+    assert.ok(!String(r.badge).includes('undefined'), 'badge must not contain undefined: ' + r.badge);
+    assert.ok(!String(r.delta).includes('undefined'), 'delta must not contain undefined: ' + r.delta);
+    assert.ok(!String(r.costTxt).includes('undefined'), 'costTxt must not contain undefined: ' + r.costTxt);
+    const m = /assets\/ui\/([a-z0-9_]+\.webp)/i.exec(r.art);
+    assert.ok(m, 'supply row must have valid webp icon: ' + r.art);
+    assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/ui', m[1])), 'supply icon file must exist: ' + m[1]);
+  }
+  setActiveGearRail('supply');
+  const html = renderGearSheetHtml({ save, cfg: {}, statUnlocked: {}, swordBlueprint: {}, curStage: 6 });
+  assert.ok(!html.includes('undefined'), 'rendered supply html must contain zero undefined');
+  assert.ok(!html.includes('ico_bless.webp'), 'legacy 404 ico_bless.webp must not appear');
+  setActiveGearRail('stat');
+});
+
+test('v613 result screen: single source of truth for goal & CTA and no duplicate death cause', async () => {
+  const { computeNextGoalProgress, resolveResultGoalAction } = await import('../../v2/js/modules/economy.js');
+  const save = { stage: 6, coins: 5000, ink: 50, swords: { owned: { muk: true }, equipped: 'muk', forge: { muk: 0 } }, stars: { 1: 3 } };
+  const gp = computeNextGoalProgress(save, {});
+  const act = resolveResultGoalAction(save, {});
+  assert.ok(gp && act, 'goal and action must resolve');
+  assert.equal(act.label, gp.label, 'CTA target must match next goal label');
+  assert.ok(act.ctaLabel.includes(gp.label), 'CTA text must reference the exact same next goal');
+  const rlSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/runLoop.js'), 'utf8');
+  assert.match(rlSrc, /resolveResultGoalAction/, 'runLoop must use single source of truth resolveResultGoalAction');
+  assert.match(rlSrc, /_rawWhy !== msg/, 'runLoop must not duplicate defeat message in defeat review card');
+});
+
+test('v613 cloak shader: glbhero.js excludes head/hair via aHeadMask and keeps sword meshes isolated', () => {
+  const heroSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
+  assert.match(heroSrc, /aHeadMask/, 'glbhero.js must compute per-vertex aHeadMask');
+  assert.match(heroSrc, /vHeadMask/, 'glbhero.js must pass vHeadMask to fragment shader');
+  assert.ok(heroSrc.includes('isCloth = (1.0 - isSkin) * (1.0 - isHeadRegion)'), 'isCloth must exclude head/hair region');
+  assert.ok(heroSrc.includes('if (isSword)') && heroSrc.includes('swordMeshes.push(o)'), 'sword meshes must remain outside cloak recolor branch');
 });

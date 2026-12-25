@@ -4,8 +4,8 @@
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v612';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v612';
+import { bossSealBonuses } from './samsaraRanks.js?v=v613';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v613';
 import { BALANCE_V049 } from './balance.js';
 
 export const POWER_COEFFS = Object.freeze({
@@ -180,12 +180,16 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
     const unlocked = !sw.unlock || Number(stars[sw.unlock] || stars[String(sw.unlock)] || 0) > 0;
     if (unlocked) {
       const pct = Math.min(100, Math.round((coins / sw.price) * 100));
-      candidates.push({ label: sw.name + ' 제작', cur: coins, target: sw.price, unit: '엽전', pct, ready: coins >= sw.price, prio: 3 });
+      candidates.push({
+        kind: 'sword-buy', id: sw.id, shopRail: 'sword',
+        label: sw.name + ' 제작',
+        ctaLabel: sw.name + ' 제작 바로가기 (' + sw.price.toLocaleString() + '엽전)',
+        cur: coins, target: sw.price, unit: '엽전', pct, ready: coins >= sw.price, prio: 3
+      });
       break;
     }
   }
 
-  /* 2) 장착 무구 다음 벼림/초월 연성 */
   const eqId = (saveObj.swords && saveObj.swords.equipped) || 'muk';
   const flv = swordForgeLv(saveObj, eqId);
   const fc = forgeCostOf(flv);
@@ -196,7 +200,9 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
     const sw = SWORDS.find((s) => s.id === eqId) || SWORDS[0];
     const tag = fc.transcend ? (' 초월 +' + (flv + 1)) : (' 벼림 +' + (flv + 1));
     candidates.push({
+      kind: 'sword-forge', id: eqId, shopRail: 'sword',
       label: sw.name + tag,
+      ctaLabel: sw.name + tag + ' 바로 강화',
       cur: coins,
       target: fc.coins,
       inkCur: ink,
@@ -208,7 +214,6 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
     });
   }
 
-  /* 3) 가장 저렴한 미완성 비전서 노드 */
   let cheapNode = null;
   for (let i = 0; i < CODEX_TREE_SCHOOLS.length; i++) {
     const sc = CODEX_TREE_SCHOOLS[i];
@@ -227,7 +232,9 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
     const iRatio = Math.min(1, ink / Math.max(1, cheapNode.cost.ink));
     const pct = Math.min(100, Math.round(Math.min(cRatio, iRatio) * 100));
     candidates.push({
+      kind: 'codex', id: cheapNode.nd.id, shopRail: 'codex',
       label: '비전서 · ' + cheapNode.nd.name + ' Lv' + (cheapNode.lv + 1),
+      ctaLabel: '비전서 · ' + cheapNode.nd.name + ' 바로 연마',
       cur: coins,
       target: cheapNode.cost.coins,
       inkCur: ink,
@@ -239,18 +246,36 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
     });
   }
 
-  /* 4) 기본 공력 단련 폴백 */
   const atkDef = STAT_DEFS[0];
   const atkLv = Math.max(0, Number(saveObj.atkLv || 0));
   if (atkLv < statMaxLvFor(atkDef, saveObj, cfg)) {
     const cost = statUpgradeCost(atkLv, cfg);
     const pct = Math.min(100, Math.round((coins / Math.max(1, cost)) * 100));
-    candidates.push({ label: '공력 Lv' + (atkLv + 1) + ' 단련', cur: coins, target: cost, unit: '엽전', pct, ready: coins >= cost, prio: 4 });
+    candidates.push({
+      kind: 'stat', id: atkDef.id, shopRail: 'stat', lv: atkLv,
+      label: '공력 Lv' + (atkLv + 1) + ' 단련',
+      ctaLabel: '공력 Lv ' + (atkLv + 1) + ' 바로 단련 (' + cost.toLocaleString() + '엽전)',
+      cur: coins, target: cost, unit: '엽전', pct, ready: coins >= cost, prio: 4
+    });
   }
 
   if (!candidates.length) return null;
   candidates.sort((a, b) => (a.prio - b.prio) || (b.pct - a.pct));
   return candidates[0];
+}
+
+export function resolveResultGoalAction(saveObj = {}, cfg = {}) {
+  const gp = computeNextGoalProgress(saveObj, cfg);
+  if (!gp) return null;
+  return {
+    goal: gp,
+    kind: gp.kind || 'stat',
+    id: gp.id || 'atk',
+    shopRail: gp.shopRail || 'stat',
+    label: gp.label,
+    ctaLabel: gp.ctaLabel || (gp.label + ' 바로가기'),
+    ready: !!gp.ready
+  };
 }
 
 /** Phase 3: 초반 로비 단계적 해금(Progressive Disclosure) SSOT

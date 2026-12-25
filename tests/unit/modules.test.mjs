@@ -2176,7 +2176,7 @@ import { DUNGEON_LOADOUT_SKILL_IDS, DUNGEON_BOSS_PROFILES, recommendedLoadoutFor
   assert.strictEqual(STORY_SEAL_CHOICES[0].id, 'purify', 'choice 0 must be purify');
   assert.strictEqual(STORY_SEAL_CHOICES[1].id, 'absorb', 'choice 1 must be absorb');
   const p7Html = fs.readFileSync(new URL('../../v2/index.html', import.meta.url), 'utf8');
-  assert.ok(p7Html.includes('id="csChoiceRow"') && p7Html.includes('id="btnFlash"') && p7Html.includes('id="btnFlash1"'), 'index.html must include cutscene choice row and flash toggle buttons');
+  assert.ok(p7Html.includes('id="csChoiceRow"') && p7Html.includes('id="btnFlash1"') && p7Html.includes('id="btnPauseSettings"'), 'index.html must include cutscene choice row and unified settings flash toggle button');
   const p7Menu = fs.readFileSync(new URL('../../v2/css/menu-ux.css', import.meta.url), 'utf8');
   assert.ok(p7Menu.includes('body.reduce-flash'), 'menu-ux.css must style body.reduce-flash');
   const p7Sf = fs.readFileSync(new URL('../../v2/js/modules/stageFlow.js', import.meta.url), 'utf8');

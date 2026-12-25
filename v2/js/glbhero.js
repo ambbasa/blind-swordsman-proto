@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v612';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v612';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v612';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v612';
+import { makeRig, tickPose } from './glbpose.js?v=v613';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v613';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v613';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v613';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v612', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v613', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -42,7 +42,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v612', e);
+    console.warn('[심안] hero.glb?v=v613', e);
     pending = null;
     return null;
   });
@@ -146,19 +146,66 @@ export function makeHeroGlb(height) {
         /* v592 clean-slate pure PBR: zero fake post-tonemap toon/rim; keep cloak skin tint only */
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
-        mat.customProgramCacheKey = function () { return isHead ? 'hero-head-pbr-clean-v592' : 'hero-pbr-clean-v592'; };
+        mat.customProgramCacheKey = function () { return isHead ? 'hero-head-pbr-clean-v592' : 'hero-pbr-clean-v592-headmask'; };
         if (!isHead) {
+          const geom = o.geometry;
+          if (geom && geom.attributes && geom.attributes.position && !geom.attributes.aHeadMask) {
+            const posAttr = geom.attributes.position;
+            const siAttr = geom.attributes.skinIndex;
+            const swAttr = geom.attributes.skinWeight;
+            const headBoneIdx = new Set();
+            const neckBoneIdx = new Set();
+            if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones) {
+              o.skeleton.bones.forEach(function (bn, bi) {
+                const bName = bn && bn.name ? bn.name : '';
+                if (/head/i.test(bName)) headBoneIdx.add(bi);
+                else if (/neck/i.test(bName)) neckBoneIdx.add(bi);
+              });
+            }
+            geom.computeBoundingBox();
+            const bb = geom.boundingBox;
+            const minY = bb ? bb.min.y : 0;
+            const spanY = Math.max(1e-4, bb ? (bb.max.y - bb.min.y) : 1);
+            const maskArr = new Float32Array(posAttr.count);
+            for (let vi = 0; vi < posAttr.count; vi++) {
+              const normY = (posAttr.getY(vi) - minY) / spanY;
+              let headW = 0;
+              let neckW = 0;
+              if (siAttr && swAttr) {
+                const i0 = siAttr.getX(vi), i1 = siAttr.getY(vi), i2 = siAttr.getZ(vi), i3 = siAttr.getW(vi);
+                const w0 = swAttr.getX(vi), w1 = swAttr.getY(vi), w2 = swAttr.getZ(vi), w3 = swAttr.getW(vi);
+                if (headBoneIdx.has(i0)) headW += w0;
+                if (headBoneIdx.has(i1)) headW += w1;
+                if (headBoneIdx.has(i2)) headW += w2;
+                if (headBoneIdx.has(i3)) headW += w3;
+                if (neckBoneIdx.has(i0)) neckW += w0;
+                if (neckBoneIdx.has(i1)) neckW += w1;
+                if (neckBoneIdx.has(i2)) neckW += w2;
+                if (neckBoneIdx.has(i3)) neckW += w3;
+              }
+              const boneMask = headW > 0.04 ? 1.0 : (neckW > 0.25 && normY > 0.77 ? Math.min(1.0, neckW * 2.5) : 0.0);
+              const heightMask = normY > 0.835 ? 1.0 : (normY > 0.805 ? (normY - 0.805) / 0.03 : 0.0);
+              maskArr[vi] = Math.max(boneMask, heightMask);
+            }
+            geom.setAttribute('aHeadMask', new THREE.BufferAttribute(maskArr, 1));
+          }
           mat.onBeforeCompile = function (shader) {
             shader.uniforms.uCloakTint = mat.userData.uCloakTint;
             shader.uniforms.uCloakMix = mat.userData.uCloakMix;
-            shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\n" + shader.fragmentShader;
+            shader.vertexShader = "attribute float aHeadMask;\nvarying float vHeadMask;\n" + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace(
+              "#include <begin_vertex>",
+              "#include <begin_vertex>\nvHeadMask = aHeadMask;"
+            );
+            shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nvarying float vHeadMask;\n" + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace(
               "#include <map_fragment>",
               "#include <map_fragment>\n" +
               "if (uCloakMix > 0.001) {\n" +
               "  float cLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n" +
               "  float isSkin = step(0.16, cLum) * step(diffuseColor.g * 1.06, diffuseColor.r) * step(diffuseColor.b * 1.10, diffuseColor.g);\n" +
-              "  float isCloth = 1.0 - isSkin;\n" +
+              "  float isHeadRegion = clamp(vHeadMask, 0.0, 1.0);\n" +
+              "  float isCloth = (1.0 - isSkin) * (1.0 - isHeadRegion);\n" +
               "  float fold = clamp(0.28 + pow(max(cLum, 0.002), 0.42) * 1.15, 0.24, 1.32);\n" +
               "  vec3 recolor = uCloakTint * fold;\n" +
               "  diffuseColor.rgb = mix(diffuseColor.rgb, recolor, uCloakMix * isCloth);\n" +

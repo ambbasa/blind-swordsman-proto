@@ -1703,3 +1703,418 @@
     opacity: 0.7;
   }
 }
+
+/* ========== 8. v613 전 메뉴 전수조사 결함 일괄 개선 ========== */
+#ov-stages .stages-modal-card::before,
+#ov-stages .stages-modal-card::after,
+#ov-train .train-card::before,
+#ov-train .train-card::after,
+#ov-pause .pause-card::before,
+#ov-pause .pause-card::after {
+  display: none;
+  content: none;
+}
+
+.modal-head-v6 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 8px;
+}
+.modal-head-v6 h2 {
+  margin: 0;
+  flex: 1 1 auto;
+  text-align: left;
+  font-size: 17px;
+  font-weight: 800;
+  color: #f8e5be;
+}
+.modal-x-btn {
+  flex: 0 0 auto;
+  min-width: 46px;
+  min-height: 46px;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 188, 108, 0.32);
+  background: rgba(20, 22, 30, 0.88);
+  color: #f4e6ca;
+  font-size: 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.modal-x-btn:active {
+  transform: scale(0.95);
+}
+
+/* 스테이지 선택 (#ov-stages) — 2x2 반응형 그리드 + 상단 장/도전 탭 + 통합 상세 */
+#ov-stages .stages-modal-card {
+  width: min(96vw, 420px);
+  min-width: 0;
+  max-width: min(96vw, 420px);
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(16, 18, 25, 0.97), rgba(10, 11, 16, 0.99));
+  border: 1px solid rgba(232, 188, 108, 0.28);
+  border-image: none;
+  border-radius: 14px;
+}
+.stages-top-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.stages-top-tabs button {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 188, 108, 0.22);
+  background: rgba(22, 25, 34, 0.85);
+  color: #bfb5a3;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.stages-top-tabs button.on {
+  background: linear-gradient(180deg, rgba(232, 186, 92, 0.26), rgba(120, 78, 26, 0.22));
+  border-color: rgba(242, 198, 108, 0.62);
+  color: #fff3d6;
+}
+#ov-stages .act-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0 0 10px;
+}
+#ov-stages #actTabs button.act-tab {
+  min-height: 52px;
+  padding: 5px 4px;
+  clip-path: none;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 188, 108, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 11.5px;
+}
+#ov-stages #actTabs button.act-tab b {
+  font-size: 12px;
+  color: #f6e7c9;
+}
+#ov-stages #actTabs button.act-tab span {
+  font-size: 10.5px;
+  color: #c2b7a2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+#ov-stages #actTabs button.act-tab i {
+  font-style: normal;
+  font-size: 10.5px;
+  color: #e6c27a;
+}
+#ov-stages #actTabs button.act-tab.lock {
+  opacity: 0.68;
+}
+#ov-stages #actTabs button.act-tab.lock i {
+  color: #d69882;
+}
+#ov-stages #titleStages.stage-select {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  overflow-x: hidden;
+  padding: 2px 0;
+  margin: 0 0 10px;
+}
+#ov-stages #titleStages .stage-chip {
+  min-width: 0;
+  width: 100%;
+  min-height: 78px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(232, 188, 108, 0.2);
+  background: linear-gradient(180deg, rgba(24, 27, 36, 0.92), rgba(14, 16, 22, 0.95));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 3px;
+  text-align: left;
+  color: #f2e8d4;
+}
+#ov-stages #titleStages .stage-chip.on {
+  border-color: rgba(244, 198, 108, 0.78);
+  box-shadow: 0 0 0 1px rgba(244, 198, 108, 0.35), 0 6px 18px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(180deg, rgba(58, 44, 24, 0.92), rgba(24, 20, 16, 0.96));
+}
+#ov-stages #titleStages .stage-chip b {
+  font-size: 12px;
+  color: #e8c074;
+}
+#ov-stages #titleStages .stage-chip .sc-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fff3db;
+  line-height: 1.25;
+}
+#ov-stages #titleStages .stage-chip .tm {
+  font-size: 11px;
+  color: #b4aa97;
+}
+#ov-stages #titleStageNote.stage-note {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(12, 14, 20, 0.86);
+  border: 1px solid rgba(232, 188, 108, 0.22);
+  text-align: left;
+  line-height: 1.45;
+}
+#ov-stages .sn-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #fff2d6;
+  margin-bottom: 3px;
+}
+#ov-stages .sn-meta {
+  font-size: 11.5px;
+  color: #cfc4b0;
+  margin-bottom: 4px;
+}
+#ov-stages .sn-exam {
+  font-size: 12px;
+  color: #f0cf88;
+}
+#ov-stages #btnStagesClose {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.stages-chal-lead {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: #c8bea8;
+}
+#ov-stages #stagesChalPane .challenge-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#ov-stages #stagesChalPane .challenge-row button {
+  min-height: 48px;
+  width: 100%;
+}
+
+/* 설정 모달 (#titleA11y + #settingsBackdrop) & 일시정지 (#ov-pause) */
+.settings-backdrop-v6 {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(4, 5, 10, 0.78);
+  backdrop-filter: blur(4px);
+}
+.settings-backdrop-v6[hidden] {
+  display: none;
+}
+#titleA11y.settings-modal-v6 {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 96;
+  width: min(92vw, 396px);
+  max-height: 86dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(18, 20, 28, 0.98), rgba(11, 12, 18, 0.99));
+  border: 1px solid rgba(232, 188, 108, 0.34);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+#titleA11y.settings-modal-v6[hidden] {
+  display: none;
+}
+.set-sec-v6 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(232, 188, 108, 0.14);
+}
+.set-sec-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e6c27a;
+  letter-spacing: 0.02em;
+}
+.set-grid-v6 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#titleA11y.settings-modal-v6 .btn.small,
+#titleA11y.settings-modal-v6 a.btn.small {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+#titleA11y.settings-modal-v6 .save-backup-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#titleA11y.settings-modal-v6 .vol-box.lobby-vol-box {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+.vol-line {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vol-range {
+  min-height: 44px;
+  height: 44px;
+  flex: 1 1 auto;
+}
+
+#ov-pause .pause-card {
+  width: min(90vw, 340px);
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(18, 20, 28, 0.97), rgba(10, 11, 16, 0.99));
+  border: 1px solid rgba(232, 188, 108, 0.3);
+  border-image: none;
+}
+.pause-actions-v6 {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+#ov-pause .pause-actions-v6 .btn {
+  margin-top: 0;
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 700;
+}
+#ov-pause .pause-quit-btn {
+  border-color: rgba(232, 110, 96, 0.42);
+  color: #f4b2a8;
+}
+
+/* 수련장 (#ov-train) 닫기 버튼 보조 스타일 & 헤더 */
+#ov-train .train-card {
+  width: min(96vw, 420px);
+  min-width: 0;
+  max-width: min(96vw, 420px);
+  border-image: none;
+  border: 1px solid rgba(232, 188, 108, 0.28);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(16, 18, 25, 0.97), rgba(10, 11, 16, 0.99));
+}
+#ov-train .train-foot .btn {
+  min-height: 44px;
+}
+#ov-train #btnTrainClose {
+  background: rgba(28, 31, 42, 0.9);
+  border: 1px solid rgba(232, 188, 108, 0.28);
+  color: #e6dac4;
+  box-shadow: none;
+}
+
+/* 윤회 잠김 통합 배너 & 도감 기믹 예고 색 범례 */
+.g6-unlock-banner {
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(232, 186, 92, 0.12);
+  border: 1px solid rgba(232, 186, 92, 0.34);
+  color: #f5dfb2;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.cx-cue-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.cx-cue-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(16, 19, 27, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  color: #e4d9c3;
+}
+.cx-cue-chip i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.cx-cue-chip.cue-jade i { background: #4DD4FF; }
+.cx-cue-chip.cue-gold i { background: #F2B84B; }
+.cx-cue-chip.cue-red i { background: #FF4D3D; }
+
+/* 하단 도크 가려짐 0건 — 모든 스크롤 리스트 하단 여유 패딩 */
+#ov-shop .g4-list,
+#ov-shop .shop-list,
+#ov-daily #dailyBody,
+#ov-daily .sp-tier-list,
+#ov-codex #codexBody {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 44px 미만 터치 타겟 일괄 보강 */
+.ld-pm,
+.ld-card-ctrl .ld-pm {
+  min-width: 44px;
+  min-height: 44px;
+}
+.g4-pri-btn,
+.g4-sec-btn,
+.g4-row-acts .btn,
+#ov-cosmetic #cosTabs button,
+#ov-daily .dg4-step-btn,
+#ov-daily .dg4-loadout-btn,
+#ov-daily .dg4-go-btn,
+#ov-title #btnLobbyEnergy {
+  min-height: 45px;
+}
+#ov-daily .dg4-step-btn {
+  min-width: 44px;
+}

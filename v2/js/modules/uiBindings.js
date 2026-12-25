@@ -1,8 +1,8 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v612';
-import { devWarn } from './combatJuice.js?v=v612';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v612';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v613';
+import { devWarn } from './combatJuice.js?v=v613';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v613';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
@@ -71,6 +71,68 @@ function guardEvents() {
     else if (rt.S && rt.S.playing) rt.pauseRun();
   });
 }
+function bindSettingsAndStagesUi($, rt) {
+  function setSettingsOpen(open) {
+    const r = $('titleA11y'), bd = $('settingsBackdrop');
+    if (r) r.hidden = !open;
+    if (bd) bd.hidden = !open;
+  }
+  if ($('btnA11y')) $('btnA11y').addEventListener('click', function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const r = $('titleA11y');
+    setSettingsOpen(r ? r.hidden : true);
+  });
+  if ($('btnSettingsClose')) $('btnSettingsClose').addEventListener('click', function () { setSettingsOpen(false); });
+  if ($('settingsBackdrop')) $('settingsBackdrop').addEventListener('click', function () { setSettingsOpen(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('titleA11y') && !$('titleA11y').hidden) setSettingsOpen(false);
+  });
+  if ($('btnStagePrev')) $('btnStagePrev').addEventListener('click', function () {
+    const cur = rt.clamp((rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1)) | 0, 1, rt.STAGES.length);
+    if (cur <= 1) return;
+    rt.titleSel = cur - 1;
+    if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
+    rt.refreshTitleHelp();
+    rt.previewStageWorld(rt.titleSel);
+  });
+  if ($('btnStageNext')) $('btnStageNext').addEventListener('click', function () {
+    const maxU = rt.unlockedMax();
+    const cur = rt.clamp((rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1)) | 0, 1, rt.STAGES.length);
+    if (cur >= maxU) return;
+    rt.titleSel = cur + 1;
+    if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
+    rt.refreshTitleHelp();
+    rt.previewStageWorld(rt.titleSel);
+  });
+  if ($('btnStagePicker')) $('btnStagePicker').addEventListener('click', function () {
+    rt.refreshTitleHelp();
+    rt.showOv('ov-stages');
+  });
+  if ($('btnStagesX')) $('btnStagesX').addEventListener('click', function () {
+    rt.hideOvs(); rt.showOv('ov-title');
+  });
+  if ($('btnStagesClose')) $('btnStagesClose').addEventListener('click', function () {
+    rt.hideOvs();
+    rt.beginStage(rt.upcomingRun());
+  });
+  const smTabs = $('stagesModeTabs');
+  if (smTabs) {
+    smTabs.querySelectorAll('button[data-stab]').forEach(function (tb) {
+      tb.addEventListener('click', function () {
+        const mode = tb.getAttribute('data-stab') || 'story';
+        smTabs.querySelectorAll('button[data-stab]').forEach(function (b) {
+          const on = b === tb;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        const sp = $('stagesStoryPane'), cp = $('stagesChalPane');
+        if (sp) sp.hidden = mode !== 'story';
+        if (cp) cp.hidden = mode !== 'challenge';
+      });
+    });
+  }
+}
+
 function bindUi() {
   if ($('btnMute')) $('btnMute').addEventListener('click', function (e) { e.stopPropagation(); rt.setMuted(!rt.save.muted); });
   if ($('btnMute2')) $('btnMute2').addEventListener('click', function () { rt.setMuted(!rt.save.muted); });
@@ -83,6 +145,23 @@ function bindUi() {
     rt.castCleave({ type: 'circle', cleave: true });
   });
   if ($('btnResume')) $('btnResume').addEventListener('click', function () { rt.resumeRun(); });
+  if ($('btnPauseRestart')) $('btnPauseRestart').addEventListener('click', function () {
+    const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;
+    const opts = { stage: n, bossOnly: !!(rt.S && rt.S.bossOnly) };
+    if (rt.S && rt.S.challenge) opts.challenge = rt.S.challenge;
+    if (rt.S && rt.S.dailyDungeon) {
+      opts.dailyDungeon = rt.S.dailyDungeon;
+      opts.dungeonTier = rt.S.dungeonTier;
+      opts.dungeonTrialSchool = rt.S.dungeonTrialSchool;
+    }
+    rt.startRun(opts);
+  });
+  if ($('btnPauseSettings')) $('btnPauseSettings').addEventListener('click', function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const r = $('titleA11y'), bd = $('settingsBackdrop');
+    if (r) r.hidden = false;
+    if (bd) bd.hidden = false;
+  });
   if ($('btnQuit')) $('btnQuit').addEventListener('click', function () { rt.quitRun(); });
   /* 전투 기록은 선택 시 기기에만 저장한다. */
   function syncRecBtn() {
@@ -111,24 +190,39 @@ function bindUi() {
   bindAppShellDock($, rt);
   if ($('btnCosClose')) $('btnCosClose').addEventListener('click', function () { rt.hideOvs(); rt.showOv('ov-title'); });
   if ($('btnDaily')) $('btnDaily').addEventListener('click', function () { if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).dungeon) { rt.toast('1막(4장) 돌파 시 해금됩니다'); return; } rt.renderDailyOverlay('dungeon'); rt.showOv('ov-daily'); });
-  if ($('btnQuickAttend')) $('btnQuickAttend').addEventListener('click', function () { rt.renderDailyOverlay('quest'); rt.showOv('ov-daily'); });
+  if ($('btnQuickAttend')) $('btnQuickAttend').addEventListener('click', function () { rt.renderDailyOverlay('rewards'); rt.showOv('ov-daily'); });
   if ($('btnDailyClose')) $('btnDailyClose').addEventListener('click', function () { rt.hideOvs(); rt.showOv('ov-title'); });
-  [['ov-shop', 'btnShopClose'], ['ov-daily', 'btnDailyClose'], ['ov-cosmetic', 'btnCosClose'], ['ov-codex', 'btnCodexClose'], ['ov-stages', 'btnStagesClose']].forEach(function (pair) {
+  [['ov-shop', 'btnShopClose'], ['ov-daily', 'btnDailyClose'], ['ov-cosmetic', 'btnCosClose'], ['ov-codex', 'btnCodexClose'], ['ov-stages', 'btnStagesX']].forEach(function (pair) {
     const ov = $(pair[0]);
     if (ov) ov.addEventListener('click', function (e) { if (e.target === ov && $(pair[1])) $(pair[1]).click(); });
   });
   if ($('btnResultUpgrade')) $('btnResultUpgrade').addEventListener('click', function () {
-    const st = this.dataset.stat;
-    if (st && rt.buy(st)) {
+    const kind = this.dataset.kind || 'stat';
+    const id = this.dataset.stat || '';
+    const rail = this.dataset.rail || 'stat';
+    if (kind === 'stat' && id && rt.buy(id)) {
       rt.toast('강화 완료 — 다시 도전해 보세요!');
-      const next = rt.pickAffordableStatUpgrade();
-      if (next) {
+      const next = rt.resolveResultGoalAction ? rt.resolveResultGoalAction(rt.save, rt.CFG) : null;
+      if (next && next.ready) {
+        this.dataset.kind = next.kind;
         this.dataset.stat = next.id;
-        this.textContent = next.name + ' Lv ' + (next.lv + 1) + ' 바로 단련 (' + next.cost + '엽전)';
+        this.dataset.rail = next.shopRail;
+        this.textContent = next.ctaLabel;
       } else {
         this.hidden = true;
       }
+      return;
     }
+    if (rail === 'codex') {
+      rt.refreshShop();
+      rt.showOv('ov-shop');
+      const shopOv = $('ov-shop');
+      if (shopOv) shopOv.dataset.mode = 'codex';
+      return;
+    }
+    if (rt.setShopRail) rt.setShopRail(rail);
+    else rt.refreshShop();
+    rt.showOv('ov-shop');
   });
   if ($('btnCodex')) $('btnCodex').addEventListener('click', function () { if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).codex) { rt.toast('2장 도달 시 해금됩니다'); return; } rt.renderCodex(); rt.showOv('ov-codex'); });
   if ($('btnCodexClose')) $('btnCodexClose').addEventListener('click', function () {
@@ -141,8 +235,9 @@ function bindUi() {
     rt.showOv('ov-codex');
   });
   if ($('btnTrainClose')) $('btnTrainClose').addEventListener('click', function () { rt.closeTrain(); });
+  if ($('btnTrainX')) $('btnTrainX').addEventListener('click', function () { rt.closeTrain(); });
   if ($('btnTrainTut')) $('btnTrainTut').addEventListener('click', function () { rt.closeTrain(); rt.startRun({ stage: 1, replay: true }); });
-  if ($('btnLobbyTut')) $('btnLobbyTut').addEventListener('click', function () { if ($('titleA11y')) $('titleA11y').hidden = true; rt.startRun({ stage: 1, replay: true }); });
+  if ($('btnLobbyTut')) $('btnLobbyTut').addEventListener('click', function () { if ($('titleA11y')) $('titleA11y').hidden = true; if ($('settingsBackdrop')) $('settingsBackdrop').hidden = true; rt.startRun({ stage: 1, replay: true }); });
   $('btnShopClose').addEventListener('click', function () {
     if (rt.S && (rt.S.won || rt.S.lost)) rt.showOv('ov-result');
     else rt.showOv('ov-title');
@@ -243,49 +338,7 @@ function bindUi() {
   });
   /* v0.30 §7.2 모드 선택 · §8.1 수련 다시 보기 · §11 접근성 · 튜토리얼 건너뛰기 */
   $('judgeFlash').addEventListener('animationend', function () { this.hidden = true; const a = $('app'); if (a) a.classList.remove('judge-active'); });
-  if ($('btnA11y')) $('btnA11y').addEventListener('click', function (e) {
-    if (e && e.stopPropagation) e.stopPropagation();
-    const r = $('titleA11y');
-    if (r) r.hidden = !r.hidden;
-  });
-  document.addEventListener('click', function (e) {
-    const r = $('titleA11y');
-    if (!r || r.hidden) return;
-    if (!r.contains(e.target) && e.target !== $('btnA11y')) r.hidden = true;
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && $('titleA11y') && !$('titleA11y').hidden) $('titleA11y').hidden = true;
-  });
-  if ($('btnStagePrev')) $('btnStagePrev').addEventListener('click', function () {
-    const cur = rt.clamp((rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1)) | 0, 1, rt.STAGES.length);
-    if (cur <= 1) return;
-    rt.titleSel = cur - 1;
-    if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
-    rt.refreshTitleHelp();
-    rt.previewStageWorld(rt.titleSel);
-  });
-  if ($('btnStageNext')) $('btnStageNext').addEventListener('click', function () {
-    const maxU = rt.unlockedMax();
-    const cur = rt.clamp((rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1)) | 0, 1, rt.STAGES.length);
-    if (cur >= maxU) return;
-    rt.titleSel = cur + 1;
-    if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
-    rt.refreshTitleHelp();
-    rt.previewStageWorld(rt.titleSel);
-  });
-  if ($('btnStagePicker')) $('btnStagePicker').addEventListener('click', function () {
-    rt.refreshTitleHelp();
-    rt.showOv('ov-stages');
-  });
-  if ($('btnStagesClose')) $('btnStagesClose').addEventListener('click', function () {
-    rt.hideOvs(); rt.showOv('ov-title');
-  });
-  if ($('btnToggleChal')) $('btnToggleChal').addEventListener('click', function () {
-    const c = $('titleChallenges');
-    if (!c) return;
-    c.hidden = !c.hidden;
-    this.textContent = c.hidden ? '도전 모드 펼치기 ▾' : '도전 모드 접기 ▴';
-  });
+  bindSettingsAndStagesUi($, rt);
   function applyGfxPreset(mode) {
     rt.save.a11y = rt.save.a11y || { colorblind: 0, shake: 0 };
     rt.save.a11y.gfx = mode;
@@ -472,7 +525,7 @@ function bindUi() {
     });
   });
   [
-    ['ov-stages', 'btnStagesClose'], ['ov-shop', 'btnShopClose'], ['ov-cosmetic', 'btnCosClose'],
+    ['ov-stages', 'btnStagesX'], ['ov-shop', 'btnShopClose'], ['ov-cosmetic', 'btnCosClose'],
     ['ov-daily', 'btnDailyClose'], ['ov-codex', 'btnCodexClose'], ['ov-train', 'btnTrainClose'],
     ['ov-loadout', '.ld-close-btn']
   ].forEach(function (pair) {

@@ -1,7 +1,7 @@
-import { applyMobFlankSteering } from './yukaSteering.js?v=v612';
-import { animateResultOverlay } from './uiMotion.js?v=v612';
-import { createPlayAudio } from './combatJuice.js?v=v612';
-import { grantSeasonPassXp } from './seasonPass.js?v=v612';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v613';
+import { animateResultOverlay } from './uiMotion.js?v=v613';
+import { createPlayAudio } from './combatJuice.js?v=v613';
+import { grantSeasonPassXp } from './seasonPass.js?v=v613';
 /* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
 
 export function createRunLoop(rt) {
@@ -165,7 +165,7 @@ function endRun(win, msg) {
     starsEl.setAttribute('aria-label', '전투 패배 · 획득 별 0/3');
     starsEl.textContent = '패배 · 다시 일어서라';
   }
-  $('resultBody').textContent = win ? (msg || '') : (msg || '') + ' 다시 한 번.';
+  $('resultBody').textContent = win ? (msg || '') : (msg || '전투에서 쓰러졌습니다.');
   const endEl = $('resultEnding');
   if (endEl) {
     if (win && st.id === rt.STAGES.length && !rt.S.challenge) {
@@ -174,7 +174,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v612" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v613" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -183,7 +183,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v612" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v613" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -276,7 +276,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v612" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v613" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -294,7 +294,7 @@ function endRun(win, msg) {
       const _ico = rt.patternGimmickIconOf ? rt.patternGimmickIconOf(_patId) : 'gimmick_seal_crystal';
       const _title = _patMeta ? ('패배 복기 · [' + _patMeta.name + ']') : '패배 복기 · 전투 요령';
       const _rawWhy = rt.S && rt.S.deathWhy;
-      const _cleanWhy = (_rawWhy && /[가-힣]/.test(_rawWhy)) ? _rawWhy : (msg || '');
+      const _cleanWhy = (_rawWhy && /[가-힣]/.test(_rawWhy) && _rawWhy !== msg) ? _rawWhy : '';
       const _line1 = (_patMeta && _patMeta.guides && _patMeta.guides[0]) || _cleanWhy || '위험 예고 시 직각 일섬이나 패링으로 빈틈을 여세요.';
       const _line2 = (_patMeta && _patMeta.guides && _patMeta.guides[1]) || '아래 원탭 단련으로 공력·체력을 보강하고 다시 도전하세요.';
       let _bossHpHtml = '';
@@ -304,7 +304,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 체력 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v612" alt="' + _title + '" width="54" height="54">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v613" alt="' + _title + '" width="54" height="54">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' +
         '<p class="rdr-tip">' + _line2 + '</p>' + _bossHpHtml + '</div>';
@@ -315,25 +315,38 @@ function endRun(win, msg) {
     }
   }
   /* v427 결과창 다음 해금 % 진행 바 + 오늘의 수련 원스톱 일괄 수령 */
+  function syncResultUpgradeCta(action) {
+    const qBtn = $('btnResultUpgrade');
+    if (!qBtn) return;
+    if (!win && action && action.ready) {
+      qBtn.hidden = false;
+      qBtn.dataset.kind = action.kind || 'stat';
+      qBtn.dataset.stat = action.id || '';
+      qBtn.dataset.rail = action.shopRail || 'stat';
+      qBtn.textContent = action.ctaLabel;
+    } else {
+      qBtn.hidden = true;
+    }
+  }
   function refreshResultGoalAndClaim() {
     const goalBox = $('resultGoalBox');
-    if (goalBox && rt.computeNextGoalProgress) {
-      const gp = rt.computeNextGoalProgress(rt.save, rt.CFG);
-      if (gp) {
-        goalBox.hidden = false;
-        goalBox.classList.toggle('ready', !!gp.ready);
-        const lEl = $('rgLabel'), pEl = $('rgPct'), fEl = $('rgFill'), sEl = $('rgSub');
-        if (lEl) lEl.textContent = '다음 목표 · ' + gp.label;
-        if (pEl) pEl.textContent = gp.ready ? '해금 가능!' : (gp.pct + '%');
-        if (fEl) fEl.style.width = gp.pct + '%';
-        if (sEl) {
-          const inkTxt = gp.inkTarget ? (' · 먹묵 ' + (gp.inkCur || 0) + '/' + gp.inkTarget) : '';
-          sEl.textContent = gp.ready ? '성장 창에서 바로 강화할 수 있습니다' : ('엽전 ' + gp.cur.toLocaleString() + ' / ' + gp.target.toLocaleString() + inkTxt);
-        }
-      } else {
-        goalBox.hidden = true;
+    const action = rt.resolveResultGoalAction ? rt.resolveResultGoalAction(rt.save, rt.CFG) : null;
+    if (goalBox && action && action.goal) {
+      const gp = action.goal;
+      goalBox.hidden = false;
+      goalBox.classList.toggle('ready', !!gp.ready);
+      const lEl = $('rgLabel'), pEl = $('rgPct'), fEl = $('rgFill'), sEl = $('rgSub');
+      if (lEl) lEl.textContent = '다음 목표 · ' + gp.label;
+      if (pEl) pEl.textContent = gp.ready ? '강화 가능!' : (gp.pct + '%');
+      if (fEl) fEl.style.width = gp.pct + '%';
+      if (sEl) {
+        const inkTxt = gp.inkTarget ? (' · 먹묵 ' + (gp.inkCur || 0) + '/' + gp.inkTarget) : '';
+        sEl.textContent = gp.ready ? '아래 버튼으로 바로 강화할 수 있습니다' : ('엽전 ' + gp.cur.toLocaleString() + ' / ' + gp.target.toLocaleString() + inkTxt);
       }
+    } else if (goalBox) {
+      goalBox.hidden = true;
     }
+    syncResultUpgradeCta(action);
     const claimBtn = $('btnResultClaimAll');
     if (claimBtn && (rt.dailyQuestsForDate || rt.DAILY_QUESTS) && rt.claimDailyQuestReward && rt.save && rt.save.daily) {
       const prog = rt.save.daily.prog || {};
@@ -396,22 +409,7 @@ function endRun(win, msg) {
     }
   }
   refreshResultGoalAndClaim();
-  /* v0.70 패배 화면 1탭 강화 추천 */
-  const qBtn = $('btnResultUpgrade');
-  if (qBtn) {
-    if (!win) {
-      const cand = rt.pickAffordableStatUpgrade();
-      if (cand) {
-        qBtn.hidden = false;
-        qBtn.dataset.stat = cand.id;
-        qBtn.textContent = cand.name + ' Lv ' + (cand.lv + 1) + ' 바로 단련 (' + cand.cost + '엽전)';
-      } else {
-        qBtn.hidden = true;
-      }
-    } else {
-      qBtn.hidden = true;
-    }
-  }
+
   const drillSub = $('btnResultDrill');
   const codexSub = $('btnResultCodex');
   const lastPatId = rt.S && (rt.S.lastBossGimmick || (rt.S.boss && rt.S.boss.pat));
