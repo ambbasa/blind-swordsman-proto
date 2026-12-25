@@ -1,11 +1,13 @@
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
-import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf } from './economy.js';
+import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf, computeCombatPower, stageRecommendedPower } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v611';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v611';
-import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v611';
+import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v612';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v612';
+import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v612';
 
 let _rail = 'stat';
+let _lastPower = null;
+let _lastPowerDelta = 0;
 
 const STAT_ART = Object.freeze({
   atk: 'ico_stat_atk.webp',
@@ -16,7 +18,7 @@ const STAT_ART = Object.freeze({
 });
 
 function imgArt(file) {
-  return '<img class="g4-art-img" src="assets/ui/' + file + '?v=v611" alt="" width="44" height="44" decoding="async">';
+  return '<img class="g4-art-img" src="assets/ui/' + file + '?v=v612" alt="" width="44" height="44" decoding="async">';
 }
 
 function activeBuyMul() {
@@ -28,6 +30,23 @@ function fmtStatVal(d, lv, cfg) {
   if (d.unit === '%') return '+' + Math.round(lv * d.step * 100) + '%';
   if (d.id === 'hp') return String((cfg.hpBase || 150) + lv * d.step);
   return String(lv);
+}
+
+export function trackCombatPowerDelta(curPower) {
+  const pw = Number(curPower) || 0;
+  if (_lastPower === null) {
+    _lastPower = pw;
+    _lastPowerDelta = 0;
+  } else if (pw !== _lastPower) {
+    _lastPowerDelta = pw - _lastPower;
+    _lastPower = pw;
+  }
+  return { power: pw, delta: _lastPowerDelta };
+}
+
+export function resetCombatPowerTracker() {
+  _lastPower = null;
+  _lastPowerDelta = 0;
 }
 
 function statRowsOf(save, cfg, statUnlocked) {
@@ -53,16 +72,18 @@ function statRowsOf(save, cfg, statUnlocked) {
     const dispCost = stepN > 0 ? totalC : c1;
     const curV = fmtStatVal(d, lv, cfg);
     const nxtV = fmtStatVal(d, Math.min(effMax, lv + dispStep), cfg);
-    const btnLbl = max ? '최대' : (!open ? '잠김' : (stepN > 1 ? ('단련 ×' + stepN) : '단련'));
+    const can = open && !max && coins >= c1;
+    const btnLbl = max ? '최대' : (!open ? '잠김' : (!can ? '부족' : (stepN > 1 ? ('단련 ×' + stepN) : '단련')));
     return {
       id: d.id,
       art: imgArt(STAT_ART[d.id] || 'ico_stat_atk.webp'),
       name: d.name,
       badge: 'Lv.' + lv + '/' + effMax,
       delta: max ? ('최대 ' + curV) : (!open ? (d.unlock + '장 해금') : (curV + ' → ' + nxtV)),
-      costTxt: max ? '' : (!open ? '' : (dispCost.toLocaleString() + '엽전')),
+      costTxt: max ? '' : (!open ? '' : (dispCost.toLocaleString() + '엽전' + (can ? '' : ' · 부족'))),
       locked: !open,
-      can: open && !max && coins >= c1,
+      maxed: max,
+      can,
       act: 'buy-stat',
       btnLbl
     };
@@ -79,15 +100,16 @@ function swordRowsOf(save, swordBlueprint) {
     const fc = owned ? forgeCostOf(flv) : null;
     const art = getSwordSvg(s.id);
     if (!owned) {
+      const canBuy = open && coins >= s.price;
       return {
         id: s.id, art, name: s.name,
         badge: open ? '미보유' : (s.unlock + '장 해금'),
         delta: open ? s.desc : (s.unlock + '장 첫 클리어 해금'),
-        costTxt: open ? (s.price.toLocaleString() + '엽전') : '',
+        costTxt: open ? (s.price.toLocaleString() + '엽전' + (canBuy ? '' : ' · 부족')) : '',
         locked: !open,
-        can: open && coins >= s.price,
+        can: canBuy,
         act: 'buy-sword',
-        btnLbl: open ? '제작' : '잠김'
+        btnLbl: open ? (canBuy ? '제작' : '부족') : '잠김'
       };
     }
     const costTxt = fc ? (fc.coins.toLocaleString() + '엽전 · 먹묵 ' + fc.ink + (fc.steel ? (' · 백련철 ' + fc.steel) : '')) : '초월 극(10단)';
@@ -100,7 +122,7 @@ function swordRowsOf(save, swordBlueprint) {
       costTxt,
       can: canF,
       act: fc ? 'forge-sword' : '',
-      btnLbl: fc ? (fc.transcend ? ('초월 +' + (flv + 1)) : ('벼림 +' + (flv + 1))) : '최대',
+      btnLbl: fc ? (canF ? (fc.transcend ? ('초월 +' + (flv + 1)) : ('벼림 +' + (flv + 1))) : '부족') : '최대',
       secAct: eq ? '' : 'equip-sword',
       secLbl: eq ? '' : '장착'
     };
@@ -119,15 +141,16 @@ function relicRowsOf(save, swordBlueprint) {
     const ec = owned ? relicEngraveCost(elv) : null;
     const art = getRelicSvg(r.id);
     if (!owned) {
+      const canBuy = open && coins >= r.price;
       return {
         id: r.id, art, name: r.name,
         badge: open ? ('장착칸 ' + eqList.length + '/' + maxSlots) : (r.unlock + '장 해금'),
         delta: open ? r.desc : (r.unlock + '장 해금'),
-        costTxt: open ? (r.price.toLocaleString() + '엽전') : '',
+        costTxt: open ? (r.price.toLocaleString() + '엽전' + (canBuy ? '' : ' · 부족')) : '',
         locked: !open,
-        can: open && coins >= r.price,
+        can: canBuy,
         act: 'buy-relic',
-        btnLbl: open ? '제작' : '잠김'
+        btnLbl: open ? (canBuy ? '제작' : '부족') : '잠김'
       };
     }
     const canE = !!(ec && coins >= ec.coins && jade >= ec.jade);
@@ -139,7 +162,7 @@ function relicRowsOf(save, swordBlueprint) {
       costTxt: ec ? (ec.coins.toLocaleString() + '엽전 · 영옥 ' + ec.jade) : '각인 극(5단)',
       can: canE,
       act: ec ? 'engrave-relic' : '',
-      btnLbl: ec ? ('각인 +' + (elv + 1)) : '최대',
+      btnLbl: ec ? (canE ? ('각인 +' + (elv + 1)) : '부족') : '최대',
       secAct: 'equip-relic',
       secLbl: eq ? '해제' : '장착'
     };
@@ -201,7 +224,7 @@ function samsaraRowsOf(save) {
       locked: !open,
       can: !!chk.ok,
       act: open && !max ? 'upgrade-samsara' : '',
-      btnLbl: !open ? '잠김' : (max ? '최대' : '연성')
+      btnLbl: !open ? '잠김' : (max ? '최대' : (chk.ok ? '연성' : '부족'))
     };
   });
   const dk = todayKey();
@@ -218,7 +241,7 @@ function samsaraRowsOf(save) {
       locked: !open,
       can: open && off1.ok,
       act: open ? 'smelt-samsara' : '',
-      btnLbl: !open ? '잠김' : (atCap ? '완료' : '주조'),
+      btnLbl: !open ? '잠김' : (atCap ? '완료' : (off1.ok ? '주조' : '부족')),
       secAct: (open && off5.ok && off5.batches > 1) ? 'smelt-samsara-batch' : '',
       secLbl: (open && off5.ok && off5.batches > 1) ? ('×' + off5.batches + ' 일괄') : ''
     });
@@ -231,7 +254,7 @@ export function getActiveGearRail() {
 }
 
 export function renderGearSheetHtml(opts) {
-  const { save, cfg, statUnlocked, swordBlueprint } = opts;
+  const { save, cfg, statUnlocked, swordBlueprint, curStage } = opts;
   const rails = [
     { id: 'stat', name: '단련', ico: 'ico_rail_train.webp' },
     { id: 'sword', name: '무구', ico: 'ico_rail_sword.webp' },
@@ -257,13 +280,37 @@ export function renderGearSheetHtml(opts) {
 
   const tabsHtml = rails.map((r) =>
     '<button type="button" class="g4-tab-btn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico" src="assets/ui/' + r.ico + '?v=v611" alt="" width="18" height="18"><span>' + r.name + '</span></button>'
+      '<img class="ui-ico" src="assets/ui/' + r.ico + '?v=v612" alt="" width="18" height="18"><span>' + r.name + '</span></button>'
   ).join('');
+
+  const myPw = computeCombatPower(save);
+  const pwState = trackCombatPowerDelta(myPw);
+  const stageNo = curStage || (save && save.stage) || 1;
+  const recPw = stageRecommendedPower(stageNo);
+  const ratio = myPw / Math.max(1, recPw);
+  const tierCls = ratio >= 1.05 ? 'ok' : (ratio >= 0.85 ? 'warn' : 'hard');
+  const tierTag = ratio >= 1.05 ? '여유' : (ratio >= 0.85 ? '적정' : '도전');
+  const deltaHtml = pwState.delta > 0
+    ? '<span class="g5-pw-delta" data-pw-delta="' + pwState.delta + '">+' + pwState.delta.toLocaleString() + '</span>'
+    : '';
+
+  const powerBarHtml =
+    '<div class="g5-power-bar" id="g5PowerBar" data-power="' + myPw + '">' +
+      '<div class="g5-pw-main">' +
+        '<span class="g5-pw-lbl">내 전투력</span>' +
+        '<b class="g5-pw-val">' + myPw.toLocaleString() + '</b>' +
+        deltaHtml +
+      '</div>' +
+      '<div class="g5-pw-meta">' +
+        '<span class="g5-pw-rec">' + stageNo + '장 권장 ' + recPw.toLocaleString() + '</span>' +
+        '<span class="pw-badge ' + tierCls + '">' + tierTag + '</span>' +
+      '</div>' +
+    '</div>';
 
   const curMul = activeBuyMul();
   const mulHtml = _rail === 'stat'
-    ? ('<div class="g4-mul-bar" role="group" aria-label="강화 배율">' +
-        '<span class="g4-mul-lbl">일괄 단련</span>' +
+    ? ('<div class="g4-mul-bar g5-mul-sticky" role="group" aria-label="강화 배율">' +
+        '<span class="g4-mul-lbl">단련 배수</span>' +
         '<div class="g4-mul-btns">' +
           '<button type="button" class="g4-mul-btn' + (curMul === 1 ? ' on' : '') + '" data-gact="mul" data-gid="1">×1</button>' +
           '<button type="button" class="g4-mul-btn' + (curMul === 5 ? ' on' : '') + '" data-gact="mul" data-gid="5">×5</button>' +
@@ -276,51 +323,60 @@ export function renderGearSheetHtml(opts) {
       ? '<button type="button" class="btn mini g4-sec-btn" data-gact="' + r.secAct + '" data-gid="' + r.id + '">' + r.secLbl + '</button>'
       : '';
     const priBtn = '<button type="button" class="btn mini' + (r.can ? ' primary' : '') + ' g4-pri-btn" data-gact="' + r.act + '" data-gid="' + r.id + '"' + ((!r.act || !r.can) ? ' disabled' : '') + '>' + r.btnLbl + '</button>';
-    return '<div class="g4-row' + (r.equipped ? ' eq' : '') + (r.locked ? ' lock' : '') + '">' +
+    const rowCan = !!(r.act && r.can);
+    return '<div class="g4-row' + (r.equipped ? ' eq' : '') + (r.locked ? ' lock' : '') + (rowCan ? ' is-afford' : ' is-dim') + '"' + (rowCan ? (' data-row-act="' + r.act + '" data-row-id="' + r.id + '"') : '') + '>' +
       '<div class="g4-row-art">' + r.art + '</div>' +
       '<div class="g4-row-info">' +
         '<div class="g4-row-top"><b>' + r.name + '</b><span class="g4-badge' + (r.equipped ? ' eq' : '') + '">' + r.badge + '</span></div>' +
         '<div class="g4-row-delta">' + r.delta + '</div>' +
-        (r.costTxt ? '<div class="g4-row-cost">' + r.costTxt + '</div>' : '') +
+        (r.costTxt ? '<div class="g4-row-cost' + (rowCan ? '' : ' is-lack') + '">' + r.costTxt + '</div>' : '') +
       '</div>' +
       '<div class="g4-row-acts">' + secBtn + priBtn + '</div>' +
     '</div>';
   }).join('');
 
-  return '<div class="g4-shell">' +
+  return '<div class="g4-shell g5-shell">' +
     '<div class="g4-tabs-top" role="tablist" aria-label="성장 분류">' + tabsHtml + '</div>' +
-    mulHtml +
+    powerBarHtml +
     '<div class="g4-list">' + listHtml + '</div>' +
+    mulHtml +
   '</div>';
 }
 
 export function bindGearSheetEvents(hostEl, handlers) {
   if (!hostEl) return;
+  function dispatch(act, id) {
+    if (act === 'rail') { _rail = id; if (handlers.onRerender) handlers.onRerender(); return; }
+    if (act === 'mul') {
+      const m = parseInt(id, 10) || 1;
+      if (typeof window !== 'undefined') window._simanBuyMul = m;
+      if (handlers.onRerender) handlers.onRerender();
+      return;
+    }
+    if (act === 'reset-stats' && handlers.onResetStats) handlers.onResetStats();
+    else if (act === 'buy-stat' && handlers.onBuyStat) handlers.onBuyStat(id);
+    else if (act === 'buy-sword' && handlers.onBuySword) handlers.onBuySword(id);
+    else if (act === 'equip-sword' && handlers.onEquipSword) handlers.onEquipSword(id);
+    else if (act === 'forge-sword' && handlers.onForgeSword) handlers.onForgeSword(id);
+    else if (act === 'buy-relic' && handlers.onBuyRelic) handlers.onBuyRelic(id);
+    else if (act === 'equip-relic' && handlers.onToggleRelic) handlers.onToggleRelic(id);
+    else if (act === 'engrave-relic' && handlers.onEngraveRelic) handlers.onEngraveRelic(id);
+    else if (act === 'buy-energy' && handlers.onBuyEnergy) handlers.onBuyEnergy();
+    else if (act === 'buy-ink' && handlers.onBuyInk) handlers.onBuyInk();
+    else if (act === 'buy-bless' && handlers.onBuyBless) handlers.onBuyBless();
+    else if (act === 'upgrade-samsara' && handlers.onUpgradeSamsara) handlers.onUpgradeSamsara(id);
+    else if (act === 'smelt-samsara' && handlers.onSmeltSamsara) handlers.onSmeltSamsara(id, 1);
+    else if (act === 'smelt-samsara-batch' && handlers.onSmeltSamsara) handlers.onSmeltSamsara(id, 5);
+  }
   Array.prototype.forEach.call(hostEl.querySelectorAll('[data-gact]'), (b) => {
-    b.addEventListener('click', () => {
-      const act = b.getAttribute('data-gact');
-      const id = b.getAttribute('data-gid');
-      if (act === 'rail') { _rail = id; if (handlers.onRerender) handlers.onRerender(); return; }
-      if (act === 'mul') {
-        const m = parseInt(id, 10) || 1;
-        if (typeof window !== 'undefined') window._simanBuyMul = m;
-        if (handlers.onRerender) handlers.onRerender();
-        return;
-      }
-      if (act === 'reset-stats' && handlers.onResetStats) handlers.onResetStats();
-      else if (act === 'buy-stat' && handlers.onBuyStat) handlers.onBuyStat(id);
-      else if (act === 'buy-sword' && handlers.onBuySword) handlers.onBuySword(id);
-      else if (act === 'equip-sword' && handlers.onEquipSword) handlers.onEquipSword(id);
-      else if (act === 'forge-sword' && handlers.onForgeSword) handlers.onForgeSword(id);
-      else if (act === 'buy-relic' && handlers.onBuyRelic) handlers.onBuyRelic(id);
-      else if (act === 'equip-relic' && handlers.onToggleRelic) handlers.onToggleRelic(id);
-      else if (act === 'engrave-relic' && handlers.onEngraveRelic) handlers.onEngraveRelic(id);
-      else if (act === 'buy-energy' && handlers.onBuyEnergy) handlers.onBuyEnergy();
-      else if (act === 'buy-ink' && handlers.onBuyInk) handlers.onBuyInk();
-      else if (act === 'buy-bless' && handlers.onBuyBless) handlers.onBuyBless();
-      else if (act === 'upgrade-samsara' && handlers.onUpgradeSamsara) handlers.onUpgradeSamsara(id);
-      else if (act === 'smelt-samsara' && handlers.onSmeltSamsara) handlers.onSmeltSamsara(id, 1);
-      else if (act === 'smelt-samsara-batch' && handlers.onSmeltSamsara) handlers.onSmeltSamsara(id, 5);
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      dispatch(b.getAttribute('data-gact'), b.getAttribute('data-gid'));
+    });
+  });
+  Array.prototype.forEach.call(hostEl.querySelectorAll('[data-row-act]'), (row) => {
+    row.addEventListener('click', () => {
+      dispatch(row.getAttribute('data-row-act'), row.getAttribute('data-row-id'));
     });
   });
 }

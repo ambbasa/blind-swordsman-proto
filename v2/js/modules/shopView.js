@@ -25,12 +25,12 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v611';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v611';
-import { getInkShopOffer } from './samsaraSink.js?v=v611';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v611';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v611';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v611';
+import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v612';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v612';
+import { getInkShopOffer } from './samsaraSink.js?v=v612';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v612';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v612';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v612';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -213,7 +213,7 @@ export function renderShopTabView(opts) {
       const ed = CODEX_ESSENCE_DEFS[_codexSchoolId] || CODEX_ESSENCE_DEFS.flash;
       const essMap = ensureCodexEssence(save);
       if (essPill) essPill.hidden = false;
-      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v611';
+      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v612';
       if (essVal) essVal.textContent = String(essMap[_codexSchoolId] || 0);
     } else if (essPill) {
       essPill.hidden = true;
@@ -355,9 +355,19 @@ export function renderShopTabView(opts) {
       else if (act === 'engrave-relic' && onEngraveRelic) onEngraveRelic(id);
       else if (act === 'select-school') {
         const sc = CODEX_TREE_SCHOOLS.find(function (x) { return x.id === id; });
-        if (sc) { _codexSchoolId = sc.id; _codexNodeId = sc.nodes[0].id; renderShopTabView(opts); }
+        if (sc) {
+          _codexSchoolId = sc.id;
+          const upNode = sc.nodes.find(function (n) { return canUpgradeCodexNode(save, n.id).ok; });
+          _codexNodeId = (upNode || sc.nodes[0]).id;
+          renderShopTabView(opts);
+        }
       }
-      else if (act === 'select-codex') { _codexNodeId = id; renderShopTabView(opts); }
+      else if (act === 'select-codex') {
+        _codexNodeId = id;
+        const ownerSc = CODEX_TREE_SCHOOLS.find(function (s) { return s.nodes.some(function (n) { return n.id === id; }); });
+        if (ownerSc) _codexSchoolId = ownerSc.id;
+        renderShopTabView(opts);
+      }
       else if (act === 'upgrade-codex' && onUpgradeCodex) onUpgradeCodex(id);
     });
   });
@@ -461,49 +471,53 @@ export function renderCosmeticView(opts) {
     const eq = box.equipped === it.id;
     const sel = it.id === selId;
     const rc = rarCls[it.rarity] || 'common';
-    let foot = '';
-    if (eq) foot = '<span class="state-eq">착용 중</span><span>' + (sel ? '미리보기 중' : '탭해 보기') + '</span>';
-    else if (owned) foot = '<span class="state-own">보유 중</span><span>' + (sel ? '미리보기 중' : '미리보기') + '</span>';
-    else if (it.samsaraStage) foot = '<span class="state-lock">' + it.samsaraStage + '장 돌파</span><span>윤회 보상</span>';
-    else if (it.eventOnly) foot = '<span class="state-lock">7일 출석 무료</span><span>수련표</span>';
-    else foot = '<span class="' + (coins >= it.price ? 'state-buy' : 'state-lock') + '">' + it.price.toLocaleString() + '엽전</span><span>' + (sel ? '미리보기 중' : '미리보기') + '</span>';
-    return '<div role="button" tabindex="0" class="cos-tile rar-' + rc + (eq ? ' equipped' : '') + (sel ? ' previewing' : '') + '" data-ckind="' + cosTab + '" data-cid="' + it.id + '">' +
-      '<div class="cos-art' + (cosTab === 'trail' ? ' trail-art' : ' cloak-art') + '">' + getCosmeticSvg(cosTab, it.id) + '</div>' +
-      '<span class="cos-rar ' + rc + '">' + it.rarity + '</span>' +
-      '<div class="cos-name">' + it.name + '</div>' +
-      '<div class="cos-desc">' + it.desc + '</div>' +
-      '<div class="cos-foot">' + foot + '</div></div>';
+    let badgeHtml = '';
+    if (eq) badgeHtml = '<span class="cos5-badge is-eq">착용</span>';
+    else if (owned) badgeHtml = '<span class="cos5-badge is-own">보유</span>';
+    else if (it.samsaraStage) badgeHtml = '<span class="cos5-badge is-lock">' + it.samsaraStage + '장</span>';
+    else if (it.eventOnly) badgeHtml = '<span class="cos5-badge is-lock">출석</span>';
+    else badgeHtml = '<span class="cos5-badge ' + (coins >= it.price ? 'is-buy' : 'is-lock') + '">' + it.price.toLocaleString() + '</span>';
+    return '<div role="button" tabindex="0" class="cos-tile cos5-tile rar-' + rc + (eq ? ' equipped' : '') + (sel ? ' previewing' : '') + '" data-ckind="' + cosTab + '" data-cid="' + it.id + '">' +
+      '<div class="cos-art cos5-art' + (cosTab === 'trail' ? ' trail-art' : ' cloak-art') + '">' + getCosmeticSvg(cosTab, it.id) + badgeHtml + '</div>' +
+      '<div class="cos5-name">' + it.name + '</div>' +
+    '</div>';
   }).join('');
 
   const selItem = list.find(function (x) { return x.id === selId; }) || list[0];
   if (actBarEl && selItem) {
     const owned = !!(box.owned && box.owned[selItem.id]);
     const eq = box.equipped === selItem.id;
+    const rc = rarCls[selItem.rarity] || 'common';
     let btnLbl = '착용';
     let canAct = true;
-    let subTxt = selItem.rarity + ' · ' + (cosTab === 'trail' ? '일섬 검기 궤적' : '3D 검객 도포');
+    const shortDesc = String(selItem.desc || '').replace(/\s*\([^)]*\)\s*$/, '');
+    let condTxt = '';
     if (eq) {
       btnLbl = '착용 중';
       canAct = false;
-      subTxt = '현재 착용 중인 외형입니다';
+      condTxt = shortDesc || '현재 착용 중인 외형';
     } else if (owned) {
       btnLbl = '착용';
       canAct = true;
+      condTxt = shortDesc || '보유 중 · 탭해 즉시 착용';
     } else if (selItem.samsaraStage) {
       btnLbl = selItem.samsaraStage + '장 해금';
       canAct = false;
-      subTxt = selItem.samsaraStage + '장 윤회 결전 돌파 보상';
+      condTxt = selItem.samsaraStage + '장 윤회 돌파 보상 · ' + shortDesc;
     } else if (selItem.eventOnly) {
-      btnLbl = '출석 보상';
+      btnLbl = '7일 출석';
       canAct = false;
-      subTxt = '7일 출석 최종 보상으로 무료 획득';
+      condTxt = '7일 출석 최종 보상 · ' + shortDesc;
     } else {
-      btnLbl = '구매 · ' + selItem.price.toLocaleString() + '엽전';
+      btnLbl = '구매 · ' + selItem.price.toLocaleString();
       canAct = coins >= selItem.price;
-      subTxt = canAct ? '구매 즉시 착용됩니다' : ('엽전 부족 (보유 ' + coins.toLocaleString() + ')');
+      condTxt = (canAct ? '구매 즉시 착용 · ' : ('엽전 부족 · ')) + shortDesc;
     }
     actBarEl.innerHTML =
-      '<div class="cos-act-info"><b>' + selItem.name + '</b><span>' + subTxt + '</span></div>' +
+      '<div class="cos-act-info">' +
+        '<div class="cos-act-head"><b>' + selItem.name + '</b><span class="cos-rar ' + rc + '">' + selItem.rarity + '</span></div>' +
+        '<span class="cos-act-desc">' + condTxt + '</span>' +
+      '</div>' +
       '<button type="button" class="btn' + (canAct ? ' primary' : '') + ' cos-act-btn" data-cos-confirm="1"' + (canAct ? '' : ' disabled') + '>' + btnLbl + '</button>';
     const cb = actBarEl.querySelector('[data-cos-confirm]');
     if (cb) cb.addEventListener('click', function () { if (onBuyCosmetic) onBuyCosmetic(cosTab, selItem.id); });

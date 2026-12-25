@@ -75,12 +75,12 @@ test('v4 itemArt ships 10 trail WebPs and 7 dedicated cloak WebPs on disk', asyn
   assert.equal(ICON_ASSET_COUNTS.cloaks, 7);
   for (const tid of ['ink', 'jade_bamboo', 'crimson_moon', 'gold_leaf', 'samsara_lotus', 'samsara_crimson', 'samsara_abyss', 'celadon_wave', 'obsidian_lightning', 'astral_gold_void']) {
     const tag = getCosmeticSvg('trail', tid);
-    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v611'), 'Trail WebP tag missing: ' + tid);
+    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v612'), 'Trail WebP tag missing: ' + tid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_' + tid + '.webp')), 'Trail WebP file missing: ' + tid);
   }
   for (const cid of ['celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
     const tag = getCosmeticSvg('cloak', cid);
-    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v611'), 'Cloak WebP tag missing: ' + cid);
+    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v612'), 'Cloak WebP tag missing: ' + cid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_' + cid + '.webp')), 'Cloak WebP file missing: ' + cid);
   }
 });
@@ -94,13 +94,71 @@ test('v4 ilseom VFX removes 1.6s lingering white ribbon and emits crisp straight
   assert.ok(cvlSrc.includes('0x38f2be') && cvlSrc.includes('vfx.spawnLightning('), 'makeSlash must emit jade/trail straight lightning');
 });
 
-test('codex 3d viewer resolves all 11 monster portrait WebPs with v611 cache bust', async () => {
+test('codex 3d viewer resolves all 11 monster portrait WebPs with v612 cache bust', async () => {
   const { CODEX_SPECIES, codexSpeciesCategoryOf, codexPortraitPathOf } = await import('../../v2/js/modules/codexView.js');
   const monsters = CODEX_SPECIES.map(([id]) => id).filter(id => codexSpeciesCategoryOf(id) === 'mon');
   assert.equal(monsters.length, 11);
   for (const id of monsters) {
     const p = codexPortraitPathOf(id);
-    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v611');
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v612');
     assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
   }
+});
+
+test('v5 codex skill tree enforces single selection sync and affordable-only tab dots', async () => {
+  const { renderCodexSkillTreeHtml, canSchoolUpgradeNow, resolveCodexSelection } = await import('../../v2/js/modules/codexSkillTree.js');
+  const { CODEX_TREE_SCHOOLS, newSaveMeta } = await import('../../v2/js/meta.js');
+
+  const save = newSaveMeta();
+  save.coins = 5000;
+  save.ink = 100;
+  save.codexEssence = { flash: 10, flame: 0, frost: 0, poison: 0, shadow: 0 };
+
+  assert.equal(canSchoolUpgradeNow(save, CODEX_TREE_SCHOOLS[0]), true);
+  assert.equal(canSchoolUpgradeNow(save, CODEX_TREE_SCHOOLS[1]), false);
+
+  const res = resolveCodexSelection('flash', 'flash_crit');
+  assert.equal(res.school.id, 'flash');
+  assert.equal(res.node.id, 'flash_crit');
+
+  const html = renderCodexSkillTreeHtml(save, 'flash', 'flash_crit');
+  assert.ok(html.includes('data-selected-node="flash_crit"'));
+  assert.ok(html.includes('data-bar-node="flash_crit"'));
+  const selCount = (html.match(/st5-node sel/g) || []).length;
+  assert.equal(selCount, 1, 'Exactly one skill tree node should be selected');
+  const dotCount = (html.match(/st4-up-dot/g) || []).length;
+  assert.equal(dotCount, 1, 'Only immediately upgradeable school tab shows yellow notification dot');
+});
+
+test('v5 growth renders top combat power bar with delta tracking and bottom sticky multiplier bar', async () => {
+  const { renderGearSheetHtml, trackCombatPowerDelta, resetCombatPowerTracker } = await import('../../v2/js/modules/gearSheetView.js');
+  const { newSaveMeta, CFG } = await import('../../v2/js/meta.js');
+
+  resetCombatPowerTracker();
+  assert.deepEqual(trackCombatPowerDelta(200), { power: 200, delta: 0 });
+  assert.deepEqual(trackCombatPowerDelta(224), { power: 224, delta: 24 });
+
+  resetCombatPowerTracker();
+  const save = newSaveMeta();
+  save.coins = 5000;
+  const html1 = renderGearSheetHtml({ save, cfg: CFG, statUnlocked: () => true, swordBlueprint: () => true, curStage: 1 });
+  assert.ok(html1.includes('g5-power-bar') && html1.includes('g5-mul-sticky'));
+  assert.ok(html1.indexOf('g5-power-bar') < html1.indexOf('g4-list'), 'Power bar appears above list');
+  assert.ok(html1.indexOf('g4-list') < html1.indexOf('g5-mul-sticky'), 'Multiplier bar appears below list in thumb zone');
+
+  save.atkLv = (save.atkLv || 0) + 2;
+  const html2 = renderGearSheetHtml({ save, cfg: CFG, statUnlocked: () => true, swordBlueprint: () => true, curStage: 1 });
+  assert.ok(html2.includes('g5-pw-delta'), 'Upgrading stats surfaces positive +delta power feedback');
+});
+
+test('v5 codex 3d detail card renders species info, category, and bonus for all species', async () => {
+  const { codexSpeciesDetailOf, renderCodexDetailCardHtml } = await import('../../v2/js/modules/codexView.js');
+  const { newSaveMeta } = await import('../../v2/js/meta.js');
+
+  const save = newSaveMeta();
+  const info = codexSpeciesDetailOf('baekgol_skeleton', save, 5);
+  assert.equal(info.name, '백골 무사');
+  assert.equal(info.cat, '귀물');
+  const card = renderCodexDetailCardHtml('baekgol_skeleton', save, 5);
+  assert.ok(card.includes('백골 무사') && card.includes('도감 보너스 엽전 +5%'));
 });
