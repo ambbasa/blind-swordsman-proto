@@ -90,12 +90,13 @@ export function createWeaponTrail(rootParent, anchorBone, opts) {
       'float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
       '  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y); }',
       'void main() {',
-      '  float edgeSoft = smoothstep(0.0, 0.24, vUv.y) * (1.0 - smoothstep(0.93, 1.0, vUv.y));',
-      '  float hotTip = smoothstep(0.72, 0.96, vUv.y);',
+      '  float edgeSoft = smoothstep(0.0, 0.30, vUv.y) * (1.0 - smoothstep(0.86, 1.0, vUv.y));',
+      '  float lenSoft = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.78, 1.0, vUv.x));',
+      '  float hotTip = smoothstep(0.68, 0.94, vUv.y);',
       '  float brush = noise(vec2(vUv.x * 7.0 - uTime * 4.5, vUv.y * 18.0));',
       '  float dissolve = smoothstep(vUv.x * 0.85, vUv.x * 0.85 + 0.36, 0.38 + brush * 0.62);',
-      '  vec3 col = mix(vCol.rgb, vec3(1.0, 0.98, 0.92), hotTip * 0.68);',
-      '  float a = vCol.a * uOpacity * (0.45 + 0.55 * edgeSoft) * dissolve;',
+      '  vec3 col = mix(vCol.rgb, vec3(1.0, 0.98, 0.92), hotTip * 0.58);',
+      '  float a = vCol.a * uOpacity * edgeSoft * lenSoft * dissolve;',
       '  if (a < 0.01) discard;',
       '  gl_FragColor = vec4(col, a);',
       '  #include <tonemapping_fragment>',
@@ -187,26 +188,35 @@ export function updateWeaponTrail(T, dt, emitting) {
     T.glint.visible = false;
   }
 
-  /* 2) 리본 링버퍼 시프트 & 감쇠 */
   let anyAlive = false;
-  for (let i = SEGMENTS; i > 0; i--) {
-    const prev = T.ring[i - 1];
-    const cur = T.ring[i];
-    cur.a.copy(prev.a);
-    cur.b.copy(prev.b);
-    cur.life = Math.max(0, prev.life - dt * 5.2);
-    if (cur.life > 0.01) anyAlive = true;
-  }
-  if (emitting) {
-    T.ring[0].a.copy(_vA);
-    T.ring[0].b.copy(_vB);
-    T.ring[0].life = 1.0;
+  const freshOrJump = emitting && (T.ring[0].life <= 0.02 || _vB.distanceToSquared(T.ring[0].b) > 1.8);
+  if (freshOrJump) {
+    for (let i = 0; i <= SEGMENTS; i++) {
+      T.ring[i].a.copy(_vA);
+      T.ring[i].b.copy(_vB);
+      T.ring[i].life = i === 0 ? 1.0 : 0;
+    }
     anyAlive = true;
   } else {
-    T.ring[0].a.copy(_vA);
-    T.ring[0].b.copy(_vB);
-    T.ring[0].life = Math.max(0, T.ring[0].life - dt * 9.5);
-    if (T.ring[0].life > 0.01) anyAlive = true;
+    for (let i = SEGMENTS; i > 0; i--) {
+      const prev = T.ring[i - 1];
+      const cur = T.ring[i];
+      cur.a.copy(prev.a);
+      cur.b.copy(prev.b);
+      cur.life = Math.max(0, prev.life - dt * 5.2);
+      if (cur.life > 0.01) anyAlive = true;
+    }
+    if (emitting) {
+      T.ring[0].a.copy(_vA);
+      T.ring[0].b.copy(_vB);
+      T.ring[0].life = 1.0;
+      anyAlive = true;
+    } else {
+      T.ring[0].a.copy(_vA);
+      T.ring[0].b.copy(_vB);
+      T.ring[0].life = Math.max(0, T.ring[0].life - dt * 9.5);
+      if (T.ring[0].life > 0.01) anyAlive = true;
+    }
   }
 
   T.mesh.visible = anyAlive;

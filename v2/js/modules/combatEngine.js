@@ -1,13 +1,14 @@
-import { createCombatJuice } from './combatJuice.js?v=v616';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v616';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v616';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v616';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v616';
-import { createCombatSummons } from './combatSummons.js?v=v616';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v616';
+import { createCombatJuice } from './combatJuice.js?v=v617';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v617';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v617';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v617';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v617';
+import { createCombatSummons } from './combatSummons.js?v=v617';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v617';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v616';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v616';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v617';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v617';
+import { resolveHitstopDuration } from './slashHitfeel.js?v=v617';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -566,6 +567,26 @@ function autoShare() {
   const a = (rt.S && rt.S.autoDmg) || 0, m = (rt.S && rt.S.manualDmg) || 0;
   return (a + m) > 0 ? +(a / (a + m)).toFixed(3) : 0;
 }
+function emitSlashHitImpact(z, d, opts) {
+  if (!rt.three || !rt.three.vfx3d) return;
+  const isBoss = !!opts.isBoss;
+  const isHeavy = !!(opts.isWeak || opts.isElite || opts.multiN >= 2);
+  rt.three.vfx3d.spawnImpactBurst(z.x, z.z, {
+    radius: isBoss ? (opts.isWeak ? 2.4 : 1.85) : (opts.isElite ? 1.9 : 1.48),
+    colorHex: isBoss ? 0xffc448 : 0xffb838, coreHex: isBoss ? 0xfffbe0 : 0xfff8d8, lightColor: 0xffe8a0,
+    ring: isBoss || isHeavy, flash: true, sparkCount: isBoss ? (opts.isWeak ? 16 : 12) : (opts.isElite ? 14 : 10),
+    sparkColor: isBoss ? 0xffdc6e : 0xffd25a, sparkSpeed: isBoss ? 8.2 : 7.6,
+    debrisCount: isBoss ? 5 : (z.type === 'stone' ? 5 : 3), debrisColor: z.type === 'stone' ? 0x62666c : 0x4b4642,
+    smokeCount: isBoss ? 3 : 2, smokeTint: 'soot'
+  });
+  rt.three.vfx3d.spawnBattleScar(z.x, z.z, {
+    rotY: Math.atan2(-d.z, d.x), length: isBoss ? (opts.isWeak ? 3.4 : 2.6) : (opts.isElite ? 2.4 : 1.85),
+    width: isBoss ? 0.56 : 0.44, colorHex: isBoss ? 0xffb848 : 0xffb444, dur: isBoss ? 0.85 : 0.72
+  });
+  if (isBoss) triggerGroundCrackHeat(z.x, z.z, 3.0, 0xffbe50);
+  else { addDirRecoil(d.x, d.z, opts.isElite ? 0.26 : 0.18, 0.12); addShake(opts.isElite ? 0.22 : 0.14); }
+  rt.fxinkStat.hits++;
+}
 function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
   const _ctB = codexB();
@@ -728,29 +749,24 @@ function hurtZombie(z, amount, why, rec) {
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 8, { color: 0xd088ff, speed: 6.8 });
       if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + 50;
     }
+    const d = inkDir(rec, z);
     if (why === 'slash' || why === 'bang') {
-      rt.haptic(isCombo3 || isWeak || tactic.backstab ? 24 : 12);
-      if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, (isCombo3 || isWeak) ? 0.105 : 0.075, (isCombo3 || isWeak) ? 0.11 : 0.07);
-      if (rec && !rec.hitstopDone) { rec.hitstopDone = true; addStrokeHitstop(rec, (isWeak ? 0.04 : 0.028) + (isCombo3 ? 0.015 : 0) + (tactic.backstab ? 0.014 : 0)); }
+      rt.haptic(isCombo3 || isWeak || tactic.backstab ? 24 : 14);
+      if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, (isCombo3 || isWeak) ? 0.11 : 0.085, (isCombo3 || isWeak) ? 0.12 : 0.085);
+      addStrokeHitstop(rec, resolveHitstopDuration({ isBoss: true, isWeak, isCombo3, isBackstab: tactic.backstab }));
       if (rt.audio) { if (isCasting && why === 'slash' && !tactic.backstab && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || tactic.backstab || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0, 'metal'); }
-      addShake((isWeak ? 0.34 : 0.18) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
+      addShake((isWeak ? 0.36 : 0.22) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
+      addDirRecoil(d.x, d.z, isCombo3 ? 0.34 : (isWeak || tactic.backstab ? 0.26 : 0.20), 0.13);
       if (isCombo3 || isWeak || tactic.backstab) addCamPunch(isCombo3 ? 3.4 : 2.2);
       if (isCombo3 && rt.three && rt.three.vfx3d) {
-        rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.4, colorHex: 0xffd26a, coreHex: 0xfffdf2, ring: true, crater: true, sparkCount: 18, debrisCount: 8, smokeCount: 4, smokeTint: 'dust' });
+        rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.4, colorHex: 0xffd26a, coreHex: 0xfffdf2, ring: true, crater: true, sparkCount: 18, debrisCount: 8, smokeCount: 4, smokeTint: 'soot' });
         triggerGroundCrackHeat(z.x, z.z, 3.6, 0xffc864);
       }
     }
-    const d = inkDir(rec, z);
-    if ((isCombo3 || isWeak || tactic.backstab) && rt.S && !rt.a11yShake()) {
-      rt.S.recoil = { x: d.x, z: d.z, amp: isCombo3 ? 0.28 : 0.18, t: 0.11, dur: 0.11 };
-    }
-    if (rt.three && rt.three.vfx3d && (why === 'slash' || why === 'bang' || why === 'echo' || why === 'counter')) {
-      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 1.2, colorHex: isWeak ? 0xffc858 : 0xd0d8e0, sparkCount: isWeak ? 10 : 5, debrisCount: 3, debrisColor: 0x4b4642, smokeCount: 1, flash: false });
-      rt.fxinkStat.hits++;
-    }
+    if (why === 'slash' || why === 'bang' || why === 'echo' || why === 'counter') emitSlashHitImpact(z, d, { isBoss: true, isWeak });
     /* v1.98: 보스 데미지는 바로 위 bossFx.spawnDamageNumber 1곳에서만 표시(이중 겹침 제거) */
-    z.flinchT = rt.CFG.flinchDur || 0.14;
-    if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1);
+    z.flinchT = rt.CFG.flinchDur || 0.17;
+    if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1.35);
     z.seqI = Math.min(z.seq.length - 1, Math.floor((1 - z.hp / z.maxHp) * z.seq.length));
     z.shape = z.seq[z.seqI];
     if (z.hp <= 0.001) { z.hp = 0; killZombie(z, rec); }
@@ -855,8 +871,8 @@ function hurtZombie(z, amount, why, rec) {
     if (rt.S) rt.S.styleScore = (rt.S.styleScore || 0) + 50;
   }
   if (why === 'slash') {
-    if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, z.elite ? 0.08 : 0.06, z.elite ? 0.085 : 0.06);
-    if (rec && !rec.hitstopDone && (z.elite || mobTactic.backstab)) { rec.hitstopDone = true; addStrokeHitstop(rec, (z.elite ? 0.032 : 0.022) + (mobTactic.backstab ? 0.014 : 0)); }
+    if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, z.elite ? 0.085 : 0.065, z.elite ? 0.095 : 0.072);
+    addStrokeHitstop(rec, resolveHitstopDuration({ isElite: z.elite, multiHitCount: (rec && rec._multiN) || 1, isBackstab: mobTactic.backstab }));
     if (rt.audio) rt.audio.hit(!!(rec && rec.perfect) || mobTactic.backstab, rt.S ? (rt.S.combo || 0) : 0, z.species === 'stone' ? 'stone' : ((z.species === 'heavy' || z.species === 'brute') ? 'metal' : 'flesh'));
   }
   if (z.hp <= 0) {
@@ -868,10 +884,7 @@ function hurtZombie(z, amount, why, rec) {
     killZombie(z, rec, why);
   } else {
     const d = inkDir(rec, z);
-    if (rt.three && rt.three.vfx3d && (why === 'slash' || why === 'echo' || why === 'counter')) {
-      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 0.9, colorHex: 0xffaa44, sparkCount: 4, debrisCount: z.type === 'stone' ? 4 : 2, debrisColor: z.type === 'stone' ? 0x62666c : 0x3b3634, smokeCount: 1, flash: false });
-      rt.fxinkStat.hits++;
-    }
+    if (why === 'slash' || why === 'echo' || why === 'counter') emitSlashHitImpact(z, d, { isElite: z.elite, multiN: (rec && rec._multiN) || 1 });
     if (rt.spawnFloater && effectiveDamage >= 0.4) {
       const dmgVal = Math.max(1, Math.round(effectiveDamage));
       if (mobTactic.backstab) rt.spawnFloater(z.x, z.z, '배후! ' + dmgVal, 'backstab');
@@ -889,8 +902,8 @@ function hurtZombie(z, amount, why, rec) {
       }
     }
     /* Stagger: white flash, 3D squash elasticity, and knockback with [F2] Wall Slam detection. */
-    z.flinchT = rt.CFG.flinchDur || 0.14;
-    if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1);
+    z.flinchT = rt.CFG.flinchDur || 0.17;
+    if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1.35);
     if (!z.isBoss && !(z.frozen > 0) && (why === 'slash' || why === 'cleave' || why === 'combo-burst')) {
       const segs = (rec && (rec.freeSegTotal || (rec.segs && rec.segs.length))) || 1;
       const baseKnock = segs >= 3 ? (rt.CFG.hitKnockChainZ || 1.10) : (rt.CFG.hitKnockZ || 0.75);
@@ -941,7 +954,7 @@ const {
 } = createCombatVisualLoot({
   $, rt, upLv, codexB,
   hurtZombie: function (z, a, w, r) { return hurtZombie(z, a, w, r); },
-  spawnArtFx, addShake, addCamPunch, triggerSafeImpactFrame, bumpLiveStyle,
+  spawnArtFx, addShake, addDirRecoil, addCamPunch, triggerSafeImpactFrame, bumpLiveStyle,
   checkEvolutions: function (c) { return checkEvolutions(c); },
   openLevelUp: function () { return openLevelUp(); },
   triggerGroundCrackHeat: function (x, z, r, h) { return triggerGroundCrackHeat(x, z, r, h); },
@@ -1118,7 +1131,12 @@ function killZombie(z, rec, cause) {
   if (z.obj) startDying(z.obj);
   rt.fxinkStat.kills++;
   /* v364: 일반 잡몹 사망 drum 중복 제거 (타격음 + 원소/멀티킬 SFX로 명료화) */
-  if ((z.isBoss || z.elite) && rec && rec.hits && rec.hits.some(function (h) { return h.id === z.id && h.why === 'slash'; })) addStrokeHitstop(rec, rt.CFG.hitstopKill || 0.06);
+  if (rec && rec.hits && rec.hits.some(function (h) { return h.id === z.id && h.why === 'slash'; })) {
+    addStrokeHitstop(rec, resolveHitstopDuration({ isKill: true, isBoss: z.isBoss, isElite: z.elite, multiHitCount: rec._multiN || 1 }));
+    if (rt.three && rt.three.vfx3d) {
+      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: z.isBoss ? 3.2 : 1.75, colorHex: 0xffc048, coreHex: 0xfff8d8, flash: true, ring: !!(z.isBoss || z.elite), sparkCount: z.isBoss ? 22 : 12, sparkColor: 0xffd86b, sparkSpeed: 8.0, smokeCount: 3, smokeTint: 'soot' });
+    }
+  }
   const kd = rt.CFG.zombieTypes[z.type] || rt.CFG.zombieTypes.imp;
   /* §6.1 5장 안개 띠: 원이 가장 넓은 순간(안개가 옅음)의 처치를 별 3 대안석으로 센다. */
   if (!z.isBoss && rt.S && rt.S.terrain && rt.S.terrain.kind === 'fog' && (rt.S.terrain.ringMul || 1) > 1.06) rt.tcount('fogWide');

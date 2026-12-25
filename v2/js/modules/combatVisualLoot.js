@@ -1,8 +1,10 @@
 /* v2/js/modules/combatVisualLoot.js — 심안: 묵검 v445 3D 검기 아크·잔영·사망 연출·전리품 흡수 모듈 */
 
+import { HITSTOP_TIERS, resolveContrastingSparkHex } from './slashHitfeel.js?v=v617';
+
 export function createCombatVisualLoot(deps) {
   const {
-    $, rt, upLv, codexB, hurtZombie, spawnArtFx, addShake, addCamPunch,
+    $, rt, upLv, codexB, hurtZombie, spawnArtFx, addShake, addDirRecoil, addCamPunch,
     triggerSafeImpactFrame, bumpLiveStyle, checkEvolutions, openLevelUp, triggerGroundCrackHeat, gainXp
   } = deps;
 
@@ -30,58 +32,63 @@ function makeSlash(from, to, shape) {
   const midX = (from.x + to.x) * 0.5, midZ = (from.z + to.z) * 0.5;
   let ribbonMesh = null;
 
+  const contrastSparkHex = resolveContrastingSparkHex(colorHex);
+  const slashSide = (rt.fxinkStat && (rt.fxinkStat.slashes & 1)) ? -1 : 1;
   if (rt.three && rt.three.vfx3d) {
     const vfx = rt.three.vfx3d;
     ribbonMesh = vfx.spawnSlashRibbon(from, to, {
-      straight: true,
-      width: Math.min(0.32, 0.24 * wMul),
-      height: 0.90,
-      arcLift: 0.0,
-      bowMul: 0.0,
+      straight: false,
+      width: Math.min(1.62, Math.max(0.95, 1.18 * wMul)),
+      height: 0.96,
+      arcLift: 0.88,
+      bowMul: 0.28,
+      side: slashSide,
+      tiltY: 0.34,
       colorHex,
       coreHex,
       inkHex,
+      dur: 0.48
+    });
+    vfx.spawnSlashRibbon(from, to, {
+      straight: true,
+      width: Math.min(0.42, 0.30 * wMul),
+      height: 0.96,
+      arcLift: 0.14,
+      bowMul: 0.05,
+      side: -slashSide,
+      tiltY: 0.10,
+      colorHex,
+      coreHex: 0xffffff,
+      inkHex,
       dur: 0.15
     });
-    const sparkCnt = trId === 'gold_leaf' ? 18 : (trId === 'crimson_moon' ? 14 : (trId === 'jade_bamboo' ? 14 : 10));
+    const sparkCnt = trId === 'gold_leaf' ? 18 : (trId === 'crimson_moon' ? 15 : (trId === 'jade_bamboo' ? 15 : 12));
     vfx.spawnLightning(
-      { x: from.x, y: 0.92, z: from.z },
+      { x: from.x, y: 0.94, z: from.z },
       { x: to.x, y: 0.86, z: to.z },
-      { color: colorHex, core: coreHex, hold: 0.08, fade: 0.11, rerollEvery: 0.045, widthMul: 0.85, sparks: sparkCnt, sparkColor: colorHex, haloR: 1.9 }
+      { color: colorHex, core: coreHex, hold: 0.07, fade: 0.14, rerollEvery: 0.045, widthMul: 0.72, sparks: Math.round(sparkCnt * 0.65), sparkColor: contrastSparkHex, haloR: 2.1 }
     );
-    vfx.spawnLightning(
-      { x: from.x, y: 1.06, z: from.z },
-      { x: to.x, y: 0.64, z: to.z },
-      { color: colorHex, core: 0xffffff, hold: 0.06, fade: 0.10, rerollEvery: 0.04, widthMul: 0.45, sparks: 0, haloR: 0 }
-    );
+    vfx.spawnSparks(midX, midZ, Math.round(sparkCnt * 0.6), { y: 0.65, color: contrastSparkHex, speed: 7.4 });
+    vfx.spawnSmokePlume(midX, midZ, elemNow === 'fire' ? 4 : 3, { tint: 'soot', y: 0.38, scale: 0.92, speed: 1.55, life: 0.58, opacity: 0.46 });
+    vfx.spawnShockRing(to.x, to.z, { r0: 0.42, r1: trId === 'gold_leaf' ? 3.8 : 3.2, colorHex, coreHex, dur: 0.38 });
+    vfx.spawnBattleScar(midX, midZ, { rotY: yaw, length: Math.min(5.2, Math.max(2.0, len * 0.68)), width: 0.48, colorHex, dur: 0.74 });
     vfx.spawnGroundMark(midX, midZ, {
       mode: elemNow === 'ice' ? 'frost' : 'slash',
-      radius: Math.max(1.2, len * 0.42),
+      radius: Math.max(1.35, len * 0.44),
       rotY: yaw,
       colorHex,
-      dur: elemNow === 'ice' ? 1.8 : 1.4
+      dur: elemNow === 'ice' ? 1.8 : 1.35
     });
-    if (trId === 'jade_bamboo') {
-      vfx.spawnShockRing(to.x, to.z, { r0: 0.45, r1: 3.0, colorHex: 0x4ef0b6, dur: 0.22 });
-      triggerGroundCrackHeat(to.x, to.z, 3.0, 0x42e8a8);
-    } else if (trId === 'crimson_moon') {
-      vfx.spawnShockRing(to.x, to.z, { r0: 0.5, r1: 3.4, colorHex: 0xff3b2c, dur: 0.24 });
-      triggerGroundCrackHeat(to.x, to.z, 3.4, 0xff3b28);
-    } else if (trId === 'gold_leaf') {
-      vfx.spawnShockRing(to.x, to.z, { r0: 0.5, r1: 3.6, colorHex: 0xffd24a, dur: 0.24 });
-      triggerGroundCrackHeat(to.x, to.z, 3.6, 0xffcc44);
-    }
-    if (isBolt) {
-      triggerGroundCrackHeat(to.x, to.z, 3.2, 0x66e8ff);
-    }
-    if (elemNow === 'fire') {
-      vfx.spawnSmokePlume(midX, midZ, 2, { tint: 'soot', scale: 0.78, speed: 1.4, life: 0.52 });
-    }
+    if (trId === 'jade_bamboo') triggerGroundCrackHeat(to.x, to.z, 3.2, 0x42e8a8);
+    else if (trId === 'crimson_moon') triggerGroundCrackHeat(to.x, to.z, 3.5, 0xff3b28);
+    else if (trId === 'gold_leaf') triggerGroundCrackHeat(to.x, to.z, 3.8, 0xffcc44);
+    else if (isBolt) triggerGroundCrackHeat(to.x, to.z, 3.4, 0x66e8ff);
   }
+  if (addDirRecoil) addDirRecoil(dx, dz, 0.16, 0.11);
   if (rt.three && rt.three.heroSpr && rt.art.slashChar) rt.art.slashChar(rt.three.heroSpr, 1.0, shape);
   if (rt.three && rt.three.lights) {
-    const burstInt = trId === 'gold_leaf' ? 9.0 : (trId === 'crimson_moon' ? 8.0 : (isBolt ? 6.8 : (elemNow ? 6.8 : 5.6)));
-    rt.three.lights.burst(midX, 1.35, midZ, { color: colorHex, intensity: burstInt, duration: 0.18, distance: 14 });
+    const burstInt = trId === 'gold_leaf' ? 10.5 : (trId === 'crimson_moon' ? 9.5 : (isBolt ? 8.2 : (elemNow ? 8.0 : 7.4)));
+    rt.three.lights.burst(midX, 1.4, midZ, { color: colorHex, intensity: burstInt, duration: 0.22, distance: 16 });
   }
   if (!isCustomTrail && !isBolt) {
     triggerGroundCrackHeat(to.x, to.z, elemNow ? 3.2 : 2.4, colorHex);
@@ -195,22 +202,22 @@ function destroySpirit(s) {
 function addHitstop(sec) {
   if (!rt.S) return;
   const queued = !!(rt.S.inputQueue && rt.S.inputQueue.size() > 0);
-  const cap = queued ? 0.045 : (rt.CFG.hitstopKillMax || 0.12);
+  const cap = queued ? HITSTOP_TIERS.queuedCap : Math.min(HITSTOP_TIERS.maxCap, rt.CFG.hitstopKillMax || HITSTOP_TIERS.maxCap);
   const prev = rt.S.hitstop || 0;
-  rt.S.hitstop = Math.min(cap, prev + (sec || 0));
-  const added = Math.max(0, rt.S.hitstop - prev);
+  const next = Math.min(cap, Math.max(prev, sec || 0));
+  rt.S.hitstop = next;
+  const added = Math.max(0, next - prev);
   if (added > 0 && rt.S.lastDash) rt.S.lastDash.hitstopMs = (rt.S.lastDash.hitstopMs || 0) + added * 1000;
   if (added > 0 && rt.pulseImpactChroma) rt.pulseImpactChroma(Math.min(1, 0.36 + added * 8.5));
 }
-/* §3.1 한 획의 정지 예산: 명중·처치가 몇 번 들어가든 0.06초를 넘기지 않는다. */
 function addStrokeHitstop(rec, sec) {
   if (!rec) { addHitstop(sec); return; }
-  const cap = rt.CFG.hitstopHitCap || 0.06;
+  const cap = Math.min(HITSTOP_TIERS.maxCap, rt.CFG.hitstopHitCap || HITSTOP_TIERS.maxCap);
+  const target = Math.min(cap, sec || 0);
   const used = rec.hsUsed || 0;
-  const add = Math.min(sec || 0, Math.max(0, cap - used));
-  if (add <= 0) return;
-  rec.hsUsed = used + add;
-  addHitstop(add);
+  if (target <= used) return;
+  rec.hsUsed = target;
+  addHitstop(target);
 }
 /* A slain body sinks and fades over dieDur instead of vanishing on the spot. */
 function startDying(obj) {

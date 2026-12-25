@@ -176,7 +176,9 @@ export function attachGroundInkShader(material, uniforms) {
             vec3 stoneMacro = mix(vec3(1.0), clamp(macroCol * 2.45, vec3(0.28), vec3(1.38)), 0.66);
             diffuseColor.rgb *= stoneMacro;
           }
-        }`)
+        }
+        float _gContrastLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        diffuseColor.rgb = mix(vec3(_gContrastLum), diffuseColor.rgb, 0.84) * 0.84;`)
       .replace('#include <dithering_fragment>', `
         if (uSonarAlpha > 0.001) {
           float dSonar = abs(length(vInkWorldPos.xz - uSonarOrigin.xz) - uSonarRadius);

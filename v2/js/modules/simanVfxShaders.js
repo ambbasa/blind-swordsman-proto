@@ -185,12 +185,15 @@ void main() {
   vec2 p = (vUv - 0.5) * 2.0;
   float r = length(p);
   if (r > 0.98) discard;
-  float core = exp(-pow(r / 0.24, 2.0));
-  float ring = exp(-pow((r - (0.24 + uProgress * 0.56)) / 0.085, 2.0));
-  float halo = pow(max(0.0, 1.0 - r), 2.6) * 0.45;
-  float fade = 1.0 - smoothstep(0.06, 1.0, uProgress);
-  vec3 col = (uCore * core * 3.4 + uColor * (ring * 2.0 + halo * 1.3)) * fade;
-  float alpha = clamp((core + ring * 0.72 + halo * 0.48) * fade, 0.0, 0.92);
+  float ang = atan(p.y, p.x);
+  float star = pow(abs(cos(ang * 2.0)), 10.0) * exp(-r * 2.4) * 0.75 + pow(abs(cos(ang * 2.0 + 0.7854)), 14.0) * exp(-r * 3.2) * 0.45;
+  float core = exp(-pow(r / 0.26, 2.0));
+  float ring = exp(-pow((r - (0.22 + uProgress * 0.62)) / 0.075, 2.0));
+  float halo = pow(max(0.0, 1.0 - r), 2.3) * 0.52;
+  float pop = 1.0 + 0.65 * exp(-pow(uProgress / 0.14, 2.0));
+  float fade = 1.0 - smoothstep(0.04, 1.0, uProgress);
+  vec3 col = (uCore * (core * 4.4 + star * 3.6) + uColor * (ring * 2.4 + halo * 1.55)) * fade * pop;
+  float alpha = clamp((core + star * 0.8 + ring * 0.78 + halo * 0.52) * fade, 0.0, 0.96);
   if (alpha < 0.008) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
@@ -266,26 +269,32 @@ ${NOISE_GLSL}
 void main() {
   float u = vUv.x;
   float v = vUv.y;
-  float head = clamp(uProgress * 3.4 + 0.20, 0.0, 1.30);
-  float tail = clamp((uProgress - 0.30) / 0.70, 0.0, 1.10);
-  float grain = svFbm(vec2(u * 9.0 + uSeed, v * 5.5 - uProgress * 2.2));
-  float headMask = 1.0 - smoothstep(head - 0.14, head + 0.02, u);
-  float tailMask = smoothstep(tail - 0.20, tail + 0.10, u + (grain - 0.5) * 0.12);
-  float along = headMask * tailMask;
+  float pop = 1.0 + 0.72 * exp(-pow((uProgress - 0.05) / 0.055, 2.0));
+  float head = clamp(uProgress * 6.8 + 0.38, 0.0, 1.30);
+  float tail = clamp((uProgress - 0.18) / 0.82, 0.0, 1.15);
+  float grain = svFbm(vec2(u * 8.5 + uSeed, v * 5.2 - uProgress * 2.6));
+  float smokeDissolve = smoothstep(tail - 0.22, tail + 0.16, u + (grain - 0.5) * 0.26);
+  float headMask = 1.0 - smoothstep(head - 0.12, head + 0.02, u);
+  float along = headMask * smokeDissolve;
   float tipTaper = sin(clamp(u, 0.0, 1.0) * 3.14159265);
-  float outerProfile = pow(max(0.0, tipTaper), 0.48);
-  float shear = smoothstep(0.18, 0.62, v) * (1.0 - smoothstep(0.88, 1.0, v));
-  float razorPos = 0.86;
-  float razor = exp(-pow((v - razorPos) / 0.060, 2.0)) * outerProfile;
-  float body = exp(-pow((v - 0.70) / 0.26, 2.0)) * outerProfile;
-  float backing = shear * outerProfile * 0.55;
-  float lifeFade = pow(max(0.0, 1.0 - smoothstep(0.45, 1.0, uProgress)), 1.3);
+  float outerProfile = pow(max(0.0, tipTaper), 0.44);
+  float shear = smoothstep(0.10, 0.58, v) * (1.0 - smoothstep(0.88, 1.0, v));
+  float razorPos = 0.84;
+  float razor = exp(-pow((v - razorPos) / 0.056, 2.0)) * outerProfile;
+  float body = exp(-pow((v - 0.66) / 0.28, 2.0)) * outerProfile;
+  float outerGlow = exp(-pow((v - 0.74) / 0.36, 2.0)) * outerProfile * 0.65;
+  float coreFade = pow(max(0.0, 1.0 - smoothstep(0.08, 0.62, uProgress)), 1.25);
+  float lifeFade = pow(max(0.0, 1.0 - smoothstep(0.28, 1.0, uProgress)), 1.25);
   vec4 m = mix(vec4(1.0), texture2D(uMask, vUv), uUseMask);
 
-  float alpha = clamp((backing * 0.55 + body * 0.62 + razor * 1.0) * along * lifeFade * m.a * 1.2, 0.0, 0.98);
+  float edgeBreak = smoothstep(0.20 + uProgress * 0.52, 0.76, grain + body * 0.52);
+  float alpha = clamp((shear * outerProfile * 0.42 + body * 0.72 + outerGlow * 0.52 + razor * 1.05) * along * lifeFade * edgeBreak * m.a * 1.28, 0.0, 0.98);
   if (alpha < 0.015) discard;
 
-  vec3 col = mix(uColor * 2.3, uCore * 4.6, razor) * (0.75 + 0.25 * m.r) + uCore * body * 0.35;
+  vec3 satGlow = uColor * (2.65 * (body + outerGlow) + 1.15 * shear * outerProfile) * (0.78 + 0.22 * m.r);
+  vec3 whiteHot = uCore * (5.4 * razor * coreFade + 0.55 * body * coreFade);
+  vec3 tailTint = mix(uInk * 0.45, satGlow, smoothstep(0.05, 0.35, v));
+  vec3 col = (tailTint + whiteHot) * pop;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -433,14 +442,14 @@ void main() {
   vec2 p = (vUv - 0.5) * 2.0;
   float r = length(p);
   if (r > 0.98) discard;
-  float ang = atan(p.y, p.x);
-  float n = svFbm(p * 3.8 + vec2(uProgress * 1.4, -uProgress * 1.1));
-  float rad = 0.20 + uProgress * 0.72;
-  float lead = exp(-pow((r - rad) / (0.040 + 0.030 * uProgress), 2.0));
-  float wake = smoothstep(rad - 0.20, rad, r) * (1.0 - smoothstep(rad, rad + 0.03, r)) * (0.18 + 0.32 * n);
-  float fade = 1.0 - smoothstep(0.14, 1.0, uProgress);
-  vec3 col = (uCore * lead * 1.9 + uColor * (lead * 1.5 + wake * 0.8)) * fade;
-  float alpha = clamp((lead * 0.92 + wake * 0.36) * fade, 0.0, 0.95);
+  float n = svFbm(p * 4.2 + vec2(uProgress * 1.6, -uProgress * 1.3));
+  float rad = 0.16 + pow(uProgress, 0.72) * 0.78;
+  float lead = exp(-pow((r - rad) / (0.036 + 0.028 * uProgress), 2.0));
+  float wake = smoothstep(rad - 0.22, rad, r) * (1.0 - smoothstep(rad, rad + 0.03, r)) * (0.20 + 0.38 * n);
+  float pop = 1.0 + 0.50 * exp(-pow(uProgress / 0.11, 2.0));
+  float fade = 1.0 - smoothstep(0.12, 1.0, uProgress);
+  vec3 col = (uCore * lead * 2.6 + uColor * (lead * 1.85 + wake * 0.95)) * fade * pop;
+  float alpha = clamp((lead * 0.95 + wake * 0.42) * fade, 0.0, 0.96);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
@@ -878,14 +887,16 @@ void main() {
   float dissolve = step(smoothstep(0.375, 1.0, u) * 1.05, svNoise(p * 7.0 + vSeed));
   float n = svFbm(p * 4.0 + vec2(vSeed, -vSeed * 0.6));
   float py = p.y * (1.0 + 0.42 * p.x * p.x);
-  float dY = abs(py + (n - 0.5) * 0.14);
-  float taper = 1.0 - smoothstep(0.42, 0.98, abs(p.x));
-  float gouge = (1.0 - smoothstep(0.05, 0.30, dY)) * taper;
-  float core = exp(-pow(dY / 0.075, 2.0)) * taper;
-  vec3 hot = mix(vec3(4.6), vColor * 2.8, smoothstep(0.0, 0.05, u));
-  vec3 col = mix(hot, vColor * 1.9, smoothstep(0.25, 1.0, u));
-  float earlyFade = u < 0.375 ? (1.0 - 0.15 * (u / 0.375)) : (0.85 * fadeOut);
-  float alpha = clamp((gouge * 0.8 + core * 0.95) * fadeIn * earlyFade * dissolve, 0.0, 1.0);
+  float dY = abs(py + (n - 0.5) * 0.18);
+  float taper = 1.0 - smoothstep(0.38, 0.98, abs(p.x));
+  float gouge = (1.0 - smoothstep(0.06, 0.34, dY)) * taper;
+  float core = exp(-pow(dY / 0.068, 2.0)) * taper;
+  float crack = smoothstep(0.54, 0.82, n) * (1.0 - smoothstep(0.14, 0.52, dY)) * taper * 0.65;
+  vec3 hot = mix(vec3(5.2, 4.9, 4.0), vColor * 3.1, smoothstep(0.0, 0.14, u));
+  vec3 cooled = mix(hot, vColor * 1.65, smoothstep(0.22, 0.85, u));
+  vec3 col = mix(vec3(0.05, 0.04, 0.06), cooled, clamp(core * 1.15 + crack * 0.85, 0.0, 1.0));
+  float earlyFade = u < 0.375 ? (1.0 - 0.12 * (u / 0.375)) : (0.88 * fadeOut);
+  float alpha = clamp((gouge * 0.85 + core * 1.0 + crack * 0.55) * fadeIn * earlyFade * dissolve, 0.0, 1.0);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>

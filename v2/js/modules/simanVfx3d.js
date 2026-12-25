@@ -7,7 +7,7 @@ import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
-} from './simanVfxPools.js?v=v616';
+} from './simanVfxPools.js?v=v617';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -196,28 +196,30 @@ export class SimanVfx3D {
     const bow = Math.min(2.6, Math.max(opts.straight ? 0.05 : 0.35, len * bowK * (opts.lenMul || 1))) * sideSign;
     const arr = slot.posArr;
 
+    const tiltY = opts.tiltY != null ? opts.tiltY : (opts.straight ? 0.12 : 0.32);
     for (let s = 0; s <= SLASH_SEGMENTS; s++) {
       const u = s / SLASH_SEGMENTS;
       const arc = Math.sin(u * Math.PI);
-      const cx = from.x + dx * u + nx * bow * arc;
-      const cz = from.z + dz * u + nz * bow * arc;
-      const cy = Math.max(0.24, baseH + arcLift * arc * 0.48 - 0.18 * (1 - arc));
-      const taper = 0.28 + 0.72 * Math.pow(arc, 0.55);
+      const crescent = Math.pow(arc, 0.78);
+      const cx = from.x + dx * u + nx * bow * crescent;
+      const cz = from.z + dz * u + nz * bow * crescent;
+      const cy = Math.max(0.26, baseH + arcLift * crescent * 0.56 - 0.16 * (1 - arc));
+      const taper = opts.straight ? (0.34 + 0.66 * Math.pow(arc, 0.55)) : (0.06 + 0.94 * Math.pow(arc, 0.62));
       const halfW = width * 0.5 * taper;
       const o = s * 6;
       const rx = nx * sideSign * halfW;
       const rz = nz * sideSign * halfW;
-      arr[o] = cx - rx * 0.85;
-      arr[o + 1] = Math.max(0.14, cy - 0.12 * arc);
-      arr[o + 2] = cz - rz * 0.85;
-      arr[o + 3] = cx + rx * 1.15;
-      arr[o + 4] = cy + 0.22 * arc;
-      arr[o + 5] = cz + rz * 1.15;
+      arr[o] = cx - rx * 0.78;
+      arr[o + 1] = Math.max(0.14, cy - tiltY * crescent * 0.55);
+      arr[o + 2] = cz - rz * 0.78;
+      arr[o + 3] = cx + rx * 1.24;
+      arr[o + 4] = cy + tiltY * crescent;
+      arr[o + 5] = cz + rz * 1.24;
     }
     slot.geo.attributes.position.needsUpdate = true;
     slot.active = true;
     slot.age = 0;
-    slot.dur = opts.dur != null ? opts.dur : (opts.isBoss ? 0.42 : 0.34);
+    slot.dur = opts.dur != null ? opts.dur : (opts.isBoss ? 0.46 : 0.46);
     slot.mesh.visible = true;
     slot.mat.uniforms.uProgress.value = 0;
     slot.mat.uniforms.uSeed.value = Math.random() * 24;
@@ -485,7 +487,7 @@ export class SimanVfx3D {
     if (opts.flash !== false) {
       this._tmpCol.setHex(colorHex);
       this._tmpCoreCol.setHex(coreHex);
-      this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, Math.min(3.4, radius * 1.15), 0.14);
+      this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, Math.min(3.8, radius * 1.28), opts.flashDur || 0.18);
     }
     if (opts.ring) {
       this.spawnShockRing(x, z, { r0: 0.35, r1: radius * 1.15, colorHex, coreHex, dur: opts.ringDur || 0.28 });
@@ -512,7 +514,7 @@ export class SimanVfx3D {
       this.spawnGroundMark(x, z, { mode: 'crater', radius: radius * 0.95, colorHex, dur: opts.markDur || 3.0 });
     }
     if (this._lights) {
-      this._lights.burst(x, 1.5, z, { color: colorHex, intensity: Math.min(10, 4.5 + radius * 1.1), duration: 0.22 });
+      this._lights.burst(x, 1.45, z, { color: opts.lightColor != null ? opts.lightColor : coreHex, intensity: Math.min(12.5, 6.2 + radius * 1.45), duration: 0.20, distance: 15 });
     }
     if (opts.markMode) {
       this.spawnGroundMark(x, z, { mode: opts.markMode, radius: radius * 0.9, colorHex, dur: opts.markDur || 2.8 });
