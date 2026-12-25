@@ -1,12 +1,69 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v615';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v615';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v615';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v615';
+import { makeRig, tickPose } from './glbpose.js?v=v616';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v616';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v616';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v616';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v615', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v616', import.meta.url).href;
+const CLOAK_TEX_URLS = {
+  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v616', import.meta.url).href,
+  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v616', import.meta.url).href,
+  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v616', import.meta.url).href,
+  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v616', import.meta.url).href,
+  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v616', import.meta.url).href,
+  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v616', import.meta.url).href
+};
+const cloakTexCache = new Map();
+let cloakTexLoader = null;
+
+function configureCloakTexture(tex, baseMap) {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = false;
+  if (baseMap) {
+    tex.wrapS = baseMap.wrapS;
+    tex.wrapT = baseMap.wrapT;
+    tex.minFilter = baseMap.minFilter;
+    tex.magFilter = baseMap.magFilter;
+    tex.anisotropy = baseMap.anisotropy;
+  } else {
+    tex.anisotropy = 4;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+  }
+  tex.needsUpdate = true;
+}
+
+function getCloakTextureEntry(cloakId) {
+  const url = CLOAK_TEX_URLS[cloakId];
+  if (!url) return null;
+  let entry = cloakTexCache.get(cloakId);
+  if (entry) return entry;
+  entry = { tex: null, loaded: false, waiters: [] };
+  cloakTexCache.set(cloakId, entry);
+  if (!cloakTexLoader) cloakTexLoader = new THREE.TextureLoader();
+  const tex = cloakTexLoader.load(
+    url,
+    function (loadedTex) {
+      entry.tex = loadedTex;
+      entry.loaded = true;
+      const waiters = entry.waiters.splice(0);
+      for (let i = 0; i < waiters.length; i++) waiters[i](loadedTex);
+    },
+    undefined,
+    function () {
+      entry.waiters.length = 0;
+      cloakTexCache.delete(cloakId);
+    }
+  );
+  if (tex) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.flipY = false;
+    entry.tex = tex;
+  }
+  return entry;
+}
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -42,7 +99,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v615', e);
+    console.warn('[심안] hero.glb?v=v616', e);
     pending = null;
     return null;
   });
@@ -123,6 +180,8 @@ export function makeHeroGlb(height) {
             phys.map.minFilter = THREE.LinearMipmapLinearFilter;
             phys.map.magFilter = THREE.LinearFilter;
           }
+          if (phys.userData.baseMap === undefined) phys.userData.baseMap = phys.map || null;
+          phys.userData.isCloakBody = true;
           phys.emissive = new THREE.Color(0x000000);
           phys.emissiveIntensity = 0.0;
           phys.customProgramCacheKey = function () { return 'hero-ink-rim-v590'; };
@@ -454,22 +513,48 @@ export function setHeroGlbTint(G, r, g, b) {
 }
 
 export function applyHeroGlbCloak(G, prof, forgeLv) {
-  if (!G || !prof) return;
-  G.cloakTint.setHex(prof.tint != null ? prof.tint : 0xffffff);
+  if (!G) return;
+  const p = prof || { id: 'ink', tint: 0xffffff, mix: 0 };
+  const cloakId = p.id || 'ink';
+  const hasUvTex = Object.prototype.hasOwnProperty.call(CLOAK_TEX_URLS, cloakId);
+  G.cloakTint.setHex(p.tint != null ? p.tint : 0xffffff);
   G.cloakEmissive.setHex(0x000000);
-  G.cloakMix = prof.mix || 0;
-  G.cloakId = prof.id || 'ink';
+  G.cloakMix = (hasUvTex || cloakId === 'ink') ? 0.0 : (p.mix || 0);
+  G.cloakId = cloakId;
   const flv = Math.max(0, Math.min(3, forgeLv | 0));
   for (let i = 0; i < G.bodyMeshes.length; i++) {
-    const m = G.bodyMeshes[i].material;
+    const mesh = G.bodyMeshes[i];
+    const m = mesh && mesh.material;
     if (!m) continue;
     m.emissiveIntensity = 0.0;
+    const isCloakBody = m.userData.isCloakBody === true || (m.userData.isCloakBody !== false && !/head|sword/i.test(mesh.name || ''));
+    if (!isCloakBody) continue;
+    if (m.userData.baseMap === undefined) m.userData.baseMap = m.map || null;
+    m.userData.activeCloakId = cloakId;
+    if (hasUvTex) {
+      const entry = getCloakTextureEntry(cloakId);
+      if (entry && entry.loaded && entry.tex) {
+        configureCloakTexture(entry.tex, m.userData.baseMap);
+        m.map = entry.tex;
+        m.needsUpdate = true;
+      } else if (entry) {
+        entry.waiters.push(function (loadedTex) {
+          if (m.userData.activeCloakId !== cloakId) return;
+          configureCloakTexture(loadedTex, m.userData.baseMap);
+          m.map = loadedTex;
+          m.needsUpdate = true;
+        });
+      }
+    } else if (m.map !== m.userData.baseMap) {
+      m.map = m.userData.baseMap;
+      m.needsUpdate = true;
+    }
   }
   for (let i = 0; i < G.swordMeshes.length; i++) {
     const m = G.swordMeshes[i].material;
     if (!m || !m.userData.baseEmissive) continue;
     m.emissive.copy(m.userData.baseEmissive);
-    if (flv > 0) m.emissive.lerp(_tmpHeroGlowCol.setHex(prof.rimCol || 0xffe4ad), flv * 0.16);
+    if (flv > 0) m.emissive.lerp(_tmpHeroGlowCol.setHex(p.rimCol || 0xffe4ad), flv * 0.16);
   }
   setHeroGlbTint(G, 1, 1, 1);
 }
