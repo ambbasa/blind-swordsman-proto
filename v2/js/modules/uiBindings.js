@@ -1,8 +1,8 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v613';
-import { devWarn } from './combatJuice.js?v=v613';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v613';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v614';
+import { devWarn } from './combatJuice.js?v=v614';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v614';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
@@ -553,7 +553,7 @@ function bindUi() {
       try { rt.renderStageSelect(); } catch (e) { devWarn('[uiBindings] renderStageSelect', e); }
       try { rt.refreshShop(); } catch (e) { devWarn('[uiBindings] refreshShop', e); }
       try { if (rt.syncLobbyStatus) rt.syncLobbyStatus(); } catch (e) { devWarn('[uiBindings] syncLobbyStatus', e); }
-      try { rt.syncLobby3dStyle(rt.cloakOf(rt.save), rt.trailOf(rt.save)); } catch (e) { devWarn('[uiBindings] syncLobby3dStyle', e); }
+      try { if (typeof window._simanSyncPreview3d === 'function') window._simanSyncPreview3d(); } catch (e) { devWarn('[uiBindings] syncLobby3dStyle', e); }
       rt.toast('기록을 복원했습니다.');
     } catch (e) { rt.toast('백업 코드를 읽을 수 없습니다.'); }
   });

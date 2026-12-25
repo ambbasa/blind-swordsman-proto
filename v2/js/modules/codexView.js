@@ -5,7 +5,7 @@ import { ARCHIVED_EVOLUTIONS, REQUIRED_EVOLUTIONS } from './upgrades.js';
 import { STAGES, ACT_NAMES } from './stages.js';
 import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
 import { PAT_CODE, patternGimmickIconOf } from './bossCatalog.js';
-import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v613';
+import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v614';
 
 export const CODEX_SPECIES = [
   ['hero', '심안'],
@@ -85,11 +85,11 @@ export function codexSpeciesCategoryOf(sp) {
 }
 
 export function codexPortraitPathOf(sp) {
-  if (sp === 'hero') return 'assets/portraits/portrait_hero.webp?v=v613';
-  if (sp.indexOf('dungeon_') === 0) return 'assets/portraits/portrait_' + sp + '.webp?v=v613';
-  if (BOSS_PORTRAIT_OVERRIDES[sp]) return 'assets/portraits/' + BOSS_PORTRAIT_OVERRIDES[sp] + '.webp?v=v613';
-  if (/_midboss$/.test(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v613';
-  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v613';
+  if (sp === 'hero') return 'assets/portraits/portrait_hero.webp?v=v614';
+  if (sp.indexOf('dungeon_') === 0) return 'assets/portraits/portrait_' + sp + '.webp?v=v614';
+  if (BOSS_PORTRAIT_OVERRIDES[sp]) return 'assets/portraits/' + BOSS_PORTRAIT_OVERRIDES[sp] + '.webp?v=v614';
+  if (/_midboss$/.test(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v614';
+  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v614';
   return null;
 }
 
@@ -330,7 +330,7 @@ export function renderCodexView(opts) {
       const br = (save.bossRanks && save.bossRanks[String(st.id)]) || null;
       const rankHtml = (rec && br && br.grade) ? ('<em class="cx-rank g-' + br.grade.toLowerCase() + '">' + br.grade + ' · ' + br.bestSec + '초</em>') : '';
       const _pKey = st.bossPortrait || _actPort[st.id];
-      const portHtml = (rec && _pKey) ? ('<img class="cx-port" src="assets/portraits/' + _pKey + '.webp?v=v613" alt="' + st.bossName + '" width="32" height="32">') : '';
+      const portHtml = (rec && _pKey) ? ('<img class="cx-port" src="assets/portraits/' + _pKey + '.webp?v=v614" alt="' + st.bossName + '" width="32" height="32">') : '';
       const spAttr = (rec && _act3d[st.id]) ? (' data-dgboss="' + _act3d[st.id] + '"') : '';
       const actNo = Math.ceil((st.id || 1) / 4);
       const bossHint = '출현: 제' + actNo + '막 ' + st.id + '장 보스전';
@@ -342,7 +342,7 @@ export function renderCodexView(opts) {
     _dgKeys.forEach(function (dk) {
       const bp = DUNGEON_BOSS_PROFILES[dk];
       if (!bp) return;
-      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v613" alt="' + bp.name + '" width="32" height="32">') : '';
+      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v614" alt="' + bp.name + '" width="32" height="32">') : '';
       out.push('<div class="codex-cell on has-art" data-dgboss="dungeon_' + dk + '">' + portHtml + '<div><b>' + bp.name + '</b><span>' + bp.gimmickTag + ' · ' + bp.gimmickDesc + '</span></div></div>');
     });
     out.push('</div></div>');
@@ -356,7 +356,7 @@ export function renderCodexView(opts) {
     PAT_CODE.filter(function (p) { return p.slot >= 13 && p.slot <= 18; }).forEach(function (p) {
       const cue = (patCue && patCue[p.id]) || 'jade';
       const ico = patternGimmickIconOf(p.id);
-      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v613" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
+      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v614" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
     });
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>진화 ' + counts.evo + '/' + evoSlots + '</h3><div class="codex-grid">');

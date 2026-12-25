@@ -1,7 +1,7 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v613';
-import { newSignature, signatureHint } from './signatureRites.js?v=v613';
-import { createTrial } from './actTrials.js?v=v613';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v614';
+import { newSignature, signatureHint } from './signatureRites.js?v=v614';
+import { createTrial } from './actTrials.js?v=v614';
 
 export function createBossPhaseRites(deps) {
   const {
