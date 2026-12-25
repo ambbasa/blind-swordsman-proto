@@ -1271,16 +1271,7 @@ async function boot() {
   try { titlePrewarm(); } catch (e) { devWarn('[game] titlePrewarm', e); }
   try {
     if (!heroGlbReady()) {
-      const playBtn = $('btnStart');
-      const origTxt = playBtn ? playBtn.textContent : null;
-      const hp = preloadHeroGlb();
-      if (playBtn && hp && !heroGlbReady()) {
-        const loadingLabel = '3D 검객 준비 중...';
-        playBtn.textContent = loadingLabel;
-        Promise.resolve(hp).finally(function () {
-          if (playBtn.textContent === loadingLabel && origTxt) playBtn.textContent = origTxt;
-        });
-      }
+      Promise.resolve(preloadHeroGlb()).catch(function (e) { devWarn('[game] hero preload', e); });
     }
   } catch (e) { devWarn('[game] hero preload UI', e); }
   if (need2d || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('arena') === '0')) { setTimeout(function () {

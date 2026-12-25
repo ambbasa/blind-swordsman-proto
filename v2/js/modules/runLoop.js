@@ -118,7 +118,7 @@ function endRun(win, msg) {
         card = document.createElement('div');
         card.id = 'resultMastery';
         card.className = 'result-mastery-bar';
-        rtEl.insertAdjacentElement('afterend', card);
+        (rtEl.closest('.result-crest-banner') || rtEl).insertAdjacentElement('afterend', card);
       }
       const sec = Math.max(0, Math.round(rt.S.elapsed || 0));
       const mm = Math.floor(sec / 60), ss = String(sec % 60).padStart(2, '0');

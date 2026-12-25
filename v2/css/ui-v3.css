@@ -911,6 +911,22 @@
   color: var(--v3-ivory);
 }
 
+#ov-result .result-card::before,
+#ov-result .result-card::after,
+#ov-pause .pause-card::before,
+#ov-pause .pause-card::after {
+  display: none;
+}
+
+#ov-result .result-crest-banner {
+  min-height: 82px;
+  margin: 0 auto 8px;
+}
+
+#ov-result .result-mastery-bar {
+  margin: 2px auto 10px;
+}
+
 #ov-result #resultTitle,
 #ov-pause h2 {
   font-family: var(--v3-font-serif);
