@@ -38,16 +38,16 @@ function makeSlash(from, to, shape) {
     const vfx = rt.three.vfx3d;
     ribbonMesh = vfx.spawnSlashRibbon(from, to, {
       straight: false,
-      width: Math.min(1.62, Math.max(0.95, 1.18 * wMul)),
-      height: 0.96,
-      arcLift: 0.88,
-      bowMul: 0.28,
+      width: Math.min(3.15, Math.max(2.15, 2.38 * wMul)),
+      height: 0.98,
+      arcLift: 1.05,
+      bowMul: 0.36,
       side: slashSide,
-      tiltY: 0.34,
+      tiltY: 0.42,
       colorHex,
       coreHex,
       inkHex,
-      dur: 0.48
+      dur: 0.52
     });
     vfx.spawnSlashRibbon(from, to, {
       straight: true,
@@ -69,9 +69,9 @@ function makeSlash(from, to, shape) {
       { color: colorHex, core: coreHex, hold: 0.07, fade: 0.14, rerollEvery: 0.045, widthMul: 0.72, sparks: Math.round(sparkCnt * 0.65), sparkColor: contrastSparkHex, haloR: 2.1 }
     );
     vfx.spawnSparks(midX, midZ, Math.round(sparkCnt * 0.6), { y: 0.65, color: contrastSparkHex, speed: 7.4 });
-    vfx.spawnSmokePlume(midX, midZ, elemNow === 'fire' ? 4 : 3, { tint: 'soot', y: 0.38, scale: 0.92, speed: 1.55, life: 0.58, opacity: 0.46 });
-    vfx.spawnShockRing(to.x, to.z, { r0: 0.42, r1: trId === 'gold_leaf' ? 3.8 : 3.2, colorHex, coreHex, dur: 0.38 });
-    vfx.spawnBattleScar(midX, midZ, { rotY: yaw, length: Math.min(5.2, Math.max(2.0, len * 0.68)), width: 0.48, colorHex, dur: 0.74 });
+    vfx.spawnSmokePlume(midX, midZ, elemNow === 'fire' ? 6 : 5, { tint: 'soot', y: 0.42, scale: 1.18, speed: 1.75, life: 0.68, opacity: 0.60, spread: 1.15 });
+    vfx.spawnShockRing(to.x, to.z, { r0: 0.45, r1: trId === 'gold_leaf' ? 4.0 : 3.5, colorHex, coreHex, dur: 0.42 });
+    vfx.spawnBattleScar(midX, midZ, { rotY: Math.atan2(dz, dx), length: Math.min(7.6, Math.max(4.4, len * 1.08)), width: 2.55, colorHex, dur: 1.15 });
     vfx.spawnGroundMark(midX, midZ, {
       mode: elemNow === 'ice' ? 'frost' : 'slash',
       radius: Math.max(1.35, len * 0.44),

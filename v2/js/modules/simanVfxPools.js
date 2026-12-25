@@ -9,7 +9,7 @@ import {
   EMBER_VERT, EMBER_FRAG,
   STRIKE_HALO_FRAG,
   BILLOW_VERT, BILLOW_FRAG,
-  SLASH_RIBBON_VERT, SLASH_RIBBON_FRAG,
+  SLASH_RIBBON_VERT, SLASH_RIBBON_FRAG, SLASH_INK_FRAG,
   SMOKE_PLUME_VERT, SMOKE_PLUME_FRAG,
   GROUND_MARK_VERT, GROUND_MARK_FRAG,
   SHOCK_RING_FRAG,
@@ -17,7 +17,7 @@ import {
   GROUND_ZONE_FRAG,
   ELITE_RING_FRAG,
   ELITE_LANE_FRAG,
-  BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG,
+  BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG, BATTLE_SCAR_GLOW_FRAG,
   BOSS_AFTERIMAGE_VERT, BOSS_AFTERIMAGE_FRAG,
 } from './simanVfxShaders.js?v=v617';
 
@@ -390,38 +390,7 @@ export function initVfxPools(self) {
     self._swirls.push({ active: false, mesh, mat, age: 0, dur: 0.42, r0: 2.0, r1: 4.2 });
   }
 
-  /* 6) 3D Arched PBR Blade Slash Ribbon pool */
-  self._slashIdx = buildSlashIndices();
-  self._slashes = [];
-  for (let i = 0; i < 10; i++) {
-    const posArr = new Float32Array(SLASH_VERTS * 3);
-    const uvArr = new Float32Array(SLASH_VERTS * 2);
-    for (let s = 0; s <= SLASH_SEGMENTS; s++) {
-      const u = s / SLASH_SEGMENTS;
-      uvArr[s * 4] = u; uvArr[s * 4 + 1] = 0;
-      uvArr[s * 4 + 2] = u; uvArr[s * 4 + 3] = 1;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
-    geo.setIndex(new THREE.BufferAttribute(self._slashIdx, 1));
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: SLASH_RIBBON_VERT, fragmentShader: SLASH_RIBBON_FRAG,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      uniforms: {
-        uProgress: { value: 1 }, uSeed: { value: i * 5.3 },
-        uColor: { value: new THREE.Color(0x9fd8ff) },
-        uCore: { value: new THREE.Color(0xffffff) },
-        uInk: { value: new THREE.Color(0x0c0e12) },
-        uMask: { value: loadVfxTex('slash_arc_mask.png') },
-        uUseMask: { value: 1 },
-      },
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 8;
-    g.add(mesh);
-    self._slashes.push({ active: false, mesh, geo, posArr, mat, age: 0, dur: 0.34 });
-  }
+  initSlashRibbonPool(self, g);
 
   /* 7) 3D Instanced PBR Ballistic Debris pool */
   self._maxDebris = 96;
@@ -799,10 +768,61 @@ function initBattleScarPool(self, g) {
   self._scarGeo.instanceCount = self._maxScars;
   self._scarMat = new THREE.ShaderMaterial({
     vertexShader: BATTLE_SCAR_VERT, fragmentShader: BATTLE_SCAR_FRAG,
-    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   });
   self._scarMesh = new THREE.Mesh(self._scarGeo, self._scarMat);
   self._scarMesh.frustumCulled = false;
-  self._scarMesh.renderOrder = 2;
+  self._scarMesh.renderOrder = 4;
   g.add(self._scarMesh);
+  self._scarGlowMat = new THREE.ShaderMaterial({
+    vertexShader: BATTLE_SCAR_VERT, fragmentShader: BATTLE_SCAR_GLOW_FRAG,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
+  });
+  self._scarGlowMesh = new THREE.Mesh(self._scarGeo, self._scarGlowMat);
+  self._scarGlowMesh.frustumCulled = false;
+  self._scarGlowMesh.renderOrder = 5;
+  g.add(self._scarGlowMesh);
+}
+
+function initSlashRibbonPool(self, g) {
+  /* 6) 3D Arched PBR Blade Slash Ribbon pool */
+  self._slashIdx = buildSlashIndices();
+  self._slashes = [];
+  for (let i = 0; i < 10; i++) {
+    const posArr = new Float32Array(SLASH_VERTS * 3);
+    const uvArr = new Float32Array(SLASH_VERTS * 2);
+    for (let s = 0; s <= SLASH_SEGMENTS; s++) {
+      const u = s / SLASH_SEGMENTS;
+      uvArr[s * 4] = u; uvArr[s * 4 + 1] = 0;
+      uvArr[s * 4 + 2] = u; uvArr[s * 4 + 3] = 1;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+    geo.setIndex(new THREE.BufferAttribute(self._slashIdx, 1));
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SLASH_RIBBON_VERT, fragmentShader: SLASH_RIBBON_FRAG,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uProgress: { value: 1 }, uSeed: { value: i * 5.3 },
+        uColor: { value: new THREE.Color(0x9fd8ff) },
+        uCore: { value: new THREE.Color(0xffffff) },
+        uInk: { value: new THREE.Color(0x0c0e12) },
+        uMask: { value: loadVfxTex('slash_arc_mask.png') },
+        uUseMask: { value: 1 },
+      },
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 8;
+    g.add(mesh);
+    const inkMat = new THREE.ShaderMaterial({
+      vertexShader: SLASH_RIBBON_VERT, fragmentShader: SLASH_INK_FRAG,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+      uniforms: { uProgress: { value: 1 }, uSeed: { value: i * 5.3 }, uInk: { value: new THREE.Color(0x090c12) } },
+    });
+    const inkMesh = new THREE.Mesh(geo, inkMat);
+    inkMesh.visible = false; inkMesh.frustumCulled = false; inkMesh.renderOrder = 7;
+    g.add(inkMesh);
+    self._slashes.push({ active: false, mesh, inkMesh, geo, posArr, mat, inkMat, age: 0, dur: 0.50 });
+  }
 }

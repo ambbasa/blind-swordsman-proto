@@ -580,8 +580,8 @@ function emitSlashHitImpact(z, d, opts) {
     smokeCount: isBoss ? 3 : 2, smokeTint: 'soot'
   });
   rt.three.vfx3d.spawnBattleScar(z.x, z.z, {
-    rotY: Math.atan2(-d.z, d.x), length: isBoss ? (opts.isWeak ? 3.4 : 2.6) : (opts.isElite ? 2.4 : 1.85),
-    width: isBoss ? 0.56 : 0.44, colorHex: isBoss ? 0xffb848 : 0xffb444, dur: isBoss ? 0.85 : 0.72
+    rotY: Math.atan2(-d.z, d.x), length: isBoss ? (opts.isWeak ? 5.6 : 4.8) : (opts.isElite ? 4.0 : 3.4),
+    width: isBoss ? 2.6 : 1.85, colorHex: isBoss ? 0xffb848 : 0xffb444, dur: isBoss ? 1.20 : 1.00
   });
   if (isBoss) triggerGroundCrackHeat(z.x, z.z, 3.0, 0xffbe50);
   else { addDirRecoil(d.x, d.z, opts.isElite ? 0.26 : 0.18, 0.12); addShake(opts.isElite ? 0.22 : 0.14); }

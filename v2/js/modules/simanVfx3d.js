@@ -204,29 +204,26 @@ export class SimanVfx3D {
       const cx = from.x + dx * u + nx * bow * crescent;
       const cz = from.z + dz * u + nz * bow * crescent;
       const cy = Math.max(0.26, baseH + arcLift * crescent * 0.56 - 0.16 * (1 - arc));
-      const taper = opts.straight ? (0.34 + 0.66 * Math.pow(arc, 0.55)) : (0.06 + 0.94 * Math.pow(arc, 0.62));
+      const taper = opts.straight ? (0.34 + 0.66 * Math.pow(arc, 0.55)) : (0.10 + 0.90 * Math.pow(arc, 0.50));
       const halfW = width * 0.5 * taper;
       const o = s * 6;
-      const rx = nx * sideSign * halfW;
-      const rz = nz * sideSign * halfW;
-      arr[o] = cx - rx * 0.78;
-      arr[o + 1] = Math.max(0.14, cy - tiltY * crescent * 0.55);
-      arr[o + 2] = cz - rz * 0.78;
-      arr[o + 3] = cx + rx * 1.24;
-      arr[o + 4] = cy + tiltY * crescent;
-      arr[o + 5] = cz + rz * 1.24;
+      const rx = nx * sideSign * halfW, rz = nz * sideSign * halfW;
+      arr[o] = cx - rx * 0.95; arr[o + 1] = Math.max(0.14, cy - tiltY * crescent * 0.50); arr[o + 2] = cz - rz * 0.95;
+      arr[o + 3] = cx + rx * 1.32; arr[o + 4] = cy + tiltY * crescent; arr[o + 5] = cz + rz * 1.32;
     }
     slot.geo.attributes.position.needsUpdate = true;
-    slot.active = true;
-    slot.age = 0;
-    slot.dur = opts.dur != null ? opts.dur : (opts.isBoss ? 0.46 : 0.46);
+    slot.active = true; slot.age = 0;
+    slot.dur = opts.dur != null ? opts.dur : 0.50;
     slot.mesh.visible = true;
+    const seed = Math.random() * 24;
+    const inkHex = opts.inkHex != null ? opts.inkHex : (opts.isBoss ? 0x160708 : 0x0b0e12);
     slot.mat.uniforms.uProgress.value = 0;
-    slot.mat.uniforms.uSeed.value = Math.random() * 24;
+    slot.mat.uniforms.uSeed.value = seed;
     slot.mat.uniforms.uColor.value.setHex(opts.colorHex != null ? opts.colorHex : (opts.isBoss ? 0xd83b28 : 0x9fd8ff));
     slot.mat.uniforms.uCore.value.setHex(opts.coreHex != null ? opts.coreHex : (opts.isBoss ? 0xffe2be : 0xffffff));
-    slot.mat.uniforms.uInk.value.setHex(opts.inkHex != null ? opts.inkHex : (opts.isBoss ? 0x160708 : 0x0b0e12));
-    if (slot.mat.uniforms.uUseMask) slot.mat.uniforms.uUseMask.value = opts.straight ? 0 : 1;
+    slot.mat.uniforms.uInk.value.setHex(inkHex);
+    if (slot.mat.uniforms.uUseMask) slot.mat.uniforms.uUseMask.value = 0;
+    if (slot.inkMesh) { slot.inkMesh.visible = !opts.straight; slot.inkMat.uniforms.uProgress.value = 0; slot.inkMat.uniforms.uSeed.value = seed; slot.inkMat.uniforms.uInk.value.setHex(inkHex); }
     return slot.mesh;
   }
 
@@ -361,7 +358,7 @@ export class SimanVfx3D {
     sc.age = 0;
     sc.dur = dur;
     const o3 = idx * 3, o2 = idx * 2;
-    this._sPos[o3] = x; this._sPos[o3 + 1] = 0.032 + (idx % 5) * 0.001; this._sPos[o3 + 2] = z;
+    this._sPos[o3] = x; this._sPos[o3 + 1] = 0.075 + (idx % 5) * 0.0015; this._sPos[o3 + 2] = z;
     this._sRotScale[o3] = opts.rotY != null ? opts.rotY : Math.random() * Math.PI * 2;
     this._sRotScale[o3 + 1] = opts.length != null ? opts.length : (1.8 + Math.random() * 1.1);
     this._sRotScale[o3 + 2] = opts.width != null ? opts.width : (0.68 + Math.random() * 0.36);
@@ -763,8 +760,8 @@ export class SimanVfx3D {
       if (!sl.active) continue;
       sl.age += d;
       const p = sl.age / sl.dur;
-      if (p >= 1) { sl.active = false; sl.mesh.visible = false; continue; }
-      sl.mat.uniforms.uProgress.value = p;
+      if (p >= 1) { sl.active = false; sl.mesh.visible = false; if (sl.inkMesh) sl.inkMesh.visible = false; continue; }
+      sl.mat.uniforms.uProgress.value = p; if (sl.inkMat) sl.inkMat.uniforms.uProgress.value = p;
     }
 
     /* 7) 3D Instanced PBR Ballistic Debris */
@@ -941,7 +938,7 @@ export class SimanVfx3D {
     for (let i = 0; i < this._maxBillows; i++) { this._billows[i].active = false; this._bAlpha[i] = 0; }
     this._billowGeo.attributes.aAlpha.needsUpdate = true;
     for (let i = 0; i < this._swirls.length; i++) { this._swirls[i].active = false; this._swirls[i].mesh.visible = false; }
-    for (let i = 0; i < this._slashes.length; i++) { this._slashes[i].active = false; this._slashes[i].mesh.visible = false; }
+    for (let i = 0; i < this._slashes.length; i++) { this._slashes[i].active = false; this._slashes[i].mesh.visible = false; if (this._slashes[i].inkMesh) this._slashes[i].inkMesh.visible = false; }
     for (let i = 0; i < this._maxDebris; i++) this._debris[i].active = false;
     this._debrisMesh.count = 0;
     for (let i = 0; i < this._maxPlumes; i++) { this._plumes[i].active = false; this._pAlpha[i] = 0; }
