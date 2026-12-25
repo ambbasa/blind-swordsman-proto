@@ -75,12 +75,12 @@ test('v4 itemArt ships 10 trail WebPs and 7 dedicated cloak WebPs on disk', asyn
   assert.equal(ICON_ASSET_COUNTS.cloaks, 7);
   for (const tid of ['ink', 'jade_bamboo', 'crimson_moon', 'gold_leaf', 'samsara_lotus', 'samsara_crimson', 'samsara_abyss', 'celadon_wave', 'obsidian_lightning', 'astral_gold_void']) {
     const tag = getCosmeticSvg('trail', tid);
-    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v614'), 'Trail WebP tag missing: ' + tid);
+    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v615'), 'Trail WebP tag missing: ' + tid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_' + tid + '.webp')), 'Trail WebP file missing: ' + tid);
   }
   for (const cid of ['celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
     const tag = getCosmeticSvg('cloak', cid);
-    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v614'), 'Cloak WebP tag missing: ' + cid);
+    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v615'), 'Cloak WebP tag missing: ' + cid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_' + cid + '.webp')), 'Cloak WebP file missing: ' + cid);
   }
 });
@@ -100,7 +100,7 @@ test('codex 3d viewer resolves all 11 monster portrait WebPs with v613 cache bus
   assert.equal(monsters.length, 11);
   for (const id of monsters) {
     const p = codexPortraitPathOf(id);
-    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v614');
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v615');
     assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
   }
 });
@@ -202,4 +202,20 @@ test('v613 cloak shader: glbhero.js excludes head/hair via aHeadMask and keeps s
   assert.match(heroSrc, /vHeadMask/, 'glbhero.js must pass vHeadMask to fragment shader');
   assert.ok(heroSrc.includes('isCloth = (1.0 - isSkin) * (1.0 - isHeadRegion)'), 'isCloth must exclude head/hair region');
   assert.ok(heroSrc.includes('if (isSword)') && heroSrc.includes('swordMeshes.push(o)'), 'sword meshes must remain outside cloak recolor branch');
+});
+
+test('v615 codex master-detail 3-tab structure, 5-category filter, and prev/next cycling', async () => {
+  const { CODEX_TABS, CODEX_FILTERS, codexSpeciesCategoryOf, codexFilterSpecies, codexCycleSpecies } = await import('../../v2/js/modules/codexView.js');
+  assert.deepEqual(CODEX_TABS.map((t) => t[1]), ['도감', '이야기', '진화·기믹']);
+  assert.deepEqual(CODEX_FILTERS.map((f) => f[1]), ['전체', '일반', '중간보스', '보스', '비경']);
+  assert.equal(codexSpeciesCategoryOf('ash_gatekeeper_midboss'), 'midboss');
+  assert.equal(codexSpeciesCategoryOf('dokkaebi_boss'), 'boss');
+  const bosses = codexFilterSpecies('boss');
+  assert.equal(bosses.length, 4);
+  assert.equal(codexCycleSpecies(bosses, bosses[0][0], 1), bosses[1][0]);
+  assert.equal(codexCycleSpecies(bosses, bosses[0][0], -1), bosses[bosses.length - 1][0]);
+
+  const html = fs.readFileSync(path.join(ROOT, 'v2/index.html'), 'utf8');
+  assert.ok(html.includes('id="codexDetailModal"'), 'Codex detail 3D modal container must exist');
+  assert.ok(html.includes('class="result-primary-row"'), 'Result overlay must have 2-col primary action row');
 });

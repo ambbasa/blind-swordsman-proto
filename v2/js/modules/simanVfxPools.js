@@ -19,7 +19,7 @@ import {
   ELITE_LANE_FRAG,
   BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG,
   BOSS_AFTERIMAGE_VERT, BOSS_AFTERIMAGE_FRAG,
-} from './simanVfxShaders.js?v=v614';
+} from './simanVfxShaders.js?v=v615';
 
 const _texCache = {};
 let _fallbackTex = null;
@@ -33,7 +33,7 @@ function loadVfxTex(name, opts = {}) {
   const key = name + (opts.noColorSpace ? ':lin' : ':srgb');
   if (_texCache[key]) return _texCache[key];
   if (typeof Image === 'undefined') return getFallbackTex();
-  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v614');
+  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v615');
   tex.colorSpace = opts.noColorSpace ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;

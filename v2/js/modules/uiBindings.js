@@ -1,8 +1,8 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v614';
-import { devWarn } from './combatJuice.js?v=v614';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v614';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v615';
+import { devWarn } from './combatJuice.js?v=v615';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v615';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
