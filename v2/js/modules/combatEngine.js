@@ -1,13 +1,13 @@
-import { createCombatJuice } from './combatJuice.js?v=v610';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v610';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v610';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v610';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v610';
-import { createCombatSummons } from './combatSummons.js?v=v610';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v610';
+import { createCombatJuice } from './combatJuice.js?v=v611';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v611';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v611';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v611';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v611';
+import { createCombatSummons } from './combatSummons.js?v=v611';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v611';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v610';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v610';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v611';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v611';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {

@@ -5,7 +5,7 @@ import { ARCHIVED_EVOLUTIONS, REQUIRED_EVOLUTIONS } from './upgrades.js';
 import { STAGES, ACT_NAMES } from './stages.js';
 import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
 import { PAT_CODE, patternGimmickIconOf } from './bossCatalog.js';
-import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v610';
+import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v611';
 
 export const CODEX_SPECIES = [
   ['hero', '심안'],
@@ -57,6 +57,33 @@ export const CODEX_ANIM_KO = {
   slash: '일섬',
   death: '사망'
 };
+/* 도감 3D 뷰어 썸네일: 기존 v2/assets/portraits/ 자동 매칭 + 누락된 일반 귀물 표준 파일명 규칙(portrait_mon_<speciesId>.webp) */
+const EXISTING_MONSTER_PORTRAITS = new Set([]);
+const BOSS_PORTRAIT_OVERRIDES = {
+  dokkaebi_boss: 'portrait_dokkaebi',
+  gumiho_boss: 'portrait_gumiho',
+  jeoseung_boss: 'portrait_jeoseung',
+  imugi_king_boss: 'portrait_imugi'
+};
+
+export function codexSpeciesCategoryOf(sp) {
+  if (sp === 'hero') return 'all';
+  if (sp.indexOf('dungeon_') === 0) return 'dungeon';
+  if (/_midboss$|_boss$/.test(sp)) return 'boss';
+  return 'mon';
+}
+
+export function codexPortraitPathOf(sp) {
+  if (sp === 'hero') return 'assets/portraits/portrait_hero.webp?v=v611';
+  if (sp.indexOf('dungeon_') === 0) return 'assets/portraits/portrait_' + sp + '.webp?v=v611';
+  if (BOSS_PORTRAIT_OVERRIDES[sp]) return 'assets/portraits/' + BOSS_PORTRAIT_OVERRIDES[sp] + '.webp?v=v611';
+  if (/_midboss$/.test(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v611';
+  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_mon_' + sp + '.webp?v=v611';
+  return null;
+}
+
+let _codex3dFilter = 'all';
+
 
 export function renderCodexView(opts) {
   const {
@@ -76,6 +103,7 @@ export function renderCodexView(opts) {
     isBasePat,
     cardNameOf,
     onClaimMilestone,
+    onClaimAllMilestones,
     startCodex3d,
     playCodexAnim3d,
     stopCodex3d,
@@ -93,18 +121,29 @@ export function renderCodexView(opts) {
   }
 
   if (milestonesEl) {
-    milestonesEl.innerHTML = CODEX_MILESTONES.map(function (ms) {
+    const claimablePcts = [];
+    const pillsHtml = CODEX_MILESTONES.map(function (ms) {
       const done = !!(save.codexClaimed && save.codexClaimed[ms.pct]);
       const ready = !done && totalPct >= ms.pct;
+      if (ready) claimablePcts.push(ms.pct);
       return '<button type="button" class="codex-ms-btn' + (done ? ' done' : (ready ? ' ready' : '')) +
         '" data-cmspct="' + ms.pct + '"' + (ready ? '' : ' disabled') + '>' +
         '<b>' + ms.pct + '%</b><span>' + (done ? '수령됨' : (ready ? '받기' : (ms.coins + '엽전'))) + '</span></button>';
     }).join('');
+    const allBtnHtml = '<button type="button" class="btn small ms-all-btn' + (claimablePcts.length ? ' primary' : '') + '" data-cms-all="1"' + (claimablePcts.length ? '' : ' disabled') + '>일괄 수령' + (claimablePcts.length ? (' (' + claimablePcts.length + ')') : '') + '</button>';
+    milestonesEl.innerHTML = '<div class="ms-pills">' + pillsHtml + '</div>' + allBtnHtml;
     Array.prototype.forEach.call(milestonesEl.querySelectorAll('button[data-cmspct]'), function (btn) {
       btn.addEventListener('click', function () {
         if (onClaimMilestone) onClaimMilestone(+btn.getAttribute('data-cmspct'));
       });
     });
+    const allBtn = milestonesEl.querySelector('button[data-cms-all]');
+    if (allBtn) {
+      allBtn.addEventListener('click', function () {
+        if (onClaimAllMilestones) onClaimAllMilestones();
+        else if (onClaimMilestone) claimablePcts.forEach(function (p) { onClaimMilestone(p); });
+      });
+    }
   }
 
   const defaultTab = 'mon';
@@ -127,9 +166,26 @@ export function renderCodexView(opts) {
       '<button type="button" id="codexAnimBtn" class="codex-3d-anim-btn">모션 재생</button>' +
       '<div class="codex-3d-hint">좌우 드래그로 회전</div>' +
       '</div>' +
-      '<div class="codex-3d-grid">' +
-      CODEX_SPECIES.map(function (it, idx) {
-        return '<button type="button" class="codex-sp-btn' + (idx === 0 ? ' on' : '') + '" data-sp="' + it[0] + '">' + it[1] + '</button>';
+      '<div class="codex-3d-filters" role="group" aria-label="3D 뷰어 분류">' +
+        [['all', '전체'], ['mon', '귀물'], ['boss', '보스'], ['dungeon', '비경']].map(function (f) {
+          return '<button type="button" class="codex-flt-btn' + (_codex3dFilter === f[0] ? ' on' : '') + '" data-cflt="' + f[0] + '">' + f[1] + '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="codex-thumb-strip" role="listbox" aria-label="3D 모델 목록">' +
+      CODEX_SPECIES.filter(function (it) {
+        if (_codex3dFilter === 'all') return true;
+        return codexSpeciesCategoryOf(it[0]) === _codex3dFilter;
+      }).map(function (it, idx) {
+        const sp = it[0], nm = it[1];
+        const port = codexPortraitPathOf(sp);
+        const cat = codexSpeciesCategoryOf(sp);
+        const thumbHtml = port
+          ? '<img class="cx-thumb-img" src="' + port + '" alt="" width="56" height="56" loading="lazy" decoding="async">'
+          : '<span class="cx-thumb-fallback cat-' + cat + '" aria-hidden="true">' + nm.slice(0, 2) + '</span>';
+        return '<button type="button" class="codex-sp-btn cx-thumb-card' + (idx === 0 ? ' on' : '') + '" data-sp="' + sp + '">' +
+          '<span class="cx-thumb-frame">' + thumbHtml + '</span>' +
+          '<span class="cx-thumb-name">' + nm + '</span>' +
+        '</button>';
       }).join('') +
       '</div></div>'
     );
@@ -165,7 +221,7 @@ export function renderCodexView(opts) {
       const br = (save.bossRanks && save.bossRanks[String(st.id)]) || null;
       const rankHtml = (rec && br && br.grade) ? ('<em class="cx-rank g-' + br.grade.toLowerCase() + '">' + br.grade + ' · ' + br.bestSec + '초</em>') : '';
       const _pKey = st.bossPortrait || _actPort[st.id];
-      const portHtml = (rec && _pKey) ? ('<img class="cx-port" src="assets/portraits/' + _pKey + '.webp?v=v610" alt="' + st.bossName + '" width="32" height="32">') : '';
+      const portHtml = (rec && _pKey) ? ('<img class="cx-port" src="assets/portraits/' + _pKey + '.webp?v=v611" alt="' + st.bossName + '" width="32" height="32">') : '';
       const spAttr = (rec && _act3d[st.id]) ? (' data-dgboss="' + _act3d[st.id] + '"') : '';
       out.push('<div class="codex-cell' + (rec ? ' on' : ' unknown') + (portHtml ? ' has-art' : '') + '"' + spAttr + '>' + portHtml + '<div><b>' + (rec ? st.bossName : '???') + '</b><span>' + (rec ? st.name : '') + '</span>' + rankHtml + '</div></div>');
     });
@@ -175,7 +231,7 @@ export function renderCodexView(opts) {
     _dgKeys.forEach(function (dk) {
       const bp = DUNGEON_BOSS_PROFILES[dk];
       if (!bp) return;
-      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v610" alt="' + bp.name + '" width="32" height="32">') : '';
+      const portHtml = bp.portrait ? ('<img class="cx-port" src="assets/portraits/' + bp.portrait + '?v=v611" alt="' + bp.name + '" width="32" height="32">') : '';
       out.push('<div class="codex-cell on has-art" data-dgboss="dungeon_' + dk + '">' + portHtml + '<div><b>' + bp.name + '</b><span>' + bp.gimmickTag + ' · ' + bp.gimmickDesc + '</span></div></div>');
     });
     out.push('</div></div>');
@@ -184,7 +240,7 @@ export function renderCodexView(opts) {
     PAT_CODE.filter(function (p) { return p.slot >= 13 && p.slot <= 18; }).forEach(function (p) {
       const cue = (patCue && patCue[p.id]) || 'jade';
       const ico = patternGimmickIconOf(p.id);
-      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v610" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
+      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v611" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
     });
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>진화 ' + counts.evo + '/' + evoSlots + '</h3><div class="codex-grid">');
@@ -232,6 +288,12 @@ export function renderCodexView(opts) {
     });
   });
 
+  Array.prototype.forEach.call(bodyEl.querySelectorAll('button[data-cflt]'), function (fb) {
+    fb.addEventListener('click', function () {
+      _codex3dFilter = fb.getAttribute('data-cflt') || 'all';
+      renderCodexView(opts);
+    });
+  });
   try {
     const cv = ctab === '3d' ? bodyEl.querySelector('#codex3dCanvas') : null;
     if (cv && startCodex3d) {

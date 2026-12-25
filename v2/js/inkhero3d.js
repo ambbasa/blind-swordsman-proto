@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v610';
+} from './glbhero.js?v=v611';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v610';
+} from './hd2dSprite.js?v=v611';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -736,12 +736,20 @@ export function bounds(group) {
  * v0.70 치장(도포) + 무구 벼림 단계를 3D 영웅 메시의 수묵 셰이더 유니폼에 실시간 적용한다.
  * 능력치 변화 없음 — 순수 시각 효과.
  */
-const CLOAK_SHADER_PROFILES = {
-  ink:            { tint: 0xffffff, mix: 0.00, emissive: 0x000000, rimCol: 0xffe4ad, rim: 0.18, spec: 0.18 },
-  snow_sage:      { tint: 0xeef9ff, mix: 0.72, emissive: 0x000000, rimCol: 0xb8f4ff, rim: 0.18, spec: 0.18 },
-  crimson_guard:  { tint: 0xc21e1a, mix: 0.70, emissive: 0x000000, rimCol: 0xff9a82, rim: 0.18, spec: 0.18 },
-  gilded_eclipse: { tint: 0x2a1f0e, mix: 0.62, emissive: 0x000000, rimCol: 0xffe088, rim: 0.18, spec: 0.18 }
+export const CLOAK_SHADER_PROFILES = {
+  ink:                { id: 'ink',                tint: 0xffffff, mix: 0.00, emissive: 0x000000, rimCol: 0xffe4ad, rim: 0.18, spec: 0.18 },
+  snow_sage:          { id: 'snow_sage',          tint: 0xf0f8ff, mix: 0.92, emissive: 0x000000, rimCol: 0xb8f4ff, rim: 0.24, spec: 0.26 },
+  crimson_guard:      { id: 'crimson_guard',      tint: 0xb8221c, mix: 0.86, emissive: 0x000000, rimCol: 0xff8a72, rim: 0.22, spec: 0.24 },
+  gilded_eclipse:     { id: 'gilded_eclipse',     tint: 0x8f6b24, mix: 0.78, emissive: 0x000000, rimCol: 0xffe088, rim: 0.26, spec: 0.34 },
+  celadon_sovereign:  { id: 'celadon_sovereign',  tint: 0x4db8a6, mix: 0.84, emissive: 0x000000, rimCol: 0x6ef5db, rim: 0.24, spec: 0.32 },
+  obsidian_dragon:    { id: 'obsidian_dragon',    tint: 0x4a2f70, mix: 0.80, emissive: 0x000000, rimCol: 0xc278ff, rim: 0.24, spec: 0.34 },
+  astral_ink_emperor: { id: 'astral_ink_emperor', tint: 0x3b4d82, mix: 0.82, emissive: 0x000000, rimCol: 0xffe484, rim: 0.28, spec: 0.38 }
 };
+
+export function cloakShaderProfileOf(cloakOrId) {
+  const id = typeof cloakOrId === 'string' ? cloakOrId : ((cloakOrId && cloakOrId.id) || 'ink');
+  return CLOAK_SHADER_PROFILES[id] || CLOAK_SHADER_PROFILES.ink;
+}
 
 function disposeCosmeticRig(group) {
   const old = group && group.userData && group.userData.cosmeticRig;

@@ -1,9 +1,9 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v610';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v610';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v610';
-import { tickWeaponFx3D } from './weapons3d.js?v=v610';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v611';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v611';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v611';
+import { tickWeaponFx3D } from './weapons3d.js?v=v611';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -22,6 +22,8 @@ let lastT = 0;
 let pendingCloak = null;
 let pendingForge = 0;
 let pendingSwordHex = null;
+let pendingCoreHex = null;
+let pendingHotHex = null;
 let lobbyT = 0;
 let mistMat = null;
 let leaves = [];
@@ -190,16 +192,28 @@ function syncLobbyCosmeticRig(parentGroup, cloakId, forgeLv) {
   }
 }
 
-export function syncLobby3dStyle(cloakProf, forgeLv, swordHex) {
+export function syncLobby3dStyle(cloakProf, forgeLv, swordHex, coreHex, hotHex) {
+  const prevCloakId = pendingCloak && pendingCloak.id;
+  const prevCore = pendingCoreHex;
+  const prevSword = pendingSwordHex;
   pendingCloak = cloakProf || pendingCloak;
   if (forgeLv != null) pendingForge = forgeLv;
   if (swordHex !== undefined) pendingSwordHex = swordHex;
-  const changed = !!(hero && (cloakProf || swordHex !== undefined));
+  if (coreHex !== undefined) pendingCoreHex = coreHex;
+  if (hotHex !== undefined) pendingHotHex = hotHex;
+  const changed = !!(hero && (
+    (cloakProf && cloakProf.id !== prevCloakId) ||
+    (coreHex !== undefined && coreHex !== prevCore) ||
+    (swordHex !== undefined && swordHex !== prevSword)
+  ));
   if (hero && pendingCloak) {
     applyHeroGlbCloak(hero, pendingCloak, pendingForge);
     syncLobbyCosmeticRig(hero.fit, pendingCloak.id || 'ink', pendingForge);
   }
-  if (hero && pendingSwordHex !== undefined) applyHeroGlbSwordTrail(hero, pendingSwordHex, null, null);
+  if (hero && (pendingSwordHex !== undefined || pendingCoreHex !== null)) {
+    const glowHex = pendingCoreHex != null ? pendingCoreHex : pendingSwordHex;
+    applyHeroGlbSwordTrail(hero, glowHex, pendingCoreHex, pendingHotHex);
+  }
   if (hero && envTex) bindStudioEnv(hero.fit, envTex);
   if (changed) triggerLobbyFlourish();
 }
@@ -300,6 +314,7 @@ export function startLobby3d(canvas, cloakProf, forgeLv, opts) {
     }
     if (pendingCloak) {
       applyHeroGlbCloak(hero, pendingCloak, pendingForge);
+      if (pendingSwordHex !== undefined || pendingCoreHex !== null) applyHeroGlbSwordTrail(hero, pendingCoreHex != null ? pendingCoreHex : pendingSwordHex, pendingCoreHex, pendingHotHex);
       syncLobbyCosmeticRig(hero.fit, pendingCloak.id || 'ink', pendingForge);
     }
     if (envTex) bindStudioEnv(hero.fit, envTex);

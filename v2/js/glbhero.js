@@ -1,12 +1,12 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v610';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v610';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v610';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v610';
+import { makeRig, tickPose } from './glbpose.js?v=v611';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v611';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v611';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v611';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v610', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v611', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -42,7 +42,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v610', e);
+    console.warn('[심안] hero.glb?v=v611', e);
     pending = null;
     return null;
   });
@@ -157,9 +157,11 @@ export function makeHeroGlb(height) {
               "#include <map_fragment>\n" +
               "if (uCloakMix > 0.001) {\n" +
               "  float cLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n" +
-              "  float isSkin = step(0.18, cLum) * step(diffuseColor.g * 1.07, diffuseColor.r) * step(diffuseColor.b * 1.12, diffuseColor.g);\n" +
-              "  float isCloth = (1.0 - isSkin) * smoothstep(0.03, 0.12, cLum);\n" +
-              "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uCloakTint, uCloakMix * isCloth);\n" +
+              "  float isSkin = step(0.16, cLum) * step(diffuseColor.g * 1.06, diffuseColor.r) * step(diffuseColor.b * 1.10, diffuseColor.g);\n" +
+              "  float isCloth = 1.0 - isSkin;\n" +
+              "  float fold = clamp(0.28 + pow(max(cLum, 0.002), 0.42) * 1.15, 0.24, 1.32);\n" +
+              "  vec3 recolor = uCloakTint * fold;\n" +
+              "  diffuseColor.rgb = mix(diffuseColor.rgb, recolor, uCloakMix * isCloth);\n" +
               "}"
             );
           };
@@ -393,9 +395,12 @@ export function setHeroGlbTint(G, r, g, b) {
       /* v1.01 3d-cloth-material: 도포별 직물(무명/설산비단/진홍비단/금사비단) sheen 차별화 */
       if (m.isMeshPhysicalMaterial) {
         const cid = G.cloakId || 'ink';
-        if (cid === 'gilded_eclipse') { m.roughness = 0.90; m.sheen = 0.12; m.sheenRoughness = 0.85; m.sheenColor.setHex(0xd8b45c); }
-        else if (cid === 'crimson_guard') { m.roughness = 0.93; m.sheen = 0.08; m.sheenRoughness = 0.88; m.sheenColor.setHex(0xc86454); }
-        else if (cid === 'snow_sage') { m.roughness = 0.94; m.sheen = 0.08; m.sheenRoughness = 0.88; m.sheenColor.setHex(0x98d6ea); }
+        if (cid === 'gilded_eclipse') { m.roughness = 0.86; m.sheen = 0.18; m.sheenRoughness = 0.80; m.sheenColor.setHex(0xf0ca68); }
+        else if (cid === 'crimson_guard') { m.roughness = 0.90; m.sheen = 0.12; m.sheenRoughness = 0.85; m.sheenColor.setHex(0xd86250); }
+        else if (cid === 'snow_sage') { m.roughness = 0.88; m.sheen = 0.14; m.sheenRoughness = 0.84; m.sheenColor.setHex(0xc8ecfa); }
+        else if (cid === 'celadon_sovereign') { m.roughness = 0.84; m.sheen = 0.18; m.sheenRoughness = 0.78; m.sheenColor.setHex(0x64e8cc); }
+        else if (cid === 'obsidian_dragon') { m.roughness = 0.86; m.sheen = 0.16; m.sheenRoughness = 0.80; m.sheenColor.setHex(0xb878f0); }
+        else if (cid === 'astral_ink_emperor') { m.roughness = 0.84; m.sheen = 0.20; m.sheenRoughness = 0.76; m.sheenColor.setHex(0xf2d678); }
         else { m.roughness = 0.96; m.sheen = 0.0; m.sheenRoughness = 0.92; m.sheenColor.setHex(0x827d72); }
       }
   }
