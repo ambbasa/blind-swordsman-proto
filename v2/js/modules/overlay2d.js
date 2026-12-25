@@ -1,5 +1,5 @@
-import { createDashController } from './dashController.js?v=v609';
-import { drawWorldTag } from './bossOverlay.js?v=v609';
+import { createDashController } from './dashController.js?v=v610';
+import { drawWorldTag } from './bossOverlay.js?v=v610';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -598,13 +598,15 @@ function drawV31(ctx, r, hs, t) {
   if (!rt.S) return;
   if (rt.S.boss?.alive && !rt.S.boss.hidden && rt.S.boss.state !== 'clones') {
     const boss = rt.S.boss;
-    const _cinemaHide = (rt.isBossIntroActive && rt.isBossIntroActive()) || (rt.S && (rt.S.bossFinishT || 0) > 0);
-    if (_cinemaHide) { /* v291: 시네마틱·피니시 중 2D 상단 보스 체력바 완전 숨김 */ }
-    else {
     const maxHp = Math.max(1, boss.maxHp || 1);
     const curHp = Math.max(0, boss.hp || 0);
     if (boss.hpTrail == null || boss.hpTrail < curHp) boss.hpTrail = curHp;
     else boss.hpTrail = Math.max(curHp, boss.hpTrail - maxHp * 0.38 * rt.frameDt);
+    const _domBossBar = typeof document !== 'undefined' && !!document.getElementById('bossBar');
+    const _inIntro = (rt.isBossIntroActive && rt.isBossIntroActive()) || (rt.S && (rt.S.bossFinishT || 0) > 0);
+    const _cinemaHide = _domBossBar || _inIntro;
+    if (_cinemaHide) { if (_domBossBar && !_inIntro && rt.renderHud) rt.renderHud(); }
+    else {
 
     /* v0.58 + v0.59.1 화면 상단 고정 보스 바 — 상단 HUD(y=0..58) 아래 y=64..120 구간에 깔끔히 배치 */
     const w = Math.min(312, Math.max(210, r.width - 56));

@@ -1,12 +1,14 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v609';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v609';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v609';
-import { tickWeaponFx3D } from './weapons3d.js?v=v609';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v610';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v610';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v610';
+import { tickWeaponFx3D } from './weapons3d.js?v=v610';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
+let currentCanvas = null;
+let currentMode = 'lobby';
 let scene = null;
 let camera = null;
 let hero = null;
@@ -72,22 +74,13 @@ function makeCurvedLeafGeo() {
 }
 
 function buildStudioStage(sc, tex) {
-  /* 1) 저채도 먹석 원형 좌대 + 은은한 청동 테두리(캐릭터 접지감 확보) */
-  const plinthGeo = new THREE.CylinderGeometry(1.02, 1.16, 0.12, 40);
-  const plinthMat = new THREE.MeshStandardMaterial({
-    color: 0x17181d, roughness: 0.76, metalness: 0.18, envMap: tex, envMapIntensity: 0.75
-  });
-  const plinth = new THREE.Mesh(plinthGeo, plinthMat);
-  plinth.position.y = -0.065;
-  sc.add(plinth);
-
-  const trimGeo = new THREE.TorusGeometry(1.03, 0.012, 8, 48);
+  const trimGeo = new THREE.TorusGeometry(0.92, 0.014, 8, 48);
   trimGeo.rotateX(Math.PI / 2);
-  const trimMat = new THREE.MeshStandardMaterial({
-    color: 0x8e7954, roughness: 0.34, metalness: 0.88, envMap: tex, envMapIntensity: 1.25
+  const trimMat = new THREE.MeshBasicMaterial({
+    color: 0x5ce1cc, transparent: true, opacity: 0.38, depthWrite: false
   });
   const trim = new THREE.Mesh(trimGeo, trimMat);
-  trim.position.y = -0.004;
+  trim.position.y = 0.01;
   sc.add(trim);
 
   /* 2) 발밑 부드러운 가우시안 접지 그림자 */
@@ -216,38 +209,63 @@ export function stopLobby3d() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
 }
 
-export function startLobby3d(canvas, cloakProf, forgeLv) {
+function applyCameraPreset(mode) {
+  if (!camera) return;
+  if (mode === 'cosmetic') {
+    camera.fov = 35;
+    camera.position.set(0.08, 1.34, 4.35);
+    camera.lookAt(0, 1.02, 0);
+  } else {
+    camera.fov = 38;
+    camera.position.set(0.18, 1.32, 4.95);
+    camera.lookAt(0, 0.82, 0);
+  }
+  camera.updateProjectionMatrix();
+}
+
+export function startLobby3d(canvas, cloakProf, forgeLv, opts) {
   if (!canvas) return Promise.resolve(false);
+  const nextMode = (opts && opts.mode) || 'lobby';
   syncLobby3dStyle(cloakProf, forgeLv);
   active = true;
+  currentMode = nextMode;
+
+  if (renderer && currentCanvas !== canvas) {
+    try { renderer.dispose(); } catch (e) { console.warn('[lobbyPreview3d] dispose', e); }
+    renderer = null;
+    envTex = null;
+  }
 
   if (!renderer) {
+    currentCanvas = canvas;
     renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
-    scene = new THREE.Scene();
-    envTex = getMetalStudioEnv(renderer);
-    if (envTex) scene.environment = envTex;
+    renderer.toneMappingExposure = 1.08;
+    if (!scene) {
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(38, 1, 0.1, 30);
+      scene.add(new THREE.AmbientLight(0x2b303a, 0.48));
+      const key = new THREE.DirectionalLight(0xfff1dc, 1.72);
+      key.position.set(2.4, 3.8, 3.0);
+      scene.add(key);
+      const fill = new THREE.DirectionalLight(0x7c98b8, 0.48);
+      fill.position.set(-3.0, 2.0, 1.5);
+      scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xe6eef8, 1.18);
+      rim.position.set(-1.2, 2.6, -3.2);
+      scene.add(rim);
+      envTex = getMetalStudioEnv(renderer);
+      if (envTex) scene.environment = envTex;
+      buildStudioStage(scene, envTex);
+    } else {
+      envTex = getMetalStudioEnv(renderer);
+      if (envTex) scene.environment = envTex;
+    }
+    applyCameraPreset(nextMode);
 
-    camera = new THREE.PerspectiveCamera(31, 1, 0.1, 30);
-    camera.position.set(0, 1.32, 5.25);
-    camera.lookAt(0, 1.12, 0);
 
-    /* 스튜디오 3점 인물 라이팅: 따뜻한 주광 + 차가운 월광 필 + 은백 림라이트 */
-    scene.add(new THREE.AmbientLight(0x2b303a, 0.42));
-    const key = new THREE.DirectionalLight(0xfff1dc, 1.65);
-    key.position.set(2.4, 3.8, 3.0);
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0x7c98b8, 0.44);
-    fill.position.set(-3.0, 2.0, 1.5);
-    scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xe6eef8, 1.12);
-    rim.position.set(-1.2, 2.6, -3.2);
-    scene.add(rim);
-
-    buildStudioStage(scene, envTex);
 
     canvas.addEventListener('pointerdown', function (e) {
       dragging = true; lastX = e.clientX;
@@ -285,6 +303,7 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
       syncLobbyCosmeticRig(hero.fit, pendingCloak.id || 'ink', pendingForge);
     }
     if (envTex) bindStudioEnv(hero.fit, envTex);
+    applyCameraPreset(nextMode);
     resize();
     lastT = performance.now();
     if (!rafId) {
@@ -300,8 +319,10 @@ export function startLobby3d(canvas, cloakProf, forgeLv) {
           if (hero.weaponFx) tickWeaponFx3D(hero.weaponFx, dt);
           tickHeroCosmeticRig(hero.fit, lobbyT);
         }
-        camera.position.y = 1.32 + Math.sin(lobbyT * 0.95) * 0.024;
-        camera.lookAt(0, 1.12, 0);
+        const baseY = currentMode === 'cosmetic' ? 1.34 : 1.32;
+        const lookY = currentMode === 'cosmetic' ? 1.02 : 0.82;
+        camera.position.y = baseY + Math.sin(lobbyT * 0.95) * 0.022;
+        camera.lookAt(0, lookY, 0);
         if (mistMat) mistMat.uniforms.uT.value = lobbyT;
         for (let i = 0; i < leaves.length; i++) {
           const l = leaves[i];

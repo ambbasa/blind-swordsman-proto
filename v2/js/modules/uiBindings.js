@@ -1,8 +1,8 @@
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v609';
-import { devWarn } from './combatJuice.js?v=v609';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v609';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v610';
+import { devWarn } from './combatJuice.js?v=v610';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v610';
 
 export function createUiBindings(rt) {
   const $ = rt.$;
@@ -411,21 +411,18 @@ function bindUi() {
         const orbs = lvOv.querySelectorAll('#levelChoices button');
         const idx = Number(e.key) - 1;
         if (orbs[idx]) { e.preventDefault(); orbs[idx].click(); }
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        const orbs = Array.prototype.slice.call(lvOv.querySelectorAll('#levelChoices button'));
-        if (orbs.length) {
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        const cards = Array.prototype.slice.call(lvOv.querySelectorAll('#levelChoices button'));
+        if (cards.length) {
           e.preventDefault();
-          let curIdx = orbs.findIndex(function (b) { return b.classList.contains('on') || b.getAttribute('aria-selected') === 'true'; });
+          let curIdx = cards.indexOf(document.activeElement);
           if (curIdx < 0) curIdx = 0;
-          const nextIdx = (curIdx + (e.key === 'ArrowRight' ? 1 : -1) + orbs.length) % orbs.length;
-          orbs[nextIdx].click();
+          const dir = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+          cards[(curIdx + dir + cards.length) % cards.length].focus();
         }
       } else if (e.key === 'r' || e.key === 'R') {
         const rb = $('btnLevelReroll');
         if (rb && !rb.disabled) { e.preventDefault(); rb.click(); }
-      } else if (e.key === 'Enter' || e.key === ' ') {
-        const cb = $('btnLevelConfirm');
-        if (cb && !cb.disabled) { e.preventDefault(); cb.click(); }
       }
       return;
     }

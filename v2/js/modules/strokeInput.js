@@ -1,6 +1,12 @@
-import { signatureInput } from './signatureRites.js?v=v609';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v609';
+import { signatureInput } from './signatureRites.js?v=v610';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v610';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
+
+export function isModalOverlayOpen(doc) {
+  const d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d || typeof d.querySelector !== 'function') return false;
+  return !!d.querySelector('.ov.show, #bossCinema:not([hidden]), #schoolDetailPop:not([hidden]), #cutscene:not([hidden])');
+}
 
 export function createStrokeInput(rt) {
   const $ = rt.$;
@@ -130,9 +136,19 @@ function setDrawingActive(on) {
   _hudLock = on;
   try { document.body.classList.toggle('drawing-active', on); } catch (e) { /* non-fatal fallback */ }
 }
+function cancelActiveStroke() {
+  rt.pointers.down = false;
+  rt.pointers.pts = [];
+  rt.pointers._lastSegCount = 0;
+  rt.pointers._chip = null;
+  setDrawingActive(false);
+  if (rt.S) { rt.S.preview = null; rt.S.aimTarget = null; rt.S.freePreview = null; }
+  clearInk();
+}
 function onDown(e) {
   if (rt.pointers.down) return;
-  if (e.target.closest && e.target.closest('.ov.show, .btn, #hudBtns button, #btnCleave')) return;
+  if (isModalOverlayOpen()) return;
+  if (e.target && e.target.closest && e.target.closest('.ov.show, .btn, #hudBtns button, #btnCleave, #bossBar')) return;
   /* §5.2 멈추지 않는 선택: 화면 아래 22%의 탭은 카드 고르기 — 패링과 겹치지 않게 비워 둔다. */
   if (rt.S && rt.S.quick) {
     const p = localPts(e);
@@ -147,6 +163,7 @@ function onDown(e) {
 }
 function onMove(e) {
   if (!rt.pointers.down || e.pointerId !== rt.pointers.id) return;
+  if (isModalOverlayOpen()) { cancelActiveStroke(); return; }
   const p = localPts(e), last = rt.pointers.pts[rt.pointers.pts.length - 1];
   if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 3) rt.pointers.pts.push(p);
   if (rt.S && rt.S.playing && !rt.S.paused && rt.pointers.pts.length >= 2 && rt.S.hero) {
@@ -185,6 +202,7 @@ function onMove(e) {
 }
 function onUp(e) {
   if (!rt.pointers.down || (e.pointerId != null && e.pointerId !== rt.pointers.id)) return;
+  if (isModalOverlayOpen()) { cancelActiveStroke(); return; }
   rt.pointers.down = false;
   rt.pointers._lastSegCount = 0;
   const pts = rt.pointers.pts;
@@ -222,7 +240,7 @@ function finishStroke(pts, opts) {
   opts = opts || {};
   rt.lastStroke = (pts || []).slice(); rt.inkFade = 0.28;
   paintInk(rt.lastStroke, 1);
-  if (!rt.S || !rt.S.playing || rt.S.paused) return null;
+  if (!rt.S || !rt.S.playing || rt.S.paused || isModalOverlayOpen()) return null;
   const tInput = rt.now();
   rt.S.aimTarget = null;
   rt.S.preview = null;
@@ -390,10 +408,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v609',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v609',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v609',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v609'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v610',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v610',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v610',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v610'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
@@ -479,5 +497,5 @@ function doResetStats() {
 
 /* ---------- v0.34 §10 도전 모드 ----------
    무한 심연: 끝없는 웨이브 + 179초마다 보스. 보스 러시: 열두 보스 연속(체력 유지). 무늬 시련: 1~2종만. */
-  return { buy, clearInk, doResetStats, ensureLobbyHero3D, finishStroke, onDown, onMove, onUp, paintInk, pickAffordableStatUpgrade, refreshShop, resizeInk, resolveTieAxis, setDrawingActive, stepGapBuffer, strokeType, syncHeroCosmetic3D, syncLobbyStatus, syntheticPath };
+  return { buy, cancelActiveStroke, clearInk, doResetStats, ensureLobbyHero3D, finishStroke, onDown, onMove, onUp, paintInk, pickAffordableStatUpgrade, refreshShop, resizeInk, resolveTieAxis, setDrawingActive, stepGapBuffer, strokeType, syncHeroCosmetic3D, syncLobbyStatus, syntheticPath };
 }

@@ -1,8 +1,59 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v609';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v609';
+import { devWarn } from './combatJuice.js?v=v610';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v610';
+
+export function createHudDiffCache() {
+  const prev = Object.create(null);
+  return {
+    text(key, el, val) {
+      const s = String(val);
+      if (!el || prev[key] === s) return false;
+      prev[key] = s;
+      el.textContent = s;
+      return true;
+    },
+    width(key, el, pctStr) {
+      if (!el || prev[key] === pctStr) return false;
+      prev[key] = pctStr;
+      el.style.width = pctStr;
+      return true;
+    },
+    cls(key, el, name, on) {
+      const b = !!on;
+      if (!el || prev[key] === b) return false;
+      prev[key] = b;
+      el.classList.toggle(name, b);
+      return true;
+    },
+    hidden(key, el, hide) {
+      const b = !!hide;
+      if (!el || prev[key] === b) return false;
+      prev[key] = b;
+      el.hidden = b;
+      return true;
+    },
+    attr(key, el, name, val) {
+      const s = String(val);
+      if (!el || prev[key] === s) return false;
+      prev[key] = s;
+      el.setAttribute(name, s);
+      return true;
+    },
+    prop(key, el, name, val) {
+      const s = String(val);
+      if (!el || prev[key] === s) return false;
+      prev[key] = s;
+      el.style.setProperty(name, s);
+      return true;
+    },
+    reset() {
+      for (const k in prev) delete prev[k];
+    }
+  };
+}
 
 export function createSaveHud(rt) {
+  const hudDiff = createHudDiffCache();
   const $ = rt.$;
 function atkBonus() { return rt.computeAtkBonus(rt.save.atkLv, rt.CFG) + (rt.equippedRelicEngraveAtkBonus ? rt.equippedRelicEngraveAtkBonus(rt.save) : 0); }
 function gapBonus() { return rt.computeGapBonus(rt.save.gapLv); }
@@ -190,6 +241,7 @@ function persist(touch) {
 }
 
 function showOv(id) {
+  if (id && rt.cancelActiveStroke) rt.cancelActiveStroke();
   for (const key of ['battleQuote', 'bossCard', 'toast']) {
     const transient = $(key);
     if (transient) { transient.hidden = true; transient.classList.remove('show'); }
@@ -289,17 +341,63 @@ function xpNeed(lv) {
   return Math.round(6 + 6.5 * n + 1.35 * n * n);
 }
 function setHudText(el, value) {
+  if (!el) return;
   const text = String(value);
   if (el.textContent !== text) el.textContent = text;
+}
+function renderDashPips(count) {
+  const el = $('dashPips');
+  if (!el) return;
+  const n = Math.max(1, Math.min(5, count | 0));
+  if (el._n === n) return;
+  el._n = n;
+  let html = '';
+  for (let i = 0; i < n; i++) html += '<i class="v3-ilseom-pip" aria-hidden="true"></i>';
+  el.innerHTML = html;
+}
+function renderBossBar() {
+  const bar = $('bossBar');
+  if (!bar) return;
+  const boss = rt.S && rt.S.playing && rt.S.boss && rt.S.boss.alive ? rt.S.boss : null;
+  if (!boss) {
+    hudDiff.hidden('bossBarHidden', bar, true);
+    return;
+  }
+  hudDiff.hidden('bossBarHidden', bar, false);
+  const bName = (rt.S.stage && rt.S.stage.bossName) || '귀물 우두머리';
+  const phase = boss.phase || 1;
+  const roman = phase >= 3 ? 'III 국면' : (phase === 2 ? 'II 국면' : 'I 국면');
+  hudDiff.text('bossName', $('bossBarName'), bName);
+  hudDiff.text('bossPhase', $('bossBarPhase'), roman);
+  hudDiff.attr('bossPhaseAttr', bar, 'data-phase', phase);
+  const mHp = Math.max(1, boss.maxHp || 1);
+  const hpPct = Math.max(0, Math.min(100, (Math.max(0, boss.hp || 0) / mHp) * 100)).toFixed(1) + '%';
+  const trailPct = Math.max(0, Math.min(100, (Math.max(0, boss.hpTrail || boss.hp || 0) / mHp) * 100)).toFixed(1) + '%';
+  hudDiff.width('bossHpFill', $('bossBarHpFill'), hpPct);
+  hudDiff.width('bossHpTrail', $('bossBarHpTrail'), trailPct);
+  const mPoise = Math.max(1, boss.poiseMax || boss.maxPoise || 100);
+  const poiseCur = boss.poise != null ? boss.poise : (boss.posture != null ? boss.posture : mPoise);
+  const poisePct = Math.max(0, Math.min(100, (Math.max(0, poiseCur) / mPoise) * 100)).toFixed(1) + '%';
+  hudDiff.width('bossPostureFill', $('bossBarPostureFill'), poisePct);
+  const isOpen = (boss.openT || 0) > 0;
+  hudDiff.cls('bossOpen', bar, 'is-open', isOpen);
+  const warnEl = $('bossBarWarn');
+  if (warnEl) {
+    const warnTxt = isOpen
+      ? '빈틈 노출 — 일섬으로 강타'
+      : ((boss.telegraphT || 0) > 0 ? '적의 강격 — 화면 탭으로 패링' : '');
+    hudDiff.hidden('bossWarnHidden', warnEl, !warnTxt);
+    if (warnTxt) hudDiff.text('bossWarnTxt', warnEl, warnTxt);
+  }
 }
 function renderHud() {
   const appEl = $('app');
   if (appEl) {
-    appEl.classList.toggle('boss-active', !!(rt.S && rt.S.playing && rt.S.boss && rt.S.boss.alive));
-    appEl.classList.toggle('rush-active', !!(rt.S && rt.S.playing && (rt.S.rushT || 0) > 0));
+    hudDiff.cls('bossActive', appEl, 'boss-active', !!(rt.S && rt.S.playing && rt.S.boss && rt.S.boss.alive));
+    hudDiff.cls('rushActive', appEl, 'rush-active', !!(rt.S && rt.S.playing && (rt.S.rushT || 0) > 0));
   }
   const bdb = $('bossDevBar');
-  if (bdb) bdb.hidden = !(rt.developerMode && rt.S && rt.S.playing && rt.S.bossOnly && rt.S.boss && rt.S.boss.alive);
+  if (bdb) hudDiff.hidden('bdbHidden', bdb, !(rt.developerMode && rt.S && rt.S.playing && rt.S.bossOnly && rt.S.boss && rt.S.boss.alive));
   if (!rt.S) {
     setHudText($('stageLabel'), '심안');
     $('judgeFlash').hidden = true;
@@ -312,6 +410,8 @@ function renderHud() {
     setHudText($('lvlLabel'), 'Lv —');
     if ($('comboLabel')) { setHudText($('comboLabel'), '콤보 0'); $('comboLabel').classList.remove('hot'); }
     $('xpFill').style.width = '0%';
+    renderDashPips(1);
+    renderBossBar();
     renderCharge();
     fillHp();
     return;
@@ -337,11 +437,13 @@ function renderHud() {
     sealBit = ' ·만획' + rt.S.multiSealStreak + '/3';
   }
   setHudText($('dashLabel'), '일섬 ' + rt.S.dashCount + permBit + tempBit + bellBit + sealBit);
+  renderDashPips(rt.S.dashCount || 1);
   setHudText($('coinLabel'), '엽전 ' + rt.save.coins);
   setHudText($('lvlLabel'), 'Lv ' + rt.S.level);
   if ($('comboLabel')) {
-    setHudText($('comboLabel'), '콤보 ' + (rt.S.combo || 0));
-    $('comboLabel').classList.toggle('hot', (rt.S.combo || 0) >= 4);
+    const cNum = rt.S.combo || 0;
+    setHudText($('comboLabel'), cNum > 0 ? (cNum + ' COMBO') : '');
+    hudDiff.cls('comboHot', $('comboLabel'), 'hot', cNum >= 4);
   }
   let stageText = rt.S.sandbox ? '연습' : (rt.S.stage ? (rt.S.stageNo + '장 ' + rt.S.stage.name) : '심안');
   if (rt.S.challenge) {
@@ -423,6 +525,7 @@ function renderHud() {
       sh.hidden = true;
     }
   }
+  renderBossBar();
   renderCharge();
   fillHp();
 }
@@ -558,10 +661,15 @@ function renderCharge() {
   const c = (rt.S && rt.S.charge) || 0;
   const pct = Math.max(0, Math.min(100, (c / max) * 100));
   const full = c >= max;
-  if (w) w.classList.toggle('full', full);
-  if (btn) btn.classList.toggle('full', full);
-
-  if (t) setHudText(t, full ? '참' : String(Math.floor(c)));
+  const pctInt = Math.round(pct);
+  const cState = full ? 'ready' : (pctInt > 0 ? 'charging' : 'unavailable');
+  if (w) hudDiff.cls('chargeFullW', w, 'full', full);
+  if (btn) {
+    hudDiff.cls('chargeFullB', btn, 'full', full);
+    hudDiff.attr('chargeState', btn, 'data-state', cState);
+    hudDiff.prop('chargePct', btn, '--charge-pct', pctInt + '%');
+  }
+  if (t) setHudText(t, full ? '묵검·참' : ('참 ' + pctInt + '%'));
   /* v596: '참 준비' 텍스트 가이드는 세이브당 최초 1회만 표시하고, 이후에는 우측 하단 불꽃 버튼 펄스+징 소리로 전달 */
   if (full && rt.S && rt.S.playing && !rt.S.chargeReadyHint) {
     rt.S.chargeReadyHint = true;

@@ -1,7 +1,7 @@
 /* v2/js/modules/levelUpUi.js — v1.54 엠버 앤 블레이드식 레벨업 메달리온 · 빛기둥 · 전후비교 · 합성 · 보유슬롯 UI 모듈 */
 import { RUN_UPGRADES, EVO_RECIPES, REQUIRED_EVOLUTIONS } from './upgrades.js';
-import { schoolOfUpgrade, computeSchoolSynergies, evaluateRecommendation } from './runUpgrades.js?v=v609';
-import { animateLevelCards, animateOrbFocus, animateCardPick } from './uiMotion.js?v=v609';
+import { schoolOfUpgrade, evaluateRecommendation } from './runUpgrades.js?v=v610';
+import { animateLevelCards, animateCardPick } from './uiMotion.js?v=v610';
 
 const MEDALLION_MAP = {
   dmg:     { img: 'med_dmg',       accent: '#5ce8b8', glow: 'rgba(92,232,184,0.45)',  tag: '검술' },
@@ -28,11 +28,25 @@ export function medallionMeta(id) {
 }
 
 export function medallionUrl(id) {
-  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v609';
+  return 'assets/medallions/' + medallionMeta(id).img + '.webp?v=v610';
 }
 
 function highlightNumbers(str) {
   return String(str).replace(/([+×]?\d+(?:\.\d+)?(?:%|초|m|회|중첩|개|배|\/\d+)?)/g, '<em class="eb-num">$1</em>');
+}
+
+
+export function extractCoreStat(desc) {
+  const s = String(desc || '');
+  const m = s.match(/([+×]?\d+(?:\.\d+)?(?:%|초|m|회|중첩|개|배))/);
+  if (!m) return { stat: '', rest: s };
+  return { stat: m[1], rest: s };
+}
+
+export function tierOfUpgrade(u, idx, isEvo, isRec) {
+  if (isEvo || isRec || idx === 0) return 'legend';
+  if (idx === 1 || (u && (u.id === 'dash' || u.id === 'parry' || u.id === 'charge' || u.id === 'echo'))) return 'rare';
+  return 'common';
 }
 
 export function createLevelUpUi(deps) {
@@ -137,181 +151,110 @@ export function createLevelUpUi(deps) {
   }
 
   function openLevelUp() {
-    if (rt.S && rt.S.cleaveFx > 0.05) { rt.S._cleaveLv = (rt.S._cleaveLv || 0) + 1; return; }
-    if (!rt.S) return;
-    rt.S.upLv = rt.S.upLv || {};
-    rt.S.levelUps = (rt.S.levelUps || 0) + 1;
-    if (rt.S.paused === 'levelup') { rt.S._pendingLv = (rt.S._pendingLv || 0) + 1; return; }
-    const _excl = Array.isArray(rt.S._rerollExclude) ? rt.S._rerollExclude : null;
-    rt.S._rerollExclude = null;
-    let _rolled = rollPicks(3);
-    if (_excl && _excl.length) {
-      let bestRoll = _rolled;
-      let bestOverlap = _rolled.filter(function (x) { return x && _excl.indexOf(x.id) >= 0; }).length;
-      for (let _try = 0; _try < 4 && bestOverlap > 0; _try++) {
-        const cand = rollPicks(3);
-        const ov = cand.filter(function (x) { return x && _excl.indexOf(x.id) >= 0; }).length;
-        if (ov < bestOverlap) {
-          bestRoll = cand;
-          bestOverlap = ov;
-        }
-      }
-      _rolled = bestRoll;
-    }
-    rt.S.levelPicks = _rolled;
-    if (!rt.S.levelPicks.length) {
-      rt.S._pendingLv = 0;
-      rt.S._charmLv = 0;
-      rt.S.forcePauseLv = false;
-      return;
-    }
-    rt.S.paused = 'levelup';
-
-    const rem = (rt.S._pendingLv || 0) + 1;
-    const isCharm = (rt.S._charmLv || 0) > 0;
-    const kEl = $('levelKicker');
-    if (kEl) {
-      if (isCharm) kEl.textContent = '부적 상자 보너스 · 남은 선택 ' + rem + '회';
-      else if (rem > 1) kEl.textContent = '심안 각성 · Lv ' + rt.S.level + ' · 남은 선택 ' + rem + '회';
-      else kEl.textContent = '심안 각성 · Lv ' + rt.S.level;
-    }
-
-    if (rt.S.rerolls == null) rt.S.rerolls = 2;
+    if (rt.S) rt.S.paused = 'levelup';
+    rt.S.levelPicks = rollPicks(3);
     const boxEl = $('levelChoices');
-    const detailEl = $('levelDetail');
-    const confirmBtn = $('btnLevelConfirm');
+    if (!boxEl) return;
+    boxEl.innerHTML = '';
+    const sub = $('levelSub');
+    if (sub) sub.textContent = '원하는 비기를 탭하여 즉시 각인';
     const rerollBtn = $('btnLevelReroll');
+    const confirmBtn = $('btnLevelConfirm');
+    if (confirmBtn) confirmBtn.hidden = true;
+    const detailEl = $('levelDetail');
+    if (detailEl) detailEl.classList.add('v3-compact-detail');
+
+    const cardBtns = [];
+    let pickedLock = false;
+    const rec = evaluateRecommendation(rt.S, rt.S.levelPicks, upLv, rt.elemLv, rt.maxHp ? rt.maxHp() : 10);
+    const recId = rec ? rec.id : null;
+    const recReason = rec ? rec.reason : '';
+
     if (rerollBtn) {
-      rerollBtn.disabled = rt.S.rerolls <= 0;
-      rerollBtn.textContent = '다시 뽑기 (' + Math.max(0, rt.S.rerolls) + ')';
+      const rem = (rt.S.rerollsLeft != null ? rt.S.rerollsLeft : (rt.CFG.levelRerolls || 1));
+      const freeLeft = rem > 0;
+      const coinCost = rt.CFG.rerollCoinCost || 120;
+      const canCoin = !freeLeft && (rt.save && (rt.save.coins || 0) >= coinCost);
+      rerollBtn.disabled = !(freeLeft || canCoin);
+      rerollBtn.innerHTML = freeLeft
+        ? ('다시 굴리기 <span class="v3-reroll-tag">무료 ' + rem + '</span>')
+        : ('다시 굴리기 <img class="v3-coin-ico" src="assets/ui_v3/ico_currency_coin.webp?v=v610" alt="" width="16" height="16"> <span class="v3-reroll-cost">' + coinCost + '</span>');
       rerollBtn.onclick = function () {
-        if (pickedLock || rt.S.rerolls <= 0) return;
-        rt.S.rerolls -= 1;
-        rt.S._rerollExclude = (rt.S.levelPicks || []).map(function (x) { return x && x.id; }).filter(Boolean);
-        rt.S.paused = false;
-        rt.S.levelUps = Math.max(0, (rt.S.levelUps || 1) - 1);
+        if (pickedLock) return;
+        if (freeLeft) {
+          rt.S.rerollsLeft = rem - 1;
+        } else if (canCoin) {
+          rt.save.coins -= coinCost;
+          if (rt.persist) rt.persist();
+          if (rt.renderHud) rt.renderHud();
+        } else {
+          return;
+        }
         if (rt.audio && rt.audio.uiClick) rt.audio.uiClick(true);
         openLevelUp();
       };
     }
-    boxEl.innerHTML = '';
-    const orbBtns = [];
-    let selectedIdx = 0;
-    let pickedLock = false;
 
-    const recInfo = evaluateRecommendation(rt.S.levelPicks, rt.S, upLv, rt.elemLv);
-    const recId = recInfo ? recInfo.id : null;
-    const recReason = recInfo ? recInfo.reason : '';
-    if (recId) {
-      const rIdx = rt.S.levelPicks.findIndex(function (x) { return x && x.id === recId; });
-      if (rIdx >= 0) selectedIdx = rIdx;
-    }
-
-    function renderDetail(idx, animateSwitch) {
-      selectedIdx = idx;
+    function engraveAt(idx) {
+      if (pickedLock) return;
       const u = rt.S.levelPicks[idx];
       if (!u) return;
-      const meta = medallionMeta(u.id);
-      const lv = upLv(u.id);
-      const nextLv = Math.min(u.maxLv || 99, lv + 1);
-      for (let i = 0; i < orbBtns.length; i++) {
-        orbBtns[i].classList.toggle('active', i === idx);
-      }
-      if (detailEl) detailEl.style.setProperty('--orb-accent', meta.accent);
-      const tEl = $('levelTitle');
-      const lvEl = $('levelLvPill');
-      const curL = $('ebCurLabel');
-      const curD = $('ebCurDesc');
-      const nxtL = $('ebNextLabel');
-      const nxtD = $('ebNextDesc');
-      const evoRow = $('levelEvoRow');
-      if (tEl) tEl.textContent = u.name;
-      if (lvEl) {
-        lvEl.textContent = lv ? ('Lv ' + lv + ' → Lv ' + nextLv) : '신규 각인';
-        lvEl.className = 'eb-lv-pill' + (lv ? '' : ' new');
-      }
-      if (curL) curL.textContent = lv ? ('현재 Lv ' + lv) : '미보유 · 기본 효과';
-      if (curD) curD.innerHTML = highlightNumbers(upDescAt(u, lv));
-      if (nxtL) nxtL.textContent = '강화 Lv ' + nextLv;
-      if (nxtD) nxtD.innerHTML = highlightNumbers(upDescAt(u, nextLv));
-      if (evoRow) {
-        const recs = recipesForUpgrade(u.id);
-        const sc = schoolOfUpgrade(u.id);
-        let scHtml = '';
-        if (sc) {
-          const allSyn = computeSchoolSynergies(upLv, rt.elemLv);
-          const curSyn = allSyn.find(function (x) { return x.id === sc.id; });
-          const curN = curSyn ? curSyn.total : 0;
-          const curDist = curSyn ? (curSyn.distinct || 0) : 0;
-          const nextN = curN + 1;
-          const nextDist = curDist + (lv > 0 ? 0 : 1);
-          const nextTag = (nextN >= 6 && nextDist >= 2)
-            ? ('각성 달성! ' + sc.t4)
-            : (nextN >= 6
-              ? '다른 유파 각인 1종 추가 시 각성'
-              : (nextN >= 3 ? ('입문 활성 · ' + sc.t2) : (nextN + '/3 입문까지 ' + (3 - nextN) + '단계')));
-          scHtml = '<div class="eb-evo-item"><span class="eb-evo-badge" style="border-color:' + sc.accent + ';color:' + sc.accent + '">' + sc.name + ' ' + curN + '→' + nextN + '/6</span> <strong class="eb-evo-name">' + nextTag + '</strong></div>';
-        }
-        const rows = (scHtml ? [scHtml] : []).concat(recs.slice(0, 2));
-        if (rows.length) {
-          evoRow.hidden = false;
-          evoRow.innerHTML = rows.join('');
-        } else {
-          evoRow.hidden = true;
-          evoRow.innerHTML = '';
-        }
-      }
-      if (confirmBtn) {
-        confirmBtn.dataset.up = u.id;
-        confirmBtn.textContent = '각인 확정';
-      }
-      if (animateSwitch) animateOrbFocus(orbBtns[idx], detailEl);
-    }
-
-    function confirmSelection() {
-      if (pickedLock) return;
-      const u = rt.S.levelPicks[selectedIdx];
-      if (!u) return;
       pickedLock = true;
-      const skip = !!(rt.qa && (rt.qa.noDelay || rt.qa.autoStroke));
+      const skip = !!(rt.qa && rt.qa.noDelay);
       if (rt.audio && rt.audio.uiClick) rt.audio.uiClick(true);
-        animateCardPick(orbBtns[selectedIdx], orbBtns, function () { pickUpgrade(u.id); }, skip);
+      animateCardPick(cardBtns[idx], cardBtns, function () { pickUpgrade(u.id); }, skip);
     }
 
+    const tierLabels = { legend: '전설', rare: '희귀', common: '일반' };
     rt.S.levelPicks.forEach(function (u, idx) {
       const meta = medallionMeta(u.id);
       const lv = upLv(u.id);
+      const nextLv = lv + 1;
       const isEvo = evoMatInfo(u.id).length > 0;
       const isRec = u.id === recId;
+      const tier = tierOfUpgrade(u, idx, isEvo, isRec);
+      const sc = schoolOfUpgrade(u.id);
+      const nextDesc = upDescAt(u, nextLv);
+      const core = extractCoreStat(nextDesc);
+      const kickerTxt = tierLabels[tier] + ' · ' + (sc ? sc.name : meta.tag) + (isRec && recReason ? (' · ' + recReason) : '');
+      const lvTxt = lv ? ('Lv ' + lv + ' → ' + nextLv) : '신규';
+
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'eb-orb' + (isEvo ? ' is-evo' : '') + (isRec ? ' is-rec' : '') + (idx === selectedIdx ? ' active' : '');
+      b.className = 'v3-lvl-card tier-' + tier + (isEvo ? ' is-evo' : '') + (isRec ? ' is-rec' : '');
       b.dataset.up = u.id;
+      b.dataset.tier = tier;
       b.style.setProperty('--orb-accent', meta.accent);
       b.style.setProperty('--orb-glow', meta.glow);
-      b.innerHTML = '<span class="eb-pillar" aria-hidden="true"></span>'
-        + (isRec ? '<span class="eb-rec-pill">추천 · ' + recReason + '</span>' : '')
-        + '<span class="eb-crest">'
-        + '<img class="eb-med-img" src="' + medallionUrl(u.id) + '" alt="' + u.name + '" width="72" height="72">'
+      b.innerHTML =
+        '<span class="v3-lvl-socket" aria-hidden="true">'
+        + '<img class="eb-med-img" src="' + medallionUrl(u.id) + '" alt="" width="68" height="68">'
         + (isEvo ? '<span class="eb-evo-dot" title="합성 진화 재료">✦</span>' : '')
         + '</span>'
-        + '<span class="eb-orb-badge">' + (lv ? ('Lv ' + lv) : '신규') + '</span>';
-      b.addEventListener('click', function () {
-        if (pickedLock) return;
-        if (selectedIdx === idx) confirmSelection();
-        else renderDetail(idx, true);
-      });
+        + '<span class="v3-lvl-body">'
+        + '<span class="v3-lvl-head">'
+        + '<span class="v3-lvl-kicker">' + kickerTxt + '</span>'
+        + '<span class="v3-lvl-tap">탭하여 각인</span>'
+        + '</span>'
+        + '<span class="v3-lvl-title-row">'
+        + '<strong class="v3-lvl-name">' + u.name + '</strong>'
+        + '<span class="v3-lvl-lv">' + lvTxt + '</span>'
+        + '</span>'
+        + (core.stat
+          ? ('<span class="v3-lvl-stat-row"><em class="v3-lvl-stat">' + core.stat + '</em><span class="v3-lvl-stat-sub">' + meta.tag + ' 강화</span></span>')
+          : '')
+        + '<span class="v3-lvl-desc">' + highlightNumbers(nextDesc) + '</span>'
+        + '</span>';
+      b.addEventListener('click', function () { engraveAt(idx); });
       boxEl.appendChild(b);
-      orbBtns.push(b);
+      cardBtns.push(b);
     });
 
-    if (confirmBtn) confirmBtn.onclick = confirmSelection;
-    renderDetail(selectedIdx, false);
     renderOwnedBar();
     renderEvoHint();
     rt.showOv('ov-level');
     if (!(rt.qa && rt.qa.noDelay)) if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
-    animateLevelCards($('ov-level'), orbBtns);
+    animateLevelCards($('ov-level'), cardBtns);
     rt.telemetry.event('levelup_pause', { level: rt.S.level, picks: rt.S.levelPicks.map(function (u) { return u.id; }) });
   }
 
