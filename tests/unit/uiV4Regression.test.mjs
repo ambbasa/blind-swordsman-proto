@@ -49,7 +49,7 @@ test('v4 codex bulk milestone claim is idempotent and portrait resolver avoids 4
   assert.ok(codexPortraitPathOf('dokkaebi_boss').includes('portrait_dokkaebi.webp'));
   assert.ok(codexPortraitPathOf('ash_gatekeeper_midboss').includes('portrait_ash_gatekeeper_midboss.webp'));
   assert.ok(codexPortraitPathOf('dungeon_vault').includes('portrait_dungeon_vault.webp'));
-  assert.equal(codexPortraitPathOf('baekgol_skeleton'), null, 'Missing monster portrait returns null fallback (0 HTTP 404)');
+  assert.equal(codexPortraitPathOf('unknown_monster'), null, 'Unknown monster portrait returns null fallback (0 HTTP 404)');
   assert.equal(codexSpeciesCategoryOf('baekgol_skeleton'), 'mon');
   assert.equal(codexSpeciesCategoryOf('dokkaebi_boss'), 'boss');
   assert.equal(codexSpeciesCategoryOf('dungeon_vault'), 'dungeon');
@@ -92,4 +92,15 @@ test('v4 ilseom VFX removes 1.6s lingering white ribbon and emits crisp straight
   assert.equal(wakeSection.includes('spawnSlashRibbon'), false, 'spawnDashWake must not spawn lingering slash ribbon');
   assert.ok(cvlSrc.includes('straight: true') && cvlSrc.includes('dur: 0.15'), 'makeSlash must emit crisp straight flash <=0.22s');
   assert.ok(cvlSrc.includes('0x38f2be') && cvlSrc.includes('vfx.spawnLightning('), 'makeSlash must emit jade/trail straight lightning');
+});
+
+test('codex 3d viewer resolves all 11 monster portrait WebPs with v611 cache bust', async () => {
+  const { CODEX_SPECIES, codexSpeciesCategoryOf, codexPortraitPathOf } = await import('../../v2/js/modules/codexView.js');
+  const monsters = CODEX_SPECIES.map(([id]) => id).filter(id => codexSpeciesCategoryOf(id) === 'mon');
+  assert.equal(monsters.length, 11);
+  for (const id of monsters) {
+    const p = codexPortraitPathOf(id);
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v611');
+    assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
+  }
 });

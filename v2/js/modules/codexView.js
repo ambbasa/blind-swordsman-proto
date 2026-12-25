@@ -57,8 +57,19 @@ export const CODEX_ANIM_KO = {
   slash: '일섬',
   death: '사망'
 };
-/* 도감 3D 뷰어 썸네일: 기존 v2/assets/portraits/ 자동 매칭 + 누락된 일반 귀물 표준 파일명 규칙(portrait_<speciesId>.webp) */
-const EXISTING_MONSTER_PORTRAITS = new Set([]);
+const EXISTING_MONSTER_PORTRAITS = new Set([
+  'baekgol_skeleton',
+  'jangseung_stone',
+  'gwibul_bomber',
+  'bulgasari_charger',
+  'changgui_zombie',
+  'cheonyeo_ghost',
+  'samjoko',
+  'dalgyalgwishin',
+  'mudang_wraith',
+  'susal_ghost',
+  'jangsanbeom'
+]);
 const BOSS_PORTRAIT_OVERRIDES = {
   dokkaebi_boss: 'portrait_dokkaebi',
   gumiho_boss: 'portrait_gumiho',
