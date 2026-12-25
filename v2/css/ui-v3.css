@@ -967,6 +967,43 @@
   text-shadow: var(--v3-shadow-txt);
 }
 
+#ov-result .result-actions {
+  position: static;
+  bottom: auto;
+  z-index: auto;
+  padding: 8px 0 0;
+  background: none;
+}
+
+@media (max-height: 780px) {
+  #ov-result .result-card {
+    padding: 36px 28px 34px;
+    gap: 6px;
+  }
+
+  #ov-result .result-crest-banner {
+    min-height: 68px;
+    margin: 0 auto 4px;
+  }
+
+  #ov-result .result-mastery-bar {
+    margin: 0 auto 6px;
+  }
+
+  #ov-result .stars {
+    margin: 2px 0 6px;
+    font-size: 24px;
+  }
+
+  #ov-result .result-stats li {
+    padding: 4px 2px;
+  }
+
+  #ov-result .btn.primary {
+    min-height: 46px;
+  }
+}
+
 #ov-result .btn.primary {
   min-height: 52px;
   border: none;
