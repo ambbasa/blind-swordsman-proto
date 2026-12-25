@@ -532,15 +532,12 @@ export class SimanVfx3D {
     }
     const midX = (from.x + to.x) * 0.5, midZ = (from.z + to.z) * 0.5;
     const ang = Math.atan2(to.z - from.z, to.x - from.x);
+    const wakeCol = (opts.colorHex != null && opts.elementTrail) ? opts.colorHex : 0x38f2be;
     this.spawnBattleScar(midX, midZ, {
-      rotY: -ang, length: Math.min(4.6, Math.max(1.8, Math.hypot(to.x - from.x, to.z - from.z) * 0.55)),
-      width: 0.62, colorHex: (opts.colorHex != null && opts.elementTrail) ? opts.colorHex : 0x9fd8ff, dur: 1.6,
+      rotY: -ang, length: Math.min(4.2, Math.max(1.6, Math.hypot(to.x - from.x, to.z - from.z) * 0.50)),
+      width: 0.24, colorHex: wakeCol, dur: 0.48,
     });
-    this.spawnSlashRibbon(from, to, {
-      straight: true, width: 0.95, height: 0.42, arcLift: 0.2,
-      colorHex: (opts.colorHex != null && opts.elementTrail) ? opts.colorHex : 0x8fd0ff, coreHex: 0xffffff, dur: 1.6,
-    });
-    this.spawnSparks(midX, midZ, 3, { y: 0.25, color: 0xcfefff, speed: 1.6 });
+    this.spawnSparks(midX, midZ, 4, { y: 0.32, color: wakeCol, speed: 2.6 });
   }
 
   _spawnCrossGlint(x, y, z, size, dur) { spawnCrossGlint(this, x, y, z, size, dur); }

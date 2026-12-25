@@ -57,7 +57,7 @@ export const CODEX_ANIM_KO = {
   slash: '일섬',
   death: '사망'
 };
-/* 도감 3D 뷰어 썸네일: 기존 v2/assets/portraits/ 자동 매칭 + 누락된 일반 귀물 표준 파일명 규칙(portrait_mon_<speciesId>.webp) */
+/* 도감 3D 뷰어 썸네일: 기존 v2/assets/portraits/ 자동 매칭 + 누락된 일반 귀물 표준 파일명 규칙(portrait_<speciesId>.webp) */
 const EXISTING_MONSTER_PORTRAITS = new Set([]);
 const BOSS_PORTRAIT_OVERRIDES = {
   dokkaebi_boss: 'portrait_dokkaebi',
@@ -78,7 +78,7 @@ export function codexPortraitPathOf(sp) {
   if (sp.indexOf('dungeon_') === 0) return 'assets/portraits/portrait_' + sp + '.webp?v=v611';
   if (BOSS_PORTRAIT_OVERRIDES[sp]) return 'assets/portraits/' + BOSS_PORTRAIT_OVERRIDES[sp] + '.webp?v=v611';
   if (/_midboss$/.test(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v611';
-  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_mon_' + sp + '.webp?v=v611';
+  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v611';
   return null;
 }
 

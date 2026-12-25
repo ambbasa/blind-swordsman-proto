@@ -68,3 +68,28 @@ test('v4 Growth & SkillTree render mobile 1-column layouts with bulk controls', 
   const stHtml = renderCodexSkillTreeHtml(save, 'flash', 'flash_atk');
   assert.ok(stHtml.includes('st4-school-tabs') && stHtml.includes('st4-tree') && stHtml.includes('st4-polish-bar'));
 });
+
+test('v4 itemArt ships 10 trail WebPs and 7 dedicated cloak WebPs on disk', async () => {
+  const { getCosmeticSvg, ICON_ASSET_COUNTS } = await import('../../v2/js/modules/itemArt.js');
+  assert.equal(ICON_ASSET_COUNTS.trails, 10);
+  assert.equal(ICON_ASSET_COUNTS.cloaks, 7);
+  for (const tid of ['ink', 'jade_bamboo', 'crimson_moon', 'gold_leaf', 'samsara_lotus', 'samsara_crimson', 'samsara_abyss', 'celadon_wave', 'obsidian_lightning', 'astral_gold_void']) {
+    const tag = getCosmeticSvg('trail', tid);
+    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v611'), 'Trail WebP tag missing: ' + tid);
+    assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_' + tid + '.webp')), 'Trail WebP file missing: ' + tid);
+  }
+  for (const cid of ['celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
+    const tag = getCosmeticSvg('cloak', cid);
+    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v611'), 'Cloak WebP tag missing: ' + cid);
+    assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_' + cid + '.webp')), 'Cloak WebP file missing: ' + cid);
+  }
+});
+
+test('v4 ilseom VFX removes 1.6s lingering white ribbon and emits crisp straight lightning flash', () => {
+  const vfxSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/simanVfx3d.js'), 'utf8');
+  const cvlSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/combatVisualLoot.js'), 'utf8');
+  const wakeSection = vfxSrc.slice(vfxSrc.indexOf('spawnDashWake('), vfxSrc.indexOf('_spawnCrossGlint('));
+  assert.equal(wakeSection.includes('spawnSlashRibbon'), false, 'spawnDashWake must not spawn lingering slash ribbon');
+  assert.ok(cvlSrc.includes('straight: true') && cvlSrc.includes('dur: 0.15'), 'makeSlash must emit crisp straight flash <=0.22s');
+  assert.ok(cvlSrc.includes('0x38f2be') && cvlSrc.includes('vfx.spawnLightning('), 'makeSlash must emit jade/trail straight lightning');
+});

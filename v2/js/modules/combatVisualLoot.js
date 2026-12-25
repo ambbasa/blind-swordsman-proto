@@ -23,77 +23,65 @@ function makeSlash(from, to, shape) {
   const elemEdge = elemNow === 'fire' ? 0xff6e32
     : (elemNow === 'ice' ? 0x72dcf8
     : (elemNow === 'poison' ? 0x6ac878
-    : (isBolt ? 0x7ab8ff : 0xc2d4e2)));
+    : (isBolt ? 0x66e8ff : 0x38f2be)));
   const colorHex = isCustomTrail ? tr.coreHex : (isTranscend ? 0xffcc58 : elemEdge);
-  const coreHex = isCustomTrail ? (tr.hotHex != null ? tr.hotHex : 0xfff8e6) : (elemNow === 'ice' ? 0xf2fbff : 0xfff9ec);
-  const inkHex = elemNow === 'fire' ? 0x1c0b06 : (elemNow === 'ice' ? 0x07131c : 0x0c0e12);
+  const coreHex = isCustomTrail ? (tr.hotHex != null ? tr.hotHex : 0xffffff) : 0xf4fffc;
+  const inkHex = elemNow === 'fire' ? 0x1c0b06 : (elemNow === 'ice' ? 0x07131c : 0x061612);
   const midX = (from.x + to.x) * 0.5, midZ = (from.z + to.z) * 0.5;
   let ribbonMesh = null;
 
   if (rt.three && rt.three.vfx3d) {
     const vfx = rt.three.vfx3d;
-    const _step = (rt.art && rt.art.comboStep && rt.three.heroSpr) ? rt.art.comboStep(rt.three.heroSpr) : 1;
-    const _ARC = {
-      1: { side:  1, bowMul: 0.18, width: 0.92, lenMul: 0.95, arcLift: 0.62, dur: 0.30, colorHex: 0x7cc8ff, coreHex: 0xffffff },
-      2: { side: -1, bowMul: 0.34, width: 1.08, lenMul: 1.05, arcLift: 1.25, dur: 0.34, colorHex: 0xd8f2ff, coreHex: 0xffffff },
-      3: { side:  1, bowMul: 0.46, width: 1.40, lenMul: 1.30, arcLift: 0.95, dur: 0.42, colorHex: 0xffc861, coreHex: 0xffffff },
-    };
-    const _C = _ARC[_step] || _ARC[1];
     ribbonMesh = vfx.spawnSlashRibbon(from, to, {
-      width: (isCustomTrail ? _C.width * 1.15 : (isTranscend ? _C.width * 1.1 : _C.width)) * wMul,
-      height: (trId === 'gold_leaf' ? 1.15 : 0.92),
-      arcLift: _C.arcLift,
-      side: _C.side,
-      bowMul: _C.bowMul,
-      lenMul: _C.lenMul,
-      colorHex: isCustomTrail ? colorHex : (elemNow ? colorHex : _C.colorHex),
-      coreHex: isCustomTrail ? coreHex : _C.coreHex,
+      straight: true,
+      width: Math.min(0.32, 0.24 * wMul),
+      height: 0.90,
+      arcLift: 0.0,
+      bowMul: 0.0,
+      colorHex,
+      coreHex,
       inkHex,
-      dur: _C.dur
+      dur: 0.15
     });
+    const sparkCnt = trId === 'gold_leaf' ? 18 : (trId === 'crimson_moon' ? 14 : (trId === 'jade_bamboo' ? 14 : 10));
+    vfx.spawnLightning(
+      { x: from.x, y: 0.92, z: from.z },
+      { x: to.x, y: 0.86, z: to.z },
+      { color: colorHex, core: coreHex, hold: 0.08, fade: 0.11, rerollEvery: 0.045, widthMul: 0.85, sparks: sparkCnt, sparkColor: colorHex, haloR: 1.9 }
+    );
+    vfx.spawnLightning(
+      { x: from.x, y: 1.06, z: from.z },
+      { x: to.x, y: 0.64, z: to.z },
+      { color: colorHex, core: 0xffffff, hold: 0.06, fade: 0.10, rerollEvery: 0.04, widthMul: 0.45, sparks: 0, haloR: 0 }
+    );
     vfx.spawnGroundMark(midX, midZ, {
       mode: elemNow === 'ice' ? 'frost' : 'slash',
-      radius: Math.max(1.3, len * 0.46),
+      radius: Math.max(1.2, len * 0.42),
       rotY: yaw,
       colorHex,
-      dur: elemNow === 'ice' ? 2.4 : 2.1
-    });
-    const sparkCnt = trId === 'gold_leaf' ? 20 : (trId === 'crimson_moon' ? 16 : (trId === 'jade_bamboo' ? 14 : 9));
-    vfx.spawnSparks(to.x, to.z, sparkCnt + flv * 2, {
-      color: isCustomTrail ? colorHex : (elemNow === 'ice' ? 0x9eeeff : (elemNow === 'poison' ? 0x86e092 : (elemNow === 'fire' ? 0xff823c : ((stShape && stShape.accentHex) || 0xffb85c)))),
-      speed: isCustomTrail ? 7.6 : 6.4
+      dur: elemNow === 'ice' ? 1.8 : 1.4
     });
     if (trId === 'jade_bamboo') {
-      vfx.spawnShockRing(to.x, to.z, { r0: 0.5, r1: 3.4, colorHex: 0x4ef0b6, dur: 0.32 });
-      triggerGroundCrackHeat(to.x, to.z, 3.2, 0x42e8a8);
+      vfx.spawnShockRing(to.x, to.z, { r0: 0.45, r1: 3.0, colorHex: 0x4ef0b6, dur: 0.22 });
+      triggerGroundCrackHeat(to.x, to.z, 3.0, 0x42e8a8);
     } else if (trId === 'crimson_moon') {
-      vfx.spawnShockRing(to.x, to.z, { r0: 0.6, r1: 4.0, colorHex: 0xff3b2c, dur: 0.36 });
-      triggerGroundCrackHeat(to.x, to.z, 3.9, 0xff3b28);
+      vfx.spawnShockRing(to.x, to.z, { r0: 0.5, r1: 3.4, colorHex: 0xff3b2c, dur: 0.24 });
+      triggerGroundCrackHeat(to.x, to.z, 3.4, 0xff3b28);
     } else if (trId === 'gold_leaf') {
-      vfx.spawnLightning(
-        { x: from.x, y: 1.15, z: from.z },
-        { x: to.x, y: 0.25, z: to.z },
-        { color: 0xffca42, core: 0xfffce4, hold: 0.14, fade: 0.22, sparks: 12 }
-      );
-      vfx.spawnShockRing(to.x, to.z, { r0: 0.6, r1: 4.4, colorHex: 0xffd24a, dur: 0.38 });
-      triggerGroundCrackHeat(to.x, to.z, 4.4, 0xffcc44);
+      vfx.spawnShockRing(to.x, to.z, { r0: 0.5, r1: 3.6, colorHex: 0xffd24a, dur: 0.24 });
+      triggerGroundCrackHeat(to.x, to.z, 3.6, 0xffcc44);
     }
     if (isBolt) {
-      vfx.spawnLightning(
-        { x: from.x, y: 1.05, z: from.z },
-        { x: to.x, y: 0.25, z: to.z },
-        { color: 0x7ab4ff, core: 0xf4f9ff, hold: 0.13, fade: 0.18, sparks: 10 }
-      );
-      triggerGroundCrackHeat(to.x, to.z, 3.6, 0x6ea8ff);
+      triggerGroundCrackHeat(to.x, to.z, 3.2, 0x66e8ff);
     }
     if (elemNow === 'fire') {
-      vfx.spawnSmokePlume(midX, midZ, 2, { tint: 'soot', scale: 0.85, speed: 1.4, life: 0.62 });
+      vfx.spawnSmokePlume(midX, midZ, 2, { tint: 'soot', scale: 0.78, speed: 1.4, life: 0.52 });
     }
   }
   if (rt.three && rt.three.heroSpr && rt.art.slashChar) rt.art.slashChar(rt.three.heroSpr, 1.0, shape);
   if (rt.three && rt.three.lights) {
-    const burstInt = trId === 'gold_leaf' ? 9.5 : (trId === 'crimson_moon' ? 8.2 : (isBolt ? 6.5 : (elemNow ? 6.8 : 4.2)));
-    rt.three.lights.burst(midX, 1.4, midZ, { color: colorHex, intensity: burstInt, duration: isCustomTrail ? 0.32 : 0.24, distance: 14 });
+    const burstInt = trId === 'gold_leaf' ? 9.0 : (trId === 'crimson_moon' ? 8.0 : (isBolt ? 6.8 : (elemNow ? 6.8 : 5.6)));
+    rt.three.lights.burst(midX, 1.35, midZ, { color: colorHex, intensity: burstInt, duration: 0.18, distance: 14 });
   }
   if (!isCustomTrail && !isBolt) {
     triggerGroundCrackHeat(to.x, to.z, elemNow ? 3.2 : 2.4, colorHex);
@@ -150,9 +138,11 @@ function makeBossSlash(from, to, opts) {
 }
 function afterimages(from, to) {
   if (!rt.three || !rt.three.vfx3d || !from || !to) return;
+  const tr = rt.trailOf ? rt.trailOf(rt.save) : null;
+  const isCustom = !!(tr && tr.id && tr.id !== 'ink');
   const elemNow = rt.S ? rt.curElem() : null;
-  const colHex = elemNow === 'fire' ? 0xff8240 : (elemNow === 'ice' ? 0x9ceeff : (elemNow === 'poison' ? 0x82dc90 : 0xd8c8a8));
-  rt.three.vfx3d.spawnDashWake(from, to, { count: 5, colorHex: colHex });
+  const colHex = isCustom ? tr.coreHex : (elemNow === 'fire' ? 0xff8240 : (elemNow === 'ice' ? 0x72dcf8 : (elemNow === 'poison' ? 0x6ac878 : 0x38f2be)));
+  rt.three.vfx3d.spawnDashWake(from, to, { count: 4, colorHex: colHex, elementTrail: true });
 }
 function cutBoss(s) { cutSpirit(s); }
 /* §4.2 빈틈 고리: 걷는 보스의 빈틈은 1.6초에 한 번 열린다. 다음 빈틈까지의 진행을 돌려준다. */
