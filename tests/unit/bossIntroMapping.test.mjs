@@ -5,7 +5,7 @@ import { STAGES, BOSS_QUOTES, MIDBOSS_INTRO_QUOTES, actOf } from '../../v2/js/mo
 import { resolveBossIntroQuote, createBossCinematic } from '../../v2/js/modules/bossCinematic.js';
 import { getStoryCutscene } from '../../v2/js/modules/storyData.js';
 
-test('v618 boss intro dialogue: every stage 1..16 has accurate boss-matched quote and Stage 6 monk never gets Gumiho line', () => {
+test('v619 boss intro dialogue: every stage 1..16 has accurate boss-matched quote and Stage 6 monk never gets Gumiho line', () => {
   const seenMidbossQuotes = new Set();
   for (const st of STAGES) {
     const act = actOf(st.id);
@@ -28,7 +28,7 @@ test('v618 boss intro dialogue: every stage 1..16 has accurate boss-matched quot
   assert.ok(q6.includes('향불') || q6.includes('설산'), 'Stage 6 눈 밑의 중 must show monk-themed dialogue');
 });
 
-test('v618 result guard: boss intro and phase cut are blocked when result modal is shown or run ended', () => {
+test('v619 result guard: boss intro and phase cut are blocked when result modal is shown or run ended', () => {
   const ovResult = { classList: { contains: (c) => c === 'show' } };
   const bossEl = { hidden: true, classList: { add() {}, remove() {} }, addEventListener() {} };
   const mkRt = (playing, lost, resultShown) => ({
@@ -51,7 +51,7 @@ test('v618 result guard: boss intro and phase cut are blocked when result modal 
   assert.equal(cinModal.startPhaseCut(boss, 2, '광폭화', '대사'), false, 'startPhaseCut blocked when #ov-result is visible');
 });
 
-test('v618 victory result CTA: full-width top row + 3-column secondary action row', () => {
+test('v619 victory result CTA: full-width top row + 3-column secondary action row', () => {
   const runLoopSrc = fs.readFileSync('v2/js/modules/runLoop.js', 'utf8');
   const cssSrc = fs.readFileSync('v2/css/ui-v4.css', 'utf8');
   assert.match(runLoopSrc, /classList\.toggle\('is-victory-next', isVictoryNext\)/);

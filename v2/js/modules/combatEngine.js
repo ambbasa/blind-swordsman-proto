@@ -1,14 +1,14 @@
-import { createCombatJuice } from './combatJuice.js?v=v618';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v618';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v618';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v618';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v618';
-import { createCombatSummons } from './combatSummons.js?v=v618';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v618';
+import { createCombatJuice } from './combatJuice.js?v=v619';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v619';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v619';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v619';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v619';
+import { createCombatSummons } from './combatSummons.js?v=v619';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v619';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v618';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v618';
-import { resolveHitstopDuration } from './slashHitfeel.js?v=v618';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v619';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v619';
+import { resolveHitstopDuration } from './slashHitfeel.js?v=v619';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -587,6 +587,30 @@ function emitSlashHitImpact(z, d, opts) {
   else { addDirRecoil(d.x, d.z, opts.isElite ? 0.26 : 0.18, 0.12); addShake(opts.isElite ? 0.22 : 0.14); }
   rt.fxinkStat.hits++;
 }
+function emitHitReactionVfx(z, d, why, rec) {
+  z.flinchT = z.isBoss ? 0.16 : Math.max(rt.CFG.flinchDur || 0.17, 0.21);
+  const hLen = Math.hypot(d.x, d.z) || 1;
+  z.hitDirX = d.x / hLen;
+  z.hitDirZ = d.z / hLen;
+  z.hitTwistSign = ((rt.fxinkStat && (rt.fxinkStat.slashes & 1)) ? -1 : 1);
+  if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1.55);
+  if (rt.three && rt.three.vfx3d && (why === 'slash' || why === 'cleave' || why === 'combo-burst')) {
+    const v3 = rt.three.vfx3d;
+    const warmSpark = (rt.S && (rt.S.combo || 0) >= 3) ? 0xff622e : 0xffc648;
+    v3.spawnSparks(z.x, z.z, z.isBoss ? 14 : 9, { y: z.isBoss ? 1.15 : 0.78, color: warmSpark, speed: 9.2 });
+    v3.spawnDebris(z.x, z.z, z.isBoss ? 5 : 3, { y: 0.42, speed: 5.2, scale: z.isBoss ? 0.95 : 0.72, colorHex: 0x3a322c });
+    if (rec && rec._lastHitPos && Math.hypot(z.x - rec._lastHitPos.x, z.z - rec._lastHitPos.z) > 0.6) {
+      v3.spawnLightning(
+        { x: rec._lastHitPos.x, y: 0.92, z: rec._lastHitPos.z },
+        { x: z.x, y: 0.88, z: z.z },
+        { color: 0x86e8ff, core: 0xffffff, hold: 0.08, fade: 0.15, rerollEvery: 0.035, widthMul: 0.85, sparks: 6, sparkColor: warmSpark, haloR: 1.6 }
+      );
+    }
+    if (rec) rec._lastHitPos = { x: z.x, z: z.z };
+    addDirRecoil(z.hitDirX, z.hitDirZ, z.isBoss ? 0.18 : 0.11, 0.09);
+  }
+  return hLen;
+}
 function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
   const _ctB = codexB();
@@ -901,14 +925,12 @@ function hurtZombie(z, amount, why, rec) {
         rt.spawnFloater(z.x, z.z, String(dmgVal), isBigWhy ? 'crit' : (dmgVal < 15 ? 'tick' : 'dmg'));
       }
     }
-    /* Stagger: white flash, 3D squash elasticity, and knockback with [F2] Wall Slam detection. */
-    z.flinchT = rt.CFG.flinchDur || 0.17;
-    if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1.35);
+    const _hLen = emitHitReactionVfx(z, d, why, rec);
     if (!z.isBoss && !(z.frozen > 0) && (why === 'slash' || why === 'cleave' || why === 'combo-burst')) {
       const segs = (rec && (rec.freeSegTotal || (rec.segs && rec.segs.length))) || 1;
-      const baseKnock = segs >= 3 ? (rt.CFG.hitKnockChainZ || 1.10) : (rt.CFG.hitKnockZ || 0.75);
-      const L = Math.hypot(d.x, d.z) || 1;
-      const k = baseKnock * (z.type === 'stone' ? (rt.CFG.stoneKnockMul || 0.45) : 1);
+      const baseKnock = segs >= 3 ? (rt.CFG.hitKnockChainZ || 1.32) : (rt.CFG.hitKnockZ || 0.92);
+      const L = _hLen;
+      const k = baseKnock * 1.18 * (z.type === 'stone' ? (rt.CFG.stoneKnockMul || 0.45) : 1);
       const nx = z.x + d.x / L * k;
       const nz = z.z + d.z / L * k;
       const slamRes = rt.evalWallSlam ? rt.evalWallSlam(nx, nz, z.r || 0.55, {

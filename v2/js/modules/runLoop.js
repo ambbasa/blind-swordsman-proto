@@ -1,8 +1,7 @@
-import { applyMobFlankSteering } from './yukaSteering.js?v=v618';
-import { animateResultOverlay } from './uiMotion.js?v=v618';
-import { createPlayAudio } from './combatJuice.js?v=v618';
-import { grantSeasonPassXp } from './seasonPass.js?v=v618';
-/* v2/js/modules/runLoop.js — 심안: 묵검 v1.26 전투 스텝·군중 분리·카메라·런 종료 엔진 */
+import { applyMobFlankSteering } from './yukaSteering.js?v=v619';
+import { animateResultOverlay } from './uiMotion.js?v=v619';
+import { createPlayAudio } from './combatJuice.js?v=v619';
+import { grantSeasonPassXp } from './seasonPass.js?v=v619';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -36,14 +35,12 @@ function endRun(win, msg) {
   rt.S.tutorial = null; rt.S.tutSlow = 1;
   rt.closeArena();
   const st = rt.S.stage || rt.stageOf(1);
-  /* §6.2 11장 시간 공격: 목표는 '줄어든 시간에 클리어' — 이기면 달성이다. */
   if (win && rt.S.goal && rt.S.goal.id === 'timed' && !rt.S.goal.fail) rt.goalPass('줄어든 시간에 베었습니다');
   const stars = rt.starsFor(win);
   const coinsGain = Math.max(0, rt.save.coins - (rt.S.coin0 || 0));
   const score = (rt.S.styleScore || 0) + (rt.S.kills || 0) * 10 + (rt.S.comboMax || 0) * 5 + stars * 300 + (win ? 500 : 0);
   rt.S.stars = stars; rt.S.coinGain = coinsGain; rt.S.score = score;
   if (!rt.S.noScore) rt.telemetry.event('income', { source: 'run', stage: st.id, seconds: Math.round(rt.S.elapsed), coins: coinsGain });
-  /* 타이틀 "수련" 다시 보기는 점수·별에 반영하지 않는다. */
   if (win && rt.S.dailyDungeon && rt.completeDailyDungeon) {
     applyDailyDungeonWin();
   } else if (win && !rt.S.noScore && !rt.S.challenge) {
@@ -56,7 +53,6 @@ function endRun(win, msg) {
     }
     rt.save.stars = rt.save.stars || {};
     rt.save.stars[st.id] = Math.max(rt.save.stars[st.id] || 0, stars);
-    /* v2.06 먹묵(벼림 재료) 지급 + 무한 챕터 보상 스케일링 */
     const rScale = (st && st.rewardScale) || 1;
     const _samsaraCycle = st.id >= 17 ? Math.floor((st.id - 1) / 16) : 0;
     const inkGain = Math.round((2 + rt.actOf(st.id) * 2 + (stars >= 3 ? 2 : 0) + _samsaraCycle * 6) * rScale);
@@ -66,7 +62,6 @@ function endRun(win, msg) {
     const maxSt = rt.MAX_STAGE || 999;
     const next = Math.min(maxSt, (rt.S.stageNo || st.id) + 1);
     rt.save.stage = Math.max(rt.save.stage || 1, next);
-    /* v2.06: 막의 마지막 장을 깨면 다음 막(5막 이후 무한 윤회 포함)이 열린다. */
     if ((st.id % 4) === 0) {
       const nextAct = (rt.chapterActOf ? rt.chapterActOf(st.id) : rt.actOf(st.id)) + 1;
       const nextName = rt.actNameOf ? rt.actNameOf(nextAct) : (rt.ACT_NAMES[rt.actOf(next)] || '');
@@ -80,11 +75,9 @@ function endRun(win, msg) {
     rt.save.totalKills = (rt.save.totalKills || 0) + (rt.S.kills || 0);
     rt.save.bestCombo = Math.max(rt.save.bestCombo || 0, rt.S.comboMax || 0);
   }
-  /* v0.30 §7.3: 같은 장 연승/연패. 이기면 0으로 돌아간다. */
   const streakBefore = rt.S.streak || 0;
   rt.S.streakAfter = rt.S.noScore ? streakBefore : rt.bumpStreak(st.id, !!win);
   rt.persist();
-  /* §13 데이터: 판 결과·사망 원인·fps. 상용 튜닝(클리어율·시간 예산·공정성)의 바탕이다. */
   const fprep = rt.fpsReport();
   const timeUp = !win && (rt.S.timeLeft || 0) <= 0;
   rt.telemetry.event('stage_end', {
@@ -175,7 +168,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v618" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v619" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -184,7 +177,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v618" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v619" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -254,14 +247,12 @@ function endRun(win, msg) {
     }) : '2~3꺾기 자유베기로 자세를 무너뜨리고, 취약 시 탭 패링으로 반격하세요.';
   }
   $('resultNext').textContent = note;
-  /* §7.3 투명성: 이번 판에 어떤 도움이 들어갔는지 결과 화면에 작게 남긴다. */
   const helpEl = $('resultHelp');
   if (helpEl) {
     const hs = (rt.S.help && rt.S.help.length) ? rt.S.help.slice() : [];
     helpEl.textContent = hs.length ? ('도움이 적용됐다 — ' + hs.join(' · ')) : '';
     helpEl.hidden = !hs.length;
   }
-  /* §7.2 수련 권유(3연패 이상, 정석 모드): 강요하지 않고 한 번만 권한다. */
   const offerKey = st.id + ':' + (rt.S.streakAfter || 0);
   const offerBox = $('btnTrainOffer');
   if (offerBox) {
@@ -269,7 +260,6 @@ function endRun(win, msg) {
     offerBox.hidden = !offer;
     if (offer) offerBox.textContent = '수련 모드로 한 판';
   }
-  /* v428 4대 막 보스 영구 인장 각인 배너 & 패배 복기 카드 */
   const sealBannerEl = $('resultSealBanner');
   if (sealBannerEl) {
     const sr = rt.S && rt.S._lastBossSealRes;
@@ -277,7 +267,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v618" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v619" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -304,7 +294,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v618" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v619" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -313,7 +303,6 @@ function endRun(win, msg) {
       revEl.innerHTML = '';
     }
   }
-  /* v427 결과창 다음 해금 % 진행 바 + 오늘의 수련 원스톱 일괄 수령 */
   function syncResultUpgradeCta(action) {
     const qBtn = $('btnResultUpgrade');
     if (!qBtn) return;
@@ -370,7 +359,6 @@ function endRun(win, msg) {
             if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
             rt.toast('수련 보상 ' + cnt + '건 수령! (+' + gotC.toLocaleString() + '엽전 · 먹묵 +' + gotI + ')');
             refreshResultGoalAndClaim();
-  /* v434 결과창 1탭 전적 요약 복사 */
   const shareBtn = $('btnResultShare');
   if (shareBtn) {
     if (win) {
@@ -543,6 +531,31 @@ function stepCoreTimers(dt) {
   if (rt.S.mirrorUsed && (rt.S.mirrorCd || 0) > 0) {
     rt.S.mirrorCd = Math.max(0, rt.S.mirrorCd - dt);
     if (rt.S.mirrorCd <= 0) { rt.S.mirrorUsed = false; if (rt.showJudge) rt.showJudge('청동 거울 재생'); }
+  }
+}
+function applyEnemyFlinchPose(z) {
+  if (!z.obj) return;
+  const ud = z.obj.userData || (z.obj.userData = {});
+  if (!ud._baseScale) ud._baseScale = { x: z.obj.scale.x || 1, y: z.obj.scale.y || 1, z: z.obj.scale.z || 1 };
+  const bs = ud._baseScale;
+  if (z.flinchT > 0) {
+    const fDur = z.isBoss ? 0.16 : Math.max(rt.CFG.flinchDur || 0.17, 0.21);
+    const fu = Math.max(0, Math.min(1, z.flinchT / fDur));
+    const sq = Math.sin(fu * Math.PI);
+    const lean = (z.isBoss ? 0.14 : 0.36) * sq;
+    const hdx = z.hitDirX || 0, hdz = z.hitDirZ || 1;
+    z.obj.scale.set(bs.x * (1 + 0.14 * sq), bs.y * (1 - 0.16 * sq), bs.z * (1 + 0.14 * sq));
+    z.obj.rotation.x = hdz * lean;
+    z.obj.rotation.z = -hdx * lean;
+    if (ud.sprite) {
+      const fk = 1 + 1.85 * fu;
+      if (ud.rig || ud.m3d) rt.art.tintChar(z.obj, fk, fk * 0.96, fk * 0.86);
+      else ud.sprite.material.color.setRGB(fk, fk * 0.96, fk * 0.86);
+    }
+  } else if (Math.abs(z.obj.scale.y - bs.y) > 1e-4 || Math.abs(z.obj.rotation.x) > 1e-4 || Math.abs(z.obj.rotation.z) > 1e-4) {
+    z.obj.scale.set(bs.x, bs.y, bs.z);
+    z.obj.rotation.x = 0;
+    z.obj.rotation.z = 0;
   }
 }
 function step(dt) {
@@ -981,24 +994,7 @@ function step(dt) {
       rt.art.tickChar(z.obj, kind, st, Math.min(0.05, dt), vx, vz);
     }
     /* Hit flash & [F5] 3D 피격 탄성 (flinchT 동안 y x0.88, xz x1.10 스쿼시 후 원본 스케일 복귀) */
-    if (z.obj) {
-      const ud = z.obj.userData || (z.obj.userData = {});
-      if (!ud._baseScale) ud._baseScale = { x: z.obj.scale.x || 1, y: z.obj.scale.y || 1, z: z.obj.scale.z || 1 };
-      const bs = ud._baseScale;
-      if (z.flinchT > 0) {
-        const fDur = rt.CFG.flinchDur || 0.14;
-        const fu = Math.max(0, Math.min(1, z.flinchT / fDur));
-        const sq = Math.sin(fu * Math.PI);
-        z.obj.scale.set(bs.x * (1 + 0.10 * sq), bs.y * (1 - 0.12 * sq), bs.z * (1 + 0.10 * sq));
-        if (ud.sprite) {
-          const fk = 1 + 1.6 * fu;
-          if (ud.rig || ud.m3d) rt.art.tintChar(z.obj, fk, fk, fk * 0.95);
-          else ud.sprite.material.color.setRGB(fk, fk, fk * 0.95);
-        }
-      } else if (Math.abs(z.obj.scale.y - bs.y) > 1e-4) {
-        z.obj.scale.set(bs.x, bs.y, bs.z);
-      }
-    }
+    applyEnemyFlinchPose(z);
     if (rt.art.setTelegraph && !z.isBoss) rt.art.setTelegraph(z.obj, !frozen && (z.atkTele > 0 || z.windT > 0 || z.dashPhase > 0));
     const inContact = d < z.r + 0.55;
     const clubConnects = clubImpact && d < z.r + 1.55 &&

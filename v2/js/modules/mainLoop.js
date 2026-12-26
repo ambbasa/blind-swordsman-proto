@@ -78,7 +78,7 @@ function applyStageAtmo(st) {
     if (rt.three.amb) rt.three.amb.intensity = 0.14; /* v595 kill washed-out flat shadows */
     if (rt.three.fill) rt.three.fill.intensity = 0.30; /* v595 subtle shadow-side readability */
     if (rt.three.rim) rt.three.rim.intensity = 0.88; /* v595 crisp cool back-rim silhouette separation */
-    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.28;
+    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.34;
     if (rt.three.hemi) rt.three.hemi.intensity = 0.42; /* v595 moody sky/ground bounce without washing floor */
     if (rt.three.hemi && a.hemi != null) rt.three.hemi.color.setHex(a.hemi);
     if (rt.three.hemi && a.ground != null) rt.three.hemi.groundColor.setHex(a.ground);
@@ -479,7 +479,24 @@ function loop(ts) {
     /* v0.40 5단계: 접힘 스프링 대상(부적·결계·카드) 적분 */
     try { rt.tickFolds(dt); } catch (e) { /* non-fatal fallback */ }
     if (rt.three.inkUniforms && rt.S && rt.S.hero) rt.three.inkUniforms.uHeroPos.value.set(rt.S.hero.x, 0, rt.S.hero.z);
-    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundTime) rt.three.inkUniforms.uGroundTime.value += dt;
+    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundTime) {
+      const gt = (rt.three.inkUniforms.uGroundTime.value += dt);
+      const sp = rt.three.scene && rt.three.scene.userData && rt.three.scene.userData._sceneryLightPool;
+      const iu = rt.three.inkUniforms;
+      for (let wi = 0; wi < 4; wi++) {
+        const uPool = iu['uWarmPool' + wi];
+        if (!uPool) continue;
+        const sl = sp && sp[wi];
+        if (sl && sl.owner && sl.light) {
+          const baseI = sl.baseIntensity || sl.light.intensity || 5.0;
+          const flick = 1.0 + 0.13 * Math.sin(gt * 4.1 + wi * 1.9) + 0.07 * Math.sin(gt * 9.3 + wi * 3.1);
+          sl.light.intensity = baseI * flick;
+          uPool.value.set(sl.light.position.x, sl.light.position.z, Math.min(11.5, (sl.light.distance || 14) * 0.68), Math.min(1.6, (baseI / 5.2) * flick));
+        } else {
+          uPool.value.w = 0;
+        }
+      }
+    }
     if (rt.three.inkUniforms && rt.three.inkUniforms.uCrackHeatAmt && rt.three.inkUniforms.uCrackHeatAmt.value > 0.002) {
       rt.three.inkUniforms.uCrackHeatAmt.value *= Math.exp(-dt * 1.45);
       if (rt.three.inkUniforms.uCrackHeatAmt.value < 0.002) rt.three.inkUniforms.uCrackHeatAmt.value = 0;

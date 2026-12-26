@@ -7,7 +7,7 @@ import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
-} from './simanVfxPools.js?v=v618';
+} from './simanVfxPools.js?v=v619';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -176,8 +176,7 @@ export class SimanVfx3D {
     }
   }
 
-  /* ---------- NEW 1: 3D Arched PBR Blade Slash Ribbon ---------- */
-  spawnSlashRibbon(from, to, opts = {}) {
+    spawnSlashRibbon(from, to, opts = {}) {
     if (this.quality === 'off' || !from || !to) return null;
     let slot = this._slashes[0];
     for (let i = 0; i < this._slashes.length; i++) {
@@ -196,20 +195,27 @@ export class SimanVfx3D {
     const bow = Math.min(2.6, Math.max(opts.straight ? 0.05 : 0.35, len * bowK * (opts.lenMul || 1))) * sideSign;
     const arr = slot.posArr;
 
-    const tiltY = opts.tiltY != null ? opts.tiltY : (opts.straight ? 0.12 : 0.32);
+    const tiltY = opts.tiltY != null ? opts.tiltY : (opts.straight ? 0.12 : 0.42);
+    const roll0 = opts.roll0 != null ? opts.roll0 : (opts.straight ? 0 : -0.46 * sideSign);
+    const roll1 = opts.roll1 != null ? opts.roll1 : (opts.straight ? 0 : 0.56 * sideSign);
     for (let s = 0; s <= SLASH_SEGMENTS; s++) {
       const u = s / SLASH_SEGMENTS;
       const arc = Math.sin(u * Math.PI);
-      const crescent = Math.pow(arc, 0.78);
+      const crescent = Math.pow(arc, 0.72);
+      const dome = Math.pow(arc, 0.84);
       const cx = from.x + dx * u + nx * bow * crescent;
       const cz = from.z + dz * u + nz * bow * crescent;
-      const cy = Math.max(0.26, baseH + arcLift * crescent * 0.56 - 0.16 * (1 - arc));
-      const taper = opts.straight ? (0.34 + 0.66 * Math.pow(arc, 0.55)) : (0.10 + 0.90 * Math.pow(arc, 0.50));
+      const cy = Math.max(0.28, baseH + arcLift * dome * 0.62 - 0.14 * (1 - arc));
+      const taper = opts.straight ? (0.34 + 0.66 * Math.pow(arc, 0.55)) : (0.08 + 0.92 * Math.pow(arc, 0.46));
       const halfW = width * 0.5 * taper;
+      const roll = roll0 + (roll1 - roll0) * u;
+      const cosR = Math.cos(roll), sinR = Math.sin(roll);
+      const bx = nx * sideSign * cosR * halfW;
+      const bz = nz * sideSign * cosR * halfW;
+      const by = sinR * halfW;
       const o = s * 6;
-      const rx = nx * sideSign * halfW, rz = nz * sideSign * halfW;
-      arr[o] = cx - rx * 0.95; arr[o + 1] = Math.max(0.14, cy - tiltY * crescent * 0.50); arr[o + 2] = cz - rz * 0.95;
-      arr[o + 3] = cx + rx * 1.32; arr[o + 4] = cy + tiltY * crescent; arr[o + 5] = cz + rz * 1.32;
+      arr[o] = cx - bx * 0.92; arr[o + 1] = Math.max(0.14, cy - by * 0.68 - tiltY * crescent * 0.34); arr[o + 2] = cz - bz * 0.92;
+      arr[o + 3] = cx + bx * 1.40; arr[o + 4] = Math.max(0.18, cy + by * 0.92 + tiltY * crescent * 0.80); arr[o + 5] = cz + bz * 1.40;
     }
     slot.geo.attributes.position.needsUpdate = true;
     slot.active = true; slot.age = 0;
@@ -227,8 +233,7 @@ export class SimanVfx3D {
     return slot.mesh;
   }
 
-  /* ---------- NEW 2: 3D Instanced PBR Ballistic Debris ---------- */
-  spawnDebris(x, z, count = 10, opts = {}) {
+    spawnDebris(x, z, count = 10, opts = {}) {
     if (this.quality === 'off') return;
     const baseHex = opts.colorHex != null ? opts.colorHex : this._biome.debrisHex;
     const spd = opts.speed != null ? opts.speed : 5.6;
@@ -273,8 +278,7 @@ export class SimanVfx3D {
     }
   }
 
-  /* ---------- NEW 3: Volumetric Grounded Dust / Smoke Plumes ---------- */
-  spawnSmokePlume(x, z, count = 6, opts = {}) {
+    spawnSmokePlume(x, z, count = 6, opts = {}) {
     if (this.quality === 'off') return;
     const tintKey = opts.tint != null ? opts.tint : (opts.tintHex != null ? null : this._biome.smokeTint);
     const tintHex = typeof tintKey === 'string'
@@ -317,8 +321,7 @@ export class SimanVfx3D {
     if (tintDirty) this._plumeGeo.attributes.aTint.needsUpdate = true;
   }
 
-  /* ---------- NEW 4: Terrain-Hugging PBR Ground Scar / Crater / Frost / Stain ---------- */
-  spawnGroundMark(x, z, opts = {}) {
+    spawnGroundMark(x, z, opts = {}) {
     if (this.quality === 'off') return null;
     const slot = this._marks[this._markCursor % this._marks.length];
     this._markCursor = (this._markCursor + 1) % this._marks.length;
@@ -345,8 +348,7 @@ export class SimanVfx3D {
     return slot.mesh;
   }
 
-  /* ---------- v596 Zero-GC Persistent Battle Scar Ring Buffer (18-25s) ---------- */
-  spawnBattleScar(x, z, opts = {}) {
+    spawnBattleScar(x, z, opts = {}) {
     if (this.quality === 'off' || !this._scars || !this._scarGeo) return;
     let activeCnt = 0, oldestIdx = -1, oldestAge = -1;
     for (let i = 0; i < this._maxScars; i++) if (this._scars[i].active) { activeCnt++; if (this._scars[i].age > oldestAge) { oldestAge = this._scars[i].age; oldestIdx = i; } }
@@ -378,8 +380,7 @@ export class SimanVfx3D {
     return c;
   }
 
-  /* ---------- NEW 5: Clean Terrain-Aligned 3D Shockwave Ring ---------- */
-  spawnShockRing(x, z, opts = {}) {
+    spawnShockRing(x, z, opts = {}) {
     if (this.quality === 'off') return;
     let slot = this._rings[0];
     for (let i = 0; i < this._rings.length; i++) {
@@ -399,8 +400,7 @@ export class SimanVfx3D {
     slot.mat.uniforms.uCore.value.setHex(opts.coreHex != null ? opts.coreHex : 0xf4fffc);
   }
 
-  /* ---------- NEW 6: 3D Procedural Fresnel Hero Ward Dome ---------- */
-  syncWardDome(x, z, active, opts = {}) {
+    syncWardDome(x, z, active, opts = {}) {
     if (!this._wardMesh) return;
     if (opts.hitPulse) this._wardPulse = 1.0;
     const show = !!(active && this.quality !== 'off');
@@ -415,8 +415,7 @@ export class SimanVfx3D {
     this._wardMat.uniforms.uHitPulse.value = this._wardPulse;
   }
 
-  /* ---------- NEW 7: 3D Persistent Ground Zones (Clouds, Susal & InkStep Pools) ---------- */
-  syncGroundZones(clouds, susalPools, dt, inkSteps) {
+    syncGroundZones(clouds, susalPools, dt, inkSteps) {
     if (this.quality === 'off') {
       for (let i = 0; i < this._zones.length; i++) this._zones[i].mesh.visible = false;
     if (this._eliteRings) for (let i = 0; i < this._eliteRings.length; i++) this._eliteRings[i].mesh.visible = false;
@@ -471,8 +470,7 @@ export class SimanVfx3D {
     void dt;
   }
 
-  /* ---------- NEW 8: Composite High-Level PBR Combat VFX Orchestrators ---------- */
-  spawnImpactBurst(x, z, opts = {}) {
+    spawnImpactBurst(x, z, opts = {}) {
     if (this.quality === 'off') return;
     const radius = opts.radius != null ? opts.radius : 1.8;
     const colorHex = opts.colorHex != null ? opts.colorHex : 0xff8a38;
@@ -871,8 +869,7 @@ export class SimanVfx3D {
     updateCrossAndAfterimages(this, d);
   }
 
-  /* ---------- NEW: 3D Ground-Hugging Elite Gimmicks (shield / ward / fog / rush / split) ---------- */
-  syncEliteGimmicks(zombies, cfg, dt = 0.016) {
+    syncEliteGimmicks(zombies, cfg, dt = 0.016) {
     if (!this._eliteRings || !this._eliteLanes) return;
     let rIdx = 0;
     let lIdx = 0;

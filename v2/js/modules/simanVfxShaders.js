@@ -235,19 +235,21 @@ void main() {
   vec2 p = (vUv - 0.5) * 2.0;
   float r = length(p);
   if (r > 0.98) discard;
-  float n1 = svNoise(vUv * 5.5 + vRot);
-  float n2 = svNoise(vUv * 13.0 - vRot * 1.4);
-  float fray = 1.0 - smoothstep(0.28, 0.96, r + (n1 - 0.5) * 0.46 + (n2 - 0.5) * 0.24);
+  float n1 = svFbm(vUv * 4.8 + vec2(vRot, -vRot * 0.7));
+  float n2 = svNoise(vUv * 11.5 - vRot * 1.5);
+  float fray = 1.0 - smoothstep(0.24, 0.96, r + (n1 - 0.5) * 0.52 + (n2 - 0.5) * 0.24);
   float a = fray * vAlpha;
   if (a < 0.015) discard;
-  vec3 col = mix(vec3(0.016, 0.022, 0.028), vec3(0.062, 0.082, 0.098), n1 * 0.7 + n2 * 0.3);
+  float nz = sqrt(max(0.04, 1.0 - r * r));
+  vec3 nrm = normalize(vec3(p.x + (n1 - 0.5) * 0.55, p.y + (n2 - 0.5) * 0.45, nz));
+  float rim = clamp(dot(nrm, normalize(vec3(-0.45, 0.65, 0.60))) * 0.5 + 0.5, 0.0, 1.0);
+  vec3 col = mix(vec3(0.012, 0.016, 0.022), vec3(0.11, 0.16, 0.21), pow(rim, 1.6) * (0.55 + 0.45 * n1));
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `;
 
-/* ---------- 3D Arched PBR Blade Slash Ribbon ---------- */
 export const SLASH_RIBBON_VERT = /* glsl */`
 varying vec2 vUv;
 void main() {
@@ -268,25 +270,26 @@ varying vec2 vUv;
 ${NOISE_GLSL}
 void main() {
   float u = vUv.x, v = vUv.y;
-  float pop = 1.0 + 0.78 * exp(-pow((uProgress - 0.05) / 0.055, 2.0));
-  float head = clamp(uProgress * 7.2 + 0.42, 0.0, 1.32);
-  float tail = clamp((uProgress - 0.16) / 0.84, 0.0, 1.15);
-  float grain = svFbm(vec2(u * 9.5 + uSeed, v * 4.6 - uProgress * 2.4));
-  float streak = svNoise(vec2(u * 18.0 + uSeed * 1.7, v * 2.8 - uProgress * 3.0));
-  float along = (1.0 - smoothstep(head - 0.12, head + 0.02, u)) * smoothstep(tail - 0.22, tail + 0.18, u + (grain - 0.5) * 0.30);
-  float outerProfile = pow(max(0.0, sin(clamp(u, 0.0, 1.0) * 3.14159265)), 0.38);
-  float razor = exp(-pow((v - 0.90) / 0.055, 2.0)) * outerProfile;
-  float bodyFan = smoothstep(0.14, 0.68, v) * (1.0 - smoothstep(0.92, 1.0, v)) * outerProfile;
-  float midGlow = exp(-pow((v - 0.62) / 0.34, 2.0)) * outerProfile;
-  float coreFade = pow(max(0.0, 1.0 - smoothstep(0.08, 0.66, uProgress)), 1.2);
-  float lifeFade = pow(max(0.0, 1.0 - smoothstep(0.26, 1.0, uProgress)), 1.2);
-  float edgeTear = smoothstep(0.14 + uProgress * 0.54, 0.76, grain * 0.72 + streak * 0.28 + bodyFan * 0.55);
+  float pop = 1.0 + 0.52 * exp(-pow((uProgress - 0.04) / 0.045, 2.0));
+  float head = clamp(uProgress * 8.4 + 0.46, 0.0, 1.35);
+  float tail = clamp((uProgress - 0.14) / 0.86, 0.0, 1.18);
+  float grain = svFbm(vec2(u * 9.2 + uSeed, v * 5.2 - uProgress * 2.8));
+  float streak = svNoise(vec2(u * 24.0 + uSeed * 1.7, v * 3.2 - uProgress * 3.6));
+  float along = (1.0 - smoothstep(head - 0.10, head + 0.02, u)) * smoothstep(tail - 0.22, tail + 0.16, u + (grain - 0.5) * 0.36);
+  float outerProfile = pow(max(0.0, sin(clamp(u, 0.0, 1.0) * 3.14159265)), 0.42);
+  float razor = exp(-pow((v - 0.92) / 0.030, 2.0)) * outerProfile;
+  float subArc = exp(-pow((v - 0.72) / 0.065, 2.0)) * outerProfile * (0.35 + 0.65 * streak);
+  float bodyFan = smoothstep(0.22, 0.72, v) * (1.0 - smoothstep(0.93, 1.0, v)) * outerProfile;
+  float midGlow = exp(-pow((v - 0.68) / 0.22, 2.0)) * outerProfile;
+  float coreFade = pow(max(0.0, 1.0 - smoothstep(0.06, 0.54, uProgress)), 1.25);
+  float lifeFade = pow(max(0.0, 1.0 - smoothstep(0.22, 1.0, uProgress)), 1.22);
+  float edgeTear = smoothstep(0.22 + uProgress * 0.54, 0.78, grain * 0.66 + streak * 0.34 + bodyFan * 0.38);
   vec4 m = mix(vec4(1.0), texture2D(uMask, vUv), uUseMask);
-  float alpha = clamp((bodyFan * 0.78 + midGlow * 0.74 + razor * 1.15) * along * lifeFade * edgeTear * m.a * 1.25, 0.0, 0.98);
+  float alpha = clamp((bodyFan * 0.54 + midGlow * 0.48 + subArc * 0.55 + razor * 1.05) * along * lifeFade * edgeTear * m.a, 0.0, 0.92);
   if (alpha < 0.015) discard;
-  vec3 satGlow = uColor * (2.5 * midGlow + 1.85 * bodyFan * (0.65 + 0.55 * streak)) * (0.82 + 0.18 * m.r);
-  vec3 whiteHot = uCore * (5.8 * razor * coreFade + 0.72 * bodyFan * smoothstep(0.55, 0.92, v) * coreFade);
-  gl_FragColor = vec4((satGlow + whiteHot) * pop, alpha);
+  vec3 deepColor = uColor * (1.28 * midGlow + 1.05 * bodyFan * (0.45 + 0.75 * streak) + 0.95 * subArc) * (0.84 + 0.16 * m.r);
+  vec3 whiteHot = uCore * (2.55 * razor * coreFade + 0.28 * subArc * coreFade);
+  gl_FragColor = vec4((deepColor + whiteHot) * pop, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -318,7 +321,6 @@ void main() {
 }
 `;
 
-/* ---------- Volumetric Grounded Dust / Smoke / Snow / Soot / Poison Plumes ---------- */
 export const SMOKE_PLUME_VERT = /* glsl */`
 attribute vec3 aPos;
 attribute float aScale;
@@ -374,7 +376,6 @@ void main() {
 }
 `;
 
-/* ---------- Terrain-Hugging PBR Ground Scar / Crater / Frost / Stain ---------- */
 export const GROUND_MARK_VERT = /* glsl */`
 varying vec2 vUv;
 void main() {
@@ -448,7 +449,6 @@ void main() {
 }
 `;
 
-/* ---------- Clean Terrain-Aligned 3D Shockwave Ring ---------- */
 export const SHOCK_RING_FRAG = /* glsl */`
 uniform float uProgress;
 uniform vec3 uColor;
@@ -474,7 +474,6 @@ void main() {
 }
 `;
 
-/* ---------- 3D Fresnel Procedural Hero Ward Dome ---------- */
 export const WARD_DOME_VERT = /* glsl */`
 varying vec3 vNorm;
 varying vec3 vViewPos;
@@ -514,7 +513,6 @@ void main() {
 }
 `;
 
-/* ---------- 3D Terrain-Hugging Persistent Ground Zones (Fire / Poison / Ink Pool) ---------- */
 export const GROUND_ZONE_FRAG = /* glsl */`
 uniform float uTime;
 uniform float uFade;
@@ -563,7 +561,6 @@ void main() {
 }
 `;
 
-/* ---------- 3D Ground-Hugging Elite Gimmick Rings (Shield / Ward / Fog / Split) ---------- */
 export const ELITE_RING_FRAG = /* glsl */`
 uniform float uTime;
 uniform float uMode;
@@ -623,7 +620,6 @@ void main() {
 }
 `;
 
-/* ---------- 3D Ground-Hugging Rush Charge Lane (with 0.18s critical tell line) ---------- */
 export const ELITE_LANE_FRAG = /* glsl */`
 uniform float uTime;
 uniform float uUrgency;
@@ -649,7 +645,6 @@ void main() {
 }
 `;
 
-/* ---------- v590 Crystalline Fresnel Frost Shell Shader ---------- */
 export const ICE_SHELL_VERT = /* glsl */`
 varying vec3 vNormalV;
 varying vec3 vViewDir;
@@ -693,7 +688,6 @@ void main() {
 }
 `;
 
-/* ---------- v590 Shared PBR/Fresnel Emissive Energy Shader ---------- */
 export const GLOW_SHELL_VERT = /* glsl */`
 varying vec3 vNormV;
 varying vec3 vViewD;
@@ -727,7 +721,6 @@ void main() {
 }
 `;
 
-/* ---------- v597 Dark-Fantasy Brushed-Ink 3D Boss Rune Ring (no thin arcade concentric circles) ---------- */
 export const BOSS_RUNE_FRAG = /* glsl */`
 uniform float uTime;
 uniform float uOpacity;
@@ -756,7 +749,6 @@ void main() {
 }
 `;
 
-/* ---------- v597 Organic Dark-Fantasy Projectile Orb & Tapered Smoke-Ember Tail ---------- */
 export const SHOT_ORB_VERT = /* glsl */`
 varying vec3 vNormalV;
 varying vec3 vViewPos;
@@ -826,7 +818,6 @@ void main() {
 }
 `;
 
-/* ---------- v597 Shared Dark-Fantasy Energy Shader (replaces 20+ legacy MeshBasicMaterial gimmicks) ---------- */
 export const BOSS_ENERGY_VERT = /* glsl */`
 varying vec2 vUv;
 varying vec3 vNormalV;
@@ -862,7 +853,6 @@ void main() {
 }
 `;
 
-/* ---------- v596 Zero-GC Instanced Combat Scar / Slash Decal Ring Buffer ---------- */
 export const BATTLE_SCAR_VERT = /* glsl */`
 attribute vec3 aScarPos;
 attribute vec3 aScarRotScale;

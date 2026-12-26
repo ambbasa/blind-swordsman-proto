@@ -60,3 +60,54 @@ export function resolveContrastingSparkHex(slashHex) {
   if (b > 170 || g > 170) return 0xffc852;
   return 0xffd268;
 }
+
+export function resolveSlashSyncProfile(shape, comboStep = 1, dashLen = 4.0) {
+  const lenK = Math.max(0.75, Math.min(1.25, (Number(dashLen) || 4.0) / 4.2));
+  const step = ((comboStep | 0) % 2 === 0) ? 2 : 1;
+  if (shape === 'vline' || shape === 'z' || shape === 'bolt') {
+    const s = step === 2 ? -1 : 1;
+    return {
+      clipKey: step === 2 ? 'slash2' : 'slash',
+      side: s,
+      tiltY: 0.52,
+      roll0: -0.46 * s,
+      roll1: 0.42 * s,
+      arcLift: 0.86,
+      bowMul: 0.28,
+      widthMul: 1.04,
+      startTimeOffset: 0.085,
+      height: 1.06,
+      lenMul: lenK,
+    };
+  }
+  if (shape === 'vee' || shape === 'arc') {
+    const s = step === 2 ? -1 : 1;
+    return {
+      clipKey: step === 2 ? 'slash2' : 'slash',
+      side: s,
+      tiltY: 0.42,
+      roll0: -0.38 * s,
+      roll1: 0.46 * s,
+      arcLift: 0.78,
+      bowMul: 0.32,
+      widthMul: 1.10,
+      startTimeOffset: 0.075,
+      height: 1.02,
+      lenMul: lenK,
+    };
+  }
+  const s = step === 2 ? -1 : 1;
+  return {
+    clipKey: step === 2 ? 'slash2' : 'slash',
+    side: s,
+    tiltY: step === 2 ? -0.28 : 0.36,
+    roll0: -0.34 * s,
+    roll1: 0.42 * s,
+    arcLift: 0.72,
+    bowMul: 0.29,
+    widthMul: 1.0,
+    startTimeOffset: 0.08,
+    height: 1.02,
+    lenMul: lenK,
+  };
+}

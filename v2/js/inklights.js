@@ -79,9 +79,17 @@ export function createWorldInkUniforms() {
     /* v0.97 전투 바닥 달빛·테마 프레넬 반사광(추가 드로우콜 없음) */
     uGroundSheenCol: { value: new THREE.Color(0xffebb8) },
     uGroundSheenAmt: { value: 0.20 },
-    /* Wave G2 (v560): 5종 바이옴 지형 모드 (0=석조광장, 1=포장길, 2=숲길/대나무, 3=설산, 4=강변/수면) */
     uGroundMode: { value: 0.0 },
-    uGroundTime: { value: 0.0 }
+    uGroundTime: { value: 0.0 },
+    uMoonDir: { value: new THREE.Vector3(-0.42, 0.72, 0.55) },
+    uMoonCol: { value: new THREE.Color(0x8ec8f0) },
+    uWarmCol: { value: new THREE.Color(0xff8a34) },
+    uWarmPool0: { value: new THREE.Vector4(0, 0, 8, 0) },
+    uWarmPool1: { value: new THREE.Vector4(0, 0, 8, 0) },
+    uWarmPool2: { value: new THREE.Vector4(0, 0, 8, 0) },
+    uWarmPool3: { value: new THREE.Vector4(0, 0, 8, 0) },
+    uLowMistCol: { value: new THREE.Color(0x13222e) },
+    uLowMistAmt: { value: 0.26 }
   };
 }
 
@@ -124,6 +132,16 @@ export function attachGroundInkShader(material, uniforms) {
         uniform float uGroundSheenAmt;
         uniform float uGroundMode;
         uniform float uGroundTime;
+        uniform vec3 uHeroPos;
+        uniform vec3 uMoonDir;
+        uniform vec3 uMoonCol;
+        uniform vec3 uWarmCol;
+        uniform vec4 uWarmPool0;
+        uniform vec4 uWarmPool1;
+        uniform vec4 uWarmPool2;
+        uniform vec4 uWarmPool3;
+        uniform vec3 uLowMistCol;
+        uniform float uLowMistAmt;
         uniform sampler2D uMacroMap;
         uniform float uHasMacroMap;
         float _gH21(vec2 p) {
@@ -216,21 +234,24 @@ export function attachGroundInkShader(material, uniforms) {
             creviceAo = mix(0.76, 1.0, smoothstep(0.22, 0.62, armRG.r));
           #endif
           vec2 wp = vInkWorldPos.xz;
-          vec3 mLight = normalize(vec3(-0.42, 0.72, 0.55));
+          vec3 mLight = normalize(uMoonDir);
           vec3 hVec = normalize(mLight + vDir);
-          float distFade = 1.0 - smoothstep(9.0, 28.0, length(wp - cameraPosition.xz));
+          float distFade = 1.0 - smoothstep(10.0, 30.0, length(wp - cameraPosition.xz));
+          float wetMask = 0.0;
           if (uGroundMode < 1.5) {
-            /* Mode 0 (court/stone) & Mode 1 (street): v569 유기적 젖은 현무암 물웅덩이 + 월광 반사 + 미세 풍화 (이중 격자 0%) */
-            float wMacro = _gWave(wp * 0.19 + vec2(1.4, -2.3));
-            float wMid = _gWave(wp * 0.55 + vec2(-3.2, 4.1));
-            float wFine = _gWave(wp * 2.1 + vec2(2.7, -1.5));
-            float puddle = smoothstep(0.56, 0.72, wMacro * 0.68 + wMid * 0.32);
-            float wear = 0.90 + 0.16 * wMid + 0.06 * wFine;
-            /* v596: 건조한 돌은 매트하게, 젖은 웅덩이 안쪽만 깊고 선명한 월광·화로 거울 반사 */
-            gl_FragColor.rgb *= creviceAo * wear * mix(1.0, 0.64, puddle);
-            float wetSpec = pow(max(hVec.y, 0.0), 22.0) * (0.04 + 0.96 * puddle);
-            float rimGlint = fres * (0.06 + 0.78 * puddle + 0.14 * stoneVar);
-            gl_FragColor.rgb += uGroundSheenCol * (rimGlint + wetSpec * 0.68) * distFade * uGroundSheenAmt;
+            float wMacro = _gWave(wp * 0.18 + vec2(1.4, -2.3));
+            float wMid = _gWave(wp * 0.54 + vec2(-3.2, 4.1));
+            float wFine = _gWave(wp * 2.3 + vec2(2.7, -1.5));
+            float puddle = smoothstep(0.56, 0.72, wMacro * 0.64 + wMid * 0.36);
+            float dampRim = smoothstep(0.40, 0.56, wMacro * 0.64 + wMid * 0.36) * (1.0 - puddle);
+            wetMask = clamp(puddle + dampRim * 0.38, 0.0, 1.0);
+            float wear = 0.88 + 0.18 * wMid + 0.07 * wFine;
+            gl_FragColor.rgb *= creviceAo * wear * vec3(0.80, 0.90, 1.08) * mix(1.0, 0.46, puddle) * mix(1.0, 0.78, dampRim);
+            float rippleN = (wFine - 0.5) * 0.08 * sin(uGroundTime * 1.4 + wMid * 6.28);
+            float wetSpec = pow(max(hVec.y, 0.0), 22.0) * (0.06 + 1.45 * puddle + 0.36 * dampRim) + pow(max(hVec.y + rippleN, 0.0), 42.0) * puddle * 1.45;
+            float rimGlint = fres * (0.08 + 1.08 * puddle + 0.24 * dampRim + 0.16 * stoneVar);
+            vec3 moonTint = mix(uGroundSheenCol, uMoonCol, 0.68);
+            gl_FragColor.rgb += moonTint * (rimGlint * 1.18 + wetSpec * 1.15) * distFade * (uGroundSheenAmt * 1.45);
           } else if (uGroundMode < 2.5) {
             /* Mode 2 (trail-forest: 3장 대나무 골, 7장 고목 골): 순수 회전 삼각 FBM(45도 격자 0%) + 풍성한 이끼·흙길·낙엽 결 */
             float macro = _gWave(wp * 0.14 + vec2(2.3, -1.7));
@@ -276,6 +297,33 @@ export function attachGroundInkShader(material, uniforms) {
             float waterSpec = pow(max(hVec.y, 0.0), 34.0) * smoothstep(0.48, 0.84, ripple);
             float crest = smoothstep(0.72, 0.94, ripple) * 0.09;
             gl_FragColor.rgb += (uGroundSheenCol * (fres * 0.28 + waterSpec * 0.44) * uGroundSheenAmt + vec3(0.65, 0.86, 0.94) * crest) * distFade;
+          }
+          float warmAccum = 0.0;
+          float warmSpec = 0.0;
+          vec4 wPools[4];
+          wPools[0] = uWarmPool0; wPools[1] = uWarmPool1; wPools[2] = uWarmPool2; wPools[3] = uWarmPool3;
+          for (int wi = 0; wi < 4; wi++) {
+            float wInt = wPools[wi].w;
+            if (wInt > 0.005) {
+              vec2 toL = wPools[wi].xy - wp;
+              float dL = length(toL);
+              float rL = max(2.5, wPools[wi].z);
+              float fall = 1.0 - smoothstep(0.35, rL, dL);
+              float f2 = fall * fall;
+              warmAccum += f2 * wInt;
+              vec3 lDir = normalize(vec3(toL.x, 1.85, toL.y));
+              vec3 hW = normalize(lDir + vDir);
+              warmSpec += pow(max(hW.y, 0.0), 22.0) * f2 * wInt * (0.18 + 1.55 * wetMask);
+            }
+          }
+          if (warmAccum > 0.001) {
+            gl_FragColor.rgb += uWarmCol * (warmAccum * (0.20 + 0.22 * wetMask) + warmSpec * 0.82);
+          }
+          if (uLowMistAmt > 0.005) {
+            float heroD = length(wp - uHeroPos.xz);
+            float mistBand = smoothstep(10.5, 24.5, heroD);
+            float mistDrift = 0.65 + 0.35 * _gWave(wp * 0.14 + vec2(uGroundTime * 0.08, -uGroundTime * 0.05));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, uLowMistCol, clamp(mistBand * mistDrift * uLowMistAmt, 0.0, 0.55));
           }
         }
         #include <dithering_fragment>`);

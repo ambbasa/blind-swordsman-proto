@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v618';
+} from './glbhero.js?v=v619';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v618';
+} from './hd2dSprite.js?v=v619';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -576,14 +576,14 @@ export function kick(group, k) {
   if (H.hd2d) triggerHd2dPose(H.hd2d, 'hit', 0.22);
   if (H.glb) triggerHeroGlbBurst(H.glb, 'hit');
 }
-export function slashPose(group, k, shape) {
+export function slashPose(group, k, shape, sync) {
   const H = group && group.userData && group.userData.hero3d;
   if (!H) return;
   H.squash = shape === 'vee' ? 0.14 : (shape === 'vline' ? -0.07 : 0.09);
   H.squashV = shape === 'vee' ? -2.6 : -1.9;
   startBurst(H, 'slash', 0.06);
   if (H.hd2d) triggerHd2dPose(H.hd2d, 'slash', 0.28);
-  if (H.glb) triggerHeroGlbBurst(H.glb, 'slash', shape);
+  if (H.glb) triggerHeroGlbBurst(H.glb, 'slash', shape, sync);
 }
 export function block(group) {
   const H = group && group.userData && group.userData.h3d;

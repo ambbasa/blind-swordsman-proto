@@ -1,19 +1,19 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v618';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v618';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v618';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v618';
+import { makeRig, tickPose } from './glbpose.js?v=v619';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v619';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v619';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v619';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v618', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v619', import.meta.url).href;
 const CLOAK_TEX_URLS = {
-  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v618', import.meta.url).href,
-  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v618', import.meta.url).href,
-  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v618', import.meta.url).href,
-  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v618', import.meta.url).href,
-  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v618', import.meta.url).href,
-  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v618', import.meta.url).href
+  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v619', import.meta.url).href,
+  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v619', import.meta.url).href,
+  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v619', import.meta.url).href,
+  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v619', import.meta.url).href,
+  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v619', import.meta.url).href,
+  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v619', import.meta.url).href
 };
 const cloakTexCache = new Map();
 let cloakTexLoader = null;
@@ -99,7 +99,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v618', e);
+    console.warn('[심안] hero.glb?v=v619', e);
     pending = null;
     return null;
   });
@@ -381,17 +381,20 @@ function playOnly(G, name, fade, timeScale) {
   return true;
 }
 
-export function triggerHeroGlbBurst(G, name, shape) {
+export function triggerHeroGlbBurst(G, name, shape, sync) {
   if (!G) return;
   let clipKey = name;
   let ts = 1.25;
   if (name === 'slash') {
     const seq = ['slash', 'slash2', 'slash3'].filter(function (k) { return !!G.actions[k]; });
     if (!seq.length) return;
-    /* v2.08: 기본 일섬은 지면 밀착 발도(slash 횡베기 ↔ slash2 관통베기)만 교차 재생 (도약 점프 모션 slash3 제외) */
     const groundedSeq = ['slash', 'slash2'].filter(function (k) { return !!G.actions[k]; });
     const pickSeq = groundedSeq.length ? groundedSeq : seq;
-    if (shape === 'hline' && G.actions.slash) {
+    if (sync && sync.clipKey && G.actions[sync.clipKey]) {
+      clipKey = sync.clipKey;
+      ts = clipKey === 'slash2' ? 1.90 : 1.65;
+      G.lastComboStep = clipKey === 'slash2' ? 2 : 1;
+    } else if (shape === 'hline' && G.actions.slash) {
       clipKey = 'slash'; ts = 1.55; G.lastComboStep = 1;
     } else if (shape === 'vline' || shape === 'bolt' || shape === 'free') {
       const gIdx = (G.comboTimer > 0) ? (G.comboIdx % pickSeq.length) : 0;
@@ -434,9 +437,14 @@ export function triggerHeroGlbBurst(G, name, shape) {
   } else if (!G.actions[name]) {
     return;
   }
-  playOnly(G, clipKey, 0.04, ts);
-  const dur = G.actions[clipKey].getClip().duration / ts;
-  G.lockT = Math.max(0.18, dur - 0.05);
+  playOnly(G, clipKey, sync ? 0.025 : 0.04, ts);
+  const rawDur = G.actions[clipKey].getClip().duration || 0.55;
+  if (sync && sync.startTimeOffset > 0) {
+    G.actions[clipKey].time = Math.min(rawDur * 0.35, sync.startTimeOffset);
+  }
+  const dur = rawDur / ts;
+  G.lockT = Math.max(0.20, dur - 0.04);
+  if (name === 'slash' || name === 'hit') G.prevBurst = name;
 }
 
 export function tickHeroGlb(G, H, dt) {

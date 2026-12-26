@@ -91,7 +91,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v618', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v619', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -237,9 +237,10 @@ export function attachSlotModels(group, slots) {
             if (freeSlot) {
               group.userData._fireLightCount = (group.userData._fireLightCount || 0) + 1;
               freeSlot.owner = group;
-              freeSlot.light.color.setHex(0xff9c3e);
-              freeSlot.light.intensity = slot.key === 'lantern' ? 3.6 : 5.2;
-              freeSlot.light.distance = 14.5;
+              freeSlot.light.color.setHex(0xff8a34);
+              freeSlot.baseIntensity = slot.key === 'lantern' ? 5.0 : 7.2;
+              freeSlot.light.intensity = freeSlot.baseIntensity;
+              freeSlot.light.distance = 15.5;
               freeSlot.light.position.set(slot.x + (group.position ? group.position.x : 0), propH * 0.92, slot.z + (group.position ? group.position.z : 0));
             }
           }

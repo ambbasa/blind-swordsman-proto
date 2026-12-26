@@ -99,7 +99,7 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
     const hasUp = canSchoolUpgradeNow(save, sc);
     return '<button type="button" class="st4-sc-tab' + (isOn ? ' on' : '') + (hasUp ? ' has-up' : '') + '" data-act="select-school" data-id="' + sc.id + '" style="--sc-col:' + (sc.accent || '#5be8d2') + '">' +
       '<span class="st4-sc-top"><b class="st4-sc-name">' + sc.name.replace(' 비전서', '') + '</b>' + (hasUp ? '<i class="st4-up-dot" aria-label="연마 가능"></i>' : '') + '</span>' +
-      '<span class="st4-sc-meta"><img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v618" alt="" width="13" height="13"><em>' + haveEss + '</em> · ' + scLv + '/15</span>' +
+      '<span class="st4-sc-meta"><img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v619" alt="" width="13" height="13"><em>' + haveEss + '</em> · ' + scLv + '/15</span>' +
     '</button>';
   }).join('');
 
@@ -110,7 +110,7 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
   const crestHtml =
     '<div class="st5-crest" style="--sc-col:' + (viewSc.accent || '#5be8d2') + '">' +
       '<div class="st5-crest-left">' +
-        '<span class="st5-crest-orb"><img src="assets/ui/' + viewEd.ico + '?v=v618" alt="" width="24" height="24"></span>' +
+        '<span class="st5-crest-orb"><img src="assets/ui/' + viewEd.ico + '?v=v619" alt="" width="24" height="24"></span>' +
         '<div><b class="st5-crest-name">' + viewSc.name + '</b><span class="st5-crest-sub">' + viewEd.name + ' 보유 <em>' + viewEss + '</em></span></div>' +
       '</div>' +
       '<span class="st5-crest-lv">수련도 <b>' + viewLv + '</b>/15</span>' +
@@ -154,7 +154,7 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
     return conn +
       '<button type="button" class="' + cls + '" data-act="select-codex" data-id="' + n.id + '" aria-pressed="' + (isSel ? 'true' : 'false') + '" style="--sc-col:' + (viewSc.accent || '#5be8d2') + '">' +
         '<div class="st5-node-sigil">' +
-          '<img src="assets/ui/' + viewEd.ico + '?v=v618" alt="" width="24" height="24">' +
+          '<img src="assets/ui/' + viewEd.ico + '?v=v619" alt="" width="24" height="24">' +
           '<span class="st5-sigil-tier">' + tierLbl + '</span>' +
         '</div>' +
         '<div class="st5-node-main">' +

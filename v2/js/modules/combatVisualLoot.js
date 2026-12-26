@@ -1,6 +1,6 @@
 /* v2/js/modules/combatVisualLoot.js — 심안: 묵검 v445 3D 검기 아크·잔영·사망 연출·전리품 흡수 모듈 */
 
-import { HITSTOP_TIERS, resolveContrastingSparkHex } from './slashHitfeel.js?v=v618';
+import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v619';
 
 export function createCombatVisualLoot(deps) {
   const {
@@ -33,44 +33,49 @@ function makeSlash(from, to, shape) {
   let ribbonMesh = null;
 
   const contrastSparkHex = resolveContrastingSparkHex(colorHex);
-  const slashSide = (rt.fxinkStat && (rt.fxinkStat.slashes & 1)) ? -1 : 1;
+  const nextStep = ((rt.fxinkStat && rt.fxinkStat.slashes) || 0) + 1;
+  const sync = resolveSlashSyncProfile(shape, nextStep, len);
   if (rt.three && rt.three.vfx3d) {
     const vfx = rt.three.vfx3d;
     ribbonMesh = vfx.spawnSlashRibbon(from, to, {
       straight: false,
-      width: Math.min(3.15, Math.max(2.15, 2.38 * wMul)),
-      height: 0.98,
-      arcLift: 1.05,
-      bowMul: 0.36,
-      side: slashSide,
-      tiltY: 0.42,
+      width: Math.min(2.25, Math.max(1.55, 1.82 * wMul * sync.widthMul)),
+      height: sync.height,
+      arcLift: sync.arcLift,
+      bowMul: sync.bowMul,
+      side: sync.side,
+      tiltY: sync.tiltY,
+      roll0: sync.roll0,
+      roll1: sync.roll1,
+      lenMul: sync.lenMul,
       colorHex,
       coreHex,
       inkHex,
-      dur: 0.52
+      dur: 0.56
     });
     vfx.spawnSlashRibbon(from, to, {
       straight: true,
-      width: Math.min(0.42, 0.30 * wMul),
-      height: 0.96,
-      arcLift: 0.14,
-      bowMul: 0.05,
-      side: -slashSide,
-      tiltY: 0.10,
-      colorHex,
-      coreHex: 0xffffff,
+      width: 0.05,
+      height: sync.height,
+      arcLift: 0.10,
+      bowMul: 0.04,
+      side: -sync.side,
+      tiltY: 0.06,
+      colorHex: inkHex,
+      coreHex: colorHex,
       inkHex,
       dur: 0.15
     });
-    const sparkCnt = trId === 'gold_leaf' ? 18 : (trId === 'crimson_moon' ? 15 : (trId === 'jade_bamboo' ? 15 : 12));
+    const sparkCnt = trId === 'gold_leaf' ? 20 : (trId === 'crimson_moon' ? 16 : (trId === 'jade_bamboo' ? 16 : 14));
     vfx.spawnLightning(
-      { x: from.x, y: 0.94, z: from.z },
-      { x: to.x, y: 0.86, z: to.z },
-      { color: colorHex, core: coreHex, hold: 0.07, fade: 0.14, rerollEvery: 0.045, widthMul: 0.72, sparks: Math.round(sparkCnt * 0.65), sparkColor: contrastSparkHex, haloR: 2.1 }
+      { x: from.x, y: 1.02, z: from.z },
+      { x: to.x, y: 0.88, z: to.z },
+      { color: colorHex, core: coreHex, hold: 0.09, fade: 0.17, rerollEvery: 0.036, widthMul: 0.78, sparks: Math.round(sparkCnt * 0.85), sparkColor: contrastSparkHex, haloR: 2.35 }
     );
-    vfx.spawnSparks(midX, midZ, Math.round(sparkCnt * 0.6), { y: 0.65, color: contrastSparkHex, speed: 7.4 });
-    vfx.spawnSmokePlume(midX, midZ, elemNow === 'fire' ? 6 : 5, { tint: 'soot', y: 0.42, scale: 1.18, speed: 1.75, life: 0.68, opacity: 0.60, spread: 1.15 });
-    vfx.spawnShockRing(to.x, to.z, { r0: 0.45, r1: trId === 'gold_leaf' ? 4.0 : 3.5, colorHex, coreHex, dur: 0.42 });
+    vfx.spawnSparks(midX, midZ, Math.round(sparkCnt * 0.7), { y: 0.68, color: contrastSparkHex, speed: 8.2 });
+    if (vfx.spawnInkTrail) vfx.spawnInkTrail(from, to, 6);
+    vfx.spawnSmokePlume(midX, midZ, elemNow === 'fire' ? 6 : 5, { tint: 'soot', y: 0.42, scale: 1.24, speed: 1.85, life: 0.70, opacity: 0.56, spread: 1.18 });
+    vfx.spawnShockRing(to.x, to.z, { r0: 0.48, r1: trId === 'gold_leaf' ? 4.2 : 3.7, colorHex, coreHex, dur: 0.44 });
     vfx.spawnBattleScar(midX, midZ, { rotY: Math.atan2(dz, dx), length: Math.min(7.6, Math.max(4.4, len * 1.08)), width: 2.55, colorHex, dur: 1.15 });
     vfx.spawnGroundMark(midX, midZ, {
       mode: elemNow === 'ice' ? 'frost' : 'slash',
@@ -85,7 +90,7 @@ function makeSlash(from, to, shape) {
     else if (isBolt) triggerGroundCrackHeat(to.x, to.z, 3.4, 0x66e8ff);
   }
   if (addDirRecoil) addDirRecoil(dx, dz, 0.16, 0.11);
-  if (rt.three && rt.three.heroSpr && rt.art.slashChar) rt.art.slashChar(rt.three.heroSpr, 1.0, shape);
+  if (rt.three && rt.three.heroSpr && rt.art.slashChar) rt.art.slashChar(rt.three.heroSpr, 1.0, shape, sync);
   if (rt.three && rt.three.lights) {
     const burstInt = trId === 'gold_leaf' ? 10.5 : (trId === 'crimson_moon' ? 9.5 : (isBolt ? 8.2 : (elemNow ? 8.0 : 7.4)));
     rt.three.lights.burst(midX, 1.4, midZ, { color: colorHex, intensity: burstInt, duration: 0.22, distance: 16 });
