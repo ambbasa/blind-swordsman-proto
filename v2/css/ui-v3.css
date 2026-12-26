@@ -176,14 +176,14 @@
   inset: 0 auto 0 0;
   z-index: 2;
   width: 100%;
-  background: url('../assets/ui_v3/tex_boss_hp_fill.webp?v=v628') center / 100% 100% no-repeat, linear-gradient(90deg, #981c20, #e64b4b);
+  background: url('../assets/ui_v3/tex_boss_hp_fill.webp?v=v629') center / 100% 100% no-repeat, linear-gradient(90deg, #981c20, #e64b4b);
   transition: width 0.1s linear;
 }
 
 .v3-boss-ornament {
   position: absolute;
   inset: -14px -6px;
-  background: url('../assets/ui_v3/ornament_boss_bar_v3.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/ornament_boss_bar_v3.webp?v=v629') center / 100% 100% no-repeat;
   pointer-events: none;
 }
 
@@ -215,7 +215,7 @@
 .v3-boss-posture-fill {
   height: 100%;
   width: 100%;
-  background: url('../assets/ui_v3/tex_boss_posture_fill.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/tex_boss_posture_fill.webp?v=v629') center / 100% 100% no-repeat;
   transition: width 0.12s linear;
 }
 
@@ -271,7 +271,7 @@
   width: 100%;
   height: 30px;
   padding: 0 14px;
-  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v629') center / 100% 100% no-repeat;
 }
 
 #hpPips {
@@ -289,7 +289,7 @@
 }
 
 #hpPips .hp-bar-fill {
-  background: url('../assets/ui_v3/tex_player_hp_fill.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/tex_player_hp_fill.webp?v=v629') center / 100% 100% no-repeat;
 }
 
 #hpMore {
@@ -349,7 +349,7 @@
   width: 28px;
   height: 8px;
   transform: skewX(-24deg);
-  background: url('../assets/ui_v3/tex_ilseom_fill.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/tex_ilseom_fill.webp?v=v629') center / 100% 100% no-repeat;
   box-shadow: 0 0 8px rgba(92, 225, 204, 0.65);
   border: 1px solid rgba(200, 255, 245, 0.65);
 }
@@ -365,7 +365,7 @@
   border-radius: 50%;
   border: none;
   padding: 0;
-  background: url('../assets/ui_v3/socket_skill_base.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/socket_skill_base.webp?v=v629') center / 100% 100% no-repeat;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72);
   display: flex;
   flex-direction: column;
@@ -381,13 +381,13 @@
   position: absolute;
   inset: 11px;
   border-radius: 50%;
-  background: url('../assets/ui_v3/ico_skill_ult.webp?v=v628') center / contain no-repeat;
+  background: url('../assets/ui_v3/ico_skill_ult.webp?v=v629') center / contain no-repeat;
   opacity: 0.45;
   transition: opacity 0.18s ease;
 }
 
 #btnCleave[data-state='charging'] {
-  background-image: url('../assets/ui_v3/socket_skill_ready.webp?v=v628');
+  background-image: url('../assets/ui_v3/socket_skill_ready.webp?v=v629');
 }
 
 #btnCleave[data-state='charging']::before {
@@ -396,7 +396,7 @@
 
 #btnCleave[data-state='ready'],
 #btnCleave.full {
-  background-image: url('../assets/ui_v3/socket_skill_ult.webp?v=v628');
+  background-image: url('../assets/ui_v3/socket_skill_ult.webp?v=v629');
   filter: drop-shadow(0 0 14px rgba(255, 224, 138, 0.72));
 }
 
@@ -433,7 +433,7 @@
 #ov-title.lobby-ov {
   background:
     radial-gradient(ellipse at 50% 24%, rgba(168, 36, 36, 0.18), rgba(6, 9, 14, 0.35) 55%, rgba(4, 6, 10, 0.85) 100%),
-    url('../assets/ui_v3/bg_lobby_altar_v3.webp?v=v628') center / cover no-repeat;
+    url('../assets/ui_v3/bg_lobby_altar_v3.webp?v=v629') center / cover no-repeat;
   padding: var(--v3-safe-top) var(--v3-safe-right) var(--v3-safe-bot) var(--v3-safe-left);
 }
 
@@ -572,7 +572,7 @@
   border: none;
   background:
     linear-gradient(180deg, rgba(8, 10, 14, 0.52), rgba(8, 10, 14, 0.68)),
-    url('../assets/ui_v3/plaque_stage_active_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/plaque_stage_active_v3.webp?v=v629') center / 100% 100% no-repeat;
   color: var(--v3-ivory);
   text-shadow: var(--v3-shadow-txt);
 }
@@ -602,7 +602,7 @@
   min-height: 54px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v629') center / 100% 100% no-repeat;
   color: var(--v3-ivory);
   font-family: var(--v3-font-serif);
   font-size: 17px;
@@ -720,19 +720,19 @@
 #ov-level #levelChoices button.v3-lvl-card.tier-legend {
   background-image:
     linear-gradient(90deg, rgba(10, 8, 6, 0.62), rgba(10, 8, 6, 0.56)),
-    url('../assets/ui_v3/card_legend_v3.webp?v=v628');
+    url('../assets/ui_v3/card_legend_v3.webp?v=v629');
 }
 
 #ov-level #levelChoices button.v3-lvl-card.tier-rare {
   background-image:
     linear-gradient(90deg, rgba(6, 12, 14, 0.62), rgba(6, 12, 14, 0.56)),
-    url('../assets/ui_v3/card_rare_v3.webp?v=v628');
+    url('../assets/ui_v3/card_rare_v3.webp?v=v629');
 }
 
 #ov-level #levelChoices button.v3-lvl-card.tier-common {
   background-image:
     linear-gradient(90deg, rgba(9, 10, 13, 0.64), rgba(9, 10, 13, 0.58)),
-    url('../assets/ui_v3/card_common_v3.webp?v=v628');
+    url('../assets/ui_v3/card_common_v3.webp?v=v629');
 }
 
 #ov-level #levelChoices button.v3-lvl-card:active {
@@ -751,16 +751,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/ui_v3/socket_skill_base.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/socket_skill_base.webp?v=v629') center / 100% 100% no-repeat;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
 }
 
 .v3-lvl-card.tier-legend .v3-lvl-socket {
-  background-image: url('../assets/ui_v3/socket_skill_ult.webp?v=v628');
+  background-image: url('../assets/ui_v3/socket_skill_ult.webp?v=v629');
 }
 
 .v3-lvl-card.tier-rare .v3-lvl-socket {
-  background-image: url('../assets/ui_v3/socket_skill_ready.webp?v=v628');
+  background-image: url('../assets/ui_v3/socket_skill_ready.webp?v=v629');
 }
 
 .v3-lvl-socket .eb-med-img {
@@ -930,7 +930,7 @@
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.82);
   background:
     linear-gradient(180deg, rgba(8, 10, 14, 0.52), rgba(8, 10, 14, 0.64)),
-    url('../assets/ui_v3/panel_result_stele_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/panel_result_stele_v3.webp?v=v629') center / 100% 100% no-repeat;
   padding: 46px 34px 44px;
   color: var(--v3-ivory);
 }
@@ -1009,7 +1009,7 @@
   min-height: 52px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v629') center / 100% 100% no-repeat;
   color: var(--v3-ivory);
   font-family: var(--v3-font-serif);
   font-size: 16px;
@@ -1047,7 +1047,7 @@
 #ov-train {
   background:
     linear-gradient(180deg, rgba(6, 9, 14, 0.84), rgba(5, 7, 12, 0.94)),
-    url('../assets/ui_v3/bg_lobby_altar_v3.webp?v=v628') center / cover no-repeat;
+    url('../assets/ui_v3/bg_lobby_altar_v3.webp?v=v629') center / cover no-repeat;
   padding: var(--v3-safe-top) var(--v3-safe-right) var(--v3-safe-bot) var(--v3-safe-left);
 }
 
@@ -1118,7 +1118,7 @@
   border: none;
   background:
     linear-gradient(90deg, rgba(8, 10, 14, 0.62), rgba(8, 10, 14, 0.54)),
-    url('../assets/ui_v3/card_common_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/card_common_v3.webp?v=v629') center / 100% 100% no-repeat;
   color: var(--v3-ivory);
   text-shadow: var(--v3-shadow-txt);
   padding: 12px 16px;
@@ -1128,12 +1128,12 @@
 #titleStages .stage-btn.on {
   background:
     linear-gradient(90deg, rgba(16, 12, 6, 0.56), rgba(16, 12, 6, 0.48)),
-    url('../assets/ui_v3/card_legend_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/card_legend_v3.webp?v=v629') center / 100% 100% no-repeat;
 }
 
 #shopPower {
   padding: 10px 18px;
-  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v628') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v629') center / 100% 100% no-repeat;
   color: var(--v3-gold-hot);
   font-variant-numeric: tabular-nums;
   font-weight: 800;
@@ -1146,20 +1146,20 @@
   border: none;
   background:
     linear-gradient(90deg, rgba(8, 10, 14, 0.62), rgba(8, 10, 14, 0.56)),
-    url('../assets/ui_v3/card_common_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/card_common_v3.webp?v=v629') center / 100% 100% no-repeat;
   padding: 12px 14px;
 }
 
 #ov-shop .stat-card:first-child {
   background:
     linear-gradient(90deg, rgba(14, 10, 6, 0.58), rgba(14, 10, 6, 0.52)),
-    url('../assets/ui_v3/card_legend_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/card_legend_v3.webp?v=v629') center / 100% 100% no-repeat;
 }
 
 #ov-shop .stat-card:nth-child(2) {
   background:
     linear-gradient(90deg, rgba(6, 14, 16, 0.58), rgba(6, 14, 16, 0.52)),
-    url('../assets/ui_v3/card_rare_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/card_rare_v3.webp?v=v629') center / 100% 100% no-repeat;
 }
 
 #ov-shop .shop-util-btn,
@@ -1174,7 +1174,7 @@
   border: none;
   background:
     linear-gradient(90deg, rgba(8, 10, 14, 0.64), rgba(8, 10, 14, 0.56)),
-    url('../assets/ui_v3/card_rare_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/card_rare_v3.webp?v=v629') center / 100% 100% no-repeat;
   padding: 12px 14px;
   text-shadow: var(--v3-shadow-txt);
 }
@@ -1196,7 +1196,7 @@
   overflow: hidden;
   background:
     radial-gradient(ellipse at 50% 62%, rgba(92, 225, 204, 0.14), rgba(5, 8, 13, 0.72) 72%),
-    url('../assets/ui_v3/bg_lobby_altar_v3.webp?v=v628') center 22% / cover no-repeat;
+    url('../assets/ui_v3/bg_lobby_altar_v3.webp?v=v629') center 22% / cover no-repeat;
   border: 1px solid rgba(229, 193, 123, 0.25);
 }
 
@@ -1245,7 +1245,7 @@
   border: none;
   background:
     linear-gradient(180deg, rgba(8, 10, 14, 0.56), rgba(8, 10, 14, 0.68)),
-    url('../assets/ui_v3/plaque_stage_idle_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/plaque_stage_idle_v3.webp?v=v629') center / 100% 100% no-repeat;
   color: var(--v3-ivory);
   text-shadow: var(--v3-shadow-txt);
   padding: 12px 10px;
@@ -1257,7 +1257,7 @@
 #cosmeticGrid button.equipped {
   background:
     linear-gradient(180deg, rgba(16, 12, 6, 0.5), rgba(16, 12, 6, 0.64)),
-    url('../assets/ui_v3/plaque_stage_active_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/plaque_stage_active_v3.webp?v=v629') center / 100% 100% no-repeat;
 }
 
 #ov-train #trainCanvas {
@@ -1268,7 +1268,7 @@
   padding: 14px;
   background:
     linear-gradient(180deg, rgba(6, 10, 14, 0.82), rgba(6, 10, 14, 0.88)),
-    url('../assets/ui_v3/card_rare_v3.webp?v=v628') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/card_rare_v3.webp?v=v629') center / 100% 100% no-repeat;
   border: none;
   border-radius: 6px;
 }

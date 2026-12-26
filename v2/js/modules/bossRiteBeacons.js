@@ -1,5 +1,5 @@
 /* v2/js/modules/bossRiteBeacons.js — v590 visible 3D beacons & luminous cores for boss signature props */
-import { SWIRL_VERT, BOSS_RUNE_FRAG } from './simanVfxShaders.js?v=v628';
+import { SWIRL_VERT, BOSS_RUNE_FRAG } from './simanVfxShaders.js?v=v629';
 
 export function addRitePropBeacon(THREE, parent, p) {
   const isPearl = p.model === 'interactiveBloodstone';

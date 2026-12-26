@@ -1,5 +1,5 @@
-import { createDashController } from './dashController.js?v=v628';
-import { drawWorldTag } from './bossOverlay.js?v=v628';
+import { createDashController } from './dashController.js?v=v629';
+import { drawWorldTag } from './bossOverlay.js?v=v629';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -416,7 +416,6 @@ function drawOverlays(ctx, r, hs) {
   }
   /* 4) 보스 돌진 예고선: v0.50 수묵·주홍 테이퍼 레인 + 전진 화살 펄스 */
   /* v277: 돌진 예고는 bossFx 3D GLSL 빔으로 렌더링 */
-  rt.bossFx.drawShots(ctx, rt.projectXZ, rt.S.shots, t, rt.S.hero);
   const lesson = rt.S.aimLesson;
   if (lesson && rt.S.playing && !rt.S.paused && lesson.target.alive && t < lesson.until && !rt.S.dash) {
     const tip = rt.projectXZ(lesson.target.x, lesson.target.z, 0.3);

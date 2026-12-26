@@ -47,7 +47,7 @@ test('v624 P0-4: 4 boss telegraphs moved to 3D ink-cinnabar-gold shaders and 2D 
   assert.doesNotMatch(overlay, /drawSlamTele|drawSweepTele|drawKiaiVortex|drawVolleyTele/);
   const fx2d = read('v2/js/modules/bossFx2d.js');
   assert.doesNotMatch(fx2d, /#3cf2aa|#ff3b2f|#ff4838/i);
-  assert.match(fx2d, /#4f9e86/i);
+  assert.doesNotMatch(fx2d, /drawDonutTele\(/);
 
   const scene = new THREE.Scene();
   const tele = createBossTelegraph3D(THREE, scene);
@@ -250,7 +250,7 @@ test('v624 Phase4 Item 3: tutorial dashed guide arrow uses dark-ink + aged-gold 
 
 test('v624 Phase4 Item 4: status VFX (fire/poison/ice) uses multi-layer dark-fantasy FBM shaders without legacy primitives', () => {
   const ink = read('v2/js/inkmonsters3d.js');
-  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v628'/);
+  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v629'/);
   assert.doesNotMatch(ink, /new THREE\.ConeGeometry\(0\.24,\s*0\.92,\s*5/);
   assert.doesNotMatch(ink, /new THREE\.RingGeometry\(0\.46,\s*0\.76/);
 

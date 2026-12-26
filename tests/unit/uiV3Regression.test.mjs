@@ -31,7 +31,7 @@ test('v3 Sword Awakening (#ov-level): confirm button removed, 1-tap engrave help
   assert.equal(tierOfUpgrade({ id: 'dmg' }, 0, false, false), 'legend');
   assert.equal(tierOfUpgrade({ id: 'dash' }, 1, false, false), 'rare');
   assert.equal(tierOfUpgrade({ id: 'heal' }, 2, false, false), 'common');
-  assert.equal(medallionUrl('dmg'), 'assets/medallions/med_dmg.webp?v=v628');
+  assert.equal(medallionUrl('dmg'), 'assets/medallions/med_dmg.webp?v=v629');
 });
 
 test('v3 HUD dirty-check updater avoids redundant DOM writes on unchanged frames', () => {
@@ -79,7 +79,7 @@ test('v3 mobile CSS rules: hides keyboard hints on touch, applies safe-area inse
   assert.ok(html.includes('id="cosmetic3dCanvas"'), 'v3 cosmetic 3D canvas must exist');
   const assetsDir = path.join(ROOT, 'v2/assets/ui_v3');
   const webps = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.webp'));
-  assert.equal(webps.length, 24, 'Expected 24 v3 WebP UI assets');
+  assert.equal(webps.length, 20, 'Expected 20 active v3 WebP UI assets after v629 cleanup');
   for (const f of webps) {
     assert.ok(fs.statSync(path.join(assetsDir, f)).size > 200, 'Asset too small: ' + f);
   }

@@ -161,7 +161,7 @@ export const MIDBOSS_INTRO_QUOTES = Object.freeze({
 
 /* v1.76: 신규 동양 몬스터 15종 막별 생태계 분리 매핑 (전 15종 실전 배치) */
 export const ACT_MONSTER_ROSTER = Object.freeze({
-  /* v362: 1~4막 각 3종 완전 분리 배치 (중복 0 · 4막 이무기 권속은 imugi_king_boss 축소 재활용) */
+  /* v629: 1~4막 각 3종 완전 분리 배치 (중복 0 · 4막 이무기 권속은 전용 imugi_kin GLB 사용) */
   1: Object.freeze({
     imp: 'baekgol_skeleton',
     brute: 'bulgasari_charger',

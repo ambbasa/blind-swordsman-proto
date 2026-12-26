@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v628';
+import { clamp } from './mathUtil.js?v=v629';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -309,202 +309,16 @@ export const bossFx2dMethods = {
   },
 
   /* v1.03 시선 회피 (Gaze) — 보스 머리 위 붉은 눈 인장 + 전방 시선 원뿔 + 등 뒤 안전 표식 */
-  drawGazeTele(ctx, project, bx, bz, aimA, f, t) {
-    const u = clamp(f, 0, 1);
-    const urgent = u >= 0.78;
-    const hp = project(bx, bz, 2.65);
-    ctx.save();
-    /* 1) 전방 위험 시선 부채꼴 — 고대비 진홍 채움 + 선명한 경계선 + 차오르는 타이밍 호 */
-    const R = 8.5, half = 1.05;
-    const c = project(bx, bz, 0.06);
-    ctx.beginPath(); ctx.moveTo(c.x, c.y);
-    for (let i = 0; i <= 20; i++) {
-      const a = aimA - half + (i / 20) * (half * 2);
-      const p = project(bx + Math.cos(a) * R, bz + Math.sin(a) * R, 0.06);
-      ctx.lineTo(p.x, p.y);
-    }
-    ctx.closePath();
-    const pal = this._pal();
-    ctx.fillStyle = pal.dangerFill + (urgent ? '0.46)' : (0.24 + 0.18 * u).toFixed(3) + ')');
-    ctx.fill();
-    ctx.strokeStyle = urgent ? '#fff0b8' : '#ff4c3c';
-    ctx.lineWidth = urgent ? 3.6 : 2.8;
-    ctx.stroke();
-
-    /* 진행도 u에 따라 중심에서 뻗어 나가는 타이밍 부채꼴 */
-    const progR = Math.max(0.5, R * u);
-    ctx.beginPath(); ctx.moveTo(c.x, c.y);
-    for (let i = 0; i <= 16; i++) {
-      const a = aimA - half + (i / 16) * (half * 2);
-      const p = project(bx + Math.cos(a) * progR, bz + Math.sin(a) * progR, 0.07);
-      ctx.lineTo(p.x, p.y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = urgent ? 'rgba(255,212,140,0.34)' : (pal.dangerFill + (0.16 + 0.16 * u).toFixed(3) + ')');
-    ctx.fill();
-    ctx.strokeStyle = '#fff0b8';
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-
-    /* 2) 보스 머리 위 붉은 눈 인장 */
-    const ew = 28 + 10 * u, eh = 13 + 5 * u;
-    ctx.beginPath(); ctx.ellipse(hp.x, hp.y, ew, eh, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(20,8,10,0.88)'; ctx.fill();
-    ctx.strokeStyle = urgent ? '#FFF0C2' : pal.danger; ctx.lineWidth = 3; ctx.stroke();
-    ctx.beginPath(); ctx.arc(hp.x, hp.y, 7 + 3 * Math.sin(t * 20), 0, Math.PI * 2);
-    ctx.fillStyle = pal.danger; ctx.fill();
-    ctx.restore();
-  },
 
   /* v1.03 부채꼴 순차 절단 (6-Slice Pizza) — 고대비 진홍 위험 + 청록 안전 칸 테두리 */
-  drawPizzaTele(ctx, project, bx, bz, baseA, oddDanger, f, t) {
-    const u = clamp(f, 0, 1);
-    const urgent = u >= 0.78;
-    const R = 9.5;
-    const c = project(bx, bz, 0.05);
-    const pal = this._pal();
-    ctx.save();
-    for (let s = 0; s < 6; s++) {
-      const danger = (s % 2 === 1) === !!oddDanger;
-      const a0 = baseA + s * (Math.PI / 3);
-      const a1 = a0 + (Math.PI / 3);
-      ctx.beginPath(); ctx.moveTo(c.x, c.y);
-      for (let i = 0; i <= 10; i++) {
-        const a = a0 + (i / 10) * (a1 - a0);
-        const p = project(bx + Math.cos(a) * R, bz + Math.sin(a) * R, 0.05);
-        ctx.lineTo(p.x, p.y);
-      }
-      ctx.closePath();
-      if (danger) {
-        ctx.fillStyle = urgent ? (pal.dangerFill + '0.48)') : (pal.dangerFill + (0.24 + 0.20 * u).toFixed(3) + ')');
-        ctx.fill();
-        ctx.strokeStyle = urgent ? '#fff0b8' : '#b83c2e';
-        ctx.lineWidth = urgent ? 3.2 : 2.4;
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = pal.safeFill + '0.24)';
-        ctx.fill();
-        ctx.strokeStyle = '#4f9e86';
-        ctx.lineWidth = 2.6;
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  },
 
   /* v1.02 청록 안전 도넛 결계 (In / Out) — 고대비 경계선 + 차오르는 타이밍 링 */
-  drawDonutTele(ctx, project, bx, bz, innerR, outerR, safeInside, f, t) {
-    const u = clamp(f, 0, 1);
-    const urgent = u >= 0.78;
-    ctx.save();
-    const pal = this._pal();
-    if (safeInside) {
-      /* 바깥 도넛 = 위험(진홍), 안쪽 원 = 안전(청록) */
-      groundPoly(ctx, project, bx, bz, outerR, 44, 0);
-      ctx.fillStyle = pal.dangerFill + (urgent ? '0.42)' : (0.22 + 0.16 * u).toFixed(3) + ')');
-      ctx.fill();
-      ctx.strokeStyle = urgent ? '#fff0b8' : '#b83c2e';
-      ctx.lineWidth = 3.2;
-      ctx.stroke();
-
-      /* 수렴 타이밍 링 (outerR -> innerR) */
-      const progR = innerR + (outerR - innerR) * (1 - u);
-      groundPoly(ctx, project, bx, bz, progR, 40, -t * 0.35);
-      ctx.strokeStyle = '#fff0b8';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-
-      /* 안쪽 안전 원 */
-      groundPoly(ctx, project, bx, bz, innerR, 40, t * 0.4);
-      ctx.fillStyle = pal.safeFill + '0.32)';
-      ctx.fill();
-      ctx.strokeStyle = '#4f9e86';
-      ctx.lineWidth = 3.6;
-      ctx.stroke();
-    } else {
-      /* 안쪽 원 = 위험(진홍), 바깥 = 안전(청록) */
-      groundPoly(ctx, project, bx, bz, innerR, 40, 0);
-      ctx.fillStyle = pal.dangerFill + (urgent ? '0.44)' : (0.24 + 0.16 * u).toFixed(3) + ')');
-      ctx.fill();
-      ctx.strokeStyle = urgent ? '#fff0b8' : '#b83c2e';
-      ctx.lineWidth = 3.4;
-      ctx.stroke();
-
-      /* 팽창 타이밍 원 (0 -> innerR) */
-      groundPoly(ctx, project, bx, bz, Math.max(0.3, innerR * u), 36, -t * 0.4);
-      ctx.fillStyle = urgent ? 'rgba(255,216,156,0.34)' : (pal.dangerFill + (0.16 + 0.16 * u).toFixed(3) + ')');
-      ctx.fill();
-      ctx.strokeStyle = '#fff0b8';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-
-      /* 바깥 안전 경계선 */
-      groundPoly(ctx, project, bx, bz, innerR + 0.45, 42, t * 0.3);
-      ctx.strokeStyle = 'rgba(74,162,136,0.72)';
-      ctx.lineWidth = 2.0;
-      ctx.stroke();
-    }
-    ctx.restore();
-  },
 
   /* v1.02 호박빛 소크 결계 기둥 (#F2B84B) — 수직 빛기둥 + 안쪽 화살표 + 진행 링 */
-  drawSoakPillars(ctx, project, pillars, t) {
-    if (!pillars || !pillars.length) return;
-    ctx.save();
-    for (let i = 0; i < pillars.length; i++) {
-      const p = pillars[i];
-      if (p.done) continue;
-      const u = clamp((p.t || 0) / Math.max(0.1, p.dur || 3.2), 0, 1);
-      const base = project(p.x, p.z, 0.05);
-      const top = project(p.x, p.z, 6.2);
-      const grad = ctx.createLinearGradient(base.x, base.y, top.x, top.y);
-      grad.addColorStop(0, 'rgba(242,184,75,0.48)');
-      grad.addColorStop(0.65, 'rgba(242,184,75,0.16)');
-      grad.addColorStop(1, 'rgba(242,184,75,0)');
-      ctx.fillStyle = grad;
-      const bw = 22 + 10 * Math.sin(t * 8 + i);
-      ctx.fillRect(base.x - bw * 0.5, top.y, bw, Math.max(10, base.y - top.y));
-      groundPoly(ctx, project, p.x, p.z, p.r || 2.2, 36, 0);
-      ctx.fillStyle = 'rgba(242,184,75,0.16)'; ctx.fill();
-      ctx.strokeStyle = '#F2B84B'; ctx.lineWidth = 3.2; ctx.stroke();
-      groundPoly(ctx, project, p.x, p.z, Math.max(0.2, (p.r || 2.2) * (1 - u)), 32, t * 0.6);
-      ctx.strokeStyle = '#FFF3C4'; ctx.lineWidth = 2.2; ctx.stroke();
-      drawOutlinedLabel(ctx, '결계 진입!', base.x, base.y - 24, '#FFE494', '700 13px ' + INK_SERIF_FONT, 4, 'rgba(10,12,16,0.9)');
-    }
-    ctx.restore();
-  },
 
   /* v1.02 혈사슬 결속 (Tether) — 보스↔주인공 붉은 사슬 + 이탈 절단 게이지 */
-  drawTetherChain(ctx, project, bx, bz, hx, hz, curDist, breakDist, t) {
-    const bp = project(bx, bz, 1.15);
-    const hp = project(hx, hz, 1.0);
-    const frac = clamp(curDist / Math.max(1, breakDist), 0, 1);
-    ctx.save();
-    const pal = this._pal();
-    ctx.strokeStyle = frac >= 0.78 ? pal.parry : pal.danger;
-    ctx.lineWidth = 3.6;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(bp.x, bp.y); ctx.lineTo(hp.x, hp.y); ctx.stroke();
-    const mx = (bp.x + hp.x) * 0.5, my = (bp.y + hp.y) * 0.5 - 16;
-    ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
-    const txt = '사슬 절단 ' + Math.round(frac * 100) + '%';
-    drawOutlinedLabel(ctx, txt, mx, my, frac >= 0.78 ? '#85F5D4' : '#FF9A8A', null, 4);
-    ctx.restore();
-  },
 
   /* v1.02 세키로식 3연속 리듬 패링 (Rhythm Deflect) — 옥빛 수축 링 + 3박자 핍 */
-  drawRhythmTell(ctx, project, hs, bx, bz, beatIdx, totalBeats, rem, beatDur, t) {
-    const inJust = rem <= 0.22 && rem >= -0.04;
-    const frac = clamp(rem / Math.max(0.1, beatDur), 0, 1);
-    ctx.save();
-    const innerR = 28, outerR = 28 + 56 * frac;
-    const pal = this._pal();
-    /* v590: 3D rhythmGroup 바닥 링과 중복되던 거대 2D 회전 별·이중 원 제거 — 최소 타이밍 라벨만 유지 */
-    ctx.font = '700 13px "InkSerif", "Gowun Batang", serif'; ctx.textAlign = 'center';
-    const txt = (inJust ? '막기! ' : '리듬 패링 ') + (beatIdx + 1) + '/' + totalBeats;
-    drawOutlinedLabel(ctx, txt, hs.x, hs.y - innerR - 10, inJust ? '#85F5D4' : '#F2CC79', null, 4);
-    ctx.restore();
-  },
 
   /* v357: 내려찍기 수묵 이중 먹선 + 8방 지반 균열 눈금 + 백열 팽창 링 */
   drawSlamTele(ctx, project, x, z, R, f, t) {
@@ -585,76 +399,6 @@ export const bossFx2dMethods = {
   },
 
   /* v357: 돌진 수묵 이중 레일 + 전진 호선 파두 + 갈필 꺾쇠 화살 */
-  drawChargeTele(ctx, project, bx, bz, ax, az, f, t) {
-    const dx = ax - bx, dz = az - bz, L = Math.hypot(dx, dz) || 1;
-    const ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
-    const len = 24.0;
-    const hw = 1.05;
-    const u = clamp(f, 0, 1);
-    const urgent = u >= 0.78;
-    const easeU = 1 - Math.pow(1 - u, 2);
-
-    const c0 = project(bx + nx * hw * 0.85, bz + nz * hw * 0.85, 0.05);
-    const c1 = project(bx - nx * hw * 0.85, bz - nz * hw * 0.85, 0.05);
-    const c2 = project(bx + ux * len - nx * hw * 1.1, bz + uz * len - nz * hw * 1.1, 0.05);
-    const c3 = project(bx + ux * len + nx * hw * 1.1, bz + uz * len + nz * hw * 1.1, 0.05);
-
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    /* 1) 은은한 진홍 수묵 레인 농담 */
-    ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y); ctx.closePath();
-    ctx.fillStyle = urgent ? 'rgba(228,48,38,0.20)' : ('rgba(156,24,28,' + (0.10 + 0.10 * u).toFixed(3) + ')');
-    ctx.fill();
-
-    /* 2) 좌우 개방형 수묵 이중 레일 (사각형 박스 느낌 제거) */
-    ctx.beginPath();
-    ctx.moveTo(c0.x, c0.y); ctx.lineTo(c3.x, c3.y);
-    ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y);
-    ctx.strokeStyle = 'rgba(12,8,10,0.74)';
-    ctx.lineWidth = urgent ? 6.2 : 4.8;
-    ctx.stroke();
-    ctx.strokeStyle = urgent ? '#ffeab8' : 'rgba(255,80,58,0.90)';
-    ctx.lineWidth = urgent ? 2.6 : 2.0;
-    ctx.stroke();
-
-    /* 3) 전진 쇄도 파두 (끝에 도달하면 돌진 발사) */
-    const fillL = len * easeU;
-    const fw = hw * (0.85 + 0.25 * easeU);
-    const f2 = project(bx + ux * fillL - nx * fw, bz + uz * fillL - nz * fw, 0.06);
-    const f3 = project(bx + ux * fillL + nx * fw, bz + uz * fillL + nz * fw, 0.06);
-    const fMid = project(bx + ux * (fillL + 0.72), bz + uz * (fillL + 0.72), 0.07);
-
-    ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y); ctx.lineTo(f2.x, f2.y); ctx.quadraticCurveTo(fMid.x, fMid.y, f3.x, f3.y); ctx.closePath();
-    ctx.fillStyle = urgent ? 'rgba(255,212,138,0.22)' : 'rgba(255,96,62,0.16)';
-    ctx.fill();
-
-    /* 선단 백금 호선 타이밍 날빛 */
-    ctx.beginPath(); ctx.moveTo(f2.x, f2.y); ctx.quadraticCurveTo(fMid.x, fMid.y, f3.x, f3.y);
-    ctx.strokeStyle = 'rgba(12,8,10,0.60)';
-    ctx.lineWidth = urgent ? 6.2 : 4.6;
-    ctx.stroke();
-    ctx.strokeStyle = '#fff8d4';
-    ctx.lineWidth = urgent ? 3.2 : 2.3;
-    ctx.stroke();
-
-    /* 4) 갈필 꺾쇠 방향 화살 3개 (이중 먹선 + 금빛 날) */
-    for (let k = 0; k < 3; k++) {
-      const s = ((t * 2.4 + k / 3) % 1) * len;
-      const tip = project(bx + ux * (s + 0.78), bz + uz * (s + 0.78), 0.07);
-      const lft = project(bx + ux * s + nx * 0.60, bz + uz * s + nz * 0.60, 0.07);
-      const rgt = project(bx + ux * s - nx * 0.60, bz + uz * s - nz * 0.60, 0.07);
-      ctx.beginPath(); ctx.moveTo(lft.x, lft.y); ctx.lineTo(tip.x, tip.y); ctx.lineTo(rgt.x, rgt.y);
-      ctx.strokeStyle = 'rgba(12,8,10,0.62)';
-      ctx.lineWidth = 4.6;
-      ctx.stroke();
-      ctx.strokeStyle = urgent ? '#fff8d4' : 'rgba(255,226,158,0.90)';
-      ctx.lineWidth = 2.1;
-      ctx.stroke();
-    }
-    ctx.restore();
-  },
 
   /* v356: 언월 횡참 / 보스 근접 공격 수묵 초승달 붓결 예고 (촌스러운 평면 피자 조각 제거) */
   drawSweepTele(ctx, project, bx, bz, aimA, arcSpan, range, f, t, isMelee) {
@@ -1048,52 +792,8 @@ export const bossFx2dMethods = {
   drawChantMandala() {},
 
   /* 다중 장판: 3D 바닥 만다라(주인공 아래) + 2D 외곽 위험선·수렴 백금 타이밍 링 */
-  drawHazards(ctx, project, hazards, t) {
-    if (!hazards || !hazards.length) return;
-    ctx.save();
-    for (let i = 0; i < hazards.length; i++) {
-      const h = hazards[i];
-      if (!h || h.done || h.dead) continue;
-      const u = clamp(h.t / Math.max(0.01, h.delay), 0, 1);
-      const urgent = u >= 0.78;
-      groundPoly(ctx, project, h.x, h.z, h.r, 32, 0);
-      ctx.strokeStyle = 'rgba(16,10,10,0.62)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.strokeStyle = urgent ? 'rgba(255,240,186,0.96)' : ('rgba(244,82,54,' + (0.6 + 0.38 * u).toFixed(3) + ')');
-      ctx.lineWidth = urgent ? 1.6 : 1.2;
-      ctx.stroke();
-
-      groundPoly(ctx, project, h.x, h.z, Math.max(0.2, h.r * u), 28, t * 0.9 + i);
-      ctx.fillStyle = urgent ? 'rgba(232,54,36,0.12)' : ('rgba(204,40,28,' + (0.04 + 0.06 * u).toFixed(3) + ')');
-      ctx.fill();
-      ctx.strokeStyle = urgent ? '#fff8d4' : 'rgba(255,208,126,0.85)';
-      ctx.lineWidth = urgent ? 2.4 : 1.5;
-      ctx.stroke();
-    }
-    ctx.restore();
-  },
 
   /* v277: 3D 종족별 투사체 전환 완료 — 2D는 금빛 패링 가능 부적의 '탭!' 안내만 표시 */
-  drawShots(ctx, project, shots, t, heroPos) {
-    if (!shots || !shots.length || !heroPos) return;
-    const near = [];
-    for (let i = 0; i < shots.length; i++) {
-      const sh = shots[i];
-      if (!sh || !sh.gold || sh.reflect) continue;
-      const d = Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z);
-      if (d < 5.8) near.push({ sh: sh, d: d });
-    }
-    if (!near.length) return;
-    near.sort(function (a, b) { return a.d - b.d; });
-    const lim = Math.min(2, near.length);
-    ctx.save();
-    for (let i = 0; i < lim; i++) {
-      const head = project(near[i].sh.x, near[i].sh.z, 0.92);
-      /* v597: 공중 2D '탭!' 텍스트 제거 — 금빛 패링 부적의 3D 금박 후광 링으로 직관 표현 */
-    }
-    ctx.restore();
-  },
 
   /* 매 프레임 3D 전환 이후 잔여 플로팅 데미지 + 낙관 갱신·렌더 (돌진 궤적은 v629 3D 통일) */
   draw(ctx, project, dt) {

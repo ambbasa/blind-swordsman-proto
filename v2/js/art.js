@@ -5,15 +5,15 @@ import * as Anim from './anim.js';
 import { buildStage3D } from './inkprops3d.js';
 import { drawInkBossSheet } from './inkboss.js';
 import { drawHeroSheets, drawZombieSheets, drawZombieVariantSheets, drawSpiritSheet } from './inkchars.js';
-import { SPIRIT_GLYPH_PATHS, drawRattle, drawItem, drawSeal, drawUpgrade } from './inkicons.js';
+import { SPIRIT_GLYPH_PATHS, drawRattle, drawItem, drawUpgrade } from './inkicons.js';
 import { loadPixelPack, PIXEL_LOOK } from './pixellook.js';
 import { buildFigure, tickFigure, kick as rigKick, slashPose as rigSlash, setOpacity as rigOpacity, setTint as rigTint,
   setAuraColor as rigAuraColor, setOrder as rigOrder, setCamera as rigSetCamera, ready as rigReady,
   debugPose as rigDebugPose, actsOf as rigActsOf } from './inkchars3d.js';
 /* v0.45: 주인공만 3D 관절 뼈대 + 수묵 툰 셰이더 캐릭터(inkhero3d.js)로 교체한다. */
-import * as HERO3D from './inkhero3d.js?v=v628';
+import * as HERO3D from './inkhero3d.js?v=v629';
 /* v0.46: 원귀·거한·돌덩이·보스도 주인공과 같은 3D 관절 뼈대(단일 SkinnedMesh)로 세운다. */
-import * as MON3D from './inkmonsters3d.js?v=v628';
+import * as MON3D from './inkmonsters3d.js?v=v629';
 let QA_HERO2D = false;
 try { QA_HERO2D = new URLSearchParams(location.search).has('hero2d'); } catch (e) { /* non-fatal fallback */ }
 let QA_MON2D = false;
@@ -552,11 +552,6 @@ export async function buildArt(THREE) {
       inkItemCache[key] = t;
     }
     return inkItemCache[key];
-  }
-  const sealUrls = {};
-  function sealUrl(shape) {
-    if (!sealUrls[shape]) sealUrls[shape] = drawSeal(shape).toDataURL('image/png');
-    return sealUrls[shape];
   }
   /* v0.23: 레벨업 카드 고유 아이콘(카드 UI용 data URL) */
   const itemIconUrls = {};
@@ -1104,7 +1099,7 @@ export async function buildArt(THREE) {
     mon3d: MON3D,
     /* QA: 지금까지 먹획을 구운 혼령 기호 목록(예열 검증용) */
     spiritInkShapes: function () { return Object.keys(spiritInkCache); },
-    sealUrl: sealUrl, upIconUrl: upIconUrl, itemIconUrl: itemIconUrl, setSpiritShape: setSpiritShape, setStatus: setStatus, setAura: setAura, setTelegraph: setTelegraph,
+    upIconUrl: upIconUrl, itemIconUrl: itemIconUrl, setSpiritShape: setSpiritShape, setStatus: setStatus, setAura: setAura, setTelegraph: setTelegraph,
     applyMap: applyMap, slashTex: slashTex, playFx: playFx,
     trailTex: tex(el['fire-trail'] && el['fire-trail'].file),
     torchGlow: tex('fx/torch-glow.png'),

@@ -1,4 +1,4 @@
-import { slimRepeatBanner } from './bossSoulslikeA.js?v=v628';
+import { slimRepeatBanner } from './bossSoulslikeA.js?v=v629';
 /* v2/js/modules/bossOverlay.js — 보스 패턴 2D 캔버스 예고·배너·기물·기세·봉인 오버레이 렌더러 */
 
 /* 공용 옵시디언 서각 명패 + 모바일 뷰포트 안전 클램핑 (화면 밖 잘림 구조적 차단) */
