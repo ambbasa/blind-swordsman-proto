@@ -1,15 +1,15 @@
-import { createCombatJuice } from './combatJuice.js?v=v625';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v625';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v625';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v625';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v625';
-import { createCombatSummons } from './combatSummons.js?v=v625';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v625';
+import { createCombatJuice } from './combatJuice.js?v=v626';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v626';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v626';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v626';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v626';
+import { createCombatSummons } from './combatSummons.js?v=v626';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v626';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v625';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v625';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v625';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v625';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v626';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v626';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v626';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v626';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -669,7 +669,7 @@ function hurtZombie(z, amount, why, rec) {
     const _eyeWeakAdd = (rt.relicOn && rt.relicOn(rt.save, 'eye')) ? 0.15 : 0;
     const _towerGroggyAdd = (z.state === 'groggy' && rt.relicOn && rt.relicOn(rt.save, 'tower')) ? 0.20 : 0;
     const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0) + (_dgModB.weakBonus || 0) + _eyeWeakAdd + _towerGroggyAdd) * (1 + (swordF.gapDmgMul || 0))) : 1;
-    const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy');
+    const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy' && z.state !== 'recover');
     const baseMul = isCasting ? 0.08 : 0.16;
     const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.55 : 0.10) : (isWeak ? 2.85 * weakBoost : baseMul));
     if (isCasting && why === 'slash' && !(rt.S.armorJudgeT > 0)) {

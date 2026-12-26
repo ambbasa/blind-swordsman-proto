@@ -7,14 +7,14 @@ import {
   STAR_CHESTS,
   CODEX_MILESTONES
 } from '../meta.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v625';
-import { syncEnergy, energyMaxFor } from './energySystem.js?v=v625';
+import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v626';
+import { syncEnergy, energyMaxFor } from './energySystem.js?v=v626';
 import { CODEX_ESSENCE_DEFS, ensureCodexEssence } from '../meta.js';
 import { computeCombatPower } from './economy.js';
-import { DAILY_DUNGEONS, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, isDungeonUnlocked, dungeonUnlockedStep, dungeonSelectedStep, setDungeonSelectedStep, trialScheduleForDate, isTrialSchoolFeatured, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v625';
-import { grantSeasonPassXp, claimSeasonPassTier, claimAllSeasonPassFree, countClaimablePassTiers, renderSeasonPassHtml } from './seasonPass.js?v=v625';
-import { medallionUrl, medallionMeta } from './levelUpUi.js?v=v625';
-import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v625';
+import { DAILY_DUNGEONS, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, isDungeonUnlocked, dungeonUnlockedStep, dungeonSelectedStep, setDungeonSelectedStep, trialScheduleForDate, isTrialSchoolFeatured, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v626';
+import { grantSeasonPassXp, claimSeasonPassTier, claimAllSeasonPassFree, countClaimablePassTiers, renderSeasonPassHtml } from './seasonPass.js?v=v626';
+import { medallionUrl, medallionMeta } from './levelUpUi.js?v=v626';
+import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v626';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -312,14 +312,14 @@ export function renderDailyView(opts) {
       const active = scId === activeTrial;
       const feat = isTrialSchoolFeatured(dateKey, scId);
       return '<button type="button" class="dg-tr-pill' + (active ? ' on' : '') + (feat ? ' feat' : '') + '" data-dact="trial-school" data-sc="' + scId + '">' +
-        '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v625" alt="" width="14" height="14"><span>' + ed.name.split(' ')[0] + (feat ? '<em class="dg-feat-tag">+25%</em>' : '') + '</span></button>';
+        '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v626" alt="" width="14" height="14"><span>' + ed.name.split(' ')[0] + (feat ? '<em class="dg-feat-tag">+25%</em>' : '') + '</span></button>';
     }).join('');
 
     out.push('<div class="daily-sec dg-sec-1">' +
       '<div class="dg-meta-line dg5-top-bar">' +
         '<span class="dg-pow-pill">내 전투력 <b>' + myPow.toLocaleString() + '</b></span>' +
         '<button type="button" class="dg-ld-btn dg5-shared-ld' + (_loadoutDungeonId ? ' on' : '') + '" data-dact="ld-open" data-did="' + _focusedDungeonId + '">' +
-          '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v625" alt="" width="14" height="14"><span>진법 설정 (' + focStats.points + 'Pt)</span>' +
+          '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v626" alt="" width="14" height="14"><span>진법 설정 (' + focStats.points + 'Pt)</span>' +
         '</button>' +
       '</div>' +
       '<div class="dg-4grid dg4-list">');
@@ -327,7 +327,7 @@ export function renderDailyView(opts) {
     DAILY_DUNGEONS.forEach(function (dg) {
       const unlocked = isDungeonUnlocked(save, dg.id);
       const bKey0 = bossKeyForDungeon(dg.id, dg.id === 'trial' ? activeTrial : null);
-      const bPort0 = 'assets/portraits/portrait_dungeon_' + bKey0 + '.webp?v=v625';
+      const bPort0 = 'assets/portraits/portrait_dungeon_' + bKey0 + '.webp?v=v626';
       if (!unlocked) {
         out.push('<div class="dg4-card locked">' +
           '<img class="dg4-port is-lock" src="' + bPort0 + '" alt="' + dg.name + '" width="48" height="54">' +
@@ -399,7 +399,7 @@ export function renderDailyView(opts) {
     });
     out.push('</div></div>');
 
-    out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v625" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
+    out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v626" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
       '<button type="button" class="btn primary claim-all-btn" data-dact="claim-all"' + (hasRewardClaim ? '' : ' disabled') + '>' + (hasRewardClaim ? '일괄 수령' : '수령 완료') + '</button></div>');
   }
 

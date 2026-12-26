@@ -1,8 +1,8 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v625';
-import { createCombatJuice } from './combatJuice.js?v=v625';
-import { BOSS_COMBAT_P1, evaluateBossJustDash } from './bossCombatP1.js?v=v625';
+import { checkForbiddenHit } from './freeSlash.js?v=v626';
+import { createCombatJuice } from './combatJuice.js?v=v626';
+import { BOSS_COMBAT_P1, evaluateBossJustDash } from './bossCombatP1.js?v=v626';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;

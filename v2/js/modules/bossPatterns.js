@@ -1,8 +1,8 @@
-import { trialHint } from './actTrials.js?v=v625';
-import { signatureHint } from './signatureRites.js?v=v625';
-import { clamp01 } from './mathUtil.js?v=v625';
-import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v625';
-import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v625';
+import { trialHint } from './actTrials.js?v=v626';
+import { signatureHint } from './signatureRites.js?v=v626';
+import { clamp01 } from './mathUtil.js?v=v626';
+import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v626';
+import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v626';
 /* v2/js/modules/bossPatterns.js
  * v1.08: 보스 패턴 지속 시간·예고 색상·스킬 배너·막별 페이즈 전환 연출 데이터 분리 모듈.
  * game.js에서 독립 순수 로직을 추출해 유지보수성과 테스트 가능성을 높인다.
@@ -12,6 +12,8 @@ import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v
 export const PAT_COST = Object.freeze({
   charge: [1.0, 0.03],
   sweep: [1.1, 0],
+  hunterCombo2: [2.6, 1.25],
+  hunterCombo3: [3.6, 1.5],
   kiai: [2.3, 0],
   slam: [1.03, 0],
   clones: [5.53, 0],
@@ -54,6 +56,8 @@ export const PAT_CUE = Object.freeze({
   charge: 'red',
   slam: 'red',
   sweep: 'red',
+  hunterCombo2: 'red',
+  hunterCombo3: 'red',
   volley: 'red',
   kiai: 'gold',
   chant: 'jade',

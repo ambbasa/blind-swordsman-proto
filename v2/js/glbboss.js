@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v625';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v626';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v625';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v625';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v625';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v625';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v625';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v626';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v626';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v626';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v626';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v626';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v626';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -31,7 +32,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v625', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v626', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -511,12 +512,47 @@ export function tickBossGlb(G, H, dt) {
     if (want !== G.cur) playOnly(G, want, 0.16);
   }
   if (isBoss && H.st === 'boss:groggy' && G.cur === 'stagger') G.lockT = Math.max(G.lockT, 0.2);
+  const soul = isBoss ? H.soul : null;
+  if (soul && soul.recover && G.cur === 'stagger') G.lockT = Math.max(G.lockT, 0.2);
+  if (soul && (soul.phase === 'hold' || soul.phase === 'strike')) {
+    if (G._windupHold) G._windupHold.active = false;
+    const sc = soul.phase === 'hold' ? SOUL_A.holdScale : SOUL_A.strikeScale;
+    if (G.actions[G.cur]) G.actions[G.cur].setEffectiveTimeScale(sc);
+  }
+  if (soul && soul.peak && G.trail && !G._soulPeakLit) {
+    G._soulPeakLit = true;
+    flashWeaponGlint(G.trail, 0xfff1dc, 0.22);
+    G.trail.glintScale = (G.trail.glintScale || 1.15) * 2.2;
+    G._soulGlintBoost = true;
+    if (G.trail.glintMat && G.trail.glintMat.color) G.trail.glintMat.color.setHex(0xff3a2a);
+  }
+  if (soul && !soul.peak) G._soulPeakLit = false;
+  if (G._soulGlintBoost && G.trail && !(G.trail.glintT > 0)) {
+    G._soulGlintBoost = false;
+    G.trail.glintScale /= 2.2;
+  }
+  if (soul && soul.phase === 'strike' && G.trail) {
+    setTrailStyle(G.trail, 0x7a1018, 0xc8a468);
+    if (G.trail.mat && G.trail.mat.uniforms && G.trail.mat.uniforms.uOpacity) G.trail.mat.uniforms.uOpacity.value = 1.0;
+    G._soulTrailHeavy = true;
+  } else if (G._soulTrailHeavy && G.trail) {
+    G._soulTrailHeavy = false;
+    if (G.trail.mat && G.trail.mat.uniforms && G.trail.mat.uniforms.uOpacity) G.trail.mat.uniforms.uOpacity.value = 0.90;
+  }
   if (isBoss && G._windupHold && G._windupHold.active) {
     const _wScale = stepBossWindupHold(G, dt);
     if (_wScale != null && G.actions[G.cur]) G.actions[G.cur].setEffectiveTimeScale(_wScale);
   }
   if (G.actions.walk && H.actions.walk) G.actions.walk.setEffectiveTimeScale(H.actions.walk.getEffectiveTimeScale());
   G.mixer.update(dt);
+  if (soul && soul.recover) {
+    if (!G._soulBones) {
+      G._soulBones = {};
+      G.root.traverse(function (o) { if (o.isBone && (o.name === 'mixamorigSpine1' || o.name === 'mixamorigHead')) G._soulBones[o.name] = o; });
+    }
+    if (G._soulBones.mixamorigSpine1) G._soulBones.mixamorigSpine1.rotateX(0.5);
+    if (G._soulBones.mixamorigHead) G._soulBones.mixamorigHead.rotateX(0.35);
+  }
   if (G.castRig && !G.actions.cast) {
     if (G.cur === 'attack' || G.cur === 'slam' || G.cur === 'hit' || G.cur === 'stagger' || G.cur === 'death') {
       G.castHoldT = 0;
@@ -559,7 +595,7 @@ export function tickBossGlb(G, H, dt) {
   }
   if (G.weaponFx) tickWeaponFx3D(G.weaponFx, dt);
   if (G.trail) {
-    const swinging = G.lockT > 0.04 && (G.cur === 'attack' || G.cur === 'slam');
+    const swinging = (G.lockT > 0.04 && (G.cur === 'attack' || G.cur === 'slam')) || !!(soul && soul.phase === 'strike');
     updateWeaponTrail(G.trail, dt, swinging);
   }
   if (G.rig) {

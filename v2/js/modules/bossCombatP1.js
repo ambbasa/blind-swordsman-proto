@@ -189,6 +189,7 @@ export function cancelBossAttacksOnPoiseBreak(z, endBossSide) {
   z._strikeFxT = 0;
   z._strikeAnim = 'groggy';
   z._windupHold = null;
+  z.soulCombo = null; z.soulNext = null; z._soulStep = null;
 }
 
 function segDist2D(px, pz, ax, az, bx, bz) {
@@ -222,7 +223,7 @@ export function evaluateBossJustDash(boss, hero, from, to, opts) {
     rem = (boss.sweep.tele || 0.85) - stT;
     zoneR = boss.sweep.r || 6.4;
   } else if (st === 'telegraph') {
-    const durT = (o.teleT || 0.95) * (boss.teleMul || 1);
+    const durT = (boss.soulCharge && boss.soulCharge.tele) || (o.teleT || 0.95) * (boss.teleMul || 1);
     rem = durT - stT;
     zoneR = (boss.r || 1.2) + 2.4;
   } else if (st === 'charge') {

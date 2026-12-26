@@ -1,15 +1,16 @@
-import { createCombatJuice } from './combatJuice.js?v=v625';
-import { advanceTrial } from './actTrials.js?v=v625';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v625';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v625';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v625';
-import { createBossOverlay } from './bossOverlay.js?v=v625';
-import { createBossProjectiles } from './bossProjectiles.js?v=v625';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v625';
-import { createEnemySpecials } from './enemySpecials.js?v=v625';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v625';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v625';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v625';
+import { createCombatJuice } from './combatJuice.js?v=v626';
+import { advanceTrial } from './actTrials.js?v=v626';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v626';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v626';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v626';
+import { createBossOverlay } from './bossOverlay.js?v=v626';
+import { createBossProjectiles } from './bossProjectiles.js?v=v626';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v626';
+import { createEnemySpecials } from './enemySpecials.js?v=v626';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v626';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v626';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v626';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v626';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -299,7 +300,7 @@ function stepBoss(z, dt) {
     return true;
   }
   if (z.state === 'telegraph') {
-    const durT = teleT * (z.teleMul || 1);
+    const durT = hunterChargeTelegraphDur(z, rt.S, teleT * (z.teleMul || 1));
     if (!z._warnTicked && z.stateT >= durT * 0.78) {
       z._warnTicked = true;
       playAudio('bell', 0, 'vline');
@@ -349,7 +350,8 @@ function stepBoss(z, dt) {
         spawnBossWave(z, ang);
       }
       if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnShockwaveDust) rt.three.vfx3d.spawnShockwaveDust(z.x, z.z, { r0: 0.95, r1: 4.4, reducedMotion: !!(rt.reducedMotion && rt.reducedMotion()) });
-      z.state = 'stun'; z.stateT = 0;
+      z.state = 'stun'; z.stateT = 0; z.soulCharge = null;
+      hunterAttackEnded(z, rt.S, 'charge', stunT);
     }
     return true;
   }
@@ -507,6 +509,7 @@ function nextBossPattern(z) {
 function startBossPattern(z, id) {
   if (rt.isBasePat && rt.isBasePat(id) && !rt.save.codex?.pat?.[id]) notePatSeen(id, 'encounter');
   z.pat = id; z.stateT = 0;
+  z.soulCombo = null; z.soulBeat = 0; z.soulNext = null; z.soulCharge = null;
   z.firstWalk = false;
   z.reflectUsed = false;
   /* v0.30 §8.2: 이 패턴을 처음 보는 순간이면 예고 ×1.6 + 0.5배 느린 화면 0.6초 + 대응 아이콘. */
@@ -526,8 +529,9 @@ function startBossPattern(z, id) {
     bossCue(z, 'gold', id);
     playAudio('charge', z.kiai.t);
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 4.8, r1: 0.9, accentHex: 0xffb44c, dur: Math.min(1.8, z.kiai.t) });
-  } else if (id === 'slam') startSlam(z, P.slam.tele * (z.teleMul || 1));
-  else if (id === 'sweep') startSweep(z);
+  } else if (id === 'slam') { startSlam(z, P.slam.tele * (z.teleMul || 1)); applyHunterWindup(z, rt.S, 'slam'); }
+  else if (id === 'sweep') { startSweep(z); applyHunterWindup(z, rt.S, 'sweep'); }
+  else if (HUNTER_COMBOS[id] && isHunterPilot(rt.S)) { startHunterCombo(z, id); startSweep(z); applyHunterWindup(z, rt.S, 'sweep'); }
   else if (id === 'clones') startClones(z);
   else if (id === 'veil') startVeil(z);
   else if (id === 'volley') {
@@ -966,6 +970,9 @@ function changeBossShape(z, gold) {
 function stepBossPat(z, dt) {
   const P = bossPat();
   const st = z.state;
+  syncHunterSoulAnim(z);
+  const soulRes = stepHunterSoul(rt, z, dt, { startSweep: startSweep, startSlam: startSlam, P: P });
+  if (soulRes !== null) return soulRes;
   if (st === 'groggy') {
     if (z.stateT > (z.groggyDur || P.groggyT || 2.5)) { z.state = 'walk'; z.stateT = 0; z.groggyDur = 0; z.poise = z.poiseMax || P.poise || 6; if (rt.S && rt.S.flurryTime) rt.S.flurryTime.active = false; }
     return true;
@@ -1100,7 +1107,7 @@ function stepBossPat(z, dt) {
           heroHurtForce(L.dmg, '내려찍기에 맞았습니다.', { vuln: true });
         }
       }
-      if (z.state === 'slamTele') { z.state = 'stun'; z.stateT = 0; z.stunT = L.stun; }
+      if (z.state === 'slamTele') { spawnHunterSlamCrack(rt, z); if (!hunterAttackEnded(z, rt.S, 'slam', L.stun)) { z.state = 'stun'; z.stateT = 0; z.stunT = L.stun; } }
     }
     return true;
   }

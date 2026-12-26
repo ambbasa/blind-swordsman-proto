@@ -335,7 +335,7 @@ export const STAGES = [
     mix: [[0, { imp: 0.75, brute: 0.25 }], [38, { imp: 0.55, brute: 0.3, stone: 0.15 }], [83, { imp: 0.42, brute: 0.33, stone: 0.25 }]],
     waves: buildWaves([19, 47, 75, 102, 125], 28, [{ imp: 0.65, brute: 0.35 }, { imp: 0.5, brute: 0.32, stone: 0.18 }, { imp: 0.45, brute: 0.33, stone: 0.22 }], 2),
     spawn: { ms: 510, max: 42, earlyMax: 11, earlyMinMs: 820 },
-    boss: { telegraph: 1.0, charge: 21, adds: 0, hazard: 1, patterns: ['charge', 'sweep', 'volley'], phase2: ['clones', 'veil', 'slam', 'volley'], phase3: ['ash_rake', 'ash_cinder_dash', 'ash_ember_burst', 'ash_brazier_gimmick', 'gate_bar_cleave', 'gate_stone_slam', 'gate_wail_wave', 'gate_parry_arch', 'bamboo_cross_reap', 'bamboo_thorn_ring', 'bamboo_mist_ambush', 'bamboo_wailing_culm'], seal: true },
+    boss: { telegraph: 1.0, charge: 21, adds: 0, hazard: 1, patterns: ['charge', 'sweep', 'hunterCombo2', 'volley'], phase2: ['clones', 'veil', 'slam', 'hunterCombo3', 'volley'], phase3: ['ash_rake', 'ash_cinder_dash', 'ash_ember_burst', 'ash_brazier_gimmick', 'gate_bar_cleave', 'gate_stone_slam', 'gate_wail_wave', 'gate_parry_arch', 'bamboo_cross_reap', 'bamboo_thorn_ring', 'bamboo_mist_ambush', 'bamboo_wailing_culm'], seal: true },
     starCombo: 32, star3: { kind: 'pattern', counter: 'goldReflect', need: 2, text: '금빛 부적 되받기 2회' }, bossVisual: { var: 0, scale: 1.34 }, bossName: '붉은 달의 사냥꾼', bossPortrait: 'portrait_dokkaebi', bossLine: '달이 붉어지면 사냥을 시작하는 자',
     atmo: { clear: 0x1c0f12, fogCol: [30, 10, 11], fog: 0.028, moon: 21.0, amb: 6.0, hemiI: 5.8, fill: 4.0, hemi: 0x8a5a52, ground: 0x1e1210, moonCol: 0xff9c84, tint: 'linear-gradient(180deg, rgba(150,32,28,0.22) 0%, rgba(52,6,8,0.28) 100%)' }
   },

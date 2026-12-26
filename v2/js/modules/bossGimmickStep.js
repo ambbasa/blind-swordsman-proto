@@ -1,5 +1,6 @@
 /* v2/js/modules/bossGimmickStep.js — 보스 6대 기믹(도넛·소크·리듬·혈사슬·시선·피자) 및 횡참 스텝 핸들러 */
-import { createPlayAudio } from './combatJuice.js?v=v625';
+import { createPlayAudio } from './combatJuice.js?v=v626';
+import { hunterAttackEnded } from './bossSoulslikeA.js?v=v626';
 
 export function createBossGimmickStep(rt, deps) {
   const {
@@ -271,9 +272,10 @@ export function createBossGimmickStep(rt, deps) {
           rt.three.vfx3d.spawnSparks(sx, sz, 14, { color: 0xff9842, speed: 8.2 });
         }
       }
+      const swDir = sw.reverse ? -1 : 1;
       rt.makeBossSlash(
-        { x: z.x + Math.cos(a - half * 0.85) * 2.8, z: z.z + Math.sin(a - half * 0.85) * 2.8 },
-        { x: z.x + Math.cos(a + half * 0.85) * 3.8, z: z.z + Math.sin(a + half * 0.85) * 3.8 },
+        { x: z.x + Math.cos(a - swDir * half * 0.85) * 2.8, z: z.z + Math.sin(a - swDir * half * 0.85) * 2.8 },
+        { x: z.x + Math.cos(a + swDir * half * 0.85) * 3.8, z: z.z + Math.sin(a + swDir * half * 0.85) * 3.8 },
         { width: 3.4, height: 1.0 }
       );
       if (rt.audio) { if (rt.audio.bossCharge) rt.audio.bossCharge(); else rt.audio.slash(); }
@@ -309,7 +311,7 @@ export function createBossGimmickStep(rt, deps) {
           }
         }
       }
-      if (z.state === 'sweepTele') { z.state = 'stun'; z.stateT = 0; z.stunT = sw.stun || 0.85; z.sweep = null; }
+      if (z.state === 'sweepTele') { if (!hunterAttackEnded(z, rt.S, 'sweep', sw.stun || 0.85)) { z.state = 'stun'; z.stateT = 0; z.stunT = sw.stun || 0.85; z.sweep = null; } }
     }
     return true;
   }
