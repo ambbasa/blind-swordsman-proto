@@ -1,31 +1,40 @@
-/* v2/js/modules/bossProjectiles.js — v1.55 보스·원거리 몬스터 투사체(3D 종족별 투사체) 및 다중 장판 오브젝트 풀 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG, SHOT_ORB_VERT, SHOT_ORB_FRAG, SHOT_TAIL_VERT, SHOT_TAIL_FRAG } from './simanVfxShaders.js?v=v623';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v623';
+import {
+  PROJ_CORE_VERT, PROJ_CORE_FRAG,
+  PROJ_SHELL_VERT, PROJ_SHELL_FRAG,
+  PROJ_TAIL_VERT, PROJ_TAIL_FRAG,
+  PROJ_CRESCENT_VERT, PROJ_CRESCENT_FRAG,
+  PROJ_RUNE_EDGE_VERT, PROJ_RUNE_EDGE_FRAG
+} from './projectileVfxShaders.js?v=v623';
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;
 
-/* Species-specific elemental projectile palettes (strictly zero CJK hanja) */
 const SHOT_STYLES = {
-  fire:       { core: 0xfff0b8, body: 0x420d04, outer: 0xff5a18, ring: 0xffa638, spark: 0xff8234, scale: 1.08, msg: '귀불의 도깨비불에 맞았습니다.' },
-  soul:       { core: 0xeaffff, body: 0x0b3c58, outer: 0x26d0ff, ring: 0x9cf8ff, spark: 0x76e4ff, scale: 1.12, msg: '처녀귀신의 원혼불에 맞았습니다.' },
-  talisman:   { core: 0xffe4f0, body: 0x8a1c38, outer: 0xd93262, ring: 0xd078ff, spark: 0xe86ca4, scale: 1.05, msg: '무당령의 주술 부적에 맞았습니다.' },
-  sunfeather: { core: 0xfff8d4, body: 0x6e2806, outer: 0xff9a18, ring: 0xff4c24, spark: 0xffc848, scale: 1.15, msg: '삼족오의 태양 깃털에 맞았습니다.' },
-  foxorb:     { core: 0xe8fff8, body: 0x2a1052, outer: 0xa45eff, ring: 0x58f4cc, spark: 0xb88cff, scale: 1.14, msg: '구미호의 여우구슬에 맞았습니다.' },
-  jadebreath: { core: 0xe0fff4, body: 0x083e2c, outer: 0x1ee092, ring: 0x78ffd4, spark: 0x4ef5bc, scale: 1.18, msg: '이무기의 독룡탄에 맞았습니다.' },
-  gold:       { core: 0xfffbe0, body: 0x7a5408, outer: 0xffcf38, ring: 0xffe88c, spark: 0xffda68, scale: 1.16, msg: '금빛 부적에 맞았습니다.' },
-  wave:       { core: 0xfff0cc, body: 0x5a0e0a, outer: 0xf23828, ring: 0xffaa44, spark: 0xff6b3c, quarks: 'flame', scale: 1.25, msg: '언월 검기 파동에 맞았습니다.' },
-  arrow:      { core: 0xffe8d6, body: 0x5c0c14, outer: 0xff3b2f, ring: 0xff926b, spark: 0xff4e3b, quarks: 'arrow', scale: 1.18, msg: '혈월 화살에 맞았습니다.' },
-  frostshard: { core: 0xf0ffff, body: 0x164a78, outer: 0x5ce0ff, ring: 0xbef4ff, spark: 0x80e8ff, quarks: 'frost', scale: 1.16, msg: '빙결 창 파편에 맞았습니다.' },
-  fanblade:   { core: 0xfff4cc, body: 0x6b1408, outer: 0xff6a1a, ring: 0xffcc52, spark: 0xff8838, quarks: 'flame', scale: 1.22, msg: '화염 부채 검기에 맞았습니다.' }
+  fire:       { core: 0xfff3c8, body: 0x420d04, outer: 0xff5a18, ink: 0x1a0603, ring: 0xffa638, spark: 0xff8234, scale: 1.08, glowOp: 0.24, msg: '귀불의 도깨비불에 맞았습니다.' },
+  soul:       { core: 0xeaffff, body: 0x0b3c58, outer: 0x26d0ff, ink: 0x05141e, ring: 0x9cf8ff, spark: 0x76e4ff, scale: 1.12, glowOp: 0.24, msg: '처녀귀신의 원혼불에 맞았습니다.' },
+  talisman:   { core: 0xffe8f0, body: 0x8a1c38, outer: 0xe23658, ink: 0x1b050b, ring: 0xd078ff, spark: 0xe86ca4, scale: 1.05, glowOp: 0.18, msg: '무당령의 주술 부적에 맞았습니다.' },
+  sunfeather: { core: 0xfff8d4, body: 0x6e2806, outer: 0xff9a18, ink: 0x1f0a03, ring: 0xff4c24, spark: 0xffc848, scale: 1.15, glowOp: 0.22, msg: '삼족오의 태양 깃털에 맞았습니다.' },
+  foxorb:     { core: 0xf2e8ff, body: 0x2a1052, outer: 0xa45eff, ink: 0x140724, ring: 0x58f4cc, spark: 0xb88cff, scale: 1.14, glowOp: 0.24, msg: '구미호의 여우구슬에 맞았습니다.' },
+  jadebreath: { core: 0xe0fff4, body: 0x083e2c, outer: 0x1ee092, ink: 0x041a12, ring: 0x78ffd4, spark: 0x4ef5bc, scale: 1.18, glowOp: 0.24, msg: '이무기의 독룡탄에 맞았습니다.' },
+  gold:       { core: 0xfffbe0, body: 0x7a5408, outer: 0xffcf38, ink: 0x1f1404, ring: 0xffe88c, spark: 0xffda68, scale: 1.16, glowOp: 0.22, msg: '금빛 부적에 맞았습니다.' },
+  wave:       { core: 0xfff4d6, body: 0x5a0e0a, outer: 0xf23828, ink: 0x1a0406, ring: 0xffaa44, spark: 0xff6b3c, scale: 1.28, glowOp: 0.26, msg: '언월 검기 파동에 맞았습니다.' },
+  arrow:      { core: 0xffe8d6, body: 0x5c0c14, outer: 0xff3b2f, ink: 0x1a0308, ring: 0xff926b, spark: 0xff4e3b, scale: 1.18, glowOp: 0.20, msg: '혈월 화살에 맞았습니다.' },
+  frostshard: { core: 0xf0ffff, body: 0x164a78, outer: 0x5ce0ff, ink: 0x061626, ring: 0xbef4ff, spark: 0x80e8ff, scale: 1.16, glowOp: 0.22, msg: '빙결 창 파편에 맞았습니다.' },
+  fanblade:   { core: 0xfff6d2, body: 0x6b1408, outer: 0xff6a1a, ink: 0x1d0603, ring: 0xffcc52, spark: 0xff8838, scale: 1.26, glowOp: 0.26, msg: '화염 부채 검기에 맞았습니다.' }
 };
 
-export function buildShotTailGeometry(T) {
-  const ribbon = new T.PlaneGeometry(0.62, 1.55, 4, 8);
-  ribbon.translate(0, 0.775, 0);
+export function buildShotTailGeometry(T, opts = {}) {
+  const width = opts.width != null ? opts.width : 0.64;
+  const length = opts.length != null ? opts.length : 1.72;
+  const segX = opts.segX != null ? opts.segX : 4;
+  const segY = opts.segY != null ? opts.segY : 14;
+  const ribbon = new T.PlaneGeometry(width, length, segX, segY);
+  ribbon.translate(0, length * 0.5, 0);
   const rp = ribbon.attributes.position;
   const ruv = ribbon.attributes.uv;
   for (let i = 0; i < rp.count; i++) {
-    const taper = 1.0 - 0.88 * ruv.getY(i);
+    const taper = 1.0 - 0.86 * ruv.getY(i);
     rp.setX(i, rp.getX(i) * taper);
   }
   ribbon.rotateX(-Math.PI * 0.5);
@@ -48,21 +57,88 @@ export function buildShotTailGeometry(T) {
   return geo;
 }
 
+export function buildShotCrescentGeometry(T, opts = {}) {
+  const segments = opts.segments != null ? opts.segments : 28;
+  const outerR = opts.outerR != null ? opts.outerR : 1.32;
+  const bandW = opts.bandW != null ? opts.bandW : 0.72;
+  const arcSpan = opts.arcSpan != null ? opts.arcSpan : Math.PI * 0.94;
+  const pos = new Float32Array((segments + 1) * 2 * 3);
+  const uv = new Float32Array((segments + 1) * 2 * 2);
+  const idx = [];
+  for (let s = 0; s <= segments; s++) {
+    const u = s / segments;
+    const ang = (u - 0.5) * arcSpan;
+    const sinA = Math.sin(ang);
+    const cosA = Math.cos(ang);
+    const arc = Math.sin(u * Math.PI);
+    const crescent = Math.pow(arc, 0.54);
+    const rOut = outerR * (0.68 + 0.32 * crescent);
+    const w = bandW * (0.03 + 0.97 * Math.pow(arc, 0.68));
+    const rIn = Math.max(0.14, rOut - w);
+    const yIn = -0.05 * crescent;
+    const yOut = 0.08 * crescent;
+    const po = s * 6;
+    pos[po]     = sinA * rIn;  pos[po + 1] = yIn;  pos[po + 2] = cosA * rIn - outerR * 0.52;
+    pos[po + 3] = sinA * rOut; pos[po + 4] = yOut; pos[po + 5] = cosA * rOut - outerR * 0.52;
+    const uo = s * 4;
+    uv[uo] = u; uv[uo + 1] = 0;
+    uv[uo + 2] = u; uv[uo + 3] = 1;
+    if (s < segments) {
+      const a = s * 2, b = a + 1, c = a + 2, d = a + 3;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+let _sharedGroundGlowTex = null;
+function getGroundGlowTex(T) {
+  if (_sharedGroundGlowTex) return _sharedGroundGlowTex;
+  if (typeof document === 'undefined') return null;
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const half = size * 0.5;
+  const g = ctx.createRadialGradient(half, half, 0, half, half, half);
+  g.addColorStop(0.0, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.22, 'rgba(255,255,255,0.46)');
+  g.addColorStop(0.50, 'rgba(255,255,255,0.15)');
+  g.addColorStop(0.78, 'rgba(255,255,255,0.03)');
+  g.addColorStop(0.95, 'rgba(255,255,255,0.0)');
+  g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new T.CanvasTexture(c);
+  if ('colorSpace' in tex && T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = T.LinearFilter;
+  tex.magFilter = T.LinearFilter;
+  tex.needsUpdate = true;
+  _sharedGroundGlowTex = tex;
+  return _sharedGroundGlowTex;
+}
+
 function makeTalismanCanvasTex(THREE, isGold) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = 128; c.height = 192;
   const ctx = c.getContext('2d');
-  /* v597: 저명도 고지(古紙) 한지 + 그을린 가장자리로 어두운 PBR 바닥과 명도 통일 */
   const bg = ctx.createRadialGradient(64, 96, 16, 64, 96, 112);
   bg.addColorStop(0, isGold ? '#b89448' : '#8a7658');
-  bg.addColorStop(1, isGold ? '#5a3f16' : '#3a2d20');
+  bg.addColorStop(1, isGold ? '#422c0c' : '#261b12');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 128, 192);
-  ctx.strokeStyle = isGold ? '#e8ba4c' : '#8a1e20';
+  ctx.strokeStyle = isGold ? '#f0c450' : '#a82226';
   ctx.lineWidth = 9;
   ctx.strokeRect(8, 8, 112, 176);
-  ctx.strokeStyle = isGold ? '#9e5808' : '#8a141c';
+  ctx.strokeStyle = isGold ? '#b0640a' : '#9c161e';
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(64, 24); ctx.lineTo(64, 168);
@@ -82,42 +158,49 @@ export function createBossProjectiles(deps) {
   const { rt, heroHurt, heroHurtForce, stepReflectedShot } = deps;
   const hurtForce = heroHurtForce || heroHurt;
 
-  let _coreGeo = null, _orbGeo = null, _flameConeGeo = null;
-  let _talismanGeo = null, _featherGeo = null, _waveGeo = null, _arrowGeo = null, _frostGeo = null, _hazGeo = null, _trailMat = null;
+  let _coreGeo = null, _orbGeo = null, _shellGeo = null;
+  let _flameConeGeo = null, _flameOuterGeo = null;
+  let _talismanGeo = null, _talAuraGeo = null, _featherGeo = null;
+  let _waveGeo = null, _waveAuraGeo = null, _arrowGeo = null, _frostGeo = null;
+  let _groundGlowGeo = null, _hazGeo = null, _trailMat = null;
   let _talTexRed = null, _talTexGold = null;
+  let _vfxClock = 0;
   const _styleMats = {};
   const shotPool = [];
   const hazardPool = [];
 
   function ensureShotGeos() {
     const T = rt.THREE;
-    if (!_coreGeo) _coreGeo = new T.SphereGeometry(0.15, 12, 10);
-    if (!_orbGeo) _orbGeo = new T.SphereGeometry(0.27, 16, 12);
-    if (!_flameConeGeo) {
-      _flameConeGeo = buildShotTailGeometry(T);
-    }
+    if (!_coreGeo) _coreGeo = new T.SphereGeometry(0.14, 12, 10);
+    if (!_orbGeo) _orbGeo = new T.SphereGeometry(0.24, 18, 14);
+    if (!_shellGeo) _shellGeo = new T.SphereGeometry(0.36, 18, 14);
+    if (!_flameConeGeo) _flameConeGeo = buildShotTailGeometry(T, { width: 0.60, length: 1.72, segX: 4, segY: 14 });
+    if (!_flameOuterGeo) _flameOuterGeo = buildShotTailGeometry(T, { width: 0.92, length: 2.18, segX: 4, segY: 14 });
     if (!_talismanGeo) _talismanGeo = new T.BoxGeometry(0.38, 0.62, 0.045);
+    if (!_talAuraGeo) _talAuraGeo = new T.PlaneGeometry(0.62, 0.94);
     if (!_featherGeo) {
       _featherGeo = new T.OctahedronGeometry(0.32, 0);
       _featherGeo.scale(0.55, 0.22, 2.35);
     }
-    if (!_waveGeo) {
-      _waveGeo = new T.RingGeometry(0.62, 1.22, 24, 1, -Math.PI * 0.44, Math.PI * 0.88);
-      _waveGeo.rotateX(-Math.PI * 0.5);
-      _waveGeo.rotateY(-Math.PI * 0.5);
-    }
+    if (!_waveGeo) _waveGeo = buildShotCrescentGeometry(T, { outerR: 1.32, bandW: 0.72, arcSpan: Math.PI * 0.94, segments: 28 });
+    if (!_waveAuraGeo) _waveAuraGeo = buildShotCrescentGeometry(T, { outerR: 1.44, bandW: 0.92, arcSpan: Math.PI * 1.02, segments: 28 });
     if (!_arrowGeo) {
-      _arrowGeo = new T.ConeGeometry(0.11, 1.38, 6);
+      _arrowGeo = new T.ConeGeometry(0.12, 1.42, 6);
       _arrowGeo.rotateX(Math.PI * 0.5);
     }
     if (!_frostGeo) {
-      _frostGeo = new T.OctahedronGeometry(0.26, 0);
-      _frostGeo.scale(0.58, 0.58, 2.45);
+      _frostGeo = new T.OctahedronGeometry(0.27, 0);
+      _frostGeo.scale(0.58, 0.58, 2.50);
+    }
+    if (!_groundGlowGeo) {
+      _groundGlowGeo = new T.PlaneGeometry(2.0, 2.0);
+      _groundGlowGeo.rotateX(-Math.PI * 0.5);
     }
   }
   function shotGeo() { ensureShotGeos(); return _orbGeo; }
   function shotMaterial() { return getStyleMats('talisman').outer; }
   function goldShotMaterial() { return getStyleMats('gold').outer; }
+
   function getStyleMats(styleKey) {
     const k = SHOT_STYLES[styleKey] ? styleKey : 'talisman';
     if (!_styleMats[k]) {
@@ -130,9 +213,9 @@ export function createBossProjectiles(deps) {
         talMat = new T.MeshStandardMaterial({
           map: k === 'gold' ? _talTexGold : _talTexRed,
           color: k === 'gold' ? 0xf2d58a : 0xc8b89e,
-          emissive: new T.Color(k === 'gold' ? 0xd89a28 : 0x3a100c),
-          emissiveIntensity: k === 'gold' ? 0.55 : 0.14,
-          roughness: 0.76, metalness: 0.10,
+          emissive: new T.Color(k === 'gold' ? 0xd89a28 : 0x521210),
+          emissiveIntensity: k === 'gold' ? 0.62 : 0.24,
+          roughness: 0.74, metalness: 0.12,
           side: T.DoubleSide
         });
       }
@@ -142,42 +225,125 @@ export function createBossProjectiles(deps) {
         transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false,
         side: side || T.FrontSide
       });
-      const orbShader = new T.ShaderMaterial({
+      const coreOrbMat = new T.ShaderMaterial({
         uniforms: {
           uCoreCol: { value: new T.Color(cfg.core) },
           uOuterCol: { value: new T.Color(cfg.outer) },
           uBodyCol: { value: new T.Color(cfg.body) },
-          uTime: { value: 0 }
+          uTime: { value: 0 },
+          uMotion: { value: 1 }
         },
-        vertexShader: SHOT_ORB_VERT, fragmentShader: SHOT_ORB_FRAG,
-        transparent: true, depthWrite: true, fog: false
+        vertexShader: PROJ_CORE_VERT, fragmentShader: PROJ_CORE_FRAG,
+        transparent: true, depthWrite: false, fog: false
       });
-      const tailShader = new T.ShaderMaterial({
+      const shellMat = new T.ShaderMaterial({
+        uniforms: {
+          uOuterCol: { value: new T.Color(cfg.outer) },
+          uInkCol: { value: new T.Color(cfg.ink) },
+          uCoreCol: { value: new T.Color(cfg.core) },
+          uTime: { value: 0 },
+          uMotion: { value: 1 },
+          uOpacity: { value: 0.88 }
+        },
+        vertexShader: PROJ_SHELL_VERT, fragmentShader: PROJ_SHELL_FRAG,
+        transparent: true, depthWrite: false, fog: false, side: T.DoubleSide
+      });
+      const tailInnerMat = new T.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new T.Color(cfg.outer) },
+          uCoreCol: { value: new T.Color(cfg.core) },
+          uInkCol: { value: new T.Color(cfg.ink) },
+          uTime: { value: 0 },
+          uOpacity: { value: 0.86 },
+          uMotion: { value: 1 },
+          uWaveAmp: { value: 1.0 },
+          uInkMode: { value: 0.0 }
+        },
+        vertexShader: PROJ_TAIL_VERT, fragmentShader: PROJ_TAIL_FRAG,
+        transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false,
+        side: T.DoubleSide
+      });
+      const tailOuterMat = new T.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new T.Color(cfg.outer) },
+          uCoreCol: { value: new T.Color(cfg.core) },
+          uInkCol: { value: new T.Color(cfg.ink) },
+          uTime: { value: 0 },
+          uOpacity: { value: 0.78 },
+          uMotion: { value: 1 },
+          uWaveAmp: { value: 1.25 },
+          uInkMode: { value: 1.0 }
+        },
+        vertexShader: PROJ_TAIL_VERT, fragmentShader: PROJ_TAIL_FRAG,
+        transparent: true, depthWrite: false, fog: false,
+        side: T.DoubleSide
+      });
+      const crescentInnerMat = new T.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new T.Color(cfg.outer) },
+          uCoreCol: { value: new T.Color(cfg.core) },
+          uInkCol: { value: new T.Color(cfg.ink) },
+          uTime: { value: 0 },
+          uMotion: { value: 1 },
+          uInkMode: { value: 0.0 }
+        },
+        vertexShader: PROJ_CRESCENT_VERT, fragmentShader: PROJ_CRESCENT_FRAG,
+        transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false,
+        side: T.DoubleSide
+      });
+      const crescentInkMat = new T.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new T.Color(cfg.outer) },
+          uCoreCol: { value: new T.Color(cfg.core) },
+          uInkCol: { value: new T.Color(cfg.ink) },
+          uTime: { value: 0 },
+          uMotion: { value: 1 },
+          uInkMode: { value: 1.0 }
+        },
+        vertexShader: PROJ_CRESCENT_VERT, fragmentShader: PROJ_CRESCENT_FRAG,
+        transparent: true, depthWrite: false, fog: false,
+        side: T.DoubleSide
+      });
+      const runeEdgeMat = new T.ShaderMaterial({
         uniforms: {
           uColor: { value: new T.Color(cfg.outer) },
           uCoreCol: { value: new T.Color(cfg.core) },
           uTime: { value: 0 },
-          uOpacity: { value: 0.72 },
           uMotion: { value: 1 }
         },
-        vertexShader: SHOT_TAIL_VERT, fragmentShader: SHOT_TAIL_FRAG,
+        vertexShader: PROJ_RUNE_EDGE_VERT, fragmentShader: PROJ_RUNE_EDGE_FRAG,
         transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false,
         side: T.DoubleSide
       });
+      const groundGlowMat = new T.MeshBasicMaterial({
+        map: getGroundGlowTex(T),
+        color: cfg.outer,
+        transparent: true,
+        opacity: cfg.glowOp || 0.22,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+        fog: false
+      });
       _styleMats[k] = {
-        core: mkGlow(cfg.core, 0.42, 1.7, 0.85),
-        body: orbShader,
+        core: mkGlow(cfg.core, 0.50, 1.5, 1.15),
+        body: coreOrbMat,
+        shell: shellMat,
         solidBody: new T.MeshStandardMaterial({
-          color: cfg.body, emissive: cfg.outer, emissiveIntensity: 0.58,
-          roughness: 0.36, metalness: 0.32, flatShading: false
+          color: cfg.body, emissive: cfg.outer, emissiveIntensity: 0.78,
+          roughness: 0.28, metalness: 0.36, flatShading: true
         }),
-        outer: tailShader,
-        ring: mkGlow(cfg.ring, 0.62, 2.0, 1.05, T.DoubleSide),
+        outer: tailInnerMat,
+        tailOuter: tailOuterMat,
+        crescent: crescentInnerMat,
+        crescentInk: crescentInkMat,
+        runeEdge: runeEdgeMat,
+        groundGlow: groundGlowMat,
         tal: talMat
       };
     }
     return _styleMats[k];
   }
+
   function hazardGeo() {
     if (!_hazGeo) _hazGeo = new rt.THREE.CircleGeometry(1, 28);
     return _hazGeo;
@@ -196,53 +362,59 @@ export function createBossProjectiles(deps) {
     const mats = getStyleMats(k);
     const u = grp.userData;
     u.style = k;
+    u.scaleVal = cfg.scale;
     u.core.material = mats.core;
     u.orb.material = mats.body;
+    u.shell.material = mats.shell;
     u.flame.material = mats.outer;
+    u.flameOuter.material = mats.tailOuter;
     u.talisman.material = mats.tal || mats.outer;
-    u.feather.material = mats.solidBody || mats.body;
-    u.wave.material = mats.ring;
-    if (u.arrow) u.arrow.material = mats.solidBody || mats.body;
-    if (u.frost) u.frost.material = mats.solidBody || mats.body;
+    u.talAura.material = mats.runeEdge;
+    u.feather.material = mats.solidBody;
+    u.wave.material = mats.crescent;
+    u.waveAura.material = mats.crescentInk;
+    u.arrow.material = mats.solidBody;
+    u.frost.material = mats.solidBody;
+    u.groundGlow.material = mats.groundGlow;
 
-    u.core.visible = (k !== 'wave' && k !== 'fanblade' && k !== 'talisman' && k !== 'gold');
-    u.orb.visible = false;
-    u.flame.visible = false;
-    u.talisman.visible = false;
-    u.feather.visible = false;
-    u.wave.visible = false;
-    if (u.arrow) u.arrow.visible = false;
-    if (u.frost) u.frost.visible = false;
+    const isOrb = (k === 'fire' || k === 'soul' || k === 'foxorb' || k === 'jadebreath');
+    const isWave = (k === 'wave' || k === 'fanblade');
+    const isTal = (k === 'talisman' || k === 'gold');
+    const isPierce = (k === 'arrow' || k === 'frostshard' || k === 'sunfeather');
 
-    if (k === 'fire' || k === 'soul') {
-      u.orb.visible = true;
-      u.orb.position.set(0, 0, 0);
-      u.orb.scale.set(1.05, 1.05, 1.05);
-      u.flame.visible = true;
-    } else if (k === 'talisman' || k === 'gold') {
-      u.talisman.visible = true;
-    } else if (k === 'sunfeather') {
-      u.feather.visible = true;
-      u.flame.visible = true;
-    } else if (k === 'foxorb') {
-      u.orb.visible = true;
-      u.orb.position.set(0, 0, 0);
-      u.orb.scale.set(1.12, 1.12, 1.12);
-      u.flame.visible = true;
-    } else if (k === 'jadebreath') {
-      u.orb.visible = true;
-      u.orb.position.set(0, 0, 0);
-      u.orb.scale.set(1.18, 1.18, 1.18);
-      u.flame.visible = true;
-    } else if (k === 'wave' || k === 'fanblade') {
-      u.wave.visible = true;
-    } else if (k === 'arrow') {
-      if (u.arrow) u.arrow.visible = true;
-      u.flame.visible = true;
-    } else if (k === 'frostshard') {
-      if (u.frost) u.frost.visible = true;
-      u.flame.visible = true;
+    u.core.visible = isOrb || isPierce;
+    u.orb.visible = isOrb;
+    u.shell.visible = isOrb || isPierce;
+    u.flame.visible = isOrb || isPierce;
+    u.flameOuter.visible = isOrb || isPierce || isTal;
+    u.talisman.visible = isTal;
+    u.talAura.visible = isTal;
+    u.feather.visible = (k === 'sunfeather');
+    u.wave.visible = isWave;
+    u.waveAura.visible = isWave;
+    u.arrow.visible = (k === 'arrow');
+    u.frost.visible = (k === 'frostshard');
+    u.groundGlow.visible = true;
+
+    if (isOrb) {
+      const s = k === 'jadebreath' ? 1.18 : (k === 'foxorb' ? 1.12 : 1.05);
+      u.orb.scale.setScalar(s);
+      u.shell.scale.set(s * 1.14, s * 1.14, s * 1.24);
+      u.flame.position.set(0, 0, -0.14);
+      u.flameOuter.position.set(0, 0, -0.10);
+      u.groundGlow.scale.set(1.15, 1.15, 1);
+    } else if (isPierce) {
+      u.shell.scale.set(0.74, 0.74, 1.85);
+      u.flame.position.set(0, 0, -0.22);
+      u.flameOuter.position.set(0, 0, -0.18);
+      u.groundGlow.scale.set(0.95, 1.45, 1);
+    } else if (isWave) {
+      u.groundGlow.scale.set(2.05, 1.25, 1);
+    } else if (isTal) {
+      u.flameOuter.position.set(0, 0, -0.16);
+      u.groundGlow.scale.set(0.92, 0.92, 1);
     }
+
     u.orb.position.set(0, 0, 0);
     grp.scale.setScalar(cfg.scale);
   }
@@ -254,19 +426,36 @@ export function createBossProjectiles(deps) {
       grp = new rt.THREE.Group();
       const mats = getStyleMats('talisman');
       const core = new rt.THREE.Mesh(_coreGeo, mats.core);
+      core.renderOrder = 8;
       const orb = new rt.THREE.Mesh(_orbGeo, mats.body);
+      orb.renderOrder = 6;
+      const shell = new rt.THREE.Mesh(_shellGeo, mats.shell);
+      shell.renderOrder = 7;
       const flame = new rt.THREE.Mesh(_flameConeGeo, mats.outer);
-      flame.position.set(0, 0, -0.28);
+      flame.position.set(0, 0, -0.14);
+      flame.renderOrder = 6;
+      const flameOuter = new rt.THREE.Mesh(_flameOuterGeo, mats.tailOuter);
+      flameOuter.position.set(0, 0, -0.10);
+      flameOuter.renderOrder = 5;
       const talisman = new rt.THREE.Mesh(_talismanGeo, mats.tal || mats.outer);
       talisman.rotation.x = Math.PI * 0.32;
-      const feather = new rt.THREE.Mesh(_featherGeo, mats.body);
-      const wave = new rt.THREE.Mesh(_waveGeo, mats.outer);
-      const arrow = new rt.THREE.Mesh(_arrowGeo, mats.body);
-      const frost = new rt.THREE.Mesh(_frostGeo, mats.body);
-      grp.add(core, orb, flame, talisman, feather, wave, arrow, frost);
+      const talAura = new rt.THREE.Mesh(_talAuraGeo, mats.runeEdge);
+      talAura.rotation.x = Math.PI * 0.32;
+      talAura.renderOrder = 6;
+      const feather = new rt.THREE.Mesh(_featherGeo, mats.solidBody);
+      const wave = new rt.THREE.Mesh(_waveGeo, mats.crescent);
+      wave.renderOrder = 7;
+      const waveAura = new rt.THREE.Mesh(_waveAuraGeo, mats.crescentInk);
+      waveAura.position.set(0, -0.04, -0.10);
+      waveAura.renderOrder = 5;
+      const arrow = new rt.THREE.Mesh(_arrowGeo, mats.solidBody);
+      const frost = new rt.THREE.Mesh(_frostGeo, mats.solidBody);
+      const groundGlow = new rt.THREE.Mesh(_groundGlowGeo, mats.groundGlow);
+      groundGlow.renderOrder = 2;
+      grp.add(groundGlow, flameOuter, waveAura, core, orb, shell, flame, talisman, talAura, feather, wave, arrow, frost);
       grp.userData = {
-        pooled: true, style: 'talisman',
-        core, orb, flame, talisman, feather, wave, arrow, frost
+        pooled: true, style: 'talisman', scaleVal: 1.0,
+        core, orb, shell, flame, flameOuter, talisman, talAura, feather, wave, waveAura, arrow, frost, groundGlow
       };
     }
     applyShotStyle(grp, styleKey);
@@ -274,12 +463,24 @@ export function createBossProjectiles(deps) {
     if (grp.parent !== rt.three.scene) rt.three.scene.add(grp);
     return grp;
   }
+
   function releaseShotMesh(m) {
     if (!m) return;
     m.visible = false;
     if (shotPool.length < SHOT_POOL_MAX) shotPool.push(m);
     else if (m.parent) m.parent.remove(m);
   }
+
+  function syncStyleUniforms(mats, clock, motion) {
+    const list = [mats.body, mats.shell, mats.outer, mats.tailOuter, mats.crescent, mats.crescentInk, mats.runeEdge];
+    for (let i = 0; i < list.length; i++) {
+      const uni = list[i] && list[i].uniforms;
+      if (!uni) continue;
+      if (uni.uTime) uni.uTime.value = clock;
+      if (uni.uMotion) uni.uMotion.value = motion;
+    }
+  }
+
   function spawnShot(from, opts) {
     if (!rt.S || !rt.three) return null;
     while (rt.S.shots.length >= SHOT_POOL_MAX) {
@@ -294,6 +495,9 @@ export function createBossProjectiles(deps) {
     const y0 = o.y != null ? o.y : 0.92;
     const mesh = takeShotMesh(styleKey);
     mesh.position.set(from.x, y0, from.z);
+    if (mesh.userData && mesh.userData.groundGlow) {
+      mesh.userData.groundGlow.position.set(0, -(y0 - 0.05) / (styleCfg.scale || 1), 0);
+    }
     const d = Math.hypot(rt.S.hero.x - from.x, rt.S.hero.z - from.z) || 1;
     const vx = o.vx != null ? o.vx : (o.ang != null ? Math.cos(o.ang) * spd : (rt.S.hero.x - from.x) / d * spd);
     const vz = o.vz != null ? o.vz : (o.ang != null ? Math.sin(o.ang) * spd : (rt.S.hero.z - from.z) / d * spd);
@@ -319,8 +523,13 @@ export function createBossProjectiles(deps) {
     }
     return shot;
   }
+
   function stepShots(dt) {
     if (!rt.S || !rt.S.shots || !rt.S.shots.length) return;
+    const motion = (rt.reducedMotion && rt.reducedMotion()) ? 0 : 1;
+    _vfxClock += dt * motion;
+    for (const key in _styleMats) syncStyleUniforms(_styleMats[key], _vfxClock, motion);
+
     const list = rt.S.shots;
     let w = 0;
     for (let i = 0; i < list.length; i++) {
@@ -334,36 +543,46 @@ export function createBossProjectiles(deps) {
       }
       sh.x += sh.vx * dt;
       sh.z += sh.vz * dt;
-      const py = (sh.y != null ? sh.y : 0.92) + Math.sin(sh.t * 11) * 0.08;
+      const py = (sh.y != null ? sh.y : 0.92) + Math.sin(sh.t * 11 * motion) * 0.07;
       if (sh.mesh) {
         sh.mesh.position.set(sh.x, py, sh.z);
         sh.mesh.rotation.y = Math.atan2(sh.vx, sh.vz);
         const u = sh.mesh.userData;
         if (u) {
           if (u.orb && u.orb.visible) {
-            u.orb.rotation.x += dt * 5.2; u.orb.rotation.y += dt * 4.4;
-            if (u.orb.material && u.orb.material.uniforms && u.orb.material.uniforms.uTime) u.orb.material.uniforms.uTime.value = sh.t;
+            u.orb.rotation.x += dt * 4.4 * motion;
+            u.orb.rotation.y += dt * 3.8 * motion;
           }
-          if (u.talisman && u.talisman.visible) u.talisman.rotation.z += dt * 11.0;
-          if (u.feather && u.feather.visible) u.feather.rotation.z += dt * 12.0;
+          if (u.talisman && u.talisman.visible) {
+            const spin = dt * 10.5 * motion;
+            u.talisman.rotation.z += spin;
+            if (u.talAura) u.talAura.rotation.z = u.talisman.rotation.z;
+          }
+          if (u.feather && u.feather.visible) u.feather.rotation.z += dt * 11.5 * motion;
           if (u.flame && u.flame.visible) {
-            const fu = u.flame.material && u.flame.material.uniforms;
-            const motion = (rt.reducedMotion && rt.reducedMotion()) ? 0 : 1;
-            const fl = 1.0 + Math.sin(sh.t * 20) * 0.08 * motion;
-            const thin = u.style === 'arrow' ? 0.55 : 1;
-            u.flame.scale.set(fl * thin, fl * thin, 1.3);
-            if (fu && fu.uTime) fu.uTime.value = sh.t;
-            if (fu && fu.uMotion) fu.uMotion.value = motion;
+            const fl = 1.0 + Math.sin(sh.t * 18 * motion) * 0.08;
+            const thin = u.style === 'arrow' ? 0.52 : (u.style === 'frostshard' ? 0.68 : 1.0);
+            u.flame.scale.set(fl * thin, fl * thin, 1.26);
           }
-          const pulse = 1.0 + Math.sin(sh.t * 18) * 0.12;
-          if (u.core && u.core.visible) u.core.scale.setScalar(pulse);
+          if (u.flameOuter && u.flameOuter.visible) {
+            const fl2 = 1.0 + Math.cos(sh.t * 15 * motion) * 0.09;
+            const thin2 = (u.style === 'talisman' || u.style === 'gold') ? 0.48 : (u.style === 'arrow' ? 0.60 : 1.05);
+            const len2 = (u.style === 'talisman' || u.style === 'gold') ? 0.72 : 1.22;
+            u.flameOuter.scale.set(fl2 * thin2, fl2 * thin2, len2);
+          }
+          if (u.core && u.core.visible) {
+            u.core.scale.setScalar(1.0 + Math.sin(sh.t * 18 * motion) * 0.14);
+          }
+          if (u.groundGlow) {
+            u.groundGlow.position.set(0, -(py - 0.05) / (u.scaleVal || 1), 0);
+          }
         }
       }
       sh.sparkT = (sh.sparkT || 0) + dt;
-      if (sh.sparkT >= 0.07 && sh.mesh && sh.mesh.visible && rt.three && rt.three.vfx3d) {
+      if (sh.sparkT >= 0.065 && sh.mesh && sh.mesh.visible && rt.three && rt.three.vfx3d) {
         sh.sparkT = 0;
-        rt.three.vfx3d.spawnSparks(sh.x, sh.z, 2, { color: sh.sparkHex || 0xc9a6ff, speed: 1.8 });
-        rt.three.vfx3d.spawnSmokePlume(sh.x, sh.z, 1, { tint: sh.style === 'frostshard' ? 'snow' : 'soot', y: py, scale: 0.34, speed: 0.5, life: 0.28, opacity: 0.30, spread: 0.10 });
+        rt.three.vfx3d.spawnSparks(sh.x, sh.z, 2, { color: sh.sparkHex || 0xc9a6ff, speed: 2.0 });
+        rt.three.vfx3d.spawnSmokePlume(sh.x, sh.z, 1, { tint: sh.style === 'frostshard' ? 'snow' : 'soot', y: py, scale: 0.36, speed: 0.55, life: 0.30, opacity: 0.32, spread: 0.12 });
       }
       const reached = Math.hypot(rt.S.hero.x - sh.x, rt.S.hero.z - sh.z) <= (sh.r || rt.CFG.shotR || 0.42) + 0.55;
       if (reached) {
