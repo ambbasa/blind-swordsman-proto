@@ -41,7 +41,7 @@ test('element crystal tints are cached per kind on cloned Mat_Crystal only, with
   assert.match(src, /tintCache\.get\(key\)/);
   assert.match(src, /m = base\.clone\(\)/);
   assert.match(src, /o\.material\.name === 'Mat_Crystal'/);
-  assert.match(src, /\.glb\?v=v623/);
+  assert.match(src, /\.glb\?v=v624/);
   assert.match(src, /if \(spr\) spr\.visible = false/);
   assert.match(read('v2/js/modules/stageFlow.js'), /attachDropModel\(e\.obj, type/);
 });

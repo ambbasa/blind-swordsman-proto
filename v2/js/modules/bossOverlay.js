@@ -121,24 +121,10 @@ function drawBossPat(ctx, r, hs) {
     const K = P.kiai, T = z.kiai.t, f = rt.clamp(z.stateT / T, 0, 1), g0 = (T - kiaiWin(K)) / T;
     const open = z.stateT >= T - kiaiWin(K), lock = z.kiai.lock;
     rt.bossFx.drawKiaiFocalGauge(ctx, r, hs, f, g0, open, lock, t);
-    if (onScr) rt.bossFx.drawKiaiVortex(ctx, rt.projectXZ, z.x, z.z, f, open && !lock, t, rt.S.hero);
   }
-  /* 내려찍기 예고: v0.52 커스텀 수묵 만다라 + 수렴 백금 타이밍 링 */
   if (z.state === 'slamTele' && z.slam) {
-    const f = rt.clamp(z.stateT / z.slam.tele, 0, 1);
-    rt.bossFx.drawSlamTele(ctx, rt.projectXZ, z.slam.x, z.slam.z, P.slam.r, f, t);
     const spSlam = rt.projectXZ(z.slam.x, z.slam.z, 0.2);
     if (spSlam.ok) drawWorldTag(ctx, spSlam.x, spSlam.y, '원 밖 회피!', '#efc6bc', 'rgba(22,10,10,0.86)', 'rgba(184,68,54,0.74)');
-  }
-  /* 언월 횡참 예고: v0.53 3D 바닥 수묵 초승달 붓결 + 수렴 백금 칼날 호선 */
-  if (z.state === 'sweepTele' && z.sweep) {
-    const f = rt.clamp(z.stateT / Math.max(0.01, z.sweep.tele), 0, 1);
-    rt.bossFx.drawSweepTele(ctx, rt.projectXZ, z.x, z.z, z.sweep.aimA, z.sweep.arc, z.sweep.range, f, t);
-  }
-  /* v333 Phase 1-4: 보스 일반 근접 공격 바닥 부채꼴 예고(attack-tell 가독성 확보) */
-  if (z.state === 'melee' && z.melee && !z.melee.hit) {
-    const mf = rt.clamp(z.stateT / Math.max(0.01, z.melee.tell || 0.42), 0, 1);
-    rt.bossFx.drawSweepTele(ctx, rt.projectXZ, z.x, z.z, z.melee.aimA, (z.melee.halfArc || 1.45) * 2, z.melee.range || 5.8, mf, t, true);
   }
   /* v1.02 신규 4대 기믹 최상위 시각 계층 렌더링 */
   if (z && z.alive) {
@@ -189,11 +175,6 @@ function drawBossPat(ctx, r, hs) {
       const zsp = rt.S.spirits[zi];
       if (zsp && zsp.alive && zsp.zoneTag) rt.bossFx.drawZoneSpiritGuide(ctx, rt.projectXZ, rt.S.hero, zsp, tt2);
     }
-  }
-  /* 부적 탄막 예고: v0.53 공중 정렬 살부적 편대 + 갈필 먹연기 궤적 */
-  if (z.state === 'volleyTele' && onScr) {
-    const Vo = P.volley, f = rt.clamp(z.stateT / (z.volleyTele || Vo.tele), 0, 1);
-    rt.bossFx.drawVolleyTele(ctx, rt.projectXZ, z.x, z.z, z.aimA, Vo.n, Vo.spread, f, t, z.volleyGold);
   }
   /* 영창 중 회전 수묵 만다라 진법 */
   if (z.state === 'chant' && z.chant && onScr) {

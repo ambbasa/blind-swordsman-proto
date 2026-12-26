@@ -1,5 +1,5 @@
-import { addRitePropBeacon, tintRitePropModel } from './modules/bossRiteBeacons.js?v=v623';
-import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from './modules/simanVfxShaders.js?v=v623';
+import { addRitePropBeacon, tintRitePropModel } from './modules/bossRiteBeacons.js?v=v624';
+import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from './modules/simanVfxShaders.js?v=v624';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -15,8 +15,9 @@ import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from '
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v623';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v623';
+import { clamp } from './modules/mathUtil.js?v=v624';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v624';
+import { createBossTelegraph3D, createSoftGlowTex } from './modules/bossTelegraph3d.js?v=v624';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -215,7 +216,7 @@ export class BossFx {
       '  float nFine = _zn(p * 11.0 - vec2(uTime * 0.9, uTime * 0.6));',
       '  float rw = r + (nW - 0.5) * 0.032;',
       '  vec3 inkC=vec3(0.05,0.03,0.04), dangerC=vec3(0.52,0.09,0.07), emberC=vec3(0.84,0.28,0.11);',
-      '  vec3 safeC=vec3(0.11,0.48,0.39), safeRimC=vec3(0.28,0.72,0.58), goldC=vec3(0.86,0.66,0.34);',
+      '  vec3 safeC=vec3(0.11,0.42,0.35), safeRimC=vec3(0.32,0.62,0.52), goldC=vec3(0.86,0.66,0.34);',
       '  vec3 col = inkC; float alpha = 0.0;',
       '  if (uMode < 0.5) {',
       '    float outerInk = exp(-pow((rw - 0.95) / 0.035, 2.0));',
@@ -423,7 +424,8 @@ export class BossFx {
       cursedWardPool.push({
         group: wg, crackMesh: crackMesh, crackMat: crackMat,
         vortexMesh: vortexMesh, vortexMat: vortexMat,
-        crystalGrp: crystalGrp, haloMesh: haloMesh, shards: shards
+        crystalGrp: crystalGrp, haloMesh: haloMesh, shards: shards,
+        hasGlb: false, glbModel: null
       });
     }
     /* v277: 구미호 원혼 흡수(soulOrbs) 3D 입체 원혼 구슬 + 3D 여우불 고리 + 보스 연결 광선 풀 */
@@ -523,17 +525,16 @@ export class BossFx {
     chainStakeBeam.frustumCulled = false;
     scene.add(chainStakeBeam);
 
-    /* v278: 3막 나락의 봉인맥(seal) 3D 부유 봉인 수정 + 회전 토러스 + 순서 연결 영맥 광선 풀 */
     const sealActiveMat = new THREE.MeshStandardMaterial({
-      color: 0x0b3a2e, emissive: 0x4ef5c8, emissiveIntensity: 1.75,
-      roughness: 0.20, metalness: 0.42, flatShading: true
+      color: 0x0b3a2e, emissive: 0x4f9e86, emissiveIntensity: 1.35,
+      roughness: 0.26, metalness: 0.42, flatShading: true
     });
     const sealWaitMat = new THREE.MeshStandardMaterial({
-      color: 0x1e1836, emissive: 0x8e7cf0, emissiveIntensity: 0.85,
-      roughness: 0.35, metalness: 0.35, flatShading: true
+      color: 0x1e1836, emissive: 0x7c6cb8, emissiveIntensity: 0.72,
+      roughness: 0.38, metalness: 0.35, flatShading: true
     });
-    const sealHaloMat = mkEnergyMat(0x42c89e, 0.56);
     const sealLinkMat = mkEnergyMat(0x9a7ad8, 0.42);
+    const sealGlowTex = createSoftGlowTex(THREE);
     const sealNodePool = [];
     for (let ni = 0; ni < 3; ni++) {
       const ng = new THREE.Group();
@@ -546,14 +547,18 @@ export class BossFx {
       dec.renderOrder = 3;
       const cry = new THREE.Mesh(stakeCrystalGeo, sealActiveMat);
       cry.position.y = 0.95;
-      const halo = new THREE.Mesh(soulOrbRingGeo, sealHaloMat);
-      halo.position.y = 0.95;
-      halo.rotation.x = Math.PI * 0.46;
-      ng.add(dec, cry, halo);
+      const glowMat = new THREE.MeshBasicMaterial({
+        map: sealGlowTex, color: 0x3f8f79, transparent: true, opacity: 0.30,
+        blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: false
+      });
+      const glowMesh = new THREE.Mesh(geo, glowMat);
+      glowMesh.position.y = 0.062;
+      glowMesh.renderOrder = 4;
+      ng.add(dec, cry, glowMesh);
       ng.visible = false;
       ng.frustumCulled = false;
       scene.add(ng);
-      sealNodePool.push({ group: ng, dec: dec, decMat: decMat, cry: cry, halo: halo });
+      sealNodePool.push({ group: ng, dec: dec, decMat: decMat, cry: cry, glowMesh: glowMesh, glowMat: glowMat, hasGlb: false, glbModel: null });
     }
     const sealLinkPool = [];
     for (let li = 0; li < 2; li++) {
@@ -793,9 +798,9 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v623').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v624').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
-        try { return [key, await loadPropModel(key + '.glb?v=v623')]; } catch (_) { return [key, null]; }
+        try { return [key, await loadPropModel(key + '.glb?v=v624')]; } catch (_) { return [key, null]; }
       }));
       const map = new Map(entries);
       /* v406: Forma v0.4.5 프로시저럴 3D GLB 에셋을 보스 기믹 풀(석비·혈석·번개말뚝)에 자동 마운트 */
@@ -823,17 +828,20 @@ export class BossFx {
           const m = clonePropModel(bloodTpl);
           m.scale.setScalar(0.92);
           slot.group.add(m);
-          if (slot.cry) slot.cry.visible = false;
-          if (slot.inner) slot.inner.visible = false;
+          slot.hasGlb = true;
+          slot.glbModel = m;
+          if (slot.crystalGrp) slot.crystalGrp.visible = false;
+          if (slot.haloMesh) slot.haloMesh.visible = false;
         });
       }
-      /* v407: 잔여 보스 기믹 3종(봉인 수정·원혼 구슬·결계 제단) Forma GLB 자동 마운트 */
       const sealTpl = map.get('forma_seal_crystal');
       if (sealTpl && sealNodePool) {
         sealNodePool.forEach(function (slot) {
           const m = clonePropModel(sealTpl);
           m.scale.setScalar(1.0);
           slot.group.add(m);
+          slot.hasGlb = true;
+          slot.glbModel = m;
           if (slot.cry) slot.cry.visible = false;
         });
       }
@@ -856,8 +864,9 @@ export class BossFx {
       }
       return map;
     });
+    const telegraphs3d = createBossTelegraph3D(THREE, scene, geo);
     this.ground3d = {
-      bossMandala, sweepMesh, hazardPool, impactPool, beamPool, zoneMesh, bandPool,
+      bossMandala, sweepMesh, telegraphs3d, hazardPool, impactPool, beamPool, zoneMesh, bandPool,
       cursedWardPool, soulOrbPool, losPillarPool, chainStakePool, chainStakeBeam,
       sealNodePool, sealLinkPool, sealActiveMat, sealWaitMat,
       riteAnchor, riteDec, riteRing, riteRingMat, soakHaloMat, rhythmInnerMat,
@@ -882,7 +891,7 @@ export class BossFx {
     slot.mesh.rotation.y = slot.seed;
   }
 
-  syncGround3D(boss, hazards, t, dt, slamR, wards, hero, shrinkPillars) {
+  syncGround3D(boss, hazards, t, dt, slamR, wards, hero, shrinkPillars, opts) {
     const g = this.ground3d;
     if (!g) return;
     if (g._energyMats) { for (let _ei = 0; _ei < g._energyMats.length; _ei++) g._energyMats[_ei].uniforms.uTime.value = t || 0; }
@@ -942,21 +951,9 @@ export class BossFx {
       } else if (rite?.kind === 'sheath') {
         show = true; R = rite.beat === 1 ? 3 : 1.8; rot = t * (rite.beat === 2 ? -1 : 2);
         op = 0.7 + 0.2 * Math.sin(t * 8);
-      } else if (boss.state === 'slamTele' && boss.slam) {
-        const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.slam.tele), 0, 1);
-        show = true; bx = boss.slam.x; bz = boss.slam.z;
-        R = (slamR || 3.2) * 1.04; rot = (t || 0) * 0.85; op = 0.48 + 0.44 * u;
       } else if (boss.state === 'chant' && boss.chant) {
         show = true; bx = boss.x; bz = boss.z;
         R = 2.7 + 0.25 * Math.sin((t || 0) * 4); rot = (t || 0) * 0.55; op = 0.78;
-      } else if (boss.state === 'kiai' && boss.kiai) {
-        const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.kiai.t), 0, 1);
-        show = true; bx = boss.x; bz = boss.z;
-        R = 3.2 - 0.8 * u; rot = -(t || 0) * 1.15; op = 0.55 + 0.35 * u;
-      } else if (boss.state === 'volleyTele') {
-        const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.volleyTele || 0.8), 0, 1);
-        show = true; bx = boss.x; bz = boss.z;
-        R = 2.35 + 0.35 * u; rot = (t || 0) * 1.1; op = 0.45 + 0.42 * u;
       } else if (boss.state === 'soulOrbs' && boss.soulOrbs) {
         const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.soulOrbs.dur), 0, 1);
         show = true; bx = boss.x; bz = boss.z;
@@ -986,15 +983,6 @@ export class BossFx {
           sw.scale.set(5, 1, 5);
           sw.rotation.y = -(rite.angle + rite.side * Math.PI / 2);
           sw.material.opacity = 0.55 + 0.4 * clamp(rite.time / rite.duration, 0, 1);
-        } else if (boss.state === 'sweepTele' && boss.sweep) {
-          const u = clamp((boss.stateT || 0) / Math.max(0.01, boss.sweep.tele), 0, 1);
-          const sr = (boss.sweep.range || 6.0) * 1.08;
-          sw.visible = true;
-          sw.position.set(boss.x, 0.054, boss.z);
-          sw.scale.set(sr, 1, sr);
-          /* PlaneGeometry rotateX(-PI/2)는 캔버스 +X가 월드 +X, 캔버스 +Y가 월드 +Z -> rotation.y = -aimA */
-          sw.rotation.y = -(boss.sweep.aimA || 0);
-          sw.material.opacity = 0.50 + 0.46 * u;
         } else {
           sw.visible = false;
         }
@@ -1005,6 +993,7 @@ export class BossFx {
     }
 
     /* 1.8) v277: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
+    if (g.telegraphs3d) g.telegraphs3d.update(boss, t, slamR, opts);
     const bp = g.beamPool;
     if (bp && bp.length >= 2) {
       bp[0].visible = false;
@@ -1327,17 +1316,26 @@ export class BossFx {
           const pulse = isCur ? (1.0 + 0.16 * Math.sin(nowT * 7.5)) : 1.0;
           slot.group.visible = true;
           slot.group.position.set(nd.x, 0, nd.z);
-          slot.cry.material = isCur ? g.sealActiveMat : g.sealWaitMat;
-          slot.cry.scale.setScalar(isCur ? 1.18 * pulse : 0.85);
-          slot.cry.position.y = (isCur ? 1.02 : 0.84) + 0.12 * Math.sin(nowT * 5.0 + ni);
-          slot.cry.rotation.y = nowT * (isCur ? 3.2 : 1.4) + ni;
+          const animT = (opts && opts.reducedMotion) ? 0 : nowT;
+          slot.cry.visible = !slot.hasGlb;
+          if (!slot.hasGlb) {
+            slot.cry.material = isCur ? g.sealActiveMat : g.sealWaitMat;
+            slot.cry.scale.setScalar(isCur ? 1.18 * pulse : 0.85);
+            slot.cry.position.y = (isCur ? 1.02 : 0.84) + 0.12 * Math.sin(animT * 5.0 + ni);
+            slot.cry.rotation.y = animT * (isCur ? 3.2 : 1.4) + ni;
+          } else if (slot.glbModel) {
+            slot.glbModel.scale.setScalar(isCur ? 1.08 * pulse : 0.92);
+            slot.glbModel.rotation.y = animT * (isCur ? 1.2 : 0.5) + ni;
+          }
           slot.dec.scale.set((isCur ? 1.55 : 1.05) * pulse, 1, (isCur ? 1.55 : 1.05) * pulse);
-          slot.dec.rotation.y = nowT * (isCur ? 2.4 : 0.9) + ni;
-          slot.decMat.opacity = isCur ? 0.92 : 0.42;
-          slot.halo.visible = isCur;
-          if (isCur) {
-            slot.halo.scale.setScalar(1.25 * pulse);
-            slot.halo.rotation.z = nowT * 3.8;
+          slot.dec.rotation.y = animT * (isCur ? 2.4 : 0.9) + ni;
+          slot.decMat.opacity = isCur ? 0.84 : 0.38;
+          if (slot.glowMesh) {
+            slot.glowMesh.visible = isCur;
+            if (isCur) {
+              slot.glowMesh.scale.set(1.85 * pulse, 1, 1.85 * pulse);
+              slot.glowMat.opacity = 0.28 + 0.10 * Math.sin(animT * 4.5);
+            }
           }
         }
         if (slp) {
@@ -1528,34 +1526,45 @@ export class BossFx {
           const r = w.r || 1.05;
           slot.group.visible = true;
           slot.group.position.set(w.x, 0, w.z);
+          const wardT = (opts && opts.reducedMotion) ? 0 : nowT;
           if (!w.armed) {
             const f = clamp((w.age || 0) / Math.max(0.1, w.armDur || 1.2), 0, 1);
             const sr = r * (0.45 + 0.55 * f);
             slot.crackMesh.scale.set(sr, 1, sr);
             slot.crackMat.opacity = 0.25 + 0.45 * f;
             slot.vortexMesh.scale.set(sr * 0.9, 1, sr * 0.9);
-            slot.vortexMesh.rotation.y = nowT * 0.9;
+            slot.vortexMesh.rotation.y = wardT * 0.9;
             slot.vortexMat.opacity = 0.22 + 0.42 * f;
-            slot.crystalGrp.visible = true;
-            slot.crystalGrp.position.y = 0.18 + 0.58 * f;
-            slot.crystalGrp.scale.setScalar(0.35 + 0.65 * f);
-            slot.crystalGrp.rotation.y = nowT * 1.4 + wi;
+            slot.crystalGrp.visible = !slot.hasGlb;
+            if (!slot.hasGlb) {
+              slot.crystalGrp.position.y = 0.18 + 0.58 * f;
+              slot.crystalGrp.scale.setScalar(0.35 + 0.65 * f);
+              slot.crystalGrp.rotation.y = wardT * 1.4 + wi;
+            } else if (slot.glbModel) {
+              slot.glbModel.scale.setScalar(0.92 * (0.35 + 0.65 * f));
+              slot.glbModel.position.y = -0.35 * (1 - f);
+            }
           } else {
-            const pulse = 1.0 + 0.08 * Math.sin(nowT * 6.0 + wi);
+            const pulse = 1.0 + 0.08 * Math.sin(wardT * 6.0 + wi);
             slot.crackMesh.scale.set(r * 1.15, 1, r * 1.15);
             slot.crackMat.opacity = 0.78;
             slot.vortexMesh.scale.set(r * 1.12 * pulse, 1, r * 1.12 * pulse);
-            slot.vortexMesh.rotation.y = nowT * 1.6 + wi;
-            slot.vortexMat.opacity = 0.78 + 0.16 * Math.sin(nowT * 7.0 + wi);
-            slot.crystalGrp.visible = true;
-            slot.crystalGrp.position.y = 0.80 + 0.12 * Math.sin(nowT * 4.2 + wi);
-            slot.crystalGrp.scale.setScalar(1.0);
-            slot.crystalGrp.rotation.y = nowT * 1.8 + wi;
-            slot.haloMesh.rotation.z = nowT * 2.4;
-            for (let si = 0; si < slot.shards.length; si++) {
-              const sa = nowT * 3.1 + (si * Math.PI * 2) / 3 + wi;
-              slot.shards[si].position.set(Math.cos(sa) * 0.52, Math.sin(nowT * 4.5 + si) * 0.12, Math.sin(sa) * 0.52);
-              slot.shards[si].rotation.y = -sa;
+            slot.vortexMesh.rotation.y = wardT * 1.6 + wi;
+            slot.vortexMat.opacity = 0.78 + 0.16 * Math.sin(wardT * 7.0 + wi);
+            slot.crystalGrp.visible = !slot.hasGlb;
+            if (!slot.hasGlb) {
+              slot.crystalGrp.position.y = 0.80 + 0.12 * Math.sin(wardT * 4.2 + wi);
+              slot.crystalGrp.scale.setScalar(1.0);
+              slot.crystalGrp.rotation.y = wardT * 1.8 + wi;
+              slot.haloMesh.rotation.z = wardT * 2.4;
+              for (let si = 0; si < slot.shards.length; si++) {
+                const sa = wardT * 3.1 + (si * Math.PI * 2) / 3 + wi;
+                slot.shards[si].position.set(Math.cos(sa) * 0.52, Math.sin(wardT * 4.5 + si) * 0.12, Math.sin(sa) * 0.52);
+                slot.shards[si].rotation.y = -sa;
+              }
+            } else if (slot.glbModel) {
+              slot.glbModel.scale.setScalar(0.92 * (0.98 + 0.03 * Math.sin(wardT * 4.2 + wi)));
+              slot.glbModel.position.y = 0;
             }
           }
         }
@@ -1592,6 +1601,7 @@ export class BossFx {
     if (this.ground3d) {
       this.ground3d.bossMandala.visible = false;
       if (this.ground3d.sweepMesh) this.ground3d.sweepMesh.visible = false;
+      if (this.ground3d.telegraphs3d) this.ground3d.telegraphs3d.hideAll();
       if (this.ground3d.zoneMesh) this.ground3d.zoneMesh.visible = false;
       if (this.ground3d.beamPool) this.ground3d.beamPool.forEach(function (m) { m.visible = false; });
       if (this.ground3d.bandPool) this.ground3d.bandPool.forEach(function (m) { m.visible = false; });

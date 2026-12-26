@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v623';
+import { clamp } from './mathUtil.js?v=v624';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -356,13 +356,13 @@ export const bossFx2dMethods = {
       if (danger) {
         ctx.fillStyle = urgent ? (pal.dangerFill + '0.48)') : (pal.dangerFill + (0.24 + 0.20 * u).toFixed(3) + ')');
         ctx.fill();
-        ctx.strokeStyle = urgent ? '#fff0b8' : '#ff4838';
+        ctx.strokeStyle = urgent ? '#fff0b8' : '#b83c2e';
         ctx.lineWidth = urgent ? 3.2 : 2.4;
         ctx.stroke();
       } else {
         ctx.fillStyle = pal.safeFill + '0.24)';
         ctx.fill();
-        ctx.strokeStyle = '#3cf2aa';
+        ctx.strokeStyle = '#4f9e86';
         ctx.lineWidth = 2.6;
         ctx.stroke();
       }
@@ -381,7 +381,7 @@ export const bossFx2dMethods = {
       groundPoly(ctx, project, bx, bz, outerR, 44, 0);
       ctx.fillStyle = pal.dangerFill + (urgent ? '0.42)' : (0.22 + 0.16 * u).toFixed(3) + ')');
       ctx.fill();
-      ctx.strokeStyle = urgent ? '#fff0b8' : '#ff4838';
+      ctx.strokeStyle = urgent ? '#fff0b8' : '#b83c2e';
       ctx.lineWidth = 3.2;
       ctx.stroke();
 
@@ -396,7 +396,7 @@ export const bossFx2dMethods = {
       groundPoly(ctx, project, bx, bz, innerR, 40, t * 0.4);
       ctx.fillStyle = pal.safeFill + '0.32)';
       ctx.fill();
-      ctx.strokeStyle = '#3cf2aa';
+      ctx.strokeStyle = '#4f9e86';
       ctx.lineWidth = 3.6;
       ctx.stroke();
     } else {
@@ -404,7 +404,7 @@ export const bossFx2dMethods = {
       groundPoly(ctx, project, bx, bz, innerR, 40, 0);
       ctx.fillStyle = pal.dangerFill + (urgent ? '0.44)' : (0.24 + 0.16 * u).toFixed(3) + ')');
       ctx.fill();
-      ctx.strokeStyle = urgent ? '#fff0b8' : '#ff4838';
+      ctx.strokeStyle = urgent ? '#fff0b8' : '#b83c2e';
       ctx.lineWidth = 3.4;
       ctx.stroke();
 
@@ -679,8 +679,8 @@ export const bossFx2dMethods = {
     ctx.lineWidth = urgent ? 5.0 : 4.0;
     ctx.stroke();
     ctx.strokeStyle = isMelee
-      ? (urgent ? '#ffe2a0' : '#ff3b2f')
-      : (urgent ? '#ffe2a0' : '#ff3b2f');
+      ? (urgent ? '#ffe2a0' : '#b83c2e')
+      : (urgent ? '#ffe2a0' : '#b83c2e');
     ctx.lineWidth = urgent ? 2.0 : 1.6;
     ctx.stroke();
 

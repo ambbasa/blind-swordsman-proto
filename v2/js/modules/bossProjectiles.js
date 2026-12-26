@@ -1,11 +1,11 @@
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v623';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v624';
 import {
   PROJ_CORE_VERT, PROJ_CORE_FRAG,
   PROJ_SHELL_VERT, PROJ_SHELL_FRAG,
   PROJ_TAIL_VERT, PROJ_TAIL_FRAG,
   PROJ_CRESCENT_VERT, PROJ_CRESCENT_FRAG,
   PROJ_RUNE_EDGE_VERT, PROJ_RUNE_EDGE_FRAG
-} from './projectileVfxShaders.js?v=v623';
+} from './projectileVfxShaders.js?v=v624';
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;
@@ -611,7 +611,7 @@ export function createBossProjectiles(deps) {
       _hazardRuneTex.needsUpdate = true;
       return _hazardRuneTex;
     }
-    _hazardRuneTex = new T.TextureLoader().load('assets/textures/vfx/hazard_rune_ring.png?v=v623');
+    _hazardRuneTex = new T.TextureLoader().load('assets/textures/vfx/hazard_rune_ring.png?v=v624');
     _hazardRuneTex.colorSpace = T.NoColorSpace;
     _hazardRuneTex.wrapS = T.ClampToEdgeWrapping;
     _hazardRuneTex.wrapT = T.ClampToEdgeWrapping;

@@ -133,7 +133,7 @@ export const CFG = {
   zombieRing: [10.5, 14.5],
   zombieSpeed: 2.15,
   qlLowFps: 44, qlHighFps: 57, qlDownSec: 3.5, qlUpSec: 8,
-  camOff: { x: 18.0, y: 36.0, z: 18.0 }, camLookY: 1.2, fov: 46,
+  camOff: { x: 22.3, y: 44.6, z: 22.3 }, camLookY: 1.2, fov: 46,
   markMinCss: 12, seqDotGap: 16, markMaxCss: 32,
   comboTimeout: 2.8, bpm: 100,
   /* v0.23 아이템 개편: 자동 흡수·수명 · 원소 각인 · 정확한 획 · 칼집 각성 */

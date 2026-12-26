@@ -10,7 +10,7 @@ function activeFov() {
 /* v0.27 화면 통일: 화면의 짧은 축이 언제나 같은 세계 폭(≈16.6m)을 담게 한다.
    360·390·430·가로·데스크톱에서 캐릭터·시야 원의 픽셀 크기가 같아지고, 넓은 축만 더 많이 보인다.
    (예전에는 세로 FOV가 고정이라 가로 화면에서 세상이 2배쯤 작게 보였다.) */
-const VIEW_REF = { shortPx: 390, span: 11.2, growMax: 1.6 };
+const VIEW_REF = { shortPx: 390, span: 13.9, growMax: 1.6 };
 function viewSpanFor(shortPx) {
   const k = Math.sqrt(Math.max(120, shortPx) / VIEW_REF.shortPx);
   return VIEW_REF.span * rt.clamp(k, 0.7, VIEW_REF.growMax);
@@ -545,7 +545,8 @@ function loop(ts) {
       ((rt.CFG.bossPat || {}).slam || {}).r || 3.2,
       rt.S && rt.S.cursedWards,
       rt.S && rt.S.hero,
-      rt.S && rt.S.arena && rt.S.arena.shrink && rt.S.arena.shrink.pillars
+      rt.S && rt.S.arena && rt.S.arena.shrink && rt.S.arena.shrink.pillars,
+      { bossPat: rt.CFG && rt.CFG.bossPat, reducedMotion: !!(rt.reducedMotion && rt.reducedMotion()) }
     );
     if (rt.three.river && typeof rt.three.river.update === 'function') rt.three.river.update(dt, rt.S && rt.S.hero);
     if (rt.three.terrain3d && typeof rt.three.terrain3d.update === 'function') rt.three.terrain3d.update(dt);

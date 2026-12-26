@@ -1,8 +1,8 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v623';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v624';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v623';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v623';
-import { attachDropModel } from './dropModels3d.js?v=v623';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v624';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v624';
+import { attachDropModel } from './dropModels3d.js?v=v624';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -340,7 +340,7 @@ function fitGroundRingR() {
   /* project() reads matrixWorldInverse, which is stale until the next render after the camera moves. */
   rt.three.camera.updateMatrixWorld();
   const target = screenRingPx() * 2;
-  let lo = 1.2, hi = 22;
+  let lo = 1.2, hi = 28;
   for (let i = 0; i < 18; i++) {
     const mid = (lo + hi) / 2;
     if (groundCircleWidth(mid, 0) < target) lo = mid; else hi = mid;
