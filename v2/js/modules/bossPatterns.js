@@ -1,9 +1,9 @@
-import { trialHint } from './actTrials.js?v=v629';
-import { signatureHint } from './signatureRites.js?v=v629';
-import { clamp01 } from './mathUtil.js?v=v629';
-import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v629';
-import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v629';
-import { PHASE3_PAT_COST, PHASE3_PAT_CUE } from './bossPhase3Patterns.js?v=v629';
+import { trialHint } from './actTrials.js?v=v630';
+import { signatureHint } from './signatureRites.js?v=v630';
+import { clamp01 } from './mathUtil.js?v=v630';
+import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v630';
+import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v630';
+import { PHASE3_PAT_COST, PHASE3_PAT_CUE } from './bossPhase3Patterns.js?v=v630';
 /* v2/js/modules/bossPatterns.js
  * v1.08: 보스 패턴 지속 시간·예고 색상·스킬 배너·막별 페이즈 전환 연출 데이터 분리 모듈.
  * game.js에서 독립 순수 로직을 추출해 유지보수성과 테스트 가능성을 높인다.

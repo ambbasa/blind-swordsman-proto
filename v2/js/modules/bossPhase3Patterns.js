@@ -5,7 +5,7 @@
  * - abyssalCollapse (12장 나락의 주인): 나락 인력 + 4방 균열 + 원혼 폭발
  * - dragonCataclysm (16장 이무기 용왕): 3단 뇌룡 공명 + 12방 용린 탄막 + 천벌 강타
  */
-import { clamp01 } from './mathUtil.js?v=v629';
+import { clamp01 } from './mathUtil.js?v=v630';
 
 export const PHASE3_PAT_SPECS = Object.freeze({
   bloodMoonHunt: Object.freeze({ name: '혈월 사냥 · 최종 연격', cue: 'red', dur: 3.4, colorHex: 0xe62e3d, hint: '2연 추적 도약 뒤 십자 혈파 — 사선으로 회피!' }),

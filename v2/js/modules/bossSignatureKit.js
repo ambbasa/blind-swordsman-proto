@@ -1,9 +1,9 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v629';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v629';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v629';
+import { clamp01 } from './mathUtil.js?v=v630';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v630';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v630';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -161,10 +161,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v629').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v630').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v629').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v630').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);

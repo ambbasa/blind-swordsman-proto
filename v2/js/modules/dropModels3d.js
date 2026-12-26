@@ -26,7 +26,7 @@ let THREE = null;
 export function initDropModels(three) { THREE = three; }
 
 function modelUrl(id) {
-  return new URL('../../assets/models/drops/' + id + '.glb?v=v629', import.meta.url).href;
+  return new URL('../../assets/models/drops/' + id + '.glb?v=v630', import.meta.url).href;
 }
 
 function tintedCrystal(base, kind) {

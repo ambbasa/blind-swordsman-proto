@@ -2871,7 +2871,7 @@
   padding: 0 24px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v629') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v630') center / 100% 100% no-repeat;
   color: #f6ebd6;
   font-size: 17px;
   font-weight: 800;
@@ -2927,8 +2927,8 @@
 /* === v630 A1 보스전 전용 호리병(영약) 버튼 + A6 보스전 미니멀 HUD === */
 #hud #btnBossFlask.boss-flask-btn {
   position: fixed;
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  right: 94px;
+  bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  right: 20px;
   width: 48px;
   height: 48px;
   border-radius: 50%;
