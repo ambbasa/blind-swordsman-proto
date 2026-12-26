@@ -254,6 +254,11 @@ export function makeBossGlb(height, species) {
         } else if (!bossSp) {
           pbrMat.emissive = new THREE.Color(0x000000);
           pbrMat.emissiveIntensity = 0.0;
+        } else if (bossSp && !pbrMat.emissiveMap) {
+          /* v631: 금빛 림 제거 후 보스 몸체가 검게 죽지 않도록 알베도를 따르는 차가운 달빛 자체발광(알베도 변조)으로 디테일 유지 */
+          if (pbrMat.map) pbrMat.emissiveMap = pbrMat.map;
+          pbrMat.emissive = new THREE.Color(BOSS_COMBAT_P1.bossBodyFillHex);
+          pbrMat.emissiveIntensity = BOSS_COMBAT_P1.bossBodyFillIntensity;
         }
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
         pbrMat.userData.uHitFlash = { value: 0.0 };

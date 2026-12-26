@@ -33,9 +33,12 @@ export const BOSS_COMBAT_P1 = Object.freeze({
   windupHoldScale: 0.22,
   windupHoldDur: 0.28,
   strikeAccelScale: 1.35,
-  bossRimColorHex: 0xc8a468,
-  bossRimIntensity: 0.42,
-  bossRimPower: 2.8
+  /* v631: 보스 몸 전체 노란/금빛 광택 제거 — 금빛 림을 끄고 차가운 달빛 톤만 남김 */
+  bossRimColorHex: 0x8c9cb0,
+  bossRimIntensity: 0.0,
+  bossRimPower: 2.8,
+  bossBodyFillHex: 0x8c9cb0,
+  bossBodyFillIntensity: 2.8
 });
 
 export const BOSS_HYPER_ARMOR_STATES = Object.freeze({
