@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v631';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v632';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v631';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v631';
-import { normalizeQuaternionHemisphere } from './modules/bossAnimQuat.js?v=v631';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v631';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v631';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v631';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v631';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v632';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v632';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v632';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v632';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v632';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v632';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v632';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -33,7 +33,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v631', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v632', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -351,6 +351,7 @@ export function makeBossGlb(height, species) {
   const weaponFx = attachMonsterWeapon3D(scene, sp, targetH, k);
 
   normalizeQuaternionHemisphere(gltf.animations);
+  if (isBossSp(sp)) sanitizeBossWristTracks(gltf.animations, scene);
   const mixer = new THREE.AnimationMixer(scene);
   const actions = mapGlbActions(mixer, gltf.animations, sp);
   const phaseSeed = Math.random();
