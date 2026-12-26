@@ -278,11 +278,13 @@ export function updateFade(hero, ringRadius, pulse, sightRadius, fogHex, enabled
   /* CFG.fogInner(0.86)/fogOuter(1.16) 을 그대로 쓰되, 월드 원이 화면 타원보다 넓게 보이는 만큼
      안쪽을 조금 당겨 심안 시야 원의 크기를 맞춘다. */
   /* v2.04: 기존 3D 셰이더 심안 먹안개를 실제 심안 반경(R = 일섬 최대 사거리)에 밀착 복원 */
-  range.x = R * 0.94 * (1 - 0.05 * (pulse || 0));
-  range.y = R * 1.52;
+  range.x = R * 0.88 * (1 - 0.05 * (pulse || 0));
+  range.y = R * 1.32;
   range.z = Math.max(range.y + 2.8, R * 2.15);
   range.w = pulse || 0;
   WF.uWfHero.value.set(hero.x, 0, hero.z);
+  WF.uWfAmt.value.x = 0.90;
+  WF.uWfAmt.value.y = 0.94;
   WF.uWfAmt.value.w = enabled === false ? 0 : 1;
   if (fogHex != null) {
     // CSS hex 이면 팔레트 규칙대로 장면 안 색으로 되돌린다(후처리를 통과한 뒤 그 색으로 보이게).

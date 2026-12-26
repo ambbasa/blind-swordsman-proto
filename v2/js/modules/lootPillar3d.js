@@ -160,6 +160,7 @@ export function createLootPillar3d(rt, THREE) {
       s.beam.scale.set(k, isGrand ? 1.25 : 1.0, k);
       if (!reduced) s.rune.rotation.y = t * 0.7 + used;
       const breath = reduced ? 1.0 : 1.0 + 0.16 * Math.sin(phase * 1.3);
+      s.orb.visible = !(it.obj && it.obj.userData && it.obj.userData.drop3d);
       s.orb.position.y = 0.95 + (reduced ? 0 : 0.07 * Math.sin(phase));
       s.orb.scale.setScalar((isGrand ? 1.35 : 1.0) * breath);
       s.orbMat.color.setHex(hex).lerp(_white, 0.55);

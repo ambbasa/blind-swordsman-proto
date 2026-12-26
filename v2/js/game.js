@@ -65,6 +65,7 @@ import { createCutscenePlayer } from './modules/cutscenePlayer.js?v=v622';
 import { createBossCinematic } from './modules/bossCinematic.js?v=v622';
 import { createCamOccluderFade } from './modules/camOccluderFade.js?v=v622';
 import { createLootPillar3d } from './modules/lootPillar3d.js?v=v622';
+import { createSimanFog3d } from './modules/simanFog3d.js?v=v622';
 import { createLocalHitstop } from './modules/localHitstop.js?v=v622';
 import { isBackstabHit, countActiveStatuses, calcTacticalBonus, evalWallSlam } from './modules/combatTactics.js?v=v622';
 import { SAMSARA_MILESTONES, recordBossRank, grantSamsaraMilestones, activeTitleOf, equipTitle, unlockBossSeal, bossSealBonuses } from './modules/samsaraRanks.js?v=v622';
@@ -950,6 +951,8 @@ const { playStoryCutscene, advanceCutscene, skipCutscene, bindCutsceneUi, isCuts
 const { startBossIntro, startPhaseCut, stepBossIntro, applyBossIntroCam, skipBossIntro, isBossIntroActive, triggerBossDynamicCam, sampleBossDynamicCam } = createBossCinematic(_rt);
 const { stepOccluderFade, resetOccluderFade, beginCamHandoff, applyCamHandoff } = createCamOccluderFade(_rt);
 const { syncLootPillars, hideLootPillars, disposeLootPillars } = createLootPillar3d(_rt, THREE);
+const { syncSimanFog } = createSimanFog3d(_rt);
+_rt.syncSimanFog = syncSimanFog;
 const { applyEntityHitstop, tickEntityHitstop } = createLocalHitstop(_rt);
 const { absorbAllItems, addSpirit, angDiff, applyRingBoost, assignSpiritTargets, beginStage, bellFootScreen, bellScreen, bellWorld, breakJar, clearEntities, closeArena, curElem, elemBurnDmg, elemBurnDur, elemCloudR, elemIceDur, elemLv, elemNameOf, elemPoisonDmg, elemPoisonMax, elemShatterDmg, ellipseScreenAt, endBell, fillStageIntro, fireImpact, firecrackerBurst, frostImpact, goStageNow, heroScreen, invalidateViewBox, isOnScreen, livingMarks, onebell, pickSeq, pickSpirits, placeSpirit, previewStageWorld, prewarmRecipes, projectXZ, refreshElemSlots, refreshRingPoly, refreshSpirits, refreshTitleHelp, renderStageSelect, rimErrorPx, ringR, ringScreenPts, screenAngleTo, screenOf, screenRingPx, segDist, setChapterArt, setDashElem, setSpiritCount, snapSpiritsToTargets, spawnBoss, spawnItem, spawnPool, spawnSpirit, spawnZombie, spiritShape, startBell, startRun, stepArena, stepSpirits, strokeAimDir, strokeScreenDir, titleChip, titlePrewarm, triggerCinematic, unlockedMax, unlockedShapes, unprojectToY, upcomingRun, viewBox, warmShaders, worldPerCss } = createStageFlow(_rt);
 const { _proj, beginDash, beginFreeDash, beginOnebell, brushMark, clampHeroToArena, clampPointToArena, clearOnebell, clipBound, clipWorld, comboBreak, comboReward, consumeInputBuf, dashEndPoint, endOnebell, enqueueInputBuf, failHint, inkColorFor, landDash, landingShock, loadMarkImages, onebellSlash, resolveDash, resolvePropCollision, ringSpiritBell, scoreDash, secondScore, showJudge, spawnFloater, stampSkill, startSeg, syncGroundEffects, triggerSightWave, updateMarks, worldBounds } = createOverlay2d(_rt);

@@ -4,6 +4,7 @@ import { devWarn } from './combatJuice.js?v=v622';
 import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v622';
 import { createQuarksVfx } from './quarksVfx.js?v=v622';
 import { createSkyRays } from './skyRays3d.js?v=v622';
+import { tickDropModel, initDropModels } from './dropModels3d.js?v=v622';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -537,10 +538,12 @@ function disposeCharGeom(g) {
 function groundYAt(x, z) {
   return (rt.three && rt.three.terrain3d && rt.three.terrain3d.getGroundY) ? rt.three.terrain3d.getGroundY(x, z) : 0;
 }
+initDropModels(rt.THREE);
 function placeGroup(g, x, z, bob) {
-  if (!g) return;   /* 그림 없는 판정용 개체(QA·임시 기물) — 위치를 옮길 몸이 없다 */
+  if (!g) return;
   const gy = groundYAt(x, z);
-  g.position.set(x, gy + (bob || 0), z);
+  g.position.set(x, gy + (g.userData.drop3d ? 0 : (bob || 0)), z);
+  if (g.userData.drop3d) tickDropModel(g, (rt.S && rt.S.elapsed) || 0, g.id, !!(rt.reducedMotion && rt.reducedMotion()));
 }
 
   return { DPR_QUERY, WF_POST, addEntityVisual, disposeCharGeom, dofPassOf, fitShadowFrustum, groundYAt, makeWorld, placeGroup, setupChunkWorld, stepQuality, switchMap, wireFadeSource };

@@ -2,6 +2,7 @@ import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
 import { createPlayAudio, devWarn } from './combatJuice.js?v=v622';
 import { createArenaPrewarm } from './arenaPrewarm.js?v=v622';
+import { attachDropModel } from './dropModels3d.js?v=v622';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -974,6 +975,7 @@ function spawnItem(opts) {
   const e = { id: ++rt.S._id, kind: type, x: p.x, z: p.z, r: 0.45, alive: true, shape: opts.shape, dur: opts.dur, born: rt.S.elapsed || 0 };
   e.obj = rt.addEntityVisual(type);
   rt.placeGroup(e.obj, e.x, e.z, 0.2);
+  attachDropModel(e.obj, type, function () { return e.alive; });
   /* v0.40 5단계: 떨어진 부적/혼백이 종이처럼 탁 펴지며 등장한다(과회전 후 정착). */
   try {
     if (e.obj && e.obj.scale) rt.foldPop(e.obj, { from: 0.06, stiff: 210, damp: 14, tilt: 0.16 });

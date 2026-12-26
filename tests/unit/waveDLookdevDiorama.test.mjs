@@ -104,7 +104,8 @@ test('Wave D4: Act 4 obsidian tint, groundBase 0x5a6878, brazier flames, soft sk
   assert.match(rays, /uIntensity\.value = qlLevel >= 1 \? 0\.002 : 0\.003/);
 
   const card = read('v2/js/cardstock.js');
-  assert.match(card, /range\.y = R \* 1\.52;/);
+  assert.match(card, /range\.x = R \* 0\.88/);
+  assert.match(card, /range\.y = R \* 1\.32;/);
 });
 
 test('Wave D5: heroLight update capped <=5.4, brazier flames above 1.7m rim, inkwash floor bleach reduced, 2D moonrays removed', () => {
