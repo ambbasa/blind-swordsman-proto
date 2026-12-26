@@ -3,8 +3,8 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v627';
-import { devWarn } from './modules/combatJuice.js?v=v627';
+import { clamp01 } from './modules/mathUtil.js?v=v628';
+import { devWarn } from './modules/combatJuice.js?v=v628';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -14,7 +14,6 @@ export function createAudio() {
   let tensionStyleTier = 0, tensionHpRatio = 1.0, tensionHeartbeatT = 0, tensionPercT = 0, groggyDuckUntil = 0;
   let muted = true, quiet = true;
   let busInfo = null;
-
   /* 한국 전통 계면조/평조 5음계 (D4 E4 F4 G4 A4 C5 D5 E5 F5 G5 A5) */
   const PENTA = [293.66, 329.63, 349.23, 392.00, 440.00, 523.25, 587.33, 659.25];
   const JING_PARTIALS = [1, 1.49, 2.02, 2.67, 3.18, 4.11, 5.24];
@@ -30,7 +29,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v627', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v628', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -38,7 +37,7 @@ export function createAudio() {
     if (!context || bgmBuffers.has(key) || bgmLoading.has(key)) return;
     bgmLoading.add(key);
     try {
-      const response = await fetch(new URL('../assets/audio/' + key + '.mp3?v=v627', import.meta.url));
+      const response = await fetch(new URL('../assets/audio/' + key + '.mp3?v=v628', import.meta.url));
       if (response.ok) {
         const buf = await context.decodeAudioData(await response.arrayBuffer());
         bgmBuffers.set(key, buf);
@@ -353,7 +352,7 @@ export function createAudio() {
   let _hitAlt = 0;
   function hit(perfect, combo, material) {
     const step = arguments[3];
-    if (quiet || !sfxCool('hit', 0.052)) return;
+    if (quiet || !sfxCool('hit', 0.030)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const s = (step === 1 || step === 2 || step === 3) ? step : (((combo | 0) % 3) + 1);
@@ -369,6 +368,7 @@ export function createAudio() {
     if (sample(name, V, t0, (perfect ? 1.04 : 0.96) * pitchMul, crit ? 0.95 : 0.85)) {
       if (material === 'stone') sample('sfx_ice_shatter', V, t0 + 0.004, 0.72 * rr, 0.18);
       else if (material === 'metal') sample('sfx_deflect', V, t0 + 0.004, 1.12 * rr, 0.18);
+      tone(t0, (isFin ? 78 : (s === 2 ? 96 : 108)) * rr, isFin ? 0.17 : 0.12, isFin ? 0.22 : 0.15, 'sine', V, isFin ? 34 : (s === 2 ? 46 : 54));
       return;
     }
     const subStart = isFin ? 78 : (s === 2 ? 96 : 108);

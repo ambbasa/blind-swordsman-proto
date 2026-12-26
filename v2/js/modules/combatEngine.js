@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v627';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v627';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v627';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v627';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v627';
-import { createCombatSummons } from './combatSummons.js?v=v627';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v627';
+import { createCombatJuice } from './combatJuice.js?v=v628';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v628';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v628';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v628';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v628';
+import { createCombatSummons } from './combatSummons.js?v=v628';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v628';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v627';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v627';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v627';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v627';
-import { soulHitBonus } from './bossSoulslikeA.js?v=v627';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v628';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v628';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v628';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v628';
+import { soulHitBonus } from './bossSoulslikeA.js?v=v628';
+import { breakSigProp } from './bossSignatureKit.js?v=v628';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
-
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
     const zs = rt.S && rt.S.zombies;
@@ -586,7 +586,7 @@ function emitSlashHitImpact(z, d, opts) {
     width: isBoss ? 2.6 : 1.85, colorHex: isBoss ? 0xffb848 : 0xffb444, dur: isBoss ? 1.20 : 1.00
   });
   if (isBoss) triggerGroundCrackHeat(z.x, z.z, 3.0, 0xffbe50);
-  else { addDirRecoil(d.x, d.z, opts.isElite ? 0.26 : 0.18, 0.12); addShake(opts.isElite ? 0.22 : 0.14); }
+  else { addDirRecoil(d.x, d.z, opts.isElite ? 0.26 : 0.18, 0.12); addShake(opts.isElite ? 0.30 : 0.28); }
   rt.fxinkStat.hits++;
 }
 function emitHitReactionVfx(z, d, why, rec) {
@@ -600,6 +600,7 @@ function emitHitReactionVfx(z, d, why, rec) {
     const v3 = rt.three.vfx3d;
     const warmSpark = (rt.S && (rt.S.combo || 0) >= 3) ? 0xff622e : 0xffc648;
     v3.spawnSparks(z.x, z.z, z.isBoss ? 14 : 9, { y: z.isBoss ? 1.15 : 0.78, color: warmSpark, speed: 9.2 });
+    if (z.isBoss) v3.spawnSlashRibbon({ x: z.x - d.x / hLen * 1.9, z: z.z - d.z / hLen * 1.9 }, { x: z.x + d.x / hLen * 1.9, z: z.z + d.z / hLen * 1.9 }, { isBoss: true, straight: true, width: 0.42, height: 1.1, colorHex: 0xfff1c8, coreHex: 0xffffff, dur: 0.16 });
     v3.spawnDebris(z.x, z.z, z.isBoss ? 5 : 3, { y: 0.42, speed: 5.2, scale: z.isBoss ? 0.95 : 0.72, colorHex: 0x3a322c });
     if (rec && rec._lastHitPos && Math.hypot(z.x - rec._lastHitPos.x, z.z - rec._lastHitPos.z) > 0.6) {
       v3.spawnLightning(
@@ -687,7 +688,6 @@ function hurtZombie(z, amount, why, rec) {
         if (rec._bossHitN === 2) multiHitMul = isWeak ? 0.85 : 0.50;
         else if (rec._bossHitN >= 3) multiHitMul = isWeak ? 0.70 : 0.25;
       }
-      // A new short stroke must not reset sustained spam to full first-hit damage.
       if (!isWeak && why === 'slash' && (rt.S._bossDashSpamN || 0) >= 3 &&
           rt.dist(z, rt.S.hero) <= 2.75) multiHitMul = Math.min(multiHitMul, 0.50);
     }
@@ -750,7 +750,6 @@ function hurtZombie(z, amount, why, rec) {
         const cap = 1.15;
         const left = Math.max(0, cap - (rec?._bossPoiseGiven || 0));
         pDmg = Math.min(pDmg, left);
-        /* v284: 생 일섬만으로는 강인도 마지막 1.0을 깨고 무료 그로기를 열 수 없다(패링·간발회피·기믹 파훼·참으로만 최종 격파) */
         const curP = z.poise == null ? (z.poiseMax || 6) : z.poise;
         pDmg = Math.min(pDmg, Math.max(0, curP - 1.0));
         if (rec) rec._bossPoiseGiven = (rec._bossPoiseGiven || 0) + pDmg;
@@ -777,22 +776,24 @@ function hurtZombie(z, amount, why, rec) {
     const d = inkDir(rec, z);
     if (why === 'slash' || why === 'bang') {
       rt.haptic(isCombo3 || isWeak || tactic.backstab ? 24 : 14);
-      if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, (isCombo3 || isWeak) ? 0.11 : 0.085, (isCombo3 || isWeak) ? 0.12 : 0.085);
+      if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, (isCombo3 || isWeak) ? 0.11 : 0.085, isBossHyperArmor(z) ? 0.09 : ((isCombo3 || isWeak) ? 0.12 : 0.085));
       const _flHit = _inFlurry ? recordFlurryHit(rt.S, !!(rt.reducedMotion && rt.reducedMotion())) : null;
       const _bossHs = _flHit ? _flHit.hitstop : resolveBossHitstop('bossSlash', 0);
-      addStrokeHitstop(rec, _bossHs);
+      const _bossCrit = !!(rt.S && rt.S._lastStyleCrit) || !!(rec && rec.perfect);
+      addStrokeHitstop(rec, _bossHs + (_bossCrit ? 0.020 : 0));
       if (rt.audio) { if (isCasting && why === 'slash' && !tactic.backstab && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || tactic.backstab || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0, 'metal'); }
-      addShake((isWeak ? 0.36 : 0.22) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
+      addShake((isWeak ? 0.46 : 0.36) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
       addDirCamPunch(d.x, d.z, isCombo3 ? 0.34 : (isWeak || tactic.backstab ? 0.26 : 0.22), 0.13, _flHit ? _flHit.zoomIn : BOSS_COMBAT_P1.zoomPunchHit);
-      if (isCombo3 || isWeak || tactic.backstab) addCamPunch(isCombo3 ? 3.4 : 2.2);
+      addCamPunch(isCombo3 ? 3.4 : ((isWeak || tactic.backstab) ? 2.2 : 2.0));
       if (isCombo3 && rt.three && rt.three.vfx3d) {
         rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.4, colorHex: 0xffd26a, coreHex: 0xfffdf2, ring: true, crater: true, sparkCount: 18, debrisCount: 8, smokeCount: 4, smokeTint: 'soot' });
         triggerGroundCrackHeat(z.x, z.z, 3.6, 0xffc864);
       }
     }
     if (why === 'slash' || why === 'bang' || why === 'echo' || why === 'counter') emitSlashHitImpact(z, d, { isBoss: true, isWeak });
+    if ((why === 'slash' || why === 'bang') && ((rt.S && rt.S._lastStyleCrit) || (rec && rec.perfect)) && rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.8, colorHex: 0xffffff, coreHex: 0xfff4c0, lightColor: 0xffffff, ring: false, flash: true, sparkCount: 22, sparkColor: 0xff3a2a, sparkSpeed: 12.5, debrisCount: 6, smokeCount: 2, smokeTint: 'soot' });
     if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnInkSplatter && (why === 'slash' || why === 'bang' || why === 'bleed')) {
-      rt.three.vfx3d.spawnInkSplatter(z.x, z.z, { radius: isWeak ? 1.35 : 1.08, colorHex: (why === 'bleed' || tactic.backstab) ? 0x5c0c10 : 0x161218, dur: 5.0 });
+      rt.three.vfx3d.spawnInkSplatter(z.x, z.z, { radius: isWeak ? 1.9 : 1.8, colorHex: (why === 'bleed' || tactic.backstab) ? 0x5c0c10 : 0x161218, dur: 5.0 });
     }
     if (why === 'bleed' || (why === 'slash' && (tactic.backstab || (rt.relicOn && rt.relicOn(rt.save, 'blood'))))) {
       triggerBleedLifestealFx(rt, z.x, z.z, { orbCount: tactic.backstab ? 3 : 2, lifesteal: !!(rt.relicOn && rt.relicOn(rt.save, 'blood')) });
@@ -809,6 +810,7 @@ function hurtZombie(z, amount, why, rec) {
   }
   if (z.isClone) { rt.popClone(z, false); return; }
   if (z.invuln > 0) { if (!(rt.S.armorJudgeT > 0)) { rt.showJudge('봉인'); rt.S.armorJudgeT = 0.4; } if (rt.audio && rt.audio.whiff) rt.audio.whiff(true); return; }
+  if (z.isSigProp) { breakSigProp(z); return; }
   if (z.isPillar) { rt.breakPillar(z); return; }
   if (z.isTotem) { rt.breakTotem(z); return; }
   if (why === 'slash' || why === 'echo' || why === 'counter') {
@@ -835,14 +837,12 @@ function hurtZombie(z, amount, why, rec) {
     if (z.eliteAttr === 'shield' && !z.shieldBroken) amount *= 0.40;
     else if (z.eliteAttr === 'rush' && !(z.stun > 0)) amount *= 0.55;
   }
-  /* v0.74 정예 봉인 보호: 3봉인 순서가 남아 있으면 자동·광역·오답 피해로 HP 1 아래로 죽지 않는다. */
   if (false && z.eliteSeq && z.seq && z.seq.length && z.seqI < z.seq.length && why !== 'seal-break') {
     const capDmg = Math.max(0, z.hp - 1);
     amount = Math.min(amount * (why === 'seal-step' || why === 'seal-wrong' ? 1 : 0.2), capDmg);
   }
   const mobTactic = (bladeHit && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: false, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
   if (mobTactic.mul > 1) amount *= (mobTactic.mul + (_ctB.backstabAdd || 0));
-  /* v360: 불가사리(bulgasari_charger) 정면 갑피 경감(0.75배) vs 배후 강타(1.45배) */
   if (bladeHit && z.artKey === 'bulgasari_charger') {
     if (mobTactic.backstab) {
       amount *= 1.45;
@@ -888,7 +888,6 @@ function hurtZombie(z, amount, why, rec) {
   }
   if (rec) rec.hits.push({ id: z.id, dmg: amount, hp: z.hp, why: why });
   tintZombie(z);
-  /* §3.1: 일반 명중에도 짧은 히트스톱. 한 획에 여러 마리를 베어도 1번, 0.06초를 넘기지 않는다. */
   if (mobTactic.backstab) {
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 10, { color: 0xffe27a, speed: 7.2 });
     if (rt.audio && rt.audio.backstab) rt.audio.backstab();
@@ -902,7 +901,8 @@ function hurtZombie(z, amount, why, rec) {
   }
   if (why === 'slash') {
     if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, z.elite ? 0.085 : 0.065, z.elite ? 0.095 : 0.072);
-    addStrokeHitstop(rec, resolveHitstopDuration({ isElite: z.elite, multiHitCount: (rec && rec._multiN) || 1, isBackstab: mobTactic.backstab }));
+    addStrokeHitstop(rec, resolveHitstopDuration({ isElite: z.elite, multiHitCount: (rec && rec._multiN) || 1, isBackstab: mobTactic.backstab, isCrit: !!(rt.S && rt.S._lastStyleCrit) || !!(rec && rec.perfect) }));
+    if (rt.haptic) rt.haptic(11);
     if (rt.audio) rt.audio.hit(!!(rec && rec.perfect) || mobTactic.backstab, rt.S ? (rt.S.combo || 0) : 0, z.species === 'stone' ? 'stone' : ((z.species === 'heavy' || z.species === 'brute') ? 'metal' : 'flesh'), (((rt.S && rt.S.combo) || 0) % 3) + 1);
   }
   if (z.hp <= 0) {

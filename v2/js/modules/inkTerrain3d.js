@@ -8,8 +8,8 @@
  * - LatheGeometry 조선 범종 실루엣 + 4막 13~16장 전용 고밀도 3D 환경 + 최소 이격 거리(뭉침 방지)
  */
 import * as THREE from 'three';
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v627';
-import { loadPropModel, clonePropModel } from '../glbprops.js?v=v627';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v628';
+import { loadPropModel, clonePropModel } from '../glbprops.js?v=v628';
 import { createFallingLeaves3D } from './skillAssets3d.js';
 
 const MIST_VERT = /* glsl */`

@@ -58,7 +58,7 @@ test('v625 Item 1: dynamic 65/35 boss midpoint camera and 4-8% zoom punch clamp 
 
 test('v625 Item 2: hitstop tiers (50ms boss slash, 80ms just/parry, 120ms + 0.35s 0.28x poise break) and directional cam punch', () => {
   const hsSlash = resolveBossHitstop('bossSlash', 0);
-  assert.ok(hsSlash >= 0.045 && hsSlash <= 0.055, 'boss slash hitstop must be 45-55ms, got ' + hsSlash);
+  assert.equal(hsSlash, 0.075, 'v628 boss slash hitstop must be 75ms, got ' + hsSlash);
   assert.equal(resolveBossHitstop('justDash', 0), 0.080);
   assert.equal(resolveBossHitstop('parry', 0), 0.080);
   assert.equal(resolveBossHitstop('poiseBreak', 0), 0.120);

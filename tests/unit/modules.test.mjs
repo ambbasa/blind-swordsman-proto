@@ -1338,10 +1338,10 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
     }
   }
 
-  // v2.01: bossPatList must strip legacy gesture-only patterns (chant, clash, shuffle, veil)
+  // v628: chant, clash, shuffle return to the rotation; only veil stays excluded
   rt.S.stage.boss.patterns = ['charge', 'chant', 'clash', 'veil', 'shuffle', 'slam'];
   const cleanPats = bossEng.bossPatList({ phase: 1 });
-  assert.deepEqual(cleanPats, ['charge', 'slam']);
+  assert.deepEqual(cleanPats, ['charge', 'chant', 'clash', 'shuffle', 'slam']);
 
   // v2.03: Mind's Eye radius (ringR) equals exact max single-segment slash distance
   const longSwipe = [{ x: 0, y: 0 }, { x: 600, y: 0 }];

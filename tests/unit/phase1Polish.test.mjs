@@ -78,7 +78,7 @@ test('inklights.js wet-stone shader adds stone slab joints, crevice moss, and 2-
 test('glbboss.js 2-frame enemy hit flash does not affect glbhero.js clean PBR rim removal', () => {
   const bossSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8');
   assert.ok(bossSrc.includes('uHitFlash'), 'glbboss must bind uHitFlash uniform');
-  assert.ok(bossSrc.includes('0.036'), 'enemy hit flash must use ~2-frame (0.036s) duration');
+  assert.ok(bossSrc.includes('G.hitFlashT = 0.080'), 'v628 boss hit flash must last 80ms');
 
   const heroSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
   assert.equal(heroSrc.includes('uHitFlash'), false, 'enemy hit flash must not touch hero material');

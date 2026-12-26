@@ -1,9 +1,9 @@
 export const HITSTOP_TIERS = Object.freeze({
-  normalMin: 0.035,
-  normalMax: 0.050,
+  normalMin: 0.060,
+  normalMax: 0.080,
   heavyMin: 0.065,
   heavyMax: 0.095,
-  queuedCap: 0.052,
+  queuedCap: 0.055,
   maxCap: 0.095,
 });
 
@@ -39,7 +39,7 @@ export function resolveHitstopDuration(opts = {}) {
     if (isBackstab) dur += 0.006;
     return Math.max(HITSTOP_TIERS.heavyMin, Math.min(HITSTOP_TIERS.heavyMax, dur));
   }
-  const dur = 0.040 + (isBackstab ? 0.007 : 0);
+  const dur = 0.060 + (isBackstab ? 0.007 : 0) + (opts.isCrit ? 0.020 : 0);
   return Math.max(HITSTOP_TIERS.normalMin, Math.min(HITSTOP_TIERS.normalMax, dur));
 }
 

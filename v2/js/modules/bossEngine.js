@@ -1,16 +1,16 @@
-import { createCombatJuice } from './combatJuice.js?v=v627';
-import { advanceTrial } from './actTrials.js?v=v627';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v627';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v627';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v627';
-import { createBossOverlay } from './bossOverlay.js?v=v627';
-import { createBossProjectiles } from './bossProjectiles.js?v=v627';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v627';
-import { createEnemySpecials } from './enemySpecials.js?v=v627';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v627';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v627';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v627';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v627';
+import { createCombatJuice } from './combatJuice.js?v=v628';
+import { advanceTrial } from './actTrials.js?v=v628';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v628';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v628';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v628';
+import { createBossOverlay } from './bossOverlay.js?v=v628';
+import { createBossProjectiles } from './bossProjectiles.js?v=v628';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v628';
+import { createEnemySpecials } from './enemySpecials.js?v=v628';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v628';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v628';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v628';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v628';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -447,7 +447,7 @@ const {
   endBossSide: function (z) { return endBossSide(z); },
   addGoldEdge, removeSceneObj
 });
-const LEGACY_GESTURE_PATS = { chant: 1, clash: 1, shuffle: 1, veil: 1 };
+const LEGACY_GESTURE_PATS = { veil: 1 };
 
 function bossPatList(z) {
   if (rt.S && rt.S.dailyDungeon && rt.S.dungeonBossKey) {
@@ -493,7 +493,7 @@ function bossCue(z, color, id) {
 }
 function nextBossPattern(z) {
   const stage = (rt.S.stageNo - 1) % 16 + 1;
-  const signature = stage === 2 ? 'shoulder' : stage === 16 && !z.pearlsReturned ? 'pearls' : null;
+  const signature = stage === 16 && !z.pearlsReturned ? 'pearls' : null;
   const turn = z.signatureTurn || 0;
   z.signatureTurn = turn + 1;
   if (signature && turn % 3 === 0) {

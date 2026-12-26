@@ -1,9 +1,9 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v627';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v627';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v627';
-import { tickWeaponFx3D } from './weapons3d.js?v=v627';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v628';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v628';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v628';
+import { tickWeaponFx3D } from './weapons3d.js?v=v628';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;

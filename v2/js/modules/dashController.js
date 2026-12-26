@@ -1,8 +1,8 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v627';
-import { createCombatJuice } from './combatJuice.js?v=v627';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v627';
+import { checkForbiddenHit } from './freeSlash.js?v=v628';
+import { createCombatJuice } from './combatJuice.js?v=v628';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v628';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -350,7 +350,7 @@ function enqueueInputBuf(entry) {
   const res = rt.S.inputQueue.push(entry, tNow);
   rt.S.inputBuf = rt.S.inputQueue.peek();
   /* 후속 획이 대기 중이면 남은 히트스톱을 45ms로 정리해 연속 일섬 반응성을 끌어올린다. */
-  if (res.queued && rt.S.hitstop > 0.045) rt.S.hitstop = 0.045;
+  if (res.queued && rt.S.hitstop > 0.055) rt.S.hitstop = 0.055;
   return res;
 }
 /* 선입력 버퍼 소비: 착지 0프레임에 예약된 획을 이어 붙인다. */

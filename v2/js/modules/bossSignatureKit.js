@@ -1,9 +1,9 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v627';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v627';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v627';
+import { clamp01 } from './mathUtil.js?v=v628';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v628';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v628';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -56,24 +56,99 @@ function setOpacity(z, op) {
   });
 }
 
+const SIG_PROP_FORMS = Object.freeze({
+  ash_brazier_gimmick: 'brazier',
+  bamboo_wailing_culm: 'culm',
+  frost_censer_gimmick: 'censer',
+  treant_soul_knots: 'knot',
+  blood_altar_ward: 'crystal',
+  ferry_maelstrom_toll: 'stake',
+  oblivion_memory_lantern: 'lantern',
+  obsidian_chain_bulwark: 'stake'
+});
+
+function makeSigPropObj(rt, form, colorHex) {
+  const T = rt.THREE;
+  const g = new T.Group();
+  const stone = new T.MeshStandardMaterial({ color: 0x2a2422, roughness: 0.88, metalness: 0.18 });
+  const glow = new T.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.6, roughness: 0.4 });
+  const add = function (geo, mat, y, sx) {
+    const m = new T.Mesh(geo, mat);
+    m.position.y = y;
+    if (sx) m.scale.set(sx[0], sx[1], sx[2]);
+    g.add(m);
+  };
+  if (form === 'brazier' || form === 'censer') {
+    add(new T.CylinderGeometry(0.16, 0.26, 0.9, 8), stone, 0.45);
+    add(new T.CylinderGeometry(0.62, 0.40, 0.42, 12), stone, 1.08);
+    add(new T.SphereGeometry(form === 'censer' ? 0.30 : 0.36, 10, 8), glow, 1.42);
+  } else if (form === 'crystal') {
+    add(new T.CylinderGeometry(0.42, 0.52, 0.3, 8), stone, 0.15);
+    add(new T.OctahedronGeometry(0.52, 0), glow, 1.05, [1, 1.9, 1]);
+  } else if (form === 'lantern') {
+    add(new T.CylinderGeometry(0.06, 0.08, 1.6, 6), stone, 0.8);
+    add(new T.BoxGeometry(0.56, 0.7, 0.56), glow, 1.85);
+  } else if (form === 'culm' || form === 'knot') {
+    add(new T.CylinderGeometry(0.20, 0.26, 2.2, 8), stone, 1.1);
+    add(new T.SphereGeometry(0.34, 8, 6), glow, 1.5);
+  } else {
+    add(new T.CylinderGeometry(0.18, 0.24, 2.3, 6), stone, 1.15);
+    add(new T.TorusGeometry(0.30, 0.06, 6, 12), glow, 1.7);
+  }
+  return g;
+}
+
 function spawnSpirits(rt, z, helpers, tag, count, radius) {
-  if (!helpers.spawnZoneSpirit) return 0;
+  if (!rt.S || !rt.S.zombies) return 0;
   let made = 0;
+  const spec = BOSS_SIGNATURE_SPECS[z.dg.id] || {};
   const baseA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
   for (let i = 0; i < count; i++) {
     const a = baseA + (i * Math.PI * 2) / count + 0.52;
     const cl = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * radius, z: z.z + Math.sin(a) * radius })
       : { x: z.x + Math.cos(a) * radius, z: z.z + Math.sin(a) * radius };
-    if (helpers.spawnZoneSpirit(cl.x, cl.z, tag, 4.2)) made++;
+    const p = {
+      id: ++rt.S._id, kind: 'zombie', type: 'sigProp', x: cl.x, z: cl.z, r: 0.75, alive: true, hp: 1,
+      isPillar: true, isSigProp: true, sigTag: tag, sigBoss: z, sigRt: rt,
+      frozen: 0, burn: 0, poison: 0, stun: 0, marked: false
+    };
+    if (rt.three && rt.THREE) {
+      p.obj = makeSigPropObj(rt, SIG_PROP_FORMS[z.dg.id] || 'stake', spec.colorHex || 0xffc856);
+      rt.three.scene.add(p.obj);
+      if (rt.placeGroup) rt.placeGroup(p.obj, p.x, p.z);
+    }
+    rt.S.zombies.push(p);
+    made++;
   }
   return made;
 }
 
 function countSpirits(rt, tag) {
-  const list = (rt.S && rt.S.spirits) || [];
+  const list = (rt.S && rt.S.zombies) || [];
   let n = 0;
-  for (let i = 0; i < list.length; i++) if (list[i].alive && list[i].zoneTag === tag) n++;
+  for (let i = 0; i < list.length; i++) if (list[i].alive && list[i].isSigProp && list[i].sigTag === tag) n++;
   return n;
+}
+
+function clearSigProps(rt, tag) {
+  const list = (rt.S && rt.S.zombies) || [];
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (p && p.isSigProp && p.alive && (!tag || p.sigTag === tag)) {
+      p.alive = false;
+      if (p.obj && p.obj.parent) p.obj.parent.remove(p.obj);
+    }
+  }
+}
+
+export function breakSigProp(p) {
+  if (!p || !p.alive || !p.isSigProp) return false;
+  p.alive = false;
+  if (p.obj && p.obj.parent) p.obj.parent.remove(p.obj);
+  const rt = p.sigRt;
+  if (rt && rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(p.x, p.z, { radius: 1.8, colorHex: 0xffc856, debrisCount: 8, smokeTint: 'soot', smokeCount: 3, sparkCount: 10 });
+  if (rt && rt.audio && rt.audio.hit) rt.audio.hit(true, 0, 'stone');
+  return true;
 }
 
 function fireVolleyWave(z, helpers, spec, aimA, waveIdx) {
@@ -83,7 +158,7 @@ function fireVolleyWave(z, helpers, spec, aimA, waveIdx) {
   const off = waveIdx % 2 === 1 ? (Math.PI / n) : 0;
   for (let i = 0; i < n; i++) {
     const a = aimA + off + (i * Math.PI * 2) / n;
-    helpers.spawnShot(z.x, z.z, a, spd, i % 3 === 0);
+    helpers.spawnShot({ x: z.x, z: z.z }, { ang: a, speed: spd, gold: i % 3 === 0 });
   }
 }
 
@@ -139,7 +214,7 @@ export function breakSignatureSkill(rt, z, helpers, reason) {
   const g = z.dg;
   g.done = true;
   setOpacity(z, 1.0);
-  if (g.tag && helpers.clearZoneSpirits) helpers.clearZoneSpirits(g.tag);
+  if (g.tag) clearSigProps(rt, g.tag);
 
   const bonusDmg = Math.max(90, Math.round((z.maxHp || 2000) * (spec.vulnPct || 0.055)));
   z.hp = Math.max(1, (z.hp || 1) - bonusDmg);
@@ -262,7 +337,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
   }
   if (t >= g.dur) {
     setOpacity(z, 1.0);
-    if (g.tag && helpers.clearZoneSpirits) helpers.clearZoneSpirits(g.tag);
+    if (g.tag) clearSigProps(rt, g.tag);
     const dist = Math.hypot(hero.x - z.x, hero.z - z.z);
     if (spec.kind === 'cone_sweep') {
       const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(hero.z - z.z, hero.x - z.x) - g.aimA), Math.cos(Math.atan2(hero.z - z.z, hero.x - z.x) - g.aimA)));

@@ -14,10 +14,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 test('resolveHitstopDuration: normal hit is 35-50ms and heavy (multi-pierce/kill/elite/boss) is 65-95ms', () => {
   const normal = resolveHitstopDuration({});
-  assert.ok(normal >= 0.035 && normal <= 0.050, 'normal hitstop must be 35-50ms, got ' + normal);
+  assert.ok(normal >= 0.060 && normal <= 0.080, 'v628 normal hitstop must be 60-80ms, got ' + normal);
 
   const normalBackstab = resolveHitstopDuration({ isBackstab: true });
-  assert.ok(normalBackstab >= 0.035 && normalBackstab <= 0.050, 'normal backstab hitstop must be 35-50ms, got ' + normalBackstab);
+  assert.ok(normalBackstab >= 0.060 && normalBackstab <= 0.080, 'normal backstab hitstop must be 35-50ms, got ' + normalBackstab);
 
   const multi = resolveHitstopDuration({ multiHitCount: 3 });
   assert.ok(multi >= 0.065 && multi <= 0.095, 'multi-pierce hitstop must be 65-95ms, got ' + multi);
