@@ -144,6 +144,21 @@ export const BOSS_QUOTES = Object.freeze({
   })
 });
 
+export const MIDBOSS_INTRO_QUOTES = Object.freeze({
+  ash_gatekeeper_midboss: '「불탄 저잣거리를 넘으려는 자, 잿더미 아래 묻어주마.」',
+  gate_wraith_midboss: '「무너진 성문은 누구도 지나갈 수 없다… 원혼의 쇠사슬을 받아라.」',
+  bamboo_wailer_midboss: '「베인 대나무 사이로 울리는 곡소리… 네 숨결도 곧 멎으리라.」',
+  bell_pagoda_midboss: '「구름에 잠긴 석탑의 종이 울린다… 안개 속에서 길을 잃어라.」',
+  frost_monk_midboss: '「꺼지지 않은 향불 아래, 설산의 업보를 네 검으로 끊을 수 있느냐.」',
+  gnarled_treant_midboss: '「잎 진 고목에 맺힌 천 년의 한… 뿌리째 휘감아 삼켜주마.」',
+  bloodstone_priest_midboss: '「붉은 돌이 네 피를 원한다… 제단 위 제물이 되어라.」',
+  bone_ferryman_midboss: '「마른 강을 건너려거든 목숨을 삯으로 내놓고 타거라.」',
+  bloodmoon_archer_midboss: '「혈월 아래 성벽을 넘는 자는 단 한 발의 화살도 피하지 못한다.」',
+  abyss_warden_midboss: '「핏빛 안개 회랑의 문턱이다… 칼끝으로 네 자격을 증명해라.」',
+  oblivion_oar_midboss: '「검은 물결에 이름마저 띄워 보내라… 돌아갈 길은 없다.」',
+  obsidian_general_midboss: '「성채 위 모든 칼날이 너를 겨눈다… 칠흑의 진을 뚫어보아라.」'
+});
+
 /* v1.76: 신규 동양 몬스터 15종 막별 생태계 분리 매핑 (전 15종 실전 배치) */
 export const ACT_MONSTER_ROSTER = Object.freeze({
   /* v362: 1~4막 각 3종 완전 분리 배치 (중복 0 · 4막 이무기 권속은 imugi_king_boss 축소 재활용) */

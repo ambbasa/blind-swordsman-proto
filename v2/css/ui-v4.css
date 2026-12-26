@@ -2251,6 +2251,11 @@
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(16, 18, 25, 0.97), rgba(10, 11, 16, 0.99));
 }
+#ov-train #trainCanvas {
+  border-radius: 10px;
+  border: 1px solid rgba(217, 180, 90, 0.30);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.68), 0 8px 22px rgba(0, 0, 0, 0.45);
+}
 #ov-train .train-foot .btn {
   min-height: 44px;
 }
@@ -2805,4 +2810,33 @@
   border: 1px solid rgba(232, 186, 92, 0.42);
   background: linear-gradient(180deg, rgba(30, 32, 42, 0.96), rgba(16, 17, 24, 0.98));
   color: #f0e3c8;
+}
+#ov-result .result-actions.is-victory-next {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#ov-result .result-actions.is-victory-next .result-sub-actions,
+#ov-result .result-actions.is-victory-next .result-primary-row {
+  display: contents;
+}
+#ov-result .result-actions.is-victory-next #btnResultGo {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  min-height: 44px;
+  font-size: 14.5px;
+}
+#ov-result .result-actions.is-victory-next #btnResultRetry { grid-column: 1; grid-row: 2; }
+#ov-result .result-actions.is-victory-next #btnResultShop  { grid-column: 2; grid-row: 2; }
+#ov-result .result-actions.is-victory-next #btnResultTitle { grid-column: 3; grid-row: 2; }
+#ov-result .result-actions.is-victory-next #btnResultRetry,
+#ov-result .result-actions.is-victory-next #btnResultShop,
+#ov-result .result-actions.is-victory-next #btnResultTitle {
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
 }

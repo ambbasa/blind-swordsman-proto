@@ -7,7 +7,7 @@ import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
-} from './simanVfxPools.js?v=v617';
+} from './simanVfxPools.js?v=v618';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {

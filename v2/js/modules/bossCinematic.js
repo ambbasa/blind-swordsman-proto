@@ -4,30 +4,47 @@
  */
 
 import { getStoryCutscene } from './storyData.js';
-import { clamp01 } from './mathUtil.js?v=v617';
+import { MIDBOSS_INTRO_QUOTES } from './stages.js';
+import { clamp01 } from './mathUtil.js?v=v618';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+export function resolveBossIntroQuote(st, act, bossQuotes, getStoryFn) {
+  const storyLookup = getStoryFn || getStoryCutscene;
+  const stageId = (st && st.id) | 0;
+  const baseStage = stageId > 0 ? (((stageId - 1) % 16) + 1) : 0;
+  const isFinale = baseStage > 0 && (baseStage % 4 === 0) && !(st && st.bossGlbKey && MIDBOSS_INTRO_QUOTES[st.bossGlbKey]);
+  if (isFinale) {
+    const sc = storyLookup ? storyLookup('boss_enter_' + baseStage) : null;
+    if (sc && sc.beats && sc.beats.length) {
+      for (let i = 0; i < sc.beats.length; i++) {
+        if (sc.beats[i].role === 'boss' && sc.beats[i].text) return '「' + sc.beats[i].text.replace(/^[「『]|[」』]$/g, '') + '」';
+      }
+      if (sc.beats[0].text) return sc.beats[0].text;
+    }
+    const bq = bossQuotes && bossQuotes[act];
+    if (bq && bq.enter) return bq.enter;
+  }
+  if (st && st.bossIntroQuote) return st.bossIntroQuote;
+  if (st && st.bossGlbKey && MIDBOSS_INTRO_QUOTES[st.bossGlbKey]) return MIDBOSS_INTRO_QUOTES[st.bossGlbKey];
+  if (st && st.bossLine) return '「' + st.bossLine.replace(/^[「『]|[」』]$/g, '') + '」';
+  return '';
+}
 
 export function createBossCinematic(rt) {
   const $ = rt.$;
   let state = null;
   let bound = false;
 
+  function isResultBlocking() {
+    if (!rt.S || !rt.S.playing || rt.S.won || rt.S.lost) return true;
+    const resEl = $('ov-result');
+    return !!(resEl && resEl.classList.contains('show'));
+  }
+
   function pickBossQuote(st, act) {
-    const baseStage = ((Math.max(1, ((st && st.id) | 0) || 1) - 1) % 16) + 1;
-    if (baseStage % 4 === 0) {
-      const sc = getStoryCutscene('boss_enter_' + baseStage);
-      if (sc && sc.beats && sc.beats.length) {
-        for (let i = 0; i < sc.beats.length; i++) {
-          if (sc.beats[i].role === 'boss' && sc.beats[i].text) return sc.beats[i].text;
-        }
-        return sc.beats[0].text || '';
-      }
-    }
-    const bq = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
-    if (bq && bq.enter) return bq.enter;
-    return (st && st.bossLine) || '';
+    return resolveBossIntroQuote(st, act, rt.BOSS_QUOTES, getStoryCutscene);
   }
 
   function triggerActVfx(boss, act) {
@@ -102,7 +119,7 @@ export function createBossCinematic(rt) {
 
   function startBossIntro(boss, st, opts) {
     opts = opts || {};
-    if (!boss || !rt.S || !rt.three || !rt.three.camera) return false;
+    if (!boss || !rt.S || !rt.three || !rt.three.camera || isResultBlocking()) return false;
     if (opts.sandbox || (rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) {
       return false;
     }
@@ -171,7 +188,7 @@ export function createBossCinematic(rt) {
 
   function stepBossIntro(dt) {
     if (!state) return false;
-    if (!state.boss || !state.boss.alive || !rt.S || !rt.S.playing) {
+    if (!state.boss || !state.boss.alive || isResultBlocking()) {
       finishBossIntro(true);
       return false;
     }
@@ -286,7 +303,7 @@ export function createBossCinematic(rt) {
 
   /* v291 Tier 4: 보스 2·3페이즈 전환 1.65초 마이크로 시네마틱 */
   function startPhaseCut(boss, nextPhase, title, quote) {
-    if (!boss || !rt.S || !rt.three || !rt.three.camera) return false;
+    if (!boss || !rt.S || !rt.three || !rt.three.camera || isResultBlocking()) return false;
     if ((rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) return false;
     const el = $('bossCinema');
     if (!el) return false;

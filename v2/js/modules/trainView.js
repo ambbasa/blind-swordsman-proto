@@ -3,7 +3,7 @@
 import {
   extractCleanVertices,
   segmentDamageMultiplier
-} from './freeSlash.js?v=v617';
+} from './freeSlash.js?v=v618';
 import {
   GIMMICK_DRILLS,
   getDrillDef,
@@ -12,7 +12,7 @@ import {
   stepDrill,
   handleDrillInput,
   drawDrillCanvas
-} from './trainingDrills.js?v=v617';
+} from './trainingDrills.js?v=v618';
 
 export const TRAIN_SHAPES = Object.freeze(['slash1', 'slash2', 'slash3', 'ward', 'tap']);
 
@@ -217,17 +217,84 @@ export function createTrainController(deps) {
     train.need = st.n >= 3 && st.rate < 0.8 && !train.result?.ok ? 1 : 0;
   }
 
+  let stoneCache = null;
+  const sparks = [];
+  function getStoneBg(W, H) {
+    if (stoneCache && stoneCache.width === W && stoneCache.height === H) return stoneCache;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const base = g.createRadialGradient(W * 0.5, H * 0.45, 14, W * 0.5, H * 0.5, W * 0.72);
+    base.addColorStop(0, '#22252b');
+    base.addColorStop(0.55, '#17191f');
+    base.addColorStop(1, '#0d0f14');
+    g.fillStyle = base;
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 6; i++) {
+      const cx = W * (0.15 + ((i * 37) % 70) / 100);
+      const cy = H * (0.18 + ((i * 53) % 64) / 100);
+      const r = W * (0.20 + (i % 3) * 0.08);
+      const w = g.createRadialGradient(cx, cy, 4, cx, cy, r);
+      w.addColorStop(0, i % 2 === 0 ? 'rgba(72, 118, 112, 0.085)' : 'rgba(210, 184, 128, 0.055)');
+      w.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = w;
+      g.fillRect(0, 0, W, H);
+    }
+    g.fillStyle = 'rgba(232, 224, 206, 0.028)';
+    for (let i = 0; i < 220; i++) {
+      const gx = ((i * 97 + 13) % W);
+      const gy = ((i * 61 + 29) % H);
+      g.fillRect(gx, gy, (i % 3) + 1, 1);
+    }
+    g.strokeStyle = 'rgba(217, 180, 90, 0.14)';
+    g.lineWidth = 1;
+    g.strokeRect(8.5, 8.5, W - 17, H - 17);
+    g.strokeStyle = 'rgba(217, 180, 90, 0.06)';
+    g.beginPath();
+    g.moveTo(W * 0.5, 16); g.lineTo(W * 0.5, H - 16);
+    g.moveTo(16, H * 0.5); g.lineTo(W - 16, H * 0.5);
+    g.stroke();
+    const cs = 10;
+    g.strokeStyle = 'rgba(217, 180, 90, 0.34)';
+    g.lineWidth = 1.4;
+    [[10, 10, 1, 1], [W - 10, 10, -1, 1], [10, H - 10, 1, -1], [W - 10, H - 10, -1, -1]].forEach(function (k) {
+      g.beginPath();
+      g.moveTo(k[0], k[1] + k[3] * cs); g.lineTo(k[0], k[1]); g.lineTo(k[0] + k[2] * cs, k[1]);
+      g.stroke();
+    });
+    stoneCache = c;
+    return c;
+  }
+
+  function pushSwipeSpark(x, y, dx, dy) {
+    if (sparks.length >= 36) sparks.shift();
+    const ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.4;
+    const spd = 18 + Math.random() * 44;
+    sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.34, max: 0.34, r: 1.6 + Math.random() * 1.8 });
+  }
+
+  function drawArrowhead(ctx, x, y, ang, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(size, 0);
+    ctx.lineTo(-size * 0.65, -size * 0.62);
+    ctx.lineTo(-size * 0.25, 0);
+    ctx.lineTo(-size * 0.65, size * 0.62);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
   function trainDraw() {
     const cv = elById('trainCanvas');
     if (!cv) return;
     const ctx = cv.getContext('2d');
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
-    const bg = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.62);
-    bg.addColorStop(0, 'rgba(24,22,26,1)');
-    bg.addColorStop(1, 'rgba(9,8,11,1)');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(getStoneBg(W, H), 0, 0);
 
     if (train.parryMode) {
       const nowMs = performance.now();
@@ -287,43 +354,104 @@ export function createTrainController(deps) {
 
     const ghost = guidePathForKind(train.shape, W, H);
     if (ghost.length >= 2) {
+      const segTotal = ghost.length - 1;
       ctx.save();
-      ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = 'rgba(239,228,204,0.22)';
-      ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(98, 226, 194, 0.16)';
+      ctx.lineWidth = 10;
       ctx.beginPath();
       ghost.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
       ctx.stroke();
-      ctx.restore();
-      const k = (train.animT % 2.0) / 1.6;
-      if (k <= 1) {
-        const segTotal = ghost.length - 1;
-        const f = k * segTotal;
-        const idx = Math.min(segTotal - 1, Math.floor(f));
-        const t = f - idx;
-        const px = ghost[idx].x + (ghost[idx + 1].x - ghost[idx].x) * t;
-        const py = ghost[idx].y + (ghost[idx + 1].y - ghost[idx].y) * t;
-        ctx.beginPath();
-        ctx.arc(px, py, 6, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(232,192,104,0.85)';
-        ctx.fill();
+
+      ctx.setLineDash([7, 7]);
+      ctx.lineDashOffset = -train.animT * 26;
+      ctx.strokeStyle = 'rgba(232, 196, 118, 0.48)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ghost.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let si = 0; si < segTotal; si++) {
+        const a = ghost[si], b = ghost[si + 1];
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        drawArrowhead(ctx, a.x + (b.x - a.x) * 0.56, a.y + (b.y - a.y) * 0.56, ang, 7.5, 'rgba(244, 214, 138, 0.72)');
       }
+      const lastA = ghost[segTotal - 1], lastB = ghost[segTotal];
+      drawArrowhead(ctx, lastB.x, lastB.y, Math.atan2(lastB.y - lastA.y, lastB.x - lastA.x), 9, 'rgba(130, 244, 212, 0.88)');
+
+      ctx.beginPath();
+      ctx.arc(ghost[0].x, ghost[0].y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(244, 214, 138, 0.78)';
+      ctx.fill();
+
+      const k = (train.animT % 1.9) / 1.55;
+      if (k <= 1) {
+        const trailSteps = 10;
+        for (let ti = trailSteps; ti >= 0; ti--) {
+          const kt = Math.max(0, k - ti * 0.028);
+          const f = kt * segTotal;
+          const idx = Math.min(segTotal - 1, Math.floor(f));
+          const t = f - idx;
+          const px = ghost[idx].x + (ghost[idx + 1].x - ghost[idx].x) * t;
+          const py = ghost[idx].y + (ghost[idx + 1].y - ghost[idx].y) * t;
+          const frac = 1 - ti / (trailSteps + 1);
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2 + frac * 4.8, 0, Math.PI * 2);
+          ctx.fillStyle = ti === 0 ? 'rgba(255, 252, 236, 0.96)' : ('rgba(116, 244, 208, ' + (frac * 0.42).toFixed(3) + ')');
+          ctx.fill();
+        }
+      }
+      ctx.restore();
     }
 
     if (train.pts.length) {
+      const isBad = !!(train.result && train.result.hitWard);
+      const glowCol = isBad ? 'rgba(255, 86, 76, 0.34)' : 'rgba(84, 242, 202, 0.36)';
+      const midCol = isBad ? 'rgba(255, 118, 98, 0.90)' : 'rgba(126, 248, 216, 0.92)';
       ctx.save();
-      ctx.strokeStyle = train.result && train.result.hitWard ? 'rgba(255,92,82,0.92)' : 'rgba(126,245,212,0.92)';
-      ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = glowCol;
+      ctx.lineWidth = 14;
       ctx.beginPath();
       train.pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
       ctx.stroke();
+
+      ctx.strokeStyle = midCol;
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      train.pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 253, 242, 0.94)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      train.pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+      ctx.stroke();
+
       if (train.result && train.result.verts && train.result.verts.length >= 2) {
         train.result.verts.forEach(function (v) {
           ctx.beginPath();
-          ctx.arc(v.x, v.y, 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#ffe599';
+          ctx.arc(v.x, v.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffe8a3';
           ctx.fill();
         });
+      }
+      ctx.restore();
+    }
+    if (sparks.length) {
+      ctx.save();
+      for (let si = sparks.length - 1; si >= 0; si--) {
+        const sp = sparks[si];
+        sp.life -= 0.016;
+        if (sp.life <= 0) { sparks.splice(si, 1); continue; }
+        sp.x += sp.vx * 0.016; sp.y += sp.vy * 0.016;
+        sp.vx *= 0.92; sp.vy *= 0.92;
+        const a = sp.life / sp.max;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r * a, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 232, 168, ' + (a * 0.88).toFixed(3) + ')';
+        ctx.fill();
       }
       ctx.restore();
     }
@@ -473,7 +601,10 @@ export function createTrainController(deps) {
       if (!train.drawing) return;
       e.preventDefault();
       const p = trainPoint(e), last = train.pts[train.pts.length - 1];
-      if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 1.5) train.pts.push(p);
+      if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 1.5) {
+        train.pts.push(p);
+        if (last) pushSwipeSpark(p.x, p.y, p.x - last.x, p.y - last.y);
+      }
     });
     cv.addEventListener('pointerup', function (e) {
       if (train.drillDrag) { train.drillDrag = false; train.pts = []; return; }

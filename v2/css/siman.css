@@ -54,8 +54,8 @@ html, body, #app, canvas { touch-action: none; }
 #app.hurt::after {
   content: '';
   position: absolute; inset: 0; z-index: 7; pointer-events: none;
-  box-shadow: inset 0 0 90px 28px rgba(150, 8, 8, 0.78);
-  background: rgba(120, 0, 0, 0.2);
+  box-shadow: inset 0 0 36px 8px rgba(150, 12, 10, 0.34);
+  background: transparent;
 }
 #view { position: absolute; inset: 0; z-index: 0; }
 #view canvas { display: block; width: 100%; height: 100%; }
@@ -357,8 +357,8 @@ body { font-family: "InkSerif", "Apple SD Gothic Neo", "Noto Sans KR", serif; }
 }
 .choices .btn:active, .shop-item:active { background: rgba(200,40,30,.25); }
 #app.hurt::after {
-  box-shadow: inset 0 0 70px 20px rgba(160, 14, 10, 0.50);
-  background: radial-gradient(ellipse at var(--hurt-x, 50%) var(--hurt-y, 50%), rgba(255,42,36,0) 35%, rgba(255,42,36,.48) 100%);
+  box-shadow: inset 0 0 34px 8px rgba(160, 14, 10, 0.32);
+  background: radial-gradient(ellipse at var(--hurt-x, 50%) var(--hurt-y, 50%), rgba(255,42,36,0) 70%, rgba(215,32,28,.26) 100%);
 }
 .choices .btn strong { display: block; margin-bottom: 2px; color: var(--gold); font: 400 24px/1.1 "InkBrush", serif; letter-spacing: .02em; }
 .choices .btn { color: var(--paper-dim); }
@@ -2794,7 +2794,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v617') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v618') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3153,7 +3153,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 .cs-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 42%, rgba(8,8,10,.15) 0%, rgba(5,5,7,.88) 82%);
+  background: radial-gradient(ellipse at 50% 44%, rgba(8,8,10,.04) 0%, rgba(5,5,7,.76) 86%);
   pointer-events: none;
 }
 .cs-ov.mood-frost .cs-vignette { background: radial-gradient(ellipse at 50% 42%, rgba(28,46,66,.22) 0%, rgba(5,9,15,.90) 82%); }
@@ -3425,7 +3425,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   position: absolute; left: 0; right: 0; background: linear-gradient(180deg, #07070b, #0c0c12);
   pointer-events: none; transition: transform .42s cubic-bezier(.22, 1, .36, 1);
 }
-.bcin-top { top: 0; height: 10.5%; transform: translateY(-100%); border-bottom: 1px solid rgba(240, 213, 164, .18); }
+.bcin-top { top: 0; height: 6.2%; transform: translateY(-100%); border-bottom: 1px solid rgba(240, 213, 164, .18); }
 .bcin-bot {
   bottom: 0; min-height: 12.5%; padding: 14px 20px 18px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -4827,8 +4827,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   margin-top: 4px;
 }
 .bcin-bot {
-  padding: 14px 20px calc(16px + env(safe-area-inset-bottom, 0px));
-  gap: 8px;
+  min-height: 0;
+  padding: 10px 18px calc(11px + env(safe-area-inset-bottom, 0px));
+  gap: 5px;
 }
 .bcin-quote {
   max-width: min(340px, 88vw);
@@ -4901,14 +4902,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 
 /* ==================== v417 스토리 컷씬 2.5D 리라이팅 & 시네마틱 무대 고도화 ==================== */
-/* v418: .cs-portrait-wrap은 기존 position:absolute 유지(좌/우 정상 안착), .cs-art-card 상단 직선 절단 완전 해소 */
-.cs-ov .cs-art-card {
-  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 40%, rgba(0, 0, 0, 0.45) 56%, transparent 70%);
-  mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 40%, rgba(0, 0, 0, 0.45) 56%, transparent 70%);
-}
-.cs-ov .cs-art-card::after {
-  background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(7, 8, 13, 0.55) 66%, rgba(7, 8, 13, 0.92) 86%);
-}
+.cs-ov .cs-art-card { width: min(376px, 88vw, 46vh); border-radius: 10px; border: 1px solid rgba(217, 180, 90, 0.34); background: #0c0b0d; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72); -webkit-mask-image: none; mask-image: none; }
+.cs-ov .cs-art-card .cs-art-img { object-fit: cover; object-position: center; }
+.cs-ov .cs-art-card::after { background: radial-gradient(circle at 50% 50%, transparent 66%, rgba(7, 8, 13, 0.34) 100%); }
 .cs-portrait-relight {
   position: absolute;
   inset: 0;
@@ -5996,4 +5992,4 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 #hud .vuln-badge { position: absolute; left: 46px; right: auto; bottom: calc(100% + 17px); margin-left: 0; white-space: nowrap; z-index: 6; pointer-events: none; }
 
 /* v590: 보스 컷신 타이틀 띠를 하단 대사 바로 위로 내려 보스 전신 가림 방지 */
-#bossCinema .bcin-splash { top: auto; bottom: calc(116px + env(safe-area-inset-bottom, 0px)); transform: none; }
+#bossCinema .bcin-splash { top: calc(7.4% + env(safe-area-inset-top, 0px)); bottom: auto; transform: none; padding: 12px 20px 14px; }

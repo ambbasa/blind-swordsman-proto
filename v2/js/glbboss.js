@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v617';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v617';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v617';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v617';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v618';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v618';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v618';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v618';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -29,7 +29,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v617', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v618', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -238,21 +238,28 @@ export function makeBossGlb(height, species) {
           pbrMat.emissive = new THREE.Color(0xffffff);
           pbrMat.emissiveIntensity = bossSp ? 1.25 : 0.85;
         } else if (!bossSp) {
-          /* v595: 어두운 잡몹/브루트 실루엣 뭉개짐 방지용 미세 달빛 리프트 */
-          pbrMat.emissive = new THREE.Color(0x1f2a33);
-          pbrMat.emissiveIntensity = 0.30;
+          pbrMat.emissive = new THREE.Color(0x2b3946);
+          pbrMat.emissiveIntensity = 0.40;
         }
-        /* v592 clean-slate pure PBR: zero fake red/cyan rim coating — real PBR maps + scene lighting only */
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
-        pbrMat.customProgramCacheKey = function () { return 'monster-pbr-clean-v592'; };
+        pbrMat.customProgramCacheKey = function () { return bossSp ? 'monster-pbr-clean-v592' : 'monster-pbr-clean-v592-mobrim'; };
         pbrMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;')
-            .replace('#include <dithering_fragment>',
-              '#include <dithering_fragment>\n' +
-              'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
+            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;');
+          if (!bossSp) {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <emissivemap_fragment>',
+              '#include <emissivemap_fragment>\n' +
+              'float mRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.2);\n' +
+              'totalEmissiveRadiance += vec3(0.68, 0.48, 0.40) * mRimF * 0.58;'
             );
+          }
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <dithering_fragment>',
+            '#include <dithering_fragment>\n' +
+            'if (gl_FragColor.a >= 0.999) gl_FragColor.a = uCleanAlpha;'
+          );
         };
         mat = pbrMat;
         o.userData._needsInkOutline = false;

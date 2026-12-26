@@ -258,8 +258,9 @@ export function createFloorLayer(opts) {
     const key = d[0];
     if (!tex[key]) return;
     const m = new THREE.MeshStandardMaterial({
-      map: tex[key], transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      roughness: 0.94, metalness: 0.0, color: tcol(key === 'snow' ? 1.0 : key === 'wash' ? 1.0 : 0.85)
+      map: tex[key], transparent: true, opacity: key === 'wash' ? 0.38 : 1.0,
+      depthWrite: false, side: THREE.DoubleSide,
+      roughness: 0.94, metalness: 0.0, color: tcol(key === 'snow' ? 1.0 : key === 'wash' ? 0.92 : 0.85)
     });
     m.userData.cardProfile = 'ground';
     patchMats[key] = m;
@@ -441,7 +442,7 @@ export function createFloorLayer(opts) {
     }
 
     /* 번짐 얼룩 · 눈밭 · 심연 패치 — 월드 격자에 시드로 */
-    const cells = { wash: [6.5, Math.min(1.0, T.wash * 1.15), 6, 11], snow: [7, T.snow, 9, 13], abyss: [10, T.abyss, 8, 17] };
+    const cells = { wash: [10.8, Math.min(0.58, T.wash * 0.48), 6, 11], snow: [7, T.snow, 9, 13], abyss: [10, T.abyss, 8, 17] };
     Object.keys(cells).forEach(function (k) {
       const mesh = patchMeshes[k];
       if (!mesh) return;
@@ -458,13 +459,15 @@ export function createFloorLayer(opts) {
           const x = (a + 0.5 + (h2(a, b, stageId + 23) - 0.5) * 0.6) * cell;
           const z = (b + 0.5 + (h2(a, b, stageId + 29) - 0.5) * 0.6) * cell;
           if (k === 'abyss' && T.water > 0 && Math.abs(x - (riverX(z, s) + T.waterOff)) < T.water * 0.6) continue;
-          const sc = cell * (1.35 + h2(a, b, stageId + 31) * 1.05);
+          const scX = cell * (k === 'wash' ? (1.05 + h2(a, b, stageId + 31) * 1.45) : (1.35 + h2(a, b, stageId + 31) * 1.05));
+          const scZ = k === 'wash' ? cell * (0.85 + h2(a, b, stageId + 53) * 1.35) : scX;
+          const flipX = k === 'wash' && h2(a, b, stageId + 59) < 0.5 ? -1 : 1;
           _d.position.set(x, 0.010 + (k === 'snow' ? 0.006 : k === 'abyss' ? 0.004 : 0.0), z);
           _d.rotation.set(0, h2(a, b, stageId + 37) * Math.PI * 2, 0);
-          _d.scale.set(sc, 1, sc);
+          _d.scale.set(scX * flipX, 1, scZ);
           _d.updateMatrix();
           mesh.setMatrixAt(n, _d.matrix);
-          const tone = 0.82 + h2(a, b, stageId + 41) * 0.3;
+          const tone = k === 'wash' ? (0.91 + h2(a, b, stageId + 41) * 0.14) : (0.82 + h2(a, b, stageId + 41) * 0.3);
           _c.copy(srgb(TINT[0] * tone, TINT[1] * tone, TINT[2] * tone));
           mesh.setColorAt(n, _c);
           n++;
