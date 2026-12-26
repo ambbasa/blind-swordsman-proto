@@ -549,12 +549,12 @@ export function tickBossGlb(G, H, dt) {
       g.save();
       g.translate(64, 64);
       g.rotate(Math.PI / 4);
-      const core = g.createRadialGradient(0, 0, 0, 0, 0, 22);
+      const core = g.createRadialGradient(0, 0, 0, 0, 0, 13);
       core.addColorStop(0, 'rgba(255,255,252,1)');
       core.addColorStop(0.55, 'rgba(255,246,230,0.96)');
       core.addColorStop(1, 'rgba(255,226,200,0)');
       g.fillStyle = core;
-      g.fillRect(-22, -22, 44, 44);
+      g.fillRect(-13, -13, 26, 26);
       g.fillStyle = 'rgba(255,252,246,1)';
       g.beginPath();
       g.moveTo(0, -20); g.lineTo(10, 0); g.lineTo(0, 20); g.lineTo(-10, 0);

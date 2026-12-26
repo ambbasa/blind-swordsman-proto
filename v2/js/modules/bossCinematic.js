@@ -251,9 +251,9 @@ export function createBossCinematic(rt) {
     const ang = state.baseAng - 0.14 + orbitProg * 0.28;
     const _bH = (b.obj && b.obj.userData && b.obj.userData.worldH) || 4.0;
     const _scaleFraming = Math.max(1.0, Math.min(1.75, _bH / 4.4));
-    const dist = (state.isPhaseCut ? 10.2 : (state.isFinale ? 9.6 : 9.8)) * _scaleFraming * (_asp < 0.75 ? 1.92 : (_asp < 0.95 ? 1.38 : 1.0));
+    const dist = (state.isPhaseCut ? 10.2 : (state.isFinale ? 9.6 : 9.8)) * _scaleFraming * (_scaleFraming > 1.05 ? 1.32 : 1.0) * (_asp < 0.75 ? 1.92 : (_asp < 0.95 ? 1.38 : 1.0));
     const closeX = b.x + Math.cos(ang) * dist;
-    const closeY = gy + 5.9 * Math.min(1.16, _scaleFraming);
+    const closeY = gy + 5.9 * Math.min(1.38, _scaleFraming);
     const closeZ = b.z + Math.sin(ang) * dist;
     const closeLookY = gy + 2.15 * Math.min(1.70, _scaleFraming);
 
