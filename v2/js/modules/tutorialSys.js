@@ -108,35 +108,63 @@ function ghostShapePath(type, cx, cy, s) {
   else line(cx - s, cy, cx + s, cy, 18);
   return p;
 }
-/** 반여명의 획 가이드: 콸리콸 흐르는 점선. 대각 위에 작은 획이 머리무리에서 나가는 방향으로 움직인다. */
 function drawGhostPath(ctx, pts, color, alpha, width) {
   if (!pts || pts.length < 2) return;
-  const t = (rt.S && rt.S.elapsed) || 0;
+  const t = reducedMotion() ? 0 : ((rt.S && rt.S.elapsed) || 0);
+  const w = width || 5;
+  const strokeCol = color || '#c8a662';
+  const trace = function () {
+    ctx.beginPath();
+    pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+  };
   ctx.save();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = color; ctx.globalAlpha = alpha * 0.35;
-  ctx.lineWidth = (width || 5) + 3;
-  ctx.beginPath();
-  pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
-  ctx.stroke();
+  ctx.strokeStyle = 'rgba(14,10,12,0.58)';
   ctx.globalAlpha = alpha;
-  ctx.lineWidth = width || 5;
+  ctx.lineWidth = w + 5;
+  trace();
+  ctx.stroke();
+
+  ctx.strokeStyle = strokeCol;
+  ctx.globalAlpha = alpha * 0.28;
+  ctx.lineWidth = w + 2.5;
+  trace();
+  ctx.stroke();
+
+  ctx.globalAlpha = alpha * 0.92;
+  ctx.lineWidth = w;
   ctx.setLineDash([12, 10]);
   ctx.lineDashOffset = -((t * 90) % 22);
-  ctx.beginPath();
-  pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+  trace();
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(244,232,204,0.82)';
+  ctx.globalAlpha = alpha * 0.85;
+  ctx.lineWidth = Math.max(1.5, w * 0.34);
+  trace();
   ctx.stroke();
   ctx.setLineDash([]);
-  /* 머리(그리는 방향): 마지막 두 점의 방향으로 화살촉 */
+
   const a = pts[pts.length - 2], b = pts[pts.length - 1];
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(b.x, b.y);
-  ctx.lineTo(b.x - Math.cos(ang - 0.5) * 15, b.y - Math.sin(ang - 0.5) * 15);
-  ctx.lineTo(b.x - Math.cos(ang + 0.5) * 15, b.y - Math.sin(ang + 0.5) * 15);
-  ctx.closePath(); ctx.fill();
+  ctx.lineTo(b.x - Math.cos(ang - 0.5) * 16, b.y - Math.sin(ang - 0.5) * 16);
+  ctx.lineTo(b.x - Math.cos(ang + 0.5) * 16, b.y - Math.sin(ang + 0.5) * 16);
+  ctx.closePath();
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = 'rgba(14,10,12,0.68)';
+  ctx.stroke();
+  ctx.fillStyle = strokeCol;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(b.x - Math.cos(ang) * 2, b.y - Math.sin(ang) * 2);
+  ctx.lineTo(b.x - Math.cos(ang - 0.38) * 10, b.y - Math.sin(ang - 0.38) * 10);
+  ctx.lineTo(b.x - Math.cos(ang + 0.38) * 10, b.y - Math.sin(ang + 0.38) * 10);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(244,232,204,0.86)';
+  ctx.fill();
   ctx.restore();
 }
 /* ---------- §8.1 v396 3단 온보딩: 1장 4단계 행동완료형 + 첫 보스전 3단계 + 신규 기믹 적시 가이드 ---------- */
@@ -519,7 +547,7 @@ function drawTutorial(ctx, r, hs) {
   ctx.fill(); ctx.stroke();
   for (let i = 0; i < TUT_STEPS.length; i++) {
     const dx = cx - pillW * 0.5 + 16 + i * 11;
-    ctx.fillStyle = i < T.stepIdx ? '#5be8d2' : (i === T.stepIdx ? '#ffd86b' : 'rgba(216,204,180,0.28)');
+    ctx.fillStyle = i < T.stepIdx ? '#c8a662' : (i === T.stepIdx ? '#f4e8cc' : 'rgba(216,204,180,0.28)');
     ctx.beginPath();
     ctx.arc(dx, cy, i === T.stepIdx ? 3.5 : 2.5, 0, Math.PI * 2);
     ctx.fill();
@@ -539,13 +567,13 @@ function drawTutorial(ctx, r, hs) {
       const p = rt.projectXZ(z.x, z.z, 0.7);
       const dx = p.x - hs.x, dy = p.y - hs.y;
       const endP = { x: p.x + dx * 0.28, y: p.y + dy * 0.28 };
-      drawGhostPath(ctx, [hs, p, endP], 'rgba(120,240,208,0.95)', boost, 6);
+      drawGhostPath(ctx, [hs, p, endP], '#c8a662', boost, 6);
     }
   }
   /* 2단계: L자 꺾기 연쇄 유령 궤적 */
   if (T.step === 'chain' && !T.nextStep && T.chainPts && T.chainPts.length >= 3) {
     const sPts = [hs].concat(T.chainPts.map(function (pt) { return rt.projectXZ(pt.x, pt.z, 0.7); }));
-    drawGhostPath(ctx, sPts, 'rgba(91,232,210,0.95)', boost, 6);
+    drawGhostPath(ctx, sPts, '#c8a662', boost, 6);
   }
   /* 3단계: 제자리 탭 패링 링 -> 성공 후 금빛 반격 화살표 */
   if (T.step === 'parry' && !T.nextStep) {
@@ -562,7 +590,7 @@ function drawTutorial(ctx, r, hs) {
       const z = nearestTutZombie();
       if (z) {
         const p = rt.projectXZ(z.x, z.z, 0.7);
-        drawGhostPath(ctx, [hs, p], 'rgba(255,216,107,0.96)', 0.95, 6);
+        drawGhostPath(ctx, [hs, p], '#d8b468', 0.95, 6);
       }
     }
   }
@@ -570,7 +598,7 @@ function drawTutorial(ctx, r, hs) {
   if (T.step === 'cleave' && !T.nextStep) {
     const pulse = 1 + 0.14 * Math.sin(t * 6);
     ctx.save();
-    ctx.strokeStyle = 'rgba(78,234,208,0.82)';
+    ctx.strokeStyle = 'rgba(200,166,98,0.82)';
     ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.ellipse(hs.x, hs.y, 44 * pulse, 25 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();

@@ -9,10 +9,10 @@ const PBR_DIR = path.join(ROOT, 'v2/assets/pbr');
 
 test('all 30 referenced PBR WebP maps exist on disk and match pbrMaps.js manifest table', () => {
   const src = fs.readFileSync(path.join(ROOT, 'v2/js/pbrMaps.js'), 'utf8');
-  const re = /['"]((?:hero_|monsters\/|props\/)[^'"]+\.webp)['"]/g;
+  const re = /['"]((?:hero_|monsters\/|props\/|weapons\/)[^'"]+\.webp)['"]/g;
   const refs = [...src.matchAll(re)].map(m => m[1]);
   const uniq = [...new Set(refs)];
-  assert.equal(uniq.length, 30, 'expected 30 unique PBR map references (4 embedded-PBR mobs use their GLB MR)');
+  assert.equal(uniq.length, 158, 'expected 158 unique PBR map references (hero 2 + monsters 8 + props 80 + weapons 68)');
   for (const rel of uniq) {
     const full = path.join(PBR_DIR, rel);
     assert.ok(fs.existsSync(full), 'missing PBR asset: ' + rel);

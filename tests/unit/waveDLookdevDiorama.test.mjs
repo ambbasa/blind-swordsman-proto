@@ -130,7 +130,7 @@ test('Wave H (v561): 3D instanced ground clutter + god-rays, filmic highlight sh
   const wash = read('v2/js/inkwash.js');
   assert.match(wash, /accentBoost:\s*1\.26/);
 
-  const mon = read('v2/js/inkmonsters3d.js');
-  assert.match(mon, /RingGeometry\(0\.52, 0\.68, 20\)/);
-  assert.match(mon, /IcosahedronGeometry\(0\.085, 0\)/);
+  const sv = read('v2/js/modules/statusVfx3d.js');
+  assert.match(sv, /STATUS_POISON_MIST_FRAG/);
+  assert.match(sv, /IcosahedronGeometry\(0\.065, 0\)/);
 });

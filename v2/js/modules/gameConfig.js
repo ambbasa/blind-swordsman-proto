@@ -73,7 +73,7 @@ export const CFG = {
     { t: 20, n: 14, mix: { imp: 0.7, brute: 0.3 }, r: [9, 10] },
     { t: 40, n: 20, mix: { imp: 0.6, brute: 0.3, stone: 0.1 }, r: [9, 11], elite: 1 }
   ],
-  ringScreenFrac: 0.70, ringMaxFrac: 0.90, ringBoost: 0.095, /* Lv3 lands on ringMaxFrac (0.70 x 1.285 = 0.90) so each level shows in portrait */ ringLvMax: 3,
+  ringScreenFrac: 0.56, ringMaxFrac: 0.90, ringBoost: 0.202, ringLvMax: 3,
   spiritOmega: 2.8, spiritAvoidMax: 0.30, spiritAvoidOmega: 8, bossSpeed: 1.0, bossCatchUp: 0.3, bossSpawnR: 13.5,
   dashThroughMul: 1.5, dashPastTarget: 0.8, dashPastBodyMul: 1.5, dashPastExtra: 2.0,
   /* v0.22 보스 결계(아레나): 보스가 서면 이 반경 안에서만 싸운다. */

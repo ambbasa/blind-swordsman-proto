@@ -1453,7 +1453,7 @@ function screenRingPx() {
   const box = viewBox();
   const lv = (rt.S && rt.S.ringLv) || 0;
   /* 짧은 축 기준 — 세로·가로 어느 쪽에서도 시야 원이 화면의 같은 비율을 차지한다. */
-  let frac = (rt.CFG.ringScreenFrac || 0.70) * (1 + (rt.CFG.ringBoost || 0.14) * lv);
+  let frac = (rt.CFG.ringScreenFrac || 0.56) * (1 + (rt.CFG.ringBoost || 0.202) * lv);
   const capFrac = rt.CFG.ringMaxFrac || 0.90;
   const short = Math.min(box.width, box.height);
   const diam = Math.min(short * frac, short * capFrac);

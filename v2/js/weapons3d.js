@@ -4,6 +4,7 @@
    - 공유 BufferGeometry(sharedGeom=true) + 인스턴스별 독립 Material, 로비·도감·전투·WeaponTrail 100% 연동 */
 import * as THREE from 'three';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v624';
 
 const WEAPON_URLS = {
   hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v624', import.meta.url).href,
@@ -452,6 +453,10 @@ export function styleWeaponMaterial(srcMat, weaponId) {
     mat.map.magFilter = THREE.LinearFilter;
   }
   mat.name = 'WeaponMat_' + weaponId;
+  const hasEmbeddedPbr = hasNormal && hasRough && hasMetal && hasEmissiveMap;
+  if (!hasEmbeddedPbr && PBR_MAP_TABLE.weapons && PBR_MAP_TABLE.weapons[weaponId]) {
+    bindPbrMapsToMaterial(mat, PBR_MAP_TABLE.weapons[weaponId]);
+  }
   mat.userData.baseColor = mat.color.clone();
   mat.userData.baseEmissive = mat.emissive.clone();
   mat.userData.baseEmissiveInt = mat.emissiveIntensity;

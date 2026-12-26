@@ -389,9 +389,31 @@ function startShrink(z) {
   bossCue(z, 'jade', 'shrink');
   rt.assignSpiritTargets();
 }
-/* v0.34 §14 보스전 풀: 기둥·기물은 한 번 만들어 돌려 쓴다(최대 개수 고정). */
-const PILLAR_POOL_MAX = 6;
-const pillarPool = [];
+let _pillarGlbTpl = null;
+let _pillarGlbCloneFn = null;
+let _pillarGlbPromise = null;
+function ensurePillarGlb() {
+  if (_pillarGlbPromise) return _pillarGlbPromise;
+  _pillarGlbPromise = import('../glbprops.js?v=v624').then(async function (mod) {
+    _pillarGlbCloneFn = mod.clonePropModel;
+    const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
+    if (tpl) _pillarGlbTpl = tpl;
+    return tpl;
+  }).catch(function () { return null; });
+  return _pillarGlbPromise;
+}
+function mountPillarGlb(g, tpl) {
+  if (!g || !tpl || !_pillarGlbCloneFn || g.userData.hasGlb) return;
+  const m = _pillarGlbCloneFn(tpl);
+  if (!m) return;
+  m.scale.setScalar(1.0);
+  g.add(m);
+  g.userData.hasGlb = true;
+  g.userData.glbModel = m;
+  if (g.userData.fallback) {
+    g.userData.fallback.forEach(function (fb) { fb.visible = false; });
+  }
+}
 function makePillarObj() {
   const g = new rt.THREE.Group();
   if (!rt.three) return g;
@@ -412,6 +434,14 @@ function makePillarObj() {
   band.position.set(0, 1.5, 0.4);
   g.add(band);
   g.userData.pillar = true;
+  g.userData.fallback = [body, band];
+  if (_pillarGlbTpl) {
+    mountPillarGlb(g, _pillarGlbTpl);
+  } else {
+    ensurePillarGlb().then(function (tpl) {
+      if (tpl) mountPillarGlb(g, tpl);
+    });
+  }
   return g;
 }
 const geosPillar = {};

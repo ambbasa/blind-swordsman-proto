@@ -94,7 +94,8 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v624', import.meta.url);
+    const cleanFile = String(file || '').split('?')[0];
+    const url = new URL('../assets/models/props/' + cleanFile + '?v=v624', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -106,20 +107,29 @@ function loadModel(file) {
             source.map.needsUpdate = true;
           }
           const col = source.color ? source.color.clone().multiplyScalar(0.68) : new THREE.Color(0xb8bab2);
+          const hasOrm = !!(source.roughnessMap || source.metalnessMap);
           const matOpts = {
             map: source.map, color: col, vertexColors: source.vertexColors,
             normalMap: source.normalMap || null,
             roughness: 0.78, metalness: 0.05, envMapIntensity: 0.42,
             transparent: source.transparent, opacity: source.opacity,
             alphaTest: source.alphaTest, side: source.side,
-            emissive: source.emissive, emissiveMap: source.emissiveMap,
-            emissiveIntensity: source.emissiveMap ? 0.5 : 0.0
+            emissive: source.emissiveMap ? ((source.emissive && source.emissive.getHex && source.emissive.getHex()) ? source.emissive : new THREE.Color(0xffffff)) : source.emissive,
+            emissiveMap: source.emissiveMap || null,
+            emissiveIntensity: source.emissiveMap ? (hasOrm ? 0.85 : 0.5) : 0.0
           };
+          if (hasOrm) {
+            matOpts.roughnessMap = source.roughnessMap || null;
+            matOpts.metalnessMap = source.metalnessMap || null;
+            matOpts.roughness = source.roughness != null ? source.roughness : 1.0;
+            matOpts.metalness = source.metalness != null ? source.metalness : 1.0;
+            matOpts.envMapIntensity = 0.85;
+          }
           if (source.normalMap) matOpts.normalScale = new THREE.Vector2(0.85, 0.85);
           const mat = new THREE.MeshStandardMaterial(matOpts);
           /* v592 clean-slate pure PBR: zero fake post-tonemap blue rim or artificial AO darken */
           mat.customProgramCacheKey = () => 'prop-pbr-clean-v592';
-          const propId = String(file || '').replace(/\.glb$/i, '');
+          const propId = cleanFile.replace(/\.glb$/i, '');
           if (PBR_MAP_TABLE.props[propId]) bindPbrMapsToMaterial(mat, PBR_MAP_TABLE.props[propId]);
           materials.set(source, mat);
         }

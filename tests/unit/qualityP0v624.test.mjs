@@ -159,3 +159,156 @@ test('v624 Item 6: camera zoomed out ~24% with matched VIEW_REF.span, fog radius
   assert.equal(plan.valid, true);
   assert.ok(Math.abs(plan.segments[0].len - 7.7) < 0.05, 'freeSlash max segment matches widened ringR');
 });
+
+test('v624 Phase4 Item 1: 7 forma_*.glb PBR assets exist with 4-map PBR and bossPhaseRites loads forma_shrink_pillar with fallback', () => {
+  const propsDir = path.join(ROOT, 'v2/assets/models/props');
+  const expectedGlbs = [
+    'forma_bloodstone.glb',
+    'forma_los_stele.glb',
+    'forma_seal_crystal.glb',
+    'forma_shrink_pillar.glb',
+    'forma_soak_altar.glb',
+    'forma_soul_orb.glb',
+    'forma_thunder_stake.glb'
+  ];
+  for (const name of expectedGlbs) {
+    const p = path.join(propsDir, name);
+    assert.ok(fs.existsSync(p), name + ' exists');
+    const buf = fs.readFileSync(p);
+    assert.equal(buf.readUInt32LE(0), 0x46546c67, name + ' magic');
+    assert.ok(buf.length > 100000, name + ' is upgraded PBR GLB (>100KB)');
+    const g = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+    const mat = g.materials[0];
+    assert.ok(
+      mat.pbrMetallicRoughness.baseColorTexture &&
+      mat.normalTexture &&
+      mat.pbrMetallicRoughness.metallicRoughnessTexture &&
+      mat.emissiveTexture,
+      name + ' has 4 PBR maps'
+    );
+  }
+  const rites = read('v2/js/modules/bossPhaseRites.js');
+  assert.match(rites, /loadPropModel\('forma_shrink_pillar\.glb'\)/);
+  assert.match(rites, /g\.userData\.fallback\s*=\s*\[body,\s*band\]/);
+  assert.match(rites, /fb\.visible\s*=\s*false/);
+
+  const glbprops = read('v2/js/glbprops.js');
+  assert.match(glbprops, /matOpts\.roughnessMap\s*=\s*source\.roughnessMap/);
+  assert.match(glbprops, /matOpts\.metalnessMap\s*=\s*source\.metalnessMap/);
+});
+
+test('v624 Phase4 Item 2: 11 normal mob portraits exist as 512x512 WebP in v2/assets/portraits', () => {
+  const portraitsDir = path.join(ROOT, 'v2/assets/portraits');
+  const expected = [
+    'portrait_baekgol_skeleton.webp',
+    'portrait_bulgasari_charger.webp',
+    'portrait_changgui_zombie.webp',
+    'portrait_cheonyeo_ghost.webp',
+    'portrait_dalgyalgwishin.webp',
+    'portrait_gwibul_bomber.webp',
+    'portrait_jangsanbeom.webp',
+    'portrait_jangseung_stone.webp',
+    'portrait_mudang_wraith.webp',
+    'portrait_samjoko.webp',
+    'portrait_susal_ghost.webp'
+  ];
+  for (const name of expected) {
+    const p = path.join(portraitsDir, name);
+    assert.ok(fs.existsSync(p), name + ' exists');
+    const buf = fs.readFileSync(p);
+    assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', name + ' RIFF');
+    assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP', name + ' WEBP');
+    const chunk = buf.subarray(12, 16).toString('ascii');
+    let w = 0, h = 0;
+    if (chunk === 'VP8 ') {
+      w = buf.readUInt16LE(26) & 0x3fff;
+      h = buf.readUInt16LE(28) & 0x3fff;
+    } else if (chunk === 'VP8X') {
+      w = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+      h = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+    } else if (chunk === 'VP8L') {
+      const bits = buf.readUInt32LE(21);
+      w = 1 + (bits & 0x3fff);
+      h = 1 + ((bits >> 14) & 0x3fff);
+    }
+    assert.equal(w, 512, name + ' width 512');
+    assert.equal(h, 512, name + ' height 512');
+  }
+});
+
+test('v624 Phase4 Item 3: tutorial dashed guide arrow uses dark-ink + aged-gold (#c8a662) + ivory core, zero mint', () => {
+  const tut = read('v2/js/modules/tutorialSys.js');
+  assert.doesNotMatch(tut, /rgba\(120,\s*240,\s*208/);
+  assert.doesNotMatch(tut, /rgba\(91,\s*232,\s*210/);
+  assert.doesNotMatch(tut, /rgba\(78,\s*234,\s*208/);
+  assert.doesNotMatch(tut, /#5be8d2/i);
+  assert.match(tut, /drawGhostPath\(ctx,\s*\[hs,\s*p,\s*endP\],\s*'#c8a662'/);
+  assert.match(tut, /drawGhostPath\(ctx,\s*sPts,\s*'#c8a662'/);
+  assert.match(tut, /rgba\(14,10,12,0\.58\)/);
+  assert.match(tut, /rgba\(244,232,204,0\.82\)/);
+});
+
+test('v624 Phase4 Item 4: status VFX (fire/poison/ice) uses multi-layer dark-fantasy FBM shaders without legacy primitives', () => {
+  const ink = read('v2/js/inkmonsters3d.js');
+  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v624'/);
+  assert.doesNotMatch(ink, /new THREE\.ConeGeometry\(0\.24,\s*0\.92,\s*5/);
+  assert.doesNotMatch(ink, /new THREE\.RingGeometry\(0\.46,\s*0\.76/);
+
+  const sv = read('v2/js/modules/statusVfx3d.js');
+  assert.match(sv, /STATUS_FIRE_BASE_FRAG/);
+  assert.match(sv, /STATUS_FIRE_SHELL_FRAG/);
+  assert.match(sv, /STATUS_POISON_BASE_FRAG/);
+  assert.match(sv, /STATUS_POISON_MIST_FRAG/);
+  assert.match(sv, /STATUS_FROST_BASE_FRAG/);
+  assert.match(sv, /STATUS_FROST_FRAG/);
+  assert.match(sv, /sharedMat:\s*true/);
+  assert.match(sv, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(sv, /RingGeometry/);
+});
+
+test('v624 Phase4 Item 5: audio.js charge and paperFold use real samples with zero oscillator/noise synth', () => {
+  const a = read('v2/js/audio.js');
+  const chargeFn = a.slice(a.indexOf('function charge(dur)'), a.indexOf('function kkwaeng('));
+  assert.match(chargeFn, /sample\('sfx_tele_warn'/);
+  assert.match(chargeFn, /sample\('sfx_boss_roar'/);
+  assert.doesNotMatch(chargeFn, /\btone\s*\(/);
+  assert.doesNotMatch(chargeFn, /\bnoise\s*\(/);
+
+  const foldFn = a.slice(a.indexOf('function paperFold(strength)'), a.indexOf('function paperTear('));
+  assert.match(foldFn, /sample\('silk'/);
+  assert.match(foldFn, /sample\('sfx_reward_open'/);
+  assert.doesNotMatch(foldFn, /\btone\s*\(/);
+  assert.doesNotMatch(foldFn, /\bnoise\s*\(/);
+  assert.doesNotMatch(foldFn, /\bcrackle\s*\(/);
+});
+
+test('v624 Phase4 Item 6: Siman ring formula adjusted to ringScreenFrac=0.56, ringBoost=0.202, ringLvMax=3, ringMaxFrac=0.90', () => {
+  const gc = read('v2/js/modules/gameConfig.js');
+  assert.match(gc, /ringScreenFrac:\s*0\.56/);
+  assert.match(gc, /ringBoost:\s*0\.202/);
+  assert.match(gc, /ringMaxFrac:\s*0\.90/);
+  assert.match(gc, /ringLvMax:\s*3/);
+  const lv0 = 0.56 * (1 + 0.202 * 0);
+  const lv1 = 0.56 * (1 + 0.202 * 1);
+  const lv2 = 0.56 * (1 + 0.202 * 2);
+  const lv3 = Math.min(0.90, 0.56 * (1 + 0.202 * 3));
+  assert.ok(Math.abs(lv0 - 0.56) < 0.001);
+  assert.ok(Math.abs(lv1 - 0.67312) < 0.002);
+  assert.ok(Math.abs(lv2 - 0.78624) < 0.002);
+  assert.ok(lv3 >= 0.899 && lv3 <= 0.90);
+});
+
+test('v624 Phase4 Item 7: 30 Batch-D props + 32 weapons PBR maps registered and embedded 4-map weapons preserved', async () => {
+  const { PBR_MAP_TABLE } = await import('../../v2/js/pbrMaps.js');
+  assert.equal(Object.keys(PBR_MAP_TABLE.props).length, 40, '10 existing + 30 Batch-D props = 40');
+  assert.equal(Object.keys(PBR_MAP_TABLE.weapons).length, 32, '32 external-PBR weapons');
+  assert.equal(PBR_MAP_TABLE.weapons.cheonyeo_flame, undefined, 'embedded 4-map cheonyeo_flame stays native');
+  assert.equal(PBR_MAP_TABLE.weapons.mudang_bell, undefined, 'embedded 4-map mudang_bell stays native');
+  for (const id of ['baekgol_glaive', 'gwibul_talisman', 'mudang_fan', 'susal_spear']) {
+    assert.equal(PBR_MAP_TABLE.weapons[id].albedo, 'weapons/' + id + '_albedo.webp', id + ' 1024 albedo registered');
+    assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/pbr/weapons/' + id + '_albedo.webp')), id + ' albedo exists');
+  }
+  const w3d = read('v2/js/weapons3d.js');
+  assert.match(w3d, /hasEmbeddedPbr = hasNormal && hasRough && hasMetal && hasEmissiveMap/);
+  assert.match(w3d, /bindPbrMapsToMaterial\(mat,\s*PBR_MAP_TABLE\.weapons\[weaponId\]\)/);
+});

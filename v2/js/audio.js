@@ -593,22 +593,21 @@ export function createAudio() {
     }
   }
 
-  /* v0.50: ReferenceError(perfect) 수정 + 아쟁 상승 글리산도 + 심장박동 대북 기모으기 */
   function charge(dur) {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const d = Math.max(0.25, Math.min(3.5, dur || 1.2));
     const t0 = c.currentTime;
-    const V = voice(0.8, d + 0.15); if (!V) return;
-    tone(t0, 82, d, 0.12, 'sawtooth', V, 220);
-    tone(t0, 164, d, 0.07, 'triangle', V, 440);
-    noise(t0, d * 0.85, 'bandpass', 720, 1.8, 0.06, V);
-    /* 차오르는 대북 심장박동 */
-    const beats = Math.max(2, Math.min(5, Math.floor(d / 0.42)));
-    for (let i = 0; i < beats; i++) {
-      const tb = t0 + (i / beats) * d * 0.85;
-      tone(tb, 76 + i * 10, 0.16, 0.14 + i * 0.03, 'sine', V, 38);
-    }
+    const V = voice(0.8, d + 0.25); if (!V) return;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(360, t0);
+    lp.frequency.exponentialRampToValueAtTime(2400, t0 + d * 0.85);
+    lp.Q.value = 1.2;
+    lp.connect(V);
+    const rate = Math.max(0.55, Math.min(1.08, 0.86 / Math.sqrt(d)));
+    sample('sfx_tele_warn', lp, t0, rate, 0.64);
+    sample('sfx_boss_roar', lp, t0 + Math.min(0.16, d * 0.14), 0.66, 0.30);
   }
 
   /* v0.50 보스 전용 국악 사운드 5종 */
@@ -942,17 +941,25 @@ export function createAudio() {
       noise(tb, dur, 'bandpass', res, 1.8 + Math.random() * 2.2, peak * (0.5 + Math.random() * 0.8), out);
     }
   }
-  /** 종이를 펼칠 때(부적·카드·결계): 스냅 → 짧은 브러시 → 잔크래클. strength 0~1. */
   function paperFold(strength) {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const s = strength == null ? 0.7 : Math.max(0.05, Math.min(1.4, strength));
     const t0 = c.currentTime + 0.004;
-    const V = voice(0.45 + 0.4 * s, 0.22); if (!V) return;
-    noise(t0, 0.02, 'highpass', 3200, 0.8, 0.10 * s, V);            /* 온셋 스냅 */
-    noise(t0 + 0.004, 0.10 + 0.05 * s, 'bandpass', 2400, 0.9, 0.11 * s, V); /* 브러시 베드 */
-    crackle(t0 + 0.006, 4 + Math.round(5 * s), 0.10, 0.05 * s, V);
-    tone(t0, 210, 0.06, 0.03 * s, 'sine', V, 150);                  /* 종이가 눌리며 나는 낮은 몸통 */
+    const envDur = 0.20 + 0.06 * s;
+    const V = voice(0.45 + 0.4 * s, envDur + 0.06); if (!V) return;
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(1250, t0);
+    hp.Q.value = 0.7;
+    const env = c.createGain();
+    env.gain.setValueAtTime(0.001, t0);
+    env.gain.linearRampToValueAtTime(1.0, t0 + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, t0 + envDur);
+    hp.connect(env);
+    env.connect(V);
+    const playedSilk = sample('silk', hp, t0, 1.32 + 0.22 * s, 0.46 * s);
+    sample('sfx_reward_open', hp, t0, 1.38 + 0.18 * s, (playedSilk ? 0.24 : 0.48) * s);
   }
   /** 종이를 찢을 때(항아리 파손): 길고 거친 노이즈 + 중간에 끊기는 리프. */
   function paperTear(strength) {
