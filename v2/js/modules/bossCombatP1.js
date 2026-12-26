@@ -389,7 +389,7 @@ export function openLethalCounter(rt, target) {
   }
   if (rt.audio && rt.audio.counterShatter) rt.audio.counterShatter();
   if (target && target.isBoss && target.alive && rt.bossPoise) rt.bossPoise(target, LETHAL_COUNTER.poiseShred);
-  if (rt.spawnFloater) rt.spawnFloater(h.x, h.z + 0.6, '치명 반격!', 'crit');
+  if (rt.spawnFloater) rt.spawnFloater(h.x, h.z - 2.4, '치명 반격!', 'crit');
 }
 
 export function takeLethalCounter(S, why) {
