@@ -264,7 +264,7 @@ const SLIM_KEEP_MODES = Object.freeze({ parry: 1, break: 1 });
 const HUNTER_COMBO_NAMES = Object.freeze({ hunterCombo2: '열화 2연참', hunterCombo3: '열화 3연참' });
 
 export function slimRepeatBanner(info, z, S) {
-  if (!info || !z || !isHunterPilot(S)) return info;
+  if (!info || !z) return info;
   if (SLIM_KEEP_STATES[z.state] || SLIM_KEEP_MODES[info.mode] || info.stateKey === 'groggy') return info;
   if ((z.teleBoost || 1) > 1 || (S && S.tutorial)) return info;
   info.minimal = true;

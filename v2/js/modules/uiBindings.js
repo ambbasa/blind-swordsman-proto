@@ -1,3 +1,4 @@
+import { useBossFlask } from './soulslikeCombat.js?v=v629';
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
 import { createDrillState, getDrillDef } from './trainingDrills.js?v=v629';
@@ -137,6 +138,7 @@ function bindUi() {
   if ($('btnMute')) $('btnMute').addEventListener('click', function (e) { e.stopPropagation(); rt.setMuted(!rt.save.muted); });
   if ($('btnMute2')) $('btnMute2').addEventListener('click', function () { rt.setMuted(!rt.save.muted); });
   if ($('btnPause')) $('btnPause').addEventListener('click', function (e) { e.stopPropagation(); rt.pauseRun(); });
+  if ($('btnBossFlask')) $('btnBossFlask').addEventListener('click', function (e) { e.stopPropagation(); useBossFlask(rt); });
   if ($('btnCleave')) $('btnCleave').addEventListener('click', function (e) {
     e.stopPropagation();
     if (!rt.S || !rt.S.playing || rt.S.paused) return;

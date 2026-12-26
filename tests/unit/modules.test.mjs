@@ -1473,7 +1473,7 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.ok(combatSrc.includes("s.state === 'clones' || s.state === 'veil'"), 'v284: cutSpirit must only interrupt clones/veil reveals');
   assert.ok(combatSrc.includes('_bossHitN') && combatSrc.includes('_bossPoiseGiven'), 'v284: hurtZombie must cap per-gesture boss multi-hit and poise');
   assert.ok(combatSrc.includes('(!isCasting || why === \'bang\')'), 'v284: raw slashes during boss casting must not break poise');
-  assert.ok(combatSrc.includes('Math.max(0, curP - 1.0)'), 'v284: raw slashes alone must leave final 1.0 poise floor for real gimmick/parry break');
+  assert.ok(!combatSrc.includes('Math.max(0, curP - 1.0)'), 'v630 S4: raw slashes can break final poise to 0 without 1.0 floor');
   const bossEngV284 = fs.readFileSync('v2/js/modules/bossEngine.js', 'utf8') + '\n' + fs.readFileSync('v2/js/modules/bossPhaseRites.js', 'utf8');
   assert.ok(bossEngV284.includes('if (rt.S && (rt.S._bossDashSpamN || 0) >= 3) return;'), 'v284: bossJustDodge must not reward >=3 continuous dash spam');
   const projSrc = fs.readFileSync('v2/js/modules/bossProjectiles.js', 'utf8');

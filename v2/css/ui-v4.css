@@ -2923,3 +2923,50 @@
   0%, 100% { box-shadow: 0 0 0 rgba(235, 64, 58, 0); }
   50% { box-shadow: 0 0 8px rgba(235, 64, 58, 0.75); }
 }
+
+/* === v630 A1 보스전 전용 호리병(영약) 버튼 + A6 보스전 미니멀 HUD === */
+#hud #btnBossFlask.boss-flask-btn {
+  position: fixed;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  right: 94px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(98, 242, 196, 0.78);
+  background: radial-gradient(circle at 38% 32%, rgba(44, 152, 126, 0.92), rgba(10, 32, 34, 0.94));
+  color: #e8fff8;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55), inset 0 0 8px rgba(120, 255, 214, 0.28);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 16;
+}
+#hud #btnBossFlask .bf-ico {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+#hud #btnBossFlask .bf-cnt {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  color: #a6ffe0;
+}
+#hud #btnBossFlask.empty {
+  opacity: 0.42;
+  border-color: rgba(140, 150, 156, 0.45);
+  background: rgba(16, 20, 24, 0.84);
+}
+#hud #btnBossFlask.drinking {
+  box-shadow: 0 0 14px rgba(98, 242, 196, 0.95);
+  transform: scale(0.94);
+}
+#app.boss-active #comboLabel,
+#app.boss-active #styleHud {
+  display: none !important;
+}

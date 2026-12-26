@@ -466,10 +466,12 @@ function renderHud() {
   renderDashPips(rt.S.dashCount || 1);
   setHudText($('coinLabel'), '엽전 ' + rt.save.coins);
   setHudText($('lvlLabel'), 'Lv ' + rt.S.level);
+  const _bossHudActive = !!(rt.S.boss && rt.S.boss.alive);
   if ($('comboLabel')) {
     const cNum = rt.S.combo || 0;
-    setHudText($('comboLabel'), cNum > 0 ? (cNum + ' COMBO') : '');
-    hudDiff.cls('comboHot', $('comboLabel'), 'hot', cNum >= 4);
+    $('comboLabel').hidden = _bossHudActive;
+    setHudText($('comboLabel'), (!_bossHudActive && cNum > 0) ? (cNum + ' COMBO') : '');
+    hudDiff.cls('comboHot', $('comboLabel'), 'hot', !_bossHudActive && cNum >= 4);
   }
   let stageText = rt.S.sandbox ? '연습' : (rt.S.stage ? (rt.S.stageNo + '장 ' + rt.S.stage.name) : '심안');
   if (rt.S.challenge) {
@@ -544,11 +546,22 @@ function renderHud() {
   if (sh) {
     const sc = rt.S.styleScore || 0;
     const _rankActive = (rt.S.styleLive || 0) >= 1;
-    if (sc > 0 && !_rankActive) {
+    if (!_bossHudActive && sc > 0 && !_rankActive) {
       sh.hidden = false;
       setHudText(sh, '점수 ' + sc.toLocaleString());
     } else {
       sh.hidden = true;
+    }
+  }
+  const fb = $('btnBossFlask'), fc = $('bossFlaskCount');
+  if (fb) {
+    const showFlask = !!(rt.S.playing && _bossHudActive);
+    hudDiff.hidden('bossFlaskHidden', fb, !showFlask);
+    if (showFlask) {
+      const fRem = rt.S.bossFlasks == null ? 2 : rt.S.bossFlasks;
+      if (fc) setHudText(fc, fRem);
+      hudDiff.cls('bossFlaskEmpty', fb, 'empty', fRem <= 0);
+      hudDiff.cls('bossFlaskDrink', fb, 'drinking', (rt.S.flaskDrinkT || 0) > 0);
     }
   }
   const stBar = $('staminaBar'), stFill = $('staminaFill');

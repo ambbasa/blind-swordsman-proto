@@ -12,7 +12,7 @@ import { createBossTotemReflect } from './bossTotemReflect.js?v=v629';
 import { createBossPhaseRites } from './bossPhaseRites.js?v=v629';
 import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v629';
 import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v629';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker } from './soulslikeCombat.js?v=v629';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep } from './soulslikeCombat.js?v=v629';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -298,6 +298,7 @@ function stepBoss(z, dt) {
       z.melee = null;
       z.state = 'walk';
       z.stateT = 0;
+      triggerBossBackstep(z);
     }
     return true;
   }

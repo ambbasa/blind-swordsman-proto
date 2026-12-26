@@ -42,13 +42,27 @@ function incomingParryThreat(maxWin) {
     const t = timeToContact(hx - b.x, hz - b.z, (b.chargeDir?.x || 0) * sp, (b.chargeDir?.z || 0) * sp, (b.r || 1.1) + 0.7);
     if (t <= W && t < bestT) { best = { kind: 'boss', z: b, t: t }; bestT = t; }
   }
-  /* v351 Track A-2 (parry-guard): 보스 일반 근접 공격 타격 직전 패링 창 판정 */
-  if (b && b.alive && b.state === 'melee' && b.melee && !b.melee.hit && !b.hidden) {
-    const rem = (b.melee.tell || 0.42) - (b.stateT || 0);
-    const dM = Math.hypot(hx - b.x, hz - b.z);
-    if (rem <= W + 0.06 && rem >= -0.04 && dM <= (b.melee.range || 5.8) + 0.8 && Math.max(0, rem) < bestT) {
-      best = { kind: 'boss-melee', z: b, t: Math.max(0, rem) };
-      bestT = Math.max(0, rem);
+  /* v351 + v630 A4: 보스 근접·횡참(sweepTele)·내려찍기(slamTele) 타격 직전 패링 창 판정 */
+  if (b && b.alive && !b.hidden) {
+    if (b.state === 'melee' && b.melee && !b.melee.hit) {
+      const rem = (b.melee.tell || 0.42) - (b.stateT || 0);
+      const dM = Math.hypot(hx - b.x, hz - b.z);
+      if (rem <= W + 0.06 && rem >= -0.04 && dM <= (b.melee.range || 5.8) + 0.8 && Math.max(0, rem) < bestT) {
+        best = { kind: 'boss-melee', z: b, t: Math.max(0, rem) }; bestT = Math.max(0, rem);
+      }
+    } else if (b.state === 'sweepTele' && b.sweep) {
+      const rem = (b.sweep.tele || 0.72) - (b.stateT || 0);
+      const dS = Math.hypot(hx - b.x, hz - b.z);
+      if (rem <= W + 0.08 && rem >= -0.04 && dS <= (b.sweep.range || 5.8) + 0.9 && Math.max(0, rem) < bestT) {
+        best = { kind: 'boss-sweep', z: b, t: Math.max(0, rem) }; bestT = Math.max(0, rem);
+      }
+    } else if (b.state === 'slamTele' && b.slam) {
+      const rem = (b.slam.tele || 0.8) - (b.stateT || 0);
+      const dL = Math.hypot(hx - b.slam.x, hz - b.slam.z);
+      const slamR = ((rt.bossPat && rt.bossPat().slam && rt.bossPat().slam.r) || 3.6) + 1.1;
+      if (rem <= W + 0.08 && rem >= -0.04 && dL <= slamR && Math.max(0, rem) < bestT) {
+        best = { kind: 'boss-slam', z: b, t: Math.max(0, rem) }; bestT = Math.max(0, rem);
+      }
     }
   }
   return best;
@@ -74,7 +88,13 @@ function preciseParry(prec, rec) {
   const isJust = (prec.t || 0) <= (rt.CFG.justParryWin || 0.18);
   const mul = (rt.CFG.preciseDmgMul || 2) * (isJust ? 1.35 : 1);
   const dmg = ((rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * awaken) * mul * (1 + (codexB().parryDmgAdd || 0));
-  rt.S.parryCd = rt.CFG.parryCd || 0.45;
+  const _pBoss = prec.z && prec.z.isBoss ? prec.z : null;
+  const _inBossCombo = !!(_pBoss && (_pBoss.soulCombo || _pBoss.soulNext || (_pBoss.soulBeat || 0) > 0));
+  const _nowElP = rt.S.elapsed || 0;
+  rt.S.parryChain = (_nowElP - (rt.S._lastParryOkT || -9) <= 1.8) ? ((rt.S.parryChain || 0) + 1) : 1;
+  rt.S._lastParryOkT = _nowElP;
+  const _chainMul = rt.S.parryChain >= 3 ? 1.75 : (rt.S.parryChain === 2 ? 1.35 : 1.0);
+  rt.S.parryCd = _inBossCombo ? 0 : (rt.CFG.parryCd || 0.45);
   rt.S.iframe = Math.max(rt.S.iframe || 0, isJust ? 0.55 : 0.45);
   rt.S.parryFlash = isJust ? 0.32 : 0.25;
   rt.S.parryHits = [];
@@ -100,7 +120,7 @@ function preciseParry(prec, rec) {
   addCharge(isJust ? ((rt.CFG.preciseCharge || 6) + 9) : ((rt.CFG.preciseCharge || 6) + 4));
   rt.S.parryRiposteT = 4.0;
   bumpLiveStyle(isJust ? 26 : 16);
-  if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, isJust ? '완벽 패링! 일섬 ×1.65' : '패링 반격! ×1.65', 'crit');
+  if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, (rt.S.parryChain >= 2 ? ('연쇄 패링 ×' + rt.S.parryChain + '!') : (isJust ? '완벽 패링!' : '패링!')), 'crit');
   rt.haptic(isJust ? [24, 18, 42] : [16, 26, 32]);
   triggerHeroBlockPose();
   if (rec) rec.parry = { precise: prec.kind, just: isJust, t: +(prec.t || 0).toFixed(3), dmg: dmg };
@@ -166,14 +186,16 @@ function preciseParry(prec, rec) {
     b.pat = b.pat || null;
     const sheathAdd = rt.relicOn(rt.save, 'sheath') ? 0.8 : 0;
     rt.bossPoise(b, (isJust ? 2 : 1) + sheathAdd);
-  } else if (prec.kind === 'boss-melee' && prec.z && prec.z.alive) {
+  } else if ((prec.kind === 'boss-melee' || prec.kind === 'boss-sweep' || prec.kind === 'boss-slam') && prec.z && prec.z.alive) {
     const b = prec.z;
-    if (b.melee) b.melee.hit = true;
+    if (prec.kind === 'boss-melee' && b.melee) b.melee.hit = true;
+    if (prec.kind === 'boss-sweep') { b.sweep = null; b.state = b.soulNext ? 'walk' : 'stun'; b.stateT = 0; b.stunT = 0.55; }
+    if (prec.kind === 'boss-slam') { b.slam = null; b.leapY = 0; b.state = b.soulNext ? 'walk' : 'stun'; b.stateT = 0; b.stunT = 0.65; }
     b.flinchT = Math.max(b.flinchT || 0, 0.28);
     const sheathAdd = rt.relicOn(rt.save, 'sheath') ? 0.6 : 0;
-    rt.bossPoise(b, (isJust ? 1.5 : 1.0) + sheathAdd);
+    rt.bossPoise(b, ((isJust ? 1.5 : 1.0) + sheathAdd) * _chainMul);
     hurtZombie(b, Math.round(dmg * 0.65), 'parry', rec);
-    rt.showJudge(isJust ? '완벽 패링! 강인도 파쇄!' : '근접 막아냈다!');
+    if (rt.three && rt.three.vfx3d && rt.S.parryChain >= 2) rt.three.vfx3d.spawnSparks(b.x, b.z, 10 + rt.S.parryChain * 4, { color: 0xffe488, speed: 8.5 + rt.S.parryChain });
   }
   /* §5.3 칼집 반격: 정확한 패링 성공 시 가장 가까운 혼령으로 자동 일섬 1회. */
   if (isJust && upLv('counter') > 0) sheathCounter();
@@ -186,7 +208,7 @@ function preciseParry(prec, rec) {
     rt.inkFx.burst(rt.S.boss.x, rt.S.boss.z, rt.FX_COLORS.gold, { r1: 38, n: 8, dur: 0.36 });
     rt.showJudge('귀검 — 보스 절단!');
   }
-  rt.showJudge(isJust ? '완벽 막기 — 강인도 2배!' : '챙—!');
+  rt.showJudge(rt.S.parryChain >= 2 ? ('연쇄 패링 ×' + rt.S.parryChain + '!') : (isJust ? '완벽 패링!' : '챙—!'));
   rt.triggerSightWave();
   return rec;
 }

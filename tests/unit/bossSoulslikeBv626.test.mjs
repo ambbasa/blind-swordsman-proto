@@ -30,8 +30,9 @@ test('v626 B: repeat encounter banner is minimal, first encounter and gimmicks k
     const g = slimRepeatBanner({ name: 'x', stateKey: state, mode }, { state, teleBoost: 1 }, hunter);
     assert.equal(g.minimal, undefined, state);
   }
+  /* v630 A5: 전 보스(중간보스·비경 보스 포함)에 슬림 보스 배너 통일 적용 */
   const other = slimRepeatBanner({ name: 'x', stateKey: 'slamTele', mode: 'dodge' }, { state: 'slamTele', teleBoost: 1 }, { stage: { id: 5 } });
-  assert.equal(other.minimal, undefined);
+  assert.equal(other.minimal, true);
   assert.ok(read('v2/js/modules/bossFx2d.js').includes('if (info.minimal)'));
 });
 

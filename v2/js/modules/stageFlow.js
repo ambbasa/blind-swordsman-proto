@@ -4,6 +4,7 @@ import { createPlayAudio, devWarn } from './combatJuice.js?v=v629';
 import { createArenaPrewarm } from './arenaPrewarm.js?v=v629';
 import { attachDropModel } from './dropModels3d.js?v=v629';
 import { computeBossHitboxRadius } from './bossCombatP1.js?v=v629';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v629';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -783,6 +784,7 @@ function spawnBoss(opts) {
   if (!rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 0.95; rt.S.camZoomAmt = 3.2; if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('encounter'); }
   rt.haptic([24, 32, 44]);
   rt.S.boss = e; rt.S.bossSpawned = true;
+  initBossFlasks(rt.S); initStamina(rt.S);
   if ($('app')) $('app').classList.add('boss-active');
   /* v0.50: 보스 등장 장단 전환 + 웅장한 등장이펙트·사운드 */
   if (rt.audio) {

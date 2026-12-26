@@ -56,7 +56,7 @@ function heroHurtForce(n, why, opts) {
   if (app) app.classList.add('hurt');
   if (rt.audio) rt.audio.explode();
   rt.renderHud();
-  if (rt.S.hp <= 0) rt.endRun(false, why);
+  if (rt.S.hp <= 0) { if (rt.beginHeroDeath) rt.beginHeroDeath(why); else rt.endRun(false, why); }
   return true;
 }
 /* §3.4 대응 2개(기모으기): 보스와 주인공 사이 선분 0.8m 안에 기물이 있으면 몸을 숨긴 것 — 피해 1. */
@@ -107,11 +107,7 @@ function bossGroggy(z) {
       if (rt.S.vulnStacks <= 0) rt.S.vulnT = 0;
       if (rt.renderVulnBadge) rt.renderVulnBadge();
     }
-    if (rt.maxHp) {
-      const recHp = Math.max(12, Math.round(rt.maxHp() * 0.08));
-      rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + recHp);
-      if (rt.renderHud) rt.renderHud();
-    }
+    /* v630 A1: 체간 붕괴 시 자동 8% 회복 제거 — 보스전 호리병(영약) 리듬으로 통합 */
   }
   rt.haptic([28, 36, 52]);
   const gt = BOSS_COMBAT_P1.groggyDur;

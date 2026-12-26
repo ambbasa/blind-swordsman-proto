@@ -3,7 +3,7 @@ import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?
 import { applyMobFlankSteering } from './yukaSteering.js?v=v629';
 import { animateResultOverlay } from './uiMotion.js?v=v629';
 import { createPlayAudio } from './combatJuice.js?v=v629';
-import { grantSeasonPassXp } from './seasonPass.js?v=v629'; import { tickStamina } from './soulslikeCombat.js?v=v629';
+import { grantSeasonPassXp } from './seasonPass.js?v=v629'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v629';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -686,7 +686,7 @@ function step(dt) {
     rt.S.tempElem.t -= dt;
     if (rt.S.tempElem.t <= 0) { rt.S.tempElem = null; rt.renderHud(); }
   }
-  tickStamina(rt.S, dt);
+  tickStamina(rt.S, dt); tickBossFlask(rt, dt);
   if (rt.S.bellT > 0) { rt.S.bellT -= dt; if (rt.S.bellT <= 0) rt.endBell(); }
   const bossTriggerAt = rt.devBossNow ? 1.2 : ((rt.S.stage && rt.S.stage.bossAt) || rt.CFG.bossAt);
   if (!rt.S.sandbox && !rt.S.challenge && !rt.S.bossSpawned && rt.S.elapsed >= bossTriggerAt) {
@@ -932,18 +932,7 @@ function step(dt) {
         z.x += (ux - uz * lat) * sp * dt;
         z.z += (uz + ux * lat) * sp * dt;
       } else {
-        const bossStop = Math.max((z.r || 1.25) + 2.2, 3.4);
-        const stride = Math.min(sp * dt, Math.max(0, md - bossStop));
-        let step = rt.clipWorld({ x: z.x + ux * stride, z: z.z + uz * stride }, z.r);
-        // Follow the obstacle edge instead of pushing into the same collider each frame.
-        if ((step.x-z.x)*ux + (step.z-z.z)*uz < stride * 0.5) {
-          const cross = ux * (step.z-z.z) - uz * (step.x-z.x);
-          const side = z.detourSide || (cross < 0 ? -1 : 1);
-          z.detourSide = side;
-          step = rt.clipWorld({ x: z.x - uz * side * stride, z: z.z + ux * side * stride }, z.r);
-        } else z.detourSide = 0;
-        z.x = step.x;
-        z.z = step.z;
+        stepBossStrafeMove(z, rt.S.hero, sp, dt, rt.clipWorld);
       }
     }
     if (z.isBoss && z.state !== 'slamTele') z.leapY = 0;

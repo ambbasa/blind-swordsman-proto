@@ -289,9 +289,10 @@ function stepDying(dt) {
 }
 
 function dropType() {
-  /* v544: 체력 45% 미만 위기 시 10% 확률로 긴급 회복 구슬 드롭 (중반 웨이브 이탈 벽 완화) */
+  /* v544 + v630 A1: 일반 웨이브에서는 위기 회복 구슬 유지, 보스전 중에는 드롭 억제(호리병 리듬) */
+  const bossActive = !!(rt.S && rt.S.boss && rt.S.boss.alive);
   const maxH = (rt.maxHp && rt.S) ? rt.maxHp() : 0;
-  if (maxH > 0 && rt.S && rt.S.hp > 0 && rt.S.hp < maxH * 0.45 && Math.random() < 0.10) return 'heal';
+  if (!bossActive && maxH > 0 && rt.S && rt.S.hp > 0 && rt.S.hp < maxH * 0.45 && Math.random() < 0.10) return 'heal';
   return Math.random() < 0.65 ? 'coin' : 'xp';
 }
 function grantKill(mul) {
