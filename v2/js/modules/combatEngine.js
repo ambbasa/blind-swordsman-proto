@@ -1,15 +1,16 @@
-import { createCombatJuice } from './combatJuice.js?v=v626';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v626';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v626';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v626';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v626';
-import { createCombatSummons } from './combatSummons.js?v=v626';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v626';
+import { createCombatJuice } from './combatJuice.js?v=v627';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v627';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v627';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v627';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v627';
+import { createCombatSummons } from './combatSummons.js?v=v627';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v627';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v626';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v626';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v626';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v626';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v627';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v627';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v627';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v627';
+import { soulHitBonus } from './bossSoulslikeA.js?v=v627';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -614,8 +615,9 @@ function emitHitReactionVfx(z, d, why, rec) {
 }
 function hurtZombie(z, amount, why, rec) {
   if (!z || !z.alive) return;
-  const _ctB = codexB();
+  const _ctB = codexB(), _soulHit = soulHitBonus(rt, z, amount, why);
   if (amount > 0) {
+    amount *= _soulHit.dmg;
     amount *= schoolDmgMul(why, false) * ((rt.S && rt.S.altarDmgMul) || 1) * (_ctB.dmgMul || 1);
     const _swFx = (rt.swordFx && rt.save) ? rt.swordFx(rt.save) : null;
     if (_swFx && _swFx.transcendDmgMul && (why === 'slash' || why === 'bang' || why === 'echo' || why === 'counter')) amount *= _swFx.transcendDmgMul;
@@ -753,6 +755,7 @@ function hurtZombie(z, amount, why, rec) {
         pDmg = Math.min(pDmg, Math.max(0, curP - 1.0));
         if (rec) rec._bossPoiseGiven = (rec._bossPoiseGiven || 0) + pDmg;
       }
+      pDmg *= _soulHit.poise;
       if (pDmg > 0) rt.bossPoise(z, pDmg);
     }
     const meter = isAuto ? 'autoDmg' : 'manualDmg';

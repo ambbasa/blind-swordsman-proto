@@ -1,4 +1,4 @@
-import { triggerBleedLifestealFx } from './bossCombatP1.js?v=v626';
+import { triggerBleedLifestealFx } from './bossCombatP1.js?v=v627';
 import { evoDescOf } from './upgrades.js';
 /* v2/js/modules/combatStatusEvo.js — 심안: 묵검 v444 원소 상태이상·진화 각성·폭발 연출 모듈 */
 
@@ -122,6 +122,7 @@ function tintZombie(z) {
 }
 function tickStatuses(dt) {
   if (rt.S && rt.S.parryRiposteT > 0) rt.S.parryRiposteT = Math.max(0, rt.S.parryRiposteT - dt);
+  if (rt.S && rt.S.lethalCounterT > 0) rt.S.lethalCounterT = Math.max(0, rt.S.lethalCounterT - dt);
   if (rt.S && rt.S.cleaveCd > 0) rt.S.cleaveCd = Math.max(0, rt.S.cleaveCd - dt);
   (rt.S.clouds || []).forEach(function (c) {
     c.t -= dt;

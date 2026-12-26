@@ -1,8 +1,8 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v626';
-import { createCombatJuice } from './combatJuice.js?v=v626';
-import { BOSS_COMBAT_P1, evaluateBossJustDash } from './bossCombatP1.js?v=v626';
+import { checkForbiddenHit } from './freeSlash.js?v=v627';
+import { createCombatJuice } from './combatJuice.js?v=v627';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v627';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -592,6 +592,7 @@ function startSeg() {
       }
       if (rt.audio && rt.audio.justParry) rt.audio.justParry();
       if (rt.bossPoise) rt.bossPoise(_jdBoss, _jd.poiseDmg * (1 + (rt.poiseBonus ? rt.poiseBonus() : 0)));
+      openLethalCounter(rt, _jdBoss);
     }
   }
   rt.S.shake = Math.max(rt.S.shake || 0, tgt.freeSlash ? (0.15 + (tgt.freeSegIdx || 0) * 0.04) : 0.16);

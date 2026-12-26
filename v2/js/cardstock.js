@@ -283,8 +283,8 @@ export function updateFade(hero, ringRadius, pulse, sightRadius, fogHex, enabled
   range.z = Math.max(range.y + 2.8, R * 2.15);
   range.w = pulse || 0;
   WF.uWfHero.value.set(hero.x, 0, hero.z);
-  WF.uWfAmt.value.x = 0.90;
-  WF.uWfAmt.value.y = 0.94;
+  WF.uWfAmt.value.x = 0.46;
+  WF.uWfAmt.value.y = 0.52;
   WF.uWfAmt.value.w = enabled === false ? 0 : 1;
   if (fogHex != null) {
     // CSS hex 이면 팔레트 규칙대로 장면 안 색으로 되돌린다(후처리를 통과한 뒤 그 색으로 보이게).

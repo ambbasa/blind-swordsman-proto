@@ -1,3 +1,4 @@
+import { takeLethalCounter } from './bossCombatP1.js?v=v627';
 export const SOUL_A = Object.freeze({
   prep: 0.35,
   hold: 0.40,
@@ -27,11 +28,19 @@ export const HUNTER_COMBOS = Object.freeze({
 
 const SOUL_CHAPTER_BOSSES = Object.freeze({ 4: 1, 8: 1, 12: 1, 16: 1 });
 
-export function isHunterPilot(S) {
-  if (!S || S.dailyDungeon) return false;
+function storyStageId(S) {
+  if (!S || S.dailyDungeon) return 0;
   const st = S.stage;
-  const id = (st && st.id != null) ? (st.id | 0) : (S.stageNo | 0);
-  return !!SOUL_CHAPTER_BOSSES[id];
+  return (st && st.id != null) ? (st.id | 0) : (S.stageNo | 0);
+}
+
+export function isHunterPilot(S) {
+  return !!SOUL_CHAPTER_BOSSES[storyStageId(S)];
+}
+
+export function isSoulRhythm(S) {
+  const id = storyStageId(S);
+  return id >= 1 && id <= 16;
 }
 
 export function soulWindupDur(hold, teleMul) {
@@ -55,11 +64,12 @@ function windupOf(z) {
   if (z.state === 'sweepTele' && z.sweep && z.sweep.soul) return { t: z.stateT, tele: z.sweep.tele };
   if (z.state === 'slamTele' && z.slam && z.slam.soul) return { t: z.stateT, tele: z.slam.tele };
   if (z.state === 'telegraph' && z.soulCharge) return { t: z.stateT, tele: z.soulCharge.tele };
+  if (z.state === 'dungeonGimmick' && z.dg && z.dg.isSig && z.dg.soul) return { t: z.stateT, tele: z.dg.dur };
   return null;
 }
 
 export function applyHunterWindup(z, S, kind) {
-  if (!isHunterPilot(S)) return;
+  if (!isSoulRhythm(S)) return;
   const hold = (z.soulCombo === 'hunterCombo3' && kind === 'slam') ? SOUL_A.holdCombo3 : SOUL_A.hold;
   z.soulHold = hold;
   const tele = soulWindupDur(hold, z.teleMul || 1);
@@ -89,7 +99,7 @@ function enterRecover(z, dur) {
 }
 
 export function hunterAttackEnded(z, S, kind, stunDur) {
-  if (!isHunterPilot(S)) return false;
+  if (!isSoulRhythm(S)) return false;
   const combo = z.soulCombo && HUNTER_COMBOS[z.soulCombo];
   if (combo) {
     const next = combo.beats[z.soulBeat + 1];
@@ -131,7 +141,7 @@ function clampBossStep(rt, z, x, zz) {
 
 export function stepHunterRootMotion(rt, z, dt) {
   const w = windupOf(z);
-  if (!w || !(w.tele > 0)) return;
+  if (!w || !(w.tele > 0) || z.state === 'dungeonGimmick') return;
   const stepWin = SOUL_A.stepDur * (w.tele / (SOUL_A.prep + soulHoldOf(z) + SOUL_A.strike));
   const start = w.tele - stepWin;
   if (w.t < start) return;
@@ -170,7 +180,7 @@ function beginBeat(rt, z, beat, startSweep, startSlam, P) {
 }
 
 export function stepHunterSoul(rt, z, dt, deps) {
-  if (!isHunterPilot(rt.S)) {
+  if (!isSoulRhythm(rt.S)) {
     if (z.state === 'recover' || z.state === 'comboGap') { z.state = 'walk'; z.stateT = 0; return true; }
     return null;
   }
@@ -181,7 +191,9 @@ export function stepHunterSoul(rt, z, dt, deps) {
       const v3 = rt.three && rt.three.vfx3d;
       if (v3 && v3.spawnSparks) {
         const a = z.faceAng || 0;
-        v3.spawnSparks(z.x + Math.cos(a) * 0.9, z.z + Math.sin(a) * 0.9, 2, { y: 1.6, color: 0xb8a48c, speed: 0.9 });
+        const bx = z.x + Math.cos(a) * 0.9, bz = z.z + Math.sin(a) * 0.9;
+        v3.spawnSparks(bx, bz, 5, { y: 1.7, color: 0xd8d2c8, speed: 0.45 });
+        v3.spawnSparks(bx, bz, 3, { y: 0.25, color: 0xc8502a, speed: 0.7 });
       }
     }
     if (z.stateT > (z.recoverDur || SOUL_A.recover2)) { z.state = 'walk'; z.stateT = 0; z.recoverDur = 0; }
@@ -196,7 +208,7 @@ export function stepHunterSoul(rt, z, dt, deps) {
 }
 
 export function hunterChargeTelegraphDur(z, S, baseDur) {
-  if (!isHunterPilot(S)) { z.soulCharge = null; return baseDur; }
+  if (!isSoulRhythm(S)) { z.soulCharge = null; return baseDur; }
   if (!z.soulCharge) applyHunterWindup(z, S, 'charge', baseDur);
   return z.soulCharge.tele;
 }
@@ -228,13 +240,13 @@ export function syncHunterSoulAnim(z, rt) {
 }
 
 export function hunterRecoverPoise(rt, z, n) {
-  if (!z || z.state !== 'recover' || !isHunterPilot(rt.S)) return n;
+  if (!z || z.state !== 'recover' || !isSoulRhythm(rt.S)) return n;
   if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '빈틈!', 'crit');
   return n * SOUL_A.recoverPoiseMul;
 }
 
 export function spawnHunterSlamCrack(rt, z) {
-  if (!isHunterPilot(rt.S)) return;
+  if (!isSoulRhythm(rt.S)) return;
   const v3 = rt.three && rt.three.vfx3d;
   if (!v3) return;
   if (v3.spawnInkSplatter) v3.spawnInkSplatter(z.x, z.z, { radius: SOUL_A.crackRadius, colorHex: 0x2a0a0c, dur: SOUL_A.crackDur, stretch: 1.0 });
@@ -261,7 +273,7 @@ export function slimRepeatBanner(info, z, S) {
 }
 
 export function stepHunterPresence(rt, z, dt) {
-  if (!z || !isHunterPilot(rt.S)) return;
+  if (!z || !isSoulRhythm(rt.S)) return;
   const S = rt.S;
   const h = S.hero;
   const px = z._soulFootX;
@@ -281,4 +293,78 @@ export function stepHunterPresence(rt, z, dt) {
   const near = Math.max(0, Math.min(1, 1 - (dist - 2) / 12));
   if (near <= 0) return;
   S.shake = Math.max(S.shake || 0, 0.018 + 0.03 * near);
+}
+
+export function markSignatureSoul(z, S) {
+  if (!z || !z.dg || !z.dg.isSig || !isSoulRhythm(S)) return;
+  z.dg.soul = true;
+  z.soulHold = SOUL_A.hold;
+  z._soulPeakHeard = false;
+  z._soulPhaseHeard = null;
+}
+
+export function signatureSoulEnded(z, S) {
+  if (!isSoulRhythm(S)) return false;
+  enterRecover(z, SOUL_A.recover2);
+  return true;
+}
+
+export const ELITE_SOUL = Object.freeze({ recover: 1.1, recoverDmgMul: 1.35, recoverSpeedMul: 0.35 });
+
+export function eliteSoulWindup(z, S, base) {
+  if (!z || !z.elite || !isSoulRhythm(S)) return base;
+  const dur = soulWindupDur(SOUL_A.hold, 1);
+  z.atkTeleMax = dur;
+  z.eliteRecoverT = 0;
+  return dur;
+}
+
+export function eliteSoulPhase(z) {
+  if (!z || !z.elite || !(z.atkTele > 0) || !(z.atkTeleMax > 0)) return null;
+  const t = z.atkTeleMax - z.atkTele;
+  const phase = soulCurvePhase(t, z.atkTeleMax, SOUL_A.hold);
+  const total = SOUL_A.prep + SOUL_A.hold + SOUL_A.strike;
+  const u = t * (total / z.atkTeleMax);
+  return { phase: phase, peak: phase === 'hold' && u >= SOUL_A.prep + SOUL_A.hold - 0.10 };
+}
+
+export function eliteSoulAnimScale(z) {
+  const p = eliteSoulPhase(z);
+  if (!p) return 1;
+  return p.phase === 'hold' ? SOUL_A.holdScale : (p.phase === 'strike' ? SOUL_A.strikeScale : 1);
+}
+
+export function eliteSoulAttackEnded(z) {
+  if (!z || !z.elite || !(z.atkTeleMax > 0)) return;
+  z.atkTeleMax = 0;
+  z.eliteRecoverT = ELITE_SOUL.recover;
+}
+
+export function eliteSoulHitMul(rt, z) {
+  if (!z || !z.elite || !(z.eliteRecoverT > 0)) return 1;
+  if (rt && rt.spawnFloater) rt.spawnFloater(z.x, z.z, '빈틈!', 'crit');
+  return ELITE_SOUL.recoverDmgMul;
+}
+
+export function tickEliteSoul(rt, z, dt, impact) {
+  if (!z || !z.elite) return 1;
+  if (z.eliteRecoverT > 0) z.eliteRecoverT = Math.max(0, z.eliteRecoverT - dt);
+  if (impact) eliteSoulAttackEnded(z);
+  const p = eliteSoulPhase(z);
+  if (p && p.peak && !z._elitePeakLit) {
+    z._elitePeakLit = true;
+    const v3 = rt.three && rt.three.vfx3d;
+    if (v3) v3.spawnSparks(z.x, z.z, 6, { y: 1.9, color: 0xfff1dc, speed: 1.6 });
+    if (rt.audio && rt.audio.bossGlintTick) rt.audio.bossGlintTick();
+  } else if (!p || !p.peak) z._elitePeakLit = false;
+  return eliteSoulAnimScale(z);
+}
+
+export function soulHitBonus(rt, z, amount, why) {
+  const blade = why === 'slash' || why === 'bang';
+  const lethal = amount > 0 && blade ? takeLethalCounter(rt && rt.S, why) : null;
+  return {
+    dmg: (blade ? eliteSoulHitMul(rt, z) : 1) * (lethal ? lethal.dmgMul : 1),
+    poise: lethal ? lethal.poiseMul : 1
+  };
 }

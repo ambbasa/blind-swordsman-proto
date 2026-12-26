@@ -373,3 +373,27 @@ export function computeBossHitboxRadius(stage, baseR = 1.1) {
   if (!stage || isImugiBossStage(stage)) return baseR;
   return +(baseR * 1.10).toFixed(3);
 }
+
+export const LETHAL_COUNTER = Object.freeze({ window: 1.2, dmgMul: 1.45, poiseMul: 1.5, hitstop: 0.10, poiseShred: 1.2 });
+
+export function openLethalCounter(rt, target) {
+  const S = rt && rt.S;
+  if (!S || !S.hero) return;
+  S.lethalCounterT = LETHAL_COUNTER.window;
+  if (rt.addHitstop) rt.addHitstop(LETHAL_COUNTER.hitstop);
+  const h = S.hero;
+  const v3 = rt.three && rt.three.vfx3d;
+  if (v3 && v3.spawnSlashRibbon) {
+    v3.spawnSlashRibbon({ x: h.x - 1.7, z: h.z - 1.7 }, { x: h.x + 1.7, z: h.z + 1.7 }, { straight: true, colorHex: 0xffd36a, coreHex: 0xfff8e0, width: 0.5, dur: 0.24 });
+    v3.spawnSlashRibbon({ x: h.x - 1.7, z: h.z + 1.7 }, { x: h.x + 1.7, z: h.z - 1.7 }, { straight: true, colorHex: 0xc4162a, coreHex: 0xff6a5a, width: 0.36, dur: 0.24 });
+  }
+  if (rt.audio && rt.audio.counterShatter) rt.audio.counterShatter();
+  if (target && target.isBoss && target.alive && rt.bossPoise) rt.bossPoise(target, LETHAL_COUNTER.poiseShred);
+  if (rt.spawnFloater) rt.spawnFloater(h.x, h.z + 0.6, '치명 반격!', 'crit');
+}
+
+export function takeLethalCounter(S, why) {
+  if (!S || !(S.lethalCounterT > 0) || (why !== 'slash' && why !== 'bang')) return null;
+  S.lethalCounterT = 0;
+  return LETHAL_COUNTER;
+}

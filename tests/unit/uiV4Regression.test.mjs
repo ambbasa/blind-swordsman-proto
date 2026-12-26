@@ -75,12 +75,12 @@ test('v4 itemArt ships 10 trail WebPs and 7 dedicated cloak WebPs on disk', asyn
   assert.equal(ICON_ASSET_COUNTS.cloaks, 7);
   for (const tid of ['ink', 'jade_bamboo', 'crimson_moon', 'gold_leaf', 'samsara_lotus', 'samsara_crimson', 'samsara_abyss', 'celadon_wave', 'obsidian_lightning', 'astral_gold_void']) {
     const tag = getCosmeticSvg('trail', tid);
-    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v626'), 'Trail WebP tag missing: ' + tid);
+    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v627'), 'Trail WebP tag missing: ' + tid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_' + tid + '.webp')), 'Trail WebP file missing: ' + tid);
   }
   for (const cid of ['celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
     const tag = getCosmeticSvg('cloak', cid);
-    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v626'), 'Cloak WebP tag missing: ' + cid);
+    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v627'), 'Cloak WebP tag missing: ' + cid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_' + cid + '.webp')), 'Cloak WebP file missing: ' + cid);
   }
 });
@@ -100,7 +100,7 @@ test('codex 3d viewer resolves all 11 monster portrait WebPs with v613 cache bus
   assert.equal(monsters.length, 11);
   for (const id of monsters) {
     const p = codexPortraitPathOf(id);
-    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v626');
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v627');
     assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
   }
 });

@@ -21,7 +21,7 @@ test('world3d.js: Wave H cinematic key-to-fill lighting ratio and wide 28.0m sha
   const src = read('v2/js/modules/world3d.js');
   assert.match(src, /AmbientLight\(rt\.palColor\('rigAmbient'\), 0\.0\)/);
   assert.match(src, /DirectionalLight\(rt\.palColor\('rigMoonlight'\), 2\.(35|40)\)/);
-  assert.match(src, /toneMappingExposure = 1\.06;/);
+  assert.match(src, /toneMappingExposure = 1\.31;/);
   assert.match(src, /want = Math\.min\(28\.0,/);
   assert.match(src, /moon\.shadow\.radius = 1\.15;/);
 });
@@ -51,8 +51,8 @@ test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, 
   assert.match(atm, /this\.rays = null;/);
 
   const ml = read('v2/js/modules/mainLoop.js');
-  assert.match(ml, /moon\.intensity = 2\.(05|15)/);
-  assert.match(ml, /amb\.intensity = 0\.(0|14|42)/);
+  assert.match(ml, /moon.intensity = STAGE_LIGHT.normal.moon/);
+  assert.match(ml, /amb\.intensity = (0\.(0|14|42)|STAGE_LIGHT\.normal\.amb)/);
   assert.match(ml, /uGroundSheenAmt\.value = 0\.(34|28)/);
 
   const th = read('v2/js/modules/actTheme3d.js');

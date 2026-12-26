@@ -1,8 +1,9 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v626';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v626';
+import { clamp01 } from './mathUtil.js?v=v627';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v627';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v627';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -106,6 +107,7 @@ export function startSignatureSkill(rt, z, id, helpers) {
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
     rt.three.lights.burst(z.x, 1.9, z.z, { color: spec.colorHex, intensity: 5.2, duration: 0.65 });
   }
+  markSignatureSoul(z, rt.S);
   if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 4.8, r1: 0.9, accentHex: spec.colorHex, dur: Math.min(2.0, dur * 0.65) });
     rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.2, colorHex: spec.colorHex, dur: 0.50 });
@@ -271,8 +273,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.2, colorHex: spec.colorHex, ring: true, sparkCount: 14, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
     if (rt.audio && rt.audio.drum) rt.audio.drum();
     z.dg = null;
-    z.state = 'walk';
-    z.stateT = 0;
+    if (!signatureSoulEnded(z, rt.S)) { z.state = 'walk'; z.stateT = 0; }
   }
   return true;
 }

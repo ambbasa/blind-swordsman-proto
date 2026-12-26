@@ -1,4 +1,4 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v626';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v627';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -73,14 +73,14 @@ function applyStageAtmo(st) {
     if (rt.three.sky && rt.three.sky.material && rt.three.sky.material.color) rt.three.sky.material.color.set(clear);
     /* v550 Wave D2: 3.2:1 디오라마 주광·암부 대비 유지 + 젖은 현무암 달빛 광택 상향 */
     if (rt.three.moon) {
-      rt.three.moon.intensity = 2.05; /* v595 Alderford dark-fantasy key contrast */
+      rt.three.moon.intensity = STAGE_LIGHT.normal.moon;
       if (a.moonCol != null && rt.three.moon.color) rt.three.moon.color.setHex(a.moonCol);
     }
-    if (rt.three.amb) rt.three.amb.intensity = 0.14; /* v595 kill washed-out flat shadows */
-    if (rt.three.fill) rt.three.fill.intensity = 0.30; /* v595 subtle shadow-side readability */
-    if (rt.three.rim) rt.three.rim.intensity = 0.88; /* v595 crisp cool back-rim silhouette separation */
+    if (rt.three.amb) rt.three.amb.intensity = STAGE_LIGHT.normal.amb;
+    if (rt.three.fill) rt.three.fill.intensity = STAGE_LIGHT.normal.fill;
+    if (rt.three.rim) rt.three.rim.intensity = 1.08;
     if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = 0.34;
-    if (rt.three.hemi) rt.three.hemi.intensity = 0.42; /* v595 moody sky/ground bounce without washing floor */
+    if (rt.three.hemi) rt.three.hemi.intensity = STAGE_LIGHT.normal.hemi;
     if (rt.three.hemi && a.hemi != null) rt.three.hemi.color.setHex(a.hemi);
     if (rt.three.hemi && a.ground != null) rt.three.hemi.groundColor.setHex(a.ground);
     if (rt.three.renderer) rt.three.renderer.setClearColor(clear, 1);
@@ -124,9 +124,16 @@ function punchAtmoRing() {
 }
 /* Mind's-eye fog: everything inside the ring is clear; outside lies dark fog. The edge is soft and
    broken by drifting mist so it reads as fog, not a line. */
+const STAGE_LIGHT = Object.freeze({
+  normal: Object.freeze({ amb: 0.36, hemi: 0.78, fill: 0.55, moon: 2.65 }),
+  boss: Object.freeze({ amb: 0.42, hemi: 0.88, fill: 0.62, moon: 2.95 })
+});
+const FOG_FLOOR = Object.freeze([44, 50, 64]);
 function fogRgb() {
   const a = (rt.S && rt.S.stage && rt.S.stage.atmo) || {};
-  return a.fogCol || rt.CFG.fogColor || [7, 6, 8];
+  const c = a.fogCol || rt.CFG.fogColor || [7, 6, 8];
+  if (!Array.isArray(c)) return c;
+  return [Math.max(c[0], FOG_FLOOR[0]), Math.max(c[1], FOG_FLOOR[1]), Math.max(c[2], FOG_FLOOR[2])];
 }
 /* ---- v0.39 2단계: 2D #sightFog 캔버스 은퇴 ----
    안개는 이제 재질(cardstock.js)과 후처리(inkwash.js)의 월드 거리 fade-to-dark 가 맡는다.
@@ -438,10 +445,11 @@ function loop(ts) {
     const bossFloorLit = !!(rt.S && rt.S.playing && rt.S.boss && rt.S.boss.alive);
     if (rt.three._bossFloorLit !== bossFloorLit) {
       rt.three._bossFloorLit = bossFloorLit;
-      if (rt.three.moon) rt.three.moon.intensity = bossFloorLit ? 2.55 : 2.05;
-      if (rt.three.amb) rt.three.amb.intensity = bossFloorLit ? 0.24 : 0.14;
-      if (rt.three.hemi) rt.three.hemi.intensity = bossFloorLit ? 0.58 : 0.42;
-      if (rt.three.fill) rt.three.fill.intensity = bossFloorLit ? 0.40 : 0.30;
+      const lit = bossFloorLit ? STAGE_LIGHT.boss : STAGE_LIGHT.normal;
+      if (rt.three.moon) rt.three.moon.intensity = lit.moon;
+      if (rt.three.amb) rt.three.amb.intensity = lit.amb;
+      if (rt.three.hemi) rt.three.hemi.intensity = lit.hemi;
+      if (rt.three.fill) rt.three.fill.intensity = lit.fill;
       if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = bossFloorLit ? 0.46 : 0.34;
     }
     rt.stepQuality(real);

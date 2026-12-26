@@ -29,7 +29,7 @@ function loadPbrGroundSet(biomeKey, rep) {
   const k = biomeKey + ':' + rep;
   if (PBR_GROUND_CACHE.has(k)) return PBR_GROUND_CACHE.get(k);
   const mk = (suf, isSrgb) => {
-    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v626', import.meta.url).href;
+    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v627', import.meta.url).href;
     const tx = _pbrTexLoader.load(url);
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
     tx.repeat.set(rep, rep);
@@ -438,6 +438,7 @@ function createArenaWorld(opts) {
     color: new THREE.Color(_groundTint),
     roughness: _groundRough,
     metalness: 0.05,
+    emissive: new THREE.Color(0x454e5c),
     envMapIntensity: 1.15,
     vertexColors: true
   });

@@ -1,4 +1,4 @@
-import { BOSS_COMBAT_P1, triggerBossZoomPunch } from './bossCombatP1.js?v=v626';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v627';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -112,6 +112,7 @@ function preciseParry(prec, rec) {
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust });
   }
+  openLethalCounter(rt, prec.z || (prec.kind === 'boss' ? rt.S.boss : null));
   if (rt.S && rt.S.boss && rt.S.boss.alive && rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry');
   if (prec.kind === 'charger' && prec.z && prec.z.alive) {
     const z = prec.z;

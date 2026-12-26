@@ -1,8 +1,9 @@
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v626';
-import { applyMobFlankSteering } from './yukaSteering.js?v=v626';
-import { animateResultOverlay } from './uiMotion.js?v=v626';
-import { createPlayAudio } from './combatJuice.js?v=v626';
-import { grantSeasonPassXp } from './seasonPass.js?v=v626';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v627';
+import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v627';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v627';
+import { animateResultOverlay } from './uiMotion.js?v=v627';
+import { createPlayAudio } from './combatJuice.js?v=v627';
+import { grantSeasonPassXp } from './seasonPass.js?v=v627';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -169,7 +170,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v626" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v627" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -178,7 +179,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v626" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v627" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -268,7 +269,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v626" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v627" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -295,7 +296,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v626" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v627" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -876,7 +877,7 @@ function step(dt) {
           clubImpact = clubAttack && !(z.flinchT > 0);
         }
       } else if (z.atkCd <= 0 && d < z.r + 1.55 && !rt.S.dash && !(clubAttack && z.flinchT > 0)) {
-        const windup = clubAttack ? rt.CLUB_IMPACT_TIME : (rt.CFG.atkTele || 0.34);
+        const windup = eliteSoulWindup(z, rt.S, clubAttack ? rt.CLUB_IMPACT_TIME : (rt.CFG.atkTele || 0.34));
         z.atkTele = windup;
         z.atkCd = windup + (rt.CFG.atkCool || 0.95);
         if (clubAttack) z.clubAim = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
@@ -921,6 +922,7 @@ function step(dt) {
       let sp = z.isBoss ? Math.max(2.6, (rt.CFG.bossSpeed || 1) * stSpeedMul * (1 + (rt.CFG.bossCatchUp || 0) * Math.max(0, d - rt.ringR()))) : zsp * kd.speed * stSpeedMul * _changguiFog * rt.slowMulOf(z) * rt.terrainSlowMul(z);
       /* 공격 예비 동작 동안은 발이 묶인다(웅크린 채로 밀고 들어오지 않는다). */
       if (!z.isBoss && z.atkTele > 0) sp *= rt.CFG.atkTeleSp || 0.22;
+      if (z.eliteRecoverT > 0) sp *= ELITE_SOUL.recoverSpeedMul;
       /* §6.2 수호: 석등을 노리는 무리는 주인공이 아니라 석등으로 간다. */
       const tgt = (z.goalTarget && goalPos) ? goalPos : rt.S.hero;
       const md = Math.hypot(tgt.x - z.x, tgt.z - z.z) || 0.001;
@@ -992,7 +994,7 @@ function step(dt) {
           z.faceAng += df * turn;
         }
       }
-      rt.art.tickChar(z.obj, kind, st, Math.min(0.05, dt), vx, vz);
+      rt.art.tickChar(z.obj, kind, st, Math.min(0.05, dt) * tickEliteSoul(rt, z, dt, meleeImpact), vx, vz);
     }
     /* Hit flash & [F5] 3D 피격 탄성 (flinchT 동안 y x0.88, xz x1.10 스쿼시 후 원본 스케일 복귀) */
     applyEnemyFlinchPose(z);

@@ -243,11 +243,11 @@ test('v625 P3: boss hitbox r scales conservatively (+10%) for enlarged bosses an
 
 test('v625 P3: ground telegraph interior fill opacities are slimmed ~40% while keeping outer edges', () => {
   const teleSrc = fs.readFileSync('v2/js/modules/bossTelegraph3d.js', 'utf8');
-  assert.match(teleSrc, /0\.08 \+ 0\.13 \* uProg/);
-  assert.match(teleSrc, /0\.055 \+ 0\.07 \* uProg/);
-  assert.match(teleSrc, /0\.07 \+ 0\.12 \* uProg/);
-  assert.match(teleSrc, /outerInk \* 0\.46/);
-  assert.match(teleSrc, /outerArc \* \(0\.48 \+ 0\.28 \* uUrgent\)/);
+  assert.match(teleSrc, /0\.006 \+ 0\.012 \* uProg/);
+  assert.match(teleSrc, /0\.006 \+ 0\.008 \* uProg/);
+  assert.match(teleSrc, /0\.006 \+ 0\.010 \* uProg/);
+  assert.match(teleSrc, /outerInk \* 0\.62/);
+  assert.match(teleSrc, /outerArc \* \(0\.28 \+ 0\.16 \* uUrgent\)/);
   const bfxSrc = fs.readFileSync('v2/js/bossFx.js', 'utf8');
   assert.match(bfxSrc, /body \* \(0\.16 \+ 0\.19 \* chargeMask \+ 0\.085 \* uUrgent\)/);
 });

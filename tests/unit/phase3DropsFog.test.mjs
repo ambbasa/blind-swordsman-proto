@@ -41,7 +41,7 @@ test('element crystal tints are cached per kind on cloned Mat_Crystal only, with
   assert.match(src, /tintCache\.get\(key\)/);
   assert.match(src, /m = base\.clone\(\)/);
   assert.match(src, /o\.material\.name === 'Mat_Crystal'/);
-  assert.match(src, /\.glb\?v=v626/);
+  assert.match(src, /\.glb\?v=v627/);
   assert.match(src, /if \(spr\) spr\.visible = false/);
   assert.match(read('v2/js/modules/stageFlow.js'), /attachDropModel\(e\.obj, type/);
 });
@@ -50,8 +50,8 @@ test('siman ink fog follows the live sight ring with an FBM smoke boundary from 
   const card = read('v2/js/cardstock.js');
   assert.match(card, /range\.x = R \* 0\.88/);
   assert.match(card, /range\.y = R \* 1\.32;/);
-  assert.match(card, /WF\.uWfAmt\.value\.x = 0\.90;/);
-  assert.match(card, /WF\.uWfAmt\.value\.y = 0\.94;/);
+  assert.match(card, /WF\.uWfAmt\.value\.x = 0\.46;/);
+  assert.match(card, /WF\.uWfAmt\.value\.y = 0\.52;/);
   const fog = read('v2/js/modules/simanFog3d.js');
   assert.match(fog, /inner: 0\.85, outer: 1\.38, amount: 0\.9/);
   assert.match(fog, /float fbm\(/);

@@ -1,10 +1,10 @@
 import { getActTheme3D } from './actTheme3d.js';
 import { installStaticShadowCache } from './staticShadowCache.js';
-import { devWarn } from './combatJuice.js?v=v626';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v626';
-import { createQuarksVfx } from './quarksVfx.js?v=v626';
-import { createSkyRays } from './skyRays3d.js?v=v626';
-import { tickDropModel, initDropModels } from './dropModels3d.js?v=v626';
+import { devWarn } from './combatJuice.js?v=v627';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v627';
+import { createQuarksVfx } from './quarksVfx.js?v=v627';
+import { createSkyRays } from './skyRays3d.js?v=v627';
+import { tickDropModel, initDropModels } from './dropModels3d.js?v=v627';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -193,7 +193,7 @@ async function makeWorld() {
   renderer.outputColorSpace = rt.THREE.SRGBColorSpace;
   /* v333 Phase 2-1: ACESFilmic 톤매핑으로 하이라이트 클리핑 제거 및 수묵·금속·직물 계조 극대화 */
   renderer.toneMapping = rt.THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.31;
   /* 셰이더마다 오류 로그를 동기로 읽으면 컴파일이 끝날 때까지 프레임이 멈춘다 — ?debug 때만 검사. */
   try { renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug'); } catch (e) { devWarn('[world3d] debug query', e); }
   const clear = rt.nightColor();

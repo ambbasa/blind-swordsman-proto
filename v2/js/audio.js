@@ -3,8 +3,8 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v626';
-import { devWarn } from './modules/combatJuice.js?v=v626';
+import { clamp01 } from './modules/mathUtil.js?v=v627';
+import { devWarn } from './modules/combatJuice.js?v=v627';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -30,7 +30,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v626', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v627', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -38,7 +38,7 @@ export function createAudio() {
     if (!context || bgmBuffers.has(key) || bgmLoading.has(key)) return;
     bgmLoading.add(key);
     try {
-      const response = await fetch(new URL('../assets/audio/' + key + '.mp3?v=v626', import.meta.url));
+      const response = await fetch(new URL('../assets/audio/' + key + '.mp3?v=v627', import.meta.url));
       if (response.ok) {
         const buf = await context.decodeAudioData(await response.arrayBuffer());
         bgmBuffers.set(key, buf);
@@ -1067,6 +1067,15 @@ export function createAudio() {
     return true;
   }
 
+  function counterShatter() {
+    if (!audioLive() || !sfxGain) return false;
+    const t0 = ctx.currentTime;
+    if (!sample('sfx_parry_steel', sfxGain, t0, 0.62, 0.9)) tone(t0, 1800, 0.12, 0.16, 'square', sfxGain, 600);
+    if (!sample('sfx_boss_slam', sfxGain, t0, 0.7, 0.55)) tone(t0, 70, 0.26, 0.3, 'sine', sfxGain, 32);
+    noise(t0, 0.2, 'bandpass', 1400, 1.2, 0.22, sfxGain);
+    return true;
+  }
+
   function bossSwingWind(rate) {
     if (!audioLive() || !sfxGain) return false;
     const t0 = ctx.currentTime;
@@ -1159,6 +1168,7 @@ export function createAudio() {
     triggerGroggyDrop: triggerGroggyDrop,
     bossFootstep: bossFootstep,
     bossGlintTick: bossGlintTick,
+    counterShatter: counterShatter,
     bossSwingWind: bossSwingWind,
     paperFold: paperFold,
     paperTear: paperTear,
