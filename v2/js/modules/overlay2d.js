@@ -666,7 +666,7 @@ function drawV31(ctx, r, hs, t) {
     ctx.strokeRect(x, y, w, h);
 
     const B = rt.bossCfg();
-    const cutMarks = (B.phase3 || (rt.S.stageNo || 1) >= 12) ? [0.30, 0.60] : [0.60];
+    const cutMarks = (B.phase3 || (rt.S && rt.S.dailyDungeon)) ? [0.30, 0.60] : [0.60];
     ctx.fillStyle = 'rgba(255,244,210,0.85)';
     cutMarks.forEach(function (mk) { ctx.fillRect(x + w * mk - 1, y, 2, h); });
 

@@ -707,7 +707,7 @@ function hurtZombie(z, amount, why, rec) {
       rt.S.charge = Math.min(rt.CFG.cleaveCharge || 100, (rt.S.charge || 0) + swordF.gapCharge);
     }
     const B0 = rt.bossCfg();
-    const hasP3 = !!(B0.phase3 || (rt.S.stageNo || 1) >= 12);
+    const hasP3 = !!(B0.phase3 || (rt.S && rt.S.dailyDungeon));
     const p2Cut = z.maxHp * 0.60, p3Cut = z.maxHp * 0.30;
     if ((z.phase || 1) < 2 && z.hp > p2Cut && (z.hp - dealt) <= p2Cut) {
       dealt = Math.max(0.1, z.hp - p2Cut);

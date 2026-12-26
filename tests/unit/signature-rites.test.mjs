@@ -83,13 +83,12 @@ for (const stage of STAGES) {
       actSkills.get(stage.act).add(skill);
     }
   } else {
-    /* v400: 각 막 결전 보스(4·8·12·16장)는 해당 막의 모든 스킬을 종합 시험으로 사용 */
     const req = actSkills.get(stage.act) || new Set();
-    const capSet = new Set(list);
-    for (const skill of req) {
-      assert.ok(capSet.has(skill), `act ${stage.act} capstone missing act skill: ${skill}`);
+    const p3 = stage.boss.phase3 || [];
+    assert.ok(p3.length > 0, `act ${stage.act} capstone needs a phase3 list`);
+    for (const skill of p3) {
+      assert.ok(!req.has(skill), `act ${stage.act} capstone phase3 reuses midboss skill: ${skill}`);
     }
-    assert.ok(capSet.size > req.size, `act ${stage.act} capstone needs its own signature skill`);
   }
   assert.deepEqual(kit(stageOf(stage.id + 16).boss), list);
 }

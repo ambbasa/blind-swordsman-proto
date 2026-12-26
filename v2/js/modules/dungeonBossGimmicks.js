@@ -1,6 +1,6 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
 import { clamp01 } from './mathUtil.js?v=v628';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill } from './bossSignatureKit.js?v=v628';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v628';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -204,28 +204,11 @@ function setBossOpacity(z, op) {
   });
 }
 
-function spawnGimmickSpirits(rt, z, helpers, tag, count, radius) {
-  if (!helpers.spawnZoneSpirit) return 0;
-  let made = 0;
-  const baseA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
-  for (let i = 0; i < count; i++) {
-    const a = baseA + (i * Math.PI * 2) / count + 0.52;
-    const px = z.x + Math.cos(a) * radius;
-    const pz = z.z + Math.sin(a) * radius;
-    const clamped = rt.clipBound ? rt.clipBound({ x: px, z: pz }) : { x: px, z: pz };
-    if (helpers.spawnZoneSpirit(clamped.x, clamped.z, tag, 4.2)) made++;
-  }
-  return made;
-}
-
-function countZoneSpirits(rt, tag) {
-  const list = (rt.S && rt.S.spirits) || [];
-  let n = 0;
-  for (let i = 0; i < list.length; i++) {
-    if (list[i].alive && list[i].zoneTag === tag) n++;
-  }
-  return n;
-}
+const DG_PROP_FORMS = Object.freeze({
+  goldVaultRain: 'stake',
+  frostPrismCage: 'crystal',
+  centipedeVenomRing: 'knot'
+});
 
 export function startDungeonGimmick(rt, z, id, helpers) {
   if (isSignatureSkillId(id)) return startSignatureSkill(rt, z, id, helpers);
@@ -267,7 +250,7 @@ export function startDungeonGimmick(rt, z, id, helpers) {
       : (id === 'frostPrismCage' ? { tag: 'dg_frost_prism', n: 3, need: 2, r: 4.6 }
       : { tag: 'dg_venom_sac', n: 2, need: 2, r: 4.2 });
     z.dg.tag = cfg.tag;
-    const made = spawnGimmickSpirits(rt, z, helpers, cfg.tag, cfg.n, cfg.r);
+    const made = spawnSigProps(rt, cfg.tag, z, cfg.n, cfg.r, DG_PROP_FORMS[id], meta.colorHex);
     if (made > 0) {
       z.dg.spawned = made;
       z.dg.needKills = Math.min(made, cfg.need);
@@ -277,7 +260,7 @@ export function startDungeonGimmick(rt, z, id, helpers) {
     if (helpers.spawnShot) {
       for (let i = 0; i < 8; i++) {
         const a = z.dg.aimA + (i * Math.PI * 2) / 8;
-        helpers.spawnShot(z.x, z.z, a, 5.4, i % 3 === 0);
+        helpers.spawnShot({ x: z.x, z: z.z }, { ang: a, speed: 5.4, gold: i % 3 === 0 });
       }
     }
   } else if (id === 'shadowInkAmbush') {
@@ -286,7 +269,7 @@ export function startDungeonGimmick(rt, z, id, helpers) {
   } else if (id === 'vermilionWheel' && helpers.spawnShot) {
     for (let i = 0; i < 6; i++) {
       const a = z.dg.aimA + (i * Math.PI * 2) / 6;
-      helpers.spawnShot(z.x, z.z, a, 6.2, i % 2 === 0);
+      helpers.spawnShot({ x: z.x, z: z.z }, { ang: a, speed: 6.2, gold: i % 2 === 0 });
     }
   }
   return true;
@@ -299,7 +282,7 @@ export function breakDungeonGimmick(rt, z, helpers, reason) {
   const meta = GIMMICK_META[g.id] || { rgb: [255, 224, 128], colorHex: 0xffe080, name: '비경 기믹' };
   g.done = true;
   setBossOpacity(z, 1.0);
-  if (g.tag && helpers.clearZoneSpirits) helpers.clearZoneSpirits(g.tag);
+  if (g.tag) clearSigProps(rt, g.tag);
 
   /* 기믹 파훼 공통 + 테마별 특화 보상 */
   const pct = (g.id === 'thunderChainDash' || g.id === 'shadowInkAmbush') ? 0.065 : 0.055;
@@ -350,7 +333,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
 
   /* 1) 혼령 파쇄형 기믹 (goldVaultRain, frostPrismCage, centipedeVenomRing) */
   if (g.tag && g.spawned > 0 && g.needKills > 0) {
-    const aliveNow = countZoneSpirits(rt, g.tag);
+    const aliveNow = countSigProps(rt, g.tag);
     g.kills = Math.max(g.kills, g.spawned - aliveNow);
     if (g.kills >= g.needKills) {
       return breakDungeonGimmick(rt, z, helpers, meta.name + ' 파훼!');
@@ -408,7 +391,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
   /* 5) 기믹 종료 (미파훼 시 마무리 공격 실행 후 walk 복귀) */
   if (t >= g.dur) {
     setBossOpacity(z, 1.0);
-    if (g.tag && helpers.clearZoneSpirits) helpers.clearZoneSpirits(g.tag);
+    if (g.tag) clearSigProps(rt, g.tag);
     if (g.id === 'goldVaultRain') {
       z.poise = Math.min(z.poiseMax || 6, (z.poise || 0) + 1.5);
       if (dist < 4.5 && helpers.heroHurt) helpers.heroHurt(1, '도깨비 금고 충격파에 피격되었습니다');

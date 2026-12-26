@@ -721,7 +721,7 @@ function stepInkRite(z) {
 function bossPhaseCheck(z) {
   const B = bossCfg();
   const ratio = z.hp / Math.max(1, z.maxHp);
-  const hasP3 = !!(B.phase3 || (rt.S.stageNo || 1) >= 12);
+  const hasP3 = !!(B.phase3 || (rt.S && rt.S.dailyDungeon));
   if (!z.phase2 && ratio <= 0.605) {
     triggerPhaseCut(z, 2, 1.15);
     if (z.obj && z.obj.userData && z.obj.userData.rim && z.obj.userData.rim.material && z.obj.userData.rim.material.color) {

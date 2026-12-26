@@ -98,22 +98,21 @@ function makeSigPropObj(rt, form, colorHex) {
   return g;
 }
 
-function spawnSpirits(rt, z, helpers, tag, count, radius) {
+export function spawnSigProps(rt, tag, boss, count, radius, form, colorHex) {
   if (!rt.S || !rt.S.zombies) return 0;
   let made = 0;
-  const spec = BOSS_SIGNATURE_SPECS[z.dg.id] || {};
-  const baseA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
+  const baseA = Math.atan2(rt.S.hero.z - boss.z, rt.S.hero.x - boss.x);
   for (let i = 0; i < count; i++) {
     const a = baseA + (i * Math.PI * 2) / count + 0.52;
-    const cl = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * radius, z: z.z + Math.sin(a) * radius })
-      : { x: z.x + Math.cos(a) * radius, z: z.z + Math.sin(a) * radius };
+    const cl = rt.clipBound ? rt.clipBound({ x: boss.x + Math.cos(a) * radius, z: boss.z + Math.sin(a) * radius })
+      : { x: boss.x + Math.cos(a) * radius, z: boss.z + Math.sin(a) * radius };
     const p = {
       id: ++rt.S._id, kind: 'zombie', type: 'sigProp', x: cl.x, z: cl.z, r: 0.75, alive: true, hp: 1,
-      isPillar: true, isSigProp: true, sigTag: tag, sigBoss: z, sigRt: rt,
+      isPillar: true, isSigProp: true, sigTag: tag, sigBoss: boss, sigRt: rt,
       frozen: 0, burn: 0, poison: 0, stun: 0, marked: false
     };
     if (rt.three && rt.THREE) {
-      p.obj = makeSigPropObj(rt, SIG_PROP_FORMS[z.dg.id] || 'stake', spec.colorHex || 0xffc856);
+      p.obj = makeSigPropObj(rt, form || 'stake', colorHex || 0xffc856);
       rt.three.scene.add(p.obj);
       if (rt.placeGroup) rt.placeGroup(p.obj, p.x, p.z);
     }
@@ -123,14 +122,14 @@ function spawnSpirits(rt, z, helpers, tag, count, radius) {
   return made;
 }
 
-function countSpirits(rt, tag) {
+export function countSigProps(rt, tag) {
   const list = (rt.S && rt.S.zombies) || [];
   let n = 0;
   for (let i = 0; i < list.length; i++) if (list[i].alive && list[i].isSigProp && list[i].sigTag === tag) n++;
   return n;
 }
 
-function clearSigProps(rt, tag) {
+export function clearSigProps(rt, tag) {
   const list = (rt.S && rt.S.zombies) || [];
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
@@ -162,6 +161,310 @@ function fireVolleyWave(z, helpers, spec, aimA, waveIdx) {
   }
 }
 
+const SHAPE_STEP = Object.freeze({
+  cross_slash: stepCrossSlash,
+  bell_rings: stepBellRings,
+  cross_volley: stepCrossVolley,
+  backstep_fan: stepBackstepFan,
+  ember_fan: stepEmberFan,
+  line_slam: stepLineSlam,
+  freeze_lane: stepFreezeLane,
+  root_track: stepRootTrack,
+  spore_zone: stepSporeZone,
+  thrust_line: stepThrustLine,
+  side_wave: stepSideWave,
+  iaido_line: stepIaidoLine,
+  soul_chase: stepSoulChase,
+  crescent_double: stepCrescentDouble
+});
+
+function vfxOf(rt) { return (rt.three && rt.three.vfx3d) || null; }
+
+function scar(rt, x, z, ang, length, width, colorHex, dur) {
+  const v3 = vfxOf(rt);
+  if (v3 && v3.spawnBattleScar) v3.spawnBattleScar(x, z, { rotY: -ang, length, width, colorHex, dur });
+}
+
+function laneDist(px, pz, ox, oz, ang, len) {
+  const dx = px - ox, dz = pz - oz;
+  const along = dx * Math.cos(ang) + dz * Math.sin(ang);
+  if (along < -0.8 || along > len) return 99;
+  return Math.abs(-dx * Math.sin(ang) + dz * Math.cos(ang));
+}
+
+function lanePoint(ox, oz, ang, d) {
+  return { x: ox + Math.cos(ang) * d, z: oz + Math.sin(ang) * d };
+}
+
+function hurtHero(helpers, msg) {
+  if (helpers.heroHurt) helpers.heroHurt(1, msg);
+}
+
+function fireFan(z, helpers, aimA, n, spread, speed, goldEvery) {
+  if (!helpers.spawnShot) return;
+  for (let i = 0; i < n; i++) {
+    const a = aimA + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
+    helpers.spawnShot({ x: z.x, z: z.z }, { ang: a, speed, gold: goldEvery > 0 && i % goldEvery === 0 });
+  }
+}
+
+function fireCross(z, helpers, baseA, goldIdx, speed) {
+  if (!helpers.spawnShot) return;
+  for (let i = 0; i < 4; i++) {
+    helpers.spawnShot({ x: z.x, z: z.z }, { ang: baseA + i * Math.PI / 2, speed, gold: i === goldIdx });
+  }
+}
+
+function startShape(rt, z, g, spec) {
+  const v3 = vfxOf(rt);
+  const hero = rt.S.hero;
+  const sh = spec.shape;
+  if (sh === 'cross_slash') {
+    const c = lanePoint(z.x, z.z, g.aimA, 3.2);
+    g.cx = c.x; g.cz = c.z;
+    scar(rt, c.x, c.z, g.aimA, 8.5, 0.55, spec.colorHex, g.dur);
+    scar(rt, c.x, c.z, g.aimA + Math.PI / 2, 8.5, 0.55, spec.colorHex, g.dur);
+  } else if (sh === 'line_slam' || sh === 'freeze_lane' || sh === 'thrust_line' || sh === 'iaido_line') {
+    const len = spec.range || 8.5;
+    const c = lanePoint(z.x, z.z, g.aimA, len / 2);
+    scar(rt, c.x, c.z, g.aimA, len, sh === 'freeze_lane' ? 1.6 : 1.0, spec.colorHex, g.dur * 0.8);
+  } else if (sh === 'bell_rings') {
+    if (v3) v3.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 2.6, colorHex: spec.colorHex, dur: g.dur * 0.3 });
+  } else if (sh === 'side_wave') {
+    g.waveOff = -6.5;
+    const c = lanePoint(z.x, z.z, g.aimA + Math.PI / 2, g.waveOff);
+    scar(rt, c.x, c.z, g.aimA, 16, 1.4, spec.colorHex, g.dur);
+  } else if (sh === 'spore_zone') {
+    g.zones = [];
+    for (let i = 0; i < 3; i++) {
+      const a = g.aimA + (i - 1) * 0.9;
+      const p = rt.clipBound ? rt.clipBound(lanePoint(hero.x, hero.z, a, i === 1 ? 0 : 2.6)) : lanePoint(hero.x, hero.z, a, i === 1 ? 0 : 2.6);
+      g.zones.push(p);
+      if (v3) v3.spawnGroundMark(p.x, p.z, { mode: 'scorch', radius: 2.0, colorHex: spec.colorHex, dur: g.dur });
+    }
+  }
+}
+
+function stepCrossSlash(rt, z, g, spec, dt, t, helpers) {
+  const hero = rt.S.hero;
+  const v3 = vfxOf(rt);
+  const cuts = [g.dur * 0.45, g.dur * 0.78];
+  if (g.pulseCount >= 2 || t < cuts[g.pulseCount]) return;
+  const ang = g.aimA + (g.pulseCount === 0 ? 0 : Math.PI / 2);
+  g.pulseCount++;
+  const a = lanePoint(g.cx, g.cz, ang, -4.2), b = lanePoint(g.cx, g.cz, ang, 4.2);
+  if (v3) {
+    v3.spawnSlashRibbon(a, b, { isBoss: true, width: 1.0, height: 1.1, straight: true, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.3 });
+    scar(rt, g.cx, g.cz, ang, 8.5, 0.7, 0x1a1416, 2.4);
+  }
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  const d1 = laneDist(hero.x, hero.z, g.cx, g.cz, ang, 4.4);
+  const d2 = laneDist(hero.x, hero.z, g.cx, g.cz, ang + Math.PI, 4.4);
+  if (Math.min(d1, d2) < 1.05) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+function stepBellRings(rt, z, g, spec, dt, t, helpers) {
+  const hero = rt.S.hero;
+  const v3 = vfxOf(rt);
+  const bands = [[0, 2.6], [2.6, 5.0], [5.0, 7.6]];
+  const at = [g.dur * 0.30, g.dur * 0.55, g.dur * 0.80];
+  if (g.pulseCount >= 3 || t < at[g.pulseCount]) return;
+  const band = bands[g.pulseCount];
+  g.pulseCount++;
+  g.step = g.pulseCount;
+  if (v3) {
+    v3.spawnShockRing(z.x, z.z, { r0: Math.max(0.4, band[0]), r1: band[1], colorHex: spec.colorHex, dur: 0.5 });
+    if (g.pulseCount < 3) v3.spawnShockRing(z.x, z.z, { r0: band[1], r1: bands[g.pulseCount][1], colorHex: spec.colorHex, dur: g.dur * 0.25 });
+  }
+  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
+  const d = Math.hypot(hero.x - z.x, hero.z - z.z);
+  if (d >= band[0] && d < band[1]) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+function stepCrossVolley(rt, z, g, spec, dt, t, helpers) {
+  if (g.waveCount === 0) {
+    g.waveCount = 1;
+    fireCross(z, helpers, g.aimA, 0, spec.speed || 6.4);
+  } else if (g.waveCount === 1 && t >= g.dur * 0.5) {
+    g.waveCount = 2;
+    g.step = 2;
+    fireCross(z, helpers, g.aimA + Math.PI / 4, 2, spec.speed || 6.4);
+    if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  }
+}
+
+function stepBackstepFan(rt, z, g, spec, dt, t, helpers) {
+  const hero = rt.S.hero;
+  if (g.dashCount === 0 && t >= g.dur * 0.25) {
+    g.dashCount = 1;
+    const back = g.aimA + Math.PI;
+    const from = { x: z.x, z: z.z };
+    const cl = rt.clipBound ? rt.clipBound(lanePoint(z.x, z.z, back, spec.stepDist || 4.3)) : lanePoint(z.x, z.z, back, spec.stepDist || 4.3);
+    z.x = cl.x; z.z = cl.z;
+    if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
+    const v3 = vfxOf(rt);
+    if (v3 && v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, { x: z.x, z: z.z }, z.obj, { count: 3, dur: 0.24, tintHex: spec.colorHex });
+    if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  }
+  const shots = [g.dur * 0.48, g.dur * 0.74];
+  if (g.dashCount >= 1 && g.waveCount < 2 && t >= shots[g.waveCount]) {
+    g.waveCount++;
+    g.step = g.waveCount;
+    fireFan(z, helpers, Math.atan2(hero.z - z.z, hero.x - z.x), 5, 1.1, 6.2, 4);
+  }
+}
+
+function stepEmberFan(rt, z, g, spec, dt, t, helpers) {
+  const at = [g.dur * 0.45, g.dur * 0.75];
+  if (g.waveCount >= 2 || t < at[g.waveCount]) return;
+  g.waveCount++;
+  fireFan(z, helpers, g.aimA, 5, 1.25, 5.6, 0);
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+}
+
+function lineStrike(rt, z, g, spec, helpers, width, len, scarHex) {
+  const hero = rt.S.hero;
+  const v3 = vfxOf(rt);
+  const end = lanePoint(z.x, z.z, g.aimA, len);
+  if (v3) {
+    v3.spawnSlashRibbon({ x: z.x, z: z.z }, end, { isBoss: true, width: width, height: 1.0, straight: true, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.26 });
+    scar(rt, (z.x + end.x) / 2, (z.z + end.z) / 2, g.aimA, len, width, scarHex, 2.2);
+  }
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  if (laneDist(hero.x, hero.z, z.x, z.z, g.aimA, len) < width) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+function stepLineSlam(rt, z, g, spec, dt, t, helpers) {
+  if (g.pulseCount === 0 && t >= g.dur * 0.72) {
+    g.pulseCount = 1;
+    lineStrike(rt, z, g, spec, helpers, 1.25, spec.range || 8.5, 0x1a1416);
+    if (rt.audio && rt.audio.drum) rt.audio.drum();
+  }
+}
+
+function stepFreezeLane(rt, z, g, spec, dt, t, helpers) {
+  if (g.pulseCount === 0 && t >= g.dur * 0.7) {
+    g.pulseCount = 1;
+    lineStrike(rt, z, g, spec, helpers, 1.7, 10.5, spec.colorHex);
+  }
+}
+
+function stepThrustLine(rt, z, g, spec, dt, t, helpers) {
+  const at = [g.dur * 0.42, g.dur * 0.60, g.dur * 0.78];
+  if (g.pulseCount >= 3 || t < at[g.pulseCount]) return;
+  g.pulseCount++;
+  g.step = g.pulseCount;
+  lineStrike(rt, z, g, spec, helpers, 0.85, 9.0, 0x1a1416);
+}
+
+function stepIaidoLine(rt, z, g, spec, dt, t, helpers) {
+  if (g.pulseCount > 0 || t < g.dur * 0.62) return;
+  g.pulseCount = 1;
+  const from = { x: z.x, z: z.z };
+  const hero = rt.S.hero;
+  const reach = Math.min(9.5, Math.hypot(hero.x - z.x, hero.z - z.z) + 3.0);
+  const cl = rt.clipBound ? rt.clipBound(lanePoint(z.x, z.z, g.aimA, reach)) : lanePoint(z.x, z.z, g.aimA, reach);
+  z.x = cl.x; z.z = cl.z;
+  if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
+  const v3 = vfxOf(rt);
+  if (v3) {
+    v3.spawnSlashRibbon(from, { x: z.x, z: z.z }, { isBoss: true, width: 0.7, height: 1.0, straight: true, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.18 });
+    if (v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, { x: z.x, z: z.z }, z.obj, { count: 4, dur: 0.2, tintHex: spec.colorHex });
+  }
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  if (laneDist(hero.x, hero.z, from.x, from.z, g.aimA, reach + 0.6) < 0.95) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+function stepRootTrack(rt, z, g, spec, dt, t, helpers) {
+  const hero = rt.S.hero;
+  const v3 = vfxOf(rt);
+  if (!g.roots) g.roots = [];
+  const markAt = [g.dur * 0.15, g.dur * 0.42, g.dur * 0.68];
+  if (g.roots.length < 3 && t >= markAt[g.roots.length]) {
+    const p = { x: hero.x, z: hero.z, eruptAt: t + 0.55, done: false };
+    g.roots.push(p);
+    if (v3) v3.spawnGroundMark(p.x, p.z, { mode: 'crater', radius: 1.9, colorHex: spec.colorHex, dur: 0.7 });
+  }
+  for (const p of g.roots) {
+    if (p.done || t < p.eruptAt) continue;
+    p.done = true;
+    if (v3) v3.spawnImpactBurst(p.x, p.z, { radius: 1.9, colorHex: spec.colorHex, debrisCount: 8, sparkCount: 6, smokeTint: 'dust', smokeCount: 3 });
+    if (rt.audio && rt.audio.drum) rt.audio.drum();
+    if (Math.hypot(hero.x - p.x, hero.z - p.z) < 1.9) hurtHero(helpers, spec.name + '에 피격되었습니다');
+  }
+}
+
+function stepSporeZone(rt, z, g, spec, dt, t, helpers) {
+  const hero = rt.S.hero;
+  if (!g.zones || t < g.dur * 0.4) return;
+  g.sporeT = (g.sporeT || 0) + dt;
+  if (g.sporeT < 0.6) return;
+  g.sporeT = 0;
+  const v3 = vfxOf(rt);
+  for (const p of g.zones) {
+    if (v3) v3.spawnSmokePlume(p.x, p.z, 3, { tint: 'soot' });
+    if (Math.hypot(hero.x - p.x, hero.z - p.z) < 2.0) { hurtHero(helpers, spec.name + '에 피격되었습니다'); break; }
+  }
+}
+
+function stepSideWave(rt, z, g, spec, dt, t, helpers) {
+  const hero = rt.S.hero;
+  if (t < g.dur * 0.3) return;
+  const side = g.aimA + Math.PI / 2;
+  const prev = g.waveOff;
+  g.waveOff = -6.5 + 13 * Math.min(1, (t - g.dur * 0.3) / (g.dur * 0.62));
+  const v3 = vfxOf(rt);
+  if (v3 && Math.floor(prev * 1.2) !== Math.floor(g.waveOff * 1.2)) {
+    const c = lanePoint(z.x, z.z, side, g.waveOff);
+    scar(rt, c.x, c.z, g.aimA, 16, 1.3, spec.colorHex, 0.5);
+  }
+  const rel = (hero.x - z.x) * Math.cos(side) + (hero.z - z.z) * Math.sin(side);
+  if (!g.waveHit && ((prev <= rel && rel <= g.waveOff) || Math.abs(rel - g.waveOff) < 0.9)) {
+    g.waveHit = true;
+    hurtHero(helpers, spec.name + '에 피격되었습니다');
+  }
+}
+
+function stepSoulChase(rt, z, g, spec, dt, t, helpers) {
+  const hero = rt.S.hero;
+  if (!g.souls) g.souls = [];
+  const spawnAt = [g.dur * 0.12, g.dur * 0.36, g.dur * 0.60];
+  const v3 = vfxOf(rt);
+  if (g.souls.length < 3 && t >= spawnAt[g.souls.length]) {
+    const a = g.aimA + Math.PI + (g.souls.length - 1) * 1.3;
+    const p = lanePoint(z.x, z.z, a, 3.0);
+    g.souls.push({ x: p.x, z: p.z, born: t });
+    if (v3) v3.spawnSwirl(p.x, p.z, { r0: 1.6, r1: 0.4, accentHex: spec.colorHex, dur: 0.5 });
+  }
+  for (const s of g.souls) {
+    if (s.hit) continue;
+    const dx = hero.x - s.x, dz = hero.z - s.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const mv = Math.min(d, 3.4 * dt);
+    s.x += dx / d * mv; s.z += dz / d * mv;
+    if (v3 && t - (s.puffT || 0) > 0.18) { s.puffT = t; v3.spawnSmokePlume(s.x, s.z, 1, { tint: 'soot' }); }
+    if (d < 0.9 && t - s.born > 0.5) {
+      s.hit = true;
+      hurtHero(helpers, spec.name + '에 피격되었습니다');
+    }
+  }
+}
+
+function stepCrescentDouble(rt, z, g, spec, dt, t, helpers) {
+  const at = [g.dur * 0.45, g.dur * 0.75];
+  if (g.waveCount >= 2 || t < at[g.waveCount]) return;
+  const hero = rt.S.hero;
+  g.waveCount++;
+  const aim = Math.atan2(hero.z - z.z, hero.x - z.x);
+  if (!helpers.spawnShot) return;
+  for (let i = -2; i <= 2; i++) {
+    helpers.spawnShot({ x: z.x, z: z.z }, { ang: aim + i * 0.22, speed: 6.6, gold: false });
+  }
+  const v3 = vfxOf(rt);
+  if (v3) v3.spawnSlashRibbon(lanePoint(z.x, z.z, aim + 1.1, 1.2), lanePoint(z.x, z.z, aim - 1.1, 1.2), { isBoss: true, width: 1.3, height: 1.0, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.3 });
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+}
+
 export function startSignatureSkill(rt, z, id, helpers) {
   const spec = BOSS_SIGNATURE_SPECS[id];
   if (!spec) return false;
@@ -190,7 +493,7 @@ export function startSignatureSkill(rt, z, id, helpers) {
 
   if (spec.kind === 'spirit_break' || spec.kind === 'vortex_pull') {
     z.dg.tag = 'sig_' + id;
-    const made = spawnSpirits(rt, z, helpers, z.dg.tag, spec.spawn || 2, 4.4);
+    const made = spawnSigProps(rt, z.dg.tag, z, spec.spawn || 2, 4.4, SIG_PROP_FORMS[id], spec.colorHex);
     if (made > 0) {
       z.dg.spawned = made;
       z.dg.needKills = Math.min(made, spec.need || 2);
@@ -200,10 +503,11 @@ export function startSignatureSkill(rt, z, id, helpers) {
   } else if (spec.kind === 'ambush_strike') {
     setOpacity(z, 0.22);
     if (rt.bossFx && rt.bossFx.triggerSmokeBurst) rt.bossFx.triggerSmokeBurst(z.x, z.z, false);
-  } else if (spec.kind === 'radial_volley') {
+  } else if (spec.kind === 'radial_volley' && !spec.shape) {
     z.dg.waveCount = 1;
     fireVolleyWave(z, helpers, spec, aimA, 0);
   }
+  if (spec.shape) startShape(rt, z, z.dg, spec);
   return true;
 }
 
@@ -237,6 +541,7 @@ export function breakSignatureSkill(rt, z, helpers, reason) {
 
 function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
   const hero = rt.S.hero;
+  if (spec.shape) return SHAPE_STEP[spec.shape](rt, z, g, spec, dt, t, helpers);
   if (spec.kind === 'dash_combo') {
     const total = spec.dashes || 2;
     const interval = (g.sweetAt > 0 ? g.sweetAt : g.dur * 0.85) / (total + 0.4);
@@ -320,7 +625,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     rt.art.tickChar(z.obj, 'boss', anim, dt, hero.x - z.x, hero.z - z.z);
   }
   if (g.tag && g.spawned > 0 && g.needKills > 0) {
-    g.kills = Math.max(g.kills, g.spawned - countSpirits(rt, g.tag));
+    g.kills = Math.max(g.kills, g.spawned - countSigProps(rt, g.tag));
     if (g.kills >= g.needKills) return breakSignatureSkill(rt, z, helpers, spec.name + ' 파훼!');
     if (t - g.lastBurstT >= 0.95) {
       g.lastBurstT = t;
@@ -339,10 +644,10 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     setOpacity(z, 1.0);
     if (g.tag) clearSigProps(rt, g.tag);
     const dist = Math.hypot(hero.x - z.x, hero.z - z.z);
-    if (spec.kind === 'cone_sweep') {
+    if (!spec.shape && spec.kind === 'cone_sweep') {
       const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(hero.z - z.z, hero.x - z.x) - g.aimA), Math.cos(Math.atan2(hero.z - z.z, hero.x - z.x) - g.aimA)));
       if (diff < Math.PI / 3 && dist < (spec.range || 7.0) && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
-    } else if (spec.kind !== 'radial_volley' && spec.kind !== 'zone_slam' && dist < 4.2 && helpers.heroHurt) {
+    } else if (!spec.shape && spec.kind !== 'radial_volley' && spec.kind !== 'zone_slam' && dist < 4.2 && helpers.heroHurt) {
       helpers.heroHurt(1, spec.name + ' 폭발에 피격되었습니다');
     }
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.2, colorHex: spec.colorHex, ring: true, sparkCount: 14, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
