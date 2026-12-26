@@ -317,11 +317,10 @@ export function createAudio() {
   function drum() {
     if (quiet || !sfxCool('drum', 0.095)) return;
     const c = resume(); if (!c) return;
-    const t0 = c.currentTime;
-    const V = voice(0.95, 0.34); if (!V) return;
-    if (sample('sfx_hero_hurt', V, t0, 0.96 + Math.random() * 0.08, 0.74)) return;
-    tone(t0, 72, 0.22, 0.38, 'sine', V, 36);
-    noise(t0, 0.1, 'lowpass', 420, 0.7, 0.22, V);
+    const t0 = c.currentTime, V = voice(0.95, 0.36); if (!V) return;
+    sample('sfx_boss_slam', V, t0, 0.62 + Math.random() * 0.06, 0.36);
+    tone(t0, 96, 0.28, 0.44, 'sine', V, 38); tone(t0, 185, 0.065, 0.20, 'triangle', V, 76);
+    noise(t0, 0.075, 'lowpass', 360, 0.8, 0.24, V);
   }
 
   let _slashAlt = 0;

@@ -24,7 +24,7 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
   ash_ember_burst:    spec('radial_volley', '화덕 불티 산개',       'red',  2.2, C_FIRE,   '사방 불티 탄막 — 금빛 불티 반사 가능!',       '화덕 불티 산개!',                       { shots: 7, speed: 5.5, waves: 1 }),
   ash_brazier_gimmick:spec('spirit_break',  '불씨 화로 진화',       'jade', 3.6, C_GOLD,   '점화된 화로 혼령 2개를 일섬으로 베어 끄세요!', '불씨 화로 — 2개 진화 시 자세 파쇄!',    { spawn: 2, need: 2, poiseHit: 2.2, comboAdd: 6 }),
 
-  gate_bar_cleave:    spec('cone_sweep',    '성문 빗장 베기',       'red',  2.4, C_PURPLE, '묵직한 대검 횡베기 — 측면·배후 회피!',        '성문 빗장 베기!',                       { sweetAt: 1.15, range: 7.2, shape: 'line_slam' }),
+  gate_bar_cleave:    spec('cone_sweep',    '성문 빗장 베기',       'red',  2.4, C_PURPLE, '묵직한 대검 횡베기 — 측면·배후 회피!',        '성문 빗장 베기!',                       { sweetAt: 1.15, range: 7.2, shape: 'cleave_sweep' }),
   gate_stone_slam:    spec('zone_slam',     '성문 붕괴 강타',       'red',  2.5, C_PURPLE, '성문 파편 낙하 강타 — 원 밖으로 일섬!',       '성문 붕괴 강타!',                       { pulses: 2, hitR: 4.3 }),
   gate_wail_wave:     spec('radial_volley', '문지기 원혼파',        'red',  2.3, C_PURPLE, '원혼 탄막 전개 — 틈새 일섬·금빛 반사!',       '문지기 원혼파!',                        { shots: 8, speed: 5.2, waves: 1 }),
   gate_parry_arch:    spec('parry_duel',    '빗장 봉인 2연 합',     'gold', 2.6, C_GOLD,   '대검 2타 금빛 섬광 — 탭 패링으로 대검 고정!', '금빛 2타 — 지금 패링!',                 { sweetAt: 1.30, poiseHit: 2.8 }),
@@ -41,7 +41,7 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
   pagoda_echo_chime:  spec('parry_duel',    '청동 종각 역공명',     'gold', 2.6, C_GOLD,   '종소리 정점 금빛 순간 — 패링·일섬 역공명!',   '청동 종각 — 지금 역공명!',              { sweetAt: 1.35, poiseHit: 2.4, chargeAdd: 20 }),
 
   frost_staff_toll:   spec('zone_slam',     '만년설 석장 3타',      'red',  2.8, C_FROST,  '석장 3연속 결빙 진동 — 계속 이동하세요!',     '만년설 석장 3연타!',                    { pulses: 3, hitR: 4.1 }),
-  frost_blizzard_fan: spec('radial_volley', '설풍 부채꼴 한파',     'red',  2.4, C_FROST,  '설산 한파 탄막 2연사 — 사이로 회피!',         '설풍 부채꼴 한파!',                     { shots: 7, speed: 5.8, waves: 2, shape: 'freeze_lane' }),
+  frost_blizzard_fan: spec('radial_volley', '설풍 부채꼴 한파',     'red',  2.4, C_FROST,  '설산 부채꼴 한파 2연사 — 사이로 회피!',       '설풍 부채꼴 한파!',                     { shots: 7, speed: 5.8, waves: 2, shape: 'blizzard_fan' }),
   frost_glacier_dash: spec('dash_combo',    '빙하 석장 돌진',       'red',  2.6, C_FROST,  '서리 석장 2연 돌파 — 직각 일섬 회피!',        '빙하 석장 돌진!',                       { dashes: 2, stepDist: 4.4, sweetAt: 1.70 }),
   frost_censer_gimmick:spec('spirit_break', '꺼지지 않는 향로',     'gold', 3.8, C_GOLD,   '온기 향로 혼령 2개를 지켜 서리 갑주 파쇄!',   '온기 향로 수호 — 서리 갑주 파쇄!',      { spawn: 2, need: 2, poiseHit: 3.0 }),
 

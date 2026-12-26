@@ -44,29 +44,56 @@ function getPropShadowMat() {
   return _propShadowMat;
 }
 
-let _fireSpriteMat = null;
 let _firePoolMat = null;
-function getFireSpriteMat() {
-  if (_fireSpriteMat) return _fireSpriteMat;
-  if (typeof document === 'undefined' || !document.createElement) return null;
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 128;
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  const g = ctx.createRadialGradient(64, 68, 2, 64, 64, 62);
-  g.addColorStop(0.0, 'rgba(255,232,175,0.88)');
-  g.addColorStop(0.18, 'rgba(255,210,105,0.95)');
-  g.addColorStop(0.42, 'rgba(255,112,28,0.62)');
-  g.addColorStop(0.72, 'rgba(215,52,12,0.18)');
-  g.addColorStop(1.0, 'rgba(180,30,0,0.0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
-  m.userData._sharedPropShadowMat = true;
-  _fireSpriteMat = m;
-  return _fireSpriteMat;
+let _flameOuterGeo = null;
+let _flameCoreGeo = null;
+let _flameEmberGeo = null;
+let _flameOuterMat = null;
+let _flameCoreMat = null;
+let _flameEmberMat = null;
+
+function buildFlameTeardropGeo(radius, height, radialSegs) {
+  const pts = [
+    new THREE.Vector2(0.001, 0.0),
+    new THREE.Vector2(radius * 0.78, height * 0.14),
+    new THREE.Vector2(radius * 1.00, height * 0.32),
+    new THREE.Vector2(radius * 0.76, height * 0.58),
+    new THREE.Vector2(radius * 0.34, height * 0.82),
+    new THREE.Vector2(0.001, height)
+  ];
+  const g = new THREE.LatheGeometry(pts, radialSegs || 7);
+  g.userData.sharedGeom = true;
+  return g;
+}
+function getFlame3dAssets() {
+  if (!_flameOuterGeo) _flameOuterGeo = buildFlameTeardropGeo(0.28, 0.88, 7);
+  if (!_flameCoreGeo) _flameCoreGeo = buildFlameTeardropGeo(0.15, 0.58, 6);
+  if (!_flameEmberGeo) {
+    _flameEmberGeo = new THREE.OctahedronGeometry(0.045, 0);
+    _flameEmberGeo.userData.sharedGeom = true;
+  }
+  if (!_flameOuterMat) {
+    _flameOuterMat = new THREE.MeshBasicMaterial({
+      color: 0xff6e1a, transparent: true, opacity: 0.74,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    _flameOuterMat.userData._sharedPropShadowMat = true;
+  }
+  if (!_flameCoreMat) {
+    _flameCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xffe8a6, transparent: true, opacity: 0.90,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    _flameCoreMat.userData._sharedPropShadowMat = true;
+  }
+  if (!_flameEmberMat) {
+    _flameEmberMat = new THREE.MeshBasicMaterial({
+      color: 0xffba52, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    _flameEmberMat.userData._sharedPropShadowMat = true;
+  }
+  return { outerGeo: _flameOuterGeo, coreGeo: _flameCoreGeo, emberGeo: _flameEmberGeo, outerMat: _flameOuterMat, coreMat: _flameCoreMat, emberMat: _flameEmberMat };
 }
 function getFirePoolMat() {
   if (_firePoolMat) return _firePoolMat;
@@ -202,45 +229,68 @@ export function attachSlotModels(group, slots) {
         const sz = Math.min(5.6, Math.max(1.3, (asset.sizeZ || 1) * targetScale * 1.18));
         shadowInst.add(slot.x, slot.z, sx, sz);
       }
-      /* Wave G1 (v559): 전 스테이지 화로/향로/등롱/풍등 실물 화염 글로우 + 바닥 온광 풀(프롭 좌표 100% 정렬) */
+      /* v629: 화로/향로/등롱/풍등 3D 다층 불꽃 메쉬(외부 화염 + 내부 코어 + 상승 불티) + 바닥 온광 풀 */
       if (slot.key === 'ironBrazier' || slot.key === 'bronzeCenser' || slot.key === 'lantern' || slot.key === 'skyLantern') {
-        const fMat = getFireSpriteMat();
-        if (fMat) {
-          const flame = new THREE.Sprite(fMat);
-          flame.name = 'scenery-flame-' + slot.key;
-          const fY = isFloating ? 2.65 : propH * (slot.key === 'lantern' ? 0.72 : 0.88);
-          const fSz = slot.key === 'lantern' ? 1.15 : (isFloating ? 1.35 : 1.55);
-          flame.position.set(slot.x, fY, slot.z);
-          flame.scale.set(fSz, fSz * 1.18, 1);
-          flame.renderOrder = 4;
-          group.add(flame);
-          if (slot.key === 'ironBrazier' || slot.key === 'bronzeCenser') {
-            const tongue = new THREE.Sprite(fMat);
-            tongue.name = 'scenery-flame-tongue-' + slot.key;
-            tongue.position.set(slot.x, fY + 0.24, slot.z);
-            tongue.scale.set(fSz * 0.48, fSz * 0.96, 1);
-            tongue.renderOrder = 5;
-            group.add(tongue);
+        const fa = getFlame3dAssets();
+        const fY = isFloating ? 2.52 : propH * (slot.key === 'lantern' ? 0.68 : 0.84);
+        const fSz = slot.key === 'lantern' ? 0.68 : (isFloating ? 0.74 : 1.08);
+        const flameGrp = new THREE.Group();
+        flameGrp.name = 'scenery-flame-' + slot.key;
+        flameGrp.position.set(slot.x, fY, slot.z);
+        flameGrp.scale.setScalar(fSz);
+
+        const outerMesh = new THREE.Mesh(fa.outerGeo, fa.outerMat);
+        outerMesh.renderOrder = 4;
+        flameGrp.add(outerMesh);
+
+        const coreMesh = new THREE.Mesh(fa.coreGeo, fa.coreMat);
+        coreMesh.name = 'scenery-flame-tongue-' + slot.key;
+        coreMesh.position.y = 0.08;
+        coreMesh.renderOrder = 5;
+        flameGrp.add(coreMesh);
+
+        const embers = [];
+        if (slot.key === 'ironBrazier' || slot.key === 'bronzeCenser') {
+          for (let ei = 0; ei < 2; ei++) {
+            const em = new THREE.Mesh(fa.emberGeo, fa.emberMat);
+            em.position.set(ei === 0 ? 0.14 : -0.13, 0.45 + ei * 0.25, ei === 0 ? -0.09 : 0.11);
+            em.renderOrder = 5;
+            flameGrp.add(em);
+            embers.push(em);
           }
-          const glowCol = slot.key === 'lantern' ? 0xffb85c : (isFloating ? 0xffaa48 : 0xff8c32);
-          const glowOp = slot.key === 'lantern' ? 0.28 : (isFloating ? 0.30 : 0.36);
-          const glowScale = fSz * (slot.key === 'lantern' ? 2.15 : 2.35);
-          const halo = createSoftGlowSprite(glowCol, glowOp, glowScale, 3);
-          halo.name = 'scenery-glow-' + slot.key;
-          halo.position.set(slot.x, fY + (isFloating ? 0 : 0.10), slot.z);
-          group.add(halo);
-          let gRoot = group;
-          while (gRoot && gRoot.parent) gRoot = gRoot.parent;
-          if (gRoot && gRoot.userData) {
-            if (!gRoot.userData._sceneryGlowSprites) gRoot.userData._sceneryGlowSprites = [];
-            gRoot.userData._sceneryGlowSprites.push({
-              owner: group,
-              sprite: halo,
-              baseScale: glowScale,
-              baseOpacity: glowOp,
-              phase: (slot.x * 0.73 + slot.z * 0.51)
-            });
-          }
+        }
+        group.add(flameGrp);
+
+        const glowCol = slot.key === 'lantern' ? 0xffb85c : (isFloating ? 0xffaa48 : 0xff8c32);
+        const glowOp = slot.key === 'lantern' ? 0.20 : (isFloating ? 0.22 : 0.26);
+        const glowScale = fSz * (slot.key === 'lantern' ? 2.4 : 2.6);
+        const halo = createSoftGlowSprite(glowCol, glowOp, glowScale, 3);
+        halo.name = 'scenery-glow-' + slot.key;
+        halo.position.set(slot.x, fY + 0.28 * fSz, slot.z);
+        group.add(halo);
+
+        let gRoot = group;
+        while (gRoot && gRoot.parent) gRoot = gRoot.parent;
+        if (gRoot && gRoot.userData) {
+          const ph = (slot.x * 0.73 + slot.z * 0.51);
+          if (!gRoot.userData._sceneryFlames3d) gRoot.userData._sceneryFlames3d = [];
+          gRoot.userData._sceneryFlames3d.push({
+            owner: group,
+            group: flameGrp,
+            outer: outerMesh,
+            core: coreMesh,
+            embers,
+            baseScale: fSz,
+            phase: ph
+          });
+          if (!gRoot.userData._sceneryGlowSprites) gRoot.userData._sceneryGlowSprites = [];
+          gRoot.userData._sceneryGlowSprites.push({
+            owner: group,
+            sprite: halo,
+            baseScale: glowScale,
+            baseOpacity: glowOp,
+            phase: ph
+          });
         }
         if (!isFloating) {
           const pMat = getFirePoolMat();
@@ -289,6 +339,12 @@ export function attachSlotModels(group, slots) {
             if (glows[gi].sprite && glows[gi].sprite.material) glows[gi].sprite.material.dispose();
             glows.splice(gi, 1);
           }
+        }
+      }
+      const f3d = root && root.userData && root.userData._sceneryFlames3d;
+      if (f3d) {
+        for (let fi = f3d.length - 1; fi >= 0; fi--) {
+          if (f3d[fi].owner === group) f3d.splice(fi, 1);
         }
       }
     }

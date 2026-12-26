@@ -668,10 +668,22 @@ export async function buildArt(THREE) {
           g.userData.rim = g.userData.mrim;
           g.userData.rimHex = 0x5fb8a0; g.userData.rimOp = 0.16;
           if (shape === 'elite') {
-            g.userData.rim.material.color.setHex(0xE8C04A);
-            g.userData.rim.material.opacity = 0.62;
-            g.userData.rimHex = 0xE8C04A; g.userData.rimOp = 0.34;
-            addHalo(g, g.userData.worldH);
+            g.userData.isElite = true;
+            g.userData.rim.material.color.setHex(0xE8A842);
+            g.userData.rim.material.opacity = 0.48;
+            g.userData.rimHex = 0xE8A842; g.userData.rimOp = 0.32;
+            g.traverse(function (o) {
+              if (!o.isMesh || !o.material || o === g.userData.rim) return;
+              const mats = Array.isArray(o.material) ? o.material : [o.material];
+              for (let mi = 0; mi < mats.length; mi++) {
+                const m = mats[mi];
+                if (m && m.emissive && !m.userData._eliteTinted) {
+                  m.userData._eliteTinted = true;
+                  m.emissive.lerp(new THREE.Color(0x9a3a18), 0.32);
+                  m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.36);
+                }
+              }
+            });
           }
           return g;
         }
@@ -715,10 +727,10 @@ export async function buildArt(THREE) {
         g.userData.rimHex = 0x5fb8a0; g.userData.rimOp = 0.12;
       }
       if (shape === 'elite' && g.userData.rim) {
-        g.userData.rim.material.color.setHex(0xE8C04A);
-        g.userData.rim.material.opacity = 0.62;
-        g.userData.rimHex = 0xE8C04A; g.userData.rimOp = 0.34;
-        addHalo(g, g.userData.worldH);
+        g.userData.isElite = true;
+        g.userData.rim.material.color.setHex(0xE8A842);
+        g.userData.rim.material.opacity = 0.48;
+        g.userData.rimHex = 0xE8A842; g.userData.rimOp = 0.32;
       }
       return g;
     }
@@ -872,25 +884,8 @@ export async function buildArt(THREE) {
     spr.scale.x = flip ? -ax : ax;
   }
 
-  /* 정예 황금 후광(파츠) — 종이 인형 머리 뒤에 금빛 종이 고리를 세운다. */
-  function addHalo(group, worldH) {
-    const H = worldH || 2.4;
-    const geo = new THREE.TorusGeometry(H * 0.155, Math.max(0.012, H * 0.014), 6, 26);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xE8C04A, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending,
-      depthWrite: false, fog: false, side: THREE.DoubleSide
-    });
-    const ring = new THREE.Mesh(geo, mat);
-    ring.position.set(0, H * 0.90, -0.06);
-    ring.rotation.x = -1.12;
-    ring.renderOrder = 7;
-    group.add(ring);
-    group.userData.halo = ring;
-  }
   function tickChar(group, kind, state, dt, vx, vz) {
     if (!group) return;
-    const halo = group.userData && group.userData.halo;
-    if (halo) { halo.rotation.z += (dt || 0) * 0.7; halo.material.opacity = 0.62 + 0.2 * Math.sin((group.userData.haloT = (group.userData.haloT || 0) + (dt || 0)) * 3.1); }
     if (group.userData && group.userData.m3d) { MON3D.tick(group, kind, state, dt, vx, vz); return; }
     if (group.userData && group.userData.rig && tickFigure(group, kind, state, dt, vx, vz)) return;
     if (group.userData && group.userData.hero3d) { HERO3D.tick(group, kind, state, dt, vx, vz); return; }

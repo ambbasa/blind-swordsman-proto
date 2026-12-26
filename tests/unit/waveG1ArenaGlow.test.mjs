@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('Wave G1 (glbprops.js): grounded flame glow sprites, inner flame tongues & warm floor light pools aligned to prop slots', () => {
+test('Wave G1 + v629 (glbprops.js): 3D multi-layer flame meshes, inner cores & warm floor light pools aligned to prop slots', () => {
   const src = read('v2/js/glbprops.js');
-  assert.match(src, /function getFireSpriteMat\(\)/);
+  assert.doesNotMatch(src, /function getFireSpriteMat\(\)/);
+  assert.match(src, /function getFlame3dAssets\(\)/);
   assert.match(src, /function getFirePoolMat\(\)/);
   assert.match(src, /scenery-flame-/);
   assert.match(src, /scenery-flame-tongue-/);

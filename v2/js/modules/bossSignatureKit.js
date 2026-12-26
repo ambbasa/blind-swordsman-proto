@@ -67,16 +67,75 @@ const SIG_PROP_FORMS = Object.freeze({
   obsidian_chain_bulwark: 'stake'
 });
 
+export const SIG_PROP_GLB_KEYS = Object.freeze({
+  brazier: 'ironBrazier',
+  censer: 'bronzeCenser',
+  crystal: 'forma_seal_crystal',
+  lantern: 'forma_lantern',
+  culm: 'forma_los_stele',
+  knot: 'forma_bloodstone',
+  stake: 'forma_thunder_stake'
+});
+
+const _sigPropGlbCache = new Map();
+let _sigPropLoaderMod = null;
+
+function mountSigPropGlb(g, fallbackGrp, T, tpl, clonePropModel, colorHex) {
+  if (!tpl || !g || g.userData.hasGlb) return;
+  const m = clonePropModel(tpl);
+  const h = Math.max(0.4, tpl.sizeY || 1.6);
+  const targetH = 1.95;
+  m.scale.setScalar(targetH / h);
+  const tintCol = new T.Color(colorHex);
+  m.traverse(function (o) {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (let i = 0; i < mats.length; i++) {
+      const mat = mats[i];
+      if (mat && mat.emissive) {
+        mat.emissive.lerp(tintCol, 0.42);
+        mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 0, 0.65);
+      }
+    }
+  });
+  g.add(m);
+  g.userData.hasGlb = true;
+  g.userData.glbModel = m;
+  if (fallbackGrp) fallbackGrp.visible = false;
+}
+
 function makeSigPropObj(rt, form, colorHex) {
   const T = rt.THREE;
   const g = new T.Group();
+  const glbKey = SIG_PROP_GLB_KEYS[form] || SIG_PROP_GLB_KEYS.stake;
+  g.userData.sigPropForm = form || 'stake';
+  g.userData.sigPropGlbKey = glbKey;
+
+  /* 파괴 가능 기믹 소품 바닥 원형 마커 + 은은한 발광 림 */
+  if (T.RingGeometry) {
+    const ringGeo = new T.RingGeometry(0.68, 0.88, 24);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new T.MeshBasicMaterial({
+      color: colorHex, transparent: true, opacity: 0.78,
+      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide
+    });
+    const ring = new T.Mesh(ringGeo, ringMat);
+    ring.position.y = 0.055;
+    ring.renderOrder = 4;
+    g.add(ring);
+    g.userData.markerRing = ring;
+  }
+
+  /* GLB 로딩 전/실패 시 안전 폴백 프리머티브 */
+  const fallbackGrp = new T.Group();
+  fallbackGrp.name = 'sigPropFallback';
   const stone = new T.MeshStandardMaterial({ color: 0x2a2422, roughness: 0.88, metalness: 0.18 });
   const glow = new T.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.6, roughness: 0.4 });
   const add = function (geo, mat, y, sx) {
     const m = new T.Mesh(geo, mat);
     m.position.y = y;
     if (sx) m.scale.set(sx[0], sx[1], sx[2]);
-    g.add(m);
+    fallbackGrp.add(m);
   };
   if (form === 'brazier' || form === 'censer') {
     add(new T.CylinderGeometry(0.16, 0.26, 0.9, 8), stone, 0.45);
@@ -94,6 +153,24 @@ function makeSigPropObj(rt, form, colorHex) {
   } else {
     add(new T.CylinderGeometry(0.18, 0.24, 2.3, 6), stone, 1.15);
     add(new T.TorusGeometry(0.30, 0.06, 6, 12), glow, 1.7);
+  }
+  g.add(fallbackGrp);
+
+  /* 실제 3D GLB 소품(forma_* / ironBrazier / bronzeCenser) 비동기 마운트 */
+  const cached = _sigPropGlbCache.get(glbKey);
+  if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
+    mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
+  } else if (typeof window !== 'undefined') {
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v628').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+      .then(function (mod) {
+        if (!mod || !mod.loadPropModel) return null;
+        return mod.loadPropModel(glbKey + '.glb?v=v628').then(function (tpl) {
+          if (tpl) {
+            _sigPropGlbCache.set(glbKey, tpl);
+            if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
+          }
+        });
+      }).catch(function (err) { if (typeof console !== 'undefined' && console.warn) console.warn('[심안] 기믹 소품 GLB 로드 폴백:', glbKey, err); });
   }
   return g;
 }
@@ -167,6 +244,8 @@ const SHAPE_STEP = Object.freeze({
   cross_volley: stepCrossVolley,
   backstep_fan: stepBackstepFan,
   ember_fan: stepEmberFan,
+  cleave_sweep: stepCleaveSweep,
+  blizzard_fan: stepBlizzardFan,
   line_slam: stepLineSlam,
   freeze_lane: stepFreezeLane,
   root_track: stepRootTrack,
@@ -234,14 +313,36 @@ function startShape(rt, z, g, spec) {
     g.waveOff = -6.5;
     const c = lanePoint(z.x, z.z, g.aimA + Math.PI / 2, g.waveOff);
     scar(rt, c.x, c.z, g.aimA, 16, 1.4, spec.colorHex, g.dur);
-  } else if (sh === 'spore_zone') {
-    g.zones = [];
-    for (let i = 0; i < 3; i++) {
-      const a = g.aimA + (i - 1) * 0.9;
-      const p = rt.clipBound ? rt.clipBound(lanePoint(hero.x, hero.z, a, i === 1 ? 0 : 2.6)) : lanePoint(hero.x, hero.z, a, i === 1 ? 0 : 2.6);
-      g.zones.push(p);
-      if (v3) v3.spawnGroundMark(p.x, p.z, { mode: 'scorch', radius: 2.0, colorHex: spec.colorHex, dur: g.dur });
+  } else if (sh === 'ember_fan') {
+    const len = spec.range || 6.8;
+    for (let i = -1; i <= 1; i++) {
+      const a = g.aimA + i * 0.36;
+      const c = lanePoint(z.x, z.z, a, len * 0.5);
+      scar(rt, c.x, c.z, a, len, 0.72, spec.colorHex, g.dur * 0.75);
     }
+  } else if (sh === 'cleave_sweep') {
+    const len = spec.range || 7.2;
+    for (let i = -2; i <= 2; i++) {
+      const a = g.aimA + i * 0.55;
+      const c = lanePoint(z.x, z.z, a, len * 0.5);
+      scar(rt, c.x, c.z, a, len, 0.85, spec.colorHex, g.dur * 0.7);
+    }
+  } else if (sh === 'blizzard_fan') {
+    const len = spec.range || 8.4;
+    for (let i = -2; i <= 2; i++) {
+      const a = g.aimA + i * 0.40;
+      const c = lanePoint(z.x, z.z, a, len * 0.5);
+      scar(rt, c.x, c.z, a, len, 0.65, spec.colorHex, g.dur * 0.75);
+    }
+  } else if (sh === 'root_track') {
+    const len = spec.range || 7.4;
+    for (let i = -1; i <= 1; i++) {
+      const a = g.aimA + i * 1.05;
+      const c = lanePoint(z.x, z.z, a, len * 0.5);
+      scar(rt, c.x, c.z, a, len, 0.9, spec.colorHex, g.dur * 0.72);
+    }
+  } else if (sh === 'spore_zone') {
+    if (v3) v3.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 3.6, colorHex: spec.colorHex, dur: g.dur * 0.4 });
   }
 }
 
@@ -314,11 +415,69 @@ function stepBackstepFan(rt, z, g, spec, dt, t, helpers) {
   }
 }
 
+function wrapAngDiff(a, b) {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+/* 1장 잔불 긁기: 전방 3갈래 화염 긁기(3궤적 + 3화염탄) */
 function stepEmberFan(rt, z, g, spec, dt, t, helpers) {
-  const at = [g.dur * 0.45, g.dur * 0.75];
+  if (g.waveCount >= 1 || t < g.dur * 0.52) return;
+  g.waveCount = 1;
+  g.step = 1;
+  const hero = rt.S.hero;
+  const v3 = vfxOf(rt);
+  const len = spec.range || 6.8;
+  const angles = [g.aimA - 0.36, g.aimA, g.aimA + 0.36];
+  let hit = false;
+  for (let i = 0; i < angles.length; i++) {
+    const a = angles[i];
+    const end = lanePoint(z.x, z.z, a, len);
+    if (v3) {
+      v3.spawnSlashRibbon({ x: z.x, z: z.z }, end, { isBoss: true, width: 0.78, height: 0.9, straight: true, colorHex: spec.colorHex, coreHex: 0xffe4a0, dur: 0.24 });
+      scar(rt, (z.x + end.x) / 2, (z.z + end.z) / 2, a, len, 0.78, 0x3a1408, 1.8);
+    }
+    if (helpers.spawnShot) helpers.spawnShot({ x: z.x, z: z.z }, { ang: a, speed: 5.8, gold: i === 1 });
+    if (laneDist(hero.x, hero.z, z.x, z.z, a, len) < 0.85) hit = true;
+  }
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  if (hit) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+/* 2장 성문 빗장 베기: 전방 150도 대검 횡베기 */
+function stepCleaveSweep(rt, z, g, spec, dt, t, helpers) {
+  if (g.pulseCount >= 1 || t < g.dur * 0.62) return;
+  g.pulseCount = 1;
+  g.step = 1;
+  const hero = rt.S.hero;
+  const v3 = vfxOf(rt);
+  const range = spec.range || 7.2;
+  if (v3) {
+    v3.spawnSlashRibbon(lanePoint(z.x, z.z, g.aimA - 1.30, range * 0.65), lanePoint(z.x, z.z, g.aimA + 1.30, range * 0.65), { isBoss: true, width: 1.55, height: 1.15, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.30 });
+    v3.spawnImpactBurst(z.x + Math.cos(g.aimA) * 2.8, z.z + Math.sin(g.aimA) * 2.8, { radius: 2.2, colorHex: spec.colorHex, debrisCount: 8, sparkCount: 10, smokeTint: 'dust', smokeCount: 3 });
+  }
+  if (rt.audio && rt.audio.drum) rt.audio.drum();
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(false);
+  const d = Math.hypot(hero.x - z.x, hero.z - z.z);
+  const diff = Math.abs(wrapAngDiff(Math.atan2(hero.z - z.z, hero.x - z.x), g.aimA));
+  if (d <= range && diff <= 1.31) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+/* 6장 설풍 부채꼴 한파: 전방 95도 부채꼴 빙결 파동 2연사 */
+function stepBlizzardFan(rt, z, g, spec, dt, t, helpers) {
+  const at = [g.dur * 0.42, g.dur * 0.74];
   if (g.waveCount >= 2 || t < at[g.waveCount]) return;
   g.waveCount++;
-  fireFan(z, helpers, g.aimA, 5, 1.25, 5.6, 0);
+  g.step = g.waveCount;
+  const hero = rt.S.hero;
+  const aim = g.waveCount === 1 ? g.aimA : Math.atan2(hero.z - z.z, hero.x - z.x);
+  fireFan(z, helpers, aim, spec.shots || 7, 1.66, spec.speed || 5.8, 3);
+  const v3 = vfxOf(rt);
+  if (v3) {
+    v3.spawnSlashRibbon(lanePoint(z.x, z.z, aim - 0.85, 2.6), lanePoint(z.x, z.z, aim + 0.85, 2.6), { isBoss: true, width: 1.25, height: 0.9, colorHex: spec.colorHex, coreHex: 0xe6f9ff, dur: 0.28 });
+  }
   if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
 }
 
@@ -357,54 +516,65 @@ function stepThrustLine(rt, z, g, spec, dt, t, helpers) {
   lineStrike(rt, z, g, spec, helpers, 0.85, 9.0, 0x1a1416);
 }
 
+/* 13장 핏빛 안개 3연 발도: 3회 연속 재조준 고속 발도 */
 function stepIaidoLine(rt, z, g, spec, dt, t, helpers) {
-  if (g.pulseCount > 0 || t < g.dur * 0.62) return;
-  g.pulseCount = 1;
-  const from = { x: z.x, z: z.z };
+  const dashes = spec.dashes || 3;
+  const at = [g.dur * 0.30, g.dur * 0.52, g.dur * 0.74];
+  if (g.pulseCount >= dashes || t < at[g.pulseCount]) return;
   const hero = rt.S.hero;
-  const reach = Math.min(9.5, Math.hypot(hero.x - z.x, hero.z - z.z) + 3.0);
+  if (g.pulseCount > 0) {
+    g.aimA = Math.atan2(hero.z - z.z, hero.x - z.x);
+  }
+  g.pulseCount++;
+  g.step = g.pulseCount;
+  const from = { x: z.x, z: z.z };
+  const reach = Math.min(8.5, Math.hypot(hero.x - z.x, hero.z - z.z) + 2.6);
   const cl = rt.clipBound ? rt.clipBound(lanePoint(z.x, z.z, g.aimA, reach)) : lanePoint(z.x, z.z, g.aimA, reach);
   z.x = cl.x; z.z = cl.z;
   if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
   const v3 = vfxOf(rt);
   if (v3) {
-    v3.spawnSlashRibbon(from, { x: z.x, z: z.z }, { isBoss: true, width: 0.7, height: 1.0, straight: true, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.18 });
-    if (v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, { x: z.x, z: z.z }, z.obj, { count: 4, dur: 0.2, tintHex: spec.colorHex });
+    v3.spawnSlashRibbon(from, { x: z.x, z: z.z }, { isBoss: true, width: 0.72, height: 1.0, straight: true, colorHex: spec.colorHex, coreHex: 0xfff4d6, dur: 0.20 });
+    scar(rt, (from.x + z.x) / 2, (from.z + z.z) / 2, g.aimA, Math.max(2.5, reach), 0.55, spec.colorHex, 1.4);
+    if (v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, { x: z.x, z: z.z }, z.obj, { count: 4, dur: 0.22, tintHex: spec.colorHex });
   }
   if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
   if (laneDist(hero.x, hero.z, from.x, from.z, g.aimA, reach + 0.6) < 0.95) hurtHero(helpers, spec.name + '에 피격되었습니다');
 }
 
+/* 7장 고목 뿌리 휩쓸기: 전방 140도(±1.22 rad) 광역 뿌리 휩쓸기 */
 function stepRootTrack(rt, z, g, spec, dt, t, helpers) {
+  if (g.pulseCount >= 1 || t < g.dur * 0.56) return;
+  g.pulseCount = 1;
+  g.step = 1;
   const hero = rt.S.hero;
   const v3 = vfxOf(rt);
-  if (!g.roots) g.roots = [];
-  const markAt = [g.dur * 0.15, g.dur * 0.42, g.dur * 0.68];
-  if (g.roots.length < 3 && t >= markAt[g.roots.length]) {
-    const p = { x: hero.x, z: hero.z, eruptAt: t + 0.55, done: false };
-    g.roots.push(p);
-    if (v3) v3.spawnGroundMark(p.x, p.z, { mode: 'crater', radius: 1.9, colorHex: spec.colorHex, dur: 0.7 });
+  const range = spec.range || 7.4;
+  if (v3) {
+    v3.spawnSlashRibbon(lanePoint(z.x, z.z, g.aimA - 1.22, range * 0.68), lanePoint(z.x, z.z, g.aimA + 1.22, range * 0.68), { isBoss: true, width: 1.45, height: 1.0, colorHex: spec.colorHex, coreHex: 0xd8a8ff, dur: 0.30 });
+    for (let i = -1; i <= 1; i++) {
+      const p = lanePoint(z.x, z.z, g.aimA + i * 0.9, range * 0.62);
+      v3.spawnImpactBurst(p.x, p.z, { radius: 1.7, colorHex: spec.colorHex, debrisCount: 6, sparkCount: 5, smokeTint: 'dust', smokeCount: 2 });
+    }
   }
-  for (const p of g.roots) {
-    if (p.done || t < p.eruptAt) continue;
-    p.done = true;
-    if (v3) v3.spawnImpactBurst(p.x, p.z, { radius: 1.9, colorHex: spec.colorHex, debrisCount: 8, sparkCount: 6, smokeTint: 'dust', smokeCount: 3 });
-    if (rt.audio && rt.audio.drum) rt.audio.drum();
-    if (Math.hypot(hero.x - p.x, hero.z - p.z) < 1.9) hurtHero(helpers, spec.name + '에 피격되었습니다');
-  }
+  if (rt.audio && rt.audio.drum) rt.audio.drum();
+  const d = Math.hypot(hero.x - z.x, hero.z - z.z);
+  const diff = Math.abs(wrapAngDiff(Math.atan2(hero.z - z.z, hero.x - z.x), g.aimA));
+  if (d <= range && diff <= 1.22) hurtHero(helpers, spec.name + '에 피격되었습니다');
 }
 
+/* 7장 원혼 포자 산개: 9방향 방사형 원혼 포자 방출(금빛 포자 패링 반사 가능) */
 function stepSporeZone(rt, z, g, spec, dt, t, helpers) {
-  const hero = rt.S.hero;
-  if (!g.zones || t < g.dur * 0.4) return;
-  g.sporeT = (g.sporeT || 0) + dt;
-  if (g.sporeT < 0.6) return;
-  g.sporeT = 0;
+  if (g.waveCount >= 1 || t < g.dur * 0.42) return;
+  g.waveCount = 1;
+  g.step = 1;
+  fireVolleyWave(z, helpers, { shots: spec.shots || 9, speed: spec.speed || 5.3 }, g.aimA, 0);
   const v3 = vfxOf(rt);
-  for (const p of g.zones) {
-    if (v3) v3.spawnSmokePlume(p.x, p.z, 3, { tint: 'soot' });
-    if (Math.hypot(hero.x - p.x, hero.z - p.z) < 2.0) { hurtHero(helpers, spec.name + '에 피격되었습니다'); break; }
+  if (v3) {
+    v3.spawnShockRing(z.x, z.z, { r0: 0.7, r1: 4.2, colorHex: spec.colorHex, dur: 0.42 });
+    v3.spawnSmokePlume(z.x, z.z, 4, { tint: 'soot' });
   }
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
 }
 
 function stepSideWave(rt, z, g, spec, dt, t, helpers) {
@@ -450,19 +620,29 @@ function stepSoulChase(rt, z, g, spec, dt, t, helpers) {
   }
 }
 
+/* 15장 칠흑 반월 횡참: 전방 160도 반월(초승달) 횡참 파동 2연속 */
 function stepCrescentDouble(rt, z, g, spec, dt, t, helpers) {
-  const at = [g.dur * 0.45, g.dur * 0.75];
+  const at = [g.dur * 0.45, g.dur * 0.76];
   if (g.waveCount >= 2 || t < at[g.waveCount]) return;
   const hero = rt.S.hero;
   g.waveCount++;
+  g.step = g.waveCount;
   const aim = Math.atan2(hero.z - z.z, hero.x - z.x);
-  if (!helpers.spawnShot) return;
-  for (let i = -2; i <= 2; i++) {
-    helpers.spawnShot({ x: z.x, z: z.z }, { ang: aim + i * 0.22, speed: 6.6, gold: false });
+  const range = spec.range || 7.6;
+  const dir = g.waveCount === 1 ? 1 : -1;
+  if (helpers.spawnShot) {
+    for (let i = -2; i <= 2; i++) {
+      helpers.spawnShot({ x: z.x, z: z.z }, { ang: aim + i * 0.24, speed: 6.6, gold: i === 0 && g.waveCount === 2 });
+    }
   }
   const v3 = vfxOf(rt);
-  if (v3) v3.spawnSlashRibbon(lanePoint(z.x, z.z, aim + 1.1, 1.2), lanePoint(z.x, z.z, aim - 1.1, 1.2), { isBoss: true, width: 1.3, height: 1.0, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.3 });
+  if (v3) {
+    v3.spawnSlashRibbon(lanePoint(z.x, z.z, aim - 1.38 * dir, range * 0.62), lanePoint(z.x, z.z, aim + 1.38 * dir, range * 0.62), { isBoss: true, width: 1.5, height: 1.1, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.30 });
+  }
   if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  const d = Math.hypot(hero.x - z.x, hero.z - z.z);
+  const diff = Math.abs(wrapAngDiff(Math.atan2(hero.z - z.z, hero.x - z.x), aim));
+  if (d <= range * 0.85 && diff <= 1.38) hurtHero(helpers, spec.name + '에 피격되었습니다');
 }
 
 export function startSignatureSkill(rt, z, id, helpers) {

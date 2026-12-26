@@ -231,6 +231,38 @@ function tickSceneryLightsAndGlows(dt) {
       gs.sprite.material.opacity = gs.baseOpacity * flick;
     }
   }
+  const f3d = rt.three.scene && rt.three.scene.userData && rt.three.scene.userData._sceneryFlames3d;
+  if (f3d && f3d.length) {
+    for (let fi = 0; fi < f3d.length; fi++) {
+      const fl = f3d[fi];
+      const ph = fl.phase;
+      const w1 = Math.sin(gt * 7.4 + ph);
+      const w2 = Math.cos(gt * 12.6 + ph * 1.9);
+      const sy = 0.90 + 0.16 * w1 + 0.08 * w2;
+      const sxz = 0.94 + 0.09 * w2;
+      if (fl.outer) {
+        fl.outer.scale.set(sxz, sy, sxz);
+        fl.outer.rotation.y = gt * 1.4 + ph;
+        fl.outer.rotation.z = 0.09 * Math.sin(gt * 5.8 + ph);
+        fl.outer.rotation.x = 0.07 * Math.cos(gt * 6.3 + ph * 1.3);
+      }
+      if (fl.core) {
+        fl.core.scale.set(0.92 + 0.08 * w1, 0.88 + 0.18 * Math.sin(gt * 10.2 + ph + 1.1), 0.92 + 0.08 * w1);
+        fl.core.rotation.z = -0.07 * Math.sin(gt * 6.7 + ph);
+      }
+      if (fl.embers && fl.embers.length) {
+        for (let ei = 0; ei < fl.embers.length; ei++) {
+          const em = fl.embers[ei];
+          const cyc = ((gt * 0.95 + ph * 0.37 + ei * 0.5) % 1 + 1) % 1;
+          em.position.y = 0.32 + cyc * 0.95;
+          em.position.x = Math.sin(gt * 3.8 + ph + ei * 2.4) * (0.12 + cyc * 0.12);
+          em.position.z = Math.cos(gt * 3.4 + ph + ei * 1.9) * (0.12 + cyc * 0.12);
+          const esc = Math.max(0.15, 1.0 - cyc * 0.85);
+          em.scale.setScalar(esc);
+        }
+      }
+    }
+  }
 }
 function loop(ts) {
   rt.raf = requestAnimationFrame(loop);
