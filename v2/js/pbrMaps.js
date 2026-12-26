@@ -13,11 +13,7 @@ export const PBR_MAP_TABLE = Object.freeze({
     metalness: 1.0
   }),
   monsters: Object.freeze({
-    baekgol_skeleton: Object.freeze({ normal: null, mr: 'monsters/baekgol_skeleton_mr.webp', roughness: 1.0, metalness: 1.0 }),
-    bulgasari_charger: Object.freeze({ normal: null, mr: 'monsters/bulgasari_charger_mr.webp', roughness: 1.0, metalness: 1.0 }),
-    changgui_zombie: Object.freeze({ normal: null, mr: 'monsters/changgui_zombie_mr.webp', roughness: 1.0, metalness: 1.0 }),
     cheonyeo_ghost: Object.freeze({ normal: null, mr: 'monsters/cheonyeo_ghost_mr.webp', roughness: 1.0, metalness: 1.0 }),
-    dalgyalgwishin: Object.freeze({ normal: null, mr: 'monsters/dalgyalgwishin_mr.webp', roughness: 1.0, metalness: 1.0 }),
     gwibul_bomber: Object.freeze({ normal: null, mr: 'monsters/gwibul_bomber_mr.webp', roughness: 1.0, metalness: 1.0 }),
     imugi_kin: Object.freeze({ normal: null, mr: 'monsters/imugi_kin_mr.webp', roughness: 1.0, metalness: 1.0 }),
     jangsanbeom: Object.freeze({ normal: null, mr: 'monsters/jangsanbeom_mr.webp', roughness: 1.0, metalness: 1.0 }),
@@ -83,7 +79,7 @@ export function bindPbrMapsToMaterial(mat, entry) {
       mat.needsUpdate = true;
     });
   }
-  if (entry.mr) {
+  if (entry.mr && !mat.roughnessMap && !mat.metalnessMap) {
     loadLinearPbrTex(entry.mr).then(function (tex) {
       if (!tex || (mat.userData && mat.userData._disposed)) return;
       mat.roughnessMap = tex;

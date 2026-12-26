@@ -8,15 +8,15 @@
  */
 
 import { getStoryCutscene, STORY_SEAL_CHOICES } from './storyData.js';
-import { createPortraitRelight } from './portraitRelight.js?v=v621';
+import { createPortraitRelight } from './portraitRelight.js?v=v622';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v621',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v621',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v621',
-  4: 'assets/portraits/portrait_imugi.webp?v=v621'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v622',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v622',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v622',
+  4: 'assets/portraits/portrait_imugi.webp?v=v622'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v621';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v622';
 
 const CAM_DIRS = ['cam-zoom-in', 'cam-pan-right', 'cam-zoom-out', 'cam-pan-left'];
 
@@ -456,7 +456,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v621', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v622', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;
