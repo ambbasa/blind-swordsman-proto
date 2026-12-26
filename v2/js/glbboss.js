@@ -218,12 +218,11 @@ export function makeBossGlb(height, species) {
           texMap.minFilter = THREE.LinearMipmapLinearFilter;
           texMap.magFilter = THREE.LinearFilter;
         }
-        /* v590: 보스·몬스터 본체 풀 PBR(ORM + AO + Normal + Emissive + PMREM) & 톤맵 이전 림 라이트 */
         const pbrMat = (srcMat && srcMat.isMeshStandardMaterial) ? srcMat.clone() : new THREE.MeshStandardMaterial({ map: texMap, color: 0xffffff });
         const hasOrm = !!(srcMat && (srcMat.roughnessMap || srcMat.metalnessMap));
         pbrMat.roughness = hasOrm ? 1.0 : (bossSp ? 0.60 : 0.54);
         pbrMat.metalness = hasOrm ? 1.0 : (bossSp ? 0.18 : 0.14);
-        pbrMat.envMapIntensity = bossSp ? 1.25 : 1.45;
+        pbrMat.envMapIntensity = bossSp ? 0.85 : 0.72;
         if (srcMat && srcMat.normalMap) {
           pbrMat.normalMap = srcMat.normalMap;
           if (pbrMat.normalScale) pbrMat.normalScale.set(0.92, 0.92);
@@ -240,8 +239,8 @@ export function makeBossGlb(height, species) {
           pbrMat.emissive = new THREE.Color(0xffffff);
           pbrMat.emissiveIntensity = bossSp ? 1.25 : 0.85;
         } else if (!bossSp) {
-          pbrMat.emissive = new THREE.Color(0x2b3946);
-          pbrMat.emissiveIntensity = 0.40;
+          pbrMat.emissive = new THREE.Color(0x000000);
+          pbrMat.emissiveIntensity = 0.0;
         }
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
         pbrMat.userData.uHitFlash = { value: 0.0 };
@@ -251,14 +250,9 @@ export function makeBossGlb(height, species) {
           shader.uniforms.uHitFlash = pbrMat.userData.uHitFlash;
           shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uHitFlash;');
-          const mobRimChunk = !bossSp
-            ? 'float mRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.2);\n' +
-              'totalEmissiveRadiance += vec3(0.68, 0.48, 0.40) * mRimF * 0.58;\n'
-            : '';
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <emissivemap_fragment>',
             '#include <emissivemap_fragment>\n' +
-            mobRimChunk +
             'if (uHitFlash > 0.005) {\n' +
             '  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 1.65);\n' +
             '  totalEmissiveRadiance += vec3(1.0, 0.97, 0.90) * uHitFlash * (0.72 + 1.65 * hRimF);\n' +

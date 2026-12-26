@@ -59,3 +59,14 @@ test('glbboss keeps embedded emissive and hit-flash uniforms on monster PBR mate
   assert.ok(src.includes('pbrMat.userData.uHitFlash = { value: 0.0 };'));
   assert.ok(src.includes('if (PBR_MAP_TABLE.monsters[ck]) bindPbrMapsToMaterial(pbrMat, PBR_MAP_TABLE.monsters[ck]);'));
 });
+
+test('monster PBR has no fresnel rim coating, low env reflection and no default emissive wash', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8');
+  assert.equal(src.includes('mRimF'), false, 'mob fresnel rim coating must be removed');
+  assert.equal(src.includes('0x2b3946'), false, 'default mob emissive wash must be removed');
+  const env = src.match(/pbrMat\.envMapIntensity = bossSp \? ([\d.]+) : ([\d.]+);/);
+  assert.ok(env, 'envMapIntensity assignment');
+  assert.ok(Number(env[1]) <= 0.85 && Number(env[2]) <= 0.85, 'envMapIntensity must be <= 0.85');
+  assert.ok(src.includes('} else if (!bossSp) {\n          pbrMat.emissive = new THREE.Color(0x000000);\n          pbrMat.emissiveIntensity = 0.0;'));
+  assert.ok(src.includes('totalEmissiveRadiance += vec3(1.0, 0.97, 0.90) * uHitFlash'), 'hit flash must stay');
+});
