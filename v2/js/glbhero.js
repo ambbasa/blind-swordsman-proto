@@ -1,20 +1,20 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v619';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v620';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v619';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v619';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v619';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v619';
+import { makeRig, tickPose } from './glbpose.js?v=v620';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v620';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v620';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v620';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v619', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v620', import.meta.url).href;
 const CLOAK_TEX_URLS = {
-  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v619', import.meta.url).href,
-  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v619', import.meta.url).href,
-  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v619', import.meta.url).href,
-  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v619', import.meta.url).href,
-  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v619', import.meta.url).href,
-  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v619', import.meta.url).href
+  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v620', import.meta.url).href,
+  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v620', import.meta.url).href,
+  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v620', import.meta.url).href,
+  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v620', import.meta.url).href,
+  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v620', import.meta.url).href,
+  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v620', import.meta.url).href
 };
 const cloakTexCache = new Map();
 let cloakTexLoader = null;
@@ -100,7 +100,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v619', e);
+    console.warn('[심안] hero.glb?v=v620', e);
     pending = null;
     return null;
   });

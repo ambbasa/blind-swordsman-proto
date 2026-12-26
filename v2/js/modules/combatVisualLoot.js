@@ -1,6 +1,6 @@
 /* v2/js/modules/combatVisualLoot.js — 심안: 묵검 v445 3D 검기 아크·잔영·사망 연출·전리품 흡수 모듈 */
 
-import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v619';
+import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v620';
 
 export function createCombatVisualLoot(deps) {
   const {
@@ -39,7 +39,7 @@ function makeSlash(from, to, shape) {
     const vfx = rt.three.vfx3d;
     ribbonMesh = vfx.spawnSlashRibbon(from, to, {
       straight: false,
-      width: Math.min(2.25, Math.max(1.55, 1.82 * wMul * sync.widthMul)),
+      width: Math.min(2.45, Math.max(1.55, 1.82 * wMul * sync.widthMul)),
       height: sync.height,
       arcLift: sync.arcLift,
       bowMul: sync.bowMul,
@@ -48,10 +48,13 @@ function makeSlash(from, to, shape) {
       roll0: sync.roll0,
       roll1: sync.roll1,
       lenMul: sync.lenMul,
+      sweepRad: sync.sweepRad,
+      radiusMul: sync.radiusMul,
+      lingerDur: sync.lingerDur,
       colorHex,
       coreHex,
       inkHex,
-      dur: 0.56
+      dur: 0.36
     });
     vfx.spawnSlashRibbon(from, to, {
       straight: true,
@@ -71,9 +74,17 @@ function makeSlash(from, to, shape) {
       { x: to.x, y: 0.88, z: to.z },
       { color: colorHex, core: coreHex, hold: 0.09, fade: 0.17, rerollEvery: 0.036, widthMul: 0.78, sparks: Math.round(sparkCnt * 0.85), sparkColor: contrastSparkHex, haloR: 2.35 }
     );
+    if (sync.doubleLightning) {
+      const nx = -dz / len, nz = dx / len;
+      vfx.spawnLightning(
+        { x: from.x + nx * 0.44, y: 1.18, z: from.z + nz * 0.44 },
+        { x: to.x - nx * 0.44, y: 0.96, z: to.z - nz * 0.44 },
+        { color: contrastSparkHex, core: 0xffffff, hold: 0.10, fade: 0.19, rerollEvery: 0.032, widthMul: 0.86, sparks: 6, sparkColor: colorHex, haloR: 2.15 }
+      );
+    }
     vfx.spawnSparks(midX, midZ, Math.round(sparkCnt * 0.7), { y: 0.68, color: contrastSparkHex, speed: 8.2 });
     if (vfx.spawnInkTrail) vfx.spawnInkTrail(from, to, 6);
-    vfx.spawnSmokePlume(midX, midZ, elemNow === 'fire' ? 6 : 5, { tint: 'soot', y: 0.42, scale: 1.24, speed: 1.85, life: 0.70, opacity: 0.56, spread: 1.18 });
+    vfx.spawnSmokePlume(midX, midZ, (elemNow === 'fire' ? 6 : 5) + (sync.extraSmoke || 0), { tint: 'soot', y: 0.42, scale: 1.24, speed: 1.85, life: 0.70, opacity: 0.56, spread: 1.18 });
     vfx.spawnShockRing(to.x, to.z, { r0: 0.48, r1: trId === 'gold_leaf' ? 4.2 : 3.7, colorHex, coreHex, dur: 0.44 });
     vfx.spawnBattleScar(midX, midZ, { rotY: Math.atan2(dz, dx), length: Math.min(7.6, Math.max(4.4, len * 1.08)), width: 2.55, colorHex, dur: 1.15 });
     vfx.spawnGroundMark(midX, midZ, {

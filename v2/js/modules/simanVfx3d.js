@@ -3,12 +3,12 @@
  * Unified zero-GC PBR 3D Combat VFX Engine (Alderford terrain-hugging ARPG + Defilade physical impact)
  */
 import * as THREE from 'three';
-import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v619';
+import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v620';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
-} from './simanVfxPools.js?v=v619';
+} from './simanVfxPools.js?v=v620';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -34,11 +34,9 @@ export class SimanVfx3D {
     this._lights = null;
     this._biome = { dustHex: SMOKE_TINTS.dust, debrisHex: 0x4b4642, smokeTint: 'dust' };
   }
-
   attachLights(lightPool) {
     this._lights = lightPool || null;
   }
-
   setBiomePalette(groundMode) {
     const gm = groundMode | 0;
     if (gm === 1) this._biome = { dustHex: 0x62666c, debrisHex: 0x555860, smokeTint: 'dust' };
@@ -47,7 +45,6 @@ export class SimanVfx3D {
     else this._biome = { dustHex: SMOKE_TINTS.dust, debrisHex: 0x4b4642, smokeTint: 'dust' };
     return this._biome;
   }
-
   _spawnStrikeHalo(x, z, color, core, radius = 2.6, dur = 0.24) {
     if (this.quality === 'off') return;
     let slot = this._halos[0];
@@ -67,7 +64,6 @@ export class SimanVfx3D {
     slot.mat.uniforms.uColor.value.copy(color);
     slot.mat.uniforms.uCore.value.copy(core);
   }
-
   spawnLightning(from, to, opts = {}) {
     if (this.quality === 'off' || !from || !to) return;
     const color = new THREE.Color(opts.color != null ? opts.color : 0x589cff);
@@ -97,7 +93,6 @@ export class SimanVfx3D {
       speed: 6.4,
     });
   }
-
   spawnSwirl(x, z, opts = {}) {
     if (this.quality === 'off') return;
     let slot = this._swirls[0];
@@ -118,7 +113,6 @@ export class SimanVfx3D {
     slot.mat.uniforms.uInkCol.value.setHex(opts.inkHex != null ? opts.inkHex : 0x080c12);
     slot.mat.uniforms.uAccentCol.value.setHex(opts.accentHex != null ? opts.accentHex : 0x4eead0);
   }
-
   spawnSparks(x, z, count = 14, opts = {}) {
     if (this.quality === 'off') return;
     const col = this._tmpCol.set(opts.color != null ? opts.color : 0xffaa44);
@@ -146,7 +140,6 @@ export class SimanVfx3D {
       spawned++;
     }
   }
-
   spawnInkTrail(from, to, count = 5) {
     if (this.quality === 'off' || !from || !to) return;
     let spawned = 0;
@@ -176,7 +169,6 @@ export class SimanVfx3D {
       if (spawned >= count) break;
     }
   }
-
     spawnSlashRibbon(from, to, opts = {}) {
     if (this.quality === 'off' || !from || !to) return null;
     let slot = this._slashes[0];
@@ -210,7 +202,8 @@ export class SimanVfx3D {
       }
     } else {
       const f = evalForwardCrescentFrame(from, to, opts);
-      const outerR = Math.min(3.6, Math.max(1.95, opts.radius != null ? opts.radius : (width * 1.18 + (opts.isBoss ? 0.55 : 0.20))));
+      const rMul = opts.radiusMul != null ? opts.radiusMul : 1.0;
+      const outerR = Math.min(4.2, Math.max(1.95, (opts.radius != null ? opts.radius : (width * 1.18 + (opts.isBoss ? 0.55 : 0.20))) * rMul));
       const roll0 = opts.roll0 != null ? opts.roll0 : -0.36 * sideSign;
       const roll1 = opts.roll1 != null ? opts.roll1 : 0.42 * sideSign;
       for (let s = 0; s <= SLASH_SEGMENTS; s++) {
@@ -233,7 +226,8 @@ export class SimanVfx3D {
     }
     slot.geo.attributes.position.needsUpdate = true;
     slot.active = true; slot.age = 0;
-    slot.dur = opts.dur != null ? opts.dur : 0.50;
+    slot.dur = opts.dur != null ? opts.dur : 0.36;
+    slot.inkDur = opts.straight ? 0 : Math.max(0.42, Math.min(0.50, opts.lingerDur != null ? opts.lingerDur : 0.46));
     slot.mesh.visible = true;
     const seed = Math.random() * 24;
     const inkHex = opts.inkHex != null ? opts.inkHex : (opts.isBoss ? 0x160708 : 0x0b0e12);
@@ -246,7 +240,6 @@ export class SimanVfx3D {
     if (slot.inkMesh) { slot.inkMesh.visible = !opts.straight; slot.inkMat.uniforms.uProgress.value = 0; slot.inkMat.uniforms.uSeed.value = seed; slot.inkMat.uniforms.uInk.value.setHex(inkHex); }
     return slot.mesh;
   }
-
     spawnDebris(x, z, count = 10, opts = {}) {
     if (this.quality === 'off') return;
     const baseHex = opts.colorHex != null ? opts.colorHex : this._biome.debrisHex;
@@ -291,7 +284,6 @@ export class SimanVfx3D {
       this._debrisMesh.instanceColor.needsUpdate = true;
     }
   }
-
     spawnSmokePlume(x, z, count = 6, opts = {}) {
     if (this.quality === 'off') return;
     const tintKey = opts.tint != null ? opts.tint : (opts.tintHex != null ? null : this._biome.smokeTint);
@@ -334,7 +326,6 @@ export class SimanVfx3D {
     }
     if (tintDirty) this._plumeGeo.attributes.aTint.needsUpdate = true;
   }
-
     spawnGroundMark(x, z, opts = {}) {
     if (this.quality === 'off') return null;
     const slot = this._marks[this._markCursor % this._marks.length];
@@ -361,7 +352,6 @@ export class SimanVfx3D {
     slot.mat.uniforms.uColor.value.setHex(opts.colorHex != null ? opts.colorHex : defHex);
     return slot.mesh;
   }
-
     spawnBattleScar(x, z, opts = {}) {
     if (this.quality === 'off' || !this._scars || !this._scarGeo) return;
     let activeCnt = 0, oldestIdx = -1, oldestAge = -1;
@@ -386,14 +376,12 @@ export class SimanVfx3D {
     this._scarGeo.attributes.aScarLife.needsUpdate = true;
     this._scarGeo.attributes.aScarColor.needsUpdate = true;
   }
-
   getActiveScarCount() {
     if (!this._scars) return 0;
     let c = 0;
     for (let i = 0; i < this._scars.length; i++) if (this._scars[i].active) c++;
     return c;
   }
-
     spawnShockRing(x, z, opts = {}) {
     if (this.quality === 'off') return;
     let slot = this._rings[0];
@@ -413,7 +401,6 @@ export class SimanVfx3D {
     slot.mat.uniforms.uColor.value.setHex(opts.colorHex != null ? opts.colorHex : 0x4eead0);
     slot.mat.uniforms.uCore.value.setHex(opts.coreHex != null ? opts.coreHex : 0xf4fffc);
   }
-
     syncWardDome(x, z, active, opts = {}) {
     if (!this._wardMesh) return;
     if (opts.hitPulse) this._wardPulse = 1.0;
@@ -428,7 +415,6 @@ export class SimanVfx3D {
     this._wardMat.uniforms.uTime.value = this._elapsed;
     this._wardMat.uniforms.uHitPulse.value = this._wardPulse;
   }
-
     syncGroundZones(clouds, susalPools, dt, inkSteps) {
     if (this.quality === 'off') {
       for (let i = 0; i < this._zones.length; i++) this._zones[i].mesh.visible = false;
@@ -483,7 +469,6 @@ export class SimanVfx3D {
     for (let i = idx; i < maxZ; i++) this._zones[i].mesh.visible = false;
     void dt;
   }
-
     spawnImpactBurst(x, z, opts = {}) {
     if (this.quality === 'off') return;
     const radius = opts.radius != null ? opts.radius : 1.8;
@@ -529,7 +514,6 @@ export class SimanVfx3D {
       this.spawnGroundMark(x, z, { mode: opts.markMode, radius: radius * 0.9, colorHex, dur: opts.markDur || 2.8 });
     }
   }
-
   spawnDashWake(from, to, opts = {}) {
     if (this.quality === 'off' || !from || !to) return;
     const count = opts.count != null ? opts.count : 4;
@@ -550,7 +534,6 @@ export class SimanVfx3D {
     });
     this.spawnSparks(midX, midZ, 4, { y: 0.32, color: wakeCol, speed: 2.6 });
   }
-
   _spawnCrossGlint(x, y, z, size, dur) { spawnCrossGlint(this, x, y, z, size, dur); }
   spawnBossAfterimage(from, to, obj, opts) { spawnBossAfterimagePool(this, from, to, obj, opts); }
   precompile(renderer, camera, rtTarget) { precompileVfxPools(this, renderer, camera, rtTarget); }
@@ -567,7 +550,6 @@ export class SimanVfx3D {
     this._spawnCrossGlint(x, 1.1, z, (isJust ? 4.6 : 3.2) * sc, 0.12);
     if (this._lights) this._lights.burst(x, 1.3, z, { color: isJust ? 0xffd36a : 0xfff1d0, intensity: isJust ? 12.0 : 8.0, duration: isJust ? 0.24 : 0.16, distance: 12 });
   }
-
   spawnCleaveNova(x, z, opts = {}) {
     if (this.quality === 'off') return;
     const R = opts.radius != null ? opts.radius : 12;
@@ -593,7 +575,6 @@ export class SimanVfx3D {
     }
     if (this._lights) this._lights.burst(x, 2.2, z, { color: isIce ? 0xb8f0ff : 0x7fe4ff, intensity: 16.0, duration: 0.40, distance: 22 });
   }
-
   triggerImpactFrame(opts = {}) { this._impact.dur = Math.min(0.08, opts.dur || 0.06); this._impact.t = this._impact.dur; this._impact.safe = true; }
   drawImpactFrame() {}
 
@@ -663,7 +644,6 @@ export class SimanVfx3D {
       this._coreGeo.attributes.aArrive.needsUpdate = true;
       this._coreGeo.attributes.aBoltMeta.needsUpdate = true;
     }
-
     /* 2) Flash halos */
     for (let i = 0; i < this._halos.length; i++) {
       const hl = this._halos[i];
@@ -676,7 +656,6 @@ export class SimanVfx3D {
       hl.mesh.scale.set(rad * 2, 1, rad * 2);
       hl.mat.uniforms.uProgress.value = p;
     }
-
     /* 3) Velocity-stretched ember sparks (incandescent white-gold -> molten orange -> dark ember) */
     let spCount = 0;
     for (let i = 0; i < this._maxSparks; i++) {
@@ -726,7 +705,6 @@ export class SimanVfx3D {
       this._sparkGeo.attributes.aColor.needsUpdate = true;
       this._sparkGeo.attributes.aBright.needsUpdate = true;
     }
-
     /* 4) Dry-brush billows */
     let bDirty = false;
     for (let i = 0; i < this._maxBillows; i++) {
@@ -752,7 +730,6 @@ export class SimanVfx3D {
       this._billowGeo.attributes.aAlpha.needsUpdate = true;
       this._billowGeo.attributes.aRot.needsUpdate = true;
     }
-
     /* 5) Swirls */
     for (let i = 0; i < this._swirls.length; i++) {
       const sw = this._swirls[i];
@@ -765,16 +742,19 @@ export class SimanVfx3D {
       sw.mesh.scale.set(rad * 2, 1, rad * 2);
       sw.mat.uniforms.uProgress.value = p;
     }
-
     /* 6) 3D Arched PBR Blade Slash Ribbons */
     for (let i = 0; i < this._slashes.length; i++) {
       const sl = this._slashes[i];
       if (!sl.active) continue;
       sl.age += d;
       const p = sl.age / sl.dur;
-      if (p >= 1) { sl.active = false; sl.mesh.visible = false; if (sl.inkMesh) sl.inkMesh.visible = false; continue; }
-      sl.mat.uniforms.uProgress.value = p; if (sl.inkMat) sl.inkMat.uniforms.uProgress.value = p;
+      const ip = sl.inkDur > 0 ? (sl.age / sl.inkDur) : 1;
+      if (p >= 1 && ip >= 1) { sl.active = false; sl.mesh.visible = false; if (sl.inkMesh) sl.inkMesh.visible = false; continue; }
+      sl.mesh.visible = p < 1;
+      if (p < 1) sl.mat.uniforms.uProgress.value = p;
+      if (sl.inkMesh) { sl.inkMesh.visible = ip < 1; if (ip < 1) sl.inkMat.uniforms.uProgress.value = ip; }
     }
+    if (this._inkSplatters) this._inkSplatters.step(d);
 
     /* 7) 3D Instanced PBR Ballistic Debris */
     let dbCount = 0;
@@ -806,7 +786,6 @@ export class SimanVfx3D {
     if (dbCount > 0 && this._debrisMesh.instanceMatrix) {
       this._debrisMesh.instanceMatrix.needsUpdate = true;
     }
-
     /* 8) Volumetric Grounded Dust / Smoke Plumes */
     let pDirty = false;
     for (let i = 0; i < this._maxPlumes; i++) {
@@ -836,7 +815,6 @@ export class SimanVfx3D {
       this._plumeGeo.attributes.aAlpha.needsUpdate = true;
       this._plumeGeo.attributes.aRot.needsUpdate = true;
     }
-
     /* 9) Terrain-Hugging Ground Marks */
     for (let i = 0; i < this._marks.length; i++) {
       const mk = this._marks[i];
@@ -846,7 +824,6 @@ export class SimanVfx3D {
       if (p >= 1) { mk.active = false; mk.mesh.visible = false; continue; }
       mk.mat.uniforms.uProgress.value = p;
     }
-
     /* 10) Terrain-Aligned Shockwave Rings */
     for (let i = 0; i < this._rings.length; i++) {
       const rg = this._rings[i];
@@ -859,13 +836,11 @@ export class SimanVfx3D {
       rg.mesh.scale.set(rad * 2, 1, rad * 2);
       rg.mat.uniforms.uProgress.value = p;
     }
-
     /* 11) Ward dome pulse decay */
     if (this._wardPulse > 0) {
       this._wardPulse = Math.max(0, this._wardPulse - d * 3.8);
       this._wardMat.uniforms.uHitPulse.value = this._wardPulse;
     }
-
     /* 12) v596 Instanced Battle Scars update */
     if (this._scars && this._scarGeo) {
       let sDirty = false;
@@ -879,10 +854,8 @@ export class SimanVfx3D {
       }
       if (sDirty) this._scarGeo.attributes.aScarLife.needsUpdate = true;
     }
-
     updateCrossAndAfterimages(this, d);
   }
-
     syncEliteGimmicks(zombies, cfg, dt = 0.016) {
     if (!this._eliteRings || !this._eliteLanes) return;
     let rIdx = 0;
@@ -939,7 +912,10 @@ export class SimanVfx3D {
     for (let i = rIdx; i < this._eliteRings.length; i++) this._eliteRings[i].mesh.visible = false;
     for (let i = lIdx; i < this._eliteLanes.length; i++) this._eliteLanes[i].mesh.visible = false;
   }
-
+  spawnInkSplatter(x, z, opts = {}) {
+    if (this.quality === 'off' || !this._inkSplatters) return null;
+    return this._inkSplatters.spawn(x, z, opts);
+  }
   clear() {
     this._bolts.length = 0;
     this._coreGeo.setDrawRange(0, 0);
@@ -964,11 +940,11 @@ export class SimanVfx3D {
       for (let i = 0; i < this._maxScars; i++) { this._scars[i].active = false; this._sLife[i * 2] = 99; }
       this._scarGeo.attributes.aScarLife.needsUpdate = true;
     }
+    if (this._inkSplatters) this._inkSplatters.clear();
     clearCrossAndAfterimages(this);
     this._wardPulse = 0;
     this._impact.t = 0;
   }
-
   dispose() {
     if (this.scene) this.scene.remove(this.group);
     this._coreGeo.dispose(); this._coreMat.dispose();
@@ -978,7 +954,8 @@ export class SimanVfx3D {
     this._billowGeo.dispose(); this._billowBase.dispose(); this._billowMat.dispose();
     this._swirlGeo.dispose();
     for (let i = 0; i < this._swirls.length; i++) this._swirls[i].mat.dispose();
-    for (let i = 0; i < this._slashes.length; i++) { this._slashes[i].geo.dispose(); this._slashes[i].mat.dispose(); }
+    for (let i = 0; i < this._slashes.length; i++) { this._slashes[i].geo.dispose(); this._slashes[i].mat.dispose(); if (this._slashes[i].inkMat) this._slashes[i].inkMat.dispose(); }
+    if (this._inkSplatters) this._inkSplatters.dispose();
     this._debrisGeo.dispose(); this._debrisMat.dispose();
     this._plumeGeo.dispose(); this._plumeBase.dispose(); this._plumeMat.dispose();
     this._markGeo.dispose();

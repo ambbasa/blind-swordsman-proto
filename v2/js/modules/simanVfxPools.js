@@ -3,13 +3,14 @@
  * Pre-allocated zero-GC geometry, material, and pool builders for SimanVfx3D.
  */
 import * as THREE from 'three';
+import { createInkSplatterPool } from './groundDecalPools.js?v=v620';
 import {
   SWIRL_VERT, SWIRL_FRAG,
   BOLT_RIBBON_VERT, BOLT_RIBBON_FRAG,
   EMBER_VERT, EMBER_FRAG,
   STRIKE_HALO_FRAG,
   BILLOW_VERT, BILLOW_FRAG,
-  SLASH_RIBBON_VERT, SLASH_RIBBON_FRAG, SLASH_INK_FRAG,
+  SLASH_RIBBON_VERT, SLASH_RIBBON_FRAG, SLASH_INK_VERT, SLASH_INK_FRAG,
   SMOKE_PLUME_VERT, SMOKE_PLUME_FRAG,
   GROUND_MARK_VERT, GROUND_MARK_FRAG,
   SHOCK_RING_FRAG,
@@ -19,7 +20,7 @@ import {
   ELITE_LANE_FRAG,
   BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG, BATTLE_SCAR_GLOW_FRAG,
   BOSS_AFTERIMAGE_VERT, BOSS_AFTERIMAGE_FRAG,
-} from './simanVfxShaders.js?v=v619';
+} from './simanVfxShaders.js?v=v620';
 
 const _texCache = {};
 let _fallbackTex = null;
@@ -33,7 +34,7 @@ function loadVfxTex(name, opts = {}) {
   const key = name + (opts.noColorSpace ? ':lin' : ':srgb');
   if (_texCache[key]) return _texCache[key];
   if (typeof Image === 'undefined') return getFallbackTex();
-  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v619');
+  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v620');
   tex.colorSpace = opts.noColorSpace ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -289,7 +290,7 @@ export function initVfxPools(self) {
   self._haloGeo = new THREE.PlaneGeometry(1, 1);
   self._haloGeo.rotateX(-Math.PI / 2);
   self._halos = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 12; i++) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: SWIRL_VERT, fragmentShader: STRIKE_HALO_FRAG,
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -391,6 +392,7 @@ export function initVfxPools(self) {
   }
 
   initSlashRibbonPool(self, g);
+  self._inkSplatters = createInkSplatterPool(g);
 
   /* 7) 3D Instanced PBR Ballistic Debris pool */
   self._maxDebris = 96;
@@ -693,6 +695,7 @@ export function precompileVfxPools(self, renderer, camera, renderTarget) {
     if (m && !m.visible) { m.visible = true; hidden.push(m); }
   };
   showOne(self._slashes); showOne(self._rings); showOne(self._marks);
+  if (self._inkSplatters) showOne(self._inkSplatters.slots);
   showOne(self._swirls); showOne(self._halos); showOne(self._crossPool);
   showOne(self._zones); showOne(self._eliteRings); showOne(self._eliteLanes);
   if (self._wardMesh && !self._wardMesh.visible) { self._wardMesh.visible = true; hidden.push(self._wardMesh); }
@@ -816,13 +819,13 @@ function initSlashRibbonPool(self, g) {
     mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 8;
     g.add(mesh);
     const inkMat = new THREE.ShaderMaterial({
-      vertexShader: SLASH_RIBBON_VERT, fragmentShader: SLASH_INK_FRAG,
+      vertexShader: SLASH_INK_VERT, fragmentShader: SLASH_INK_FRAG,
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
       uniforms: { uProgress: { value: 1 }, uSeed: { value: i * 5.3 }, uInk: { value: new THREE.Color(0x090c12) } },
     });
     const inkMesh = new THREE.Mesh(geo, inkMat);
     inkMesh.visible = false; inkMesh.frustumCulled = false; inkMesh.renderOrder = 7;
     g.add(inkMesh);
-    self._slashes.push({ active: false, mesh, inkMesh, geo, posArr, mat, inkMat, age: 0, dur: 0.50 });
+    self._slashes.push({ active: false, mesh, inkMesh, geo, posArr, mat, inkMat, age: 0, dur: 0.34, inkDur: 0.46 });
   }
 }

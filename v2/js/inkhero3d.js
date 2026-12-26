@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v619';
+} from './glbhero.js?v=v620';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v619';
+} from './hd2dSprite.js?v=v620';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -232,9 +232,10 @@ function shadowTex() {
   cv.width = N; cv.height = N;
   const g = cv.getContext('2d');
   const rg = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
-  rg.addColorStop(0, 'rgba(12,10,8,0.62)');
-  rg.addColorStop(0.55, 'rgba(12,10,8,0.34)');
-  rg.addColorStop(1, 'rgba(12,10,8,0)');
+  rg.addColorStop(0, 'rgba(2,4,8,0.88)');
+  rg.addColorStop(0.42, 'rgba(4,6,10,0.52)');
+  rg.addColorStop(0.76, 'rgba(6,8,12,0.16)');
+  rg.addColorStop(1, 'rgba(6,8,12,0)');
   g.fillStyle = rg;
   g.beginPath(); g.ellipse(N / 2, N / 2, N / 2, N / 2, 0, 0, Math.PI * 2); g.fill();
   const t = new THREE.CanvasTexture(cv);

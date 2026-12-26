@@ -7,6 +7,20 @@ export const HITSTOP_TIERS = Object.freeze({
   maxCap: 0.095,
 });
 
+export const KILL_IMPACT_CONFIG = Object.freeze({
+  slowMoDur: 0.07,
+  slowMoScale: 0.28,
+  inkSplatterSlots: 12,
+  hitFlashDur: 0.036,
+});
+
+export function applyKillSlowMo(S, reducedMotion = false) {
+  if (!S || reducedMotion) return false;
+  S.slowMul = Math.min(S.slowMul > 0 ? S.slowMul : 1, KILL_IMPACT_CONFIG.slowMoScale);
+  S.slowMulT = Math.max(S.slowMulT || 0, KILL_IMPACT_CONFIG.slowMoDur);
+  return true;
+}
+
 export function resolveHitstopDuration(opts = {}) {
   const isBoss = !!opts.isBoss;
   const isKill = !!opts.isKill;
@@ -63,51 +77,33 @@ export function resolveContrastingSparkHex(slashHex) {
 
 export function resolveSlashSyncProfile(shape, comboStep = 1, dashLen = 4.0) {
   const lenK = Math.max(0.75, Math.min(1.25, (Number(dashLen) || 4.0) / 4.2));
-  const step = ((comboStep | 0) % 2 === 0) ? 2 : 1;
-  if (shape === 'vline' || shape === 'z' || shape === 'bolt') {
-    const s = step === 2 ? -1 : 1;
-    return {
-      clipKey: step === 2 ? 'slash2' : 'slash',
-      side: s,
-      tiltY: 0.52,
-      roll0: -0.46 * s,
-      roll1: 0.42 * s,
-      arcLift: 0.86,
-      bowMul: 0.28,
-      widthMul: 1.04,
-      startTimeOffset: 0.085,
-      height: 1.06,
-      lenMul: lenK,
-    };
-  }
-  if (shape === 'vee' || shape === 'arc') {
-    const s = step === 2 ? -1 : 1;
-    return {
-      clipKey: step === 2 ? 'slash2' : 'slash',
-      side: s,
-      tiltY: 0.42,
-      roll0: -0.38 * s,
-      roll1: 0.46 * s,
-      arcLift: 0.78,
-      bowMul: 0.32,
-      widthMul: 1.10,
-      startTimeOffset: 0.075,
-      height: 1.02,
-      lenMul: lenK,
-    };
-  }
+  const rawStep = Math.max(1, comboStep | 0);
+  const step = ((rawStep - 1) % 3) + 1;
   const s = step === 2 ? -1 : 1;
+  const isFinisher = step === 3;
+  const isVert = shape === 'vline' || shape === 'z' || shape === 'bolt';
+  const isArc = shape === 'vee' || shape === 'arc';
+  const baseTilt = isVert
+    ? (step === 2 ? 0.68 : (isFinisher ? 0.56 : 0.62))
+    : (isArc ? (step === 2 ? 0.58 : (isFinisher ? 0.34 : 0.42)) : (step === 2 ? 0.56 : (isFinisher ? 0.24 : 0.14)));
+  const rollAmp = step === 2 ? 0.50 : (isFinisher ? 0.36 : (isVert ? 0.46 : 0.20));
   return {
+    comboIndex: step,
     clipKey: step === 2 ? 'slash2' : 'slash',
     side: s,
-    tiltY: step === 2 ? -0.28 : 0.36,
-    roll0: -0.34 * s,
-    roll1: 0.42 * s,
-    arcLift: 0.72,
-    bowMul: 0.29,
-    widthMul: 1.0,
-    startTimeOffset: 0.08,
-    height: 1.02,
+    tiltY: baseTilt,
+    roll0: -rollAmp * s,
+    roll1: (rollAmp + 0.06) * s,
+    arcLift: isVert ? 0.88 : (isArc ? 0.78 : (isFinisher ? 0.80 : 0.68)),
+    bowMul: isFinisher ? 0.36 : (isArc ? 0.32 : 0.28),
+    widthMul: (isVert ? 1.04 : (isArc ? 1.10 : 1.0)) * (isFinisher ? 1.24 : (step === 2 ? 1.06 : 1.0)),
+    radiusMul: isFinisher ? 1.20 : (step === 2 ? 1.05 : 1.0),
+    sweepRad: isFinisher ? 2.92 : (step === 2 ? 2.48 : 2.38),
+    doubleLightning: isFinisher,
+    lingerDur: isFinisher ? 0.50 : (step === 2 ? 0.46 : 0.44),
+    extraSmoke: isFinisher ? 3 : 0,
+    startTimeOffset: isVert ? 0.085 : 0.078,
+    height: isVert ? 1.06 : 1.02,
     lenMul: lenK,
   };
 }

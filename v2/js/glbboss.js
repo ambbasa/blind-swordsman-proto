@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v619';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v620';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v619';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v619';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v619';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v619';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v620';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v620';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v620';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v620';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -30,7 +30,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v619', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v620', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -244,19 +244,26 @@ export function makeBossGlb(height, species) {
           pbrMat.emissiveIntensity = 0.40;
         }
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
+        pbrMat.userData.uHitFlash = { value: 0.0 };
         pbrMat.customProgramCacheKey = function () { return bossSp ? 'monster-pbr-clean-v592' : 'monster-pbr-clean-v592-mobrim'; };
         pbrMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
+          shader.uniforms.uHitFlash = pbrMat.userData.uHitFlash;
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;');
-          if (!bossSp) {
-            shader.fragmentShader = shader.fragmentShader.replace(
-              '#include <emissivemap_fragment>',
-              '#include <emissivemap_fragment>\n' +
-              'float mRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.2);\n' +
-              'totalEmissiveRadiance += vec3(0.68, 0.48, 0.40) * mRimF * 0.58;'
-            );
-          }
+            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uHitFlash;');
+          const mobRimChunk = !bossSp
+            ? 'float mRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.2);\n' +
+              'totalEmissiveRadiance += vec3(0.68, 0.48, 0.40) * mRimF * 0.58;\n'
+            : '';
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\n' +
+            mobRimChunk +
+            'if (uHitFlash > 0.005) {\n' +
+            '  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 1.65);\n' +
+            '  totalEmissiveRadiance += vec3(1.0, 0.97, 0.90) * uHitFlash * (0.72 + 1.65 * hRimF);\n' +
+            '}'
+          );
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <dithering_fragment>',
             '#include <dithering_fragment>\n' +
@@ -448,6 +455,7 @@ export function tickBossGlb(G, H, dt) {
     /* 보스 강인도 격파·무릎 꿇음 상태에서만 큰 경직(stagger) 재생 */
     once(G, G.actions.stagger ? 'stagger' : 'hit', 0, 1.0);
   } else if (H.glbKick || enter('hit')) {
+    G.hitFlashT = 0.036;
     /* 보스·중갑·석상은 공격/시전 중 슈퍼아머로 캔슬되지 않고, 평타 피격 시에도 넘어지지 않고 짧은 상체 움찔만 재생 */
     const busyArmor = isHeavyArmor && G.lockT > 0.06 && (G.cur === 'attack' || G.cur === 'slam' || G.cur === 'cast' || G.cur === 'stagger');
     if (!busyArmor && G.cur !== 'death') {
@@ -473,7 +481,18 @@ export function tickBossGlb(G, H, dt) {
     if (G.trail) flashWeaponGlint(G.trail, 0xff5a3c, 0.36);
   }
 
+  if (H.glbKick) G.hitFlashT = 0.036;
   H.glbKick = false;
+  if (G.hitFlashT > 0 || G._hitFlashActive) {
+    G.hitFlashT = Math.max(0, (G.hitFlashT || 0) - dt);
+    const hfVal = G.hitFlashT > 0 ? Math.min(1.0, G.hitFlashT / 0.036) : 0.0;
+    G._hitFlashActive = hfVal > 0;
+    const bms = G.bodyMeshes || [];
+    for (let bi = 0; bi < bms.length; bi++) {
+      const bm = bms[bi] && bms[bi].material;
+      if (bm && bm.userData && bm.userData.uHitFlash) bm.userData.uHitFlash.value = hfVal;
+    }
+  }
   G.prevBurst = H.burst;
   G.lockT = (G.lockT || 0) - dt;
   if (G.cur !== 'death' && G.lockT <= 0) {

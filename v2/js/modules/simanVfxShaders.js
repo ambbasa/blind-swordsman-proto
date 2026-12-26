@@ -295,6 +295,20 @@ void main() {
 }
 `;
 
+export const SLASH_INK_VERT = /* glsl */`
+uniform float uProgress;
+uniform float uSeed;
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  vec3 p = position;
+  float lift = sin(uv.x * 3.14159265) * (0.18 + 0.44 * uProgress) * (1.0 - uv.y * 0.35);
+  float wave = sin(uv.x * 11.0 + uSeed + uProgress * 5.0) * 0.07 * uProgress;
+  p.y += lift + wave;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
 export const SLASH_INK_FRAG = /* glsl */`
 uniform float uProgress;
 uniform float uSeed;
@@ -303,18 +317,19 @@ varying vec2 vUv;
 ${NOISE_GLSL}
 void main() {
   float u = vUv.x, v = vUv.y;
-  float head = clamp(uProgress * 6.5 + 0.36, 0.0, 1.30);
-  float tail = clamp((uProgress - 0.12) / 0.88, 0.0, 1.15);
-  float n = svFbm(vec2(u * 7.5 + uSeed, v * 5.0 - uProgress * 1.8));
-  float wisps = svFbm(vec2(u * 14.0 - uSeed, v * 8.0 + uProgress * 2.4));
-  float along = (1.0 - smoothstep(head - 0.14, head + 0.02, u)) * smoothstep(tail - 0.24, tail + 0.20, u + (n - 0.5) * 0.34);
-  float prof = pow(max(0.0, sin(clamp(u, 0.0, 1.0) * 3.14159265)), 0.42);
-  float band = smoothstep(0.02, 0.34, v) * (1.0 - smoothstep(0.68, 0.94, v)) * prof;
-  float tear = smoothstep(0.18 + uProgress * 0.56, 0.72, n * 0.65 + wisps * 0.35 + band * 0.35);
-  float fade = 1.0 - smoothstep(0.24, 1.0, uProgress);
-  float alpha = clamp(band * along * tear * fade * 0.88, 0.0, 0.86);
+  float head = clamp(uProgress * 5.4 + 0.42, 0.0, 1.30);
+  float tail = clamp((uProgress - 0.16) / 0.84, 0.0, 1.15);
+  float n = svFbm(vec2(u * 6.8 + uSeed, v * 4.6 - uProgress * 1.4));
+  float wisps = svFbm(vec2(u * 13.5 - uSeed, v * 7.5 + uProgress * 2.1));
+  float along = (1.0 - smoothstep(head - 0.16, head + 0.02, u)) * smoothstep(tail - 0.28, tail + 0.20, u + (n - 0.5) * 0.36);
+  float prof = pow(max(0.0, sin(clamp(u, 0.0, 1.0) * 3.14159265)), 0.38);
+  float band = smoothstep(0.0, 0.28, v) * (1.0 - smoothstep(0.72, 0.98, v)) * prof;
+  float tear = smoothstep(0.14 + uProgress * 0.58, 0.72, n * 0.62 + wisps * 0.38 + band * 0.36);
+  float fade = 1.0 - smoothstep(0.32, 1.0, uProgress);
+  float alpha = clamp(band * along * tear * fade * 0.94, 0.0, 0.90);
   if (alpha < 0.015) discard;
-  vec3 col = mix(vec3(0.014, 0.016, 0.022), uInk * 0.55 + vec3(0.03, 0.04, 0.05), wisps * 0.5);
+  float edgeMist = smoothstep(0.45, 0.88, wisps) * (1.0 - uProgress * 0.45);
+  vec3 col = mix(vec3(0.010, 0.014, 0.020), uInk * 0.72 + vec3(0.11, 0.17, 0.20), edgeMist * 0.72);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

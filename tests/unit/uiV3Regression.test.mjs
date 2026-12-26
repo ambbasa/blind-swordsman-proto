@@ -31,7 +31,7 @@ test('v3 Sword Awakening (#ov-level): confirm button removed, 1-tap engrave help
   assert.equal(tierOfUpgrade({ id: 'dmg' }, 0, false, false), 'legend');
   assert.equal(tierOfUpgrade({ id: 'dash' }, 1, false, false), 'rare');
   assert.equal(tierOfUpgrade({ id: 'heal' }, 2, false, false), 'common');
-  assert.equal(medallionUrl('dmg'), 'assets/medallions/med_dmg.webp?v=v619');
+  assert.equal(medallionUrl('dmg'), 'assets/medallions/med_dmg.webp?v=v620');
 });
 
 test('v3 HUD dirty-check updater avoids redundant DOM writes on unchanged frames', () => {

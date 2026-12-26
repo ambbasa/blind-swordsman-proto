@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v619';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v619';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v620';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v620';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,8 +26,8 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { ICE_SHELL_VERT, ICE_SHELL_FRAG, GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './modules/simanVfxShaders.js?v=v619';
-import { INK3D } from './inkhero3d.js?v=v619';
+import { ICE_SHELL_VERT, ICE_SHELL_FRAG, GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './modules/simanVfxShaders.js?v=v620';
+import { INK3D } from './inkhero3d.js?v=v620';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -80,7 +80,8 @@ function getMonShadow() {
   const g = cv.getContext('2d');
   const gr = g.createRadialGradient(32, 32, 4, 32, 32, 30);
   gr.addColorStop(0, 'rgba(6,8,12,0.82)');
-  gr.addColorStop(0.55, 'rgba(6,8,12,0.44)');
+  gr.addColorStop(0.42, 'rgba(4,6,10,0.58)');
+  gr.addColorStop(0.75, 'rgba(6,8,12,0.20)');
   gr.addColorStop(1, 'rgba(6,8,12,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(cv);
@@ -243,7 +244,7 @@ export function build(species, opt) {
   if (opt.shadow !== false) {
     const sh = getMonShadow();
     const sm = new THREE.Mesh(sh.geo, sh.mat);
-    const sr = species === 'boss' ? 2.55 : species === 'heavy' || species === 'stone' ? 1.85 : 1.35;
+    const sr = species === 'boss' ? 2.85 : species === 'heavy' || species === 'stone' ? 2.05 : 1.52;
     sm.scale.set(sr, 1, sr);
     sm.position.set(0, 0.022, 0);
     sm.renderOrder = 1;
@@ -549,10 +550,10 @@ export function tick(group, kind, state, dt, vx, vz) {
   H.rimCol.copy(H.rim.material.color);
   H.rimOp = H.rim.material.opacity;
   if (H.hitFlash > 0) {
-    H.hitFlash = Math.max(0, H.hitFlash - dt * 6.8);
+    H.hitFlash = Math.max(0, H.hitFlash - dt / 0.036);
     const fk = H.hitFlash;
-    H.rimCol.setRGB(1.0, 0.92, 0.72);
-    H.rimOp = Math.max(H.rimOp, 0.85 * fk);
+    H.rimCol.setRGB(1.0, 0.98, 0.92);
+    H.rimOp = Math.max(H.rimOp, 1.0 * fk);
   }
   if (H.squash || H.squashV) {
     H.squash = H.squash || 0; H.squashV = H.squashV || 0;

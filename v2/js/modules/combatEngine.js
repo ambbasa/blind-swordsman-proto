@@ -1,14 +1,14 @@
-import { createCombatJuice } from './combatJuice.js?v=v619';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v619';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v619';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v619';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v619';
-import { createCombatSummons } from './combatSummons.js?v=v619';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v619';
+import { createCombatJuice } from './combatJuice.js?v=v620';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v620';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v620';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v620';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v620';
+import { createCombatSummons } from './combatSummons.js?v=v620';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v620';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v619';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v619';
-import { resolveHitstopDuration } from './slashHitfeel.js?v=v619';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v620';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v620';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v620';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -1027,12 +1027,15 @@ function killZombie(z, rec, cause) {
   } else if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: z.isBoss ? 3.4 : 1.2, colorHex: 0x441a1e, flash: _isMajorKill, markMode: 'stain', sparkCount: z.isBoss ? 16 : 4, debrisCount: z.isBoss ? 12 : 3, debrisColor: 0x4b4642, smokeTint: z.isBoss ? 'soot' : 'dust', smokeCount: z.isBoss ? 6 : 2 });
   }
-  if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnBattleScar) {
+  applyKillSlowMo(rt.S, !!(rt.reducedMotion && rt.reducedMotion()));
+  if (rt.three && rt.three.vfx3d) {
+    const _kv = rt.three.vfx3d;
     const _scCol = _wasFrozenKill ? 0x78dcff : (_wasBurnKill ? 0xff6a28 : (_wasPoisonKill ? 0x4ea860 : 0x562024));
     const _scAng = rt.S && rt.S.hero ? Math.atan2(z.z - rt.S.hero.z, z.x - rt.S.hero.x) : Math.random() * Math.PI * 2;
-    rt.three.vfx3d.spawnBattleScar(z.x, z.z, {
-      rotY: -_scAng, length: z.isBoss ? 4.4 : (_isMajorKill ? 2.8 : 2.0), width: z.isBoss ? 1.4 : 0.78, colorHex: _scCol, dur: z.isBoss ? 6.0 : 4.0,
-    });
+    if (_kv.spawnBattleScar) _kv.spawnBattleScar(z.x, z.z, { rotY: -_scAng, length: z.isBoss ? 4.4 : (_isMajorKill ? 2.8 : 2.0), width: z.isBoss ? 1.4 : 0.78, colorHex: _scCol, dur: z.isBoss ? 6.0 : 4.0 });
+    if (_kv.spawnInkSplatter) _kv.spawnInkSplatter(z.x, z.z, { radius: z.isBoss ? 2.6 : (_isMajorKill ? 1.85 : 1.55), rotY: -_scAng, colorHex: _wasFrozenKill ? 0x163042 : (_wasBurnKill ? 0x26120c : 0x090d14), dur: z.isBoss ? 8.0 : 6.2 });
+    _kv.spawnDebris(z.x, z.z, z.isBoss ? 14 : 7, { colorHex: 0x0e1218, speed: 6.4, scale: 0.78 });
+    _kv.spawnSparks(z.x, z.z, z.isBoss ? 18 : 9, { y: 0.85, color: _wasBurnKill ? 0xffb24c : 0x72f8d4, speed: 7.4 });
   }
   /* v361: 백골 원귀 처치 시 뼈 파편 반경 2.2m 넉백 · 수살귀 처치 시 흑수 웅덩이 생성 */
   if (z.artKey === 'baekgol_skeleton' && rt.S) {

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v619';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v620';
+import { createPropContactShadowInstancer } from './modules/groundDecalPools.js?v=v620';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -92,7 +93,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v619', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v620', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -156,6 +157,7 @@ export function clonePropModel(asset) {
 export function attachSlotModels(group, slots) {
   let disposed = false;
   const procedural = ['0', 'proc'].includes(new URLSearchParams(location.search).get('props'));
+  const shadowInst = !procedural ? createPropContactShadowInstancer(group, Math.max(1, slots.length)) : null;
   if (!procedural) for (const slot of slots) {
     if (!slot.spec?.model) continue;
     loadModel(slot.spec.model).then(asset => {
@@ -184,19 +186,10 @@ export function attachSlotModels(group, slots) {
         n.matrixAutoUpdate = false;
       });
       group.add(holder);
-      if (!isFloating) {
-        const shadowMat = getPropShadowMat();
-        if (shadowMat) {
-          const shadowDiam = Math.min(5.2, Math.max(1.2, Math.max(asset.sizeX || 1, asset.sizeZ || 1) * targetScale * 1.05));
-          const shadowMesh = new THREE.Mesh(getPropShadowGeo(), shadowMat);
-          shadowMesh.name = 'scenery-shadow-' + slot.key;
-          shadowMesh.position.set(slot.x, 0.026, slot.z);
-          shadowMesh.scale.set(shadowDiam, 1, shadowDiam);
-          shadowMesh.renderOrder = 1;
-          shadowMesh.matrixAutoUpdate = false;
-          shadowMesh.updateMatrix();
-          group.add(shadowMesh);
-        }
+      if (!isFloating && shadowInst) {
+        const sx = Math.min(5.6, Math.max(1.3, (asset.sizeX || 1) * targetScale * 1.18));
+        const sz = Math.min(5.6, Math.max(1.3, (asset.sizeZ || 1) * targetScale * 1.18));
+        shadowInst.add(slot.x, slot.z, sx, sz);
       }
       /* Wave G1 (v559): 전 스테이지 화로/향로/등롱/풍등 실물 화염 글로우 + 바닥 온광 풀(프롭 좌표 100% 정렬) */
       if (slot.key === 'ironBrazier' || slot.key === 'bronzeCenser' || slot.key === 'lantern' || slot.key === 'skyLantern') {

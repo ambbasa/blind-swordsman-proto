@@ -163,6 +163,19 @@ export function attachGroundInkShader(material, uniforms) {
           return _gNoise(p) * 0.62 + _gNoise(p * 2.13 + 7.4) * 0.28 + _gNoise(p * 4.37 - 3.1) * 0.10;
         }
         /* Wave H3 (v563): 순수 회전 삼각 FBM — 모바일 GPU에서도 축 정렬 45도 사각 격자 생성 원천 불가 */
+        float _gRippleLayer(vec2 p, float t) {
+          vec2 cell = floor(p);
+          vec2 lv = fract(p);
+          float h = _gH21(cell);
+          float h2 = _gH21(cell + vec2(17.3, 9.1));
+          vec2 ctr = vec2(0.24 + 0.52 * h, 0.24 + 0.52 * h2);
+          float ph = fract(t * (0.68 + 0.36 * h) + h2 * 3.17);
+          float d = length(lv - ctr);
+          float rad = ph * 0.42;
+          float ring = exp(-pow((d - rad) / 0.038, 2.0)) * 0.72 + exp(-pow((d - rad * 0.62) / 0.032, 2.0)) * 0.35;
+          float env = (1.0 - ph) * (1.0 - ph) * smoothstep(0.0, 0.10, ph);
+          return ring * env * step(0.48, h);
+        }
         float _gWave(vec2 p) {
           float v = 0.0;
           v += sin(p.x * 1.13 + p.y * 0.71) * cos(p.y * 1.07 - p.x * 0.63) * 0.48;
@@ -245,13 +258,25 @@ export function attachGroundInkShader(material, uniforms) {
             float puddle = smoothstep(0.56, 0.72, wMacro * 0.64 + wMid * 0.36);
             float dampRim = smoothstep(0.40, 0.56, wMacro * 0.64 + wMid * 0.36) * (1.0 - puddle);
             wetMask = clamp(puddle + dampRim * 0.38, 0.0, 1.0);
-            float wear = 0.88 + 0.18 * wMid + 0.07 * wFine;
-            gl_FragColor.rgb *= creviceAo * wear * vec3(0.80, 0.90, 1.08) * mix(1.0, 0.46, puddle) * mix(1.0, 0.78, dampRim);
-            float rippleN = (wFine - 0.5) * 0.08 * sin(uGroundTime * 1.4 + wMid * 6.28);
+            vec2 slabUv = wp * vec2(0.44, 0.58);
+            float rowId = floor(slabUv.y);
+            slabUv.x += mod(rowId, 2.0) * 0.5;
+            vec2 slabCell = floor(slabUv);
+            vec2 slabF = fract(slabUv);
+            float edgeD = min(min(slabF.x, 1.0 - slabF.x), min(slabF.y, 1.0 - slabF.y));
+            float jointMask = 1.0 - smoothstep(0.015, 0.058, edgeD + (wFine - 0.5) * 0.018);
+            float slabShade = 0.90 + 0.18 * _gH21(slabCell);
+            float grit = (_gH21(floor(wp * 13.5)) - 0.5) * 0.10 * (1.0 - puddle);
+            float mossMask = jointMask * smoothstep(0.42, 0.78, wMacro) * (1.0 - puddle * 0.75);
+            float wear = (0.86 + 0.18 * wMid + 0.07 * wFine + grit) * slabShade;
+            gl_FragColor.rgb *= creviceAo * wear * vec3(0.80, 0.90, 1.08) * mix(1.0, 0.72, jointMask) * mix(1.0, 0.46, puddle) * mix(1.0, 0.78, dampRim);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.56, 0.88, 0.52) + vec3(0.018, 0.036, 0.016), mossMask * 0.55);
+            float rainRip = (_gRippleLayer(wp * 0.78, uGroundTime) + _gRippleLayer(wp * 1.28 + vec2(3.7, -2.1), uGroundTime * 1.12)) * (puddle + dampRim * 0.35);
+            float rippleN = (wFine - 0.5) * 0.08 * sin(uGroundTime * 1.4 + wMid * 6.28) + rainRip * 0.16;
             float wetSpec = pow(max(hVec.y, 0.0), 22.0) * (0.06 + 1.45 * puddle + 0.36 * dampRim) + pow(max(hVec.y + rippleN, 0.0), 42.0) * puddle * 1.45;
             float rimGlint = fres * (0.08 + 1.08 * puddle + 0.24 * dampRim + 0.16 * stoneVar);
             vec3 moonTint = mix(uGroundSheenCol, uMoonCol, 0.68);
-            gl_FragColor.rgb += moonTint * (rimGlint * 1.18 + wetSpec * 1.15) * distFade * (uGroundSheenAmt * 1.45);
+            gl_FragColor.rgb += moonTint * (rimGlint * 1.18 + wetSpec * 1.15 + rainRip * 0.34) * distFade * (uGroundSheenAmt * 1.45);
           } else if (uGroundMode < 2.5) {
             /* Mode 2 (trail-forest: 3장 대나무 골, 7장 고목 골): 순수 회전 삼각 FBM(45도 격자 0%) + 풍성한 이끼·흙길·낙엽 결 */
             float macro = _gWave(wp * 0.14 + vec2(2.3, -1.7));
