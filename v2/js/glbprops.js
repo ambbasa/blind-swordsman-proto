@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v619';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -116,6 +117,8 @@ function loadModel(file) {
           const mat = new THREE.MeshStandardMaterial(matOpts);
           /* v592 clean-slate pure PBR: zero fake post-tonemap blue rim or artificial AO darken */
           mat.customProgramCacheKey = () => 'prop-pbr-clean-v592';
+          const propId = String(file || '').replace(/\.glb$/i, '');
+          if (PBR_MAP_TABLE.props[propId]) bindPbrMapsToMaterial(mat, PBR_MAP_TABLE.props[propId]);
           materials.set(source, mat);
         }
         return materials.get(source);

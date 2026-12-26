@@ -2441,12 +2441,12 @@
   left: calc(14px + env(safe-area-inset-left, 0px));
   right: auto;
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  width: min(230px, calc(100vw - 118px));
+  width: min(254px, calc(100vw - 108px));
   min-height: 22px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
+  gap: 5px;
   padding: 0;
   margin: 0;
   background: none;
@@ -2460,6 +2460,8 @@
   top: auto;
   bottom: auto;
   order: 1;
+  flex: 0 0 auto;
+  flex-shrink: 0;
   padding: 2px 6px;
   border-radius: 4px;
   background: rgba(10, 16, 22, 0.78);
@@ -2469,15 +2471,18 @@
   line-height: 1.2;
   color: #7ffae6;
   white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
 }
 #hud #dashPips {
   order: 2;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 #hud .v3-ilseom-pip {
-  width: 18px;
+  width: 13px;
   height: 7px;
 }
 #hud #coinLabel {
@@ -2487,12 +2492,13 @@
   top: auto;
   bottom: auto;
   order: 3;
+  flex-shrink: 0;
   margin-left: auto;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 4px;
   background: rgba(12, 14, 20, 0.78);
   border: 1px solid rgba(232, 192, 104, 0.34);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.2;
   color: #f4d68c;

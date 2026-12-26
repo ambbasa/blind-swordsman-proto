@@ -111,3 +111,26 @@ export function resolveSlashSyncProfile(shape, comboStep = 1, dashLen = 4.0) {
     lenMul: lenK,
   };
 }
+
+export function evalForwardCrescentFrame(from, to, opts = {}) {
+  const dx = (to.x || 0) - (from.x || 0);
+  const dz = (to.z || 0) - (from.z || 0);
+  const len = Math.max(0.8, Math.hypot(dx, dz));
+  const ux = dx / len;
+  const uz = dz / len;
+  const forwardAng = Math.atan2(dz, dx);
+  const sideSign = opts.side != null ? (opts.side >= 0 ? 1 : -1) : 1;
+  const sweepRad = opts.sweepRad != null ? opts.sweepRad : (opts.isBoss ? 2.58 : 2.46);
+  const a0 = forwardAng - sideSign * (sweepRad * 0.5);
+  const a1 = forwardAng + sideSign * (sweepRad * 0.5);
+  const pivotBack = opts.pivotBack != null ? opts.pivotBack : (opts.isBoss ? 0.55 : 0.42);
+  const pivotX = (to.x || 0) - ux * pivotBack;
+  const pivotZ = (to.z || 0) - uz * pivotBack;
+  const midAng = (a0 + a1) * 0.5;
+  return {
+    ux, uz, len, forwardAng, sideSign, sweepRad, a0, a1,
+    pivotX, pivotZ,
+    midDirX: Math.cos(midAng),
+    midDirZ: Math.sin(midAng),
+  };
+}

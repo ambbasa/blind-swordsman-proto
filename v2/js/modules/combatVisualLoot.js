@@ -55,14 +55,13 @@ function makeSlash(from, to, shape) {
     });
     vfx.spawnSlashRibbon(from, to, {
       straight: true,
-      width: 0.05,
+      width: 0.16,
       height: sync.height,
       arcLift: 0.10,
-      bowMul: 0.04,
       side: -sync.side,
       tiltY: 0.06,
-      colorHex: inkHex,
-      coreHex: colorHex,
+      colorHex,
+      coreHex: 0xffffff,
       inkHex,
       dur: 0.15
     });

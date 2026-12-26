@@ -1,5 +1,6 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v619';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
 import { makeRig, tickPose } from './glbpose.js?v=v619';
 import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v619';
@@ -182,6 +183,7 @@ export function makeHeroGlb(height) {
           }
           if (phys.userData.baseMap === undefined) phys.userData.baseMap = phys.map || null;
           phys.userData.isCloakBody = true;
+          bindPbrMapsToMaterial(phys, PBR_MAP_TABLE.hero);
           phys.emissive = new THREE.Color(0x000000);
           phys.emissiveIntensity = 0.0;
           phys.customProgramCacheKey = function () { return 'hero-ink-rim-v590'; };

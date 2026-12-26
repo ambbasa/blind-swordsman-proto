@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v619';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
 import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v619';
 import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v619';
@@ -233,6 +234,7 @@ export function makeBossGlb(height, species) {
         }
         if (srcMat && srcMat.roughnessMap) pbrMat.roughnessMap = srcMat.roughnessMap;
         if (srcMat && srcMat.metalnessMap) pbrMat.metalnessMap = srcMat.metalnessMap;
+        if (PBR_MAP_TABLE.monsters[ck]) bindPbrMapsToMaterial(pbrMat, PBR_MAP_TABLE.monsters[ck]);
         if (srcMat && srcMat.emissiveMap) {
           pbrMat.emissiveMap = srcMat.emissiveMap;
           pbrMat.emissive = new THREE.Color(0xffffff);

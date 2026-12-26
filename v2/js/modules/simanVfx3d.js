@@ -3,6 +3,7 @@
  * Unified zero-GC PBR 3D Combat VFX Engine (Alderford terrain-hugging ARPG + Defilade physical impact)
  */
 import * as THREE from 'three';
+import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v619';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
@@ -187,35 +188,48 @@ export class SimanVfx3D {
     const len = Math.max(0.8, Math.hypot(dx, dz));
     const ux = dx / len, uz = dz / len;
     const nx = -uz, nz = ux;
-    const width = (opts.width != null ? opts.width : (opts.isBoss ? 1.35 : 0.62)) * (opts.isBoss ? 1.0 : 1.45);
-    const arcLift = opts.arcLift != null ? opts.arcLift : (opts.isBoss ? 1.05 : 0.72);
-    const baseH = opts.height != null ? opts.height : (opts.isBoss ? 1.15 : 0.92);
-    const sideSign = opts.side != null ? opts.side : (Math.random() < 0.5 ? 1 : -1);
-    const bowK = opts.bowMul != null ? opts.bowMul : 0.24;
-    const bow = Math.min(2.6, Math.max(opts.straight ? 0.05 : 0.35, len * bowK * (opts.lenMul || 1))) * sideSign;
+    const width = (opts.width != null ? opts.width : (opts.isBoss ? 1.55 : 0.95)) * (opts.isBoss ? 1.0 : 1.15);
+    const arcLift = opts.arcLift != null ? opts.arcLift : (opts.isBoss ? 0.95 : 0.68);
+    const baseH = opts.height != null ? opts.height : (opts.isBoss ? 1.15 : 0.98);
+    const sideSign = opts.side != null ? (opts.side >= 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1);
     const arr = slot.posArr;
+    const tiltY = opts.tiltY != null ? opts.tiltY : (opts.straight ? 0.08 : 0.38);
 
-    const tiltY = opts.tiltY != null ? opts.tiltY : (opts.straight ? 0.12 : 0.42);
-    const roll0 = opts.roll0 != null ? opts.roll0 : (opts.straight ? 0 : -0.46 * sideSign);
-    const roll1 = opts.roll1 != null ? opts.roll1 : (opts.straight ? 0 : 0.56 * sideSign);
-    for (let s = 0; s <= SLASH_SEGMENTS; s++) {
-      const u = s / SLASH_SEGMENTS;
-      const arc = Math.sin(u * Math.PI);
-      const crescent = Math.pow(arc, 0.72);
-      const dome = Math.pow(arc, 0.84);
-      const cx = from.x + dx * u + nx * bow * crescent;
-      const cz = from.z + dz * u + nz * bow * crescent;
-      const cy = Math.max(0.28, baseH + arcLift * dome * 0.62 - 0.14 * (1 - arc));
-      const taper = opts.straight ? (0.34 + 0.66 * Math.pow(arc, 0.55)) : (0.08 + 0.92 * Math.pow(arc, 0.46));
-      const halfW = width * 0.5 * taper;
-      const roll = roll0 + (roll1 - roll0) * u;
-      const cosR = Math.cos(roll), sinR = Math.sin(roll);
-      const bx = nx * sideSign * cosR * halfW;
-      const bz = nz * sideSign * cosR * halfW;
-      const by = sinR * halfW;
-      const o = s * 6;
-      arr[o] = cx - bx * 0.92; arr[o + 1] = Math.max(0.14, cy - by * 0.68 - tiltY * crescent * 0.34); arr[o + 2] = cz - bz * 0.92;
-      arr[o + 3] = cx + bx * 1.40; arr[o + 4] = Math.max(0.18, cy + by * 0.92 + tiltY * crescent * 0.80); arr[o + 5] = cz + bz * 1.40;
+    if (opts.straight) {
+      for (let s = 0; s <= SLASH_SEGMENTS; s++) {
+        const u = s / SLASH_SEGMENTS;
+        const arc = Math.sin(u * Math.PI);
+        const cx = from.x + dx * u;
+        const cz = from.z + dz * u;
+        const cy = Math.max(0.26, baseH + arcLift * arc * 0.20);
+        const halfW = width * 0.5 * (0.28 + 0.72 * Math.pow(arc, 0.55));
+        const rx = nx * sideSign * halfW, rz = nz * sideSign * halfW;
+        const o = s * 6;
+        arr[o] = cx - rx; arr[o + 1] = Math.max(0.16, cy - tiltY * 0.25); arr[o + 2] = cz - rz;
+        arr[o + 3] = cx + rx; arr[o + 4] = cy + tiltY * 0.25; arr[o + 5] = cz + rz;
+      }
+    } else {
+      const f = evalForwardCrescentFrame(from, to, opts);
+      const outerR = Math.min(3.6, Math.max(1.95, opts.radius != null ? opts.radius : (width * 1.18 + (opts.isBoss ? 0.55 : 0.20))));
+      const roll0 = opts.roll0 != null ? opts.roll0 : -0.36 * sideSign;
+      const roll1 = opts.roll1 != null ? opts.roll1 : 0.42 * sideSign;
+      for (let s = 0; s <= SLASH_SEGMENTS; s++) {
+        const u = s / SLASH_SEGMENTS;
+        const ang = f.a0 + (f.a1 - f.a0) * u;
+        const radX = Math.cos(ang), radZ = Math.sin(ang);
+        const arc = Math.sin(u * Math.PI);
+        const crescent = Math.pow(arc, 0.54);
+        const rOut = outerR * (0.64 + 0.36 * crescent);
+        const bandW = width * (0.14 + 0.86 * Math.pow(arc, 0.50));
+        const rIn = Math.max(0.32, rOut - bandW);
+        const roll = roll0 + (roll1 - roll0) * u;
+        const swingDiag = (u - 0.5) * 2.0 * sideSign;
+        const cy = Math.max(0.26, baseH + arcLift * Math.pow(arc, 0.82) * 0.34 + tiltY * swingDiag * 0.52);
+        const yOff = Math.sin(roll) * bandW * 0.26;
+        const o = s * 6;
+        arr[o] = f.pivotX + radX * rIn; arr[o + 1] = Math.max(0.16, cy - yOff - 0.10 * crescent); arr[o + 2] = f.pivotZ + radZ * rIn;
+        arr[o + 3] = f.pivotX + radX * rOut; arr[o + 4] = Math.max(0.22, cy + yOff + 0.18 * crescent); arr[o + 5] = f.pivotZ + radZ * rOut;
+      }
     }
     slot.geo.attributes.position.needsUpdate = true;
     slot.active = true; slot.age = 0;
