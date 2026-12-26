@@ -213,7 +213,7 @@ function startReadyRun(opts) {
   if (rt.three && rt.three.chunks) { const _tc = performance.now(); rt.three.chunks.reset(0, 0); rt.perfMark('chunksReset', performance.now() - _tc, { stage: stageNo }); }
   rt.renderHud();
   rt.lastTs = 0;
-  if (rt.audio) { rt.audio.setQuiet(rt.qa.mute, rt.qa.noDelay); rt.audio.startBgm(); }
+  if (rt.audio) { rt.audio.setQuiet(rt.qa.mute, rt.qa.noDelay); if (rt.audio.setLobbyMode) rt.audio.setLobbyMode(false); rt.audio.startBgm(); }
   if (opts.dailyDungeon) { applyDailyDungeonLoadout(rt); spawnBoss(); }
   else if (opts.bossOnly) {
     /* v2.30 보스전 직행 테스트 모드: 잡몹 웨이브 생략, 즉시 해당 장 보스 소환 */

@@ -38,7 +38,7 @@ export function createAudio() {
     if (!context || bgmBuffers.has(key) || bgmLoading.has(key)) return;
     bgmLoading.add(key);
     try {
-      const response = await fetch(new URL('../assets/audio/' + key + '.mp3', import.meta.url));
+      const response = await fetch(new URL('../assets/audio/' + key + '.mp3?v=v622', import.meta.url));
       if (response.ok) {
         const buf = await context.decodeAudioData(await response.arrayBuffer());
         bgmBuffers.set(key, buf);
@@ -127,9 +127,8 @@ export function createAudio() {
     _activeSfxVoices++;
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = buffer;
-    /* v395: 비음악 타격·검기 SFX 미세 피치(±5%)·볼륨(±4%) 무작위 변형 — 청각 피로 제거 */
     const vary = (name === 'silk' || name === 'wood' || name === 'blade' || (name.indexOf('sfx_') === 0 && name !== 'sfx_combo_chime'));
-    const pJitter = vary ? (0.95 + Math.random() * 0.10) : 1.0;
+    const pJitter = vary ? (0.97 + Math.random() * 0.06) : 1.0;
     const vJitter = vary ? (0.96 + Math.random() * 0.08) : 1.0;
     source.playbackRate.value = Math.max(0.25, rate * pJitter);
     gain.gain.value = volume * vJitter;
@@ -144,12 +143,12 @@ export function createAudio() {
     if (!AC) return null;
     ctx = new AC();
     for (const name of ['silk', 'wood', 'blade']) loadSample(ctx, name, 'ink-edition');
-    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish', 'sfx_ice_shatter', 'sfx_fire_burst', 'sfx_boss_slam', 'sfx_hero_hurt', 'sfx_reward_open', 'sfx_poison_pop', 'sfx_break_cue', 'sfx_deflect', 'sfx_explode', 'sfx_wall_slam', 'sfx_combo_chime', 'sfx_hit_flesh', 'sfx_pickup_coin', 'sfx_ui_moktak', 'sfx_tele_warn']) loadSample(ctx, sfx, 'audio');
+    for (const sfx of ['sfx_slash_heavy', 'sfx_parry_steel', 'sfx_backstab', 'sfx_boss_roar', 'sfx_gong_finish', 'sfx_ice_shatter', 'sfx_fire_burst', 'sfx_boss_slam', 'sfx_hero_hurt', 'sfx_reward_open', 'sfx_poison_pop', 'sfx_break_cue', 'sfx_deflect', 'sfx_explode', 'sfx_wall_slam', 'sfx_combo_chime', 'sfx_hit_flesh', 'sfx_pickup_coin', 'sfx_ui_moktak', 'sfx_tele_warn', 'sfx_slash_1', 'sfx_slash_2', 'sfx_slash_3_finisher', 'sfx_hit_flesh_2', 'sfx_hit_crit', 'sfx_kill_normal', 'sfx_kill_boss']) loadSample(ctx, sfx, 'audio');
     /* 버스가 마스터·리미터·방을 모두 들고 있다. master 는 버스의 마스터 게인 별칭. */
-    bus = createAudioBus(ctx, { maxVoices: 8, rate: 30, burst: 9, duck: 0.42, room: 0.6, wet: 0.22 });
+    bus = createAudioBus(ctx, { maxVoices: 8, rate: 30, burst: 9, duck: 0.25, room: 0.6, wet: 0.07 });
     busInfo = bus;
     master = bus.master;
-    master.gain.value = muted ? 0 : 0.7;
+    master.gain.value = muted ? 0 : 0.85;
     sfxGain = ctx.createGain();
     sfxGain.gain.value = 0.9;
     sfxGain.connect(bus.input);
@@ -175,9 +174,9 @@ export function createAudio() {
     _sfxLast[key] = now;
     return true;
   }
-  function voice(level, dur) {
+  function voice(level, dur, priority) {
     if (!bus) return sfxGain;
-    return bus.voice(level == null ? 0.8 : level, ctx.currentTime, dur || 0.25);
+    return bus.voice(level == null ? 0.8 : level, ctx.currentTime, dur || 0.25, priority);
   }
 
   function resume() {
@@ -195,7 +194,7 @@ export function createAudio() {
   function setQuiet(mute, noDelay) {
     muted = !!mute;
     quiet = !!mute || !!noDelay;
-    if (bus) bus.setMuted(muted, 0.7); else if (master) master.gain.value = muted ? 0 : 0.7;
+    if (bus) bus.setMuted(muted, 0.85); else if (master) master.gain.value = muted ? 0 : 0.85;
     if (quiet && bgmOn) stopBgm();
   }
 
@@ -326,33 +325,32 @@ export function createAudio() {
     noise(t0, 0.1, 'lowpass', 420, 0.7, 0.22, V);
   }
 
+  let _slashAlt = 0;
   function slash(lenRatio, combo, step) {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const s = step === 3 ? 3 : (step === 2 ? 2 : 1);
     const isFin = (s === 3);
-    const V = voice(isFin ? 1.14 : 0.98, isFin ? 0.38 : 0.30); if (!V) return;
+    let name, dur;
+    if (isFin) { name = 'sfx_slash_3_finisher'; dur = 0.76; }
+    else if (s === 2) { name = 'sfx_slash_2'; dur = 0.72; }
+    else { name = (_slashAlt++ & 1) ? 'sfx_slash_heavy' : 'sfx_slash_1'; dur = 0.56; }
+    const V = voice(isFin ? 1.14 : 0.98, dur, true); if (!V) return;
     const stepShift = isFin ? 1.8 : (s === 2 ? 0.85 : 0);
     const cShift = Math.min(8, Math.max(0, combo || 0)) * 0.22 + stepShift;
     const lenNorm = lenRatio == null ? 0.55 : clamp01(lenRatio);
     const rate = Math.max(0.84, Math.min(1.26, Math.pow(2, (lenNorm * 1.4 + cShift - 0.6) / 12)));
+    if (sample(name, V, t0, isFin ? rate * 0.92 : rate, isFin ? 0.95 : 0.85)) return;
     const windFreq = (1350 + lenNorm * 950) * (isFin ? 0.88 : (s === 2 ? 1.12 : 1.0));
     noise(t0, isFin ? 0.14 : 0.10, 'bandpass', windFreq, 1.35, isFin ? 0.18 : 0.13, V);
-    const ok = sample('sfx_slash_heavy', V, t0, isFin ? rate * 0.92 : rate, isFin ? 0.78 : 0.62);
-    if (ok) {
-      if (isFin) {
-        sample('sfx_backstab', V, t0 + 0.012, 0.92, 0.32);
-        tone(t0, 128, 0.13, 0.12, 'sine', V, 52);
-      }
-      return;
-    }
     noise(t0 + 0.008, 0.11, 'highpass', 1900 * rate, 0.85, 0.22, V);
     tone(t0, (isFin ? 156 : 195) * rate, 0.11, isFin ? 0.12 : 0.08, 'sine', V, isFin ? 62 : 85);
   }
 
   const _HIT_RR = [0.95, 1.04, 0.98, 1.07];
   let _hitRrIdx = 0;
+  let _hitAlt = 0;
   function hit(perfect, combo, material) {
     const step = arguments[3];
     if (quiet || !sfxCool('hit', 0.052)) return;
@@ -360,22 +358,23 @@ export function createAudio() {
     const t0 = c.currentTime;
     const s = (step === 1 || step === 2 || step === 3) ? step : (((combo | 0) % 3) + 1);
     const isFin = (s === 3);
-    const V = voice(perfect || isFin ? 1.12 : 0.96, isFin ? 0.34 : 0.28); if (!V) return;
+    const crit = !!(perfect || isFin);
+    const V = voice(crit ? 1.12 : 0.96, crit ? 0.85 : 1.1, true); if (!V) return;
     const comboCap = Math.min(12, Math.max(0, (combo | 0) || 0));
     const rr = _HIT_RR[_hitRrIdx];
     _hitRrIdx = (_hitRrIdx + 1) & 3;
     const stepPitch = s === 2 ? 1.10 : (isFin ? 0.90 : 1.0);
     const pitchMul = (0.94 + comboCap * 0.016) * rr * stepPitch;
+    const name = crit ? 'sfx_hit_crit' : ((_hitAlt++ & 1) ? 'sfx_hit_flesh_2' : 'sfx_hit_flesh');
+    if (sample(name, V, t0, (perfect ? 1.04 : 0.96) * pitchMul, crit ? 0.95 : 0.85)) {
+      if (material === 'stone') sample('sfx_ice_shatter', V, t0 + 0.004, 0.72 * rr, 0.18);
+      else if (material === 'metal') sample('sfx_deflect', V, t0 + 0.004, 1.12 * rr, 0.18);
+      return;
+    }
     const subStart = isFin ? 78 : (s === 2 ? 96 : 108);
     const subEnd = isFin ? 34 : (s === 2 ? 46 : 54);
     tone(t0, subStart * rr, isFin ? 0.17 : 0.12, isFin ? 0.24 : 0.16, 'sine', V, subEnd);
     tone(t0 + 0.004, (isFin ? 1420 : (s === 2 ? 1860 : 1620)) * pitchMul, isFin ? 0.11 : 0.075, isFin ? 0.075 : 0.05, 'triangle', V, 820 * pitchMul);
-    if (sample('sfx_hit_flesh', V, t0, (perfect ? 1.04 : 0.96) * pitchMul, perfect ? 0.80 : 0.64)) {
-      if (material === 'stone') sample('sfx_ice_shatter', V, t0 + 0.004, 0.72 * rr, 0.24);
-      else if (material === 'metal') sample('sfx_deflect', V, t0 + 0.004, 1.12 * rr, 0.22);
-      if (perfect || isFin) sample('sfx_backstab', V, t0 + 0.008, (isFin ? 0.86 : 0.94) * rr, isFin ? 0.30 : 0.26);
-      return;
-    }
     noise(t0, isFin ? 0.11 : 0.08, 'lowpass', (isFin ? 1150 : 950) * pitchMul, 0.70, isFin ? 0.22 : 0.17, V);
   }
 
@@ -384,7 +383,8 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
     const dur = isBoss ? 0.44 : 0.30;
-    const V = voice(isBoss ? 1.15 : 0.92, dur + 0.08); if (!V) return;
+    const V = voice(isBoss ? 1.2 : 1.0, isBoss ? 1.3 : 0.9, true); if (!V) return;
+    if (sample(isBoss ? 'sfx_kill_boss' : 'sfx_kill_normal', V, t0, 1.0, isBoss ? 1.0 : 0.9)) return;
     const cMul = 1.0 + Math.min(8, Math.max(0, combo || 0)) * 0.015;
     tone(t0, (isBoss ? 86 : 114) * cMul, dur * 0.82, isBoss ? 0.28 : 0.18, 'sine', V, isBoss ? 32 : 46);
     noise(t0 + 0.014, dur, 'lowpass', isBoss ? 480 : 380, 0.9, isBoss ? 0.24 : 0.17, V);
@@ -407,7 +407,7 @@ export function createAudio() {
     if (quiet || !sfxCool('backstab', 0.09)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(0.95, 0.26); if (!V) return;
+    const V = voice(0.95, 0.55, true); if (!V) return;
     if (sample('sfx_backstab', V, t0, 1.0, 0.58)) return;
     tone(t0, 1680, 0.11, 0.13, 'triangle', V, 2520);
     tone(t0 + 0.01, 2940, 0.16, 0.085, 'sine', V, 2240);
@@ -528,7 +528,7 @@ export function createAudio() {
     const c = resume(); if (!c) return;
     const v = voice(0.85, 0.18); if (!v) return;
     const t = c.currentTime;
-    if (sample('sfx_deflect', v, t, 0.96 + Math.random() * 0.10, 0.70)) return;
+    if (sample('sfx_deflect', v, t, 0.96 + Math.random() * 0.10, 0.95)) return;
     tone(t, 1420, 0.12, 0.12, 'triangle', v, 860);
     tone(t, 2680, 0.10, 0.06, 'sine', v, 2120);
     noise(t, 0.04, 'highpass', 3000, 1.1, 0.11, v);
@@ -561,8 +561,8 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.0, 0.62); if (!V) return;
-    if (sample('sfx_parry_steel', V, t0, 0.98 + Math.random() * 0.06, 0.80)) return;
+    const V = voice(1.0, 0.78, true); if (!V) return;
+    if (sample('sfx_parry_steel', V, t0, 0.98 + Math.random() * 0.06, 0.95)) return;
     tone(t0, 115, 0.10, 0.20, 'sine', V, 58);
     noise(t0, 0.055, 'highpass', 2800, 1.1, 0.18, V);
   }
@@ -572,9 +572,9 @@ export function createAudio() {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(1.1, 0.85); if (!V) return;
-    const ok1 = sample('sfx_parry_steel', V, t0, 1.06, 0.90);
-    const ok2 = sample('sfx_combo_chime', V, t0 + 0.014, 0.92, 0.56);
+    const V = voice(1.1, 0.85, true); if (!V) return;
+    const ok1 = sample('sfx_parry_steel', V, t0, 1.06, 0.95);
+    const ok2 = sample('sfx_combo_chime', V, t0 + 0.014, 0.92, 0.35);
     if (ok1 || ok2) return;
     tone(t0, 96, 0.16, 0.28, 'sine', V, 40);
     tone(t0 + 0.015, 587.33, 0.65, 0.14, 'sine', V, 584.5);

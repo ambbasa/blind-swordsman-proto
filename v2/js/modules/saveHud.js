@@ -276,6 +276,7 @@ function showOv(id) {
     rt.ensureLobbyHero3D();
     rt.updateRetentionBadge();
     rt.syncLobbyStatus();
+    if (rt.audio && rt.audio.setLobbyMode) { rt.audio.setLobbyMode(true); rt.audio.startBgm(); }
     if (rt.save._pendingRefundToast > 0) {
       const rf = rt.save._pendingRefundToast;
       rt.save._pendingRefundToast = 0;

@@ -140,6 +140,7 @@ const uiRouter = createUiRouter({
   onEnableAudio: () => {
     if (!save.muted && audio) {
       audio.setQuiet(false, qa.noDelay);
+      if (!S && $('ov-title') && $('ov-title').classList.contains('show')) { audio.setLobbyMode(true); audio.startBgm(); }
       hudCtrl.syncMuteUi(false);
     }
   }

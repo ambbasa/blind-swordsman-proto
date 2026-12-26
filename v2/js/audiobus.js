@@ -35,8 +35,8 @@ export function makeRoomIR(ctx, sec, damp) {
   const n = Math.max(64, Math.floor(sr * T));
   const buf = ctx.createBuffer(1, n, sr);
   const d = buf.getChannelData(0);
-  const taps = [0.0075, 0.0121, 0.0168, 0.0213, 0.0272, 0.0338, 0.0419]; /* 8~42ms */
-  const gain = [0.62, 0.5, 0.42, 0.36, 0.3, 0.24, 0.18];
+  const taps = [0.0168, 0.0213, 0.0272, 0.0338, 0.0419];
+  const gain = [0.21, 0.18, 0.15, 0.12, 0.09];
   const k = damp != null ? damp : 0.34;
   for (let i = 0; i < n; i++) {
     const u = i / n;
@@ -61,7 +61,7 @@ export function createAudioBus(ctx, opts) {
   const maxVoices = O.maxVoices || 8;
   const rate = O.rate || 30;
   const burst = O.burst || 9;
-  const wetAmt = O.wet != null ? O.wet : 0.22;
+  const wetAmt = O.wet != null ? O.wet : 0.07;
 
   const input = ctx.createGain();
   input.gain.value = 1;
@@ -76,20 +76,20 @@ export function createAudioBus(ctx, opts) {
 
   const sum = ctx.createGain();
   const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -12;
+  comp.threshold.value = -10;
   comp.knee.value = 18;
-  comp.ratio.value = 3;
-  comp.attack.value = 0.004;
+  comp.ratio.value = 2.2;
+  comp.attack.value = 0.018;
   comp.release.value = 0.22;
   const pre = ctx.createGain();
-  pre.gain.value = 1 / 2.2;            /* 리미터 앞 헤드룸 */
+  pre.gain.value = 0.85;
   const shaper = ctx.createWaveShaper();
   shaper.curve = makeLimiterCurve();
   shaper.oversample = '2x';
   const ceiling = ctx.createGain();
   ceiling.gain.value = 0.94;
   const master = ctx.createGain();
-  master.gain.value = 0.7;
+  master.gain.value = 0.85;
 
   input.connect(dry);
   dry.connect(sum);
@@ -137,7 +137,7 @@ export function createAudioBus(ctx, opts) {
    * 새 소리 하나를 받을 슬롯. rate/토큰/보이스 상한을 모두 통과해야 null 이 아닌 gain 을 준다.
    * level 은 이 이벤트의 대략적 피크(0~1). 겹칠수록 스스로 작아진다(밀도 덕킹).
    */
-  function voice(level, when, durSec) {
+  function voice(level, when, durSec, priority) {
     const t = when != null ? when : ctx.currentTime;
     if (tokenT >= 0) tokens = Math.min(burst, tokens + (t - tokenT) * rate);
     tokenT = t;
@@ -145,7 +145,7 @@ export function createAudioBus(ctx, opts) {
     let active = 0;
     for (let i = 0; i < slots.length; i++) if (slots[i].busy && slots[i].end > t) active++;
     const density = clamp(active / maxVoices, 0, 1);
-    const want = level * (1 - (O.duck != null ? O.duck : 0.42) * density);
+    const want = level * (1 - (priority ? 0 : (O.duck != null ? O.duck : 0.25)) * density);
     if (want < 0.0015) { stats.dropped++; return null; }
     let s = freeAt(t);
     if (!s) {
@@ -186,8 +186,8 @@ export function createAudioBus(ctx, opts) {
     const t = ctx.currentTime;
     try {
       master.gain.cancelScheduledValues(t);
-      master.gain.setTargetAtTime(m ? 0 : (level != null ? level : 0.7), t, 0.02);
-    } catch (e) { master.gain.value = m ? 0 : (level != null ? level : 0.7); }
+      master.gain.setTargetAtTime(m ? 0 : (level != null ? level : 0.85), t, 0.02);
+    } catch (e) { master.gain.value = m ? 0 : (level != null ? level : 0.85); }
   }
 
   function dispose() {
