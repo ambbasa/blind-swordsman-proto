@@ -1,7 +1,7 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v620';
-import { createCombatJuice } from './combatJuice.js?v=v620';
+import { checkForbiddenHit } from './freeSlash.js?v=v621';
+import { createCombatJuice } from './combatJuice.js?v=v621';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -571,7 +571,7 @@ function startSeg() {
   rt.S.lastDash.vfxAt = rt.S.lastDash.vfxAt || rt.now();
   rt.afterimages(from, to);
   /* §3.1 + v0.50: 칼날 소리는 획 길이와 콤보 단계에 따라 날카롭고 풍성하게 오른다. */
-  if (rt.audio) rt.audio.slash(rt.S.strokeLenRatio == null ? 0.55 : rt.S.strokeLenRatio, rt.S.combo || 0);
+  if (rt.audio) rt.audio.slash(rt.S.strokeLenRatio == null ? 0.55 : rt.S.strokeLenRatio, rt.S.combo || 0, ((rt.S.combo || 0) % 3) + 1);
   triggerSightWave();
 }
 function resolveDash(d) {

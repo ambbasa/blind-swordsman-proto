@@ -2846,3 +2846,39 @@
   font-weight: 700;
   border-radius: 8px;
 }
+
+#ov-stage #stageKicker.stage-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 192, 108, 0.42);
+  background: linear-gradient(180deg, rgba(20, 22, 30, 0.90), rgba(10, 11, 16, 0.95));
+  color: #f5ce74;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  box-shadow: inset 0 1px 0 rgba(246, 212, 134, 0.22), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+#ov-stage #btnStageGo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 260px);
+  min-height: 54px;
+  margin: 14px auto 0;
+  padding: 0 24px;
+  border: none;
+  border-radius: 0;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v621') center / 100% 100% no-repeat;
+  color: #f6ebd6;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  box-shadow: none;
+}
+#ov-stage #btnStageGo:hover { filter: brightness(1.08); }
+#ov-stage #btnStageGo:active { transform: translateY(2px) scale(0.985); filter: brightness(0.95); }

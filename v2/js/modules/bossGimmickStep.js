@@ -1,5 +1,5 @@
 /* v2/js/modules/bossGimmickStep.js — 보스 6대 기믹(도넛·소크·리듬·혈사슬·시선·피자) 및 횡참 스텝 핸들러 */
-import { createPlayAudio } from './combatJuice.js?v=v620';
+import { createPlayAudio } from './combatJuice.js?v=v621';
 
 export function createBossGimmickStep(rt, deps) {
   const {
@@ -117,7 +117,7 @@ export function createBossGimmickStep(rt, deps) {
           if (rt.three && rt.three.vfx3d) {
             rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.3, z: z.z }, { color: 0xffd86b, core: 0xfffef2, hold: 0.16, fade: 0.24, sparks: 24 });
           }
-          if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) rt.S.justParryInvertT = 0.14;
+          if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) { rt.S.justParryInvertT = 0.14; if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry'); }
           rt.showJudge('삼연파훼 — 대경직!');
         }
         z.rhythm = null; if (z.state === 'rhythm') { z.state = 'walk'; z.stateT = 0; }

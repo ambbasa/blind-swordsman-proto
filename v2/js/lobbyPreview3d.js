@@ -1,9 +1,9 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail } from './glbhero.js?v=v620';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v620';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v620';
-import { tickWeaponFx3D } from './weapons3d.js?v=v620';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v621';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v621';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v621';
+import { tickWeaponFx3D } from './weapons3d.js?v=v621';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -331,6 +331,7 @@ export function startLobby3d(canvas, cloakProf, forgeLv, opts) {
         if (hero) {
           hero.fit.rotation.y = yaw;
           hero.mixer.update(dt);
+          tickHeroGlbSway(hero, dt, false);
           if (hero.weaponFx) tickWeaponFx3D(hero.weaponFx, dt);
           tickHeroCosmeticRig(hero.fit, lobbyT);
         }

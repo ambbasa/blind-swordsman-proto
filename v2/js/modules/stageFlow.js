@@ -1,7 +1,7 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v620';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v621';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v620';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v620';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v621';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v621';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -778,7 +778,7 @@ function spawnBoss(opts) {
   rt.art.tickChar(e.obj,'boss','boss:idle',1/60,rt.S.hero.x-e.x,rt.S.hero.z-e.z);
   if (rt.art.applyMonsterAct) rt.art.applyMonsterAct(e.obj, rt.actOf(rt.S.stage.id));
   if (rt.art.bossIntroRoar) rt.art.bossIntroRoar(e.obj);
-  if (!rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 0.95; rt.S.camZoomAmt = 3.2; }
+  if (!rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 0.95; rt.S.camZoomAmt = 3.2; if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('encounter'); }
   rt.haptic([24, 32, 44]);
   rt.S.boss = e; rt.S.bossSpawned = true;
   if ($('app')) $('app').classList.add('boss-active');

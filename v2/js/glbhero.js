@@ -1,20 +1,21 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v620';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v621';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v621';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v620';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v620';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v620';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v620';
+import { makeRig, tickPose } from './glbpose.js?v=v621';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v621';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v621';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v621';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v620', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v621', import.meta.url).href;
 const CLOAK_TEX_URLS = {
-  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v620', import.meta.url).href,
-  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v620', import.meta.url).href,
-  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v620', import.meta.url).href,
-  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v620', import.meta.url).href,
-  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v620', import.meta.url).href,
-  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v620', import.meta.url).href
+  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v621', import.meta.url).href,
+  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v621', import.meta.url).href,
+  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v621', import.meta.url).href,
+  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v621', import.meta.url).href,
+  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v621', import.meta.url).href,
+  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v621', import.meta.url).href
 };
 const cloakTexCache = new Map();
 let cloakTexLoader = null;
@@ -100,7 +101,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v620', e);
+    console.warn('[심안] hero.glb?v=v621', e);
     pending = null;
     return null;
   });
@@ -208,7 +209,9 @@ export function makeHeroGlb(height, opts) {
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
         mat.userData.uRimAmt = { value: isPreview ? 0.0 : 0.11 };
-        mat.customProgramCacheKey = function () { return isHead ? 'hero-head-pbr-clean-v592' : 'hero-pbr-clean-v592-headmask'; };
+        mat.userData.uSwayTime = { value: 0.0 };
+        mat.userData.uDashBoost = { value: 0.0 };
+        mat.customProgramCacheKey = function () { return isHead ? 'hero-head-pbr-clean-v592' : 'hero-pbr-clean-v592-sway'; };
         if (!isHead) {
           const geom = o.geometry;
           if (geom && geom.attributes && geom.attributes.position && !geom.attributes.aHeadMask) {
@@ -250,15 +253,65 @@ export function makeHeroGlb(height, opts) {
               maskArr[vi] = Math.max(boneMask, heightMask);
             }
             geom.setAttribute('aHeadMask', new THREE.BufferAttribute(maskArr, 1));
+            const swayArr = new Float32Array(posAttr.count);
+            const armBoneIdx = new Set();
+            const legBoneIdx = new Set();
+            if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones) {
+              o.skeleton.bones.forEach(function (bn, bi) {
+                const bName = bn && bn.name ? bn.name : '';
+                if (/shoulder|clavicle|arm|elbow|forearm|wrist|hand|finger/i.test(bName)) armBoneIdx.add(bi);
+                else if (/thigh|calf|shin|knee|ankle|foot|toe/i.test(bName)) legBoneIdx.add(bi);
+              });
+            }
+            const cx = bb ? (bb.min.x + bb.max.x) * 0.5 : 0;
+            const cz = bb ? (bb.min.z + bb.max.z) * 0.5 : 0;
+            const spanX = Math.max(1e-4, bb ? (bb.max.x - bb.min.x) : 1);
+            const spanZ = Math.max(1e-4, bb ? (bb.max.z - bb.min.z) : 1);
+            const maxR = Math.max(1e-4, Math.hypot(spanX * 0.5, spanZ * 0.5));
+            for (let vi = 0; vi < posAttr.count; vi++) {
+              const normY = (posAttr.getY(vi) - minY) / spanY;
+              const dx = posAttr.getX(vi) - cx;
+              const dz = posAttr.getZ(vi) - cz;
+              const radN = Math.hypot(dx, dz) / maxR;
+              let armW = 0;
+              let legW = 0;
+              if (siAttr && swAttr) {
+                const i0 = siAttr.getX(vi), i1 = siAttr.getY(vi), i2 = siAttr.getZ(vi), i3 = siAttr.getW(vi);
+                const w0 = swAttr.getX(vi), w1 = swAttr.getY(vi), w2 = swAttr.getZ(vi), w3 = swAttr.getW(vi);
+                if (armBoneIdx.has(i0)) armW += w0;
+                if (armBoneIdx.has(i1)) armW += w1;
+                if (armBoneIdx.has(i2)) armW += w2;
+                if (armBoneIdx.has(i3)) armW += w3;
+                if (legBoneIdx.has(i0)) legW += w0;
+                if (legBoneIdx.has(i1)) legW += w1;
+                if (legBoneIdx.has(i2)) legW += w2;
+                if (legBoneIdx.has(i3)) legW += w3;
+              }
+              let m = 0;
+              if (normY > 0.045 && normY < 0.34) {
+                const yFade = normY < 0.09 ? (normY - 0.045) / 0.045 : (0.34 - normY) / 0.25;
+                const rFade = Math.max(0, Math.min(1, (radN - 0.20) / 0.36));
+                m = Math.max(m, Math.min(1, yFade) * rFade * 0.85 * (1.0 - Math.min(0.65, legW * 0.65)));
+              }
+              if (normY > 0.78 && dz < -spanZ * 0.06 && radN > 0.22) {
+                const ribFade = Math.max(0, Math.min(1, (-dz / spanZ - 0.06) / 0.20));
+                m = Math.max(m, ribFade * 0.70);
+              }
+              if (armW > 0.12) m *= Math.max(0, 1.0 - armW * 2.5);
+              swayArr[vi] = Math.max(0, Math.min(1, m));
+            }
+            geom.setAttribute('aSwayMask', new THREE.BufferAttribute(swayArr, 1));
           }
           mat.onBeforeCompile = function (shader) {
             shader.uniforms.uCloakTint = mat.userData.uCloakTint;
             shader.uniforms.uCloakMix = mat.userData.uCloakMix;
             shader.uniforms.uRimAmt = mat.userData.uRimAmt;
-            shader.vertexShader = "attribute float aHeadMask;\nvarying float vHeadMask;\n" + shader.vertexShader;
+            shader.uniforms.uSwayTime = mat.userData.uSwayTime;
+            shader.uniforms.uDashBoost = mat.userData.uDashBoost;
+            shader.vertexShader = "attribute float aHeadMask;\nattribute float aSwayMask;\nuniform float uSwayTime;\nuniform float uDashBoost;\nvarying float vHeadMask;\n" + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace(
               "#include <begin_vertex>",
-              "#include <begin_vertex>\nvHeadMask = aHeadMask;"
+              "#include <begin_vertex>\nvHeadMask = aHeadMask;\nif (aSwayMask > 0.001) {\n  float swayAmp = (0.016 + uDashBoost * 0.038) * aSwayMask;\n  float swayPh = uSwayTime * (2.2 + uDashBoost * 3.2) + position.y * 5.0 + position.x * 3.1;\n  transformed.x += sin(swayPh) * swayAmp;\n  transformed.z += (cos(swayPh * 0.85) * 0.72 - uDashBoost * 0.58) * swayAmp;\n}"
             );
             shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nuniform float uRimAmt;\nvarying float vHeadMask;\n" + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace(
@@ -356,6 +409,21 @@ export function makeHeroGlb(height, opts) {
     tailColor: 0x2e6fa8,
     glintScale: 1.05
   }) : null;
+  const bladeGlowSprites = [];
+  if (trailAnchor) {
+    const bLoc = heroDao ? heroDao.baseLocal : new THREE.Vector3(0, 0.12, 0.0);
+    const tLoc = heroDao ? heroDao.tipLocal : new THREE.Vector3(0, 1.05, 0.0);
+    const fracs = [0.40, 0.62, 0.82];
+    const opacities = [0.24, 0.20, 0.16];
+    const scales = [0.44, 0.38, 0.32];
+    for (let bi = 0; bi < fracs.length; bi++) {
+      const sp = createSoftGlowSprite(0x5ae0b8, opacities[bi], scales[bi], 6);
+      sp.name = 'hero-blade-glow-' + bi;
+      sp.position.lerpVectors(bLoc, tLoc, fracs[bi]);
+      trailAnchor.add(sp);
+      bladeGlowSprites.push({ sprite: sp, baseOpacity: opacities[bi], baseScale: scales[bi], phase: bi * 1.9 });
+    }
+  }
 
   return {
     fit: fit,
@@ -381,7 +449,10 @@ export function makeHeroGlb(height, opts) {
     cloakMix: 0,
     trailCoreHex: null,
     trailHotHex: null,
-    swordGlowHex: null
+    swordGlowHex: null,
+    bladeGlowSprites: bladeGlowSprites,
+    _swayT: 0,
+    _dashBoost: 0
   };
 }
 
@@ -499,6 +570,7 @@ export function tickHeroGlb(G, H, dt) {
   G.fit.scale.set(sqXZ, sqY, sqXZ);
 
   G.mixer.update(dt);
+  tickHeroGlbSway(G, dt, isDash || H.burst === 'slash');
   G._wepFlowT = (G._wepFlowT || 0) + dt;
   const _wepMeshes = G.swordMeshes;
   if (_wepMeshes && _wepMeshes.length) {
@@ -518,6 +590,31 @@ export function tickHeroGlb(G, H, dt) {
     const st = H.burst === 'slash' ? 'attack'
       : (H.burst === 'hit' ? 'hit' : (H.base === 'walk' ? 'walk' : 'idle'));
     tickPose(G.rig, dt, st, H.speed || 0);
+  }
+}
+
+export function tickHeroGlbSway(G, dt, dashActive) {
+  if (!G) return;
+  const d = Math.min(0.05, Math.max(0.001, dt || 0.016));
+  G._swayT = (G._swayT || 0) + d;
+  const targetBoost = dashActive ? 1.0 : 0.0;
+  const curBoost = G._dashBoost || 0;
+  G._dashBoost = curBoost + (targetBoost - curBoost) * Math.min(1, d * (dashActive ? 14.0 : 4.5));
+  for (let i = 0; i < (G.bodyMeshes || []).length; i++) {
+    const m = G.bodyMeshes[i] && G.bodyMeshes[i].material;
+    if (!m || !m.userData) continue;
+    if (m.userData.uSwayTime) m.userData.uSwayTime.value = G._swayT;
+    if (m.userData.uDashBoost) m.userData.uDashBoost.value = G._dashBoost;
+  }
+  const bgs = G.bladeGlowSprites;
+  if (bgs && bgs.length) {
+    const pulse = 1.0 + 0.12 * Math.sin(G._swayT * 3.1) + G._dashBoost * 0.25;
+    for (let bi = 0; bi < bgs.length; bi++) {
+      const it = bgs[bi];
+      const sc = it.baseScale * (1.0 + 0.06 * Math.sin(G._swayT * 2.6 + it.phase));
+      it.sprite.scale.set(sc, sc, 1);
+      it.sprite.material.opacity = Math.min(0.40, it.baseOpacity * pulse);
+    }
   }
 }
 
@@ -608,6 +705,11 @@ export function applyHeroGlbSwordTrail(G, swordHex, coreHex, hotHex) {
   G.trailCoreHex = coreHex != null ? coreHex : null;
   G.trailHotHex = hotHex != null ? hotHex : null;
   if (G.trail && coreHex != null && hotHex != null) setTrailStyle(G.trail, hotHex, coreHex);
+  const bgs = G.bladeGlowSprites;
+  if (bgs && bgs.length) {
+    const colHex = swordHex != null ? swordHex : (coreHex != null ? coreHex : 0x5ae0b8);
+    for (let bi = 0; bi < bgs.length; bi++) bgs[bi].sprite.material.color.setHex(colHex);
+  }
   for (let i = 0; i < (G.swordMeshes || []).length; i++) {
     const m = G.swordMeshes[i].material;
     if (!m || !m.userData.baseEmissive) continue;

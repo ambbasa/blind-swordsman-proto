@@ -3,8 +3,8 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v620';
-import { devWarn } from './modules/combatJuice.js?v=v620';
+import { clamp01 } from './modules/mathUtil.js?v=v621';
+import { devWarn } from './modules/combatJuice.js?v=v621';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -30,7 +30,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v620', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v621', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -326,45 +326,69 @@ export function createAudio() {
     noise(t0, 0.1, 'lowpass', 420, 0.7, 0.22, V);
   }
 
-  /* 칼날 층: 44.1kHz 단조 강철 일섬(sfx_slash_heavy) + 칼바람 (전자 신스 제거) */
   function slash(lenRatio, combo, step) {
     if (quiet) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const isFin = (step === 3);
-    const V = voice(isFin ? 1.12 : 0.96, isFin ? 0.36 : 0.28); if (!V) return;
-    const stepShift = step === 3 ? 1.8 : (step === 2 ? 0.8 : 0);
+    const s = step === 3 ? 3 : (step === 2 ? 2 : 1);
+    const isFin = (s === 3);
+    const V = voice(isFin ? 1.14 : 0.98, isFin ? 0.38 : 0.30); if (!V) return;
+    const stepShift = isFin ? 1.8 : (s === 2 ? 0.85 : 0);
     const cShift = Math.min(8, Math.max(0, combo || 0)) * 0.22 + stepShift;
-    const rate = Math.max(0.84, Math.min(1.24, Math.pow(2, ((lenRatio == null ? 0.5 : clamp01(lenRatio) * 1.4) + cShift - 0.6) / 12)));
+    const lenNorm = lenRatio == null ? 0.55 : clamp01(lenRatio);
+    const rate = Math.max(0.84, Math.min(1.26, Math.pow(2, (lenNorm * 1.4 + cShift - 0.6) / 12)));
+    const windFreq = (1350 + lenNorm * 950) * (isFin ? 0.88 : (s === 2 ? 1.12 : 1.0));
+    noise(t0, isFin ? 0.14 : 0.10, 'bandpass', windFreq, 1.35, isFin ? 0.18 : 0.13, V);
     const ok = sample('sfx_slash_heavy', V, t0, isFin ? rate * 0.92 : rate, isFin ? 0.78 : 0.62);
     if (ok) {
-      if (isFin) sample('sfx_backstab', V, t0 + 0.012, 0.92, 0.32);
+      if (isFin) {
+        sample('sfx_backstab', V, t0 + 0.012, 0.92, 0.32);
+        tone(t0, 128, 0.13, 0.12, 'sine', V, 52);
+      }
       return;
     }
-    noise(t0, 0.11, 'highpass', 1800 * rate, 0.8, 0.24, V);
-    tone(t0, 190 * rate, 0.10, 0.08, 'sine', V, 85);
+    noise(t0 + 0.008, 0.11, 'highpass', 1900 * rate, 0.85, 0.22, V);
+    tone(t0, (isFin ? 156 : 195) * rate, 0.11, isFin ? 0.12 : 0.08, 'sine', V, isFin ? 62 : 85);
   }
 
   const _HIT_RR = [0.95, 1.04, 0.98, 1.07];
   let _hitRrIdx = 0;
-  /* 살·갑주·석상 재질별 타격 층 + 4단 라운드로빈 피치 변주 (v547 game-audio-director) */
   function hit(perfect, combo, material) {
+    const step = arguments[3];
     if (quiet || !sfxCool('hit', 0.052)) return;
     const c = resume(); if (!c) return;
     const t0 = c.currentTime;
-    const V = voice(perfect ? 1.08 : 0.96, 0.28); if (!V) return;
+    const s = (step === 1 || step === 2 || step === 3) ? step : (((combo | 0) % 3) + 1);
+    const isFin = (s === 3);
+    const V = voice(perfect || isFin ? 1.12 : 0.96, isFin ? 0.34 : 0.28); if (!V) return;
     const comboCap = Math.min(12, Math.max(0, (combo | 0) || 0));
     const rr = _HIT_RR[_hitRrIdx];
     _hitRrIdx = (_hitRrIdx + 1) & 3;
-    const pitchMul = (0.94 + comboCap * 0.016) * rr;
+    const stepPitch = s === 2 ? 1.10 : (isFin ? 0.90 : 1.0);
+    const pitchMul = (0.94 + comboCap * 0.016) * rr * stepPitch;
+    const subStart = isFin ? 78 : (s === 2 ? 96 : 108);
+    const subEnd = isFin ? 34 : (s === 2 ? 46 : 54);
+    tone(t0, subStart * rr, isFin ? 0.17 : 0.12, isFin ? 0.24 : 0.16, 'sine', V, subEnd);
+    tone(t0 + 0.004, (isFin ? 1420 : (s === 2 ? 1860 : 1620)) * pitchMul, isFin ? 0.11 : 0.075, isFin ? 0.075 : 0.05, 'triangle', V, 820 * pitchMul);
     if (sample('sfx_hit_flesh', V, t0, (perfect ? 1.04 : 0.96) * pitchMul, perfect ? 0.80 : 0.64)) {
       if (material === 'stone') sample('sfx_ice_shatter', V, t0 + 0.004, 0.72 * rr, 0.24);
       else if (material === 'metal') sample('sfx_deflect', V, t0 + 0.004, 1.12 * rr, 0.22);
-      if (perfect) sample('sfx_backstab', V, t0 + 0.008, 0.94 * rr, 0.28);
+      if (perfect || isFin) sample('sfx_backstab', V, t0 + 0.008, (isFin ? 0.86 : 0.94) * rr, isFin ? 0.30 : 0.26);
       return;
     }
-    tone(t0, 92 * pitchMul, 0.14, 0.26, 'sine', V, 44);
-    noise(t0, 0.08, 'lowpass', 950 * pitchMul, 0.65, 0.18, V);
+    noise(t0, isFin ? 0.11 : 0.08, 'lowpass', (isFin ? 1150 : 950) * pitchMul, 0.70, isFin ? 0.22 : 0.17, V);
+  }
+
+  function killInk(isBoss, combo) {
+    if (quiet || !sfxCool('killInk', 0.065)) return;
+    const c = resume(); if (!c) return;
+    const t0 = c.currentTime;
+    const dur = isBoss ? 0.44 : 0.30;
+    const V = voice(isBoss ? 1.15 : 0.92, dur + 0.08); if (!V) return;
+    const cMul = 1.0 + Math.min(8, Math.max(0, combo || 0)) * 0.015;
+    tone(t0, (isBoss ? 86 : 114) * cMul, dur * 0.82, isBoss ? 0.28 : 0.18, 'sine', V, isBoss ? 32 : 46);
+    noise(t0 + 0.014, dur, 'lowpass', isBoss ? 480 : 380, 0.9, isBoss ? 0.24 : 0.17, V);
+    noise(t0 + 0.032, dur * 0.55, 'bandpass', 1240 * cMul, 1.6, 0.065, V);
   }
 
   let _combatIntensity = 0;
@@ -1075,6 +1099,7 @@ export function createAudio() {
     backstab: backstab,
     wallSlam: wallSlam,
     bossFinish: bossFinish,
+    killInk: killInk,
     setBossMode: setBossMode,
     setLobbyMode: setLobbyMode,
     setBgmDuck: setBgmDuck, setCombatIntensity: setCombatIntensity,
@@ -1101,7 +1126,7 @@ export function createAudio() {
         synth: true,
         bpm: bossMode ? 118 : 100,
         bossMode: bossMode,
-        kinds: ['slash', 'hit', 'explode', 'bell', 'bellCut', 'whiff', 'pickup', 'drum', 'gong', 'justParry', 'bossSpawn', 'bossSlam', 'bossCharge', 'bossVolley', 'bossBreak', 'backstab', 'wallSlam', 'bossFinish', 'paperFold', 'paperTear', 'paperCrush', 'bgm-gayageum-daegeum-ajaeng-janggu'],
+        kinds: ['slash', 'hit', 'explode', 'bell', 'bellCut', 'whiff', 'pickup', 'drum', 'gong', 'justParry', 'bossSpawn', 'bossSlam', 'bossCharge', 'bossVolley', 'bossBreak', 'backstab', 'wallSlam', 'bossFinish', 'killInk', 'paperFold', 'paperTear', 'paperCrush', 'bgm-gayageum-daegeum-ajaeng-janggu'],
         muted: muted,
         bgmOn: bgmOn,
         source: 'original-webaudio',

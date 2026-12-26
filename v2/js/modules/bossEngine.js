@@ -1,15 +1,15 @@
-import { createCombatJuice } from './combatJuice.js?v=v620';
-import { advanceTrial } from './actTrials.js?v=v620';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v620';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v620';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v620';
-import { createBossOverlay } from './bossOverlay.js?v=v620';
-import { createBossProjectiles } from './bossProjectiles.js?v=v620';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v620';
-import { createEnemySpecials } from './enemySpecials.js?v=v620';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v620';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v620';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v620';
+import { createCombatJuice } from './combatJuice.js?v=v621';
+import { advanceTrial } from './actTrials.js?v=v621';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v621';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v621';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v621';
+import { createBossOverlay } from './bossOverlay.js?v=v621';
+import { createBossProjectiles } from './bossProjectiles.js?v=v621';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v621';
+import { createEnemySpecials } from './enemySpecials.js?v=v621';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v621';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v621';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v621';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -813,6 +813,7 @@ function rhythmTap() {
     rt.haptic([20, 14, 34]);
     addShake(0.42);
     addCamPunch(3.2);
+    if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry');
     rt.addHitstop(0.065);
     rt.addCharge(8);
     rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;

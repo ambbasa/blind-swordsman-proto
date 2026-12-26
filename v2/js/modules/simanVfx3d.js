@@ -3,12 +3,13 @@
  * Unified zero-GC PBR 3D Combat VFX Engine (Alderford terrain-hugging ARPG + Defilade physical impact)
  */
 import * as THREE from 'three';
-import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v620';
+import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v621';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
-} from './simanVfxPools.js?v=v620';
+  spawnCoreGlowPool, stepCoreGlowPool,
+} from './simanVfxPools.js?v=v621';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -238,6 +239,11 @@ export class SimanVfx3D {
     slot.mat.uniforms.uInk.value.setHex(inkHex);
     if (slot.mat.uniforms.uUseMask) slot.mat.uniforms.uUseMask.value = 0;
     if (slot.inkMesh) { slot.inkMesh.visible = !opts.straight; slot.inkMat.uniforms.uProgress.value = 0; slot.inkMat.uniforms.uSeed.value = seed; slot.inkMat.uniforms.uInk.value.setHex(inkHex); }
+    if (!opts.straight) {
+      const cgx = to.x + ux * (opts.isBoss ? 1.05 : 0.78);
+      const cgz = to.z + uz * (opts.isBoss ? 1.05 : 0.78);
+      spawnCoreGlowPool(this, cgx, baseH + 0.28, cgz, opts.colorHex != null ? opts.colorHex : 0xb8e8ff, opts.isBoss ? 3.2 : 2.35, Math.min(0.32, slot.dur * 0.82), opts.isBoss ? 0.32 : 0.26);
+    }
     return slot.mesh;
   }
     spawnDebris(x, z, count = 10, opts = {}) {
@@ -471,6 +477,7 @@ export class SimanVfx3D {
   }
     spawnImpactBurst(x, z, opts = {}) {
     if (this.quality === 'off') return;
+    spawnCoreGlowPool(this, x, 1.05, z, opts.colorHex != null ? opts.colorHex : 0xffd26a, Math.min(3.2, (opts.radius || 2.2) * 1.10), 0.22, 0.28);
     const radius = opts.radius != null ? opts.radius : 1.8;
     const colorHex = opts.colorHex != null ? opts.colorHex : 0xff8a38;
     const coreHex = opts.coreHex != null ? opts.coreHex : 0xfff0d0;
@@ -644,6 +651,7 @@ export class SimanVfx3D {
       this._coreGeo.attributes.aArrive.needsUpdate = true;
       this._coreGeo.attributes.aBoltMeta.needsUpdate = true;
     }
+    stepCoreGlowPool(this, d);
     /* 2) Flash halos */
     for (let i = 0; i < this._halos.length; i++) {
       const hl = this._halos[i];
@@ -926,6 +934,7 @@ export class SimanVfx3D {
     this._billowGeo.attributes.aAlpha.needsUpdate = true;
     for (let i = 0; i < this._swirls.length; i++) { this._swirls[i].active = false; this._swirls[i].mesh.visible = false; }
     for (let i = 0; i < this._slashes.length; i++) { this._slashes[i].active = false; this._slashes[i].mesh.visible = false; if (this._slashes[i].inkMesh) this._slashes[i].inkMesh.visible = false; }
+    if (this._coreGlows) for (let i = 0; i < this._coreGlows.length; i++) { this._coreGlows[i].active = false; this._coreGlows[i].sprite.visible = false; }
     for (let i = 0; i < this._maxDebris; i++) this._debris[i].active = false;
     this._debrisMesh.count = 0;
     for (let i = 0; i < this._maxPlumes; i++) { this._plumes[i].active = false; this._pAlpha[i] = 0; }
@@ -956,6 +965,7 @@ export class SimanVfx3D {
     for (let i = 0; i < this._swirls.length; i++) this._swirls[i].mat.dispose();
     for (let i = 0; i < this._slashes.length; i++) { this._slashes[i].geo.dispose(); this._slashes[i].mat.dispose(); if (this._slashes[i].inkMat) this._slashes[i].inkMat.dispose(); }
     if (this._inkSplatters) this._inkSplatters.dispose();
+    if (this._coreGlows) for (let i = 0; i < this._coreGlows.length; i++) this._coreGlows[i].sprite.material.dispose();
     this._debrisGeo.dispose(); this._debrisMat.dispose();
     this._plumeGeo.dispose(); this._plumeBase.dispose(); this._plumeMat.dispose();
     this._markGeo.dispose();

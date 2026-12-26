@@ -184,6 +184,16 @@ export function attachGroundInkShader(material, uniforms) {
           vec2 r = vec2(p.x * 0.42 + p.y * 0.91, -p.x * 0.91 + p.y * 0.42) * 4.43 + vec2(-5.2, 6.8);
           v += sin(r.x + cos(r.y * 1.15)) * 0.22;
           return clamp(0.5 + 0.48 * v, 0.0, 1.0);
+        }
+        float _gGoboShadow(vec2 wp, float t) {
+          vec2 cloudP = wp * 0.082 + vec2(t * 0.048, -t * 0.028);
+          float cloudBand = smoothstep(0.46, 0.82, _gWave(cloudP));
+          float sway = sin(t * 0.46 + wp.y * 0.14) * 0.55 + cos(t * 0.31 + wp.x * 0.11) * 0.35;
+          vec2 pineP = vec2(wp.x * 0.34 + wp.y * 0.22 + sway * 0.28, wp.y * 0.26 - wp.x * 0.16);
+          float boughEnv = smoothstep(0.38, 0.76, _gWave(wp * 0.17 + vec2(sway * 0.18, -sway * 0.12)));
+          float needles = smoothstep(0.30, 0.82, 0.5 + 0.5 * sin(pineP.x * 2.15 + sin(pineP.y * 1.85) * 1.15));
+          float pineShadow = boughEnv * needles;
+          return clamp(cloudBand * 0.52 + pineShadow * 0.62, 0.0, 1.0);
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         if (uHasMacroMap > 0.5) {
@@ -341,6 +351,10 @@ export function attachGroundInkShader(material, uniforms) {
               warmSpec += pow(max(hW.y, 0.0), 22.0) * f2 * wInt * (0.18 + 1.55 * wetMask);
             }
           }
+          float goboMask = _gGoboShadow(wp, uGroundTime);
+          float goboWarmCancel = 1.0 - clamp(warmAccum * 1.25, 0.0, 0.94);
+          float goboStrength = (uGroundMode < 2.5 ? 0.32 : 0.20) * distFade * goboWarmCancel;
+          gl_FragColor.rgb *= mix(1.0, 0.66, clamp(goboMask * goboStrength * 3.4, 0.0, 1.0));
           if (warmAccum > 0.001) {
             gl_FragColor.rgb += uWarmCol * (warmAccum * (0.20 + 0.22 * wetMask) + warmSpec * 0.82);
           }

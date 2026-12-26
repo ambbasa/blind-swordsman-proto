@@ -1,9 +1,10 @@
 /* Shared, static GLB scenery. Layout and collision stay owned by the authored slot. */
 import * as THREE from 'three';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v621';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v620';
-import { createPropContactShadowInstancer } from './modules/groundDecalPools.js?v=v620';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v621';
+import { createPropContactShadowInstancer } from './modules/groundDecalPools.js?v=v621';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -93,7 +94,7 @@ function getFirePoolMat() {
 
 function loadModel(file) {
   if (!sources.has(file)) {
-    const url = new URL('../assets/models/props/' + file + '?v=v620', import.meta.url);
+    const url = new URL('../assets/models/props/' + file + '?v=v621', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -211,6 +212,25 @@ export function attachSlotModels(group, slots) {
             tongue.renderOrder = 5;
             group.add(tongue);
           }
+          const glowCol = slot.key === 'lantern' ? 0xffb85c : (isFloating ? 0xffaa48 : 0xff8c32);
+          const glowOp = slot.key === 'lantern' ? 0.28 : (isFloating ? 0.30 : 0.36);
+          const glowScale = fSz * (slot.key === 'lantern' ? 2.15 : 2.35);
+          const halo = createSoftGlowSprite(glowCol, glowOp, glowScale, 3);
+          halo.name = 'scenery-glow-' + slot.key;
+          halo.position.set(slot.x, fY + (isFloating ? 0 : 0.10), slot.z);
+          group.add(halo);
+          let gRoot = group;
+          while (gRoot && gRoot.parent) gRoot = gRoot.parent;
+          if (gRoot && gRoot.userData) {
+            if (!gRoot.userData._sceneryGlowSprites) gRoot.userData._sceneryGlowSprites = [];
+            gRoot.userData._sceneryGlowSprites.push({
+              owner: group,
+              sprite: halo,
+              baseScale: glowScale,
+              baseOpacity: glowOp,
+              phase: (slot.x * 0.73 + slot.z * 0.51)
+            });
+          }
         }
         if (!isFloating) {
           const pMat = getFirePoolMat();
@@ -252,6 +272,15 @@ export function attachSlotModels(group, slots) {
       while (root && root.parent) root = root.parent;
       const pool = root && root.userData && root.userData._sceneryLightPool;
       if (pool) for (const s of pool) if (s.owner === group) { s.owner = null; s.light.intensity = 0; }
+      const glows = root && root.userData && root.userData._sceneryGlowSprites;
+      if (glows) {
+        for (let gi = glows.length - 1; gi >= 0; gi--) {
+          if (glows[gi].owner === group) {
+            if (glows[gi].sprite && glows[gi].sprite.material) glows[gi].sprite.material.dispose();
+            glows.splice(gi, 1);
+          }
+        }
+      }
     }
   };
 }

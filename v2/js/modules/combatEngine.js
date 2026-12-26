@@ -1,14 +1,14 @@
-import { createCombatJuice } from './combatJuice.js?v=v620';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v620';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v620';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v620';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v620';
-import { createCombatSummons } from './combatSummons.js?v=v620';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v620';
+import { createCombatJuice } from './combatJuice.js?v=v621';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v621';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v621';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v621';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v621';
+import { createCombatSummons } from './combatSummons.js?v=v621';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v621';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v620';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v620';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v620';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v621';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v621';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v621';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -897,7 +897,7 @@ function hurtZombie(z, amount, why, rec) {
   if (why === 'slash') {
     if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, z.elite ? 0.085 : 0.065, z.elite ? 0.095 : 0.072);
     addStrokeHitstop(rec, resolveHitstopDuration({ isElite: z.elite, multiHitCount: (rec && rec._multiN) || 1, isBackstab: mobTactic.backstab }));
-    if (rt.audio) rt.audio.hit(!!(rec && rec.perfect) || mobTactic.backstab, rt.S ? (rt.S.combo || 0) : 0, z.species === 'stone' ? 'stone' : ((z.species === 'heavy' || z.species === 'brute') ? 'metal' : 'flesh'));
+    if (rt.audio) rt.audio.hit(!!(rec && rec.perfect) || mobTactic.backstab, rt.S ? (rt.S.combo || 0) : 0, z.species === 'stone' ? 'stone' : ((z.species === 'heavy' || z.species === 'brute') ? 'metal' : 'flesh'), (((rt.S && rt.S.combo) || 0) % 3) + 1);
   }
   if (z.hp <= 0) {
     if (rt.spawnFloater && effectiveDamage >= 0.4) {
@@ -1028,6 +1028,7 @@ function killZombie(z, rec, cause) {
     rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: z.isBoss ? 3.4 : 1.2, colorHex: 0x441a1e, flash: _isMajorKill, markMode: 'stain', sparkCount: z.isBoss ? 16 : 4, debrisCount: z.isBoss ? 12 : 3, debrisColor: 0x4b4642, smokeTint: z.isBoss ? 'soot' : 'dust', smokeCount: z.isBoss ? 6 : 2 });
   }
   applyKillSlowMo(rt.S, !!(rt.reducedMotion && rt.reducedMotion()));
+  if (rt.audio && rt.audio.killInk) rt.audio.killInk(!!z.isBoss, rt.S ? (rt.S.combo || 0) : 0);
   if (rt.three && rt.three.vfx3d) {
     const _kv = rt.three.vfx3d;
     const _scCol = _wasFrozenKill ? 0x78dcff : (_wasBurnKill ? 0xff6a28 : (_wasPoisonKill ? 0x4ea860 : 0x562024));
@@ -1081,7 +1082,7 @@ function killZombie(z, rec, cause) {
       rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.09);
       rt.S.slowMul = rt.a11yShake() ? 0.42 : 0.16;
       rt.S.slowMulT = finishDur;
-      if (!rt.a11yShake()) { rt.S.camZoomT = finishDur; rt.S.camZoomAmt = 8.5; }
+      if (!rt.a11yShake()) { rt.S.camZoomT = finishDur; rt.S.camZoomAmt = 8.5; if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('kill'); }
     }
     if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
     if (rt.audio && rt.audio.bossFinish) rt.audio.bossFinish();

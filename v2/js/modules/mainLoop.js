@@ -194,6 +194,35 @@ function drawSightFog() {
     rt.three.inkUniforms.uSonarAlpha.value = 0;
   }
 }
+function tickSceneryLightsAndGlows(dt) {
+  if (!rt.three.inkUniforms || !rt.three.inkUniforms.uGroundTime) return;
+  const gt = (rt.three.inkUniforms.uGroundTime.value += dt);
+  const sp = rt.three.scene && rt.three.scene.userData && rt.three.scene.userData._sceneryLightPool;
+  const iu = rt.three.inkUniforms;
+  for (let wi = 0; wi < 4; wi++) {
+    const uPool = iu['uWarmPool' + wi];
+    if (!uPool) continue;
+    const sl = sp && sp[wi];
+    if (sl && sl.owner && sl.light) {
+      const baseI = sl.baseIntensity || sl.light.intensity || 5.0;
+      const flick = 1.0 + 0.13 * Math.sin(gt * 4.1 + wi * 1.9) + 0.07 * Math.sin(gt * 9.3 + wi * 3.1);
+      sl.light.intensity = baseI * flick;
+      uPool.value.set(sl.light.position.x, sl.light.position.z, Math.min(11.5, (sl.light.distance || 14) * 0.68), Math.min(1.6, (baseI / 5.2) * flick));
+    } else {
+      uPool.value.w = 0;
+    }
+  }
+  const gSprites = rt.three.scene && rt.three.scene.userData && rt.three.scene.userData._sceneryGlowSprites;
+  if (gSprites && gSprites.length) {
+    for (let gi = 0; gi < gSprites.length; gi++) {
+      const gs = gSprites[gi];
+      const flick = 1.0 + 0.09 * Math.sin(gt * 4.1 + gs.phase) + 0.05 * Math.sin(gt * 9.3 + gs.phase * 1.7);
+      const sc = gs.baseScale * (0.97 + 0.045 * flick);
+      gs.sprite.scale.set(sc, sc, 1);
+      gs.sprite.material.opacity = gs.baseOpacity * flick;
+    }
+  }
+}
 function loop(ts) {
   rt.raf = requestAnimationFrame(loop);
   rt._frameId++;
@@ -225,6 +254,7 @@ function loop(ts) {
         const zf = Math.min(1, rt.S.camZoomT / 0.35);
         targetFov -= (rt.S.camZoomAmt || 0) * zf;
       }
+      if (rt.S._dynCamFov > 0.01) targetFov -= rt.S._dynCamFov;
       if (rt.S.camPunch > 0.01) {
         const punchScale = (rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion()) ? 0.25 : 1;
         targetFov -= Math.min(5.5, rt.S.camPunch) * punchScale;
@@ -479,24 +509,7 @@ function loop(ts) {
     /* v0.40 5단계: 접힘 스프링 대상(부적·결계·카드) 적분 */
     try { rt.tickFolds(dt); } catch (e) { /* non-fatal fallback */ }
     if (rt.three.inkUniforms && rt.S && rt.S.hero) rt.three.inkUniforms.uHeroPos.value.set(rt.S.hero.x, 0, rt.S.hero.z);
-    if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundTime) {
-      const gt = (rt.three.inkUniforms.uGroundTime.value += dt);
-      const sp = rt.three.scene && rt.three.scene.userData && rt.three.scene.userData._sceneryLightPool;
-      const iu = rt.three.inkUniforms;
-      for (let wi = 0; wi < 4; wi++) {
-        const uPool = iu['uWarmPool' + wi];
-        if (!uPool) continue;
-        const sl = sp && sp[wi];
-        if (sl && sl.owner && sl.light) {
-          const baseI = sl.baseIntensity || sl.light.intensity || 5.0;
-          const flick = 1.0 + 0.13 * Math.sin(gt * 4.1 + wi * 1.9) + 0.07 * Math.sin(gt * 9.3 + wi * 3.1);
-          sl.light.intensity = baseI * flick;
-          uPool.value.set(sl.light.position.x, sl.light.position.z, Math.min(11.5, (sl.light.distance || 14) * 0.68), Math.min(1.6, (baseI / 5.2) * flick));
-        } else {
-          uPool.value.w = 0;
-        }
-      }
-    }
+    tickSceneryLightsAndGlows(dt);
     if (rt.three.inkUniforms && rt.three.inkUniforms.uCrackHeatAmt && rt.three.inkUniforms.uCrackHeatAmt.value > 0.002) {
       rt.three.inkUniforms.uCrackHeatAmt.value *= Math.exp(-dt * 1.45);
       if (rt.three.inkUniforms.uCrackHeatAmt.value < 0.002) rt.three.inkUniforms.uCrackHeatAmt.value = 0;

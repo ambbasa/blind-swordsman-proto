@@ -110,6 +110,7 @@ function preciseParry(prec, rec) {
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust });
   }
+  if (rt.S && rt.S.boss && rt.S.boss.alive && rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry');
   if (prec.kind === 'charger' && prec.z && prec.z.alive) {
     const z = prec.z;
     z.dashPhase = 0; z.windT = 0; z.dashCd = (rt.CFG.zombieTypes.charger || {}).dashCd || 3.4;

@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v620';
+import { clamp01 } from './mathUtil.js?v=v621';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -346,12 +346,70 @@ export function createBossCinematic(rt) {
     return true;
   }
 
+  const _dynProfiles = {
+    encounter: { dur: 0.72, zoomFov: 4.2, zoomDist: 0.88, tiltRoll: 0.022, tiltY: -0.55 },
+    parry:     { dur: 0.48, zoomFov: 3.6, zoomDist: 0.90, tiltRoll: 0.026, tiltY: -0.35 },
+    kill:      { dur: 0.95, zoomFov: 6.2, zoomDist: 0.84, tiltRoll: 0.030, tiltY: -0.75 }
+  };
+  const _dynCam = { active: false, kind: null, t: 0, dur: 0.5, zoomFov: 0, zoomDist: 1, tiltRoll: 0, tiltY: 0, sign: 1 };
+  const _dynNeutral = { active: false, zoomDist: 1, zoomFov: 0, tiltRoll: 0, tiltY: 0 };
+
+  function triggerBossDynamicCam(kind) {
+    const prof = _dynProfiles[kind];
+    if (!prof) return false;
+    if ((rt.reducedMotion && rt.reducedMotion()) || (rt.a11yShake && rt.a11yShake())) {
+      _dynCam.active = false;
+      return false;
+    }
+    _dynCam.active = true;
+    _dynCam.kind = kind;
+    _dynCam.t = 0;
+    _dynCam.dur = prof.dur;
+    _dynCam.zoomFov = prof.zoomFov;
+    _dynCam.zoomDist = prof.zoomDist;
+    _dynCam.tiltRoll = prof.tiltRoll;
+    _dynCam.tiltY = prof.tiltY;
+    if (kind === 'parry') _dynCam.sign = -_dynCam.sign;
+    return true;
+  }
+
+  function sampleBossDynamicCam(dt) {
+    if (!_dynCam.active) return _dynNeutral;
+    if ((rt.reducedMotion && rt.reducedMotion()) || (rt.a11yShake && rt.a11yShake())) {
+      _dynCam.active = false;
+      return _dynNeutral;
+    }
+    _dynCam.t += Math.min(0.05, Math.max(0, dt || 0));
+    if (_dynCam.t >= _dynCam.dur) {
+      _dynCam.active = false;
+      return _dynNeutral;
+    }
+    const p = _dynCam.t / Math.max(0.01, _dynCam.dur);
+    let env;
+    if (p < 0.22) {
+      const a = p / 0.22;
+      env = a * a * (3 - 2 * a);
+    } else {
+      const r = 1 - (p - 0.22) / 0.78;
+      env = Math.pow(Math.max(0, r), 2.4);
+    }
+    return {
+      active: true,
+      zoomDist: 1 - (1 - _dynCam.zoomDist) * env,
+      zoomFov: _dynCam.zoomFov * env,
+      tiltRoll: _dynCam.tiltRoll * _dynCam.sign * env,
+      tiltY: _dynCam.tiltY * env
+    };
+  }
+
   return {
     startBossIntro,
     startPhaseCut,
     stepBossIntro,
     applyBossIntroCam,
     skipBossIntro: function () { finishBossIntro(true); },
-    isBossIntroActive: function () { return !!state; }
+    isBossIntroActive: function () { return !!state; },
+    triggerBossDynamicCam,
+    sampleBossDynamicCam
   };
 }

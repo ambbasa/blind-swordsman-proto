@@ -3,7 +3,8 @@
  * Pre-allocated zero-GC geometry, material, and pool builders for SimanVfx3D.
  */
 import * as THREE from 'three';
-import { createInkSplatterPool } from './groundDecalPools.js?v=v620';
+import { createSoftGlowSprite } from './softGlow.js?v=v621';
+import { createInkSplatterPool } from './groundDecalPools.js?v=v621';
 import {
   SWIRL_VERT, SWIRL_FRAG,
   BOLT_RIBBON_VERT, BOLT_RIBBON_FRAG,
@@ -20,7 +21,7 @@ import {
   ELITE_LANE_FRAG,
   BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG, BATTLE_SCAR_GLOW_FRAG,
   BOSS_AFTERIMAGE_VERT, BOSS_AFTERIMAGE_FRAG,
-} from './simanVfxShaders.js?v=v620';
+} from './simanVfxShaders.js?v=v621';
 
 const _texCache = {};
 let _fallbackTex = null;
@@ -34,7 +35,7 @@ function loadVfxTex(name, opts = {}) {
   const key = name + (opts.noColorSpace ? ':lin' : ':srgb');
   if (_texCache[key]) return _texCache[key];
   if (typeof Image === 'undefined') return getFallbackTex();
-  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v620');
+  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v621');
   tex.colorSpace = opts.noColorSpace ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -827,5 +828,54 @@ function initSlashRibbonPool(self, g) {
     inkMesh.visible = false; inkMesh.frustumCulled = false; inkMesh.renderOrder = 7;
     g.add(inkMesh);
     self._slashes.push({ active: false, mesh, inkMesh, geo, posArr, mat, inkMat, age: 0, dur: 0.34, inkDur: 0.46 });
+  }
+  self._coreGlows = [];
+  for (let i = 0; i < 8; i++) {
+    const spr = createSoftGlowSprite(0xfff4d8, 0.0, 1.0, 9);
+    spr.visible = false;
+    g.add(spr);
+    self._coreGlows.push({ active: false, sprite: spr, age: 0, dur: 0.24, baseScale: 2.0, peakOpacity: 0.48 });
+  }
+}
+
+export function spawnCoreGlowPool(self, x, y, z, colorHex, scale, dur, peakOpacity) {
+  const list = self && self._coreGlows;
+  if (!list || !list.length) return;
+  let slot = list[0];
+  for (let i = 0; i < list.length; i++) {
+    if (!list[i].active) { slot = list[i]; break; }
+    if (list[i].age > slot.age) slot = list[i];
+  }
+  slot.active = true;
+  slot.age = 0;
+  slot.dur = dur || 0.24;
+  slot.baseScale = scale || 2.2;
+  slot.peakOpacity = peakOpacity != null ? peakOpacity : 0.46;
+  slot.sprite.position.set(x, y, z);
+  slot.sprite.material.color.setHex(colorHex != null ? colorHex : 0xd8f4ff);
+  slot.sprite.material.opacity = slot.peakOpacity * 0.65;
+  slot.sprite.scale.set(slot.baseScale * 0.65, slot.baseScale * 0.65, 1);
+  slot.sprite.visible = true;
+}
+
+export function stepCoreGlowPool(self, dt) {
+  const list = self && self._coreGlows;
+  if (!list) return;
+  for (let i = 0; i < list.length; i++) {
+    const slot = list[i];
+    if (!slot.active) continue;
+    slot.age += dt;
+    const p = slot.age / Math.max(0.01, slot.dur);
+    if (p >= 1) {
+      slot.active = false;
+      slot.sprite.visible = false;
+      slot.sprite.material.opacity = 0;
+      continue;
+    }
+    const pop = p < 0.14 ? (p / 0.14) : 1.0;
+    const fade = p < 0.14 ? 1.0 : Math.pow(1.0 - (p - 0.14) / 0.86, 1.85);
+    const sc = slot.baseScale * (0.62 + 0.56 * pop + 0.24 * p);
+    slot.sprite.scale.set(sc * 1.24, sc * 0.84, 1);
+    slot.sprite.material.opacity = slot.peakOpacity * pop * fade;
   }
 }
