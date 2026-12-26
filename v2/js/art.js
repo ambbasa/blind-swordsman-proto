@@ -877,7 +877,8 @@ export async function buildArt(THREE) {
     return group;
   }
 
-  const STATUS_TINT = { ice: [0.6, 0.85, 1.25], slow: [0.75, 0.9, 1.15], fire: [1.4, 0.7, 0.5], poison: [1.0, 0.6, 1.3] };
+  /* v631: 상태이상 틴트를 절제해 3D VFX(얼음 감옥·화염·독기)와 함께 본연의 PBR 텍스처가 살아나도록 조정 */
+  const STATUS_TINT = { ice: [0.80, 0.92, 1.12], slow: [0.88, 0.94, 1.08], fire: [1.18, 0.86, 0.76], poison: [0.94, 0.80, 1.12] };
   function setStatus(group, elem) {
     if (!group || !group.userData) return;
     group.userData.statusElem = elem || null;
