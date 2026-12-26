@@ -107,8 +107,9 @@ export function preloadHeroGlb() {
   return pending;
 }
 
-export function makeHeroGlb(height) {
+export function makeHeroGlb(height, opts) {
   if (!source || !cloneSkinned) return null;
+  const isPreview = !!(opts && opts.preview);
   const scene = cloneSkinned(source.scene);
   const bodyMeshes = [];
   const outlineMeshes = [];
@@ -204,9 +205,9 @@ export function makeHeroGlb(height) {
           targetMat.customProgramCacheKey = function () { return 'hero-head-ink-rim-v590'; };
         }
         mat = targetMat;
-        /* v592 clean-slate pure PBR: zero fake post-tonemap toon/rim; keep cloak skin tint only */
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
+        mat.userData.uRimAmt = { value: isPreview ? 0.0 : 0.11 };
         mat.customProgramCacheKey = function () { return isHead ? 'hero-head-pbr-clean-v592' : 'hero-pbr-clean-v592-headmask'; };
         if (!isHead) {
           const geom = o.geometry;
@@ -253,18 +254,19 @@ export function makeHeroGlb(height) {
           mat.onBeforeCompile = function (shader) {
             shader.uniforms.uCloakTint = mat.userData.uCloakTint;
             shader.uniforms.uCloakMix = mat.userData.uCloakMix;
+            shader.uniforms.uRimAmt = mat.userData.uRimAmt;
             shader.vertexShader = "attribute float aHeadMask;\nvarying float vHeadMask;\n" + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace(
               "#include <begin_vertex>",
               "#include <begin_vertex>\nvHeadMask = aHeadMask;"
             );
-            shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nvarying float vHeadMask;\n" + shader.fragmentShader;
+            shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nuniform float uRimAmt;\nvarying float vHeadMask;\n" + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace(
               "#include <map_fragment>",
               "#include <map_fragment>\n" +
+              "float cLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n" +
+              "float isSkin = step(0.16, cLum) * step(diffuseColor.g * 1.06, diffuseColor.r) * step(diffuseColor.b * 1.10, diffuseColor.g);\n" +
               "if (uCloakMix > 0.001) {\n" +
-              "  float cLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n" +
-              "  float isSkin = step(0.16, cLum) * step(diffuseColor.g * 1.06, diffuseColor.r) * step(diffuseColor.b * 1.10, diffuseColor.g);\n" +
               "  float isHeadRegion = clamp(vHeadMask, 0.0, 1.0);\n" +
               "  float isCloth = (1.0 - isSkin) * (1.0 - isHeadRegion);\n" +
               "  float fold = clamp(0.28 + pow(max(cLum, 0.002), 0.42) * 1.15, 0.24, 1.32);\n" +
@@ -273,19 +275,35 @@ export function makeHeroGlb(height) {
               "}"
             );
             shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <roughnessmap_fragment>",
+              "#include <roughnessmap_fragment>\n" +
+              "roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.62), isSkin * 0.55);"
+            );
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <normal_fragment_maps>",
+              "#include <normal_fragment_maps>\n" +
+              "normal = normalize(mix(normal, nonPerturbedNormal, isSkin * 0.75));"
+            );
+            shader.fragmentShader = shader.fragmentShader.replace(
               "#include <emissivemap_fragment>",
               "#include <emissivemap_fragment>\n" +
-              "float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.5);\n" +
-              "totalEmissiveRadiance += vec3(0.36, 0.78, 0.72) * hRimF * 0.62;"
+              "if (uRimAmt > 0.001) {\n" +
+              "  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 4.2);\n" +
+              "  totalEmissiveRadiance += vec3(0.78, 0.82, 0.88) * hRimF * uRimAmt * (1.0 - isSkin);\n" +
+              "}"
             );
           };
         } else {
           mat.onBeforeCompile = function (shader) {
+            shader.uniforms.uRimAmt = mat.userData.uRimAmt;
+            shader.fragmentShader = "uniform float uRimAmt;\n" + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace(
               "#include <emissivemap_fragment>",
               "#include <emissivemap_fragment>\n" +
-              "float hRimH = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.7);\n" +
-              "totalEmissiveRadiance += vec3(0.48, 0.68, 0.78) * hRimH * 0.36;"
+              "if (uRimAmt > 0.001) {\n" +
+              "  float hRimH = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 4.2);\n" +
+              "  totalEmissiveRadiance += vec3(0.78, 0.82, 0.88) * hRimH * (uRimAmt * 0.75);\n" +
+              "}"
             );
           };
         }

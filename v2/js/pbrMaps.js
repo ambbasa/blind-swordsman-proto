@@ -8,7 +8,7 @@ export const PBR_MAP_TABLE = Object.freeze({
   hero: Object.freeze({
     normal: 'hero_normal.webp',
     mr: 'hero_mr.webp',
-    normalScale: 1.0,
+    normalScale: 0.45,
     roughness: 1.0,
     metalness: 1.0
   }),

@@ -308,7 +308,7 @@ export function startLobby3d(canvas, cloakProf, forgeLv, opts) {
   return Promise.resolve(p).then(function () {
     if (!active) return false;
     if (!hero) {
-      hero = makeHeroGlb(2.25);
+      hero = makeHeroGlb(2.25, { preview: true });
       if (!hero) return false;
       scene.add(hero.fit);
     }
@@ -476,7 +476,7 @@ export function startCodex3d(canvas, species) {
     const codexH = isImugi ? 1.85 : (isBossM ? 2.35 : 2.15);
     cCamera.position.set(0, isImugi ? 1.68 : 1.45, isImugi ? 6.6 : 5.4);
     cCamera.lookAt(0, isImugi ? 1.38 : 1.15, 0);
-    cModel = sp === 'hero' ? makeHeroGlb(2.2) : makeBossGlb(codexH, sp);
+    cModel = sp === 'hero' ? makeHeroGlb(2.2, { preview: true }) : makeBossGlb(codexH, sp);
     if (!cModel) return false;
     cRoot = cModel.fit || cModel.root;
     cAnimIdx = 0;

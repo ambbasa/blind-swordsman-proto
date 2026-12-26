@@ -47,3 +47,22 @@ test('bottom HUD dashLabel enforces flex-shrink:0 and nowrap for 5-stack ilseom'
   assert.ok(block.includes('white-space: nowrap'), 'dashLabel must have white-space: nowrap');
   assert.ok(block.includes('overflow: visible'), 'dashLabel must not clip to ellipsis');
 });
+
+test('hero shader removes jade-teal/blue rim coating, zeros lobby preview rim, and softens skin normal', () => {
+  const heroSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
+  const pbrSrc = fs.readFileSync(path.join(ROOT, 'v2/js/pbrMaps.js'), 'utf8');
+  const lpSrc = fs.readFileSync(path.join(ROOT, 'v2/js/lobbyPreview3d.js'), 'utf8');
+  assert.equal(heroSrc.includes('vec3(0.36, 0.78, 0.72)'), false, 'jade-teal body rim must be removed');
+  assert.equal(heroSrc.includes('vec3(0.48, 0.68, 0.78)'), false, 'blue head rim must be removed');
+  assert.ok(heroSrc.includes('uRimAmt = { value: isPreview ? 0.0 : 0.11 }'), 'lobby preview rim must be 0 and combat rim <= 0.12');
+  assert.ok(heroSrc.includes('vec3(0.78, 0.82, 0.88)'), 'combat rim must use neutral moonlight white-gray');
+  assert.ok(heroSrc.includes('), 4.2)'), 'combat rim exponent must be thin (>= 4.2)');
+  assert.ok(heroSrc.includes('(1.0 - isSkin)'), 'combat rim must exclude skin');
+  assert.ok(heroSrc.includes('mix(normal, nonPerturbedNormal, isSkin * 0.75)'), 'skin normal map weave must be softened toward geometryNormal');
+  const nsMatch = pbrSrc.match(/hero:\s*Object\.freeze\(\{[\s\S]*?normalScale:\s*([0-9.]+)/);
+  assert.ok(nsMatch, 'hero normalScale must be defined in PBR_MAP_TABLE');
+  const ns = Number(nsMatch[1]);
+  assert.ok(ns >= 0.42 && ns <= 0.48, 'hero normalScale must be in 0.42..0.48, got ' + ns);
+  assert.ok(lpSrc.includes('makeHeroGlb(2.25, { preview: true })'), 'lobby preview must pass preview: true');
+  assert.ok(lpSrc.includes('makeHeroGlb(2.2, { preview: true })'), 'codex preview must pass preview: true');
+});
