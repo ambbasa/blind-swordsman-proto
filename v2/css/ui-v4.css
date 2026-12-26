@@ -2885,3 +2885,41 @@
 
 @keyframes hpHealPulse { 0% { box-shadow: 0 0 0 0 rgba(255,96,112,0); filter: brightness(1); } 28% { box-shadow: 0 0 12px 2px rgba(255,212,216,0.95), 0 0 20px 3px rgba(224,42,64,0.85); filter: brightness(1.45); } 100% { box-shadow: 0 0 0 0 rgba(255,96,112,0); filter: brightness(1); } }
 #hpPips .hp-bar-wrap.hp-heal-flash, .hp-bar-wrap.hp-heal-flash { animation: hpHealPulse 0.42s ease-out; }
+
+/* === v630 소울라이크 기력 바 === */
+#hud #hpWrap {
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+#hud #xpWrap {
+  bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+}
+#hud #staminaBar {
+  position: fixed;
+  bottom: calc(9px + env(safe-area-inset-bottom, 0px));
+  left: 12px;
+  width: 118px;
+  height: 6px;
+  background: rgba(8, 14, 18, 0.84);
+  border: 1px solid rgba(110, 224, 198, 0.42);
+  border-radius: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 15;
+}
+#hud #staminaFill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #3ac7a8 0%, #c8e68c 100%);
+  transition: width 60ms linear;
+}
+#hud #staminaBar.low {
+  border-color: rgba(235, 64, 58, 0.85);
+  animation: staminaLowPulse 0.48s ease-in-out infinite;
+}
+#hud #staminaBar.low #staminaFill {
+  background: linear-gradient(90deg, #c92a2a 0%, #ff6b57 100%);
+}
+@keyframes staminaLowPulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(235, 64, 58, 0); }
+  50% { box-shadow: 0 0 8px rgba(235, 64, 58, 0.75); }
+}

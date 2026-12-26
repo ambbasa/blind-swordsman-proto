@@ -1,4 +1,5 @@
 import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v629';
+import { rewardStamina, canExecuteBoss, executeBossGroggy } from './soulslikeCombat.js?v=v629';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -78,6 +79,7 @@ function preciseParry(prec, rec) {
   rt.S.parryFlash = isJust ? 0.32 : 0.25;
   rt.S.parryHits = [];
   rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
+  rewardStamina(rt.S);
   if (rt.bumpDaily) rt.bumpDaily('q_parry', 1);
   if (isJust) {
     rt.S.justParryN = (rt.S.justParryN || 0) + 1;
@@ -212,6 +214,7 @@ function doParry(rec) {
   r.type = 'tap';
   r.targets = r.targets || [];
   r.hits = r.hits || [];
+  if (canExecuteBoss(rt.S, rt.S.boss)) { r.parry = { execution: executeBossGroggy(rt, rt.S.boss, { killZombie: rt.killZombie }) }; return r; }
   /* v1.02 세키로식 3연속 리듬 패링 탭 판정 (쿨다운 무관 최우선) */
   const trial = rt.S.boss?.trial;
   if (signatureInput(trial, 'tap')) { r.parry = { sheath: !trial.outcome }; return r; }

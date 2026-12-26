@@ -12,6 +12,7 @@ import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v62
 import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v629';
 import { soulHitBonus } from './bossSoulslikeA.js?v=v629';
 import { breakSigProp } from './bossSignatureKit.js?v=v629';
+import { executeBossGroggy } from './soulslikeCombat.js?v=v629';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
@@ -693,6 +694,7 @@ function hurtZombie(z, amount, why, rec) {
     }
     const _bossTacticMul = tactic.mul + (tactic.backstab ? ((_ctB.backstabAdd || 0) + (_dgModB.backstabBonus || 0)) : 0);
     const _echoDgMul = (why === 'echo' && _dgModB.backstabBonus) ? (1 + _dgModB.backstabBonus) : 1;
+    if (z.state === 'groggy' && !z._execUsed && !isAuto && why === 'slash') { executeBossGroggy(rt, z, { killZombie }); return; }
     let dealt = Math.min(z.hp, amount * mult * _bossTacticMul * _echoDgMul * multiHitMul);
     let _hitGroggyCap = false;
     if (z.state === 'groggy' && z.groggyDmgCap > 0 && z.hp > z.maxHp * 0.15) {
@@ -741,17 +743,14 @@ function hurtZombie(z, amount, why, rec) {
       const sh = rec && (rec.shape || rec.type);
       const _isMultiTurnSlash = !!(why === 'slash' && rec && rec.freeSlash && ((rec._segCount || 0) >= 2 || (rec.segIdx || 0) >= 1));
       if (_isMultiTurnSlash && rt.S && (rt.S._bossDashSpamN || 0) > 0) rt.S._bossDashSpamN = 0;
-      let pDmg = why === 'bang' ? 3.5 : ((_isMultiTurnSlash || (sh && sh !== 'hline' && sh !== 'vline')) ? 1.1 : 0.65);
-      if (_isMultiTurnSlash) pDmg *= 1.25;
-      if (isCombo3) pDmg *= 1.2;
+      let pDmg = why === 'bang' ? 3.5 : ((_isMultiTurnSlash || (sh && sh !== 'hline' && sh !== 'vline')) ? 0.85 : 0.65);
+      if (_isMultiTurnSlash) pDmg *= 1.15;
+      if (isCombo3) pDmg *= 1.15;
       pDmg *= (1 + rt.poiseBonus() + (_ctB.poiseAdd || 0));
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);
       if (why !== 'bang' && why !== 'cleave' && why !== 'parry' && why !== 'counter') {
-        const cap = 1.15;
-        const left = Math.max(0, cap - (rec?._bossPoiseGiven || 0));
+        const left = Math.max(0, 0.95 - (rec?._bossPoiseGiven || 0));
         pDmg = Math.min(pDmg, left);
-        const curP = z.poise == null ? (z.poiseMax || 6) : z.poise;
-        pDmg = Math.min(pDmg, Math.max(0, curP - 1.0));
         if (rec) rec._bossPoiseGiven = (rec._bossPoiseGiven || 0) + pDmg;
       }
       pDmg *= _soulHit.poise;

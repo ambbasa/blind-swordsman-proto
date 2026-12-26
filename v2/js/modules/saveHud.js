@@ -551,6 +551,14 @@ function renderHud() {
       sh.hidden = true;
     }
   }
+  const stBar = $('staminaBar'), stFill = $('staminaFill');
+  if (stBar && stFill) {
+    const stMax = rt.S.staminaMax || 100;
+    const stCur = rt.S.stamina == null ? stMax : rt.S.stamina;
+    const stPct = Math.max(0, Math.min(100, (stCur / stMax) * 100)).toFixed(1) + '%';
+    hudDiff.width('staminaFill', stFill, stPct);
+    hudDiff.cls('staminaLow', stBar, 'low', stCur < 24 || (rt.S.staminaExhaustFlash || 0) > 0);
+  }
   renderBossBar();
   renderCharge();
   fillHp();

@@ -3,7 +3,7 @@ import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?
 import { applyMobFlankSteering } from './yukaSteering.js?v=v629';
 import { animateResultOverlay } from './uiMotion.js?v=v629';
 import { createPlayAudio } from './combatJuice.js?v=v629';
-import { grantSeasonPassXp } from './seasonPass.js?v=v629';
+import { grantSeasonPassXp } from './seasonPass.js?v=v629'; import { tickStamina } from './soulslikeCombat.js?v=v629';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -686,10 +686,8 @@ function step(dt) {
     rt.S.tempElem.t -= dt;
     if (rt.S.tempElem.t <= 0) { rt.S.tempElem = null; rt.renderHud(); }
   }
-  if (rt.S.bellT > 0) {
-    rt.S.bellT -= dt;
-    if (rt.S.bellT <= 0) rt.endBell();
-  }
+  tickStamina(rt.S, dt);
+  if (rt.S.bellT > 0) { rt.S.bellT -= dt; if (rt.S.bellT <= 0) rt.endBell(); }
   const bossTriggerAt = rt.devBossNow ? 1.2 : ((rt.S.stage && rt.S.stage.bossAt) || rt.CFG.bossAt);
   if (!rt.S.sandbox && !rt.S.challenge && !rt.S.bossSpawned && rt.S.elapsed >= bossTriggerAt) {
     /* §7.2: 보스 무늬 수에 모드 보정(수련 −2 · 고수 +2). 최소 2개. */

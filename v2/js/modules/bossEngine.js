@@ -12,6 +12,7 @@ import { createBossTotemReflect } from './bossTotemReflect.js?v=v629';
 import { createBossPhaseRites } from './bossPhaseRites.js?v=v629';
 import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v629';
 import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v629';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker } from './soulslikeCombat.js?v=v629';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -503,8 +504,7 @@ function nextBossPattern(z) {
     return;
   }
   const list = bossPatList(z);
-  const id = list[(z.patI || 0) % list.length];
-  z.patI = (z.patI || 0) + 1;
+  const id = selectSoulslikeBossPattern(z, list, rt.S && rt.S.hero) || list[0];
   startBossPattern(z, id);
 }
 function startBossPattern(z, id) {
@@ -569,8 +569,8 @@ function startBossPattern(z, id) {
   else if (id === 'laserSweep') startLaserSweep(z);
   else if (id === 'losBlast') startLosBlast(z);
   else if (id === 'chainStake') startChainStake(z);
-  else if (isPhase3UltId(id)) startPhase3Ult(rt, z, id, { bossCue, spawnShot, heroHurt });
-  else if (isDungeonGimmickId(id)) startDungeonGimmick(rt, z, id, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt });
+  else if (isPhase3UltId(id)) startPhase3Ult(rt, z, id, { bossCue, spawnShot, heroHurt, heroHurtForce });
+  else if (isDungeonGimmickId(id)) startDungeonGimmick(rt, z, id, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt, heroHurtForce });
   else startCharge(z);
 }
 /* v1.02 신규 레이드·액션 기믹 4종 (donut · soak · rhythm · tether) + 취약 중첩 */
@@ -984,13 +984,14 @@ function stepBossPat(z, dt) {
   stepHunterPresence(rt, z, dt);
   const soulRes = stepHunterSoul(rt, z, dt, { startSweep: startSweep, startSlam: startSlam, P: P });
   if (soulRes !== null) return soulRes;
+  stepExecutionMarker(rt, z, dt);
   if (st === 'groggy') {
-    if (z.stateT > (z.groggyDur || P.groggyT || 2.5)) { z.state = 'walk'; z.stateT = 0; z.groggyDur = 0; z.poise = z.poiseMax || P.poise || 6; if (rt.S && rt.S.flurryTime) rt.S.flurryTime.active = false; }
+    if (z.stateT > (z.groggyDur || P.groggyT || 2.5)) { clearExecutionMarker(rt, z); z.state = 'walk'; z.stateT = 0; z.groggyDur = 0; z.poise = z.poiseMax || P.poise || 6; if (rt.S && rt.S.flurryTime) rt.S.flurryTime.active = false; }
     return true;
   }
-  if (st === 'phase3Ult') { return stepPhase3Ult(rt, z, dt, { spawnShot, heroHurt }); }
+  if (st === 'phase3Ult') { return stepPhase3Ult(rt, z, dt, { spawnShot, heroHurt, heroHurtForce }); }
   if (st === 'dungeonGimmick') {
-    return stepDungeonGimmick(rt, z, dt, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt });
+    return stepDungeonGimmick(rt, z, dt, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt, heroHurtForce });
   }
   /* §4.4 합 겨루기: 3합. 1.2초 안에 뜬 무늬를 그으면 한 합, 늦으면 주인공이 밀리고 피해 1. */
   if (st === 'clash') {

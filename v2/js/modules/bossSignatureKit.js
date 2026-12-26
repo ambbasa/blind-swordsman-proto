@@ -280,8 +280,10 @@ function lanePoint(ox, oz, ang, d) {
   return { x: ox + Math.cos(ang) * d, z: oz + Math.sin(ang) * d };
 }
 
-function hurtHero(helpers, msg) {
-  if (helpers.heroHurt) helpers.heroHurt(1, msg);
+function hurtHero(helpers, msg, dmg) {
+  const n = dmg != null ? dmg : 24;
+  if (helpers.heroHurtForce) helpers.heroHurtForce(n, msg, { vuln: true });
+  else if (helpers.heroHurt) helpers.heroHurt(n, msg);
 }
 
 function fireFan(z, helpers, aimA, n, spread, speed, goldEvery) {
@@ -851,7 +853,7 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.4, z.z, { color: col, intensity: 5.5, duration: 0.22, distance: 12 });
       }
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
-      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2 && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
+      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2) hurtHero(helpers, spec.name + '에 피격되었습니다', 24);
     }
   } else if (spec.kind === 'zone_slam') {
     const pulses = spec.pulses || 2;
@@ -865,8 +867,8 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
       g.step = g.pulseCount;
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: spec.hitR || 4.3, colorHex: spec.colorHex, dur: 0.45 });
       if (rt.audio && rt.audio.drum) rt.audio.drum();
-      if (Math.hypot(hero.x - z.x, hero.z - z.z) < (spec.hitR || 4.3) && helpers.heroHurt) {
-        helpers.heroHurt(1, spec.name + ' 충격파에 피격되었습니다');
+      if (Math.hypot(hero.x - z.x, hero.z - z.z) < (spec.hitR || 4.3)) {
+        hurtHero(helpers, spec.name + ' 충격파에 피격되었습니다', 26);
       }
     }
   } else if (spec.kind === 'radial_volley' && (spec.waves || 1) > g.waveCount && t >= g.dur * 0.52) {
@@ -927,9 +929,9 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     const dist = Math.hypot(hero.x - z.x, hero.z - z.z);
     if (!spec.shape && spec.kind === 'cone_sweep') {
       const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(hero.z - z.z, hero.x - z.x) - g.aimA), Math.cos(Math.atan2(hero.z - z.z, hero.x - z.x) - g.aimA)));
-      if (diff < Math.PI / 3 && dist < (spec.range || 7.0) && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
-    } else if (!spec.shape && spec.kind !== 'radial_volley' && spec.kind !== 'zone_slam' && dist < 4.2 && helpers.heroHurt) {
-      helpers.heroHurt(1, spec.name + ' 폭발에 피격되었습니다');
+      if (diff < Math.PI / 3 && dist < (spec.range || 7.0)) hurtHero(helpers, spec.name + '에 피격되었습니다', 28);
+    } else if (!spec.shape && spec.kind !== 'radial_volley' && spec.kind !== 'zone_slam' && dist < 4.2) {
+      hurtHero(helpers, spec.name + ' 폭발에 피격되었습니다', 30);
     }
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.2, colorHex: spec.colorHex, ring: true, sparkCount: 14, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
     if (rt.audio && rt.audio.drum) rt.audio.drum();

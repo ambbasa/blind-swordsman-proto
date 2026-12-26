@@ -4,6 +4,7 @@ import { newSignature, signatureHint } from './signatureRites.js?v=v629';
 import { createTrial } from './actTrials.js?v=v629';
 import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v629';
 import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v629';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v629';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -114,7 +115,9 @@ function bossGroggy(z) {
   }
   rt.haptic([28, 36, 52]);
   const gt = BOSS_COMBAT_P1.groggyDur;
-  z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0; z.groggyDmgTaken = 0; z.groggyDmgCap = Math.max(1, Math.round((z.maxHp || 100) * 0.38));
+  z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0; z._execUsed = false; z.groggyDmgTaken = 0; z.groggyDmgCap = Math.max(1, Math.round((z.maxHp || 100) * 0.38));
+  ensureExecutionMarker(rt, z);
+  if (rt.showJudge) rt.showJudge('인살!');
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 2.2; rt.S.camZoomAmt = 4.2; }
   z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + gt);
   addShake(0.72);

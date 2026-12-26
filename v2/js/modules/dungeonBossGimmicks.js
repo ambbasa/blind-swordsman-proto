@@ -358,8 +358,9 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
       if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.2, colorHex: meta.colorHex, sparkCount: 10, debrisCount: 4, smokeCount: 3 });
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
-      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2 && helpers.heroHurt) {
-        helpers.heroHurt(1, '뇌전 섬광 돌진에 피격되었습니다');
+      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2) {
+        const fn = helpers.heroHurtForce || helpers.heroHurt;
+        if (fn) fn(24, '뇌전 섬광 돌진에 피격되었습니다', { vuln: true });
       }
     }
   }
@@ -394,17 +395,17 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
     if (g.tag) clearSigProps(rt, g.tag);
     if (g.id === 'goldVaultRain') {
       z.poise = Math.min(z.poiseMax || 6, (z.poise || 0) + 1.5);
-      if (dist < 4.5 && helpers.heroHurt) helpers.heroHurt(1, '도깨비 금고 충격파에 피격되었습니다');
+      if (dist < 4.5) { const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(28, '도깨비 금고 충격파에 피격되었습니다', { vuln: true }); }
     } else if (g.id === 'baguaMirror') {
       /* 정면 120도 거울광 직격 판정 (배후/측면은 안전) */
       const toHero = Math.atan2(hero.z - z.z, hero.x - z.x);
       let diff = Math.abs(toHero - g.aimA);
       if (diff > Math.PI) diff = Math.PI * 2 - diff;
-      if (diff < Math.PI / 3 && dist < 7.5 && helpers.heroHurt) {
-        helpers.heroHurt(1, '팔괘 거울 반사광에 피격되었습니다');
+      if (diff < Math.PI / 3 && dist < 7.5) {
+        const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(30, '팔괘 거울 반사광에 피격되었습니다', { vuln: true });
       }
-    } else if (dist < 4.2 && helpers.heroHurt) {
-      helpers.heroHurt(1, meta.name + ' 폭발에 피격되었습니다');
+    } else if (dist < 4.2) {
+      const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(30, meta.name + ' 폭발에 피격되었습니다', { vuln: true });
     }
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.6, colorHex: meta.colorHex, ring: true, sparkCount: 16, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
     if (rt.audio && rt.audio.drum) rt.audio.drum();

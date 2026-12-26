@@ -71,7 +71,7 @@ export function stepPhase3Ult(rt, z, dt, helpers) {
       z.x = cl.x; z.z = cl.z;
       if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
       if (v3) v3.spawnImpactBurst(z.x, z.z, { radius: 3.0, colorHex: spec.colorHex, debrisCount: 10, sparkCount: 10, smokeTint: 'soot', smokeCount: 3 });
-      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.8 && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
+      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.8) { const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(30, spec.name + '에 피격되었습니다', { vuln: true }); }
     } else if (u.step === 1 && f >= 0.62) {
       u.step = 2;
       const a = Math.atan2(hero.z - z.z, hero.x - z.x);
@@ -89,7 +89,7 @@ export function stepPhase3Ult(rt, z, dt, helpers) {
     if (u.step === 0 && f >= 0.34) {
       u.step = 1;
       if (v3) v3.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 3.8, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.48 });
-      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 3.6 && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
+      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 3.6) { const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(32, spec.name + '에 피격되었습니다', { vuln: true }); }
     } else if (u.step === 1 && f >= 0.68) {
       u.step = 2;
       const from = { x: z.x, z: z.z };
@@ -120,7 +120,7 @@ export function stepPhase3Ult(rt, z, dt, helpers) {
       if (helpers.spawnShot) {
         for (let i = 0; i < 8; i++) helpers.spawnShot({ x: z.x, z: z.z }, { ang: u.aimA + (i * Math.PI) / 4, speed: 6.0, gold: i % 4 === 0 });
       }
-      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 4.2 && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
+      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 4.2) { const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(32, spec.name + '에 피격되었습니다', { vuln: true }); }
       if (rt.audio && rt.audio.drum) rt.audio.drum();
     }
   } else if (u.id === 'dragonCataclysm') {
@@ -133,7 +133,7 @@ export function stepPhase3Ult(rt, z, dt, helpers) {
         for (let i = 0; i < 12; i++) helpers.spawnShot({ x: z.x, z: z.z }, { ang: u.aimA + (i * Math.PI) / 6, speed: 6.2, gold: i % 3 === 0 });
       }
       const d = Math.hypot(hero.x - z.x, hero.z - z.z);
-      if (d >= Math.max(0, r - 2.2) && d < r && helpers.heroHurt) helpers.heroHurt(1, spec.name + '에 피격되었습니다');
+      if (d >= Math.max(0, r - 2.2) && d < r) { const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(28, spec.name + '에 피격되었습니다', { vuln: true }); }
       if (rt.audio && rt.audio.drum) rt.audio.drum();
     }
   }

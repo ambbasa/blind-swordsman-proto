@@ -3,6 +3,7 @@
 import { checkForbiddenHit } from './freeSlash.js?v=v629';
 import { createCombatJuice } from './combatJuice.js?v=v629';
 import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v629';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v629';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -378,7 +379,7 @@ function consumeInputBuf() {
 }
 function beginDash(shape, opts) {
   opts = opts || {};
-  if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash) return null;
+  if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash || (rt.S.flaskDrinkT || 0) > 0) return null;
   /* §6.1 뿌리: 착지 직후 0.4초는 몸이 묶인다 — 획은 예약으로 남는다. */
   if (rt.terrainDashingBlocked()) {
     showJudge('뿌리에 묶였다');
@@ -407,10 +408,13 @@ function beginDash(shape, opts) {
   /* §5.4 두 원소 교대: 일섬마다 실리는 원소를 바꾼다. */
   if ((rt.S.elemSlots || []).length >= 2) rt.S.elemIdx = ((rt.S.elemIdx || 0) + 1) % 2;
   const tStart = rt.now();
+  const _stRes = consumeDashStamina(rt.S);
+  if (_stRes.exhausted) { showJudge('숨참'); if (rt.audio && rt.audio.whiff) rt.audio.whiff(false); }
   const rec = {
     type: shape, targets: targets.map(function (t) { return t.id; }), hits: [], items: [],
     t0: tStart, tInput: opts.tInput || tStart, chained: !!opts.chained, hitstopMs: 0,
-    segs: [], elem: rt.curElem(), cinematic: false, quality: rt.S.dashQuality
+    segs: [], elem: rt.curElem(), cinematic: false, quality: rt.S.dashQuality,
+    exhausted: _stRes.exhausted, exhaustDistMul: _stRes.distMul
   };
   rt.S.dashSeq = (rt.S.dashSeq || 0) + 1;
   rt.S.lastDash = rec;
@@ -423,7 +427,7 @@ function beginDash(shape, opts) {
 /* v2.0 자유 꺾기 일섬: 유저가 그린 1~5구간 폴리라인을 주인공 위치에서 순차 연쇄 일섬으로 실행한다. */
 function beginFreeDash(plan, opts) {
   opts = opts || {};
-  if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash || !plan || !plan.valid || !plan.segments.length) return null;
+  if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash || (rt.S.flaskDrinkT || 0) > 0 || !plan || !plan.valid || !plan.segments.length) return null;
   if (rt.terrainDashingBlocked()) {
     showJudge('뿌리에 묶였다');
     enqueueInputBuf({ freePlan: plan, type: 'hline', t0: opts.tInput || rt.now(), ttl: 550, quality: opts.quality ?? 1 });
@@ -449,6 +453,8 @@ function beginFreeDash(plan, opts) {
       freeCount: plan.segments.length
     };
   });
+  const _stRes = consumeDashStamina(rt.S);
+  if (_stRes.exhausted) { showJudge('숨참'); if (rt.audio && rt.audio.whiff) rt.audio.whiff(false); }
   const rec = {
     type: shapeByTurns,
     freeSlash: true,
@@ -456,7 +462,8 @@ function beginFreeDash(plan, opts) {
     targets: queue.map(function (t) { return t.id; }),
     hits: [], items: [],
     t0: tStart, tInput: opts.tInput || tStart, chained: !!opts.chained, hitstopMs: 0,
-    segs: [], elem: rt.curElem(), cinematic: false, quality: rt.S.dashQuality
+    segs: [], elem: rt.curElem(), cinematic: false, quality: rt.S.dashQuality,
+    exhausted: _stRes.exhausted, exhaustDistMul: _stRes.distMul
   };
   rt.S.lastDash = rec;
   rt.S.dashQueue = queue;
@@ -509,6 +516,12 @@ function startSeg() {
     const u = rt.clamp(tl / rl, 0, 1);
     raw = { x: from.x + (raw.x - from.x) * u, z: from.z + (raw.z - from.z) * u };
     to = { x: from.x + (to0.x - from.x) * u, z: from.z + (to0.z - from.z) * u };
+  }
+  const _exh = !!(rt.S.lastDash && rt.S.lastDash.exhausted);
+  if (_exh) {
+    const em = (rt.S.lastDash && rt.S.lastDash.exhaustDistMul) || 0.65;
+    raw = { x: from.x + (raw.x - from.x) * em, z: from.z + (raw.z - from.z) * em };
+    to = { x: from.x + (to.x - from.x) * em, z: from.z + (to.z - from.z) * em };
   }
   /* v2.0 자유 꺾기 금지 기물 충돌 검사: 저주 혈석에 닿으면 그 지점에서 튕겨 연쇄 중단 */
   let forbiddenHit = null;
@@ -567,6 +580,7 @@ function startSeg() {
   } else if (rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 3) {
     dashIfr = 0;
   }
+  if (_exh) dashIfr = 0;
   if (dashIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, dashIfr);
   const _jdBoss = rt.S.boss;
   if (_jdBoss && _jdBoss.alive) {
@@ -581,6 +595,7 @@ function startSeg() {
       rt.S.parryCd = 0;
       rt.S._lastDashLandT = -9;
       rt.S.justDashN = (rt.S.justDashN || 0) + 1;
+      rewardStamina(rt.S);
       if (rt.addCharge) rt.addCharge(_jd.charge);
       if (rt.addHitstop) rt.addHitstop(_jd.hitstop);
       addDirCamPunch(to.x - from.x, to.z - from.z, 0.30, 0.14, BOSS_COMBAT_P1.zoomPunchJust);
