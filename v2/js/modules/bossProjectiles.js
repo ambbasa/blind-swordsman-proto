@@ -1,5 +1,5 @@
 /* v2/js/modules/bossProjectiles.js — v1.55 보스·원거리 몬스터 투사체(3D 종족별 투사체) 및 다중 장판 오브젝트 풀 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG, SHOT_ORB_VERT, SHOT_ORB_FRAG, SHOT_TAIL_VERT, SHOT_TAIL_FRAG } from './simanVfxShaders.js?v=v622';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG, SHOT_ORB_VERT, SHOT_ORB_FRAG, SHOT_TAIL_VERT, SHOT_TAIL_FRAG } from './simanVfxShaders.js?v=v623';
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;
@@ -18,6 +18,35 @@ const SHOT_STYLES = {
   frostshard: { core: 0xf0ffff, body: 0x164a78, outer: 0x5ce0ff, ring: 0xbef4ff, spark: 0x80e8ff, quarks: 'frost', scale: 1.16, msg: '빙결 창 파편에 맞았습니다.' },
   fanblade:   { core: 0xfff4cc, body: 0x6b1408, outer: 0xff6a1a, ring: 0xffcc52, spark: 0xff8838, quarks: 'flame', scale: 1.22, msg: '화염 부채 검기에 맞았습니다.' }
 };
+
+export function buildShotTailGeometry(T) {
+  const ribbon = new T.PlaneGeometry(0.62, 1.55, 4, 8);
+  ribbon.translate(0, 0.775, 0);
+  const rp = ribbon.attributes.position;
+  const ruv = ribbon.attributes.uv;
+  for (let i = 0; i < rp.count; i++) {
+    const taper = 1.0 - 0.88 * ruv.getY(i);
+    rp.setX(i, rp.getX(i) * taper);
+  }
+  ribbon.rotateX(-Math.PI * 0.5);
+  const cross = ribbon.clone();
+  cross.rotateZ(Math.PI * 0.5);
+  const geo = new T.BufferGeometry();
+  for (const name of ['position', 'uv', 'normal']) {
+    const a = ribbon.attributes[name], b = cross.attributes[name];
+    const arr = new Float32Array(a.array.length + b.array.length);
+    arr.set(a.array, 0);
+    arr.set(b.array, a.array.length);
+    geo.setAttribute(name, new T.BufferAttribute(arr, a.itemSize));
+  }
+  const idx = Array.from(ribbon.index.array);
+  const off = ribbon.attributes.position.count;
+  for (let i = 0; i < cross.index.count; i++) idx.push(cross.index.array[i] + off);
+  geo.setIndex(idx);
+  ribbon.dispose();
+  cross.dispose();
+  return geo;
+}
 
 function makeTalismanCanvasTex(THREE, isGold) {
   if (typeof document === 'undefined') return null;
@@ -53,7 +82,7 @@ export function createBossProjectiles(deps) {
   const { rt, heroHurt, heroHurtForce, stepReflectedShot } = deps;
   const hurtForce = heroHurtForce || heroHurt;
 
-  let _coreGeo = null, _orbGeo = null, _flameConeGeo = null, _wispGeo = null, _ringGeo = null, _ring2Geo = null;
+  let _coreGeo = null, _orbGeo = null, _flameConeGeo = null;
   let _talismanGeo = null, _featherGeo = null, _waveGeo = null, _arrowGeo = null, _frostGeo = null, _hazGeo = null, _trailMat = null;
   let _talTexRed = null, _talTexGold = null;
   const _styleMats = {};
@@ -65,17 +94,8 @@ export function createBossProjectiles(deps) {
     if (!_coreGeo) _coreGeo = new T.SphereGeometry(0.15, 12, 10);
     if (!_orbGeo) _orbGeo = new T.SphereGeometry(0.27, 16, 12);
     if (!_flameConeGeo) {
-      /* v597: 유기적 셰이더 페이드 연기·화염 꼬리 (오픈 테이퍼 원뿔, 날카로운 삼각 경계 제거) */
-      _flameConeGeo = new T.ConeGeometry(0.24, 1.38, 14, 6, true);
-      _flameConeGeo.translate(0, -0.45, 0);
-      _flameConeGeo.rotateX(-Math.PI * 0.5);
+      _flameConeGeo = buildShotTailGeometry(T);
     }
-    if (!_wispGeo) {
-      /* 처녀귀신 도깨비불과 동일한 수직 3D 원혼 불꽃 */
-      _wispGeo = new T.ConeGeometry(0.28, 0.82, 8);
-    }
-    if (!_ringGeo) _ringGeo = new T.TorusGeometry(0.38, 0.048, 6, 20);
-    if (!_ring2Geo) _ring2Geo = new T.TorusGeometry(0.46, 0.032, 6, 20);
     if (!_talismanGeo) _talismanGeo = new T.BoxGeometry(0.38, 0.62, 0.045);
     if (!_featherGeo) {
       _featherGeo = new T.OctahedronGeometry(0.32, 0);
@@ -87,12 +107,10 @@ export function createBossProjectiles(deps) {
       _waveGeo.rotateY(-Math.PI * 0.5);
     }
     if (!_arrowGeo) {
-      /* v514: 3D 혈월 화살 (유선형 화살대 + 예리한 촉, +Z 비행 방향) */
       _arrowGeo = new T.ConeGeometry(0.11, 1.38, 6);
       _arrowGeo.rotateX(Math.PI * 0.5);
     }
     if (!_frostGeo) {
-      /* v514: 3D 빙결 창/얼음 파편 */
       _frostGeo = new T.OctahedronGeometry(0.26, 0);
       _frostGeo.scale(0.58, 0.58, 2.45);
     }
@@ -139,14 +157,15 @@ export function createBossProjectiles(deps) {
           uColor: { value: new T.Color(cfg.outer) },
           uCoreCol: { value: new T.Color(cfg.core) },
           uTime: { value: 0 },
-          uOpacity: { value: 0.72 }
+          uOpacity: { value: 0.72 },
+          uMotion: { value: 1 }
         },
         vertexShader: SHOT_TAIL_VERT, fragmentShader: SHOT_TAIL_FRAG,
         transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false,
         side: T.DoubleSide
       });
       _styleMats[k] = {
-        core: mkGlow(cfg.core, 0.72, 1.7, 1.15),
+        core: mkGlow(cfg.core, 0.42, 1.7, 0.85),
         body: orbShader,
         solidBody: new T.MeshStandardMaterial({
           color: cfg.body, emissive: cfg.outer, emissiveIntensity: 0.58,
@@ -180,9 +199,6 @@ export function createBossProjectiles(deps) {
     u.core.material = mats.core;
     u.orb.material = mats.body;
     u.flame.material = mats.outer;
-    u.wisp.material = mats.body;
-    u.ring.material = mats.ring;
-    u.ring2.material = mats.ring;
     u.talisman.material = mats.tal || mats.outer;
     u.feather.material = mats.solidBody || mats.body;
     u.wave.material = mats.ring;
@@ -192,9 +208,6 @@ export function createBossProjectiles(deps) {
     u.core.visible = (k !== 'wave' && k !== 'fanblade' && k !== 'talisman' && k !== 'gold');
     u.orb.visible = false;
     u.flame.visible = false;
-    u.wisp.visible = false;
-    u.ring.visible = false;
-    u.ring2.visible = false;
     u.talisman.visible = false;
     u.feather.visible = false;
     u.wave.visible = false;
@@ -202,51 +215,35 @@ export function createBossProjectiles(deps) {
     if (u.frost) u.frost.visible = false;
 
     if (k === 'fire' || k === 'soul') {
-      /* 귀불 화염구 & 처녀귀신 원혼불: 동일한 3D 유선형 화염구 모형 (색상만 종족별 유지) */
       u.orb.visible = true;
       u.orb.position.set(0, 0, 0);
       u.orb.scale.set(1.05, 1.05, 1.05);
       u.flame.visible = true;
-      u.flame.scale.set(1.15, 1.15, 1.35);
-      u.ring.visible = false;
     } else if (k === 'talisman' || k === 'gold') {
-      /* 무당령 살부적 / 금빛 패링 부적: 고지 한지 3D 회전 부적판 (패링 가능 금빛 부적은 3D 금박 후광 링으로 직관 표시) */
       u.talisman.visible = true;
-      u.ring.visible = (k === 'gold');
-      u.ring2.visible = false;
     } else if (k === 'sunfeather') {
-      /* 삼족오 태양 깃털: 예리한 3D 태양 칼날 깃털 */
       u.feather.visible = true;
-      u.ring.visible = false;
+      u.flame.visible = true;
     } else if (k === 'foxorb') {
-      /* 구미호 여우구슬: 보랏빛 수정 구슬 + 교차 회전하는 이중 여우불 고리 */
       u.orb.visible = true;
       u.orb.position.set(0, 0, 0);
       u.orb.scale.set(1.12, 1.12, 1.12);
-      u.ring.visible = false;
-      u.ring2.visible = false;
+      u.flame.visible = true;
     } else if (k === 'jadebreath') {
-      /* 이무기 독룡탄: 비취 독결정 + 화염 꼬리 + 고리 */
       u.orb.visible = true;
       u.orb.position.set(0, 0, 0);
       u.orb.scale.set(1.18, 1.18, 1.18);
       u.flame.visible = true;
-      u.flame.scale.set(1.0, 1.0, 1.35);
-      u.ring.visible = false;
     } else if (k === 'wave' || k === 'fanblade') {
-      /* 보스 언월 횡참 / 쌍부채 초승달 3D 검기 파동 */
       u.wave.visible = true;
     } else if (k === 'arrow') {
-      /* 혈월 궁수 3D 화살 + 후미 불꽃 꼬리 */
       if (u.arrow) u.arrow.visible = true;
       u.flame.visible = true;
-      u.flame.scale.set(0.55, 0.55, 1.45);
     } else if (k === 'frostshard') {
-      /* 빙승·빙결시련 3D 얼음 창 파편 */
       if (u.frost) u.frost.visible = true;
-      u.ring.visible = true;
+      u.flame.visible = true;
     }
-    if (k !== 'soul') u.orb.position.set(0, 0, 0);
+    u.orb.position.set(0, 0, 0);
     grp.scale.setScalar(cfg.scale);
   }
 
@@ -260,22 +257,16 @@ export function createBossProjectiles(deps) {
       const orb = new rt.THREE.Mesh(_orbGeo, mats.body);
       const flame = new rt.THREE.Mesh(_flameConeGeo, mats.outer);
       flame.position.set(0, 0, -0.28);
-      const wisp = new rt.THREE.Mesh(_wispGeo, mats.body);
-      wisp.position.set(0, 0.14, 0);
-      const ring = new rt.THREE.Mesh(_ringGeo, mats.ring);
-      ring.rotation.x = Math.PI * 0.5;
-      const ring2 = new rt.THREE.Mesh(_ring2Geo, mats.ring);
-      ring2.rotation.set(Math.PI * 0.35, Math.PI * 0.25, 0);
       const talisman = new rt.THREE.Mesh(_talismanGeo, mats.tal || mats.outer);
       talisman.rotation.x = Math.PI * 0.32;
       const feather = new rt.THREE.Mesh(_featherGeo, mats.body);
       const wave = new rt.THREE.Mesh(_waveGeo, mats.outer);
       const arrow = new rt.THREE.Mesh(_arrowGeo, mats.body);
       const frost = new rt.THREE.Mesh(_frostGeo, mats.body);
-      grp.add(core, orb, flame, wisp, ring, ring2, talisman, feather, wave, arrow, frost);
+      grp.add(core, orb, flame, talisman, feather, wave, arrow, frost);
       grp.userData = {
         pooled: true, style: 'talisman',
-        core, orb, flame, wisp, ring, ring2, talisman, feather, wave, arrow, frost
+        core, orb, flame, talisman, feather, wave, arrow, frost
       };
     }
     applyShotStyle(grp, styleKey);
@@ -348,9 +339,7 @@ export function createBossProjectiles(deps) {
         sh.mesh.position.set(sh.x, py, sh.z);
         sh.mesh.rotation.y = Math.atan2(sh.vx, sh.vz);
         const u = sh.mesh.userData;
-        if (u && u.ring) {
-          u.ring.rotation.z += dt * 9.5;
-          if (u.ring2 && u.ring2.visible) u.ring2.rotation.y -= dt * 8.2;
+        if (u) {
           if (u.orb && u.orb.visible) {
             u.orb.rotation.x += dt * 5.2; u.orb.rotation.y += dt * 4.4;
             if (u.orb.material && u.orb.material.uniforms && u.orb.material.uniforms.uTime) u.orb.material.uniforms.uTime.value = sh.t;
@@ -358,14 +347,13 @@ export function createBossProjectiles(deps) {
           if (u.talisman && u.talisman.visible) u.talisman.rotation.z += dt * 11.0;
           if (u.feather && u.feather.visible) u.feather.rotation.z += dt * 12.0;
           if (u.flame && u.flame.visible) {
-            const fl = 1.02 + Math.sin(sh.t * 20) * 0.10;
-            u.flame.scale.set(fl, fl, 1.28);
-            if (u.flame.material && u.flame.material.uniforms && u.flame.material.uniforms.uTime) u.flame.material.uniforms.uTime.value = sh.t;
-          }
-          if (u.wisp && u.wisp.visible) {
-            const ws = 1.08 + Math.sin(sh.t * 20) * 0.16;
-            u.wisp.scale.set(1.18, 1.25 * ws, 1.18);
-            u.wisp.rotation.y += dt * 7.5;
+            const fu = u.flame.material && u.flame.material.uniforms;
+            const motion = (rt.reducedMotion && rt.reducedMotion()) ? 0 : 1;
+            const fl = 1.0 + Math.sin(sh.t * 20) * 0.08 * motion;
+            const thin = u.style === 'arrow' ? 0.55 : 1;
+            u.flame.scale.set(fl * thin, fl * thin, 1.3);
+            if (fu && fu.uTime) fu.uTime.value = sh.t;
+            if (fu && fu.uMotion) fu.uMotion.value = motion;
           }
           const pulse = 1.0 + Math.sin(sh.t * 18) * 0.12;
           if (u.core && u.core.visible) u.core.scale.setScalar(pulse);
@@ -404,7 +392,7 @@ export function createBossProjectiles(deps) {
       _hazardRuneTex.needsUpdate = true;
       return _hazardRuneTex;
     }
-    _hazardRuneTex = new T.TextureLoader().load('assets/textures/vfx/hazard_rune_ring.png?v=v622');
+    _hazardRuneTex = new T.TextureLoader().load('assets/textures/vfx/hazard_rune_ring.png?v=v623');
     _hazardRuneTex.colorSpace = T.NoColorSpace;
     _hazardRuneTex.wrapS = T.ClampToEdgeWrapping;
     _hazardRuneTex.wrapT = T.ClampToEdgeWrapping;

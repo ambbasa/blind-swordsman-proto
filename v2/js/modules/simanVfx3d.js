@@ -3,13 +3,13 @@
  * Unified zero-GC PBR 3D Combat VFX Engine (Alderford terrain-hugging ARPG + Defilade physical impact)
  */
 import * as THREE from 'three';
-import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v622';
+import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v623';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
   spawnCoreGlowPool, stepCoreGlowPool,
-} from './simanVfxPools.js?v=v622';
+} from './simanVfxPools.js?v=v623';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {

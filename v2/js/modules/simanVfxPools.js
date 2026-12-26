@@ -3,8 +3,8 @@
  * Pre-allocated zero-GC geometry, material, and pool builders for SimanVfx3D.
  */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './softGlow.js?v=v622';
-import { createInkSplatterPool } from './groundDecalPools.js?v=v622';
+import { createSoftGlowSprite } from './softGlow.js?v=v623';
+import { createInkSplatterPool } from './groundDecalPools.js?v=v623';
 import {
   SWIRL_VERT, SWIRL_FRAG,
   BOLT_RIBBON_VERT, BOLT_RIBBON_FRAG,
@@ -21,7 +21,7 @@ import {
   ELITE_LANE_FRAG,
   BATTLE_SCAR_VERT, BATTLE_SCAR_FRAG, BATTLE_SCAR_GLOW_FRAG,
   BOSS_AFTERIMAGE_VERT, BOSS_AFTERIMAGE_FRAG,
-} from './simanVfxShaders.js?v=v622';
+} from './simanVfxShaders.js?v=v623';
 
 const _texCache = {};
 let _fallbackTex = null;
@@ -35,7 +35,7 @@ function loadVfxTex(name, opts = {}) {
   const key = name + (opts.noColorSpace ? ':lin' : ':srgb');
   if (_texCache[key]) return _texCache[key];
   if (typeof Image === 'undefined') return getFallbackTex();
-  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v622');
+  const tex = new THREE.TextureLoader().load('assets/textures/vfx/' + name + '?v=v623');
   tex.colorSpace = opts.noColorSpace ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;

@@ -1,5 +1,4 @@
 /* v2/js/modules/simanVfxShaders.js — Unified PBR 3D Combat VFX GLSL Library */
-
 const NOISE_GLSL = /* glsl */`
 float svH21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -25,7 +24,6 @@ float svFbm(vec2 p) {
   return v;
 }
 `;
-
 export const SWIRL_VERT = /* glsl */`
 varying vec2 vUv;
 void main() {
@@ -33,7 +31,6 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
-
 export const SWIRL_FRAG = /* glsl */`
 uniform float uProgress;
 uniform float uSeed;
@@ -62,7 +59,6 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-
 export const BOLT_RIBBON_VERT = /* glsl */`
 attribute vec3 aOther;
 attribute float aSide;
@@ -103,7 +99,6 @@ void main() {
   gl_Position = clip;
 }
 `;
-
 export const BOLT_RIBBON_FRAG = /* glsl */`
 varying float vSide;
 varying vec3 vCoreCol;
@@ -123,7 +118,6 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-
 export const EMBER_VERT = /* glsl */`
 attribute vec3 aOther;
 attribute float aSide;
@@ -154,7 +148,6 @@ void main() {
   gl_Position = projectionMatrix * mv0;
 }
 `;
-
 export const EMBER_FRAG = /* glsl */`
 varying float vSide;
 varying float vEnd;
@@ -175,7 +168,6 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-
 export const STRIKE_HALO_FRAG = /* glsl */`
 uniform float uProgress;
 uniform vec3 uColor;
@@ -200,7 +192,6 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-
 export const BILLOW_VERT = /* glsl */`
 attribute vec3 aPos;
 attribute float aScale;
@@ -225,7 +216,6 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }
 `;
-
 export const BILLOW_FRAG = /* glsl */`
 varying vec2 vUv;
 varying float vAlpha;
@@ -249,7 +239,6 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-
 export const SLASH_RIBBON_VERT = /* glsl */`
 varying vec2 vUv;
 void main() {
@@ -257,7 +246,6 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
-
 export const SLASH_RIBBON_FRAG = /* glsl */`
 uniform float uProgress;
 uniform float uSeed;
@@ -294,7 +282,6 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-
 export const SLASH_INK_VERT = /* glsl */`
 uniform float uProgress;
 uniform float uSeed;
@@ -308,7 +295,6 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
-
 export const SLASH_INK_FRAG = /* glsl */`
 uniform float uProgress;
 uniform float uSeed;
@@ -335,7 +321,6 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-
 export const SMOKE_PLUME_VERT = /* glsl */`
 attribute vec3 aPos;
 attribute float aScale;
@@ -363,7 +348,6 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }
 `;
-
 export const SMOKE_PLUME_FRAG = /* glsl */`
 varying vec2 vUv;
 varying float vAlpha;
@@ -790,12 +774,13 @@ void main() {
   vec3 N = normalize(vNormalV);
   vec3 V = normalize(vViewPos);
   float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
-  float fres = pow(1.0 - ndv, 1.85);
+  float fres = pow(1.0 - ndv, 2.4);
   float turb = svFbm(vLocalPos.xy * 4.5 + vec2(vLocalPos.z * 3.2 - uTime * 3.8, uTime * 2.1));
-  /* Dark volcanic/ink center with glowing turbulent ember rim — reads as PBR fire/spirit, not flat orange sphere */
-  vec3 col = mix(uBodyCol * 0.55, uOuterCol * 0.95, smoothstep(0.18, 0.82, turb * 0.72 + fres * 0.58));
-  col = mix(col, uCoreCol * 1.25, smoothstep(0.58, 0.95, fres * 0.78 + turb * 0.42));
-  float alpha = clamp(0.86 + fres * 0.14, 0.0, 1.0);
+  float core = pow(ndv, 4.0) * (0.82 + 0.18 * turb);
+  vec3 shell = mix(uBodyCol * 1.15, uOuterCol * 0.95, smoothstep(0.25, 0.85, turb));
+  vec3 col = mix(shell, uCoreCol * 1.25, smoothstep(0.35, 0.92, core));
+  col = mix(col, uBodyCol * 0.7, fres * 0.55);
+  float alpha = clamp(0.90 + core * 0.10, 0.0, 1.0);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -804,9 +789,19 @@ void main() {
 
 export const SHOT_TAIL_VERT = /* glsl */`
 varying vec2 vUv;
+uniform float uTime;
+uniform float uMotion;
+${NOISE_GLSL}
 void main() {
   vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec3 pos = position;
+  float rad = length(pos.xy);
+  if (rad > 0.0001) {
+    float t = uTime * uMotion;
+    float wob = svFbm(vec2(uv.x * 5.0 + t * 0.4, uv.y * 3.0 - t * 1.3));
+    pos.xy *= 0.72 + 0.56 * wob;
+  }
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
 }
 `;
 
@@ -815,19 +810,25 @@ uniform vec3 uColor;
 uniform vec3 uCoreCol;
 uniform float uTime;
 uniform float uOpacity;
+uniform float uMotion;
 varying vec2 vUv;
 ${NOISE_GLSL}
 void main() {
-  /* vUv.y = 0 at orb base, 1 at trailing tip */
   float along = vUv.y;
-  float n = svFbm(vec2(vUv.x * 5.0 + uTime * 1.4, along * 4.5 - uTime * 4.6));
-  float dissolve = smoothstep(0.06, 0.92, (1.0 - along) * (0.68 + 0.55 * n));
-  float baseFade = smoothstep(0.0, 0.14, along);
-  float tipFade = 1.0 - smoothstep(0.68, 1.0, along);
-  float a = dissolve * baseFade * tipFade * uOpacity;
+  float t = uTime * uMotion;
+  vec2 flow = vec2(vUv.x * 4.0, along * 3.2 - t * 1.6);
+  float warp = svFbm(flow + vec2(t * 0.35, 0.0));
+  float n = svFbm(flow + vec2(warp * 1.4, -warp * 0.9));
+  float across = abs(vUv.x - 0.5) * 2.0;
+  float width = mix(0.95, 0.06, pow(along, 0.85)) * (0.72 + 0.55 * n);
+  float ribbon = 1.0 - smoothstep(width * 0.25, width, across + (n - 0.5) * 0.28);
+  float tipFade = 1.0 - smoothstep(0.42 + 0.38 * n, 1.0, along);
+  float head = smoothstep(0.0, 0.08, along);
+  float a = ribbon * tipFade * head * (0.45 + 0.55 * n) * uOpacity * 1.35;
   if (a < 0.015) discard;
-  vec3 col = mix(uColor * 0.78, uCoreCol * 1.15, (1.0 - along) * 0.65 * n);
-  gl_FragColor = vec4(col, clamp(a, 0.0, 0.85));
+  float spine = (1.0 - across) * (1.0 - along);
+  vec3 col = mix(uColor * 0.75, uCoreCol * 1.15, spine * (0.4 + 0.6 * n));
+  gl_FragColor = vec4(col, clamp(a, 0.0, 0.82));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
