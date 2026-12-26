@@ -155,7 +155,7 @@ function syncWorldFade() {
     fx = -e[8]; fz = -e[10];
     if (Math.hypot(fx, fz) < 1e-4) { fx = 0; fz = -1; }
   }
-  rt.updateWorldFade(rt.arenaActive()?rt.S.arena:hero, rt.arenaActive()?rt.arenaR()*1.65:R, 0, 12.5, fogRgb(), !!(rt.S && rt.S.playing), fx, fz);
+  rt.updateWorldFade(hero, R, 0, 12.5, fogRgb(), !!(rt.S && rt.S.playing), fx, fz);
   rt.WF_POST.post = 0; /* v565 true clean reset */
   const hs = rt.heroScreen();
   rt.WF_POST.heroScreen.set(hs.x, hs.y);

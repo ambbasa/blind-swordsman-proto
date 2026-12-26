@@ -7,9 +7,13 @@ export const DROP_MODEL_BY_KIND = {
   magnet: 'drop_relic_orb', bang: 'drop_relic_orb'
 };
 
-export const CRYSTAL_TINT = { ice: 0x48d8ff, fire: 0xff5a22, poison: 0x44e058 };
+export const CRYSTAL_TINT = {
+  ice: { color: 0x3d6e82, emissive: 0x234b5c, intensity: 0.65 },
+  fire: { color: 0x8c3b20, emissive: 0x6e2712, intensity: 0.72 },
+  poison: { color: 0x346b4c, emissive: 0x1e4d33, intensity: 0.65 }
+};
 
-const DROP_SCALE = 1.25;
+const DROP_SCALE = 1.0;
 const HOVER = 0.1;
 
 const templates = new Map();
@@ -30,10 +34,10 @@ function tintedCrystal(base, kind) {
   let m = tintCache.get(key);
   if (!m) {
     m = base.clone();
-    const hex = CRYSTAL_TINT[kind];
-    m.color.setHex(hex);
-    m.emissive.setHex(hex);
-    m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.9);
+    const tint = CRYSTAL_TINT[kind];
+    m.color.setHex(tint.color);
+    m.emissive.setHex(tint.emissive);
+    m.emissiveIntensity = tint.intensity;
     m.userData.sharedMat = true;
     tintCache.set(key, m);
   }
