@@ -3,6 +3,7 @@ import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v631';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
 import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v631';
 import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v631';
+import { normalizeQuaternionHemisphere } from './modules/bossAnimQuat.js?v=v631';
 import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v631';
 import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v631';
 import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v631';
@@ -353,6 +354,7 @@ export function makeBossGlb(height, species) {
   /* v1.84 2D 일러스트 Hunyuan3D 조형·텍스처 몬스터 전용 3D 무기 GLB 장착 */
   const weaponFx = attachMonsterWeapon3D(scene, sp, targetH, k);
 
+  normalizeQuaternionHemisphere(gltf.animations);
   const mixer = new THREE.AnimationMixer(scene);
   const actions = mapGlbActions(mixer, gltf.animations, sp);
   const phaseSeed = Math.random();

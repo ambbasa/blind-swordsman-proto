@@ -2995,5 +2995,6 @@
   bottom: calc(100% + 5px);
 }
 #app.boss-active #guide {
-  bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+  /* 좌하단 '반격 일섬' 칩(바닥에서 ~155px)과 우측 기물 버튼 위로 올려 겹침 0 */
+  bottom: calc(184px + env(safe-area-inset-bottom, 0px));
 }

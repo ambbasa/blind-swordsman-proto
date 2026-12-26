@@ -7,6 +7,7 @@
  */
 import { clamp01 } from './mathUtil.js?v=v631';
 import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v631';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v631';
 
 export const PHASE3_PAT_SPECS = Object.freeze({
   bloodMoonHunt: Object.freeze({ name: '혈월 사냥 · 최종 연격', cue: 'red', dur: 3.4, colorHex: 0xe62e3d, hint: '2연 추적 도약 뒤 십자 혈파 — 사선으로 회피!' }),
@@ -56,6 +57,7 @@ export function startPhase3Ult(rt, z, id, helpers) {
 export function stepPhase3Ult(rt, z, dt, helpers) {
   const u = z.p3u;
   if (!u) { z.state = 'walk'; z.stateT = 0; return true; }
+  if (z._glide) stepBossGlide(rt, z, dt);
   const spec = PHASE3_PAT_SPECS[u.id];
   const t = z.stateT || 0;
   const hero = rt.S.hero;
@@ -71,22 +73,22 @@ export function stepPhase3Ult(rt, z, dt, helpers) {
       const nx = z.x + Math.cos(a) * 5.0, nz = z.z + Math.sin(a) * 5.0;
       const cl = rt.clampPointToArena ? rt.clampPointToArena(nx, nz, 1.4) : { x: nx, z: nz };
       if (v3 && v3.spawnBossAfterimage) v3.spawnBossAfterimage({ x: z.x, z: z.z }, cl, z.obj, { count: 4, dur: 0.26, tintHex: spec.colorHex });
-      z.x = cl.x; z.z = cl.z;
-      if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
-      if (v3) v3.spawnImpactBurst(z.x, z.z, { radius: 3.0, colorHex: spec.colorHex, debrisCount: 10, sparkCount: 10, smokeTint: 'soot', smokeCount: 3 });
-      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.8) { const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(30, spec.name + '에 피격되었습니다', { vuln: true }); }
+      beginBossGlide(z, cl, BOSS_GLIDE.phase3, function () {
+        if (v3) v3.spawnImpactBurst(z.x, z.z, { radius: 3.0, colorHex: spec.colorHex, debrisCount: 10, sparkCount: 10, smokeTint: 'soot', smokeCount: 3 });
+        if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.8) { const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(30, spec.name + '에 피격되었습니다', { vuln: true }); }
+      });
     } else if (u.step === 1 && f >= 0.62) {
       u.step = 2;
       const a = lockedAimOr(u, 'bm2', Math.atan2(hero.z - z.z, hero.x - z.x));
       const nx = z.x + Math.cos(a) * 5.2, nz = z.z + Math.sin(a) * 5.2;
       const cl = rt.clampPointToArena ? rt.clampPointToArena(nx, nz, 1.4) : { x: nx, z: nz };
-      z.x = cl.x; z.z = cl.z;
-      if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
-      if (helpers.spawnShot) {
-        for (let i = 0; i < 8; i++) helpers.spawnShot({ x: z.x, z: z.z }, { ang: a + (i * Math.PI) / 4, speed: 6.4, gold: i % 2 === 0 });
-      }
-      if (v3) v3.spawnShockRing(z.x, z.z, { r0: 0.5, r1: 5.5, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.5 });
-      if (rt.audio && rt.audio.drum) rt.audio.drum();
+      beginBossGlide(z, cl, BOSS_GLIDE.phase3, function () {
+        if (helpers.spawnShot) {
+          for (let i = 0; i < 8; i++) helpers.spawnShot({ x: z.x, z: z.z }, { ang: a + (i * Math.PI) / 4, speed: 6.4, gold: i % 2 === 0 });
+        }
+        if (v3) v3.spawnShockRing(z.x, z.z, { r0: 0.5, r1: 5.5, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.5 });
+        if (rt.audio && rt.audio.drum) rt.audio.drum();
+      });
     }
   } else if (u.id === 'namelessExecution') {
     if (u.step === 0 && f >= 0.34) {
@@ -98,12 +100,13 @@ export function stepPhase3Ult(rt, z, dt, helpers) {
       const from = { x: z.x, z: z.z };
       const a = Math.atan2(hero.z - z.z, hero.x - z.x);
       const cl = rt.clampPointToArena ? rt.clampPointToArena(z.x + Math.cos(a) * 6.5, z.z + Math.sin(a) * 6.5, 1.4) : { x: z.x + Math.cos(a) * 6.5, z: z.z + Math.sin(a) * 6.5 };
-      z.x = cl.x; z.z = cl.z;
-      if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
-      if (v3) v3.spawnSlashRibbon(from, cl, { isBoss: true, width: 1.1, height: 1.1, straight: true, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.28 });
-      if (helpers.spawnShot) {
-        for (let i = 0; i < 6; i++) helpers.spawnShot({ x: z.x, z: z.z }, { ang: a + (i * Math.PI) / 3, speed: 6.6, gold: i % 2 === 0 });
-      }
+      if (v3 && v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, cl, z.obj, { count: 4, dur: 0.24, tintHex: spec.colorHex });
+      beginBossGlide(z, cl, BOSS_GLIDE.phase3, function () {
+        if (v3) v3.spawnSlashRibbon(from, cl, { isBoss: true, width: 1.1, height: 1.1, straight: true, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.28 });
+        if (helpers.spawnShot) {
+          for (let i = 0; i < 6; i++) helpers.spawnShot({ x: z.x, z: z.z }, { ang: a + (i * Math.PI) / 3, speed: 6.6, gold: i % 2 === 0 });
+        }
+      });
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
     }
   } else if (u.id === 'abyssalCollapse') {

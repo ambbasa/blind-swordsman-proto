@@ -5,6 +5,7 @@ import { clamp01 } from './mathUtil.js?v=v631';
 import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v631';
 import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v631';
 import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v631';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v631';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -434,10 +435,9 @@ function stepBackstepFan(rt, z, g, spec, dt, t, helpers) {
     const back = g.aimA + Math.PI;
     const from = { x: z.x, z: z.z };
     const cl = rt.clipBound ? rt.clipBound(lanePoint(z.x, z.z, back, spec.stepDist || 4.3)) : lanePoint(z.x, z.z, back, spec.stepDist || 4.3);
-    z.x = cl.x; z.z = cl.z;
-    if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
+    beginBossGlide(z, cl, BOSS_GLIDE.backstep);
     const v3 = vfxOf(rt);
-    if (v3 && v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, { x: z.x, z: z.z }, z.obj, { count: 3, dur: 0.24, tintHex: spec.colorHex });
+    if (v3 && v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, { x: cl.x, z: cl.z }, z.obj, { count: 3, dur: 0.24, tintHex: spec.colorHex });
     if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
   }
   const shots = [g.dur * 0.48, g.dur * 0.74];
@@ -565,16 +565,17 @@ function stepIaidoLine(rt, z, g, spec, dt, t, helpers) {
   const from = { x: z.x, z: z.z };
   const reach = Math.min(8.5, Math.hypot(hero.x - z.x, hero.z - z.z) + 2.6);
   const cl = rt.clipBound ? rt.clipBound(lanePoint(z.x, z.z, g.aimA, reach)) : lanePoint(z.x, z.z, g.aimA, reach);
-  z.x = cl.x; z.z = cl.z;
-  if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
   const v3 = vfxOf(rt);
   if (v3) {
-    v3.spawnSlashRibbon(from, { x: z.x, z: z.z }, { isBoss: true, width: 0.72, height: 1.0, straight: true, colorHex: spec.colorHex, coreHex: 0xfff4d6, dur: 0.20 });
-    scar(rt, (from.x + z.x) / 2, (from.z + z.z) / 2, g.aimA, Math.max(2.5, reach), 0.55, spec.colorHex, 1.4);
-    if (v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, { x: z.x, z: z.z }, z.obj, { count: 4, dur: 0.22, tintHex: spec.colorHex });
+    v3.spawnSlashRibbon(from, { x: cl.x, z: cl.z }, { isBoss: true, width: 0.72, height: 1.0, straight: true, colorHex: spec.colorHex, coreHex: 0xfff4d6, dur: 0.20 });
+    scar(rt, (from.x + cl.x) / 2, (from.z + cl.z) / 2, g.aimA, Math.max(2.5, reach), 0.55, spec.colorHex, 1.4);
+    if (v3.spawnBossAfterimage) v3.spawnBossAfterimage(from, { x: cl.x, z: cl.z }, z.obj, { count: 4, dur: 0.22, tintHex: spec.colorHex });
   }
   if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
-  if (laneDist(hero.x, hero.z, from.x, from.z, g.aimA, reach + 0.6) < 0.95) hurtHero(helpers, spec.name + '에 피격되었습니다');
+  const aimA = g.aimA;
+  beginBossGlide(z, cl, BOSS_GLIDE.dash, function () {
+    if (laneDist(hero.x, hero.z, from.x, from.z, aimA, reach + 0.6) < 0.95) hurtHero(helpers, spec.name + '에 피격되었습니다');
+  });
 }
 
 /* 7장 고목 뿌리 휩쓸기: 전방 140도(±1.22 rad) 광역 뿌리 휩쓸기 */
@@ -839,12 +840,10 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
       const _fx0 = { x: z.x, z: z.z };
       const cl = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * (spec.stepDist || 4.3), z: z.z + Math.sin(a) * (spec.stepDist || 4.3) })
         : { x: z.x + Math.cos(a) * 4.3, z: z.z + Math.sin(a) * 4.3 };
-      z.x = cl.x; z.z = cl.z;
-      if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
       const v3 = rt.three && rt.three.vfx3d;
       if (v3) {
         const col = spec.colorHex;
-        v3.spawnSlashRibbon(_fx0, { x: z.x, z: z.z }, {
+        v3.spawnSlashRibbon(_fx0, { x: cl.x, z: cl.z }, {
           isBoss: true, width: 1.1, height: 1.0, bowMul: 0.02, straight: true,
           colorHex: col, coreHex: 0xffffff, dur: 0.28,
         });
@@ -857,7 +856,9 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.4, z.z, { color: col, intensity: 5.5, duration: 0.22, distance: 12 });
       }
       if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
-      if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2) hurtHero(helpers, spec.name + '에 피격되었습니다', 24);
+      beginBossGlide(z, cl, BOSS_GLIDE.dash, function () {
+        if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2) hurtHero(helpers, spec.name + '에 피격되었습니다', 24);
+      });
     }
   } else if (spec.kind === 'zone_slam') {
     const pulses = spec.pulses || 2;
@@ -880,15 +881,24 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
     g.step = g.waveCount;
     fireVolleyWave(z, helpers, spec, Math.atan2(hero.z - z.z, hero.x - z.x), g.waveCount - 1);
     if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
-  } else if (spec.kind === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0)) {
+  } else if (spec.kind === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0) - 0.2 && t < (spec.moveAt || 1.0)) {
+    const fo = Math.max(0, ((spec.moveAt || 1.0) - t) / 0.2);
+    setOpacity(z, 0.22 * fo);
+  }
+  if (spec.kind === 'ambush_strike' && g.ambushArrived && !(g.ambushFadeIn >= 1)) {
+    g.ambushFadeIn = Math.min(1, (g.ambushFadeIn || 0) + dt / 0.14);
+    setOpacity(z, g.ambushFadeIn);
+    if (g.ambushFadeIn >= 1 && rt.audio && rt.audio.gong) rt.audio.gong();
+  }
+  if (spec.kind === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0)) {
     g.ambushMoved = true;
     g.step = 1;
     const behindA = Math.atan2(z.z - hero.z, z.x - hero.x) + Math.PI;
     const cl = rt.clipBound ? rt.clipBound({ x: hero.x + Math.cos(behindA) * 2.7, z: hero.z + Math.sin(behindA) * 2.7 }) : { x: hero.x, z: hero.z };
-    z.x = cl.x; z.z = cl.z;
-    if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
-    setOpacity(z, 1.0);
-    if (rt.audio && rt.audio.gong) rt.audio.gong();
+    /* 은신 페이드아웃 → 숨은 채 보간 이동 → 페이드인 */
+    setOpacity(z, 0);
+    g.ambushFadeIn = 0;
+    beginBossGlide(z, cl, BOSS_GLIDE.ambush, function () { g.ambushArrived = true; });
   } else if (spec.kind === 'vortex_pull') {
     const dx = z.x - hero.x, dz = z.z - hero.z;
     const d = Math.hypot(dx, dz) || 1;
@@ -904,6 +914,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
   const g = z.dg;
   const spec = g && BOSS_SIGNATURE_SPECS[g.id];
   if (!g || !spec) { z.state = 'walk'; z.stateT = 0; return true; }
+  if (z._glide) stepBossGlide(rt, z, dt);
   const hero = rt.S.hero;
   const t = z.stateT || 0;
 

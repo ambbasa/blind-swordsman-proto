@@ -1,4 +1,5 @@
 import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v631';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v631';
 import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v631';
 import { applyMobFlankSteering } from './yukaSteering.js?v=v631';
 import { animateResultOverlay } from './uiMotion.js?v=v631';
@@ -1035,9 +1036,16 @@ function step(dt) {
       }
       /* 일섬은 몸을 뚫고 지나간다 — 돌진 중에는 밀어내지 않는다(안 그러면 적을 앞으로 밀고 간다). */
       if (inContact && !rt.S.dash && !windingUp && !charging) {
-        const push = Math.max(1.2, z.r + 0.65);
-        z.x = rt.S.hero.x - (rt.S.hero.x - z.x) / d * push;
-        z.z = rt.S.hero.z - (rt.S.hero.z - z.z) / d * push;
+        if (z.isBoss) {
+          /* 거대 보스는 제자리 무게감 유지 — 주인공을 프레임당 제한 거리로 부드럽게 분리 */
+          separateHeroFromBoss(rt.S.hero, z, d, dt);
+          if (rt.clampHeroToArena) rt.clampHeroToArena();
+          syncHeroSpr();
+        } else {
+          const push = Math.max(1.2, z.r + 0.65);
+          z.x = rt.S.hero.x - (rt.S.hero.x - z.x) / d * push;
+          z.z = rt.S.hero.z - (rt.S.hero.z - z.z) / d * push;
+        }
       }
     }
   });

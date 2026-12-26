@@ -4,6 +4,7 @@ import { signatureHint, tickSignature } from './signatureRites.js?v=v631';
 import { createBossGimmickStep } from './bossGimmickStep.js?v=v631';
 import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v631';
 import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v631';
+import { stepBossGlide } from './bossMotionFix.js?v=v631';
 import { createBossOverlay } from './bossOverlay.js?v=v631';
 import { createBossProjectiles } from './bossProjectiles.js?v=v631';
 import { createBossMetaHelper } from './bossMetaHelper.js?v=v631';
@@ -20,6 +21,8 @@ export function createBossEngine(rt) {
   const { playAudio, addShake, addDirRecoil, addDirCamPunch, addGoldEdge, addCamPunch, triggerSafeImpactFrame, removeSceneObj, detachSceneObj } = createCombatJuice(rt);
 function stepBoss(z, dt) {
   if (!z || !z.alive || !rt.S) return false;
+  /* 시그니처·3국면 진행 중에는 각 패턴 스텝이 글라이드를 진행한다(직접 호출 테스트 포함) */
+  if (z._glide && z.state !== 'dungeonGimmick' && z.state !== 'phase3Ult') stepBossGlide(rt, z, dt);
   if ((z.slowT || 0) > 0) dt *= 0.72;
   const B = (rt.S.stage && rt.S.stage.boss) || {};
   const bt = rt.bossTiming();
@@ -879,7 +882,8 @@ function startCharge(z) {
 function startSlam(z, tele) {
   z.state = 'slamTele'; z.stateT = 0; z.leapY = 0; z._warnTicked = false;
   z.reflectUsed = false;
-  z.slam = { fromX: z.x, fromZ: z.z, x: rt.S.hero.x, z: rt.S.hero.z, tele: tele };
+  const slamTgt = rt.clampPointToArena(rt.S.hero.x, rt.S.hero.z, 1.2);
+  z.slam = { fromX: z.x, fromZ: z.z, x: slamTgt.x, z: slamTgt.z, tele: tele };
   bossCue(z, 'red', 'slam');
 }
 /* v0.52 신규 스킬 — 언월 횡참(sweep): 120도 광역 부채꼴 베기 + 전진 검기 파동 (+ 2페이즈 양옆 부적 2발) */
