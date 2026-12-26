@@ -330,6 +330,7 @@ function fillHp() {
   renderVulnBadge();
   const n = maxHp(), cur = rt.S ? rt.S.hp : n, wHp = (rt.S && rt.S.wardHp) ? Math.round(rt.S.wardHp) : 0;
   if (n === shownMaxHp && cur === shownHp && wHp === shownWardHp) return;
+  const _healed = shownHp >= 0 && cur > shownHp;
   shownMaxHp = n; shownHp = cur; shownWardHp = wHp;
   const _hpW = $('hpWrap');
   if (_hpW) _hpW.classList.toggle('low-hp', !!(rt.S && rt.S.playing && cur > 0 && (cur / Math.max(1, n)) <= 0.30));
@@ -347,6 +348,10 @@ function fillHp() {
       fill.style.width = pct + '%';
       trail.style.width = pct + '%';
       shield.style.width = shPct + '%';
+    }
+    if (_healed) {
+      const wrap = $('hpPips').querySelector('.hp-bar-wrap');
+      if (wrap) { wrap.classList.remove('hp-heal-flash'); void wrap.offsetWidth; wrap.classList.add('hp-heal-flash'); }
     }
     if (more) more.textContent = Math.max(0, Math.ceil(cur)) + '/' + n + (wHp > 0 ? (' +' + wHp) : '');
   } else {

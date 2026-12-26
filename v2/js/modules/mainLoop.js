@@ -1,4 +1,4 @@
-import { stepFlurryTime } from './bossCombatP1.js?v=v625';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v625';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -493,8 +493,14 @@ function loop(ts) {
       if (rt.S && rt.S.hero) {
         const isManryun = !!(rt.S.evo && rt.S.evo.manryun);
         rt.three.vfx3d.syncWardDome(rt.S.hero.x, rt.S.hero.z, wardActive, { colorHex: isManryun ? 0x52f0c8 : 0x52c8ff });
+        const _frBuf = rt.S._footRingBuf || (rt.S._footRingBuf = { progress: 1, flurry: 0, reducedMotion: false });
+        const _frState = computeHeroFootRingState(rt.S, !!(rt.reducedMotion && rt.reducedMotion()), _frBuf);
+        const _fhx = rt.three.heroSpr ? rt.three.heroSpr.position.x : rt.S.hero.x;
+        const _fhz = rt.three.heroSpr ? rt.three.heroSpr.position.z : rt.S.hero.z;
+        if (rt.three.vfx3d.syncHeroFootRing) rt.three.vfx3d.syncHeroFootRing(_fhx, _fhz, _frState, _vfxDt, !!(rt.S.playing && !rt.S.heroDying));
       } else {
         rt.three.vfx3d.syncWardDome(0, 0, false);
+        if (rt.three.vfx3d.syncHeroFootRing) rt.three.vfx3d.syncHeroFootRing(0, 0, null, _vfxDt, false);
       }
       rt.three.vfx3d.syncGroundZones(rt.S && rt.S.clouds, rt.S && rt.S.susalPools, _vfxDt, rt.S && rt.S.inkSteps);
       if (rt.three.vfx3d.syncEliteGimmicks) rt.three.vfx3d.syncEliteGimmicks(rt.S && rt.S.zombies, rt.CFG, _vfxDt);

@@ -294,3 +294,69 @@ export function stepBossWindupHold(G, dt) {
   w.phase = 'strike';
   return w.strikeScale;
 }
+
+export function computeHeroFootRingState(S, reducedMotion, out) {
+  const res = out || { progress: 1.0, flurry: 0.0, reducedMotion: false };
+  res.reducedMotion = !!reducedMotion;
+  if (!S || !S.playing) {
+    res.progress = 1.0;
+    res.flurry = 0.0;
+    return res;
+  }
+  const boss = S.boss;
+  if (S.flurryTime && S.flurryTime.active && boss && boss.alive && boss.state === 'groggy') {
+    res.progress = 1.0;
+    res.flurry = 1.0;
+    return res;
+  }
+  res.flurry = 0.0;
+  if (S.dash && S.dash.dur > 0) {
+    res.progress = Math.max(0.06, Math.min(1.0, (S.dash.t || 0) / Math.max(0.05, S.dash.dur)));
+    return res;
+  }
+  if (boss && boss.alive && (S._bossDashSpamN || 0) >= 2 && S._lastDashLandT != null) {
+    const gap = Math.max(0, (S.elapsed || 0) - S._lastDashLandT);
+    if (gap < 0.90) {
+      res.progress = Math.max(0.12, Math.min(1.0, gap / 0.90));
+      return res;
+    }
+  }
+  if ((S.parryCd || 0) > 0.01) {
+    res.progress = Math.max(0.15, Math.min(1.0, 1.0 - S.parryCd / 0.45));
+    return res;
+  }
+  res.progress = 1.0;
+  return res;
+}
+
+export function triggerHpHealFlashDom(doc) {
+  const d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d) return false;
+  const wrap = d.querySelector('#hpPips .hp-bar-wrap');
+  if (!wrap) return false;
+  wrap.classList.remove('hp-heal-flash');
+  void wrap.offsetWidth;
+  wrap.classList.add('hp-heal-flash');
+  return true;
+}
+
+export function triggerBleedLifestealFx(rt, x, z, opts) {
+  if (!rt || !rt.S) return false;
+  const o = opts || {};
+  const reduced = !!(rt.reducedMotion && rt.reducedMotion());
+  const v3 = rt.three && rt.three.vfx3d;
+  if (v3) {
+    v3.spawnSparks(x, z, reduced ? 4 : 9, { y: 0.9, color: 0xd81e2c, speed: reduced ? 3.2 : 6.2 });
+    if (v3.spawnInkSplatter) {
+      v3.spawnInkSplatter(x, z, { radius: o.decalR || 1.28, colorHex: 0x5c0c10, dur: o.decalDur || 5.2 });
+    }
+    if (o.lifesteal !== false && rt.S.hero && v3.spawnLifestealOrbs) {
+      v3.spawnLifestealOrbs(x, z, rt.S.hero, { count: o.orbCount || 3, reducedMotion: reduced });
+    }
+  }
+  if (o.heal || o.lifesteal) {
+    rt.S._hpHealFlashT = 0.42;
+    triggerHpHealFlashDom();
+  }
+  return true;
+}

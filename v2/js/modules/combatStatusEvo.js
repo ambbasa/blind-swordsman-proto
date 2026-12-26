@@ -1,3 +1,4 @@
+import { triggerBleedLifestealFx } from './bossCombatP1.js?v=v625';
 import { evoDescOf } from './upgrades.js';
 /* v2/js/modules/combatStatusEvo.js — 심안: 묵검 v444 원소 상태이상·진화 각성·폭발 연출 모듈 */
 
@@ -187,6 +188,16 @@ function tickStatuses(dt) {
         hurtZombie(z, rt.elemBurnDmg(), 'burn', rt.S.lastDash);
       }
       if (z.burn <= 0) z.burn = 0;
+    }
+    if (z.bleed > 0) {
+      z.bleedTick = (z.bleedTick || 0) + Math.min(dt, z.bleedT || dt);
+      z.bleedT = Math.max(0, (z.bleedT || 0) - dt);
+      while (z.alive && z.bleedTick >= 0.75) {
+        z.bleedTick -= 0.75;
+        hurtZombie(z, Math.max(2, z.bleed * 3), 'bleed', rt.S.lastDash);
+        triggerBleedLifestealFx(rt, z.x, z.z, { orbCount: 2, lifesteal: !!(rt.relicOn && rt.relicOn(rt.save, 'blood')) });
+      }
+      if (z.bleedT <= 0) { z.bleed = 0; z.bleedT = 0; z.bleedTick = 0; }
     }
     if (z.poison > 0) {
       z.poisonTick = (z.poisonTick || 0) + Math.min(dt,z.poisonT);

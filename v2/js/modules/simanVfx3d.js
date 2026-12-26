@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v625';
+import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v625';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
@@ -29,6 +30,7 @@ export class SimanVfx3D {
     this._tmpCoreCol = new THREE.Color();
 
     initVfxPools(this);
+    this._p2 = createBossCombatVfxP2(this.group);
 
     this._impact = { t: 0, dur: 0, seed: 1, mode: 'center', safe: false };
     this._flashTimes = [];
@@ -763,6 +765,7 @@ export class SimanVfx3D {
       if (sl.inkMesh) { sl.inkMesh.visible = ip < 1; if (ip < 1) sl.inkMat.uniforms.uProgress.value = ip; }
     }
     if (this._inkSplatters) this._inkSplatters.step(d);
+    if (this._p2) this._p2.step(d);
 
     /* 7) 3D Instanced PBR Ballistic Debris */
     let dbCount = 0;
@@ -920,10 +923,10 @@ export class SimanVfx3D {
     for (let i = rIdx; i < this._eliteRings.length; i++) this._eliteRings[i].mesh.visible = false;
     for (let i = lIdx; i < this._eliteLanes.length; i++) this._eliteLanes[i].mesh.visible = false;
   }
-  spawnInkSplatter(x, z, opts = {}) {
-    if (this.quality === 'off' || !this._inkSplatters) return null;
-    return this._inkSplatters.spawn(x, z, opts);
-  }
+  spawnInkSplatter(x, z, opts = {}) { return (this.quality === 'off' || !this._inkSplatters) ? null : this._inkSplatters.spawn(x, z, opts); }
+  syncHeroFootRing(x, z, st, dt, vis) { if (this._p2) this._p2.syncHeroFootRing(x, z, st, dt, vis && this.quality !== 'off'); }
+  spawnLifestealOrbs(fx, fz, tgt, o) { return (this.quality === 'off' || !this._p2) ? 0 : this._p2.spawnLifestealOrbs(fx, fz, tgt, o); }
+  spawnShockwaveDust(x, z, o) { return (this.quality === 'off' || !this._p2) ? null : this._p2.spawnShockwaveDust(x, z, o); }
   clear() {
     this._bolts.length = 0;
     this._coreGeo.setDrawRange(0, 0);
@@ -950,6 +953,7 @@ export class SimanVfx3D {
       this._scarGeo.attributes.aScarLife.needsUpdate = true;
     }
     if (this._inkSplatters) this._inkSplatters.clear();
+    if (this._p2) this._p2.clear();
     clearCrossAndAfterimages(this);
     this._wardPulse = 0;
     this._impact.t = 0;
@@ -965,6 +969,7 @@ export class SimanVfx3D {
     for (let i = 0; i < this._swirls.length; i++) this._swirls[i].mat.dispose();
     for (let i = 0; i < this._slashes.length; i++) { this._slashes[i].geo.dispose(); this._slashes[i].mat.dispose(); if (this._slashes[i].inkMat) this._slashes[i].inkMat.dispose(); }
     if (this._inkSplatters) this._inkSplatters.dispose();
+    if (this._p2) this._p2.dispose();
     if (this._coreGlows) for (let i = 0; i < this._coreGlows.length; i++) this._coreGlows[i].sprite.material.dispose();
     this._debrisGeo.dispose(); this._debrisMat.dispose();
     this._plumeGeo.dispose(); this._plumeBase.dispose(); this._plumeMat.dispose();

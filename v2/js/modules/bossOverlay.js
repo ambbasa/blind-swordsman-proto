@@ -53,28 +53,6 @@ function drawMinionGlow(ctx, z) {
   ctx.restore();
 }
 
-function drawFlurryBanner(ctx, r, fl) {
-  const fFrac = rt.clamp((fl.t || 0) / Math.max(0.1, fl.dur || 2.5), 0, 1);
-  const bw = Math.min(284, r.width - 48), bh = 32, cx = r.width * 0.5, cy = Math.round(r.height * 0.34);
-  ctx.save();
-  ctx.fillStyle = 'rgba(10, 9, 13, 0.88)';
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(cx - bw * 0.5, cy - bh * 0.5, bw, bh, 5);
-  else ctx.rect(cx - bw * 0.5, cy - bh * 0.5, bw, bh);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(214, 178, 108, 0.88)';
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(232, 194, 114, 0.92)';
-  ctx.fillRect(cx - bw * 0.5 + 8, cy + bh * 0.5 - 4, (bw - 16) * fFrac, 2);
-  ctx.font = '700 14px "InkSerif", "Gowun Batang", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fff0c4';
-  ctx.fillText(fl.banner || '체세 붕괴 — 연참!', cx, cy - 1);
-  ctx.restore();
-}
-
 function drawBossPat(ctx, r, hs) {
   if ((rt.isBossIntroActive && rt.isBossIntroActive()) || (rt.S && (rt.S.bossFinishT || 0) > 0)) return;
   const _stNo = (rt.S && rt.S.stageNo) || 1;
@@ -112,7 +90,6 @@ function drawBossPat(ctx, r, hs) {
     }
     rt.S._pendingRaidBanner = bInfo;
   }
-  if (rt.S && rt.S.flurryTime && rt.S.flurryTime.active && z && z.alive && z.state === 'groggy') drawFlurryBanner(ctx, r, rt.S.flurryTime);
   if (rt.S.sealFx > 0) {
     const k = rt.clamp(rt.S.sealFx / 0.9, 0, 1);
     ctx.save();

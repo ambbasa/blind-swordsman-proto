@@ -18,6 +18,8 @@ import {
   evaluateBossJustDash,
   startBossWindupHold,
   stepBossWindupHold,
+  computeHeroFootRingState,
+  triggerBleedLifestealFx,
 } from '../../v2/js/modules/bossCombatP1.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -109,7 +111,9 @@ test('v625 Item 3: boss hyperarmor, poise break attack cancel, 2.5s groggy flurr
   assert.equal(S.flurryTime.active, false);
 
   const ovlSrc = readFile('v2/js/modules/bossOverlay.js');
-  assert.match(ovlSrc, /체세 붕괴 — 연참!/);
+  assert.equal(ovlSrc.includes('drawFlurryBanner'), false, 'duplicate center flurry box must be removed from bossOverlay');
+  const patSrc = readFile('v2/js/modules/bossPatterns.js');
+  assert.match(patSrc, /체세 붕괴 — 연참!/, 'top boss banner in bossPatterns.js must display 체세 붕괴 — 연참!');
 });
 
 test('v625 Item 4: just dash (0.22s window, 0.25s iframe, 간파!, bonus poise, 80ms hitstop, cd refund)', () => {
@@ -148,4 +152,68 @@ test('v625 Item 5: boss attack windup hold (0.22x -> 1.35x) and boss-only dark-f
   assert.match(glbSrc, /uBossRimIntensity/);
   assert.ok(glbSrc.includes("bossSp ? 'monster-pbr-clean-v592-bossrim' : 'monster-pbr-clean-v592'"));
   assert.equal(glbSrc.includes('mRimF'), false, 'normal mobs must not receive mobRim coating');
+});
+
+test('v625 P2-1 & P2-2: bleed/lifesteal 3-part feedback (blood splatter, homing orbs, HP bar heal flash)', () => {
+  const calls = { sparks: 0, splatter: 0, orbs: 0 };
+  const mockRt = {
+    S: { hero: { x: 0, z: 0 } },
+    reducedMotion: () => false,
+    three: {
+      vfx3d: {
+        spawnSparks: () => { calls.sparks++; },
+        spawnInkSplatter: () => { calls.splatter++; },
+        spawnLifestealOrbs: () => { calls.orbs++; return 3; },
+      }
+    }
+  };
+  assert.equal(triggerBleedLifestealFx(mockRt, 2, -2, { orbCount: 3, lifesteal: true, heal: true }), true);
+  assert.equal(calls.sparks, 1);
+  assert.equal(calls.splatter, 1);
+  assert.equal(calls.orbs, 1);
+  assert.ok(mockRt.S._hpHealFlashT > 0);
+
+  const hudSrc = readFile('v2/js/modules/saveHud.js');
+  assert.match(hudSrc, /hp-heal-flash/);
+  const cssSrc = readFile('v2/css/ui-v4.css');
+  assert.match(cssSrc, /hpHealPulse/);
+  const statusSrc = readFile('v2/js/modules/combatStatusEvo.js');
+  assert.match(statusSrc, /z.bleed > 0/);
+});
+
+test('v625 P2-3: player foot arc dash ring progress & golden flurry pulse (single shader mesh, zero per-frame geo)', () => {
+  const ready = computeHeroFootRingState({ playing: true, boss: null }, false);
+  assert.equal(ready.progress, 1.0);
+  assert.equal(ready.flurry, 0.0);
+
+  const dashing = computeHeroFootRingState({ playing: true, dash: { t: 0.07, dur: 0.14 } }, false);
+  assert.ok(Math.abs(dashing.progress - 0.5) < 1e-6);
+  assert.equal(dashing.flurry, 0.0);
+
+  const cd = computeHeroFootRingState({ playing: true, boss: { alive: true, state: 'walk' }, _bossDashSpamN: 2, _lastDashLandT: 10.0, elapsed: 10.45 }, false);
+  assert.ok(Math.abs(cd.progress - 0.5) < 1e-6);
+
+  const flurry = computeHeroFootRingState({ playing: true, boss: { alive: true, state: 'groggy' }, flurryTime: { active: true } }, false);
+  assert.equal(flurry.progress, 1.0);
+  assert.equal(flurry.flurry, 1.0);
+
+  const vfxP2Src = readFile('v2/js/modules/bossCombatVfxP2.js');
+  assert.match(vfxP2Src, /uProgress/);
+  assert.match(vfxP2Src, /uFlurry/);
+  assert.match(vfxP2Src, /InstancedMesh/);
+});
+
+test('v625 P2-4: boss shockwave dust ring & pooled ground scar/blood decals (4-6s fade)', () => {
+  const vfxP2Src = readFile('v2/js/modules/bossCombatVfxP2.js');
+  assert.match(vfxP2Src, /SHOCKWAVE_DUST_SLOTS = 4/);
+  assert.match(vfxP2Src, /spawnShockwaveDust/);
+
+  const bossEngSrc = readFile('v2/js/modules/bossEngine.js');
+  assert.match(bossEngSrc, /spawnShockwaveDust/);
+
+  const ritesSrc = readFile('v2/js/modules/bossPhaseRites.js');
+  assert.match(ritesSrc, /spawnShockwaveDust/);
+
+  const combatSrc = readFile('v2/js/modules/combatEngine.js');
+  assert.ok(combatSrc.includes('spawnInkSplatter(z.x, z.z'));
 });

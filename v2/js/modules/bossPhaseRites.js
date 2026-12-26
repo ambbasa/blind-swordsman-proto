@@ -2,7 +2,7 @@
 import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v625';
 import { newSignature, signatureHint } from './signatureRites.js?v=v625';
 import { createTrial } from './actTrials.js?v=v625';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime } from './bossCombatP1.js?v=v625';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v625';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -134,6 +134,8 @@ function bossGroggy(z) {
   if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 2.0, z.z, { color: 0xffd258, intensity: 8.0, duration: 0.44, distance: 20 });
   if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 4.6, colorHex: 0xffd258, coreHex: 0xfffdf0, ring: true, ringDur: 0.52, crater: true, debrisCount: 14, smokeTint: 'soot', smokeCount: 7, sparkCount: 18 });
+    if (rt.three.vfx3d.spawnShockwaveDust) rt.three.vfx3d.spawnShockwaveDust(z.x, z.z, { r0: 1.4, r1: 5.6, colorHex: 0x7c7060, reducedMotion: !!(rt.reducedMotion && rt.reducedMotion()) });
+    triggerBleedLifestealFx(rt, z.x, z.z, { orbCount: 3, lifesteal: true, heal: true, decalR: 1.45 });
     rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.2, z: z.z }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 22 });
     rt.three.vfx3d.triggerImpactFrame({ dur: 0.08, safe: rt.a11yShake() });
     rt.triggerGroundCrackHeat(z.x, z.z, 5.5, 0xffd26a);

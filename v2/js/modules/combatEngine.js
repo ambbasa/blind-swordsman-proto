@@ -9,7 +9,7 @@ import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
 import { createCombatStatusEvo } from './combatStatusEvo.js?v=v625';
 import { createCombatVisualLoot } from './combatVisualLoot.js?v=v625';
 import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v625';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop } from './bossCombatP1.js?v=v625';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v625';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -788,6 +788,12 @@ function hurtZombie(z, amount, why, rec) {
       }
     }
     if (why === 'slash' || why === 'bang' || why === 'echo' || why === 'counter') emitSlashHitImpact(z, d, { isBoss: true, isWeak });
+    if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnInkSplatter && (why === 'slash' || why === 'bang' || why === 'bleed')) {
+      rt.three.vfx3d.spawnInkSplatter(z.x, z.z, { radius: isWeak ? 1.35 : 1.08, colorHex: (why === 'bleed' || tactic.backstab) ? 0x5c0c10 : 0x161218, dur: 5.0 });
+    }
+    if (why === 'bleed' || (why === 'slash' && (tactic.backstab || (rt.relicOn && rt.relicOn(rt.save, 'blood'))))) {
+      triggerBleedLifestealFx(rt, z.x, z.z, { orbCount: tactic.backstab ? 3 : 2, lifesteal: !!(rt.relicOn && rt.relicOn(rt.save, 'blood')) });
+    }
     if (!isBossHyperArmor(z)) {
       z.flinchT = rt.CFG.flinchDur || 0.17;
       if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1.35);
@@ -799,15 +805,12 @@ function hurtZombie(z, amount, why, rec) {
     return;
   }
   if (z.isClone) { rt.popClone(z, false); return; }
-  /* 방울 정예: 방울이 울린 직후 0.5초는 봉인되어 칼이 미끄러진다. */
   if (z.invuln > 0) { if (!(rt.S.armorJudgeT > 0)) { rt.showJudge('봉인'); rt.S.armorJudgeT = 0.4; } if (rt.audio && rt.audio.whiff) rt.audio.whiff(true); return; }
   if (z.isPillar) { rt.breakPillar(z); return; }
   if (z.isTotem) { rt.breakTotem(z); return; }
-  /* §3.2: 그은 획에만 파훼 규칙을 건다(참·콤보 폭발·상태이상은 평소대로). */
   if (why === 'slash' || why === 'echo' || why === 'counter') {
     const rule = breakHit(z, rec, amount);
     if (rule) { amount = rule.dmg; why = rule.why; }
-    /* v2.27 정예 기믹별 파훼 배율: 철갑(후면 파쇄 2.0x+1.6초 경직) · 돌진(패링 경직 2.0x / 비경직 0.55x) · 혈석(2연쇄+ 1.5x / 단타 0.65x) */
     if (z.eliteAttr === 'shield' && !z.shieldBroken) {
       z.shieldBroken = true;
       z.stun = Math.max(z.stun || 0, 1.6);
@@ -826,7 +829,6 @@ function hurtZombie(z, amount, why, rec) {
       if (segs >= 2 || (rec && rec.type === 'circle')) amount *= 1.5;
     }
   } else if (z.elite) {
-    /* v2.27 정예 기믹 미파훼 시 자동/광역 피해 저항 (철갑 0.40x, 돌진 비경직 0.55x) */
     if (z.eliteAttr === 'shield' && !z.shieldBroken) amount *= 0.40;
     else if (z.eliteAttr === 'rush' && !(z.stun > 0)) amount *= 0.55;
   }

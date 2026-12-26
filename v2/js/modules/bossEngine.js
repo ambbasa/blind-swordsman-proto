@@ -348,6 +348,7 @@ function stepBoss(z, dt) {
         rt.bossFx.triggerSweepBurst(z.x, z.z, ang, 5.2);
         spawnBossWave(z, ang);
       }
+      if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnShockwaveDust) rt.three.vfx3d.spawnShockwaveDust(z.x, z.z, { r0: 0.95, r1: 4.4, reducedMotion: !!(rt.reducedMotion && rt.reducedMotion()) });
       z.state = 'stun'; z.stateT = 0;
     }
     return true;
@@ -1003,7 +1004,7 @@ function stepBossPat(z, dt) {
     if (z._trailT >= 0.028) { z._trailT = 0; rt.bossFx.pushChargePoint(z.x, z.z); }
     const escMimic = !!((rt.S._bossDashSpamN || 0) < 3 && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
     if ((rt.S.hitIframe || 0) <= 0 && !escMimic && rt.dist(z, rt.S.hero) < z.r + 0.8) heroHurtForce(22, '흉내에 베였습니다.', { vuln: true });
-    if (m.t >= m.dur) { z.state = 'walk'; z.stateT = 0; z.mimic = null; }
+    if (m.t >= m.dur) { if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnShockwaveDust) rt.three.vfx3d.spawnShockwaveDust(z.x, z.z, { r0: 0.9, r1: 4.2, reducedMotion: !!(rt.reducedMotion && rt.reducedMotion()) }); z.state = 'walk'; z.stateT = 0; z.mimic = null; }
     return true;
   }
   /* §4.4 무늬 뒤석기: 2초마다 무늬가 바뀐다. 금빛 0.4초에 그으면 고정된다(고정은 cutSpirit에서). */
@@ -1065,6 +1066,7 @@ function stepBossPat(z, dt) {
       z.x = z.slam.x; z.z = z.slam.z; z.leapY = 0; z._warnTicked = false;
       if (z.hidden) revealBoss(z);
       rt.bossFx.triggerSlamImpact(z.x, z.z, L.r);
+      if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnShockwaveDust) rt.three.vfx3d.spawnShockwaveDust(z.x, z.z, { r0: 1.1, r1: Math.max(4.4, (L.r || 3.4) * 1.35), reducedMotion: !!(rt.reducedMotion && rt.reducedMotion()) });
       if (rt.three) {
         const sr = L.r || 3.4;
         if (rt.three.lights) rt.three.lights.burst(z.x, 1.4, z.z, { color: 0xff8a2a, intensity: 8.5, duration: 0.34, distance: 16 });

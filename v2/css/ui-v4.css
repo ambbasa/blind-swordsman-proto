@@ -2882,3 +2882,6 @@
 }
 #ov-stage #btnStageGo:hover { filter: brightness(1.08); }
 #ov-stage #btnStageGo:active { transform: translateY(2px) scale(0.985); filter: brightness(0.95); }
+
+@keyframes hpHealPulse { 0% { box-shadow: 0 0 0 0 rgba(255,96,112,0); filter: brightness(1); } 28% { box-shadow: 0 0 12px 2px rgba(255,212,216,0.95), 0 0 20px 3px rgba(224,42,64,0.85); filter: brightness(1.45); } 100% { box-shadow: 0 0 0 0 rgba(255,96,112,0); filter: brightness(1); } }
+#hpPips .hp-bar-wrap.hp-heal-flash, .hp-bar-wrap.hp-heal-flash { animation: hpHealPulse 0.42s ease-out; }
