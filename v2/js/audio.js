@@ -1004,7 +1004,7 @@ export function createAudio() {
     if (!ctx || quiet) return;
     const nowT = ctx.currentTime;
     /* 1) 저체력(<=25%) 로우패스 필터 스위프 — SFX 버스는 우회하므로 패링·예고음 100% 선명 유지 */
-    if (bgmFilter) {
+    if (bgmFilter && !(groggyDuckUntil > 0 && nowT < groggyDuckUntil)) {
       const targetHz = nextHp <= 0.25 ? (680 + (nextHp / 0.25) * 420) : 18000;
       try { bgmFilter.frequency.setTargetAtTime(targetHz, nowT, 0.24); } catch (e) { devWarn('[audio] tension filter', e); }
     }
@@ -1041,10 +1041,51 @@ export function createAudio() {
       tensionPercT = 0;
     }
   }
+  function audioLive() {
+    return !quiet && !!ctx && ctx.state === 'running';
+  }
+
+  function bossFootstep(dist) {
+    if (!audioLive() || !sfxGain) return false;
+    if (!sfxCool('bossFootstep', 0.34)) return false;
+    const d = Math.max(0, Number(dist) || 0);
+    const att = Math.max(0.12, Math.min(1, 1 - (d - 3) / 16));
+    const t0 = ctx.currentTime;
+    const V = 0.55 * att;
+    if (!sample('sfx_boss_slam', sfxGain, t0, 0.46, V)) {
+      tone(t0, 62, 0.22, V * 0.6, 'sine', sfxGain, 34);
+    }
+    noise(t0, 0.16, 'lowpass', 240, 0.8, V * 0.5, sfxGain);
+    return true;
+  }
+
+  function bossGlintTick() {
+    if (!audioLive() || !sfxGain) return false;
+    const t0 = ctx.currentTime;
+    if (!sample('sfx_parry_steel', sfxGain, t0, 1.6, 0.16)) tone(t0, 2400, 0.07, 0.08, 'triangle', sfxGain, 1500);
+    tone(t0, 180, 0.16, 0.10, 'sine', sfxGain, 120);
+    return true;
+  }
+
+  function bossSwingWind(rate) {
+    if (!audioLive() || !sfxGain) return false;
+    const t0 = ctx.currentTime;
+    const r = Math.max(0.62, Math.min(0.72, Number(rate) || 0.67));
+    if (!sample('sfx_slash_heavy', sfxGain, t0, r, 0.5)) noise(t0, 0.22, 'lowpass', 520, 0.7, 0.24, sfxGain);
+    return true;
+  }
+
   function triggerGroggyDrop() {
-    if (quiet) return;
-    const c = resume(); if (!c) return;
+    if (!audioLive()) return;
+    const c = ctx;
     const t0 = c.currentTime;
+    if (bgmFilter) {
+      try {
+        bgmFilter.frequency.cancelScheduledValues(t0);
+        bgmFilter.frequency.setTargetAtTime(520, t0, 0.03);
+        bgmFilter.frequency.setTargetAtTime(9500, t0 + 0.35, 0.12);
+      } catch (e) { devWarn('[audio] groggy lowpass', e); }
+    }
     /* 0.36초 BGM 정적(Breath Mark) 덕킹 후 복귀 + 54Hz->28Hz 서브베이스 임팩트 드롭 */
     setBgmDuck(0.05);
     groggyDuckUntil = t0 + 0.36;
@@ -1116,6 +1157,9 @@ export function createAudio() {
     setBossPhase: setBossPhase,
     setCombatTension: setCombatTension,
     triggerGroggyDrop: triggerGroggyDrop,
+    bossFootstep: bossFootstep,
+    bossGlintTick: bossGlintTick,
+    bossSwingWind: bossSwingWind,
     paperFold: paperFold,
     paperTear: paperTear,
     paperCrush: paperCrush,

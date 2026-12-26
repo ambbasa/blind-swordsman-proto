@@ -14,6 +14,9 @@ export const SOUL_A = Object.freeze({
   stepDist: 1.5,
   recoverPoiseMul: 1.35,
   crackDur: 6.0,
+  crackRadius: 4.6,
+  crackScarLen: 6.4,
+  glintPeakDur: 0.18,
   breathEvery: 0.32
 });
 
@@ -196,7 +199,7 @@ export function hunterChargeTelegraphDur(z, S, baseDur) {
   return z.soulCharge.tele;
 }
 
-export function syncHunterSoulAnim(z) {
+export function syncHunterSoulAnim(z, rt) {
   const H = z && z.obj && z.obj.userData && z.obj.userData.m3d;
   if (!H) return;
   const w = windupOf(z);
@@ -207,6 +210,15 @@ export function syncHunterSoulAnim(z) {
     const u = Math.max(0, w.t) * (total / w.tele);
     const peak = phase === 'hold' && u >= SOUL_A.prep + hold - 0.10;
     H.soul = { phase: phase, recover: false, peak: peak };
+    if (peak && !z._soulPeakHeard) {
+      z._soulPeakHeard = true;
+      if (rt && rt.audio && rt.audio.bossGlintTick) rt.audio.bossGlintTick();
+    }
+    if (phase === 'strike' && z._soulPhaseHeard !== 'strike') {
+      if (rt && rt.audio && rt.audio.bossSwingWind) rt.audio.bossSwingWind(0.67);
+    }
+    z._soulPhaseHeard = phase;
+    if (!peak && phase !== 'hold') z._soulPeakHeard = false;
     return;
   }
   if (z.state === 'recover') { H.soul = { phase: 'recover', recover: true, peak: false }; return; }
@@ -223,11 +235,48 @@ export function spawnHunterSlamCrack(rt, z) {
   if (!isHunterPilot(rt.S)) return;
   const v3 = rt.three && rt.three.vfx3d;
   if (!v3) return;
-  if (v3.spawnInkSplatter) v3.spawnInkSplatter(z.x, z.z, { radius: 2.2, colorHex: 0x2a0a0c, dur: SOUL_A.crackDur, stretch: 1.15 });
+  if (v3.spawnInkSplatter) v3.spawnInkSplatter(z.x, z.z, { radius: SOUL_A.crackRadius, colorHex: 0x2a0a0c, dur: SOUL_A.crackDur, stretch: 1.0 });
   if (v3.spawnBattleScar) {
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + 0.4;
-      v3.spawnBattleScar(z.x + Math.cos(a) * 0.8, z.z + Math.sin(a) * 0.8, { rotY: a, length: 3.2, width: 0.34, dur: SOUL_A.crackDur, colorHex: 0x3a1014 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      const off = SOUL_A.crackScarLen * 0.42;
+      v3.spawnBattleScar(z.x + Math.cos(a) * off, z.z + Math.sin(a) * off, { rotY: a, length: SOUL_A.crackScarLen, width: 0.42, dur: SOUL_A.crackDur, colorHex: 0x4a1216 });
     }
   }
+}
+
+const SLIM_KEEP_STATES = Object.freeze({ groggy: 1, volleyTele: 1, soak: 1, shrink: 1 });
+const SLIM_KEEP_MODES = Object.freeze({ parry: 1, break: 1 });
+const HUNTER_COMBO_NAMES = Object.freeze({ hunterCombo2: '열화 2연참', hunterCombo3: '열화 3연참' });
+
+export function slimRepeatBanner(info, z, S) {
+  if (!info || !z || !isHunterPilot(S)) return info;
+  if (SLIM_KEEP_STATES[z.state] || SLIM_KEEP_MODES[info.mode] || info.stateKey === 'groggy') return info;
+  if ((z.teleBoost || 1) > 1 || (S && S.tutorial)) return info;
+  info.minimal = true;
+  if (z.soulCombo && HUNTER_COMBO_NAMES[z.soulCombo]) info.name = HUNTER_COMBO_NAMES[z.soulCombo];
+  return info;
+}
+
+export function stepHunterPresence(rt, z, dt) {
+  if (!z || !isHunterPilot(rt.S)) return;
+  const S = rt.S;
+  const h = S.hero;
+  const px = z._soulFootX;
+  const pz = z._soulFootZ;
+  z._soulFootX = z.x;
+  z._soulFootZ = z.z;
+  if (px == null || z.state !== 'walk' || !(dt > 0)) { z._soulStride = 0; return; }
+  const moved = Math.hypot(z.x - px, z.z - pz);
+  if (moved < 0.002 || moved > 1.5) return;
+  z._soulStride = (z._soulStride || 0) + moved;
+  if (z._soulStride < 0.85) return;
+  z._soulStride = 0;
+  const dist = h ? Math.hypot(z.x - h.x, z.z - h.z) : 8;
+  if (rt.audio && rt.audio.bossFootstep) rt.audio.bossFootstep(dist);
+  const reduced = rt.reducedMotion && rt.reducedMotion();
+  if (reduced || (rt.a11yShake && rt.a11yShake())) return;
+  const near = Math.max(0, Math.min(1, 1 - (dist - 2) / 12));
+  if (near <= 0) return;
+  S.shake = Math.max(S.shake || 0, 0.018 + 0.03 * near);
 }

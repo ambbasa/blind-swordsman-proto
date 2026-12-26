@@ -521,15 +521,50 @@ export function tickBossGlb(G, H, dt) {
   }
   if (soul && soul.peak && G.trail && !G._soulPeakLit) {
     G._soulPeakLit = true;
-    flashWeaponGlint(G.trail, 0xfff1dc, 0.22);
-    G.trail.glintScale = (G.trail.glintScale || 1.15) * 2.2;
+    flashWeaponGlint(G.trail, 0xfff4e6, SOUL_A.glintPeakDur);
+    if (!G._soulPeakTex && typeof document !== 'undefined') {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      const halo = g.createRadialGradient(64, 64, 0, 64, 64, 60);
+      halo.addColorStop(0, 'rgba(255,250,240,1)');
+      halo.addColorStop(0.18, 'rgba(255,236,210,0.95)');
+      halo.addColorStop(0.42, 'rgba(214,32,40,0.62)');
+      halo.addColorStop(1, 'rgba(150,12,20,0)');
+      g.fillStyle = halo;
+      g.fillRect(0, 0, 128, 128);
+      g.globalCompositeOperation = 'lighter';
+      [[0, 1], [1, 0]].forEach(function (ax) {
+        const lg = g.createLinearGradient(64 - ax[0] * 62, 64 - ax[1] * 62, 64 + ax[0] * 62, 64 + ax[1] * 62);
+        lg.addColorStop(0, 'rgba(255,80,70,0)');
+        lg.addColorStop(0.5, 'rgba(255,246,232,0.98)');
+        lg.addColorStop(1, 'rgba(255,80,70,0)');
+        g.fillStyle = lg;
+        if (ax[0]) g.fillRect(2, 60, 124, 8);
+        else g.fillRect(60, 2, 8, 124);
+      });
+      G._soulPeakTex = new THREE.CanvasTexture(c);
+    }
+    if (G._soulPeakTex && G.trail.glintMat) {
+      G._soulGlintMap = G.trail.glintMat.map;
+      G.trail.glintMat.map = G._soulPeakTex;
+      G.trail.glintMat.toneMapped = false;
+      G.trail.glintMat.needsUpdate = true;
+    }
+    G.trail.glintScale = (G.trail.glintScale || 1.15) * 3.4;
     G._soulGlintBoost = true;
     if (G.trail.glintMat && G.trail.glintMat.color) G.trail.glintMat.color.setHex(0xff3a2a);
   }
   if (soul && !soul.peak) G._soulPeakLit = false;
   if (G._soulGlintBoost && G.trail && !(G.trail.glintT > 0)) {
     G._soulGlintBoost = false;
-    G.trail.glintScale /= 2.2;
+    G.trail.glintScale /= 3.4;
+    if (G._soulGlintMap && G.trail.glintMat) {
+      G.trail.glintMat.map = G._soulGlintMap;
+      G.trail.glintMat.toneMapped = true;
+      G.trail.glintMat.needsUpdate = true;
+      G._soulGlintMap = null;
+    }
   }
   if (soul && soul.phase === 'strike' && G.trail) {
     setTrailStyle(G.trail, 0x7a1018, 0xc8a468);

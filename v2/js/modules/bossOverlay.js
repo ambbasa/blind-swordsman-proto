@@ -1,3 +1,4 @@
+import { slimRepeatBanner } from './bossSoulslikeA.js?v=v626';
 /* v2/js/modules/bossOverlay.js — 보스 패턴 2D 캔버스 예고·배너·기물·기세·봉인 오버레이 렌더러 */
 
 /* 공용 옵시디언 서각 명패 + 모바일 뷰포트 안전 클램핑 (화면 밖 잘림 구조적 차단) */
@@ -83,6 +84,7 @@ function drawBossPat(ctx, r, hs) {
         rem: remaining, f: rt.clamp(remaining / 3, 0, 1), sweetOpen: true };
     }
     if (bInfo) {
+      slimRepeatBanner(bInfo, z, rt.S);
       for (const id of ['bossCard', 'battleQuote']) {
         const panel = document.getElementById(id);
         if (panel && !panel.hidden) { panel.hidden = true; panel.classList.remove('show'); }
@@ -121,10 +123,6 @@ function drawBossPat(ctx, r, hs) {
     const K = P.kiai, T = z.kiai.t, f = rt.clamp(z.stateT / T, 0, 1), g0 = (T - kiaiWin(K)) / T;
     const open = z.stateT >= T - kiaiWin(K), lock = z.kiai.lock;
     rt.bossFx.drawKiaiFocalGauge(ctx, r, hs, f, g0, open, lock, t);
-  }
-  if (z.state === 'slamTele' && z.slam) {
-    const spSlam = rt.projectXZ(z.slam.x, z.slam.z, 0.2);
-    if (spSlam.ok) drawWorldTag(ctx, spSlam.x, spSlam.y, '원 밖 회피!', '#efc6bc', 'rgba(22,10,10,0.86)', 'rgba(184,68,54,0.74)');
   }
   /* v1.02 신규 4대 기믹 최상위 시각 계층 렌더링 */
   if (z && z.alive) {

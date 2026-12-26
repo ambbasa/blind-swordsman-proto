@@ -179,6 +179,28 @@ export const bossFx2dMethods = {
       rw.t0 = nowT;
       if (typeof onTrigger === 'function') onTrigger(info.mode || 'dodge');
     }
+    if (info.minimal) {
+      const mf = clamp(info.f || 0, 0, 1);
+      const mw = Math.min(220, r.width - 80);
+      ctx.save();
+      ctx.translate(r.width * 0.5, 150);
+      ctx.fillStyle = 'rgba(12,11,15,0.72)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-mw * 0.5, -11, mw, 22, 4);
+      else ctx.rect(-mw * 0.5, -11, mw, 22);
+      ctx.fill();
+      ctx.font = '700 11px "InkSerif", "Gowun Batang", sans-serif';
+      ctx.fillStyle = '#efe3c6';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(info.name || '', 0, -3, mw - 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(-mw * 0.5 + 8, 5, mw - 16, 2);
+      ctx.fillStyle = (BANNER_STYLE[info.mode] || BANNER_STYLE.dodge).accent;
+      ctx.fillRect(-mw * 0.5 + 8, 5, (mw - 16) * mf, 2);
+      ctx.restore();
+      return;
+    }
 
     const S = BANNER_STYLE[info.mode] || BANNER_STYLE.dodge;
     const f = clamp(info.f || 0, 0, 1);

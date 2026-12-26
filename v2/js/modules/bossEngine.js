@@ -10,7 +10,7 @@ import { createEnemySpecials } from './enemySpecials.js?v=v626';
 import { createBossTotemReflect } from './bossTotemReflect.js?v=v626';
 import { createBossPhaseRites } from './bossPhaseRites.js?v=v626';
 import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v626';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v626';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v626';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -970,7 +970,8 @@ function changeBossShape(z, gold) {
 function stepBossPat(z, dt) {
   const P = bossPat();
   const st = z.state;
-  syncHunterSoulAnim(z);
+  syncHunterSoulAnim(z, rt);
+  stepHunterPresence(rt, z, dt);
   const soulRes = stepHunterSoul(rt, z, dt, { startSweep: startSweep, startSlam: startSlam, P: P });
   if (soulRes !== null) return soulRes;
   if (st === 'groggy') {
