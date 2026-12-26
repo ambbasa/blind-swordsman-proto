@@ -38,7 +38,7 @@ test('v626 B: repeat encounter banner is minimal, first encounter and gimmicks k
 test('v626 B: peak glint uses cross texture and larger scale', () => {
   const g = read('v2/js/glbboss.js');
   assert.ok(g.includes('G._soulPeakTex'));
-  assert.ok(g.includes('G.trail.glintScale || 1.15) * 3.4'));
+  assert.ok(g.includes('G.trail.glintScale || 1.15) * 3.2'));
   assert.equal(SOUL_A.glintPeakDur, 0.18);
 });
 

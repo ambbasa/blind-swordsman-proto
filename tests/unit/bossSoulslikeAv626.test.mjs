@@ -56,7 +56,7 @@ test('v626 A1: three-step delay curve prep 0.35s -> hold 0.32-0.48s at 0.18x -> 
   assert.ok(Math.abs(z.sweep.tele - tele) < 1e-9);
   const other = mkBoss();
   other.sweep = { tele: 0.92 };
-  applyHunterWindup(other, { stageNo: 8, stage: { id: 8 } }, 'sweep');
+  applyHunterWindup(other, { stageNo: 5, stage: { id: 5 } }, 'sweep');
   assert.equal(other.sweep.tele, 0.92, 'non-pilot bosses keep their telegraph');
   assert.equal(isHunterPilot({ stage: { id: 4 }, dailyDungeon: true }), false);
 
@@ -154,7 +154,7 @@ test('v626 A2: single charge/sweep/slam get a recover of at least 0.55-0.75s; ot
   hunterAttackEnded(short, hunterS, 'sweep', 0.3);
   assert.ok(short.recoverDur >= 0.55 && short.recoverDur <= 0.75);
   const other = mkBoss();
-  assert.equal(hunterAttackEnded(other, { stage: { id: 8 } }, 'sweep', 0.85), false);
+  assert.equal(hunterAttackEnded(other, { stage: { id: 5 } }, 'sweep', 0.85), false);
   assert.equal(other.state, 'walk');
 });
 
@@ -165,7 +165,7 @@ test('v626 A2: recover hit gives poise damage x1.35 and 빈틈! floater, only fo
   assert.ok(Math.abs(hunterRecoverPoise(rt, z, 0.65) - 0.65 * 1.35) < 1e-9);
   assert.deepEqual(texts, ['빈틈!']);
   assert.equal(hunterRecoverPoise(rt, { state: 'stun' }, 0.65), 0.65);
-  assert.equal(hunterRecoverPoise({ S: { stage: { id: 8 } } }, z, 0.65), 0.65);
+  assert.equal(hunterRecoverPoise({ S: { stage: { id: 5 } } }, z, 0.65), 0.65);
   assert.match(readFile('v2/js/modules/bossPhaseRites.js'), /hunterRecoverPoise\(rt, z,/);
 });
 
@@ -209,7 +209,7 @@ test('v626 A: stage 4 combos added while volley and star3 goldReflect stay intac
   assert.equal(s4.star3.counter, 'goldReflect');
   assert.equal(s4.star3.need, 2);
   for (const s of STAGES) {
-    if (s.id === 4) continue;
+    if ([4, 8, 12, 16].includes(s.id)) continue;
     const all = ((s.boss && s.boss.patterns) || []).concat((s.boss && s.boss.phase2) || [], (s.boss && s.boss.phase3) || []);
     assert.ok(!all.includes('hunterCombo2') && !all.includes('hunterCombo3'), 'combo leaked to stage ' + s.id);
   }

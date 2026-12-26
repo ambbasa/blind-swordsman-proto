@@ -223,13 +223,13 @@ test('v625 P2-4: boss shockwave dust ring & pooled ground scar/blood decals (4-6
 test('v625 P3: boss visual scale tiers enlarged (midboss x1.15, act1-3 chapter boss x1.28, act4 imugi kept)', () => {
   const stagesSrc = fs.readFileSync('v2/js/modules/stages.js', 'utf8');
   assert.match(stagesSrc, /scale:\s*1\.04\s*\},\s*bossName:\s*'재 문지기'/);
-  assert.match(stagesSrc, /scale:\s*1\.34\s*\},\s*bossName:\s*'붉은 달의 사냥꾼'/);
-  assert.match(stagesSrc, /scale:\s*1\.41\s*\},\s*bossName:\s*'무명 검귀'/);
-  assert.match(stagesSrc, /scale:\s*1\.47\s*\},\s*bossName:\s*'나락의 주인'/);
+  assert.match(stagesSrc, /scale:\s*1\.61\s*\},\s*bossName:\s*'붉은 달의 사냥꾼'/);
+  assert.match(stagesSrc, /scale:\s*1\.69\s*\},\s*bossName:\s*'무명 검귀'/);
+  assert.match(stagesSrc, /scale:\s*1\.76\s*\},\s*bossName:\s*'나락의 주인'/);
   assert.match(stagesSrc, /scale:\s*1\.14\s*\},\s*bossName:\s*'이무기 용왕'/);
 
   const metaSrc = fs.readFileSync('v2/js/modules/bossMetaHelper.js', 'utf8');
-  assert.match(metaSrc, /rt\.clamp\(v\.scale[^,]+,\s*0\.9,\s*1\.55\)/);
+  assert.match(metaSrc, /rt\.clamp\(v\.scale[^,]+,\s*0\.9,\s*1\.95\)/);
 });
 
 test('v625 P3: boss hitbox r scales conservatively (+10%) for enlarged bosses and stays unchanged for Imugi', () => {

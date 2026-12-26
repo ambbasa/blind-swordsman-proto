@@ -403,12 +403,17 @@ void main() {
   vec3 col = vec3(0.02);
 
   if (uMode < 0.5) {
-    vec4 t = texture2D(uCraterTex, vUv);
-    float cracks = smoothstep(0.66, 0.90, svNoise(vec2(atan(p.y, p.x) * 4.5 + uSeed, r * 6.5))) * (1.0 - smoothstep(0.25, 0.78, r));
     float emberLife = pow(max(0.0, 1.0 - uProgress * 2.8), 1.8);
-    float craterCore = pow(max(0.0, 1.0 - r * 2.2), 2.0) * emberLife;
-    col = t.rgb + uColor * cracks * emberLife * 1.7 + vec3(1.0, 0.86, 0.62) * craterCore * 1.6;
-    alpha = clamp(t.a * 0.88 * fadeIn * fadeOut, 0.0, 0.88);
+    vec2 wp = p + vec2(n1 - 0.5, n2 - 0.5) * 0.22;
+    float f1 = abs(svFbm(wp * 3.3 + vec2(uSeed, -uSeed * 0.4)) - 0.5);
+    float f2 = abs(svFbm(wp * 5.6 + vec2(-uSeed * 1.3, uSeed)) - 0.5);
+    float reach = 1.0 - smoothstep(0.55 + 0.25 * n1, 0.94, r);
+    float fissure = max(1.0 - smoothstep(0.0, 0.045, f1), (1.0 - smoothstep(0.0, 0.030, f2)) * 0.7) * reach;
+    float pit = (1.0 - smoothstep(0.05, 0.42, r + (n2 - 0.5) * 0.18));
+    float lip = (1.0 - smoothstep(0.045, 0.11, f1)) * reach * 0.35;
+    col = mix(vec3(0.060, 0.056, 0.054), vec3(0.010, 0.009, 0.010), clamp(fissure + pit * 0.8, 0.0, 1.0));
+    col += vec3(0.62, 0.12, 0.05) * fissure * emberLife * 0.9 + uColor * pit * emberLife * 0.25;
+    alpha = clamp((fissure * 0.92 + pit * 0.70 + lip * 0.5) * fadeIn * fadeOut, 0.0, 0.90);
   } else if (uMode < 1.5) {
     /* 1: v596 FBM frost-crack fissures + cold mist + fresnel rim + HDR emissive crystal core */
     float ang = atan(p.y, p.x);
@@ -458,14 +463,16 @@ void main() {
   vec2 p = (vUv - 0.5) * 2.0;
   float r = length(p);
   if (r > 0.98) discard;
+  float ang = atan(p.y, p.x);
   float n = svFbm(p * 4.2 + vec2(uProgress * 1.6, -uProgress * 1.3));
+  float n2 = svFbm(vec2(ang * 2.4, r * 3.0 - uProgress * 1.1));
   float rad = 0.16 + pow(uProgress, 0.72) * 0.78;
-  float lead = exp(-pow((r - rad) / (0.036 + 0.028 * uProgress), 2.0));
-  float wake = smoothstep(rad - 0.22, rad, r) * (1.0 - smoothstep(rad, rad + 0.03, r)) * (0.20 + 0.38 * n);
-  float pop = 1.0 + 0.50 * exp(-pow(uProgress / 0.11, 2.0));
-  float fade = 1.0 - smoothstep(0.12, 1.0, uProgress);
-  vec3 col = (uCore * lead * 2.6 + uColor * (lead * 1.85 + wake * 0.95)) * fade * pop;
-  float alpha = clamp((lead * 0.95 + wake * 0.42) * fade, 0.0, 0.96);
+  float lead = exp(-pow((r - rad) / (0.020 + 0.014 * uProgress), 2.0)) * smoothstep(0.30, 0.62, n2);
+  float dust = smoothstep(rad - 0.30, rad - 0.02, r) * (1.0 - smoothstep(rad - 0.02, rad + 0.10, r)) * smoothstep(0.34, 0.80, n) * (0.45 + 0.55 * n2);
+  float fade = 1.0 - smoothstep(0.10, 1.0, uProgress);
+  vec3 dustCol = mix(vec3(0.20, 0.18, 0.16), uColor * 0.55, 0.35);
+  vec3 col = (dustCol * dust * 1.1 + mix(uColor, uCore, 0.35) * lead * 0.9) * fade;
+  float alpha = clamp((lead * 0.42 + dust * 0.62) * fade, 0.0, 0.70);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
@@ -820,21 +827,22 @@ void main() {
   vec2 p = (vUv - 0.5) * 2.0;
   float u = clamp(vAge / vDur, 0.0, 1.0);
   float fade = smoothstep(0.0, 0.02, u) * (1.0 - smoothstep(0.60, 1.0, u));
-  float n = svFbm(p * 4.5 + vec2(vSeed, -vSeed * 0.7));
-  float n2 = svNoise(p * 11.0 + vSeed * 1.9);
-  float dMain = abs(p.y * (1.0 + 0.26 * p.x * p.x) + (n - 0.5) * 0.28);
-  float taper = 1.0 - smoothstep(0.48, 0.98, abs(p.x));
-  float chasm = (1.0 - smoothstep(0.11, 0.34, dMain)) * taper;
-  float r = length(vec2(p.x * 0.82, p.y));
-  float ang = atan(p.y, p.x);
-  float webA = 1.0 - smoothstep(0.05, 0.26, abs(sin(ang * 5.0 + vSeed * 2.3 + (n - 0.5) * 2.6)));
-  float webB = 1.0 - smoothstep(0.04, 0.20, abs(sin(ang * 7.0 - vSeed * 1.7 + r * 3.8 + (n2 - 0.5) * 1.8)));
-  float web = clamp(webA * 0.95 + webB * 0.72, 0.0, 1.0) * (1.0 - smoothstep(0.22, 0.96, r + (n2 - 0.5) * 0.18));
-  float rubble = (1.0 - smoothstep(0.26, 0.68, dMain)) * taper * smoothstep(0.34, 0.74, n2) * 0.52;
-  float mask = clamp(chasm * 1.12 + web * 0.96 + rubble, 0.0, 1.0);
-  float alpha = clamp(mask * fade * 0.96, 0.0, 0.96);
+  float n = svFbm(p * 3.6 + vec2(vSeed, -vSeed * 0.7));
+  float n2 = svNoise(p * 12.0 + vSeed * 1.9);
+  float zig = (svNoise(vec2(p.x * 5.5 + vSeed, vSeed * 0.3)) - 0.5) * 0.46 + (n2 - 0.5) * 0.10;
+  float dMain = abs(p.y - zig);
+  float taper = 1.0 - smoothstep(0.62, 0.99, abs(p.x));
+  float width = 0.10 + 0.10 * n;
+  float chasm = (1.0 - smoothstep(width * 0.45, width, dMain)) * taper;
+  float lip = (1.0 - smoothstep(width, width + 0.16, dMain)) * taper * (0.35 + 0.45 * n2);
+  float branchSide = step(0.5, svNoise(vec2(floor(p.x * 3.0 + vSeed * 2.0), vSeed)));
+  float bx = fract(p.x * 3.0 + vSeed * 2.0) - 0.5;
+  float by = (p.y - zig) * (branchSide > 0.5 ? 1.0 : -1.0);
+  float branch = (1.0 - smoothstep(0.02, 0.07, abs(by - abs(bx) * 0.9 - 0.04))) * step(0.0, by) * (1.0 - smoothstep(0.12, 0.55, by)) * taper;
+  float mask = clamp(chasm + lip * 0.55 + branch * 0.8, 0.0, 1.0);
+  float alpha = clamp(mask * fade * 0.94, 0.0, 0.94);
   if (alpha < 0.02) discard;
-  vec3 col = mix(vec3(0.055, 0.058, 0.068), vec3(0.010, 0.012, 0.016), clamp(chasm + web * 0.8, 0.0, 1.0));
+  vec3 col = mix(vec3(0.070, 0.066, 0.064), vec3(0.012, 0.010, 0.012), clamp(chasm + branch * 0.7, 0.0, 1.0));
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -854,18 +862,16 @@ void main() {
   float u = clamp(vAge / vDur, 0.0, 1.0);
   float heat = pow(max(0.0, 1.0 - smoothstep(0.05, 0.92, u)), 1.45);
   if (heat < 0.015) discard;
-  float n = svFbm(p * 4.5 + vec2(vSeed, -vSeed * 0.7));
-  float dMain = abs(p.y * (1.0 + 0.32 * p.x * p.x) + (n - 0.5) * 0.24);
-  float taper = 1.0 - smoothstep(0.45, 0.98, abs(p.x));
-  float coreRim = exp(-pow((dMain - 0.16) / 0.065, 2.0)) * taper;
-  float r = length(vec2(p.x * 0.82, p.y));
-  float ang = atan(p.y, p.x);
-  float webA = exp(-pow(abs(sin(ang * 5.0 + vSeed * 2.3 + (n - 0.5) * 2.6)) / 0.09, 2.0));
-  float webB = exp(-pow(abs(sin(ang * 7.0 - vSeed * 1.7 + r * 3.8)) / 0.08, 2.0));
-  float webSeam = clamp(webA * 0.85 + webB * 0.55, 0.0, 1.0) * smoothstep(0.14, 0.32, r) * (1.0 - smoothstep(0.28, 0.94, r));
-  float seam = clamp(coreRim * 1.05 + webSeam * 0.78, 0.0, 1.25);
-  vec3 emberCol = mix(vColor * 2.2, vec3(3.8, 2.35, 0.80), 0.58 + 0.30 * (1.0 - u));
-  float alpha = clamp(seam * heat * 0.84, 0.0, 0.88);
+  float n = svFbm(p * 3.6 + vec2(vSeed, -vSeed * 0.7));
+  float n2 = svNoise(p * 12.0 + vSeed * 1.9);
+  float zig = (svNoise(vec2(p.x * 5.5 + vSeed, vSeed * 0.3)) - 0.5) * 0.46 + (n2 - 0.5) * 0.10;
+  float dMain = abs(p.y - zig);
+  float taper = 1.0 - smoothstep(0.62, 0.99, abs(p.x));
+  float width = 0.10 + 0.10 * n;
+  float inner = (1.0 - smoothstep(0.0, width * 0.55, dMain)) * taper;
+  float flicker = 0.75 + 0.25 * svNoise(vec2(p.x * 6.0 + vSeed, u * 2.0));
+  vec3 emberCol = mix(vColor * 1.6, vec3(0.95, 0.22, 0.08), 0.55);
+  float alpha = clamp(inner * heat * flicker * 0.62, 0.0, 0.70);
   if (alpha < 0.015) discard;
   gl_FragColor = vec4(emberCol * heat, alpha);
   #include <tonemapping_fragment>

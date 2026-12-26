@@ -25,11 +25,13 @@ export const HUNTER_COMBOS = Object.freeze({
   hunterCombo3: Object.freeze({ beats: Object.freeze(['sweep', 'sweepRev', 'slam']), gap: SOUL_A.gap3, recover: SOUL_A.recover3, minPhase: 2 })
 });
 
+const SOUL_CHAPTER_BOSSES = Object.freeze({ 4: 1, 8: 1, 12: 1, 16: 1 });
+
 export function isHunterPilot(S) {
   if (!S || S.dailyDungeon) return false;
   const st = S.stage;
-  if (st && st.id != null) return (st.id | 0) === 4;
-  return (S.stageNo | 0) === 4;
+  const id = (st && st.id != null) ? (st.id | 0) : (S.stageNo | 0);
+  return !!SOUL_CHAPTER_BOSSES[id];
 }
 
 export function soulWindupDur(hold, teleMul) {

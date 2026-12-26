@@ -336,7 +336,7 @@ export const STAGES = [
     waves: buildWaves([19, 47, 75, 102, 125], 28, [{ imp: 0.65, brute: 0.35 }, { imp: 0.5, brute: 0.32, stone: 0.18 }, { imp: 0.45, brute: 0.33, stone: 0.22 }], 2),
     spawn: { ms: 510, max: 42, earlyMax: 11, earlyMinMs: 820 },
     boss: { telegraph: 1.0, charge: 21, adds: 0, hazard: 1, patterns: ['charge', 'sweep', 'hunterCombo2', 'volley'], phase2: ['clones', 'veil', 'slam', 'hunterCombo3', 'volley'], phase3: ['ash_rake', 'ash_cinder_dash', 'ash_ember_burst', 'ash_brazier_gimmick', 'gate_bar_cleave', 'gate_stone_slam', 'gate_wail_wave', 'gate_parry_arch', 'bamboo_cross_reap', 'bamboo_thorn_ring', 'bamboo_mist_ambush', 'bamboo_wailing_culm'], seal: true },
-    starCombo: 32, star3: { kind: 'pattern', counter: 'goldReflect', need: 2, text: '금빛 부적 되받기 2회' }, bossVisual: { var: 0, scale: 1.34 }, bossName: '붉은 달의 사냥꾼', bossPortrait: 'portrait_dokkaebi', bossLine: '달이 붉어지면 사냥을 시작하는 자',
+    starCombo: 32, star3: { kind: 'pattern', counter: 'goldReflect', need: 2, text: '금빛 부적 되받기 2회' }, bossVisual: { var: 0, scale: 1.61 }, bossName: '붉은 달의 사냥꾼', bossPortrait: 'portrait_dokkaebi', bossLine: '달이 붉어지면 사냥을 시작하는 자',
     atmo: { clear: 0x1c0f12, fogCol: [30, 10, 11], fog: 0.028, moon: 21.0, amb: 6.0, hemiI: 5.8, fill: 4.0, hemi: 0x8a5a52, ground: 0x1e1210, moonCol: 0xff9c84, tint: 'linear-gradient(180deg, rgba(150,32,28,0.22) 0%, rgba(52,6,8,0.28) 100%)' }
   },
 
@@ -397,8 +397,8 @@ export const STAGES = [
     mix: [[0, { imp: 0.58, brute: 0.26, thrower: 0.16 }], [52, { imp: 0.42, brute: 0.26, thrower: 0.18, charger: 0.14 }], [110, { imp: 0.32, brute: 0.24, thrower: 0.18, charger: 0.14, bomber: 0.12 }]],
     waves: buildWaves([21, 51, 81, 112, 135], 36, [{ imp: 0.46, brute: 0.28, thrower: 0.26 }, { imp: 0.38, brute: 0.26, thrower: 0.2, charger: 0.16 }, { imp: 0.3, brute: 0.24, thrower: 0.18, charger: 0.16, bomber: 0.12 }], 2),
     spawn: { ms: 500, max: 44, earlyMax: 12, earlyMinMs: 780 },
-    boss: { openingWalk: 0.65, telegraph: 0.9, charge: 22, adds: 0, hazard: 4, patterns: ['donut', 'soak', 'soulOrbs'], phase2: ['gaze', 'chant', 'shuffle', 'kiai', 'mimic'], phase3: ['pagoda_bell_wave', 'pagoda_mist_sweep', 'pagoda_chime_volley', 'pagoda_echo_chime', 'frost_staff_toll', 'frost_blizzard_fan', 'frost_glacier_dash', 'frost_censer_gimmick', 'treant_root_lash', 'treant_bark_slam', 'treant_spore_ring', 'treant_soul_knots'], seal: true },
-    starCombo: 42, star3: { kind: 'parry', need: 3, text: '패링 성공 3회' }, bossVisual: { var: 1, scale: 1.41 }, bossName: '무명 검귀', bossPortrait: 'portrait_gumiho', bossLine: '눈을 잃은 채 길을 지키는 자',
+    boss: { openingWalk: 0.65, telegraph: 0.9, charge: 22, adds: 0, hazard: 4, patterns: ['hunterCombo2', 'donut', 'soak', 'soulOrbs'], phase2: ['hunterCombo3', 'gaze', 'chant', 'shuffle', 'kiai', 'mimic'], phase3: ['pagoda_bell_wave', 'pagoda_mist_sweep', 'pagoda_chime_volley', 'pagoda_echo_chime', 'frost_staff_toll', 'frost_blizzard_fan', 'frost_glacier_dash', 'frost_censer_gimmick', 'treant_root_lash', 'treant_bark_slam', 'treant_spore_ring', 'treant_soul_knots'], seal: true },
+    starCombo: 42, star3: { kind: 'parry', need: 3, text: '패링 성공 3회' }, bossVisual: { var: 1, scale: 1.69 }, bossName: '무명 검귀', bossPortrait: 'portrait_gumiho', bossLine: '눈을 잃은 채 길을 지키는 자',
     atmo: { clear: 0x171a22, fogCol: [24, 26, 34], fog: 0.036, moon: 15.5, amb: 5.6, hemiI: 7.0, fill: 3.8, hemi: 0x8c8ea4, ground: 0x13151b, moonCol: 0xd6d2e8, tint: 'linear-gradient(180deg, rgba(92,86,150,0.18) 0%, rgba(14,14,30,0.30) 100%)' }
   },
 
@@ -459,8 +459,8 @@ export const STAGES = [
     mix: [[0, { imp: 0.4, brute: 0.26, charger: 0.34 }], [52, { imp: 0.28, brute: 0.26, charger: 0.24, bomber: 0.22 }], [110, { imp: 0.2, brute: 0.24, charger: 0.22, bomber: 0.2, thrower: 0.14 }]],
     waves: buildWaves([21, 51, 81, 112, 135], 44, [{ imp: 0.3, brute: 0.28, charger: 0.42 }, { imp: 0.24, brute: 0.26, charger: 0.26, bomber: 0.24 }, { imp: 0.18, brute: 0.24, charger: 0.22, bomber: 0.2, thrower: 0.16 }], 2),
     spawn: { ms: 450, max: 48, earlyMax: 14, earlyMinMs: 720 },
-    boss: { openingWalk: 0.65, telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['wardRing', 'crossSlash', 'vortexPull'], phase2: ['losBlast', 'tether', 'shrink', 'meteor'], phase3: ['blood_impaler', 'blood_spear_sweep', 'blood_orb_volley', 'blood_altar_ward', 'ferry_oar_sweep', 'ferry_bone_wave', 'ferry_skull_volley', 'ferry_maelstrom_toll', 'archer_cross_volley', 'archer_backstep_shot', 'archer_rain_zone', 'archer_sightline_parry'], seal: true },
-    starCombo: 58, star3: { kind: 'style', need: 72, rankLabel: '수', text: '기예 랭크 「수」 달성' }, bossVisual: { var: 2, scale: 1.47 }, bossName: '나락의 주인', bossPortrait: 'portrait_jeoseung', bossLine: '검은 달이 떨어지는 자리를 지키는 것',
+    boss: { openingWalk: 0.65, telegraph: 0.88, charge: 25, adds: 0, hazard: 5, patterns: ['hunterCombo2', 'wardRing', 'crossSlash', 'vortexPull'], phase2: ['hunterCombo3', 'losBlast', 'tether', 'shrink', 'meteor'], phase3: ['blood_impaler', 'blood_spear_sweep', 'blood_orb_volley', 'blood_altar_ward', 'ferry_oar_sweep', 'ferry_bone_wave', 'ferry_skull_volley', 'ferry_maelstrom_toll', 'archer_cross_volley', 'archer_backstep_shot', 'archer_rain_zone', 'archer_sightline_parry'], seal: true },
+    starCombo: 58, star3: { kind: 'style', need: 72, rankLabel: '수', text: '기예 랭크 「수」 달성' }, bossVisual: { var: 2, scale: 1.76 }, bossName: '나락의 주인', bossPortrait: 'portrait_jeoseung', bossLine: '검은 달이 떨어지는 자리를 지키는 것',
     atmo: { clear: 0x2a0709, fogCol: [40, 8, 12], fog: 0.028, moon: 26.0, amb: 8.4, hemiI: 7.2, fill: 5.4, hemi: 0xc08a80, ground: 0x2a0b10, moonCol: 0xff7a5c, tint: 'linear-gradient(180deg, rgba(150,16,26,0.20) 0%, rgba(44,2,8,0.24) 100%)' }
   },
 
@@ -521,7 +521,7 @@ export const STAGES = [
     mix: [[0, { imp: 0.25, brute: 0.25, charger: 0.25, thrower: 0.25 }], [107, { imp: 0.16, brute: 0.22, charger: 0.22, thrower: 0.2, bomber: 0.2 }]],
     waves: buildWaves([21, 51, 81, 112, 135], 50, [{ imp: 0.25, brute: 0.3, charger: 0.25, thrower: 0.2 }, { imp: 0.2, brute: 0.25, charger: 0.25, thrower: 0.15, bomber: 0.15 }, { imp: 0.16, brute: 0.22, charger: 0.22, thrower: 0.2, bomber: 0.2 }], 1),
     spawn: { ms: 410, max: 54, earlyMax: 15, earlyMinMs: 670 },
-    boss: { openingWalk: 0.65, telegraph: 0.88, charge: 26, adds: 0, hazard: 6, patterns: ['safetyDance', 'rhythm', 'chainStake'], phase2: ['pizza', 'clash', 'laserSweep', 'meteor', 'slam'], phase3: ['warden_mist_iaido', 'warden_abyss_cleave', 'warden_blood_ambush', 'warden_whetstone_clash', 'oblivion_lantern_wave', 'oblivion_soul_drift', 'oblivion_fade_ambush', 'oblivion_memory_lantern', 'obsidian_glaive_storm', 'obsidian_arrow_salvo', 'obsidian_crescent_sweep', 'obsidian_chain_bulwark'], seal: true },
+    boss: { openingWalk: 0.65, telegraph: 0.88, charge: 26, adds: 0, hazard: 6, patterns: ['hunterCombo2', 'safetyDance', 'rhythm', 'chainStake'], phase2: ['hunterCombo3', 'pizza', 'clash', 'laserSweep', 'meteor', 'slam'], phase3: ['warden_mist_iaido', 'warden_abyss_cleave', 'warden_blood_ambush', 'warden_whetstone_clash', 'oblivion_lantern_wave', 'oblivion_soul_drift', 'oblivion_fade_ambush', 'oblivion_memory_lantern', 'obsidian_glaive_storm', 'obsidian_arrow_salvo', 'obsidian_crescent_sweep', 'obsidian_chain_bulwark'], seal: true },
     starCombo: 64, star3: { kind: 'style', need: 108, rankLabel: '극', text: '기예 랭크 「극」 달성' }, bossVisual: { var: 3, scale: 1.14 }, bossName: '이무기 용왕', bossPortrait: 'portrait_imugi', bossLine: '천 년의 원념이 깃든 심연의 끝',
     atmo: { clear: 0x090d15, fogCol: [12, 17, 26], fog: 0.028, moon: 20.0, amb: 5.4, hemiI: 5.2, fill: 3.8, hemi: 0x8ca8cc, ground: 0x0c111a, moonCol: 0xdce8f8, tint: 'linear-gradient(180deg, rgba(14,22,36,0.12) 0%, rgba(8,10,16,0.24) 100%)' }
   }
@@ -635,7 +635,7 @@ function buildInfiniteStage(n) {
     }),
     starCombo: Math.min(120, 60 + over * 2),
     star3: { kind: 'combo', n: Math.min(120, 60 + over * 2) },
-    bossVisual: Object.assign({}, base.bossVisual, { scale: (id % 16 === 0) ? base.bossVisual.scale : Math.min(1.55, +(base.bossVisual.scale + cycle * 0.02).toFixed(2)) }),
+    bossVisual: Object.assign({}, base.bossVisual, { scale: (id % 16 === 0) ? base.bossVisual.scale : Math.min(1.95, +(base.bossVisual.scale + cycle * 0.02).toFixed(2)) }),
     bossName: (id % 4 === 0 ? (cycle + '윤회 결전 · ') : (cycle + '윤회 ')) + base.bossName,
     bossLine: base.bossLine,
     atmo: Object.assign({}, base.atmo, { samsaraCycle: cycle }),

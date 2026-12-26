@@ -435,6 +435,15 @@ function loop(ts) {
       rt.three.moon.target.position.set(hx, 0, hz);
       rt.three.moon.target.updateMatrixWorld();
     }
+    const bossFloorLit = !!(rt.S && rt.S.playing && rt.S.boss && rt.S.boss.alive);
+    if (rt.three._bossFloorLit !== bossFloorLit) {
+      rt.three._bossFloorLit = bossFloorLit;
+      if (rt.three.moon) rt.three.moon.intensity = bossFloorLit ? 2.55 : 2.05;
+      if (rt.three.amb) rt.three.amb.intensity = bossFloorLit ? 0.24 : 0.14;
+      if (rt.three.hemi) rt.three.hemi.intensity = bossFloorLit ? 0.58 : 0.42;
+      if (rt.three.fill) rt.three.fill.intensity = bossFloorLit ? 0.40 : 0.30;
+      if (rt.three.inkUniforms && rt.three.inkUniforms.uGroundSheenAmt) rt.three.inkUniforms.uGroundSheenAmt.value = bossFloorLit ? 0.46 : 0.34;
+    }
     rt.stepQuality(real);
     rt.stepDying(raw);
     /* 매 프레임 배열을 새로 만들지 않고 제자리에서 걸러낸다(GC 압박 감소). */

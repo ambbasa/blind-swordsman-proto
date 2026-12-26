@@ -526,23 +526,41 @@ export function tickBossGlb(G, H, dt) {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
       const g = c.getContext('2d');
-      const halo = g.createRadialGradient(64, 64, 0, 64, 64, 60);
-      halo.addColorStop(0, 'rgba(255,250,240,1)');
-      halo.addColorStop(0.18, 'rgba(255,236,210,0.95)');
-      halo.addColorStop(0.42, 'rgba(214,32,40,0.62)');
-      halo.addColorStop(1, 'rgba(150,12,20,0)');
+      const halo = g.createRadialGradient(64, 64, 0, 64, 64, 46);
+      halo.addColorStop(0, 'rgba(255,120,100,0.55)');
+      halo.addColorStop(0.5, 'rgba(190,24,32,0.22)');
+      halo.addColorStop(1, 'rgba(140,10,18,0)');
       g.fillStyle = halo;
       g.fillRect(0, 0, 128, 128);
       g.globalCompositeOperation = 'lighter';
-      [[0, 1], [1, 0]].forEach(function (ax) {
-        const lg = g.createLinearGradient(64 - ax[0] * 62, 64 - ax[1] * 62, 64 + ax[0] * 62, 64 + ax[1] * 62);
-        lg.addColorStop(0, 'rgba(255,80,70,0)');
-        lg.addColorStop(0.5, 'rgba(255,246,232,0.98)');
-        lg.addColorStop(1, 'rgba(255,80,70,0)');
+      g.save();
+      g.translate(64, 64);
+      g.rotate(Math.PI / 4);
+      [[1, 0], [0, 1]].forEach(function (ax) {
+        const lg = g.createLinearGradient(-ax[0] * 52, -ax[1] * 52, ax[0] * 52, ax[1] * 52);
+        lg.addColorStop(0, 'rgba(214,36,40,0)');
+        lg.addColorStop(0.5, 'rgba(255,92,78,0.95)');
+        lg.addColorStop(1, 'rgba(214,36,40,0)');
         g.fillStyle = lg;
-        if (ax[0]) g.fillRect(2, 60, 124, 8);
-        else g.fillRect(60, 2, 8, 124);
+        if (ax[0]) g.fillRect(-52, -1.6, 104, 3.2);
+        else g.fillRect(-1.6, -52, 3.2, 104);
       });
+      g.restore();
+      g.save();
+      g.translate(64, 64);
+      g.rotate(Math.PI / 4);
+      const core = g.createRadialGradient(0, 0, 0, 0, 0, 22);
+      core.addColorStop(0, 'rgba(255,255,252,1)');
+      core.addColorStop(0.55, 'rgba(255,246,230,0.96)');
+      core.addColorStop(1, 'rgba(255,226,200,0)');
+      g.fillStyle = core;
+      g.fillRect(-22, -22, 44, 44);
+      g.fillStyle = 'rgba(255,252,246,1)';
+      g.beginPath();
+      g.moveTo(0, -20); g.lineTo(10, 0); g.lineTo(0, 20); g.lineTo(-10, 0);
+      g.closePath();
+      g.fill();
+      g.restore();
       G._soulPeakTex = new THREE.CanvasTexture(c);
     }
     if (G._soulPeakTex && G.trail.glintMat) {
@@ -551,14 +569,14 @@ export function tickBossGlb(G, H, dt) {
       G.trail.glintMat.toneMapped = false;
       G.trail.glintMat.needsUpdate = true;
     }
-    G.trail.glintScale = (G.trail.glintScale || 1.15) * 3.4;
+    G.trail.glintScale = (G.trail.glintScale || 1.15) * 3.2;
     G._soulGlintBoost = true;
-    if (G.trail.glintMat && G.trail.glintMat.color) G.trail.glintMat.color.setHex(0xff3a2a);
+    if (G.trail.glintMat && G.trail.glintMat.color) G.trail.glintMat.color.setHex(0xffffff);
   }
   if (soul && !soul.peak) G._soulPeakLit = false;
   if (G._soulGlintBoost && G.trail && !(G.trail.glintT > 0)) {
     G._soulGlintBoost = false;
-    G.trail.glintScale /= 3.4;
+    G.trail.glintScale /= 3.2;
     if (G._soulGlintMap && G.trail.glintMat) {
       G.trail.glintMat.map = G._soulGlintMap;
       G.trail.glintMat.toneMapped = true;

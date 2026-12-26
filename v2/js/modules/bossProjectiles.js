@@ -603,22 +603,6 @@ export function createBossProjectiles(deps) {
     list.length = w;
   }
 
-  let _hazardRuneTex = null;
-  function getHazardRuneTex(T) {
-    if (_hazardRuneTex) return _hazardRuneTex;
-    if (typeof Image === 'undefined') {
-      _hazardRuneTex = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
-      _hazardRuneTex.needsUpdate = true;
-      return _hazardRuneTex;
-    }
-    _hazardRuneTex = new T.TextureLoader().load('assets/textures/vfx/hazard_rune_ring.png?v=v626');
-    _hazardRuneTex.colorSpace = T.NoColorSpace;
-    _hazardRuneTex.wrapS = T.ClampToEdgeWrapping;
-    _hazardRuneTex.wrapT = T.ClampToEdgeWrapping;
-    _hazardRuneTex.generateMipmaps = false;
-    _hazardRuneTex.minFilter = T.LinearFilter;
-    return _hazardRuneTex;
-  }
   function takeHazardMesh() {
     let h = hazardPool.pop();
     const T = rt.THREE;
@@ -629,30 +613,43 @@ export function createBossProjectiles(deps) {
           uFade: { value: 1 },
           uTime: { value: 0 },
           uNoFlicker: { value: 0 },
-          uRune: { value: getHazardRuneTex(T) },
           uRingCol: { value: new T.Color(rt.bossFx && rt.bossFx.cb ? 0xff8c24 : 0xff3b2f) },
         },
         vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
         fragmentShader: [
           'uniform float uProgress; uniform float uFade; uniform float uTime; uniform float uNoFlicker;',
-          'uniform sampler2D uRune; uniform vec3 uRingCol; varying vec2 vUv;',
+          'uniform vec3 uRingCol; varying vec2 vUv;',
+          'float hzH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+          'float hzN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+          '  return mix(mix(hzH(i), hzH(i + vec2(1.0, 0.0)), f.x), mix(hzH(i + vec2(0.0, 1.0)), hzH(i + vec2(1.0, 1.0)), f.x), f.y); }',
+          'float hzF(vec2 p){ return hzN(p) * 0.55 + hzN(p * 2.07 + 3.1) * 0.30 + hzN(p * 4.13 - 1.7) * 0.15; }',
+          'float hzCrack(vec2 p, float k, float w){ float n = hzF(p * k); return 1.0 - smoothstep(0.0, w, abs(n - 0.5)); }',
           'void main(){',
           '  vec2 p = (vUv - 0.5) * 2.0; float r = length(p);',
           '  if (r > 0.99) discard;',
-          '  float cs = cos(uTime * 0.25), sn = sin(uTime * 0.25);',
-          '  vec2 q = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs) * 0.5 + 0.5;',
-          '  vec4 t = texture2D(uRune, q);',
+          '  float warp = hzF(p * 2.6);',
+          '  float rr = r + (warp - 0.5) * 0.07;',
+          '  float inside = 1.0 - smoothstep(0.86, 0.97, rr);',
+          '  float rim = exp(-pow((rr - 0.90) / 0.030, 2.0)) * (0.55 + 0.45 * hzN(p * 9.0));',
+          '  float c1 = hzCrack(p + vec2(warp, -warp) * 0.6, 3.4, 0.075);',
+          '  float c2 = hzCrack(p * 1.3 + 7.0, 6.2, 0.050) * 0.8;',
+          '  float crack = clamp(max(c1, c2), 0.0, 1.0) * inside;',
+          '  float fillR = 0.22 + 0.68 * uProgress;',
+          '  float grown = 1.0 - smoothstep(fillR - 0.10, fillR + 0.05, rr);',
+          '  float pulse = mix(0.80 + 0.20 * sin(uTime * 9.0 + warp * 6.0), 1.0, uNoFlicker);',
+          '  float ember = crack * grown * pulse;',
+          '  float heat = smoothstep(0.42, 0.86, hzF(p * 4.4 + vec2(uTime * 0.25, -uTime * 0.35))) * grown * inside;',
+          '  float ash = hzF(p * 2.1 + vec2(uTime * 0.10, -uTime * 0.16)) * inside * (1.0 - smoothstep(0.25, 0.95, rr));',
           '  float crit = smoothstep(0.78, 0.98, uProgress);',
-          '  float pulse = mix(0.75 + 0.25 * sin(uTime * 37.7), 1.0, uNoFlicker);',
-          '  float fillR = 0.24 + 0.66 * uProgress;',
-          '  float fill = 1.0 - smoothstep(fillR - 0.03, fillR + 0.01, r);',
-          '  vec3 ring = mix(uRingCol * 1.3, vec3(1.8, 1.55, 1.05) * pulse, crit);',
-          '  vec3 col = ring * t.r + vec3(1.0, 0.42, 0.16) * t.g * (0.55 + 0.45 * fill) + vec3(1.0, 0.69, 0.29) * t.b;',
-          '  float base = (1.0 - smoothstep(0.20, 0.90, r)) * 0.22;',
-          '  float a = clamp(t.r * 0.9 + t.g * (0.35 + 0.45 * fill) + t.b * 0.8 + base, 0.0, 0.92) * uFade;',
-          '  if (a < 0.01) discard;',
-          '  gl_FragColor = vec4(col + vec3(0.48, 0.06, 0.07) * base, a);',
-          '}'
+          '  vec3 stone = vec3(0.055, 0.040, 0.040);',
+          '  vec3 emberCol = mix(vec3(0.78, 0.12, 0.06), vec3(1.0, 0.42, 0.16), crit);',
+          '  vec3 col = mix(stone, vec3(0.30, 0.28, 0.27), ash * 0.55);',
+          '  col = mix(col, emberCol, clamp(ember * 1.0 + heat * 0.55, 0.0, 1.0));',
+          '  col += uRingCol * rim * (0.55 + 0.35 * crit);',
+          '  float alpha = clamp(inside * 0.42 + crack * 0.55 + ember * 0.35 + heat * 0.25 + ash * 0.20 + rim * 0.85, 0.0, 0.92) * uFade;',
+          '  if (alpha < 0.012) discard;',
+          '  gl_FragColor = vec4(col, alpha);',
+          '}',
         ].join('\n'),
         transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       });

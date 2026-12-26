@@ -13,7 +13,7 @@ function applySkin(obj) {
 }
 function bossVisualOf(st) {
   const v = (st && st.bossVisual) || {};
-  return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.55) };
+  return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.95) };
 }
 const _BQ_PORTRAIT = {
   1: 'assets/portraits/portrait_dokkaebi.webp?v=v626',
