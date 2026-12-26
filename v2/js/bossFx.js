@@ -1620,8 +1620,19 @@ export class BossFx {
   }
 
   pushChargePoint(x, z, color) {
-    this.chargeTrail.push({ x, z, t: 0, dur: 0.44, color: color || 'crimson' });
-    if (this.chargeTrail.length > 28) this.chargeTrail.shift();
+    /* v629: 2D 캔버스 선 대신 3D 바닥 균열/잔상 궤적 통일 */
+    const v3 = this._vfx3d;
+    const prev = this._lastChargePt;
+    const colHex = color === 'gold' ? 0xffd24a : (color === 'jade' ? 0x52e8c8 : 0xe63a2e);
+    if (v3 && prev && (performance.now() - (prev.ts || 0)) < 260) {
+      const dx = x - prev.x, dz = z - prev.z, len = Math.hypot(dx, dz);
+      if (len > 0.35 && len < 6.0 && v3.spawnBattleScar) {
+        v3.spawnBattleScar((prev.x + x) * 0.5, (prev.z + z) * 0.5, { rotY: -Math.atan2(dz, dx), length: len + 0.55, width: 0.92, colorHex: colHex, dur: 0.65 });
+      }
+    } else if (v3 && v3.spawnGroundMark) {
+      v3.spawnGroundMark(x, z, { mode: 'scorch', radius: 0.85, colorHex: colHex, dur: 0.55 });
+    }
+    this._lastChargePt = { x, z, ts: typeof performance !== 'undefined' ? performance.now() : 0 };
   }
 
   spawnDamageNumber(x, z, amount, isWeak, isResist, tag) {

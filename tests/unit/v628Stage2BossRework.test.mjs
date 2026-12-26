@@ -101,10 +101,10 @@ test('v628 stage2: chapter boss phase3 has no midboss signature skills; midbosse
     assert.ok(p3.length > 0);
     for (const id of p3) assert.ok(!BOSS_SIGNATURE_SPECS[id], 'stage ' + n + ' phase3 has ' + id);
   }
-  assert.deepEqual(stageOf(4).boss.phase3, ['hunterCombo3', 'slam', 'slam', 'clones']);
-  assert.deepEqual(stageOf(8).boss.phase3, ['donut', 'soak', 'chant', 'shuffle', 'hunterCombo3']);
-  assert.deepEqual(stageOf(12).boss.phase3, ['tether', 'losBlast', 'crossSlash', 'crossSlash', 'vortexPull', 'hunterCombo3']);
-  assert.deepEqual(stageOf(16).boss.phase3, ['chainStake', 'meteor', 'rhythm', 'clash', 'clash']);
+  assert.deepEqual(stageOf(4).boss.phase3, ['bloodMoonHunt', 'hunterCombo3', 'slam', 'clones']);
+  assert.deepEqual(stageOf(8).boss.phase3, ['namelessExecution', 'donut', 'soak', 'chant', 'hunterCombo3']);
+  assert.deepEqual(stageOf(12).boss.phase3, ['abyssalCollapse', 'tether', 'losBlast', 'crossSlash', 'vortexPull', 'hunterCombo3']);
+  assert.deepEqual(stageOf(16).boss.phase3, ['dragonCataclysm', 'chainStake', 'meteor', 'rhythm', 'clash']);
   for (const n of [13, 14, 15, 29, 30, 31]) assert.equal(stageOf(n).boss.phase3, undefined);
 });
 

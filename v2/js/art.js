@@ -667,6 +667,25 @@ export async function buildArt(THREE) {
           addTelegraph(g, g.userData.worldH);
           g.userData.rim = g.userData.mrim;
           g.userData.rimHex = 0x5fb8a0; g.userData.rimOp = 0.16;
+          if (shape === 'stone') {
+            g.userData.isStone = true;
+            g.userData.rim.material.color.setHex(0x98a69e);
+            g.userData.rim.material.opacity = 0.28;
+            g.userData.rimHex = 0x98a69e; g.userData.rimOp = 0.22;
+            g.traverse(function (o) {
+              if (!o.isMesh || !o.material || o === g.userData.rim) return;
+              const mats = Array.isArray(o.material) ? o.material : [o.material];
+              for (let mi = 0; mi < mats.length; mi++) {
+                const m = mats[mi];
+                if (m && m.color && !m.userData._stoneTinted) {
+                  m.userData._stoneTinted = true;
+                  m.color.lerp(new THREE.Color(0x767c82), 0.55);
+                  if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.92);
+                  if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.08);
+                }
+              }
+            });
+          }
           if (shape === 'elite') {
             g.userData.isElite = true;
             g.userData.rim.material.color.setHex(0xE8A842);

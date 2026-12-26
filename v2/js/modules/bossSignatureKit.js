@@ -254,7 +254,12 @@ const SHAPE_STEP = Object.freeze({
   side_wave: stepSideWave,
   iaido_line: stepIaidoLine,
   soul_chase: stepSoulChase,
-  crescent_double: stepCrescentDouble
+  crescent_double: stepCrescentDouble,
+  stone_pillar_slam: stepStonePillarSlam,
+  thorn_ring: stepThornRing,
+  hammer_sweep: stepHammerSweep,
+  spear_arc: stepSpearArc,
+  seal_pulses: stepSealPulses
 });
 
 function vfxOf(rt) { return (rt.three && rt.three.vfx3d) || null; }
@@ -303,12 +308,36 @@ function startShape(rt, z, g, spec) {
     g.cx = c.x; g.cz = c.z;
     scar(rt, c.x, c.z, g.aimA, 8.5, 0.55, spec.colorHex, g.dur);
     scar(rt, c.x, c.z, g.aimA + Math.PI / 2, 8.5, 0.55, spec.colorHex, g.dur);
-  } else if (sh === 'line_slam' || sh === 'freeze_lane' || sh === 'thrust_line' || sh === 'iaido_line') {
-    const len = spec.range || 8.5;
-    const c = lanePoint(z.x, z.z, g.aimA, len / 2);
-    scar(rt, c.x, c.z, g.aimA, len, sh === 'freeze_lane' ? 1.6 : 1.0, spec.colorHex, g.dur * 0.8);
+  } else if (sh === 'line_slam') {
+    const len = spec.range || 8.5, c = lanePoint(z.x, z.z, g.aimA, len / 2);
+    scar(rt, c.x, c.z, g.aimA, len, 1.38, 0xff6e28, g.dur * 0.82);
+    if (v3) v3.spawnGroundMark(c.x, c.z, { mode: 'crater', radius: 1.5, colorHex: 0xff6e28, dur: g.dur * 0.7 });
+  } else if (sh === 'freeze_lane') {
+    const len = spec.range || 10.5, c = lanePoint(z.x, z.z, g.aimA, len / 2);
+    scar(rt, c.x, c.z, g.aimA, len, 1.85, 0x7ce0ff, g.dur * 0.82);
+    scar(rt, c.x, c.z, g.aimA, len * 0.92, 0.55, 0xe8fbff, g.dur * 0.75);
+  } else if (sh === 'thrust_line') {
+    const len = spec.range || 9.0, c = lanePoint(z.x, z.z, g.aimA, len / 2), tip = lanePoint(z.x, z.z, g.aimA, len);
+    scar(rt, c.x, c.z, g.aimA, len, 0.68, 0xe62e3d, g.dur * 0.8);
+    if (v3) v3.spawnShockRing(tip.x, tip.z, { r0: 0.2, r1: 1.25, colorHex: 0xe62e3d, dur: g.dur * 0.45 });
+  } else if (sh === 'iaido_line') {
+    const len = spec.range || 8.8, c = lanePoint(z.x, z.z, g.aimA, len / 2);
+    scar(rt, c.x, c.z, g.aimA, len, 0.46, 0xfff0c8, g.dur * 0.75);
+    scar(rt, c.x, c.z, g.aimA, len, 1.05, 0xe62e3d, g.dur * 0.72);
   } else if (sh === 'bell_rings') {
-    if (v3) v3.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 2.6, colorHex: spec.colorHex, dur: g.dur * 0.3 });
+    if (v3) {
+      v3.spawnShockRing(z.x, z.z, { r0: 0.35, r1: 2.6, colorHex: 0x52e8c8, coreHex: 0xffffff, dur: g.dur * 0.34 });
+      v3.spawnGroundMark(z.x, z.z, { mode: 'scorch', radius: 2.6, colorHex: 0x52e8c8, dur: g.dur * 0.32 });
+    }
+  } else if (sh === 'stone_pillar_slam' || sh === 'thorn_ring' || sh === 'seal_pulses') {
+    if (v3) v3.spawnGroundMark(z.x, z.z, { mode: sh === 'stone_pillar_slam' ? 'crater' : 'scorch', radius: spec.hitR || 4.2, colorHex: spec.colorHex, dur: g.dur * 0.55 });
+  } else if (sh === 'hammer_sweep' || sh === 'spear_arc') {
+    const len = spec.range || 7.0;
+    for (let i = -1; i <= 1; i++) {
+      const a = g.aimA + i * (sh === 'spear_arc' ? 0.65 : 0.55);
+      const c = lanePoint(z.x, z.z, a, len * 0.5);
+      scar(rt, c.x, c.z, a, len, sh === 'hammer_sweep' ? 1.15 : 0.72, spec.colorHex, g.dur * 0.65);
+    }
   } else if (sh === 'side_wave') {
     g.waveOff = -6.5;
     const c = lanePoint(z.x, z.z, g.aimA + Math.PI / 2, g.waveOff);
@@ -374,8 +403,9 @@ function stepBellRings(rt, z, g, spec, dt, t, helpers) {
   g.pulseCount++;
   g.step = g.pulseCount;
   if (v3) {
-    v3.spawnShockRing(z.x, z.z, { r0: Math.max(0.4, band[0]), r1: band[1], colorHex: spec.colorHex, dur: 0.5 });
-    if (g.pulseCount < 3) v3.spawnShockRing(z.x, z.z, { r0: band[1], r1: bands[g.pulseCount][1], colorHex: spec.colorHex, dur: g.dur * 0.25 });
+    v3.spawnShockRing(z.x, z.z, { r0: Math.max(0.4, band[0]), r1: band[1], colorHex: 0x52e8c8, coreHex: 0xffffff, dur: 0.62 });
+    if (band[0] > 0.5) v3.spawnShockRing(z.x, z.z, { r0: 0.3, r1: band[0], colorHex: 0xffd24a, coreHex: 0xfff8d0, dur: 0.48 });
+    if (g.pulseCount < 3) v3.spawnShockRing(z.x, z.z, { r0: band[1], r1: bands[g.pulseCount][1], colorHex: 0x80ffea, coreHex: 0xffffff, dur: g.dur * 0.28 });
   }
   if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
   const d = Math.hypot(hero.x - z.x, hero.z - z.z);
@@ -645,6 +675,72 @@ function stepCrescentDouble(rt, z, g, spec, dt, t, helpers) {
   if (d <= range * 0.85 && diff <= 1.38) hurtHero(helpers, spec.name + '에 피격되었습니다');
 }
 
+function stepStonePillarSlam(rt, z, g, spec, dt, t, helpers) {
+  const at = [g.dur * 0.42, g.dur * 0.78];
+  if (g.pulseCount >= 2 || t < at[g.pulseCount]) return;
+  g.pulseCount++; g.step = g.pulseCount;
+  const hero = rt.S.hero, v3 = vfxOf(rt), hitR = spec.hitR || 4.3;
+  if (v3) {
+    v3.spawnImpactBurst(z.x, z.z, { radius: hitR, colorHex: spec.colorHex, debrisCount: 14, sparkCount: 8, smokeTint: 'dust', smokeCount: 5 });
+    v3.spawnGroundMark(z.x, z.z, { mode: 'crater', radius: hitR * 0.85, colorHex: spec.colorHex, dur: 1.8 });
+  }
+  if (rt.audio && rt.audio.drum) rt.audio.drum();
+  if (Math.hypot(hero.x - z.x, hero.z - z.z) < hitR) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+function stepThornRing(rt, z, g, spec, dt, t, helpers) {
+  const at = [g.dur * 0.44, g.dur * 0.78];
+  if (g.pulseCount >= 2 || t < at[g.pulseCount]) return;
+  g.pulseCount++; g.step = g.pulseCount;
+  const hero = rt.S.hero, v3 = vfxOf(rt), hitR = (spec.hitR || 4.0) + (g.pulseCount - 1) * 1.1;
+  if (v3) {
+    v3.spawnShockRing(z.x, z.z, { r0: 1.0, r1: hitR, colorHex: spec.colorHex, coreHex: 0xd8fff2, dur: 0.45 });
+    for (let i = 0; i < 6; i++) {
+      const p = lanePoint(z.x, z.z, (i * Math.PI) / 3, hitR * 0.78);
+      v3.spawnImpactBurst(p.x, p.z, { radius: 1.1, colorHex: spec.colorHex, debrisCount: 4, sparkCount: 4, smokeTint: 'dust', smokeCount: 1 });
+    }
+  }
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  if (Math.hypot(hero.x - z.x, hero.z - z.z) < hitR) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+function stepHammerSweep(rt, z, g, spec, dt, t, helpers) {
+  if (g.pulseCount >= 1 || t < g.dur * 0.56) return;
+  g.pulseCount = 1; g.step = 1;
+  const hero = rt.S.hero, v3 = vfxOf(rt), range = spec.range || 6.9;
+  const c = lanePoint(z.x, z.z, g.aimA, range * 0.5);
+  if (v3) {
+    v3.spawnSlashRibbon(lanePoint(z.x, z.z, g.aimA - 1.05, range * 0.6), lanePoint(z.x, z.z, g.aimA + 1.05, range * 0.6), { isBoss: true, width: 1.6, height: 1.1, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.28 });
+    v3.spawnImpactBurst(c.x, c.z, { radius: 2.4, colorHex: spec.colorHex, debrisCount: 10, sparkCount: 8, smokeTint: 'dust', smokeCount: 4 });
+  }
+  if (rt.audio && rt.audio.drum) rt.audio.drum();
+  const d = Math.hypot(hero.x - z.x, hero.z - z.z), diff = Math.abs(wrapAngDiff(Math.atan2(hero.z - z.z, hero.x - z.x), g.aimA));
+  if (d <= range && diff <= 1.12) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+function stepSpearArc(rt, z, g, spec, dt, t, helpers) {
+  if (g.pulseCount >= 1 || t < g.dur * 0.52) return;
+  g.pulseCount = 1; g.step = 1;
+  const hero = rt.S.hero, v3 = vfxOf(rt), range = spec.range || 7.2;
+  if (v3) {
+    v3.spawnSlashRibbon(lanePoint(z.x, z.z, g.aimA - 1.25, range * 0.72), lanePoint(z.x, z.z, g.aimA + 1.25, range * 0.72), { isBoss: true, width: 1.25, height: 0.95, colorHex: spec.colorHex, coreHex: 0xffd0d4, dur: 0.26 });
+    v3.spawnSmokePlume(z.x + Math.cos(g.aimA) * 2.2, z.z + Math.sin(g.aimA) * 2.2, 3, { tint: 'soot' });
+  }
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
+  const d = Math.hypot(hero.x - z.x, hero.z - z.z), diff = Math.abs(wrapAngDiff(Math.atan2(hero.z - z.z, hero.x - z.x), g.aimA));
+  if (d <= range && diff <= 1.25) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
+function stepSealPulses(rt, z, g, spec, dt, t, helpers) {
+  const at = [g.dur * 0.30, g.dur * 0.56, g.dur * 0.82];
+  if (g.pulseCount >= 3 || t < at[g.pulseCount]) return;
+  g.pulseCount++; g.step = g.pulseCount;
+  const hero = rt.S.hero, v3 = vfxOf(rt), hitR = (spec.hitR || 4.3) * (0.68 + g.pulseCount * 0.16);
+  if (v3) v3.spawnShockRing(z.x, z.z, { r0: 0.4, r1: hitR, colorHex: spec.colorHex, coreHex: 0xffe8a8, dur: 0.48 });
+  if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'circle');
+  if (Math.hypot(hero.x - z.x, hero.z - z.z) < hitR) hurtHero(helpers, spec.name + '에 피격되었습니다');
+}
+
 export function startSignatureSkill(rt, z, id, helpers) {
   const spec = BOSS_SIGNATURE_SPECS[id];
   if (!spec) return false;
@@ -667,8 +763,13 @@ export function startSignatureSkill(rt, z, id, helpers) {
   }
   markSignatureSoul(z, rt.S);
   if (rt.three && rt.three.vfx3d) {
-    rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 4.8, r1: 0.9, accentHex: spec.colorHex, dur: Math.min(2.0, dur * 0.65) });
-    rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.2, colorHex: spec.colorHex, dur: 0.50 });
+    if (spec.kind === 'spirit_break' || spec.kind === 'vortex_pull' || spec.kind === 'parry_duel') {
+      rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 4.8, r1: 0.9, accentHex: spec.colorHex, dur: Math.min(2.0, dur * 0.65) });
+    } else if (spec.kind === 'zone_slam' || spec.shape === 'bell_rings' || spec.shape === 'seal_pulses') {
+      rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.4, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.50 });
+    } else {
+      rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.5, r1: 2.8, colorHex: spec.colorHex, dur: 0.36 });
+    }
   }
 
   if (spec.kind === 'spirit_break' || spec.kind === 'vortex_pull') {

@@ -120,7 +120,7 @@ export function createAudio() {
     /* v405: 동일 SFX 32ms 스로틀 + 동시 보이스 12개 상한 — 다중 처치 시 스피커 클리핑 방지 */
     const nowT = typeof time === 'number' ? time : (ctx ? ctx.currentTime : 0);
     const prevT = _lastSampleAt[name];
-    if (prevT != null && (nowT - prevT) >= 0 && (nowT - prevT) < 0.032) return false;
+    if (prevT != null && (nowT - prevT) >= 0 && (nowT - prevT) < 0.024) return false;
     if (_activeSfxVoices >= MAX_SFX_VOICES && name !== 'sfx_combo_chime') return false;
     _lastSampleAt[name] = nowT;
     _activeSfxVoices++;
@@ -709,9 +709,10 @@ export function createAudio() {
 
   function janggu(t0, accent) {
     if (!bgmGain) return;
-    const k = accent ? 1.35 : 1.0;
-    noise(t0, 0.045, 'bandpass', accent ? 2200 : 1750, 2.2, 0.075 * k, bgmGain);
-    tone(t0, accent ? 260 : 215, 0.055, 0.055 * k, 'triangle', bgmGain, 135);
+    const k = accent ? 1.38 : 1.0;
+    tone(t0, accent ? 104 : 92, 0.11, 0.11 * k, 'sine', bgmGain, 48);
+    noise(t0, 0.048, 'bandpass', accent ? 2100 : 1680, 2.0, 0.085 * k, bgmGain);
+    tone(t0, accent ? 255 : 210, 0.06, 0.06 * k, 'triangle', bgmGain, 128);
   }
 
   /* 가야금 산조 뜯기: 명주실 현 배음 + 미세 농현(vibrato) */
@@ -980,17 +981,17 @@ export function createAudio() {
     const s = strength == null ? 0.9 : Math.max(0.05, Math.min(1.4, strength));
     const t0 = c.currentTime + 0.003;
     const V = voice(0.55 + 0.35 * s, 0.3); if (!V) return;
-    tone(t0, 120, 0.16, 0.14 * s, 'sine', V, 62);
-    noise(t0, 0.16, 'lowpass', 1100, 0.6, 0.12 * s, V);
-    crackle(t0 + 0.01, 6 + Math.round(6 * s), 0.20, 0.05 * s, V);
+    tone(t0, 148, 0.14, 0.16 * s, 'triangle', V, 58); tone(t0 + 0.01, 920, 0.07, 0.06 * s, 'sine', V, 410);
+    noise(t0, 0.15, 'bandpass', 1650, 1.1, 0.14 * s, V);
+    crackle(t0 + 0.008, 8 + Math.round(7 * s), 0.22, 0.065 * s, V);
   }
 
   /* v430 어댑티브 오디오 RTPC: 기예 랭크 수직 타악 레이어링 + 저체력 로우패스/심박 펄스 + 그로기 0.3초 덕킹·서브베이스 드롭 */
   function playHeartbeat(t0, urgent) {
     if (!ctx || !sfxGain || quiet) return;
     const g = urgent ? 0.19 : 0.13;
-    tone(t0, 62, 0.11, g, 'sine', sfxGain, 38);
-    tone(t0 + 0.16, 52, 0.13, g * 0.72, 'sine', sfxGain, 32);
+    tone(t0, 64, 0.13, g * 1.1, 'sine', sfxGain, 36); noise(t0, 0.05, 'lowpass', 140, 0.9, g * 0.35, sfxGain);
+    tone(t0 + 0.16, 54, 0.15, g * 0.82, 'sine', sfxGain, 30);
   }
   function setCombatTension(opts) {
     const o = opts || {};

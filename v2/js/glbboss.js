@@ -236,10 +236,20 @@ export function makeBossGlb(height, species) {
         if (srcMat && srcMat.roughnessMap) pbrMat.roughnessMap = srcMat.roughnessMap;
         if (srcMat && srcMat.metalnessMap) pbrMat.metalnessMap = srcMat.metalnessMap;
         if (PBR_MAP_TABLE.monsters[ck]) bindPbrMapsToMaterial(pbrMat, PBR_MAP_TABLE.monsters[ck]);
+        const MOB_EMISSIVE = {
+          cheonyeo_ghost: [0x68d8ff, 0.28], gwibul_bomber: [0xff6a28, 0.36],
+          imugi_kin: [0x42d8b8, 0.30], jangsanbeom: [0xc8d8e8, 0.24],
+          jangseung_stone: [0x92a88e, 0.22], mudang_wraith: [0xc068ff, 0.32],
+          samjoko: [0xffb83c, 0.36], susal_ghost: [0x4cb4d8, 0.28]
+        };
+        const mobEm = !bossSp ? MOB_EMISSIVE[ck] : null;
         if (srcMat && srcMat.emissiveMap) {
           pbrMat.emissiveMap = srcMat.emissiveMap;
           pbrMat.emissive = new THREE.Color(0xffffff);
           pbrMat.emissiveIntensity = bossSp ? 1.25 : 0.85;
+        } else if (mobEm) {
+          pbrMat.emissive = new THREE.Color(mobEm[0]);
+          pbrMat.emissiveIntensity = mobEm[1];
         } else if (!bossSp) {
           pbrMat.emissive = new THREE.Color(0x000000);
           pbrMat.emissiveIntensity = 0.0;

@@ -467,11 +467,11 @@ void main() {
   float n = svFbm(p * 4.2 + vec2(uProgress * 1.6, -uProgress * 1.3));
   float n2 = svFbm(vec2(ang * 2.4, r * 3.0 - uProgress * 1.1));
   float rad = 0.16 + pow(uProgress, 0.72) * 0.78;
-  float lead = exp(-pow((r - rad) / (0.020 + 0.014 * uProgress), 2.0)) * smoothstep(0.30, 0.62, n2);
-  float dust = smoothstep(rad - 0.30, rad - 0.02, r) * (1.0 - smoothstep(rad - 0.02, rad + 0.10, r)) * smoothstep(0.34, 0.80, n) * (0.45 + 0.55 * n2);
-  float fade = 1.0 - smoothstep(0.10, 1.0, uProgress);
-  vec3 dustCol = mix(vec3(0.20, 0.18, 0.16), uColor * 0.55, 0.35);
-  vec3 col = (dustCol * dust * 1.1 + mix(uColor, uCore, 0.35) * lead * 0.9) * fade;
+  float lead = exp(-pow((r - rad) / (0.032 + 0.018 * uProgress), 2.0)) * (0.58 + 0.42 * smoothstep(0.20, 0.58, n2));
+  float dust = smoothstep(rad - 0.30, rad - 0.02, r) * (1.0 - smoothstep(rad - 0.02, rad + 0.10, r)) * smoothstep(0.28, 0.78, n) * (0.52 + 0.48 * n2);
+  float fade = 1.0 - smoothstep(0.18, 1.0, uProgress);
+  vec3 dustCol = mix(vec3(0.20, 0.18, 0.16), uColor * 0.72, 0.48);
+  vec3 col = (dustCol * dust * 1.25 + mix(uColor, uCore, 0.45) * lead * 1.48) * fade;
   float alpha = clamp((lead * 0.42 + dust * 0.62) * fade, 0.0, 0.70);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);

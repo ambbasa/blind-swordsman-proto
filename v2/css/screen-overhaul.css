@@ -584,7 +584,7 @@
   right: 4px;
   padding: 1px 5px;
   border-radius: 99px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
   background: rgba(12, 13, 19, 0.88);
@@ -607,7 +607,7 @@
   text-overflow: ellipsis;
 }
 .g3-card-tag {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #b6ae9e;
   font-variant-numeric: tabular-nums;
@@ -670,19 +670,19 @@
   border-radius: 99px;
   background: rgba(10, 11, 16, 0.9);
   border: 1px solid rgba(230, 189, 107, 0.3);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   color: #f6e7c4;
   font-variant-numeric: tabular-nums;
 }
 .st-ess-ico { width: 12px; height: 12px; }
 .st-col-lv {
-  font-size: 10.5px;
+  font-size: 12px;
   color: #b9b09f;
   line-height: 1.1;
 }
 .st-5grid .st-node-name {
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -709,7 +709,7 @@
 }
 .dg-head-row h3 { margin: 0; font-size: 12px; }
 .dg-pow-pill {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   color: #f6d58b;
   padding: 2px 7px;
@@ -791,7 +791,7 @@
   border: 1px solid rgba(230, 189, 107, 0.22);
   background: rgba(20, 21, 28, 0.9);
   color: #d8ceba;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -841,13 +841,13 @@
 .ld-evo-tag {
   padding: 2px 7px;
   border-radius: 99px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   background: rgba(91, 232, 210, 0.16);
   border: 1px solid rgba(91, 232, 210, 0.45);
   color: #8ef0de;
 }
-.ld-evo-none { font-size: 10.5px; color: #9c9586; }
+.ld-evo-none { font-size: 12px; color: #9c9586; }
 .ld-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -910,7 +910,7 @@
   margin-top: 3px;
   padding: 2px 8px;
   border-radius: 99px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   color: #d8ceba;
   background: rgba(14, 15, 22, 0.92);
@@ -938,7 +938,7 @@
   white-space: nowrap;
 }
 .dg-step-val small {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #8ef0de;
 }
@@ -1036,7 +1036,7 @@
   right: 1px;
   padding: 0 4px;
   border-radius: 99px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
   background: rgba(9, 10, 15, 0.9);
@@ -1050,7 +1050,7 @@
   background: rgba(185, 43, 34, 0.55);
 }
 .ld-card-name {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #f0e6d2;
   line-height: 1.15;
@@ -1121,7 +1121,7 @@
 .st-cost-line {
   display: block;
   margin-top: 2px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #f6d58b;
   white-space: nowrap;
@@ -1179,8 +1179,8 @@
   max-height: min(100%, 800px);
 }
 .ld-med-img {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
   display: block;
   border-radius: 7px;
@@ -1381,13 +1381,13 @@
   overflow: hidden;
 }
 .g3-card-art svg {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   display: block;
 }
 .g3-art-img {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
   display: block;
 }
@@ -1455,7 +1455,7 @@
 .dg-week-hint {
   margin: 5px 0 0;
   text-align: center;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #b9b09f;
   line-height: 1.3;
 }

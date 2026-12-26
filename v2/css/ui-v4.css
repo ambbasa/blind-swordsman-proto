@@ -156,7 +156,7 @@
 }
 .shell-head-btn {
   flex: 0 0 auto;
-  min-height: 30px;
+  min-height: 40px;
   padding: 4px 10px;
   border-radius: 8px;
   border: none;
@@ -268,7 +268,7 @@
   background: rgba(10, 12, 18, 0.62);
   box-shadow: var(--v5-rim-soft);
   color: rgba(235, 224, 198, 0.78);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   pointer-events: none;
   z-index: 3;
@@ -422,7 +422,7 @@
   right: 5px;
   padding: 2px 6px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -883,7 +883,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--v5-text-sub);
   font-variant-numeric: tabular-nums;
 }
@@ -976,7 +976,7 @@
 .st5-conn-badge {
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: rgba(196, 190, 178, 0.65);
   background: rgba(16, 17, 24, 0.92);
@@ -1027,7 +1027,7 @@
   gap: 2px;
 }
 .st5-sigil-tier {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   color: #f4d89a;
 }
@@ -1059,7 +1059,7 @@
 .st4-st-pill {
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1312,7 +1312,7 @@
 .dg4-status {
   padding: 1.5px 6px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   background: rgba(232, 192, 108, 0.14);
   color: #f3d598;
@@ -1349,10 +1349,10 @@
   box-shadow: var(--v5-rim-soft);
 }
 .dg4-step .dg-step-btn {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  min-height: 26px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   padding: 0;
   border: none;
   background: transparent;
@@ -1404,7 +1404,7 @@
   background: rgba(12, 13, 19, 0.85);
   box-shadow: var(--v5-rim-soft);
   color: var(--v5-text-sub);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1415,7 +1415,7 @@
 }
 .dg4-trial-inline .dg-feat-tag {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 900;
   color: #ffd872;
   margin-left: 1px;
@@ -1463,7 +1463,7 @@
   border: 1px solid rgba(232, 186, 92, 0.16);
   background: rgba(18, 20, 28, 0.82);
   color: #cfc4b0;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.15;
   cursor: pointer;
 }
@@ -1624,7 +1624,7 @@
   background: rgba(10, 12, 18, 0.84);
   border: 1px solid rgba(232, 186, 92, 0.35);
   color: #f5dfb0;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -1655,7 +1655,7 @@
   color: #9a9385;
 }
 .cxg-sub {
-  font-size: 10.5px;
+  font-size: 12px;
   color: #a99f8d;
   line-height: 1.15;
 }
@@ -1807,7 +1807,7 @@
   background: rgba(232, 186, 92, 0.16);
   border: 1px solid rgba(232, 186, 92, 0.36);
   color: #f3d79b;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -2020,7 +2020,7 @@
   color: #f6e7c9;
 }
 #ov-stages #actTabs button.act-tab span {
-  font-size: 10.5px;
+  font-size: 12px;
   color: #c2b7a2;
   white-space: nowrap;
   overflow: hidden;
@@ -2029,7 +2029,7 @@
 }
 #ov-stages #actTabs button.act-tab i {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #e6c27a;
 }
 #ov-stages #actTabs button.act-tab.lock {
@@ -2575,7 +2575,7 @@
 }
 #ov-result .result-kicker {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.2;
   color: #d6b676;
   text-align: center;
@@ -2658,7 +2658,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #f0d0a0;
 }
 #ov-result .rdr-hp-bar {
@@ -2701,7 +2701,7 @@
   background: rgba(14, 16, 24, 0.86);
 }
 #ov-result .result-stats li span {
-  font-size: 10.5px;
+  font-size: 12px;
   color: #b5aa96;
   line-height: 1.1;
 }
@@ -2759,7 +2759,7 @@
   overflow: hidden;
 }
 #ov-result .rg-sub {
-  font-size: 10.5px;
+  font-size: 12px;
   color: #bdb29e;
   line-height: 1.2;
 }

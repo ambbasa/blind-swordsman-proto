@@ -25,18 +25,18 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
   ash_brazier_gimmick:spec('spirit_break',  '불씨 화로 진화',       'jade', 3.6, C_GOLD,   '점화된 화로 혼령 2개를 일섬으로 베어 끄세요!', '불씨 화로 — 2개 진화 시 자세 파쇄!',    { spawn: 2, need: 2, poiseHit: 2.2, comboAdd: 6 }),
 
   gate_bar_cleave:    spec('cone_sweep',    '성문 빗장 베기',       'red',  2.4, C_PURPLE, '묵직한 대검 횡베기 — 측면·배후 회피!',        '성문 빗장 베기!',                       { sweetAt: 1.15, range: 7.2, shape: 'cleave_sweep' }),
-  gate_stone_slam:    spec('zone_slam',     '성문 붕괴 강타',       'red',  2.5, C_PURPLE, '성문 파편 낙하 강타 — 원 밖으로 일섬!',       '성문 붕괴 강타!',                       { pulses: 2, hitR: 4.3 }),
+  gate_stone_slam:    spec('zone_slam',     '성문 붕괴 강타',       'red',  2.5, C_PURPLE, '성문 파편 낙하 강타 — 원 밖으로 일섬!',       '성문 붕괴 강타!',                       { pulses: 2, hitR: 4.3, shape: 'stone_pillar_slam' }),
   gate_wail_wave:     spec('radial_volley', '문지기 원혼파',        'red',  2.3, C_PURPLE, '원혼 탄막 전개 — 틈새 일섬·금빛 반사!',       '문지기 원혼파!',                        { shots: 8, speed: 5.2, waves: 1 }),
   gate_parry_arch:    spec('parry_duel',    '빗장 봉인 2연 합',     'gold', 2.6, C_GOLD,   '대검 2타 금빛 섬광 — 탭 패링으로 대검 고정!', '금빛 2타 — 지금 패링!',                 { sweetAt: 1.30, poiseHit: 2.8 }),
 
   bamboo_cross_reap:  spec('dash_combo',    '죽림 X자 교차 베기',   'red',  2.7, C_JADE,   '대각 칼자국 X자 교차 참격 2회 — 칼자국 밖으로 회피!',          '죽림 X자 교차 베기!',                   { dashes: 2, stepDist: 4.5, sweetAt: 1.80, shape: 'cross_slash' }),
-  bamboo_thorn_ring:  spec('zone_slam',     '죽창 솟구침',          'red',  2.4, C_JADE,   '대나무 가시 솟구침 — 외곽으로 탈출!',         '죽창 솟구침!',                          { pulses: 2, hitR: 4.0 }),
+  bamboo_thorn_ring:  spec('zone_slam',     '죽창 솟구침',          'red',  2.4, C_JADE,   '대나무 가시 솟구침 — 외곽으로 탈출!',         '죽창 솟구침!',                          { pulses: 2, hitR: 4.0, shape: 'thorn_ring' }),
   bamboo_mist_ambush: spec('ambush_strike', '대숲 잔영 급습',       'red',  2.4, C_JADE,   '대숲 은신 뒤 배후 출현 — 번뜩일 때 역공!',    '배후 급습 — 지금 반격!',                { moveAt: 0.95, sweetAt: 1.20 }),
   bamboo_wailing_culm:spec('spirit_break',  '울음 대통 절단',       'jade', 3.7, C_JADE,   '울음 대통 혼령 2개를 일섬으로 절단하세요!',   '울음 대통 — 절단 시 참 +35!',           { spawn: 3, need: 2, chargeAdd: 35, poiseHit: 2.0 }),
 
   /* ===== 2막 중간보스 3종 (5, 6, 7장) ===== */
   pagoda_bell_wave:   spec('zone_slam',     '범종 공명파',          'jade', 2.8, C_JADE,   '보스 중심에서 안→중→바깥 3단 공명파 — 지나간 안쪽이 안전!',  '범종 3박자 공명파!',                    { pulses: 3, hitR: 4.4, shape: 'bell_rings' }),
-  pagoda_mist_sweep:  spec('cone_sweep',    '안개 망치 횡타',       'red',  2.3, C_JADE,   '종치기 망치 전방 강타 — 배후로 이동!',        '안개 망치 횡타!',                       { sweetAt: 1.10, range: 6.9 }),
+  pagoda_mist_sweep:  spec('cone_sweep',    '안개 망치 횡타',       'red',  2.3, C_JADE,   '종치기 망치 전방 강타 — 배후로 이동!',        '안개 망치 횡타!',                       { sweetAt: 1.10, range: 6.9, shape: 'hammer_sweep' }),
   pagoda_chime_volley:spec('radial_volley', '풍경 음파 탄막',       'red',  2.4, C_JADE,   '석탑 풍경 8방향 탄막 — 금빛 탄 반사!',        '풍경 음파 탄막!',                       { shots: 8, speed: 5.6, waves: 1 }),
   pagoda_echo_chime:  spec('parry_duel',    '청동 종각 역공명',     'gold', 2.6, C_GOLD,   '종소리 정점 금빛 순간 — 패링·일섬 역공명!',   '청동 종각 — 지금 역공명!',              { sweetAt: 1.35, poiseHit: 2.4, chargeAdd: 20 }),
 
@@ -52,7 +52,7 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
 
   /* ===== 3막 중간보스 3종 (9, 10, 11장) ===== */
   blood_impaler:      spec('dash_combo',    '혈석 3연 관통 찌르기', 'red',  2.9, C_CRIM,   '혈석 창 초고속 3연 관통 — 사선 연속 회피!',   '혈석 3연 관통!',                        { dashes: 3, stepDist: 4.5, sweetAt: 2.05, shape: 'thrust_line' }),
-  blood_spear_sweep:  spec('cone_sweep',    '혈창 횡베기',          'red',  2.3, C_CRIM,   '혈석 창 전방 횡베기 — 등 뒤 빈틈 공략!',      '혈창 횡베기!',                          { sweetAt: 1.08, range: 7.2 }),
+  blood_spear_sweep:  spec('cone_sweep',    '혈창 횡베기',          'red',  2.3, C_CRIM,   '혈석 창 전방 횡베기 — 등 뒤 빈틈 공략!',      '혈창 횡베기!',                          { sweetAt: 1.08, range: 7.2, shape: 'spear_arc' }),
   blood_orb_volley:   spec('radial_volley', '혈석 파편 탄막',       'red',  2.5, C_CRIM,   '혈석 파편 2연속 방출 — 틈새 돌파!',           '혈석 파편 탄막!',                       { shots: 8, speed: 6.0, waves: 2 }),
   blood_altar_ward:   spec('spirit_break',  '혈석 제단 수정 파쇄',  'jade', 3.7, C_CRIM,   '제단 외곽 혈석 수정 2개를 베어 결계 반전!',   '혈석 수정 파쇄 — 결계 역전!',           { spawn: 2, need: 2, poiseHit: 2.5, chargeAdd: 25 }),
 
@@ -92,7 +92,7 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
   furnace_ember_volley:spec('radial_volley','불똥 탄막',            'red',  2.5, C_FIRE,   '화덕 불똥 2연속 산개 — 틈새 돌파!',           '불똥 탄막!',                            { shots: 8, speed: 6.0, waves: 2 }),
 
   archive_talisman_fan:spec('radial_volley','고서 부적 산개',       'red',  2.5, C_JADE,   '서고 부적 2연속 방출 — 금빛 부적 반사!',      '고서 부적 산개!',                       { shots: 9, speed: 5.9, waves: 2 }),
-  archive_seal_ring:  spec('zone_slam',     '봉인 서고 충격파',     'jade', 2.7, C_JADE,   '봉인 문양 3박자 충격파 — 거리 조절!',         '봉인 서고 충격파!',                     { pulses: 3, hitR: 4.3 }),
+  archive_seal_ring:  spec('zone_slam',     '봉인 서고 충격파',     'jade', 2.7, C_JADE,   '봉인 문양 3박자 충격파 — 거리 조절!',         '봉인 서고 충격파!',                     { pulses: 3, hitR: 4.3, shape: 'seal_pulses' }),
   archive_ink_sweep:  spec('cone_sweep',    '백옥 서판 횡참',       'red',  2.3, C_JADE,   '백옥 서판 광역 횡참 — 배후 일섬!',            '백옥 서판 횡참!',                       { sweetAt: 1.10, range: 7.0 }),
 
   flash_arc_volley:   spec('radial_volley', '전격 사슬 방출',       'red',  2.4, C_FROST,  '번개 구슬 2연속 방사 — 빠른 회피!',           '전격 사슬 방출!',                       { shots: 8, speed: 6.5, waves: 2 }),

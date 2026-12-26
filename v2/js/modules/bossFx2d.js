@@ -1095,36 +1095,9 @@ export const bossFx2dMethods = {
     ctx.restore();
   },
 
-  /* 매 프레임 잔상 리본 + 충격파 + 커스텀 크레이터 + 검기 + 플로팅 데미지 + 낙관 갱신·렌더 */
+  /* 매 프레임 3D 전환 이후 잔여 플로팅 데미지 + 낙관 갱신·렌더 (돌진 궤적은 v629 3D 통일) */
   draw(ctx, project, dt) {
-    /* 1) 돌진 리본 궤적 */
-    if (this.chargeTrail.length) {
-      const keepT = [];
-      for (let i = 0; i < this.chargeTrail.length; i++) {
-        const pt = this.chargeTrail[i];
-        pt.t += dt;
-        if (pt.t < pt.dur) keepT.push(pt);
-      }
-      this.chargeTrail = keepT;
-      if (keepT.length >= 2) {
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        for (let i = 1; i < keepT.length; i++) {
-          const a = keepT[i - 1], b = keepT[i];
-          const k = 1 - b.t / b.dur;
-          const p0 = project(a.x, a.z, 0.75), p1 = project(b.x, b.z, 0.75);
-          ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y);
-          ctx.strokeStyle = 'rgba(18,10,10,' + (0.65 * k).toFixed(3) + ')';
-          ctx.lineWidth = 14 * k + 2;
-          ctx.stroke();
-          ctx.strokeStyle = 'rgba(236,68,46,' + (0.82 * k).toFixed(3) + ')';
-          ctx.lineWidth = 6 * k + 1;
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
+    if (this.chargeTrail.length) this.chargeTrail.length = 0;
 
     /* 2) 폭발·충격파·커스텀 크레이터·횡참 검기·낙관 이벤트 */
     let writeE = 0;

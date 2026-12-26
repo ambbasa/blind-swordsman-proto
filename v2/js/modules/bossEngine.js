@@ -3,6 +3,7 @@ import { advanceTrial } from './actTrials.js?v=v628';
 import { signatureHint, tickSignature } from './signatureRites.js?v=v628';
 import { createBossGimmickStep } from './bossGimmickStep.js?v=v628';
 import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v628';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v628';
 import { createBossOverlay } from './bossOverlay.js?v=v628';
 import { createBossProjectiles } from './bossProjectiles.js?v=v628';
 import { createBossMetaHelper } from './bossMetaHelper.js?v=v628';
@@ -568,6 +569,7 @@ function startBossPattern(z, id) {
   else if (id === 'laserSweep') startLaserSweep(z);
   else if (id === 'losBlast') startLosBlast(z);
   else if (id === 'chainStake') startChainStake(z);
+  else if (isPhase3UltId(id)) startPhase3Ult(rt, z, id, { bossCue, spawnShot, heroHurt });
   else if (isDungeonGimmickId(id)) startDungeonGimmick(rt, z, id, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt });
   else startCharge(z);
 }
@@ -607,8 +609,16 @@ function bossActiveShape(z) {
   if (z.state === 'seal' || z.state === 'sealing') return 'star';
   return z.shape || (z.seq && z.seq[z.seqI]) || 'hline';
 }
-function spawnZoneSpirit() {
-  /* v2.01: 자유 꺾기 전용 — 보스 기믹 혼령 생성 비활성화 */
+function spawnZoneSpirit(x, z, tag, dur) {
+  /* v629: 챕터 보스 기믹 안전/목표 지점 3D 바닥 룬 표식 복원 */
+  const v3 = rt.three && rt.three.vfx3d;
+  if (v3 && Number.isFinite(x) && Number.isFinite(z)) {
+    const isTarget = tag === 'soak' || tag === 'chainStake';
+    const col = isTarget ? 0xffd24a : 0x52e8c8;
+    const d = Math.max(0.9, Math.min(3.6, Number(dur) || 1.6));
+    if (v3.spawnGroundMark) v3.spawnGroundMark(x, z, { mode: 'scorch', radius: isTarget ? 2.1 : 1.75, colorHex: col, dur: d });
+    if (v3.spawnShockRing) v3.spawnShockRing(x, z, { r0: 0.35, r1: isTarget ? 2.2 : 1.85, colorHex: col, coreHex: 0xffffff, dur: Math.min(0.85, d * 0.5) });
+  }
   return null;
 }
 function syncBossOrbitSpirits() {
@@ -978,6 +988,7 @@ function stepBossPat(z, dt) {
     if (z.stateT > (z.groggyDur || P.groggyT || 2.5)) { z.state = 'walk'; z.stateT = 0; z.groggyDur = 0; z.poise = z.poiseMax || P.poise || 6; if (rt.S && rt.S.flurryTime) rt.S.flurryTime.active = false; }
     return true;
   }
+  if (st === 'phase3Ult') { return stepPhase3Ult(rt, z, dt, { spawnShot, heroHurt }); }
   if (st === 'dungeonGimmick') {
     return stepDungeonGimmick(rt, z, dt, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt });
   }
