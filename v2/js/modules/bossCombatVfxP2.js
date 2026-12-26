@@ -97,6 +97,33 @@ void main() {
 }
 `;
 
+const BLOOD_STREAK_VERT = `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+}
+`;
+
+const BLOOD_STREAK_FRAG = `
+precision mediump float;
+varying vec2 vUv;
+void main() {
+  float y = vUv.y;
+  float halfW = mix(0.05, 0.46, smoothstep(0.0, 0.72, y)) * (1.0 - smoothstep(0.76, 1.0, y));
+  float dx = abs(vUv.x - 0.5);
+  float body = 1.0 - smoothstep(halfW * 0.35, max(0.025, halfW), dx);
+  float core = 1.0 - smoothstep(0.0, max(0.02, halfW * 0.48), dx);
+  float along = smoothstep(0.0, 0.28, y) * (1.0 - smoothstep(0.90, 1.0, y));
+  float alpha = body * along * 0.94;
+  if (alpha < 0.02) discard;
+  vec3 darkCrimson = vec3(0.62, 0.07, 0.11);
+  vec3 vividCrimson = vec3(0.85, 0.15, 0.15);
+  vec3 col = mix(darkCrimson, vividCrimson, clamp(core * 0.65 + y * 0.45, 0.0, 1.0));
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
 export const LIFESTEAL_ORB_SLOTS = 16;
 export const SHOCKWAVE_DUST_SLOTS = 4;
 
@@ -124,13 +151,14 @@ export function createBossCombatVfxP2(group) {
   footMesh.renderOrder = 3;
   group.add(footMesh);
 
-  const orbGeo = new THREE.SphereGeometry(0.11, 8, 6);
+  const orbGeo = new THREE.PlaneGeometry(0.18, 0.88);
   const orbMat = new THREE.ShaderMaterial({
-    vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'void main() { gl_FragColor = vec4(0.95, 0.16, 0.24, 0.92); }',
+    vertexShader: BLOOD_STREAK_VERT,
+    fragmentShader: BLOOD_STREAK_FRAG,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending
   });
   const orbMesh = new THREE.InstancedMesh(orbGeo, orbMat, LIFESTEAL_ORB_SLOTS);
   orbMesh.count = 0;
@@ -251,9 +279,30 @@ export function createBossCombatVfxP2(group) {
       const px = inv * inv * o.sx + 2 * inv * u * o.cx + u * u * tx;
       const py = inv * inv * o.sy + 2 * inv * u * o.cy + u * u * 0.95;
       const pz = inv * inv * o.sz + 2 * inv * u * o.cz + u * u * tz;
-      const sc = o.scale * (1.0 - 0.35 * u) * (u < 0.15 ? (u / 0.15) : 1.0);
-      _dummyMat.makeScale(sc, sc, sc);
-      _dummyMat.setPosition(px, py, pz);
+      const vx = 2 * inv * (o.cx - o.sx) + 2 * u * (tx - o.cx);
+      const vy = 2 * inv * (o.cy - o.sy) + 2 * u * (0.95 - o.cy);
+      const vz = 2 * inv * (o.cz - o.sz) + 2 * u * (tz - o.cz);
+      const vLen = Math.hypot(vx, vy, vz) || 1;
+      const fx = vx / vLen, fy = vy / vLen, fz = vz / vLen;
+      let rx = -fz, ry = 0, rz = fx;
+      const rLen = Math.hypot(rx, ry, rz);
+      if (rLen > 0.001) { rx /= rLen; rz /= rLen; } else { rx = 1; rz = 0; }
+      const nx = fy * rz - fz * ry;
+      const ny = fz * rx - fx * rz;
+      const nz = fx * ry - fy * rx;
+      const fade = u < 0.15 ? (u / 0.15) : (1.0 - 0.30 * u);
+      const wSc = o.scale * fade;
+      const lSc = o.scale * fade * Math.min(1.55, 0.85 + vLen * 0.08);
+      if (_dummyMat.elements) {
+        const e = _dummyMat.elements;
+        e[0] = rx * wSc; e[1] = ry * wSc; e[2] = rz * wSc; e[3] = 0;
+        e[4] = fx * lSc; e[5] = fy * lSc; e[6] = fz * lSc; e[7] = 0;
+        e[8] = nx;       e[9] = ny;       e[10] = nz;      e[11] = 0;
+        e[12] = px;      e[13] = py;      e[14] = pz;      e[15] = 1;
+      } else if (_dummyMat.makeScale) {
+        _dummyMat.makeScale(wSc, lSc, wSc);
+        if (_dummyMat.setPosition) _dummyMat.setPosition(px, py, pz);
+      }
       orbMesh.setMatrixAt(activeOrbs++, _dummyMat);
     }
     orbMesh.count = activeOrbs;

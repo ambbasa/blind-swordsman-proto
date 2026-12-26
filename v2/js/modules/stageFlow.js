@@ -3,6 +3,7 @@ import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride
 import { createPlayAudio, devWarn } from './combatJuice.js?v=v625';
 import { createArenaPrewarm } from './arenaPrewarm.js?v=v625';
 import { attachDropModel } from './dropModels3d.js?v=v625';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v625';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -748,7 +749,7 @@ function spawnBoss(opts) {
   const p = rt.worldBounds() || { x: 0, z: 0 };
   const seq = opts.seq || pickSeq(opts.nShapes || rt.CFG.bossShapes);
   const e = {
-    id: ++rt.S._id, kind: 'zombie', shape: seq[0], x: p.x, z: p.z, r: 1.1,
+    id: ++rt.S._id, kind: 'zombie', shape: seq[0], x: p.x, z: p.z, r: computeBossHitboxRadius(rt.S && rt.S.stage, 1.1),
     alive: true, hp: opts.hp != null ? opts.hp : 99,
     frozen: 0, burn: 0, burnTick: 0, poison: 0, poisonT: 0, poisonTick: 0, stun: 0,
     marked: false, isBoss: true, seq: seq, seqI: 0, firstWalk: true,

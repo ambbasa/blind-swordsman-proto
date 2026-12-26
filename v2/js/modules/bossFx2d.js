@@ -496,8 +496,8 @@ export const bossFx2dMethods = {
     /* 1) 은은한 진홍 수묵 농담 바닥 (지반 질감 가독성 유지) */
     groundPoly(ctx, project, x, z, R, 42, 0);
     ctx.fillStyle = urgent
-      ? 'rgba(228,46,38,' + (0.20 + 0.08 * Math.sin(t * 28)).toFixed(3) + ')'
-      : 'rgba(156,24,28,' + (0.10 + 0.10 * u).toFixed(3) + ')';
+      ? 'rgba(228,46,38,' + (0.12 + 0.05 * Math.sin(t * 28)).toFixed(3) + ')'
+      : 'rgba(156,24,28,' + (0.06 + 0.06 * u).toFixed(3) + ')';
     ctx.fill();
 
     /* 2) 수묵 이중 먹선 외곽 경계 (진한 먹테 + 주홍/백금 날빛) */
@@ -529,7 +529,7 @@ export const bossFx2dMethods = {
     /* 4) 0 -> R 백열 타이밍 링 (외곽 먹선에 닿는 순간 충격파 폭발) */
     const rNow = Math.max(0.24, R * easeU);
     groundPoly(ctx, project, x, z, rNow, 38, -t * 0.35);
-    ctx.fillStyle = urgent ? 'rgba(255,224,158,0.16)' : 'rgba(255,118,74,0.11)';
+    ctx.fillStyle = urgent ? 'rgba(255,224,158,0.095)' : 'rgba(255,118,74,0.065)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(14,8,10,0.52)';
     ctx.lineWidth = urgent ? 5.6 : 4.2;

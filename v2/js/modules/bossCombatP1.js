@@ -360,3 +360,15 @@ export function triggerBleedLifestealFx(rt, x, z, opts) {
   }
   return true;
 }
+
+export function isImugiBossStage(stage) {
+  if (!stage) return false;
+  if (stage.bossGlbKey === 'imugi_king_boss' || stage.bossName === '이무기 용왕') return true;
+  const id = stage.id | 0;
+  return id > 0 && (id % 16) === 0;
+}
+
+export function computeBossHitboxRadius(stage, baseR = 1.1) {
+  if (!stage || isImugiBossStage(stage)) return baseR;
+  return +(baseR * 1.10).toFixed(3);
+}

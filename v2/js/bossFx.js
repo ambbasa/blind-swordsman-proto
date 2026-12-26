@@ -171,7 +171,7 @@ export class BossFx {
       '  col = mix(col, ember, clamp(body * flow * (0.45 + 0.45 * chargeMask), 0.0, 1.0));',
       '  col = mix(col, warmGold, clamp(core * 0.32 * chargeMask + waveTip * 0.52, 0.0, 0.78));',
       '  col = mix(col, darkInk, inkBorder * 0.65);',
-      '  float alpha = (body * (0.28 + 0.32 * chargeMask + 0.14 * uUrgent) + inkBorder * 0.36 + waveTip * 0.32) * endFade;',
+      '  float alpha = (body * (0.16 + 0.19 * chargeMask + 0.085 * uUrgent) + inkBorder * 0.42 + waveTip * 0.36) * endFade;',
       '  if (alpha < 0.015) discard;',
       '  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));',
       '  #include <tonemapping_fragment>',

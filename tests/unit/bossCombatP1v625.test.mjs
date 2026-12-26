@@ -20,6 +20,8 @@ import {
   stepBossWindupHold,
   computeHeroFootRingState,
   triggerBleedLifestealFx,
+  isImugiBossStage,
+  computeBossHitboxRadius,
 } from '../../v2/js/modules/bossCombatP1.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -216,4 +218,45 @@ test('v625 P2-4: boss shockwave dust ring & pooled ground scar/blood decals (4-6
 
   const combatSrc = readFile('v2/js/modules/combatEngine.js');
   assert.ok(combatSrc.includes('spawnInkSplatter(z.x, z.z'));
+});
+
+test('v625 P3: boss visual scale tiers enlarged (midboss x1.15, act1-3 chapter boss x1.28, act4 imugi kept)', () => {
+  const stagesSrc = fs.readFileSync('v2/js/modules/stages.js', 'utf8');
+  assert.match(stagesSrc, /scale:\s*1\.04\s*\},\s*bossName:\s*'재 문지기'/);
+  assert.match(stagesSrc, /scale:\s*1\.34\s*\},\s*bossName:\s*'붉은 달의 사냥꾼'/);
+  assert.match(stagesSrc, /scale:\s*1\.41\s*\},\s*bossName:\s*'무명 검귀'/);
+  assert.match(stagesSrc, /scale:\s*1\.47\s*\},\s*bossName:\s*'나락의 주인'/);
+  assert.match(stagesSrc, /scale:\s*1\.14\s*\},\s*bossName:\s*'이무기 용왕'/);
+
+  const metaSrc = fs.readFileSync('v2/js/modules/bossMetaHelper.js', 'utf8');
+  assert.match(metaSrc, /rt\.clamp\(v\.scale[^,]+,\s*0\.9,\s*1\.55\)/);
+});
+
+test('v625 P3: boss hitbox r scales conservatively (+10%) for enlarged bosses and stays unchanged for Imugi', () => {
+  assert.equal(computeBossHitboxRadius({ id: 1, bossName: '재 문지기' }, 1.1), 1.21);
+  assert.equal(computeBossHitboxRadius({ id: 4, bossName: '붉은 달의 사냥꾼' }, 1.1), 1.21);
+  assert.equal(computeBossHitboxRadius({ id: 16, bossName: '이무기 용왕' }, 1.1), 1.1);
+  assert.equal(computeBossHitboxRadius({ id: 32, bossName: '2윤회 결전 · 이무기 용왕' }, 1.1), 1.1);
+  assert.equal(isImugiBossStage({ id: 16 }), true);
+  assert.equal(isImugiBossStage({ id: 4, bossName: '붉은 달의 사냥꾼' }), false);
+});
+
+test('v625 P3: ground telegraph interior fill opacities are slimmed ~40% while keeping outer edges', () => {
+  const teleSrc = fs.readFileSync('v2/js/modules/bossTelegraph3d.js', 'utf8');
+  assert.match(teleSrc, /0\.08 \+ 0\.13 \* uProg/);
+  assert.match(teleSrc, /0\.055 \+ 0\.07 \* uProg/);
+  assert.match(teleSrc, /0\.07 \+ 0\.12 \* uProg/);
+  assert.match(teleSrc, /outerInk \* 0\.46/);
+  assert.match(teleSrc, /outerArc \* \(0\.48 \+ 0\.28 \* uUrgent\)/);
+  const bfxSrc = fs.readFileSync('v2/js/bossFx.js', 'utf8');
+  assert.match(bfxSrc, /body \* \(0\.16 \+ 0\.19 \* chargeMask \+ 0\.085 \* uUrgent\)/);
+});
+
+test('v625 P2-polish: blood lifesteal particles use dark crimson tapered streak with NormalBlending', () => {
+  const vfxSrc = fs.readFileSync('v2/js/modules/bossCombatVfxP2.js', 'utf8');
+  assert.match(vfxSrc, /BLOOD_STREAK_FRAG/);
+  assert.match(vfxSrc, /vec3\(0\.62,\s*0\.07,\s*0\.11\)/);
+  assert.match(vfxSrc, /vec3\(0\.85,\s*0\.15,\s*0\.15\)/);
+  assert.match(vfxSrc, /PlaneGeometry\(0\.18,\s*0\.88\)/);
+  assert.doesNotMatch(vfxSrc, /AdditiveBlending/);
 });
