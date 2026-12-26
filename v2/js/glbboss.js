@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v630';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v631';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v630';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v630';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v630';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v630';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v630';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v630';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v631';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v631';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v631';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v631';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v631';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v631';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -32,7 +32,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v630', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v631', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -455,9 +455,17 @@ function playOnly(G, name, fade, from, timeScale) {
   return true;
 }
 
+export const BOSS_ATK_BLEND = 0.14;
+export const BOSS_RECOVER_HOLD = 0.36;
+
 function once(G, name, from, timeScale, maxLock) {
   const ts = timeScale || 1;
-  if (!playOnly(G, name, name === 'hit' || name === 'attack' || name === 'slam' ? 0.06 : 0.14, from, ts)) return;
+  /* v631 B1: 보스 공격 전환은 0.06s → 0.14s 로 묵직하게 블렌드 (피격 반응은 기존 0.06s 유지) */
+  const fade = name === 'hit' ? 0.06 : ((name === 'attack' || name === 'slam') ? (isBossSp(G.species) ? BOSS_ATK_BLEND : 0.06) : 0.14);
+  if (!playOnly(G, name, fade, from, ts)) return;
+  G._recoverHoldT = 0;
+  if (G.actions[name] && G.actions[name].paused) G.actions[name].paused = false;
+  G._recoverHeld = false;
   const dur = (G.actions[name].getClip().duration - (from || 0)) / ts - 0.08;
   G.lockT = Math.max(0.14, maxLock != null ? Math.min(maxLock, dur) : dur);
 }
@@ -519,7 +527,21 @@ export function tickBossGlb(G, H, dt) {
   G.lockT = (G.lockT || 0) - dt;
   if (G.cur !== 'death' && G.lockT <= 0) {
     const want = (H.base === 'walk' || H.burst === 'charge') ? 'walk' : 'idle';
-    if (want !== G.cur) playOnly(G, want, 0.16);
+    /* v631 B1: 보스 주요 공격(attack/slam) 종료 후 잔심 — 끝 자세를 잠깐 멈춘 채 유지하고 부드럽게 복귀 */
+    if (isBoss && (G.cur === 'attack' || G.cur === 'slam') && !(G._recoverHoldT > 0) && !G._recoverHeld) {
+      G._recoverHoldT = BOSS_RECOVER_HOLD;
+      G._recoverHeld = true;
+      const fin = G.actions[G.cur];
+      if (fin) fin.paused = true;
+    }
+    if (G._recoverHoldT > 0) {
+      G._recoverHoldT -= dt;
+    } else if (want !== G.cur) {
+      const prev = G.actions[G.cur];
+      if (prev && prev.paused) prev.paused = false;
+      playOnly(G, want, isBoss ? 0.22 : 0.16);
+      G._recoverHeld = false;
+    }
   }
   if (isBoss && H.st === 'boss:groggy' && G.cur === 'stagger') G.lockT = Math.max(G.lockT, 0.2);
   const soul = isBoss ? H.soul : null;
@@ -653,6 +675,28 @@ export function tickBossGlb(G, H, dt) {
       if (m && m.emissive) {
         m.emissive.setHex(G.phaseAuraHex || glowHex);
         m.emissiveIntensity = ((G.phase || 1) >= 3 ? 0.55 : 0.32) + pulse * 0.42;
+      }
+    });
+  }
+  /* v631 B9: 90초 광폭화 — 진홍 발광 강화 (무기 + 몸체 은은한 진홍 맥동) */
+  const enr = isBoss ? (H.enrageStacks || G.enrageStacks || 0) : 0;
+  if (enr > 0) {
+    G._enrT = (G._enrT || 0) + dt * 7.0;
+    const ep = 0.5 + 0.5 * Math.sin(G._enrT);
+    const boost = Math.min(3, enr);
+    (G.weaponMeshes || []).forEach(function (wm) {
+      const m = wm.material;
+      if (m && m.emissive) {
+        m.emissive.setHex(0xff2030);
+        m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, 0.55 + 0.18 * boost + ep * 0.35);
+      }
+    });
+    (G.bodyMeshes || []).forEach(function (bm) {
+      const m = bm.material;
+      if (m && m.emissive) {
+        if (!m.userData._enrBase) m.userData._enrBase = { hex: m.emissive.getHex(), int: m.emissiveIntensity };
+        m.emissive.setHex(0xb0101c);
+        m.emissiveIntensity = Math.max(m.userData._enrBase.int || 0, 0.18 + 0.08 * boost + ep * 0.16);
       }
     });
   }

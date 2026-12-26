@@ -3,8 +3,9 @@
  * v0.39: 소리가 나가는 길을 공용 오디오 버스(audiobus.js)로 옮겼다 — 보이스 슬롯·토큰버킷·
  *        밀도 덕킹·방 초기반사·소프트니 리미터. 합성 자체(방울·베기·타격·대금)는 그대로다. */
 import { createAudioBus } from './audiobus.js';
-import { clamp01 } from './modules/mathUtil.js?v=v630';
-import { devWarn } from './modules/combatJuice.js?v=v630';
+import { clamp01 } from './modules/mathUtil.js?v=v631';
+import { devWarn } from './modules/combatJuice.js?v=v631';
+import { createBossPhaseLayer, playEnrageDrum } from './modules/bossPhaseAudio.js?v=v631';
 export function createAudio() {
   let ctx = null, master = null, bgmGain = null, bgmDuckGain = null, bgmFilter = null, sfxGain = null, bus = null;
   let bgmOn = false, bossMode = false, lobbyMode = false, bgmAct = 1, bossPhase = 1, timer = 0, nextBeat = 0, beatI = 0, melodyI = 0;
@@ -29,7 +30,7 @@ export function createAudio() {
   async function loadSample(context, name, subDir) {
     try {
       const folder = subDir || 'ink-edition';
-      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v630', import.meta.url));
+      const response = await fetch(new URL('../assets/' + folder + '/' + name + '.wav?v=v631', import.meta.url));
       if (response.ok) samples.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     } catch { /* The synth voice remains available offline. */ }
   }
@@ -37,7 +38,7 @@ export function createAudio() {
     if (!context || bgmBuffers.has(key) || bgmLoading.has(key)) return;
     bgmLoading.add(key);
     try {
-      const response = await fetch(new URL('../assets/audio/' + key + '.mp3?v=v630', import.meta.url));
+      const response = await fetch(new URL('../assets/audio/' + key + '.mp3?v=v631', import.meta.url));
       if (response.ok) {
         const buf = await context.decodeAudioData(await response.arrayBuffer());
         bgmBuffers.set(key, buf);
@@ -250,7 +251,6 @@ export function createAudio() {
   }
 
   let lastPans = [];
-
   /* 혼령 징후: 고음 띠리링 제거 -> 건조한 목탁 단타 + 방향 패닝 (shape별 미세 음높이 구분) */
   const SHAPE_RATE = { hline: 0.86, vline: 0.96, vee: 1.06, bolt: 1.16 };
   function bell(pan, shape, vol) {
@@ -271,9 +271,7 @@ export function createAudio() {
     if (sample('sfx_ui_moktak', out, t0, r, 0.52)) return;
     noise(t0, 0.03, 'bandpass', 1200 * r, 1.8, 0.09, out);
   }
-
   function setLastPans(list) { lastPans = (list || []).slice(); }
-
   /* 회수된 혼령: 짧은 목탁 반향 1회 */
   function bellCut(pan, shape) {
     if (quiet || !sfxCool('bellCut', 0.07)) return;
@@ -291,7 +289,6 @@ export function createAudio() {
     if (sample('sfx_ui_moktak', out, t0, r, 0.42)) return;
     noise(t0, 0.025, 'bandpass', 1400, 1.6, 0.07, out);
   }
-
   /* 허공 베기 / 칼 스침: 건조한 바람·쇠 마찰 (고음 사인파 제거) */
   function whiff(high) {
     if (quiet || !sfxCool('whiff', 0.07)) return;
@@ -302,7 +299,6 @@ export function createAudio() {
     if (!high && sample('sfx_slash_heavy', V, t0, 1.18, 0.30)) return;
     noise(t0, 0.08, 'bandpass', high ? 2200 : 880, 1.0, 0.12, V);
   }
-
   /* 엽전·구슬 수집: 상승 띠리리링 완전 제거 -> 단발 건조한 툭(1회, 조용하고 찰지게) */
   function pickup(n) {
     if (quiet || !sfxCool('pickup', 0.065)) return;
@@ -313,7 +309,6 @@ export function createAudio() {
     if (sample('sfx_pickup_coin', V, t0, r, 0.46)) return;
     noise(t0, 0.02, 'bandpass', 1400, 1.8, 0.06, V);
   }
-
   function drum() {
     if (quiet || !sfxCool('drum', 0.095)) return;
     const c = resume(); if (!c) return;
@@ -322,7 +317,6 @@ export function createAudio() {
     tone(t0, 96, 0.28, 0.44, 'sine', V, 38); tone(t0, 185, 0.065, 0.20, 'triangle', V, 76);
     noise(t0, 0.075, 'lowpass', 360, 0.8, 0.24, V);
   }
-
   let _slashAlt = 0;
   function slash(lenRatio, combo, step) {
     if (quiet) return;
@@ -910,7 +904,11 @@ export function createAudio() {
     stopBgmNode(0.35);
   }
 
+  const _aEnv = { ctx: () => ctx, bgmGain: () => bgmGain, bgmOn: () => bgmOn, quiet: () => quiet, bossMode: () => bossMode, bossPhase: () => bossPhase, resume: () => resume(), voice, tone, noise };
+  const phaseLayer = createBossPhaseLayer(_aEnv);
+  function enrageDrum(stacks) { playEnrageDrum(_aEnv, stacks); }
   function tick(bpm) {
+    phaseLayer.update();
     if (!bgmOn || quiet) return;
     const c = ac(); if (!c) return;
     /* 실제 국악 MP3 트랙이 재생 중이면 단순 파형 합성 비트는 자동 대기(폴백 전용) */
@@ -1147,6 +1145,7 @@ export function createAudio() {
     parry: parry,
     justParry: justParry,
     drum: drum,
+    enrageDrum: enrageDrum, bossPhaseLayerState: function () { return { phase: bossPhase, active: phaseLayer.state().active, gain: phaseLayer.state().gain }; },
     gong: gong,
     bossSpawn: bossSpawn,
     bossSlam: bossSlam,

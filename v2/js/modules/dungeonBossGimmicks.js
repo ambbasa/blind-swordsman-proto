@@ -1,6 +1,7 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v630';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v630';
+import { clamp01 } from './mathUtil.js?v=v631';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v631';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v631';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -347,10 +348,11 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
   /* 2) 뇌전 3연 섬광 (3회 지그재그 돌진 후 금빛 뇌반 창 오픈) */
   if (g.id === 'thunderChainDash') {
     const dashTimes = [0.65, 1.25, 1.85];
+    if (g.dashCount < 3) sampleLockedAim(g, 'td' + (g.dashCount + 1), t, dashTimes[g.dashCount], z, hero);
     if (g.dashCount < 3 && t >= dashTimes[g.dashCount]) {
       g.dashCount++;
       g.step = g.dashCount;
-      const a = Math.atan2(hero.z - z.z, hero.x - z.x) + (g.dashCount === 2 ? 0.22 : (g.dashCount === 3 ? -0.22 : 0));
+      const a = lockedAimOr(g, 'td' + g.dashCount, Math.atan2(hero.z - z.z, hero.x - z.x)) + (g.dashCount === 2 ? 0.22 : (g.dashCount === 3 ? -0.22 : 0));
       const nx = z.x + Math.cos(a) * 4.4;
       const nz = z.z + Math.sin(a) * 4.4;
       const cl = rt.clipBound ? rt.clipBound({ x: nx, z: nz }) : { x: nx, z: nz };

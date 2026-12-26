@@ -1,5 +1,5 @@
-import { createDashController } from './dashController.js?v=v630';
-import { drawWorldTag } from './bossOverlay.js?v=v630';
+import { createDashController } from './dashController.js?v=v631';
+import { drawWorldTag } from './bossOverlay.js?v=v631';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -673,7 +673,10 @@ function drawV31(ctx, r, hs, t) {
     const ph2 = ph + 2;
     ctx.fillStyle = 'rgba(24,20,14,0.96)';
     ctx.fillRect(x, py, w, ph2);
-    const pw = w * rt.clamp(pFrac, 0, 1);
+    /* v631 B7: 누적 체간(0 → 100%)을 중앙에서 양옆으로 채운다 */
+    const postureFrac = boss.state === 'groggy' ? 1 : rt.clamp(1 - pCur / pMax, 0, 1);
+    const pw = w * postureFrac;
+    const px = x + (w - pw) * 0.5;
     const _pKey = (isOpen ? 1 : 0) + ':' + Math.round(x) + ':' + Math.round(w);
     if (!rt._bossPoiseGrad || rt._bossPoiseGradKey !== _pKey) {
       const pg0 = ctx.createLinearGradient(x, py, x + w, py);
@@ -682,7 +685,7 @@ function drawV31(ctx, r, hs, t) {
       rt._bossPoiseGrad = pg0; rt._bossPoiseGradKey = _pKey;
     }
     ctx.fillStyle = rt._bossPoiseGrad;
-    ctx.fillRect(x, py, pw, ph2);
+    ctx.fillRect(px, py, pw, ph2);
     ctx.fillStyle = 'rgba(18,14,10,0.45)';
     for (let ti = 1; ti < 4; ti++) ctx.fillRect(x + w * (ti / 4) - 0.5, py, 1, ph2);
     ctx.font = '700 10px "InkSerif", serif';

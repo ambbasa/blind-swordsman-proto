@@ -1,9 +1,10 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v630';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v630';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v630';
+import { clamp01 } from './mathUtil.js?v=v631';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v631';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v631';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v631';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -161,10 +162,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v630').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v631').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v630').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v631').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
@@ -500,11 +501,12 @@ function stepCleaveSweep(rt, z, g, spec, dt, t, helpers) {
 /* 6장 설풍 부채꼴 한파: 전방 95도 부채꼴 빙결 파동 2연사 */
 function stepBlizzardFan(rt, z, g, spec, dt, t, helpers) {
   const at = [g.dur * 0.42, g.dur * 0.74];
+  if (g.waveCount === 1 && rt.S.hero) sampleLockedAim(g, 'fan2', t, at[1], z, rt.S.hero);
   if (g.waveCount >= 2 || t < at[g.waveCount]) return;
   g.waveCount++;
   g.step = g.waveCount;
   const hero = rt.S.hero;
-  const aim = g.waveCount === 1 ? g.aimA : Math.atan2(hero.z - z.z, hero.x - z.x);
+  const aim = g.waveCount === 1 ? g.aimA : lockedAimOr(g, 'fan2', Math.atan2(hero.z - z.z, hero.x - z.x));
   fireFan(z, helpers, aim, spec.shots || 7, 1.66, spec.speed || 5.8, 3);
   const v3 = vfxOf(rt);
   if (v3) {
@@ -552,10 +554,11 @@ function stepThrustLine(rt, z, g, spec, dt, t, helpers) {
 function stepIaidoLine(rt, z, g, spec, dt, t, helpers) {
   const dashes = spec.dashes || 3;
   const at = [g.dur * 0.30, g.dur * 0.52, g.dur * 0.74];
+  if (g.pulseCount > 0 && g.pulseCount < dashes && rt.S.hero) sampleLockedAim(g, 'iai' + g.pulseCount, t, at[g.pulseCount], z, rt.S.hero);
   if (g.pulseCount >= dashes || t < at[g.pulseCount]) return;
   const hero = rt.S.hero;
   if (g.pulseCount > 0) {
-    g.aimA = Math.atan2(hero.z - z.z, hero.x - z.x);
+    g.aimA = lockedAimOr(g, 'iai' + g.pulseCount, Math.atan2(hero.z - z.z, hero.x - z.x));
   }
   g.pulseCount++;
   g.step = g.pulseCount;
@@ -828,10 +831,11 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
   if (spec.kind === 'dash_combo') {
     const total = spec.dashes || 2;
     const interval = (g.sweetAt > 0 ? g.sweetAt : g.dur * 0.85) / (total + 0.4);
+    if (g.dashCount < total) sampleLockedAim(g, 'dash' + (g.dashCount + 1), t, interval * (g.dashCount + 0.7), z, hero);
     if (g.dashCount < total && t >= interval * (g.dashCount + 0.7)) {
       g.dashCount++;
       g.step = g.dashCount;
-      const a = Math.atan2(hero.z - z.z, hero.x - z.x) + (g.dashCount % 2 === 0 ? 0.18 : -0.18);
+      const a = lockedAimOr(g, 'dash' + g.dashCount, Math.atan2(hero.z - z.z, hero.x - z.x)) + (g.dashCount % 2 === 0 ? 0.18 : -0.18);
       const _fx0 = { x: z.x, z: z.z };
       const cl = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * (spec.stepDist || 4.3), z: z.z + Math.sin(a) * (spec.stepDist || 4.3) })
         : { x: z.x + Math.cos(a) * 4.3, z: z.z + Math.sin(a) * 4.3 };

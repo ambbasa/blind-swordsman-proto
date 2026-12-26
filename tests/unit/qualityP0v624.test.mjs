@@ -250,7 +250,7 @@ test('v624 Phase4 Item 3: tutorial dashed guide arrow uses dark-ink + aged-gold 
 
 test('v624 Phase4 Item 4: status VFX (fire/poison/ice) uses multi-layer dark-fantasy FBM shaders without legacy primitives', () => {
   const ink = read('v2/js/inkmonsters3d.js');
-  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v630'/);
+  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v631'/);
   assert.doesNotMatch(ink, /new THREE\.ConeGeometry\(0\.24,\s*0\.92,\s*5/);
   assert.doesNotMatch(ink, /new THREE\.RingGeometry\(0\.46,\s*0\.76/);
 

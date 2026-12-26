@@ -4,7 +4,9 @@ export const BOSS_COMBAT_P1 = Object.freeze({
   camMidTau: 0.14,
   zoomCloseMinDist: 4.5,
   zoomCloseMaxDist: 14.0,
-  zoomCloseMaxIn: 0.045,
+  zoomCloseMaxIn: 0.13,
+  zoomFarOut: 0.0,
+  zoomSmoothTau: 0.26,
   zoomPunchHit: 0.04,
   zoomPunchJust: 0.06,
   zoomPunchBreak: 0.08,
@@ -102,11 +104,13 @@ export function stepBossZoomPunch(S, hero, boss, dt, reducedMotion) {
     const t = Math.max(0, Math.min(1, (BOSS_COMBAT_P1.zoomCloseMaxDist - dist) / Math.max(0.1, span)));
     prox = t * BOSS_COMBAT_P1.zoomCloseMaxIn * (reducedMotion ? 0.25 : 1.0);
   }
-  const targetIn = Math.min(BOSS_COMBAT_P1.zoomPunchMax, Math.max(prox, S._bossZoomPunch || 0));
+  /* v631 B3: 거리 기반 줌은 최대 13%까지 허용, 타격 펀치 상한(8%)은 그대로 유지 */
+  const punch = Math.min(BOSS_COMBAT_P1.zoomPunchMax, S._bossZoomPunch || 0);
+  const targetIn = Math.min(BOSS_COMBAT_P1.zoomCloseMaxIn, Math.max(prox, punch));
   const cur = S._bossZoomCur || 0;
-  const lerpK = 1 - Math.exp(-d / 0.12);
+  const lerpK = 1 - Math.exp(-d / BOSS_COMBAT_P1.zoomSmoothTau);
   S._bossZoomCur = cur + (targetIn - cur) * lerpK;
-  return 1.0 - Math.max(0, Math.min(BOSS_COMBAT_P1.zoomPunchMax, S._bossZoomCur));
+  return 1.0 - Math.max(0, Math.min(BOSS_COMBAT_P1.zoomCloseMaxIn, S._bossZoomCur));
 }
 
 export function resolveBossHitstop(kind, flurryStacks) {

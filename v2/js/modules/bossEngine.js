@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v630';
-import { advanceTrial } from './actTrials.js?v=v630';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v630';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v630';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v630';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v630';
-import { createBossOverlay } from './bossOverlay.js?v=v630';
-import { createBossProjectiles } from './bossProjectiles.js?v=v630';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v630';
-import { createEnemySpecials } from './enemySpecials.js?v=v630';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v630';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v630';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v630';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v630';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep } from './soulslikeCombat.js?v=v630';
+import { createCombatJuice } from './combatJuice.js?v=v631';
+import { advanceTrial } from './actTrials.js?v=v631';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v631';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v631';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v631';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v631';
+import { createBossOverlay } from './bossOverlay.js?v=v631';
+import { createBossProjectiles } from './bossProjectiles.js?v=v631';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v631';
+import { createEnemySpecials } from './enemySpecials.js?v=v631';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v631';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v631';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v631';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v631';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep } from './soulslikeCombat.js?v=v631';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -30,8 +30,19 @@ function stepBoss(z, dt) {
   const _wantEnr = z.combatT >= 90 ? Math.min(3, 1 + Math.floor((z.combatT - 90) / 25)) : 0;
   if (_wantEnr > (z.enrageStacks || 0)) {
     z.enrageStacks = _wantEnr;
-    rt.showJudge('보스 광폭화 ' + _wantEnr + '중첩! (+' + (_wantEnr * 15) + '% 피해)');
-    if (rt.audio && rt.audio.gong) rt.audio.gong();
+    /* v631 B9: 텍스트 경고 대신 진홍 오라 폭주 + 저음 북 + 보스 발광 강화 */
+    const _m3 = z.obj && z.obj.userData && z.obj.userData.m3d;
+    if (_m3) { _m3.enrageStacks = _wantEnr; if (_m3.glb) _m3.glb.enrageStacks = _wantEnr; }
+    z.enrageAuraT = 2.2;
+    if (rt.audio) { if (rt.audio.enrageDrum) rt.audio.enrageDrum(_wantEnr); else if (rt.audio.drum) rt.audio.drum(); }
+    const _v3e = rt.three && rt.three.vfx3d;
+    if (_v3e) {
+      _v3e.spawnSwirl(z.x, z.z, { r0: 6.2, r1: 1.0, accentHex: 0xc4141f, dur: 1.2 });
+      _v3e.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 5.6, colorHex: 0xd4182a, coreHex: 0xff6a5a, dur: 0.7 });
+      if (_v3e.spawnSparks) _v3e.spawnSparks(z.x, z.z, 18, { y: 1.2, color: 0xff2a30, speed: 3.2 });
+    }
+    if (rt.three && rt.three.lights) rt.three.lights.burst(z.x, 2.0, z.z, { color: 0xd4182a, intensity: 7.5, duration: 0.9, distance: 22 });
+    if (rt.S && !rt.a11yShake()) rt.S.shake = Math.max(rt.S.shake || 0, 0.42);
   }
   // The run clock pauses during the seal; its timeout must use the boss clock.
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);

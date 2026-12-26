@@ -1,16 +1,18 @@
+export const BATTLE_SCAR_ACTIVE_CAP = 32;
+export const BATTLE_SCAR_MIN_DUR = 24.0;
 /**
  * v2/js/modules/simanVfx3d.js
  * Unified zero-GC PBR 3D Combat VFX Engine (Alderford terrain-hugging ARPG + Defilade physical impact)
  */
 import * as THREE from 'three';
-import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v630';
-import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v630';
+import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v631';
+import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v631';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
   spawnCoreGlowPool, stepCoreGlowPool,
-} from './simanVfxPools.js?v=v630';
+} from './simanVfxPools.js?v=v631';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -364,10 +366,13 @@ export class SimanVfx3D {
     if (this.quality === 'off' || !this._scars || !this._scarGeo) return;
     let activeCnt = 0, oldestIdx = -1, oldestAge = -1;
     for (let i = 0; i < this._maxScars; i++) if (this._scars[i].active) { activeCnt++; if (this._scars[i].age > oldestAge) { oldestAge = this._scars[i].age; oldestIdx = i; } }
-    const idx = (activeCnt >= 8 && oldestIdx >= 0) ? oldestIdx : (this._scarCursor % this._maxScars);
-    if (activeCnt < 8) this._scarCursor = (this._scarCursor + 1) % this._maxScars;
+    /* v631 B4: 동시 유지 상한 8 → 32 (풀 48, 인스턴스 1드로우콜 유지) */
+    const idx = (activeCnt >= BATTLE_SCAR_ACTIVE_CAP && oldestIdx >= 0) ? oldestIdx : (this._scarCursor % this._maxScars);
+    if (activeCnt < BATTLE_SCAR_ACTIVE_CAP) this._scarCursor = (this._scarCursor + 1) % this._maxScars;
     const sc = this._scars[idx];
-    const dur = opts.dur != null ? opts.dur : (4.0 + Math.random() * 0.6);
+    let dur = opts.dur != null ? opts.dur : (4.0 + Math.random() * 0.6);
+    /* 짧은 이동 궤적(<1.2s)은 그대로, 전투 흔적은 24초 이상 유지 후 서서히 페이드 */
+    if (dur >= 1.2) dur = Math.max(dur, BATTLE_SCAR_MIN_DUR);
     sc.active = true;
     sc.age = 0;
     sc.dur = dur;

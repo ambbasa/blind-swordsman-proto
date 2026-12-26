@@ -826,7 +826,8 @@ void main() {
   if (vAge >= vDur) discard;
   vec2 p = (vUv - 0.5) * 2.0;
   float u = clamp(vAge / vDur, 0.0, 1.0);
-  float fade = smoothstep(0.0, 0.02, u) * (1.0 - smoothstep(0.60, 1.0, u));
+  float holdEnd = vDur >= 20.0 ? 20.0 / vDur : 0.60;
+  float fade = smoothstep(0.0, 0.02, u) * (1.0 - smoothstep(holdEnd, 1.0, u));
   float n = svFbm(p * 3.6 + vec2(vSeed, -vSeed * 0.7));
   float n2 = svNoise(p * 12.0 + vSeed * 1.9);
   float zig = (svNoise(vec2(p.x * 5.5 + vSeed, vSeed * 0.3)) - 0.5) * 0.46 + (n2 - 0.5) * 0.10;

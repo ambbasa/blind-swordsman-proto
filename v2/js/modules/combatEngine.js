@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v630';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v630';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v630';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v630';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v630';
-import { createCombatSummons } from './combatSummons.js?v=v630';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v630';
+import { createCombatJuice } from './combatJuice.js?v=v631';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v631';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v631';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v631';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v631';
+import { createCombatSummons } from './combatSummons.js?v=v631';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v631';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v630';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v630';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v630';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v630';
-import { soulHitBonus } from './bossSoulslikeA.js?v=v630';
-import { breakSigProp } from './bossSignatureKit.js?v=v630';
-import { executeBossGroggy } from './soulslikeCombat.js?v=v630';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v631';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v631';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v631';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v631';
+import { soulHitBonus } from './bossSoulslikeA.js?v=v631';
+import { breakSigProp } from './bossSignatureKit.js?v=v631';
+import { executeBossGroggy } from './soulslikeCombat.js?v=v631';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
@@ -1078,9 +1078,9 @@ function killZombie(z, rec, cause) {
     rt.bossFx.triggerGroggyBreak(z.x, z.z);
     rt.haptic([30, 40, 65]);
     /* v283 [F4]: 보스 격파 Hades 시그니처 피니시 컷 (0.85s 게이트 + 0.09s 히트스톱 + 0.16x 슬로우 + 8.5도 줌 + VFX.LAB) */
-    const finishDur = ((rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) ? 0 : ((rt.CFG && rt.CFG.bossFinishDur) || 0.85);
+    const finishDur = ((rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) ? 0 : ((rt.CFG && rt.CFG.bossFinishDur) || 2.5);
     rt.S.bossFinishT = finishDur;
-    rt.S.bossFinishMax = finishDur || 0.85;
+    rt.S.bossFinishMax = finishDur || 2.5;
     rt.S.bossFinishIsFinale = !!(rt.S.stage && (((rt.S.stage.id || 1) % 4) === 0));
     rt.S.bossFinishName = (rt.S.stage && rt.S.stage.bossName) || '귀물';
     if (finishDur > 0) {

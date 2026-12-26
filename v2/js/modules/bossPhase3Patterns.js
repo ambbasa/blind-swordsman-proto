@@ -5,7 +5,8 @@
  * - abyssalCollapse (12장 나락의 주인): 나락 인력 + 4방 균열 + 원혼 폭발
  * - dragonCataclysm (16장 이무기 용왕): 3단 뇌룡 공명 + 12방 용린 탄막 + 천벌 강타
  */
-import { clamp01 } from './mathUtil.js?v=v630';
+import { clamp01 } from './mathUtil.js?v=v631';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v631';
 
 export const PHASE3_PAT_SPECS = Object.freeze({
   bloodMoonHunt: Object.freeze({ name: '혈월 사냥 · 최종 연격', cue: 'red', dur: 3.4, colorHex: 0xe62e3d, hint: '2연 추적 도약 뒤 십자 혈파 — 사선으로 회피!' }),
@@ -62,9 +63,11 @@ export function stepPhase3Ult(rt, z, dt, helpers) {
   const f = clamp01(t / Math.max(0.1, u.dur));
 
   if (u.id === 'bloodMoonHunt') {
+    if (u.step === 0) sampleLockedAim(u, 'bm1', t, u.dur * 0.30, z, hero);
+    else if (u.step === 1) sampleLockedAim(u, 'bm2', t, u.dur * 0.62, z, hero);
     if (u.step === 0 && f >= 0.30) {
       u.step = 1;
-      const a = Math.atan2(hero.z - z.z, hero.x - z.x);
+      const a = lockedAimOr(u, 'bm1', Math.atan2(hero.z - z.z, hero.x - z.x));
       const nx = z.x + Math.cos(a) * 5.0, nz = z.z + Math.sin(a) * 5.0;
       const cl = rt.clampPointToArena ? rt.clampPointToArena(nx, nz, 1.4) : { x: nx, z: nz };
       if (v3 && v3.spawnBossAfterimage) v3.spawnBossAfterimage({ x: z.x, z: z.z }, cl, z.obj, { count: 4, dur: 0.26, tintHex: spec.colorHex });
@@ -74,7 +77,7 @@ export function stepPhase3Ult(rt, z, dt, helpers) {
       if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.8) { const fn = helpers.heroHurtForce || helpers.heroHurt; if (fn) fn(30, spec.name + '에 피격되었습니다', { vuln: true }); }
     } else if (u.step === 1 && f >= 0.62) {
       u.step = 2;
-      const a = Math.atan2(hero.z - z.z, hero.x - z.x);
+      const a = lockedAimOr(u, 'bm2', Math.atan2(hero.z - z.z, hero.x - z.x));
       const nx = z.x + Math.cos(a) * 5.2, nz = z.z + Math.sin(a) * 5.2;
       const cl = rt.clampPointToArena ? rt.clampPointToArena(nx, nz, 1.4) : { x: nx, z: nz };
       z.x = cl.x; z.z = cl.z;

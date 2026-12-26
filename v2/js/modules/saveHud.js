@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v630';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v630';
+import { devWarn } from './combatJuice.js?v=v631';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v631';
 
 export function createHudDiffCache() {
   const prev = Object.create(null);
@@ -403,8 +403,13 @@ function renderBossBar() {
   hudDiff.width('bossHpTrail', $('bossBarHpTrail'), trailPct);
   const mPoise = Math.max(1, boss.poiseMax || boss.maxPoise || 100);
   const poiseCur = boss.poise != null ? boss.poise : (boss.posture != null ? boss.posture : mPoise);
-  const poisePct = Math.max(0, Math.min(100, (Math.max(0, poiseCur) / mPoise) * 100)).toFixed(1) + '%';
+  /* v631 B7: 세키로식 체간 — 남은 강인도가 아니라 누적 체간(0% → 100%)으로 차오른다 */
+  const broken = boss.state === 'groggy';
+  const postureFill = broken ? 1 : 1 - Math.max(0, Math.min(1, Math.max(0, poiseCur) / mPoise));
+  const poisePct = (postureFill * 100).toFixed(1) + '%';
   hudDiff.width('bossPostureFill', $('bossBarPostureFill'), poisePct);
+  const tier = broken || postureFill >= 0.9 ? 'critical' : (postureFill >= 0.7 ? 'warn' : 'calm');
+  hudDiff.attr('bossPostureTier', $('bossBarPostureFill'), 'data-tier', tier);
   const isOpen = (boss.openT || 0) > 0;
   hudDiff.cls('bossOpen', bar, 'is-open', isOpen);
   const warnEl = $('bossBarWarn');
