@@ -81,7 +81,7 @@ export const CFG = {
   /* v0.26 보스 패턴: 예고 색으로 대응을 알린다(붉은 = 일섬 회피, 금 = 탭 패링, 비취 = 무늬 그리기).
      장별 패턴 목록은 STAGES[n].boss.patterns. 목록이 없는 장은 예전 돌진 순환을 쓴다. */
   bossPat: {
-    walk: 2.6, poise: 3, groggyT: 3.0, dodgeSlow: 0.5, dodgeR: 1.4,
+    walk: 2.6, poise: 3, groggyT: 2.5, dodgeSlow: 0.5, dodgeR: 1.4,
     kiai: { t: 2.4, win: 0.55, grace: 0.12, dmg: 38, charge: 20 },
     slam: { tele: 1.15, r: 3.0, dmg: 32, stun: 1.0 },
     clones: { n: 3, t: 5.5, r: 0.72, dmg: 22, bell: 0.9 },
@@ -134,6 +134,7 @@ export const CFG = {
   zombieSpeed: 2.15,
   qlLowFps: 44, qlHighFps: 57, qlDownSec: 3.5, qlUpSec: 8,
   camOff: { x: 22.3, y: 44.6, z: 22.3 }, camLookY: 1.2, fov: 46,
+  bossCamMidWeight: 0.35, bossZoomPunchMax: 0.08, bossJustDashWin: 0.22, bossJustDashIframe: 0.25,
   markMinCss: 12, seqDotGap: 16, markMaxCss: 32,
   comboTimeout: 2.8, bpm: 100,
   /* v0.23 아이템 개편: 자동 흡수·수명 · 원소 각인 · 정확한 획 · 칼집 각성 */

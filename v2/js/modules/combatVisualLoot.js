@@ -1,6 +1,6 @@
 /* v2/js/modules/combatVisualLoot.js — 심안: 묵검 v445 3D 검기 아크·잔영·사망 연출·전리품 흡수 모듈 */
 
-import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v624';
+import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v625';
 
 export function createCombatVisualLoot(deps) {
   const {
@@ -214,10 +214,10 @@ function destroySpirit(s) {
   }
   if (rt.S && rt.S.spirits) { let w = 0; for (let i = 0; i < rt.S.spirits.length; i++) { if (rt.S.spirits[i] && rt.S.spirits[i].alive) rt.S.spirits[w++] = rt.S.spirits[i]; } rt.S.spirits.length = w; }
 }
-function addHitstop(sec) {
+function addHitstop(sec, opts) {
   if (!rt.S) return;
   const queued = !!(rt.S.inputQueue && rt.S.inputQueue.size() > 0);
-  const cap = queued ? HITSTOP_TIERS.queuedCap : Math.min(HITSTOP_TIERS.maxCap, rt.CFG.hitstopKillMax || HITSTOP_TIERS.maxCap);
+  const cap = (opts && opts.bossBreak) ? 0.125 : (queued ? HITSTOP_TIERS.queuedCap : Math.min(HITSTOP_TIERS.maxCap, rt.CFG.hitstopKillMax || HITSTOP_TIERS.maxCap));
   const prev = rt.S.hitstop || 0;
   const next = Math.min(cap, Math.max(prev, sec || 0));
   rt.S.hitstop = next;

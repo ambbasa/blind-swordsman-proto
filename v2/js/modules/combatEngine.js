@@ -1,14 +1,15 @@
-import { createCombatJuice } from './combatJuice.js?v=v624';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v624';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v624';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v624';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v624';
-import { createCombatSummons } from './combatSummons.js?v=v624';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v624';
+import { createCombatJuice } from './combatJuice.js?v=v625';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v625';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v625';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v625';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v625';
+import { createCombatSummons } from './combatSummons.js?v=v625';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v625';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v624';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v624';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v624';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v625';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v625';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v625';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop } from './bossCombatP1.js?v=v625';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 
 export function createCombatEngine(rt) {
@@ -85,7 +86,7 @@ export function createCombatEngine(rt) {
     const fr = schoolTier('frost');
     return fr >= 2 ? 1.50 : (fr === 1 ? 1.25 : 1.0);
   }
-  const { addShake, addDirRecoil, addGoldEdge, addCamPunch, triggerSafeImpactFrame } = createCombatJuice(rt);
+  const { addShake, addDirRecoil, addDirCamPunch, addGoldEdge, addCamPunch, triggerSafeImpactFrame } = createCombatJuice(rt);
   function codexB() {
     const c = (rt.codexTreeBonuses && rt.save) ? rt.codexTreeBonuses(rt.save) : { dmgMul: 1, critAdd: 0, chargeAdd: 0, bossGapAdd: 0, riposteAdd: 0, hpAdd: 0, poiseAdd: 0, parryDmgAdd: 0, backstabAdd: 0, coinAdd: 0, styleAdd: 0 };
     const b = (rt.bossSealBonuses && rt.save) ? rt.bossSealBonuses(rt.save) : null;
@@ -668,7 +669,6 @@ function hurtZombie(z, amount, why, rec) {
     const _eyeWeakAdd = (rt.relicOn && rt.relicOn(rt.save, 'eye')) ? 0.15 : 0;
     const _towerGroggyAdd = (z.state === 'groggy' && rt.relicOn && rt.relicOn(rt.save, 'tower')) ? 0.20 : 0;
     const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0) + (_dgModB.weakBonus || 0) + _eyeWeakAdd + _towerGroggyAdd) * (1 + (swordF.gapDmgMul || 0))) : 1;
-    /* v484: 기믹 파훼 공략감 극대화 — 시전 금강호체 0.08배 · 평상 0.16배 vs 기믹 파훼 빈틈·그로기 극딜 2.85배 (17.8배 대비) */
     const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy');
     const baseMul = isCasting ? 0.08 : 0.16;
     const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.55 : 0.10) : (isWeak ? 2.85 * weakBoost : baseMul));
@@ -677,12 +677,14 @@ function hurtZombie(z, amount, why, rec) {
       rt.showJudge('금강 호체 · 기믹 파훼!');
     }
     const tactic = (bladeHit && !isCasting && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: isWeak, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
-    /* v284: 한 번의 자유 꺾기(freeSlash) 다단 왕복 스팸 감쇠 — 비빈틈 100%/50%/25%, 기믹 파훼 빈틈 100%/85%/70% */
+    const _inFlurry = !!(rt.S && rt.S.flurryTime && rt.S.flurryTime.active && z.state === 'groggy');
     let multiHitMul = 1;
     if (bladeHit && rec) {
       rec._bossHitN = (rec._bossHitN || 0) + 1;
-      if (rec._bossHitN === 2) multiHitMul = isWeak ? 0.85 : 0.50;
-      else if (rec._bossHitN >= 3) multiHitMul = isWeak ? 0.70 : 0.25;
+      if (!_inFlurry) {
+        if (rec._bossHitN === 2) multiHitMul = isWeak ? 0.85 : 0.50;
+        else if (rec._bossHitN >= 3) multiHitMul = isWeak ? 0.70 : 0.25;
+      }
       // A new short stroke must not reset sustained spam to full first-hit damage.
       if (!isWeak && why === 'slash' && (rt.S._bossDashSpamN || 0) >= 3 &&
           rt.dist(z, rt.S.hero) <= 2.75) multiHitMul = Math.min(multiHitMul, 0.50);
@@ -690,7 +692,6 @@ function hurtZombie(z, amount, why, rec) {
     const _bossTacticMul = tactic.mul + (tactic.backstab ? ((_ctB.backstabAdd || 0) + (_dgModB.backstabBonus || 0)) : 0);
     const _echoDgMul = (why === 'echo' && _dgModB.backstabBonus) ? (1 + _dgModB.backstabBonus) : 1;
     let dealt = Math.min(z.hp, amount * mult * _bossTacticMul * _echoDgMul * multiHitMul);
-    /* v535 Phase 2: 단일 그로기 1회 피해 상한(38% maxHp, 마무리 <=15% HP 구간 제외)으로 2~3회 공방 호흡 확보 */
     let _hitGroggyCap = false;
     if (z.state === 'groggy' && z.groggyDmgCap > 0 && z.hp > z.maxHp * 0.15) {
       const _gRem = Math.max(0, z.groggyDmgCap - (z.groggyDmgTaken || 0));
@@ -700,7 +701,6 @@ function hurtZombie(z, amount, why, rec) {
       }
       z.groggyDmgTaken = (z.groggyDmgTaken || 0) + dealt;
     }
-    /* v0.70 귀문검(gapCharge): 보스 빈틈·그로기 타격 시 참 게이지 즉시 충전 */
     if (isWeak && !isAuto && swordF.gapCharge > 0 && rt.S) {
       rt.S.charge = Math.min(rt.CFG.cleaveCharge || 100, (rt.S.charge || 0) + swordF.gapCharge);
     }
@@ -735,7 +735,6 @@ function hurtZombie(z, amount, why, rec) {
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 1.0, r1: 4.8, colorHex: 0xe8c068, coreHex: 0xfff8e2, dur: 0.36 });
     }
     const isCombo3 = (why === 'slash') && rt.art && rt.art.heroComboStep && rt.three && rt.three.hero && rt.art.heroComboStep(rt.three.hero) === 3;
-    /* v284: 시전(금강 호체) 중 생 일섬으로는 강인도 파괴·기믹 캔슬 불가! 평시도 1회 꺾기당 최대 1.1 상한 */
     if (!isAuto && !isWeak && (!isCasting || why === 'bang')) {
       const sh = rec && (rec.shape || rec.type);
       const _isMultiTurnSlash = !!(why === 'slash' && rec && rec.freeSlash && ((rec._segCount || 0) >= 2 || (rec.segIdx || 0) >= 1));
@@ -759,7 +758,6 @@ function hurtZombie(z, amount, why, rec) {
     const meter = isAuto ? 'autoDmg' : 'manualDmg';
     rt.S[meter] = (rt.S[meter] || 0) + dealt;
     if (rec && rec.hits) rec.hits.push({ id: z.id, dmg: dealt, hp: z.hp, why: why });
-    /* v283 [F1/F3]: 보스 전술 보너스(배후 일격 + 이중 원념) 태그·스파크·사운드·기예 보상 */
     const bossTag = tactic.backstab && tactic.dual ? '배후·이중!' : (tactic.backstab ? '배후!' : (tactic.dual ? '이중!' : null));
     rt.bossFx.spawnDamageNumber(z.x, z.z, dealt, isWeak, isCasting, bossTag);
     if (tactic.backstab) {
@@ -777,10 +775,12 @@ function hurtZombie(z, amount, why, rec) {
     if (why === 'slash' || why === 'bang') {
       rt.haptic(isCombo3 || isWeak || tactic.backstab ? 24 : 14);
       if (rt.applyEntityHitstop) rt.applyEntityHitstop(z, (isCombo3 || isWeak) ? 0.11 : 0.085, (isCombo3 || isWeak) ? 0.12 : 0.085);
-      addStrokeHitstop(rec, resolveHitstopDuration({ isBoss: true, isWeak, isCombo3, isBackstab: tactic.backstab }));
+      const _flHit = _inFlurry ? recordFlurryHit(rt.S, !!(rt.reducedMotion && rt.reducedMotion())) : null;
+      const _bossHs = _flHit ? _flHit.hitstop : resolveBossHitstop('bossSlash', 0);
+      addStrokeHitstop(rec, _bossHs);
       if (rt.audio) { if (isCasting && why === 'slash' && !tactic.backstab && rt.audio.whiff) rt.audio.whiff(true); else rt.audio.hit(isWeak || isCombo3 || tactic.backstab || !!(rec && rec.perfect), rt.S ? (rt.S.combo || 0) : 0, 'metal'); }
       addShake((isWeak ? 0.36 : 0.22) + (isCombo3 ? 0.10 : 0) + (tactic.backstab ? 0.06 : 0));
-      addDirRecoil(d.x, d.z, isCombo3 ? 0.34 : (isWeak || tactic.backstab ? 0.26 : 0.20), 0.13);
+      addDirCamPunch(d.x, d.z, isCombo3 ? 0.34 : (isWeak || tactic.backstab ? 0.26 : 0.22), 0.13, _flHit ? _flHit.zoomIn : BOSS_COMBAT_P1.zoomPunchHit);
       if (isCombo3 || isWeak || tactic.backstab) addCamPunch(isCombo3 ? 3.4 : 2.2);
       if (isCombo3 && rt.three && rt.three.vfx3d) {
         rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.4, colorHex: 0xffd26a, coreHex: 0xfffdf2, ring: true, crater: true, sparkCount: 18, debrisCount: 8, smokeCount: 4, smokeTint: 'soot' });
@@ -788,9 +788,10 @@ function hurtZombie(z, amount, why, rec) {
       }
     }
     if (why === 'slash' || why === 'bang' || why === 'echo' || why === 'counter') emitSlashHitImpact(z, d, { isBoss: true, isWeak });
-    /* v1.98: 보스 데미지는 바로 위 bossFx.spawnDamageNumber 1곳에서만 표시(이중 겹침 제거) */
-    z.flinchT = rt.CFG.flinchDur || 0.17;
-    if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1.35);
+    if (!isBossHyperArmor(z)) {
+      z.flinchT = rt.CFG.flinchDur || 0.17;
+      if (z.obj && rt.art.kickChar) rt.art.kickChar(z.obj, 1.35);
+    }
     z.seqI = Math.min(z.seq.length - 1, Math.floor((1 - z.hp / z.maxHp) * z.seq.length));
     z.shape = z.seq[z.seqI];
     if (z.hp <= 0.001) { z.hp = 0; killZombie(z, rec); }

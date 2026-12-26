@@ -71,8 +71,8 @@ test('audio.js: slash round-robin, crit/flesh hits, kill samples, parry levels, 
   assert.match(kill, /sample\(isBoss \? 'sfx_kill_boss' : 'sfx_kill_normal'/);
   assert.match(a, /sample\('sfx_parry_steel', V, t0, 0\.98 \+ Math\.random\(\) \* 0\.06, 0\.95\)/);
   assert.match(a, /0\.97 \+ Math\.random\(\) \* 0\.06/);
-  assert.match(a, /key \+ '\.mp3\?v=v624'/);
-  assert.match(a, /'\.wav\?v=v624'/);
+  assert.match(a, /key \+ '\.mp3\?v=v625'/);
+  assert.match(a, /'\.wav\?v=v625'/);
   assert.match(a, /desiredBgmKey\(\) \{\s*return bossMode \? 'bgm_boss' : \(lobbyMode \? 'bgm_lobby' : 'bgm_battle'\);/);
   assert.match(a, /src\.loop = true;/);
 });

@@ -1,20 +1,20 @@
-import { createCombatJuice } from './combatJuice.js?v=v624';
-import { advanceTrial } from './actTrials.js?v=v624';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v624';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v624';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v624';
-import { createBossOverlay } from './bossOverlay.js?v=v624';
-import { createBossProjectiles } from './bossProjectiles.js?v=v624';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v624';
-import { createEnemySpecials } from './enemySpecials.js?v=v624';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v624';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v624';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v624';
+import { createCombatJuice } from './combatJuice.js?v=v625';
+import { advanceTrial } from './actTrials.js?v=v625';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v625';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v625';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v625';
+import { createBossOverlay } from './bossOverlay.js?v=v625';
+import { createBossProjectiles } from './bossProjectiles.js?v=v625';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v625';
+import { createEnemySpecials } from './enemySpecials.js?v=v625';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v625';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v625';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v625';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
   const $ = rt.$;
-  const { playAudio, addShake, addDirRecoil, addGoldEdge, addCamPunch, triggerSafeImpactFrame, removeSceneObj, detachSceneObj } = createCombatJuice(rt);
+  const { playAudio, addShake, addDirRecoil, addDirCamPunch, addGoldEdge, addCamPunch, triggerSafeImpactFrame, removeSceneObj, detachSceneObj } = createCombatJuice(rt);
 function stepBoss(z, dt) {
   if (!z || !z.alive || !rt.S) return false;
   if ((z.slowT || 0) > 0) dt *= 0.72;
@@ -966,7 +966,7 @@ function stepBossPat(z, dt) {
   const P = bossPat();
   const st = z.state;
   if (st === 'groggy') {
-    if (z.stateT > (z.groggyDur || P.groggyT || 3.4)) { z.state = 'walk'; z.stateT = 0; z.groggyDur = 0; z.poise = z.poiseMax || P.poise || 6; }
+    if (z.stateT > (z.groggyDur || P.groggyT || 2.5)) { z.state = 'walk'; z.stateT = 0; z.groggyDur = 0; z.poise = z.poiseMax || P.poise || 6; if (rt.S && rt.S.flurryTime) rt.S.flurryTime.active = false; }
     return true;
   }
   if (st === 'dungeonGimmick') {
@@ -1205,7 +1205,7 @@ const {
   heroHurt, spawnShot, spawnZoneSpirit, clearZoneSpirits, clearOrbitSpirits,
   refreshBossGlyphs, ensureCloneSpirits, showBattleQuote, showBossCard,
   notePatSeen, bossCue, startBossPattern, applyVulnStack, bossActiveShape,
-  bossMinions, triggerSafeImpactFrame, addDirRecoil, kiaiWin, codexMon, removeSceneObj, startSlam
+  bossMinions, triggerSafeImpactFrame, addDirRecoil, addDirCamPunch, kiaiWin, codexMon, removeSceneObj, startSlam
 });
 const { stepBossGimmick } = createBossGimmickStep(rt, {
   heroHurt, heroHurtForce, notePatSeen, applyVulnStack, clearZoneSpirits,

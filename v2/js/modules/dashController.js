@@ -1,13 +1,14 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v624';
-import { createCombatJuice } from './combatJuice.js?v=v624';
+import { checkForbiddenHit } from './freeSlash.js?v=v625';
+import { createCombatJuice } from './combatJuice.js?v=v625';
+import { BOSS_COMBAT_P1, evaluateBossJustDash } from './bossCombatP1.js?v=v625';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
   const showJudge = deps.showJudge;
   const stampSkill = deps.stampSkill;
-  const { addDirRecoil } = createCombatJuice(rt);
+  const { addDirRecoil, addDirCamPunch } = createCombatJuice(rt);
 
 function ringSpiritBell(sp) {
   if (!sp) return;
@@ -549,12 +550,16 @@ function startSeg() {
   const slash = rt.makeSlash(from, raw, shapeNow);
   /* v1.30 발도술 가속 & 무늬별 리듬: 단타 0.12~0.16초, 연타 0.09~0.12초로 쾌속 절단 */
   const chained = !!(rt.S.lastDash && (rt.S.lastDash.chained || (tgt.freeSlash && tgt.freeSegIdx > 0)));
-  const baseDashDur = chained ? ((stStyle && stStyle.chainDur) || 0.105) : ((stStyle && stStyle.dur) || 0.145);
+  const inFlurry = !!(rt.S.flurryTime && rt.S.flurryTime.active && rt.S.boss && rt.S.boss.state === 'groggy');
+  const rawDashDur = chained ? ((stStyle && stStyle.chainDur) || 0.105) : ((stStyle && stStyle.dur) || 0.145);
+  const baseDashDur = inFlurry ? rawDashDur * BOSS_COMBAT_P1.flurryDashDurMul : rawDashDur;
   const segDmgMul = (tadj.dmgMul || 1) * (tgt.freeDmgMul || 1);
   rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: segDmgMul, shape: shapeNow, freeSlash: !!tgt.freeSlash, forbiddenHit: forbiddenHit, shieldHit: shieldHit };
-  /* v280: 보스전 일섬 연타 영구 무적 차단 — 0.55초 내 연속 3회 이상 연타 시 대시 무적 소진 (잡몹전 무제한 유지) */
   let dashIfr = baseDashDur + 0.05;
-  if (rt.S.boss && rt.S.boss.alive && (!tgt.freeSlash || (tgt.freeSegIdx || 0) === 0)) {
+  if (inFlurry) {
+    rt.S._bossDashSpamN = 0;
+    rt.S.parryCd = 0;
+  } else if (rt.S.boss && rt.S.boss.alive && (!tgt.freeSlash || (tgt.freeSegIdx || 0) === 0)) {
     const nowEl = rt.S.elapsed || 0;
     const gap = nowEl - (rt.S._lastDashLandT || -9);
     rt.S._bossDashSpamN = gap <= 0.90 ? ((rt.S._bossDashSpamN || 0) + 1) : 1;
@@ -563,6 +568,32 @@ function startSeg() {
     dashIfr = 0;
   }
   if (dashIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, dashIfr);
+  const _jdBoss = rt.S.boss;
+  if (_jdBoss && _jdBoss.alive) {
+    const _bt = rt.bossTiming ? rt.bossTiming() : {};
+    const _bp = rt.bossPat ? rt.bossPat() : {};
+    const _jd = evaluateBossJustDash(_jdBoss, rt.S.hero, from, to, { pathR: rt.pathR(), teleT: _bt.teleT, chargeSp: _bt.chargeSp, slamR: (_bp.slam && _bp.slam.r) || 3.6 });
+    if (_jd && _jd.triggered) {
+      _jdBoss._justDashToken = _jd.token;
+      rt.S.iframe = Math.max(rt.S.iframe || 0, _jd.iframe);
+      rt.S.hitIframe = Math.max(rt.S.hitIframe || 0, _jd.iframe);
+      rt.S._bossDashSpamN = 0;
+      rt.S.parryCd = 0;
+      rt.S._lastDashLandT = -9;
+      rt.S.justDashN = (rt.S.justDashN || 0) + 1;
+      if (rt.addCharge) rt.addCharge(_jd.charge);
+      if (rt.addHitstop) rt.addHitstop(_jd.hitstop);
+      addDirCamPunch(to.x - from.x, to.z - from.z, 0.30, 0.14, BOSS_COMBAT_P1.zoomPunchJust);
+      showJudge(_jd.label);
+      if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, _jd.label, 'crit');
+      if (rt.three && rt.three.vfx3d && rt.S.hero) {
+        rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: 4.2, colorHex: 0xd6b26c, coreHex: 0xfff8e4, dur: 0.32 });
+        rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 12, { color: 0xe6c878, speed: 7.2 });
+      }
+      if (rt.audio && rt.audio.justParry) rt.audio.justParry();
+      if (rt.bossPoise) rt.bossPoise(_jdBoss, _jd.poiseDmg * (1 + (rt.poiseBonus ? rt.poiseBonus() : 0)));
+    }
+  }
   rt.S.shake = Math.max(rt.S.shake || 0, tgt.freeSlash ? (0.15 + (tgt.freeSegIdx || 0) * 0.04) : 0.16);
   addDirRecoil(to.x - from.x, to.z - from.z, 0.12 + (tgt.freeSegIdx || 0) * 0.03, 0.10);
   rt.S.lastDash.segs.push({ from: from, to: raw, r: rt.pathR() });

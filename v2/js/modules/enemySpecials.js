@@ -44,6 +44,7 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
   if (z.artKey === 'jangsanbeom' && z.type === 'brute') {
     z._leapCd = (z._leapCd == null ? 2.4 : z._leapCd) - dt;
     if ((z.dashPhase || 0) > 0) {
+      if ((rt.S && (rt.S.hitIframe || 0) > 0) && d < (z.r || 0.56) + 0.75) { z.dashPhase = Math.max(0, z.dashPhase - dt); return true; }
       z.dashPhase -= dt;
       const lx = z._leapUx != null ? z._leapUx : ux;
       const lz = z._leapUz != null ? z._leapUz : uz;

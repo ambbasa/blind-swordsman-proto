@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v624';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v625';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v624';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v624';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v624';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v624';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v625';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v625';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v625';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v625';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v625';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -30,7 +31,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v624', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v625', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -244,15 +245,27 @@ export function makeBossGlb(height, species) {
         }
         pbrMat.userData.uCleanAlpha = { value: 1.0 };
         pbrMat.userData.uHitFlash = { value: 0.0 };
-        pbrMat.customProgramCacheKey = function () { return bossSp ? 'monster-pbr-clean-v592' : 'monster-pbr-clean-v592-mobrim'; };
+        if (bossSp) {
+          pbrMat.userData.uBossRimColor = { value: new THREE.Color(BOSS_COMBAT_P1.bossRimColorHex) };
+          pbrMat.userData.uBossRimIntensity = { value: BOSS_COMBAT_P1.bossRimIntensity };
+        }
+        pbrMat.customProgramCacheKey = function () { return bossSp ? 'monster-pbr-clean-v592-bossrim' : 'monster-pbr-clean-v592'; };
         pbrMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
           shader.uniforms.uHitFlash = pbrMat.userData.uHitFlash;
+          if (bossSp) {
+            shader.uniforms.uBossRimColor = pbrMat.userData.uBossRimColor;
+            shader.uniforms.uBossRimIntensity = pbrMat.userData.uBossRimIntensity;
+          }
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uHitFlash;');
+            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uHitFlash;' + (bossSp ? '\nuniform vec3 uBossRimColor;\nuniform float uBossRimIntensity;' : ''));
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <emissivemap_fragment>',
             '#include <emissivemap_fragment>\n' +
+            (bossSp
+              ? 'float bRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.8);\n' +
+                'totalEmissiveRadiance += uBossRimColor * (uBossRimIntensity * bRimF);\n'
+              : '') +
             'if (uHitFlash > 0.005) {\n' +
             '  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 1.65);\n' +
             '  totalEmissiveRadiance += vec3(1.0, 0.97, 0.90) * uHitFlash * (0.72 + 1.65 * hRimF);\n' +
@@ -446,7 +459,7 @@ export function tickBossGlb(G, H, dt) {
   if ((H.st === 'boss:sealing' || H.st === 'dead') && G.actions.death) {
     if (G.cur !== 'death') once(G, 'death');
   } else if (enter('kneel')) {
-    /* 보스 강인도 격파·무릎 꿇음 상태에서만 큰 경직(stagger) 재생 */
+    if (G._windupHold) G._windupHold.active = false;
     once(G, G.actions.stagger ? 'stagger' : 'hit', 0, 1.0);
   } else if (H.glbKick || enter('hit')) {
     G.hitFlashT = 0.036;
@@ -461,6 +474,10 @@ export function tickBossGlb(G, H, dt) {
     const useSlam = isBoss && G.actions.slam && (H.st === 'boss:leap' || H.st === 'boss:slam' || ((G.atkAlt++) % 2 === 1));
     const pMul = (isBoss && (G.phase || 1) >= 3) ? 1.28 : (isBoss ? 1.15 : 1.10);
     once(G, useSlam ? 'slam' : 'attack', 0.0, pMul);
+    if (isBoss) {
+      startBossWindupHold(G, pMul);
+      G.lockT += BOSS_COMBAT_P1.windupHoldDur * 0.85;
+    }
     G.impactFired = false;
     G.atkElapsed = 0;
     if (G.trail) flashWeaponGlint(G.trail, useSlam ? 0xff4830 : 0xffd27a, 0.28);
@@ -492,6 +509,11 @@ export function tickBossGlb(G, H, dt) {
   if (G.cur !== 'death' && G.lockT <= 0) {
     const want = (H.base === 'walk' || H.burst === 'charge') ? 'walk' : 'idle';
     if (want !== G.cur) playOnly(G, want, 0.16);
+  }
+  if (isBoss && H.st === 'boss:groggy' && G.cur === 'stagger') G.lockT = Math.max(G.lockT, 0.2);
+  if (isBoss && G._windupHold && G._windupHold.active) {
+    const _wScale = stepBossWindupHold(G, dt);
+    if (_wScale != null && G.actions[G.cur]) G.actions[G.cur].setEffectiveTimeScale(_wScale);
   }
   if (G.actions.walk && H.actions.walk) G.actions.walk.setEffectiveTimeScale(H.actions.walk.getEffectiveTimeScale());
   G.mixer.update(dt);

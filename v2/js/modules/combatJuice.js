@@ -1,3 +1,4 @@
+import { triggerBossZoomPunch } from './bossCombatP1.js?v=v625';
 /* v2/js/modules/combatJuice.js — 심안: 묵검 v390 공용 전투 타격감·씬 정리 헬퍼 모듈 */
 
 export function devWarn(tag, err) {
@@ -36,6 +37,23 @@ export function createCombatJuice(rt) {
     const buf = rt.S._recoilBuf || (rt.S._recoilBuf = { x: 0, z: 0, amp: 0, t: 0, dur: 0.14 });
     buf.x = dx / len; buf.z = dz / len; buf.amp = amp || 0.2; buf.t = d; buf.dur = d;
     rt.S.recoil = buf;
+  }
+
+  function addDirCamPunch(dx, dz, amp, dur, zoomAmt) {
+    if (!rt.S) return;
+    const len = Math.hypot(dx || 0, dz || 0);
+    const reduced = !!(rt.a11yShake && rt.a11yShake()) || !!(rt.reducedMotion && rt.reducedMotion());
+    if (len >= 1e-4) {
+      const d = dur > 0 ? dur : 0.14;
+      const buf = rt.S._recoilBuf || (rt.S._recoilBuf = { x: 0, z: 0, amp: 0, t: 0, dur: 0.14 });
+      buf.x = -(dx / len);
+      buf.z = -(dz / len);
+      buf.amp = (amp || 0.24) * (reduced ? 0.2 : 1.0);
+      buf.t = d;
+      buf.dur = d;
+      rt.S.recoil = buf;
+    }
+    if (zoomAmt > 0) triggerBossZoomPunch(rt.S, zoomAmt, reduced);
   }
 
   function addGoldEdge(val) {
@@ -79,6 +97,7 @@ export function createCombatJuice(rt) {
     playAudio,
     addShake,
     addDirRecoil,
+    addDirCamPunch,
     addGoldEdge,
     addCamPunch,
     triggerSafeImpactFrame,

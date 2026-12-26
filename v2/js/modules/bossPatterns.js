@@ -1,8 +1,8 @@
-import { trialHint } from './actTrials.js?v=v624';
-import { signatureHint } from './signatureRites.js?v=v624';
-import { clamp01 } from './mathUtil.js?v=v624';
-import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v624';
-import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v624';
+import { trialHint } from './actTrials.js?v=v625';
+import { signatureHint } from './signatureRites.js?v=v625';
+import { clamp01 } from './mathUtil.js?v=v625';
+import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v625';
+import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v625';
 /* v2/js/modules/bossPatterns.js
  * v1.08: 보스 패턴 지속 시간·예고 색상·스킬 배너·막별 페이즈 전환 연출 데이터 분리 모듈.
  * game.js에서 독립 순수 로직을 추출해 유지보수성과 테스트 가능성을 높인다.
@@ -281,11 +281,11 @@ export function buildBossBannerInfo(z, P, bt, act) {
     };
   }
   if (st === 'groggy') {
-    const dur = Math.max(0.1, z.groggyDur || (P && P.groggyT) || 3.4);
+    const dur = Math.max(0.1, z.groggyDur || (P && P.groggyT) || 2.5);
     const rem = Math.max(0, dur - stT);
     return {
-      mode: 'burn', name: '자세 붕괴 (취약)', hint: '지금 극딜!',
-      wowAlert: '자세 붕괴 — 지금 극딜!', stateKey: 'groggy',
+      mode: 'burn', name: '체세 붕괴', hint: '연참!',
+      wowAlert: '체세 붕괴 — 연참!', stateKey: 'groggy',
       f: clamp01(1 - stT / dur), rem: rem, sweetStart: 0.0, sweetOpen: true
     };
   }

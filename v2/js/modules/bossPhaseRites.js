@@ -1,7 +1,8 @@
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v624';
-import { newSignature, signatureHint } from './signatureRites.js?v=v624';
-import { createTrial } from './actTrials.js?v=v624';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v625';
+import { newSignature, signatureHint } from './signatureRites.js?v=v625';
+import { createTrial } from './actTrials.js?v=v625';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime } from './bossCombatP1.js?v=v625';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -10,7 +11,7 @@ export function createBossPhaseRites(deps) {
     heroHurt, spawnShot, spawnZoneSpirit, clearZoneSpirits, clearOrbitSpirits,
     refreshBossGlyphs, ensureCloneSpirits, showBattleQuote, showBossCard,
     notePatSeen, bossCue, startBossPattern, applyVulnStack, bossActiveShape,
-    bossMinions, triggerSafeImpactFrame, addDirRecoil, kiaiWin, codexMon, removeSceneObj, startSlam
+    bossMinions, triggerSafeImpactFrame, addDirRecoil, addDirCamPunch, kiaiWin, codexMon, removeSceneObj, startSlam
   } = deps;
 
 function heroHurtForce(n, why, opts) {
@@ -95,7 +96,7 @@ function bossPoise(z, n) {
   }
 }
 function bossGroggy(z) {
-  endBossSide(z);
+  cancelBossAttacksOnPoiseBreak(z, endBossSide);
   rt.bumpDaily('q_poise', 1);
   if (rt.S) {
     rt.S.poiseBreaksN = (rt.S.poiseBreaksN || 0) + 1;
@@ -111,7 +112,7 @@ function bossGroggy(z) {
     }
   }
   rt.haptic([28, 36, 52]);
-  const gt = ((bossPat() && bossPat().groggyT) || 3.4) + (rt.swordFx(rt.save).groggyAdd || 0) + (rt.relicOn(rt.save, 'eye') ? 0.25 : 0);
+  const gt = BOSS_COMBAT_P1.groggyDur;
   z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0; z.groggyDmgTaken = 0; z.groggyDmgCap = Math.max(1, Math.round((z.maxHp || 100) * 0.38));
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 2.2; rt.S.camZoomAmt = 4.2; }
   z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + gt);
@@ -119,8 +120,13 @@ function bossGroggy(z) {
   addCamPunch(4.4);
   addGoldEdge(0.28);
   triggerSafeImpactFrame(0.085);
-  if (rt.S && rt.S.hero) addDirRecoil(z.x - rt.S.hero.x, z.z - rt.S.hero.z, 0.36, 0.16);
-  rt.S.hitstop = Math.max(rt.S.hitstop || 0, 0.11);
+  if (rt.S && rt.S.hero) {
+    if (addDirCamPunch) addDirCamPunch(z.x - rt.S.hero.x, z.z - rt.S.hero.z, 0.40, 0.18, BOSS_COMBAT_P1.zoomPunchBreak);
+    else addDirRecoil(z.x - rt.S.hero.x, z.z - rt.S.hero.z, 0.36, 0.16);
+  }
+  rt.S.hitstop = Math.max(rt.S.hitstop || 0, BOSS_COMBAT_P1.hitstopPoiseBreak);
+  applyPoiseBreakSlowMo(rt.S, !!(rt.reducedMotion && rt.reducedMotion()));
+  startFlurryTime(rt.S, gt);
   if (rt.S) { rt.S.styleLive = Math.min(145, (rt.S.styleLive || 0) + 28); rt.S.styleLiveIdle = 0; }
   rt.bossFx.triggerGroggyBreak(z.x, z.z);
   if (rt.audio && rt.audio.triggerGroggyDrop) rt.audio.triggerGroggyDrop();
@@ -394,7 +400,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v624').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v625').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;

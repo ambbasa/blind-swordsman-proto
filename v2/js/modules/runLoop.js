@@ -1,7 +1,8 @@
-import { applyMobFlankSteering } from './yukaSteering.js?v=v624';
-import { animateResultOverlay } from './uiMotion.js?v=v624';
-import { createPlayAudio } from './combatJuice.js?v=v624';
-import { grantSeasonPassXp } from './seasonPass.js?v=v624';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v625';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v625';
+import { animateResultOverlay } from './uiMotion.js?v=v625';
+import { createPlayAudio } from './combatJuice.js?v=v625';
+import { grantSeasonPassXp } from './seasonPass.js?v=v625';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -168,7 +169,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v624" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v625" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -177,7 +178,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v624" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v625" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -267,7 +268,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v624" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v625" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -294,7 +295,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v624" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v625" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -1270,10 +1271,7 @@ function stepDash(dt) {
   }
 }
 
-/* v0.48 부드러운 카메라 — 프레임 독립 지수 감속(exp)으로 두 단계(따라가기·시선)를 나눠 굴린다.
-   v0.47까지는 `cam += (hero - cam) * dt * 6` 이라 저프레임에서 뚝뚝 끊기고(곱셈 계수가 dt 에 비례),
-   돌진 시작·착지에서 화면이 튀었다. 이제 ① dt 와 무관한 계수 ② 돌진 방향으로 살짝 앞을 보는 시선
-   ③ 무대 밖 허공을 비추지 않는 경계 패딩(초점 클램프)을 함께 쓴다. */
+
 function camLerpK(tau, dt) { return 1 - Math.exp(-Math.max(0, dt) / Math.max(0.0001, tau)); }
 function updateCam(dt, realDt) {
   if (!rt.three) return;
@@ -1296,7 +1294,7 @@ function updateCam(dt, realDt) {
     rt.three.camera.lookAt(0, gy + 1.1, 0);
     return;
   }
-  /* 1단계 — v395 카메라 선행(Look-Ahead) + 지수 감쇠: 돌진 방향 1.45m / 영웅 시선·획 방향 0.65m 선행 */
+
   let tx = targetX, tz = targetZ;
   const _reduceCam = (rt.a11yShake && rt.a11yShake());
   if (!rt.S._camLead) rt.S._camLead = { x: 0, z: 0 };
@@ -1318,13 +1316,15 @@ function updateCam(dt, realDt) {
   tx += rt.S._camLead.x;
   tz += rt.S._camLead.z;
   const b = rt.S.boss;
-  if (b && b.alive && !b.hidden && rt.arenaActive()) {
-    const bx = b.x - targetX, bz = b.z - targetZ, bd = Math.hypot(bx, bz) || 1;
-    const k = Math.min(2.6, bd * 0.3);
-    tx += bx / bd * k; tz += bz / bd * k;
+  const _midBuf = rt.S._bossMidBuf || (rt.S._bossMidBuf = { x: 0, z: 0, active: false });
+  const _mid = computeBossMidpointTarget(rt.S.hero, b, !!(rt.arenaActive && rt.arenaActive()), _midBuf);
+  const _wantMidW = _mid.active ? 1 : 0;
+  rt.S._bossMidW = (rt.S._bossMidW || 0) + (_wantMidW - (rt.S._bossMidW || 0)) * camLerpK(0.14, dt);
+  if (rt.S._bossMidW > 0.001) {
+    tx += (_mid.x - targetX) * rt.S._bossMidW;
+    tz += (_mid.z - targetZ) * rt.S._bossMidW;
   }
-  /* 2단계 — 경계 패딩: 초점이 무대 가장자리를 넘어 허공을 비추지 않게 클램프한다.
-     영웅이 울타리에 닿으면 화면 안에서 영웅이 가장자리로 걸어가고, 배경(절벽·병풍)은 그대로 남는다. */
+
   const wb = rt.worldBounds();
   if (wb) {
     const _al = rt.S.stage && rt.S.stage.arenaLayout;
@@ -1339,7 +1339,7 @@ function updateCam(dt, realDt) {
     const dx = tx - wb.x, dz = tz - wb.z, ro = Math.hypot(dx, dz);
     if (ro > R) { tx = wb.x + dx * R / ro; tz = wb.z + dz * R / ro; }
   }
-  /* 3단계 — 부드러운 추적(지수 감속). 따라가기 0.10s · 시선 0.17s 순차 이중 감쇠 = 관성 있는 무빙. */
+
   rt.S.cam.x += (tx - rt.S.cam.x) * camLerpK(0.10, dt);
   rt.S.cam.z += (tz - rt.S.cam.z) * camLerpK(0.10, dt);
   if (!rt.S.focus) rt.S.focus = { x: rt.S.cam.x, z: rt.S.cam.z };
@@ -1371,7 +1371,8 @@ function updateCam(dt, realDt) {
   const _asp = (rt.three.camera && rt.three.camera.aspect) ? rt.three.camera.aspect : 1;
   const _dcam = rt.sampleBossDynamicCam ? rt.sampleBossDynamicCam(rdt) : null;
   if (rt.S) rt.S._dynCamFov = (_dcam && _dcam.active) ? _dcam.zoomFov : 0;
-  const _zoomK = (_asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0) * (_dcam && _dcam.active ? _dcam.zoomDist : 1.0);
+  const _bossZoomK = stepBossZoomPunch(rt.S, rt.S.hero, b, rdt, !!(rt.reducedMotion && rt.reducedMotion()));
+  const _zoomK = (_asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0) * (_dcam && _dcam.active ? _dcam.zoomDist : 1.0) * _bossZoomK;
   const _camTx = rt.S.focus.x + rt.CFG.camOff.x * _zoomK + sx;
   const _camTy = Math.max(4.5, rt.CFG.camOff.y * _zoomK + sy + (_dcam && _dcam.active ? _dcam.tiltY : 0));
   const _camTz = rt.S.focus.z + rt.CFG.camOff.z * _zoomK + sz;

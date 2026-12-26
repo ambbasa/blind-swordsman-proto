@@ -1,3 +1,4 @@
+import { stepFlurryTime } from './bossCombatP1.js?v=v625';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -382,6 +383,7 @@ function loop(ts) {
     }
   }
   if (rt.S && rt.S.playing && rt.S.paused) rt.S.stopT = (rt.S.stopT || 0) + real;
+  if (rt.S && rt.S.flurryTime && rt.S.flurryTime.active) stepFlurryTime(rt.S, rt.S.boss, raw);
   if (rt.S && rt.S.hitstop > 0) {
     rt.S.hitstop -= raw;
     if (rt.S.hitstop < 0) rt.S.hitstop = 0;

@@ -1,3 +1,4 @@
+import { BOSS_COMBAT_P1, triggerBossZoomPunch } from './bossCombatP1.js?v=v625';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -91,7 +92,8 @@ function preciseParry(prec, rec) {
   addGoldEdge(isJust ? 0.24 : 0.12);
   const _ptgt = prec.z || prec.sh || rt.S.boss;
   if (_ptgt && rt.S.hero) addDirRecoil(rt.S.hero.x - _ptgt.x, rt.S.hero.z - _ptgt.z, isJust ? 0.32 : 0.20, isJust ? 0.15 : 0.12);
-  addHitstop(isJust ? 0.11 : 0.08);
+  addHitstop((prec.kind === 'boss' || prec.kind === 'boss-melee') ? BOSS_COMBAT_P1.hitstopParry : (isJust ? 0.11 : 0.08));
+  if (prec.kind === 'boss' || prec.kind === 'boss-melee') triggerBossZoomPunch(rt.S, BOSS_COMBAT_P1.zoomPunchJust, !!(rt.reducedMotion && rt.reducedMotion()));
   rt.addSlow(isJust ? 0.24 : (rt.CFG.preciseSlow || 0.2), isJust ? 0.30 : 0.35);
   addCharge(isJust ? ((rt.CFG.preciseCharge || 6) + 9) : ((rt.CFG.preciseCharge || 6) + 4));
   rt.S.parryRiposteT = 4.0;
