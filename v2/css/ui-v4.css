@@ -2970,3 +2970,30 @@
 #app.boss-active #styleHud {
   display: none !important;
 }
+
+/* === v630 HUD 겹침 수정: 호리병을 하단 팁 배너 아래·참 버튼 왼쪽으로, 취약 배지·Lv 분리 === */
+#hud #btnBossFlask.boss-flask-btn {
+  right: calc(96px + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+#hud #btnBossFlask .bf-ico {
+  font-size: 11px;
+  letter-spacing: -0.04em;
+}
+#app.boss-active #hud #coinLabel {
+  visibility: hidden;
+}
+#hud #hpWrap {
+  top: auto;
+  bottom: auto;
+}
+#hud #lvlLabel {
+  margin: 0 0 4px;
+}
+#app.boss-active #hud .vuln-badge {
+  left: 48px;
+  bottom: calc(100% + 5px);
+}
+#app.boss-active #guide {
+  bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+}
