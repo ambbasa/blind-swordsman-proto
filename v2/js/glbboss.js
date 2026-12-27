@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v635';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v636';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v635';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v635';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v635';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v635';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v635';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v635';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v635';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v636';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v636';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v636';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v636';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v636';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v636';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v636';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -33,7 +33,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v635', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v636', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -781,6 +781,16 @@ export function disposeMonsterGlb(G) {
     G.weaponMeshes.length = 0;
   }
   G.weaponFx = null;
+  /* v636: 클론된 스킨드 메시의 스켈레톤 boneTexture(GPU)를 해제하지 않아 전투 반복마다 텍스처가 누적되던 누수 수정 */
+  if (G.root && G.root.traverse) {
+    const disposedSkeletons = new Set();
+    G.root.traverse(function (o) {
+      if (o && o.isSkinnedMesh && o.skeleton && !disposedSkeletons.has(o.skeleton)) {
+        disposedSkeletons.add(o.skeleton);
+        if (o.skeleton.dispose) { try { o.skeleton.dispose(); } catch (e) { /* non-fatal dispose */ } }
+      }
+    });
+  }
   if (G.bodyMeshes) {
     for (let i = 0; i < G.bodyMeshes.length; i++) {
       const m = G.bodyMeshes[i];

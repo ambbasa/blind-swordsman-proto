@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v635';
+} from './glbhero.js?v=v636';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v635';
+} from './hd2dSprite.js?v=v636';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -280,6 +280,7 @@ export function build(opt) {
   let shadow = null;
   if (opt.shadow !== false) {
     const sg = new THREE.PlaneGeometry(1.55, 1.55);
+    sg.userData.heroOwnedGeom = true; /* v636: 영웅 재생성마다 새로 만드는 접지 그림자 — 해제 대상 */
     sg.rotateX(-Math.PI / 2);
     const sm = new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false, opacity: 0.90, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     shadow = new THREE.Mesh(sg, sm);
