@@ -5,9 +5,9 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v647';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v647';
-import { clamp01 } from './mathUtil.js?v=v647';
+import { SOUL_A } from './bossSoulslikeA.js?v=v648';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v648';
+import { clamp01 } from './mathUtil.js?v=v648';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
@@ -56,7 +56,12 @@ const SIG_KIND_MOTION = Object.freeze({
   parry_duel: 'duelWind',
   ambush_strike: 'ambush',
   spirit_break: 'cast',
-  vortex_pull: 'cast'
+  vortex_pull: 'cast',
+  /* v648: 중간보스 고유 틀 — baseKind 와 같은 모션 */
+  aim_lock: 'cast',
+  bell_toll: 'slamWind',
+  echo_pulse: 'cast',
+  drift_current: 'cast'
 });
 /* 비경 기믹 8종 → 모션 */
 const DG_MOTION = Object.freeze({

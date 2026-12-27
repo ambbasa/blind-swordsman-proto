@@ -1,23 +1,22 @@
-import { createCombatJuice } from './combatJuice.js?v=v647';
-import { advanceTrial } from './actTrials.js?v=v647';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v647';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v647';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v647';
-import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v647';
-import { rewardStamina } from './soulslikeCombat.js?v=v647';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v647';
-import { stepBossGlide } from './bossMotionFix.js?v=v647';
-import { createBossOverlay } from './bossOverlay.js?v=v647';
-import { createBossProjectiles } from './bossProjectiles.js?v=v647';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v647';
-import { createEnemySpecials } from './enemySpecials.js?v=v647';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v647';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v647';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v647';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v647';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v647';
+import { createCombatJuice } from './combatJuice.js?v=v648';
+import { advanceTrial } from './actTrials.js?v=v648';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v648';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v648';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v648';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v648';
+import { rewardStamina } from './soulslikeCombat.js?v=v648';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v648';
+import { stepBossGlide } from './bossMotionFix.js?v=v648';
+import { createBossOverlay } from './bossOverlay.js?v=v648';
+import { createBossProjectiles } from './bossProjectiles.js?v=v648';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v648';
+import { createEnemySpecials } from './enemySpecials.js?v=v648';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v648';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v648';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v648';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v648';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v648'; import { stepElixirPunish } from './bossElixirPunish.js?v=v648';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
-
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
   clearExecutionMarker(rt, z); z.state = 'walk'; z.stateT = 0; z.groggyDur = 0;
@@ -25,7 +24,6 @@ function endGroggyTimeout(z) {
   z._groggyCombo = 0; z._groggyCapHit = false; z._execReadyAnnounced = false;
   if (rt.S && rt.S.flurryTime) rt.S.flurryTime.active = false;
 }
-
   const $ = rt.$;
   const { playAudio, addShake, addDirRecoil, addDirCamPunch, addGoldEdge, addCamPunch, triggerSafeImpactFrame, removeSceneObj, detachSceneObj } = createCombatJuice(rt);
 function stepBoss(z, dt) {
@@ -39,6 +37,7 @@ function stepBoss(z, dt) {
   const walkT = bt.walkT, teleT = bt.teleT, chargeSp = bt.chargeSp, chargeT = bt.chargeT, stunT = bt.stunT;
   z.state = z.state || 'walk';
   z.stateT = (z.stateT || 0) + dt;
+  if (z._elixirPunish) stepElixirPunish(rt, z, dt);
   z.combatT = (z.combatT || 0) + dt;
   const _wantEnr = z.combatT >= 90 ? Math.min(3, 1 + Math.floor((z.combatT - 90) / 25)) : 0;
   if (_wantEnr > (z.enrageStacks || 0)) {
@@ -163,6 +162,7 @@ function stepBoss(z, dt) {
     if (h !== null) return h;
   }
   if (z.state === 'walk') {
+    if (z._elixirPunish && !z._elixirPunish.started) return true;
     /* A parry or landing stun holds the boss in place and pauses its walk clock; telegraph and charge are not interrupted. */
     if ((z.stun || 0) > 0) z.stateT -= dt;
     /* v284: 보스 근접 비비기(페이스탱크) 견제 파동 + 근접 시 패턴 전환 가속 */

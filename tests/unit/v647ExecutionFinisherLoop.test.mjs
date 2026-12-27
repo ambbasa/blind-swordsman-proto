@@ -1,4 +1,4 @@
-// v647 Phase 4: 경직(강인도 파괴) → 연참 콤보 → 인살 피니셔 루프 (실행 기반)
+// v648 Phase 4: 경직(강인도 파괴) → 연참 콤보 → 인살 피니셔 루프 (실행 기반)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../v2/vendor/three.module.min.js';

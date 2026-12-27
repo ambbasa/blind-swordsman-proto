@@ -1,12 +1,16 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v647';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v647';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v647';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v647';
-import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v647';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v647';
+import { clamp01 } from './mathUtil.js?v=v648';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v648';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v648';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v648';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v648';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v648';
+import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v648';
+
+/* v648: 고유 틀(kind)은 표시용, 실제 동작은 baseKind 를 따른다 */
+function sigKind(spec) { return sigBaseKind(spec); }
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -180,10 +184,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v647').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v648').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v647').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v648').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
@@ -440,7 +444,9 @@ function stepCrossVolley(rt, z, g, spec, dt, t, helpers) {
   } else if (g.waveCount === 1 && t >= g.dur * 0.5) {
     g.waveCount = 2;
     g.step = 2;
-    fireCross(z, helpers, g.aimA + Math.PI / 4, 2, spec.speed || 6.4);
+    /* v648: 역회전 변주 — X자 전환 방향을 반대로 */
+    fireCross(z, helpers, g.aimA + (g.p2Variant === 'volleyReverse' ? -Math.PI / 4 : Math.PI / 4), 2, spec.speed || 6.4);
+    if (g.p2Variant === 'volleyReverse' && rt.showJudge) rt.showJudge('역회전 탄막!');
     if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
   }
 }
@@ -524,7 +530,10 @@ function stepBlizzardFan(rt, z, g, spec, dt, t, helpers) {
   g.step = g.waveCount;
   const hero = rt.S.hero;
   const aim = g.waveCount === 1 ? g.aimA : lockedAimOr(g, 'fan2', Math.atan2(hero.z - z.z, hero.x - z.x));
-  fireFan(z, helpers, aim, spec.shots || 7, 1.66, spec.speed || 5.8, 3);
+  /* v648: 역회전 변주 — 2차 부채꼴을 반대로 틀어 틈 위치를 바꾼다 */
+  const _fanAim = (g.p2Variant === 'volleyReverse' && g.waveCount === 2) ? aim - 0.42 : aim;
+  fireFan(z, helpers, _fanAim, spec.shots || 7, 1.66, spec.speed || 5.8, 3);
+  if (g.p2Variant === 'volleyReverse' && g.waveCount === 2 && rt.showJudge) rt.showJudge('역회전 탄막!');
   const v3 = vfxOf(rt);
   if (v3) {
     v3.spawnSlashRibbon(lanePoint(z.x, z.z, aim - 0.85, 2.6), lanePoint(z.x, z.z, aim + 0.85, 2.6), { isBoss: true, width: 1.25, height: 0.9, colorHex: spec.colorHex, coreHex: 0xe6f9ff, dur: 0.28 });
@@ -767,7 +776,10 @@ function stepSealPulses(rt, z, g, spec, dt, t, helpers) {
 export function startSignatureSkill(rt, z, id, helpers) {
   const spec = BOSS_SIGNATURE_SPECS[id];
   if (!spec) return false;
-  const mul = Math.min(1.35, Math.max(0.85, z.teleMul || 1));
+  let mul = Math.min(1.35, Math.max(0.85, z.teleMul || 1));
+  /* v648: 중간보스 II 국면 리듬 — 시그니처 진행 ×1.08 */
+  const _p2 = isMidbossPhase2(rt.S, z);
+  if (_p2) mul = mul / MIDBOSS_P2_TEMPO;
   const dur = spec.dur * mul;
   const aimA = Math.atan2(rt.S.hero.z - z.z, rt.S.hero.x - z.x);
   z.state = 'dungeonGimmick';
@@ -781,22 +793,23 @@ export function startSignatureSkill(rt, z, id, helpers) {
     aimA, dashCount: 0, pulseCount: 0, waveCount: 0,
     lastBurstT: 0, ambushMoved: false
   };
+  tagP2Variant(rt, z, z.dg, spec, id, _p2);
   if (helpers.bossCue) helpers.bossCue(z, spec.cue, id);
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
     rt.three.lights.burst(z.x, 1.9, z.z, { color: spec.colorHex, intensity: 5.2, duration: 0.65 });
   }
   markSignatureSoul(z, rt.S);
   if (rt.three && rt.three.vfx3d) {
-    if (spec.kind === 'spirit_break' || spec.kind === 'vortex_pull' || spec.kind === 'parry_duel') {
+    if (sigKind(spec) === 'spirit_break' || sigKind(spec) === 'vortex_pull' || sigKind(spec) === 'parry_duel') {
       rt.three.vfx3d.spawnSwirl(z.x, z.z, { r0: 4.8, r1: 0.9, accentHex: spec.colorHex, dur: Math.min(2.0, dur * 0.65) });
-    } else if (spec.kind === 'zone_slam' || spec.shape === 'bell_rings' || spec.shape === 'seal_pulses') {
+    } else if (sigKind(spec) === 'zone_slam' || spec.shape === 'bell_rings' || spec.shape === 'seal_pulses') {
       rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.4, colorHex: spec.colorHex, coreHex: 0xffffff, dur: 0.50 });
     } else {
       rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.5, r1: 2.8, colorHex: spec.colorHex, dur: 0.36 });
     }
   }
 
-  if (spec.kind === 'spirit_break' || spec.kind === 'vortex_pull') {
+  if (sigKind(spec) === 'spirit_break' || sigKind(spec) === 'vortex_pull') {
     z.dg.tag = 'sig_' + id;
     const made = spawnSigProps(rt, z.dg.tag, z, spec.spawn || 2, 4.4, SIG_PROP_FORMS[id], spec.colorHex);
     if (made > 0) {
@@ -805,10 +818,10 @@ export function startSignatureSkill(rt, z, id, helpers) {
     } else {
       z.dg.needBreaks = spec.need || 2;
     }
-  } else if (spec.kind === 'ambush_strike') {
+  } else if (sigKind(spec) === 'ambush_strike') {
     setOpacity(rt, z, 0.22);
     if (rt.bossFx && rt.bossFx.triggerSmokeBurst) rt.bossFx.triggerSmokeBurst(z.x, z.z, false);
-  } else if (spec.kind === 'radial_volley' && !spec.shape) {
+  } else if (sigKind(spec) === 'radial_volley' && !spec.shape) {
     z.dg.waveCount = 1;
     fireVolleyWave(z, helpers, spec, aimA, 0);
   }
@@ -847,14 +860,17 @@ export function breakSignatureSkill(rt, z, helpers, reason) {
 function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
   const hero = rt.S.hero;
   if (spec.shape) return SHAPE_STEP[spec.shape](rt, z, g, spec, dt, t, helpers);
-  if (spec.kind === 'dash_combo') {
-    const total = spec.dashes || 2;
+  if (sigKind(spec) === 'dash_combo') {
+    const total = (spec.dashes || 2) + (g.p2Variant === 'dashTurn' ? 1 : 0);
     const interval = (g.sweetAt > 0 ? g.sweetAt : g.dur * 0.85) / (total + 0.4);
     if (g.dashCount < total) sampleLockedAim(g, 'dash' + (g.dashCount + 1), t, interval * (g.dashCount + 0.7), z, hero);
     if (g.dashCount < total && t >= interval * (g.dashCount + 0.7)) {
       g.dashCount++;
       g.step = g.dashCount;
-      const a = lockedAimOr(g, 'dash' + g.dashCount, Math.atan2(hero.z - z.z, hero.x - z.x)) + (g.dashCount % 2 === 0 ? 0.18 : -0.18);
+      /* v648: 방향 전환 변주 — 추가된 마지막 돌진은 반대로 크게 꺾는다 */
+      const _turn = g.p2Variant === 'dashTurn' && g.dashCount === total;
+      const a = lockedAimOr(g, 'dash' + g.dashCount, Math.atan2(hero.z - z.z, hero.x - z.x)) + (_turn ? 0.95 : (g.dashCount % 2 === 0 ? 0.18 : -0.18));
+      if (_turn && rt.showJudge) rt.showJudge('방향 전환!');
       const _fx0 = { x: z.x, z: z.z };
       const cl = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * (spec.stepDist || 4.3), z: z.z + Math.sin(a) * (spec.stepDist || 4.3) })
         : { x: z.x + Math.cos(a) * 4.3, z: z.z + Math.sin(a) * 4.3 };
@@ -878,8 +894,8 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
         if (Math.hypot(hero.x - z.x, hero.z - z.z) < 2.2) hurtHero(helpers, spec.name + '에 피격되었습니다', 24);
       });
     }
-  } else if (spec.kind === 'zone_slam') {
-    const pulses = spec.pulses || 2;
+  } else if (sigKind(spec) === 'zone_slam') {
+    const pulses = (spec.pulses || 2) + (g.p2Variant === 'extraPulse' ? 1 : 0);
     const stepT = g.dur / (pulses + 0.5);
     if (!g._zoneTeleShown) {
       g._zoneTeleShown = true;
@@ -894,21 +910,23 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
         hurtHero(helpers, spec.name + ' 충격파에 피격되었습니다', 26);
       }
     }
-  } else if (spec.kind === 'radial_volley' && (spec.waves || 1) > g.waveCount && t >= g.dur * 0.52) {
+  } else if (sigKind(spec) === 'radial_volley' && (spec.waves || 1) > g.waveCount && t >= g.dur * 0.52) {
     g.waveCount++;
     g.step = g.waveCount;
-    fireVolleyWave(z, helpers, spec, Math.atan2(hero.z - z.z, hero.x - z.x), g.waveCount - 1);
+    const _rv = g.p2Variant === 'volleyReverse';
+    fireVolleyWave(z, helpers, spec, Math.atan2(hero.z - z.z, hero.x - z.x) + (_rv ? -Math.PI / (spec.shots || 8) : 0), _rv ? 0 : g.waveCount - 1);
+    if (_rv && rt.showJudge) rt.showJudge('역회전 탄막!');
     if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
-  } else if (spec.kind === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0) - 0.2 && t < (spec.moveAt || 1.0)) {
+  } else if (sigKind(spec) === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0) - 0.2 && t < (spec.moveAt || 1.0)) {
     const fo = Math.max(0, ((spec.moveAt || 1.0) - t) / 0.2);
     setOpacity(rt, z, 0.22 * fo);
   }
-  if (spec.kind === 'ambush_strike' && g.ambushArrived && !(g.ambushFadeIn >= 1)) {
+  if (sigKind(spec) === 'ambush_strike' && g.ambushArrived && !(g.ambushFadeIn >= 1)) {
     g.ambushFadeIn = Math.min(1, (g.ambushFadeIn || 0) + dt / 0.14);
     setOpacity(rt, z, g.ambushFadeIn);
     if (g.ambushFadeIn >= 1 && rt.audio && rt.audio.gong) rt.audio.gong();
   }
-  if (spec.kind === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0)) {
+  if (sigKind(spec) === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0)) {
     g.ambushMoved = true;
     g.step = 1;
     const behindA = Math.atan2(z.z - hero.z, z.x - hero.x) + Math.PI;
@@ -917,7 +935,7 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
     setOpacity(rt, z, 0);
     g.ambushFadeIn = 0;
     beginBossGlide(z, cl, BOSS_GLIDE.ambush, function () { g.ambushArrived = true; });
-  } else if (spec.kind === 'vortex_pull') {
+  } else if (sigKind(spec) === 'vortex_pull') {
     const dx = z.x - hero.x, dz = z.z - hero.z;
     const d = Math.hypot(dx, dz) || 1;
     if (d > 1.8 && d < 10.5) {
@@ -957,14 +975,15 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     setOpacity(rt, z, 1.0);
     if (g.tag) clearSigProps(rt, g.tag);
     const dist = Math.hypot(hero.x - z.x, hero.z - z.z);
-    if (!spec.shape && spec.kind === 'cone_sweep') {
+    if (!spec.shape && sigKind(spec) === 'cone_sweep') {
       const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(hero.z - z.z, hero.x - z.x) - g.aimA), Math.cos(Math.atan2(hero.z - z.z, hero.x - z.x) - g.aimA)));
       if (diff < Math.PI / 3 && dist < (spec.range || 7.0)) hurtHero(helpers, spec.name + '에 피격되었습니다', 28);
-    } else if (!spec.shape && spec.kind !== 'radial_volley' && spec.kind !== 'zone_slam' && dist < 4.2) {
+    } else if (!spec.shape && sigKind(spec) !== 'radial_volley' && sigKind(spec) !== 'zone_slam' && dist < 4.2) {
       hurtHero(helpers, spec.name + ' 폭발에 피격되었습니다', 30);
     }
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.2, colorHex: spec.colorHex, ring: true, sparkCount: 14, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
     if (rt.audio && rt.audio.drum) rt.audio.drum();
+    if (restartP2Variant(rt, z, g, spec, setOpacity, lanePoint)) return true;
     z.dg = null;
     if (!signatureSoulEnded(z, rt.S)) { z.state = 'walk'; z.stateT = 0; }
   }

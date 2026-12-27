@@ -100,7 +100,7 @@ test('v630 S4: normal Ilseom slashes can break boss poise all the way to 0 (no 1
 test('v630 S5: groggy execution (인살) triggers within 4.2m, deals >=15% maxHp, ends groggy, once per groggy', () => {
   const z = { id: 'b1', alive: true, state: 'groggy', _execUsed: false, x: 3.0, z: 0, hp: 1000, maxHp: 1000, poise: 0, poiseMax: 6 };
   const S = { hero: { x: 0, z: 0 }, manualDmg: 0, flurryTime: { active: true } };
-  /* v647: 경직 직후(연참 0회, 남은 시간 > 0.6초)에는 탭 인살 불가 */
+  /* v648: 경직 직후(연참 0회, 남은 시간 > 0.6초)에는 탭 인살 불가 */
   z.groggyDur = 2.5; z.stateT = 0;
   assert.equal(canExecuteBoss(S, z), false);
   z._groggyCombo = 4;
@@ -116,7 +116,7 @@ test('v630 S5: groggy execution (인살) triggers within 4.2m, deals >=15% maxHp
   };
   const res = executeBossGroggy(rt, z, {});
   assert.ok(res && res.dmg >= 150, 'execution deals at least 15% maxHp');
-  /* v647: 인살은 1.1초 연출로 진행 — 찌르기(0.25초)에 피해, 1.1초에 경직 종료 */
+  /* v648: 인살은 1.1초 연출로 진행 — 찌르기(0.25초)에 피해, 1.1초에 경직 종료 */
   assert.equal(z.state, 'execution');
   for (let i = 0; i < 70; i++) stepExecutionCinematic(rt, 1 / 60);
   assert.equal(z.hp, 850);

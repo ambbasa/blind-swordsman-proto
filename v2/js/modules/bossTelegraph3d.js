@@ -1,5 +1,5 @@
-import { clamp01 } from './mathUtil.js?v=v647';
-import { answerOfBoss, goldParryWindow, ANSWER_RULES } from './bossAnswerRules.js?v=v647';
+import { clamp01 } from './mathUtil.js?v=v648';
+import { answerOfBoss, goldParryWindow, ANSWER_RULES } from './bossAnswerRules.js?v=v648';
 export const TELEGRAPH_VERT = [
   'varying vec2 vUv;',
   'void main() {',
@@ -353,6 +353,20 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
       kiai.mat.uniforms.uTime.value = animT;
       kiai.mat.uniforms.uProg.value = f;
       kiai.mat.uniforms.uOpen.value = open ? 1.0 : 0.0;
+      active = true;
+    }
+
+    /* v648: 영약 응징 금빛 평타 — 발밑 금빛 원(패링) 표식 */
+    if (boss.state === 'melee' && boss.melee && boss.melee.punish && !boss.melee.hit) {
+      const gr = 2.9 + (boss.r ? Math.max(0, boss.r - 1.2) * 0.6 : 0);
+      glyph.mesh.visible = true;
+      glyph.mesh.position.set(boss.x, 0.064, boss.z);
+      glyph.mesh.scale.set(gr, 1, gr);
+      glyph.mat.uniforms.uTime.value = animT;
+      glyph.mat.uniforms.uShape.value = 0;
+      glyph.mat.uniforms.uReady.value = ((boss.melee.tell || 0.36) - (boss.stateT || 0)) <= 0.30 ? 1 : 0;
+      glyph.mat.uniforms.uProg.value = clamp01((boss.stateT || 0) / Math.max(0.01, boss.melee.tell || 0.36));
+      glyph.mat.uniforms.uColor.value.setHex(ANSWER_RULES.ringHex.parry);
       active = true;
     }
 

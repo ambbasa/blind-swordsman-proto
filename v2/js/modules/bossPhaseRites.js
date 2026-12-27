@@ -1,10 +1,11 @@
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v648';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v647';
-import { newSignature, signatureHint } from './signatureRites.js?v=v647';
-import { createTrial } from './actTrials.js?v=v647';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v647';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v647';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v647';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v648';
+import { newSignature, signatureHint } from './signatureRites.js?v=v648';
+import { createTrial } from './actTrials.js?v=v648';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v648';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v648';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v648';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -402,7 +403,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v647').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v648').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;
@@ -545,6 +546,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (rt.audio && rt.audio.phaseShift) rt.audio.phaseShift(nextPhase);
   if (nextPhase === 2) {
     z.phase2 = true;
+    markMidbossPhase2(rt, z); /* v648: 중간보스 II 국면 변주 표식·안내 */
     const _bq2 = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
     if (_bq2 && _bq2.phase2) showBattleQuote('boss', act, (rt.S.stage && rt.S.stage.bossName) || _bq2.title || '보스', _bq2.phase2, 3000);
     if (rt.S && rt.S.stage && rt.S.stage.boss && rt.S.stage.boss.cycleFinale && !z._vanguardSpawned && rt.spawnZombie) {

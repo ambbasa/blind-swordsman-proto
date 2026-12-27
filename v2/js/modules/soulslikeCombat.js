@@ -1,3 +1,4 @@
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v648';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -541,6 +542,7 @@ export function useBossFlask(rt) {
   S.flaskDrinkTotal = BOSS_FLASK_CFG.drinkDur;
   S.iframe = 0;
   if (rt.audio && rt.audio.pickup) rt.audio.pickup(1);
+  noteElixirDrinkStart(rt); /* v648: 영약 응징 후보 기록 */
   if (rt.three && rt.three.vfx3d && S.hero) {
     rt.three.vfx3d.spawnShockRing(S.hero.x, S.hero.z, { r0: 0.3, r1: 1.9, colorHex: 0x58e6b8, coreHex: 0xd8fff0, dur: 0.48 });
   }

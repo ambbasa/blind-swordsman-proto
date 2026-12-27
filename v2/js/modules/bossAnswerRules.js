@@ -4,7 +4,7 @@
  *  - 붉은색 answer 'evade': 패링 불가(가드 브레이크), 저스트 회피(0.22초)·일섬 이탈
  *  - 옥빛 answer 'gimmick': 탭 파훼 불가, 소품 파괴·위치 이동으로만 해결
  */
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v647';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v648';
 
 export const ANSWER_RULES = Object.freeze({
   goldParryWin: 0.30,
@@ -188,23 +188,23 @@ export function signatureHitTimes(z) {
     return [dur];
   }
   if (spec.shape && SHAPE_HITS[spec.shape]) return SHAPE_HITS[spec.shape].map(function (f) { return f * dur; });
-  if (spec.kind === 'dash_combo') {
+  if ((spec.baseKind || spec.kind) === 'dash_combo') {
     const total = spec.dashes || 2;
     const interval = (g.sweetAt > 0 ? g.sweetAt : dur * 0.85) / (total + 0.4);
     const out = [];
     for (let i = 1; i <= total; i++) out.push(interval * (i + 0.7) + 0.12);
     return out;
   }
-  if (spec.kind === 'zone_slam') {
+  if ((spec.baseKind || spec.kind) === 'zone_slam') {
     const pulses = spec.pulses || 2;
     const stepT = dur / (pulses + 0.5);
     const out = [];
     for (let i = 1; i <= pulses; i++) out.push(stepT * (i - 0.2));
     return out;
   }
-  if (spec.kind === 'radial_volley') return [dur * 0.52 + 0.35];
-  if (spec.kind === 'ambush_strike') return [dur];
-  if (spec.kind === 'cone_sweep') return [dur];
+  if ((spec.baseKind || spec.kind) === 'radial_volley') return [dur * 0.52 + 0.35];
+  if ((spec.baseKind || spec.kind) === 'ambush_strike') return [dur];
+  if ((spec.baseKind || spec.kind) === 'cone_sweep') return [dur];
   return [g.sweetAt > 0 ? g.sweetAt : dur];
 }
 
