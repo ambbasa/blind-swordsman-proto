@@ -2,7 +2,7 @@
  * 승리: 「엽전 2배 받기」 / 패배: 「보상 2배 받기」. 선택형이며 팝업·강제 노출 없음.
  * 보상은 AdsManager 가 rewarded === true 를 돌려줄 때만 지급하고, 판당 1회만 받을 수 있다.
  */
-import { getAdsManager } from './adsManager.js?v=v638';
+import { getAdsManager } from './adsManager.js?v=v639';
 
 let bound = false;
 let current = null;

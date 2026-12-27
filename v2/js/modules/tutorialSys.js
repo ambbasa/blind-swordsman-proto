@@ -509,6 +509,9 @@ function nearestTutZombie() {
 
 function drawTutorial(ctx, r, hs) {
   if (!rt.S) return;
+  /* v639: 보스 등장 컷신 중에는 상단 '• 일섬' 튜토리얼 배지·유도 획을 그리지 않는다 */
+  const cine = typeof document !== 'undefined' ? document.getElementById('bossCinema') : null;
+  if ((cine && !cine.hidden) || (rt.isBossIntroActive && rt.isBossIntroActive())) return;
   const T = rt.S.tutorial;
   const t = rt.S.elapsed || 0;
   /* 새 무늬 첫 혼령: 0.8초 반투명 유도 획 */

@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v638';
+import { clamp01 } from './mathUtil.js?v=v639';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -173,6 +173,7 @@ export function createBossCinematic(rt) {
   function startBossIntro(boss, st, opts) {
     opts = opts || {};
     if (!boss || !rt.S || !rt.three || !rt.three.camera || isResultBlocking()) return false;
+    if (rt.clearInk) rt.clearInk(); /* v639: 보스 등장 컷신 진입 시 일섬 직선 잔광 제거 */
     if (opts.sandbox || (rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) {
       return false;
     }

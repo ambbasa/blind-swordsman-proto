@@ -223,9 +223,11 @@ export function tickHd2d(U, parentGroup, cam, opts, dt) {
   let b = tb * (1 - cm * 0.28) + U.cloakTint.b * cm * 0.28;
   if (U.hitFlash > 0) {
     const f = Math.min(1, U.hitFlash / 0.14);
-    r = r + (2.0 - r) * f;
-    g = g + (1.9 - g) * f;
-    b = b + (1.8 - b) * f;
+    /* v639: 다수 피격 순백 덮기 완화 — 부분 발광(약 40%) */
+    const fk = f * 0.4;
+    r = r + (2.0 - r) * fk;
+    g = g + (1.9 - g) * fk;
+    b = b + (1.8 - b) * fk;
   }
   U.mat.color.setRGB(r, g, b);
 }

@@ -1,7 +1,7 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v638';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v638';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v638';
+import { clamp01 } from './mathUtil.js?v=v639';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v639';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v639';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -193,14 +193,23 @@ export function buildDungeonGimmickBanner(z) {
   };
 }
 
-function setBossOpacity(z, op) {
+function setBossOpacity(rt, z, op) {
   if (!z || !z.obj) return;
+  /* v639: 공용 싱글톤 그림자(_monShadowMat)·VFX 머티리얼의 transparent를 덮어쓰지 않도록 본체 머티리얼만 제어 */
+  if (rt && rt.art && typeof rt.art.setOpacity === 'function' && z.obj.userData && (z.obj.userData.m3d || z.obj.userData.hero3d || z.obj.userData.rig)) {
+    rt.art.setOpacity(z.obj, op);
+    return;
+  }
   z.obj.traverse(function (o) {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (let i = 0; i < mats.length; i++) {
-      mats[i].transparent = op < 0.99;
-      mats[i].opacity = op;
+      const mat = mats[i];
+      if (!mat) continue;
+      if (mat.userData && mat.userData._origTransparent == null) mat.userData._origTransparent = !!mat.transparent;
+      const keepTransparent = !!(mat.userData && (mat.userData._origTransparent || mat.userData.sharedMat)) || /shadow/i.test(o.name || '');
+      mat.transparent = keepTransparent ? true : op < 0.99;
+      mat.opacity = op;
     }
   });
 }
@@ -265,7 +274,7 @@ export function startDungeonGimmick(rt, z, id, helpers) {
       }
     }
   } else if (id === 'shadowInkAmbush') {
-    setBossOpacity(z, 0.22);
+    setBossOpacity(rt, z, 0.22);
     if (rt.bossFx && rt.bossFx.triggerSmokeBurst) rt.bossFx.triggerSmokeBurst(z.x, z.z, false);
   } else if (id === 'vermilionWheel' && helpers.spawnShot) {
     for (let i = 0; i < 6; i++) {
@@ -282,7 +291,7 @@ export function breakDungeonGimmick(rt, z, helpers, reason) {
   const g = z.dg;
   const meta = GIMMICK_META[g.id] || { rgb: [255, 224, 128], colorHex: 0xffe080, name: '비경 기믹' };
   g.done = true;
-  setBossOpacity(z, 1.0);
+  setBossOpacity(rt, z, 1.0);
   if (g.tag) clearSigProps(rt, g.tag);
 
   /* 기믹 파훼 공통 + 테마별 특화 보상 */
@@ -375,7 +384,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
     const cl = rt.clipBound ? rt.clipBound({ x: hero.x + Math.cos(behindA) * 2.7, z: hero.z + Math.sin(behindA) * 2.7 }) : { x: hero.x, z: hero.z };
     z.x = cl.x; z.z = cl.z;
     if (rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
-    setBossOpacity(z, 1.0);
+    setBossOpacity(rt, z, 1.0);
     if (rt.bossFx && rt.bossFx.triggerSmokeBurst) rt.bossFx.triggerSmokeBurst(z.x, z.z, false);
     if (rt.three && rt.three.lights && rt.three.lights.burst) {
       rt.three.lights.burst(z.x, 1.9, z.z, { color: meta.colorHex, intensity: 6.5, duration: 0.55 });
@@ -393,7 +402,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
 
   /* 5) 기믹 종료 (미파훼 시 마무리 공격 실행 후 walk 복귀) */
   if (t >= g.dur) {
-    setBossOpacity(z, 1.0);
+    setBossOpacity(rt, z, 1.0);
     if (g.tag) clearSigProps(rt, g.tag);
     if (g.id === 'goldVaultRain') {
       z.poise = Math.min(z.poiseMax || 6, (z.poise || 0) + 1.5);

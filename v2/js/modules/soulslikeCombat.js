@@ -398,16 +398,25 @@ export function stepBossStrafeMove(z, hero, sp, dt, clipWorld) {
   const px = -uz * z.strafeDir;
   const pz = ux * z.strafeDir;
 
+  const startX = z.x, startZ = z.z;
+  /* v639: 근접 공격 준비로 접근 중(_closingForMelee)이면 4.2~6.2m에서도 옆걸음 대신 전진 */
+  const closing = !!z._closingForMelee && md > 4.2;
+
   /* 4.0~6.2m 대치 구간: 좌우 횡이동(스트레이핑) */
-  if (md >= BOSS_STRAFE_CFG.minRange && md <= BOSS_STRAFE_CFG.maxRange) {
+  if (!closing && md >= BOSS_STRAFE_CFG.minRange && md <= BOSS_STRAFE_CFG.maxRange) {
     const sStep = sp * BOSS_STRAFE_CFG.strafeSpeedMul * dt;
     const np = clip({ x: z.x + px * sStep, z: z.z + pz * sStep }, z.r);
     z.x = np.x; z.z = np.z;
+    /* v639: 옆걸음이 소품에 막히면 횡이동 방향 반전 */
+    if (sStep > 0.001 && Math.hypot(z.x - startX, z.z - startZ) < sStep * 0.3) {
+      z.strafeDir = -z.strafeDir;
+      z.detourSide = -(z.detourSide || -z.strafeDir);
+    }
     return { mode: 'strafe', x: z.x, z: z.z };
   }
 
   /* 너무 가까우면(<4.0m) 횡이동하면서 살짝 거리 조절 */
-  if (md < BOSS_STRAFE_CFG.minRange) {
+  if (!closing && md < BOSS_STRAFE_CFG.minRange) {
     const sStep = sp * 0.50 * dt;
     const np = clip({ x: z.x + (px * 0.85 - ux * 0.45) * sStep, z: z.z + (pz * 0.85 - uz * 0.45) * sStep }, z.r);
     z.x = np.x; z.z = np.z;
@@ -425,5 +434,13 @@ export function stepBossStrafeMove(z, hero, sp, dt, clipWorld) {
     z.detourSide = 0;
   }
   z.x = step.x; z.z = step.z;
-  return { mode: 'approach', x: z.x, z: z.z };
+  /* v639: 소품 충돌체에 막혀 진행량이 기준 미만이면 우회 방향 반전 후 접선 슬라이딩 */
+  const movedA = Math.hypot(z.x - startX, z.z - startZ);
+  if (stride > 0.001 && movedA < stride * 0.3) {
+    const side = -(z.detourSide || z.strafeDir || 1);
+    z.detourSide = side;
+    const sl = clip({ x: startX - uz * side * stride, z: startZ + ux * side * stride }, z.r);
+    if (Math.hypot(sl.x - startX, sl.z - startZ) > movedA) { z.x = sl.x; z.z = sl.z; }
+  }
+  return { mode: closing ? 'close' : 'approach', x: z.x, z: z.z };
 }

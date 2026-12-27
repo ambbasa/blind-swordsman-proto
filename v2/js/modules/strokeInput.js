@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v638';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v638';
+import { signatureInput } from './signatureRites.js?v=v639';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v639';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function isModalOverlayOpen(doc) {
@@ -39,12 +39,16 @@ function clearInk() {
   const c = $('ink');
   if (!c) return;
   const ctx = c.getContext('2d');
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, c.width, c.height);
-  ctx.restore();
+  /* v639: clearRect만으로는 잔광 픽셀이 남는 경우가 있어 백킹 스토어를 재할당해 확실히 비운다 */
+  const w = c.width, h = c.height;
+  c.width = w;
+  c.height = h;
+  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rt._inkDirty = false;
 }
 function paintInk(pts, fading, color) {
+  rt._inkPaintedAt = performance.now(); rt._inkDirty = !!(pts && pts.length >= 2);
   const c = $('ink');
   if (!c) return;
   const host = $('app') || c;
@@ -240,7 +244,8 @@ function resolveTieAxis(dir) {
 }
 function finishStroke(pts, opts) {
   opts = opts || {};
-  rt.lastStroke = (pts || []).slice(); rt.inkFade = 0.28;
+  rt.lastStroke = (pts || []).slice(); rt.inkFade = 0.28; rt._inkStrokeAt = performance.now();
+  setTimeout(function () { if (rt._inkDirty && performance.now() - (rt._inkPaintedAt || 0) > 700) clearInk(); }, 1000); /* v639: 잔광 미소거 방지 타이머 */
   paintInk(rt.lastStroke, 1);
   if (!rt.S || !rt.S.playing || rt.S.paused || isModalOverlayOpen()) return null;
   const tInput = rt.now();
@@ -421,10 +426,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v638',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v638',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v638',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v638'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v639',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v639',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v639',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v639'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

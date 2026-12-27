@@ -1,11 +1,11 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v638';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v638';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v638';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v638';
-import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v638';
+import { clamp01 } from './mathUtil.js?v=v639';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v639';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v639';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v639';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v639';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -46,14 +46,23 @@ export function buildSignatureBanner(z) {
   };
 }
 
-function setOpacity(z, op) {
+function setOpacity(rt, z, op) {
   if (!z || !z.obj) return;
+  /* v639: 공용 싱글톤 그림자(_monShadowMat)·VFX 머티리얼의 transparent를 덮어쓰지 않도록 본체 머티리얼만 제어 */
+  if (rt && rt.art && typeof rt.art.setOpacity === 'function' && z.obj.userData && (z.obj.userData.m3d || z.obj.userData.hero3d || z.obj.userData.rig)) {
+    rt.art.setOpacity(z.obj, op);
+    return;
+  }
   z.obj.traverse(function (o) {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (let i = 0; i < mats.length; i++) {
-      mats[i].transparent = op < 0.99;
-      mats[i].opacity = op;
+      const mat = mats[i];
+      if (!mat) continue;
+      if (mat.userData && mat.userData._origTransparent == null) mat.userData._origTransparent = !!mat.transparent;
+      const keepTransparent = !!(mat.userData && (mat.userData._origTransparent || mat.userData.sharedMat)) || /shadow/i.test(o.name || '');
+      mat.transparent = keepTransparent ? true : op < 0.99;
+      mat.opacity = op;
     }
   });
 }
@@ -163,10 +172,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v638').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v639').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v638').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v639').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
@@ -788,7 +797,7 @@ export function startSignatureSkill(rt, z, id, helpers) {
       z.dg.needBreaks = spec.need || 2;
     }
   } else if (spec.kind === 'ambush_strike') {
-    setOpacity(z, 0.22);
+    setOpacity(rt, z, 0.22);
     if (rt.bossFx && rt.bossFx.triggerSmokeBurst) rt.bossFx.triggerSmokeBurst(z.x, z.z, false);
   } else if (spec.kind === 'radial_volley' && !spec.shape) {
     z.dg.waveCount = 1;
@@ -804,7 +813,7 @@ export function breakSignatureSkill(rt, z, helpers, reason) {
   if (!spec) return false;
   const g = z.dg;
   g.done = true;
-  setOpacity(z, 1.0);
+  setOpacity(rt, z, 1.0);
   if (g.tag) clearSigProps(rt, g.tag);
 
   const bonusDmg = Math.max(90, Math.round((z.maxHp || 2000) * (spec.vulnPct || 0.055)));
@@ -883,11 +892,11 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
     if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
   } else if (spec.kind === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0) - 0.2 && t < (spec.moveAt || 1.0)) {
     const fo = Math.max(0, ((spec.moveAt || 1.0) - t) / 0.2);
-    setOpacity(z, 0.22 * fo);
+    setOpacity(rt, z, 0.22 * fo);
   }
   if (spec.kind === 'ambush_strike' && g.ambushArrived && !(g.ambushFadeIn >= 1)) {
     g.ambushFadeIn = Math.min(1, (g.ambushFadeIn || 0) + dt / 0.14);
-    setOpacity(z, g.ambushFadeIn);
+    setOpacity(rt, z, g.ambushFadeIn);
     if (g.ambushFadeIn >= 1 && rt.audio && rt.audio.gong) rt.audio.gong();
   }
   if (spec.kind === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0)) {
@@ -896,7 +905,7 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
     const behindA = Math.atan2(z.z - hero.z, z.x - hero.x) + Math.PI;
     const cl = rt.clipBound ? rt.clipBound({ x: hero.x + Math.cos(behindA) * 2.7, z: hero.z + Math.sin(behindA) * 2.7 }) : { x: hero.x, z: hero.z };
     /* 은신 페이드아웃 → 숨은 채 보간 이동 → 페이드인 */
-    setOpacity(z, 0);
+    setOpacity(rt, z, 0);
     g.ambushFadeIn = 0;
     beginBossGlide(z, cl, BOSS_GLIDE.ambush, function () { g.ambushArrived = true; });
   } else if (spec.kind === 'vortex_pull') {
@@ -939,7 +948,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
     if (rt.audio && rt.audio.gong) rt.audio.gong();
   }
   if (t >= g.dur) {
-    setOpacity(z, 1.0);
+    setOpacity(rt, z, 1.0);
     if (g.tag) clearSigProps(rt, g.tag);
     const dist = Math.hypot(hero.x - z.x, hero.z - z.z);
     if (!spec.shape && spec.kind === 'cone_sweep') {

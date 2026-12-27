@@ -1,5 +1,5 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v638';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v638';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v639';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v639';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -361,6 +361,7 @@ function loop(ts) {
     if (rt.inkFade <= 0) rt.clearInk();
     else rt.paintInk(rt.lastStroke, rt.clamp(rt.inkFade / 0.35, 0, 1));
   }
+  if (rt._inkDirty && (!rt.pointers.down || performance.now() - (rt._inkPaintedAt || 0) > 1500) && performance.now() - (rt._inkPaintedAt || 0) > 900) rt.clearInk(); /* v639: 잉크 잔광 안전장치 */
   if (rt.S && rt.S.paused === 'levelup' && (rt.qa.autoPick === true || (rt.qa.autoPick !== false && (rt.qa.autoStroke || (rt.qa.noDelay && rt.qa.timeScale > 1))))) {
     const b = document.querySelector('#levelChoices [data-up]');
     if (b) rt.pickUpgrade(b.getAttribute('data-up'));
@@ -622,7 +623,6 @@ function loop(ts) {
   if (rt.three && rt.S) stepBossPhaseAtmo(rt.three, rt.S, real, rt.THREE);
   if (rt.audio) rt.audio.tick(rt.CFG.bpm);
 }
-
 function fpsReport() {
   const raw = rt.fps.samples.slice();
   const a = raw.filter(function (f) { return f >= 20 && f <= 144; });

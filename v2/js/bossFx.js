@@ -1,5 +1,5 @@
-import { addRitePropBeacon, tintRitePropModel } from './modules/bossRiteBeacons.js?v=v638';
-import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from './modules/simanVfxShaders.js?v=v638';
+import { addRitePropBeacon, tintRitePropModel } from './modules/bossRiteBeacons.js?v=v639';
+import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from './modules/simanVfxShaders.js?v=v639';
 /**
  * v2/js/bossFx.js
  * 심안(SIMAN) v0.52 — 보스 전용 수묵·주홍·금박 스킬 이펙트 & 원글랜스 타이밍 가독성 엔진.
@@ -15,9 +15,9 @@ import { SWIRL_VERT, BOSS_RUNE_FRAG, BOSS_ENERGY_VERT, BOSS_ENERGY_FRAG } from '
  * - 수렴 타이밍 링     : 모든 예고 장판·돌진·횡참에 f→1.0 백금 타이밍 선 + 마지막 0.22초 섬광
  * - spawnDamageNumber  : 보스 HP 타격 시 일반 / 약점(빈틈 ×1.3) 플로팅 데미지 팝업
  */
-import { clamp } from './modules/mathUtil.js?v=v638';
-import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v638';
-import { createBossTelegraph3D, createSoftGlowTex } from './modules/bossTelegraph3d.js?v=v638';
+import { clamp } from './modules/mathUtil.js?v=v639';
+import { bossFx2dMethods, easeOut } from './modules/bossFx2d.js?v=v639';
+import { createBossTelegraph3D, createSoftGlowTex } from './modules/bossTelegraph3d.js?v=v639';
 function loadSprite(url) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
@@ -798,9 +798,9 @@ export class BossFx {
     this.shoulderWard = shoulderWard;
     this.signatureProps = new THREE.Group();
     scene.add(this.signatureProps);
-    this.propAssets = import('./glbprops.js?v=v638').then(async ({loadPropModel, clonePropModel}) => {
+    this.propAssets = import('./glbprops.js?v=v639').then(async ({loadPropModel, clonePropModel}) => {
       const entries = await Promise.all(['interactiveBelfry','bellGate','lantern','bronzeCenser','interactiveBloodstone','../weapons/baekgol_glaive','../weapons/cheonyeo_flame','forma_los_stele','forma_bloodstone','forma_thunder_stake','forma_seal_crystal','forma_soul_orb','forma_soak_altar'].map(async key => {
-        try { return [key, await loadPropModel(key + '.glb?v=v638')]; } catch (_) { return [key, null]; }
+        try { return [key, await loadPropModel(key + '.glb?v=v639')]; } catch (_) { return [key, null]; }
       }));
       const map = new Map(entries);
       /* v406: Forma v0.4.5 프로시저럴 3D GLB 에셋을 보스 기믹 풀(석비·혈석·번개말뚝)에 자동 마운트 */
@@ -827,11 +827,15 @@ export class BossFx {
         cursedWardPool.forEach(function (slot) {
           const m = clonePropModel(bloodTpl);
           m.scale.setScalar(0.92);
+          m.traverse(function (o) {
+            if (!o.isMesh || !o.material) return;
+            const fix = function (mat) { const c = mat.clone(); if (c.color) c.color.setHex(0xb8261f); if (c.emissive) { c.emissive.setHex(0xd92420); c.emissiveMap = null; c.emissiveIntensity = 2.0; } c.needsUpdate = true; return c; };
+            o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
+          });
           slot.group.add(m);
           slot.hasGlb = true;
           slot.glbModel = m;
-          if (slot.crystalGrp) slot.crystalGrp.visible = false;
-          if (slot.haloMesh) slot.haloMesh.visible = false;
+          if (slot.crystalGrp) { slot.crystalGrp.visible = true; slot.crystalGrp.children.forEach(function (ch) { if (ch !== slot.haloMesh) ch.visible = false; }); } if (slot.haloMesh) slot.haloMesh.visible = true; /* v639: 절차형 결정만 숨기고 후광 유지 */
         });
       }
       const sealTpl = map.get('forma_seal_crystal');
@@ -1535,7 +1539,7 @@ export class BossFx {
             slot.vortexMesh.scale.set(sr * 0.9, 1, sr * 0.9);
             slot.vortexMesh.rotation.y = wardT * 0.9;
             slot.vortexMat.opacity = 0.22 + 0.42 * f;
-            slot.crystalGrp.visible = !slot.hasGlb;
+            slot.crystalGrp.visible = true; /* v639: GLB 혈석이어도 후광 유지 (절차형 결정 자식은 마운트 시 숨김) */
             if (!slot.hasGlb) {
               slot.crystalGrp.position.y = 0.18 + 0.58 * f;
               slot.crystalGrp.scale.setScalar(0.35 + 0.65 * f);
@@ -1551,7 +1555,7 @@ export class BossFx {
             slot.vortexMesh.scale.set(r * 1.12 * pulse, 1, r * 1.12 * pulse);
             slot.vortexMesh.rotation.y = wardT * 1.6 + wi;
             slot.vortexMat.opacity = 0.78 + 0.16 * Math.sin(wardT * 7.0 + wi);
-            slot.crystalGrp.visible = !slot.hasGlb;
+            slot.crystalGrp.visible = true; /* v639: GLB 혈석이어도 후광 유지 (절차형 결정 자식은 마운트 시 숨김) */
             if (!slot.hasGlb) {
               slot.crystalGrp.position.y = 0.80 + 0.12 * Math.sin(wardT * 4.2 + wi);
               slot.crystalGrp.scale.setScalar(1.0);

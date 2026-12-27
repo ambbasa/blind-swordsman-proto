@@ -27,9 +27,10 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('v624 P0-1 & P0-2: cursedWard hides legacy crystalGrp on GLB load and sealNode removes torus halo', () => {
   const bossFx = read('v2/js/bossFx.js');
-  assert.match(bossFx, /slot\.hasGlb = true;\s*slot\.glbModel = m;\s*if \(slot\.crystalGrp\) slot\.crystalGrp\.visible = false;/);
-  assert.match(bossFx, /slot\.crystalGrp\.visible = !slot\.hasGlb;/);
-  assert.doesNotMatch(bossFx, /slot\.crystalGrp\.visible = true;/);
+  /* v639: GLB 혈석 후광 유지를 위해 crystalGrp는 켜 두고 절차형 결정 자식만 숨긴다 */
+  assert.match(bossFx, /slot\.hasGlb = true;\s*slot\.glbModel = m;[^\n]*\n\s*if \(slot\.crystalGrp\) \{ slot\.crystalGrp\.visible = true; slot\.crystalGrp\.children\.forEach/);
+  assert.match(bossFx, /ch !== slot\.haloMesh\) ch\.visible = false;/);
+  assert.doesNotMatch(bossFx, /slot\.crystalGrp\.visible = !slot\.hasGlb;/);
   assert.doesNotMatch(bossFx, /new THREE\.Mesh\(soulOrbRingGeo, sealHaloMat\)/);
   assert.match(bossFx, /sealGlowTex = createSoftGlowTex\(THREE\)/);
   assert.match(bossFx, /slot\.glowMesh\.visible = isCur;/);
@@ -250,7 +251,7 @@ test('v624 Phase4 Item 3: tutorial dashed guide arrow uses dark-ink + aged-gold 
 
 test('v624 Phase4 Item 4: status VFX (fire/poison/ice) uses multi-layer dark-fantasy FBM shaders without legacy primitives', () => {
   const ink = read('v2/js/inkmonsters3d.js');
-  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v638'/);
+  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v639'/);
   assert.doesNotMatch(ink, /new THREE\.ConeGeometry\(0\.24,\s*0\.92,\s*5/);
   assert.doesNotMatch(ink, /new THREE\.RingGeometry\(0\.46,\s*0\.76/);
 
