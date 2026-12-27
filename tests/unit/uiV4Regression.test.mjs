@@ -93,7 +93,7 @@ test('codex 3d viewer resolves all 11 monster portrait WebPs with v613 cache bus
   assert.equal(monsters.length, 11);
   for (const id of monsters) {
     const p = codexPortraitPathOf(id);
-    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v642');
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v643');
     assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
   }
 });

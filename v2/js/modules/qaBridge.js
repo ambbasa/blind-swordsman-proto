@@ -1,6 +1,6 @@
 /* v2/js/modules/qaBridge.js — 심안: 묵검 v1.26 QA/디버그 프로브 브리지 */
-import { devWarn } from './combatJuice.js?v=v642';
-import { idbDeleteSave } from './idbMirror.js?v=v642';
+import { devWarn } from './combatJuice.js?v=v643';
+import { idbDeleteSave } from './idbMirror.js?v=v643';
 
 export function createQaBridge(ctx) {
   const $ = ctx.$;
