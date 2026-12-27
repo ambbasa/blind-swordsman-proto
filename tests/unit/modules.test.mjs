@@ -28,7 +28,7 @@ import {
   DAILY_QUESTS, ATTENDANCE_REWARDS, STAR_CHESTS, CODEX_MILESTONES,
   newSaveMeta, migrateMetaV4, relicSlots, swordFx, swordForgeLv, cloakOf, trailOf, codexNodeCost, codexTreeBonuses
 } from '../../v2/js/meta.js';
-import { getSwordSvg, getRelicSvg, getCosmeticSvg } from '../../v2/js/modules/itemArt.js';
+import { getSwordSvg, getRelicSvg } from '../../v2/js/modules/itemArt.js';
 import { LANDMARKS, STAGE_SCENERY, groundPoint } from '../../v2/js/modules/stageScenery.js';
 import { STAGES, MAX_STAGE, ARENA_LAYOUTS, STAGE_MODIFIERS, ACT_NAMES, HANJI_TONE, actOf, arenaLayoutOf, chapterActOf, chapterCycleOf, actNameOf, formatStageTime, stageOf } from '../../v2/js/modules/stages.js';
 import { MODES, MODE_ORDER, CHALLENGES, RUN_UPGRADES, EVO_RECIPES, modeOf, challengeOf } from '../../v2/js/modules/upgrades.js';
@@ -149,8 +149,6 @@ assert.equal(relicSlots(oldV3), 2, 'stage 8 clear unlocks 2 relic slots');
 assert.ok(computeCombatPower(oldV3) > 0 && stageRecommendedPower(8) > stageRecommendedPower(1));
 assert.ok(getSwordSvg('thunder').includes('sword_thunder.webp'));
 assert.ok(getRelicSvg('sheath').includes('relic_sheath.webp'));
-assert.ok(getCosmeticSvg('cloak', 'gilded_eclipse').includes('cloak_gilded_eclipse.webp'));
-assert.ok(getCosmeticSvg('trail', 'gold_leaf').includes('trail_gold_leaf.webp') && getCosmeticSvg('trail', 'samsara_abyss').includes('trail_samsara_abyss.webp'));
 
 /* 4. 3막 12장 스테이지 무결성 검증 */
 assert.equal(STAGES.length, 16);

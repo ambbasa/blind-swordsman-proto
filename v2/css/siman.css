@@ -1337,8 +1337,6 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   color: #e6dac4; white-space: nowrap;
 }
 .res-pill strong { color: #f6d58b; font-weight: 700; }
-.res-pill.ink-pill { border-color: rgba(110, 184, 168, 0.52); }
-.res-pill.ink-pill strong { color: #8fe6d4; }
 .res-pill.cos-eq-pill { font-size: 11.5px; color: #e2d4bc; border-color: rgba(217, 185, 126, 0.3); }
 
 .shop-power-bar {
@@ -2794,7 +2792,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v637') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v638') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -4060,9 +4058,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
-}
-#ov-title .res-pill.ink-pill {
-  border-color: rgba(58, 220, 180, 0.34);
 }
 #ov-title .util-btn {
   background: transparent;
@@ -5964,17 +5959,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 .eb-evo-desc { margin-top: 3px; font-size: 11px; line-height: 1.38; color: #dcd3c0; word-break: keep-all; }
 
 /* v456 일일 기력(행동력) HUD & 상점 보충 버튼 */
-.res-pill.energy-pill { border-color: rgba(246, 207, 116, 0.56); cursor: pointer; font: inherit; color: inherit; }
-.res-pill.energy-pill strong { color: #ffe08a; }
-.res-pill.energy-pill.low { border-color: rgba(235, 96, 82, 0.78); background: rgba(74, 22, 18, 0.86); }
-.res-pill.energy-pill.low strong { color: #ff9c8f; }
 .energy-timer { font-size: 11px; color: rgba(255, 224, 138, 0.82); margin-left: 3px; font-variant-numeric: tabular-nums; }
-#btnBuyEnergy { grid-column: 1 / -1; }
 /* v457 일일 비경 전용 재료(백련철·영옥) 배지 */
-.res-pill.steel-pill { border-color: rgba(176, 206, 232, 0.56); }
-.res-pill.steel-pill strong { color: #cfe6ff; }
-.res-pill.jade-pill { border-color: rgba(126, 232, 178, 0.56); }
-.res-pill.jade-pill strong { color: #9bf5c8; }
 }
 /* Unlayered global guardrails: HTML [hidden] and reduced-motion accessibility */
 [hidden] {

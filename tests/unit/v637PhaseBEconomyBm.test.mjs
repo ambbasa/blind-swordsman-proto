@@ -118,13 +118,13 @@ test('v637 iapCatalog has the five confirmed SKUs, D7 gate and billing guard', a
   assert.equal(buy.reason, 'store_billing_not_ready');
 });
 
-test('v637 result rewarded slot is wired and cache version is v637', () => {
+test('v637 result rewarded slot is wired and cache version is v638', () => {
   const slot = read('v2/js/modules/resultRewardedSlot.js');
   assert.match(slot, /victory_double/);
   assert.match(slot, /defeat_double/);
   assert.match(read('v2/js/modules/runLoop.js'), /syncResultRewardedSlot\(rt, win\)/);
   assert.match(read('v2/css/ui-v4.css'), /#btnResultRewarded \{[\s\S]*?min-height: 48px/);
-  assert.match(read('v2/sw.js'), /siman-v637/);
+  assert.match(read('v2/sw.js'), /siman-v638/);
   for (const f of ['adsManager.js', 'iapCatalog.js', 'resultRewardedSlot.js']) {
     const src = read('v2/js/modules/' + f);
     assert.ok(!/fetch\(|XMLHttpRequest|googletag|adsbygoogle|getBuyIntent|PaymentRequest/.test(src), f + ' must not call external ad/billing APIs');

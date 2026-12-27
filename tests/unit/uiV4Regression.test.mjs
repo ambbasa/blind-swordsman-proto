@@ -70,20 +70,12 @@ test('v4 Growth & SkillTree render mobile 1-column layouts with bulk controls', 
   assert.ok(stHtml.includes('st4-school-tabs') && stHtml.includes('st4-tree') && stHtml.includes('st4-polish-bar'));
 });
 
-test('v4 itemArt ships 10 trail WebPs and 7 dedicated cloak WebPs on disk', async () => {
-  const { getCosmeticSvg, ICON_ASSET_COUNTS } = await import('../../v2/js/modules/itemArt.js');
-  assert.equal(ICON_ASSET_COUNTS.trails, 10);
-  assert.equal(ICON_ASSET_COUNTS.cloaks, 7);
-  for (const tid of ['ink', 'jade_bamboo', 'crimson_moon', 'gold_leaf', 'samsara_lotus', 'samsara_crimson', 'samsara_abyss', 'celadon_wave', 'obsidian_lightning', 'astral_gold_void']) {
-    const tag = getCosmeticSvg('trail', tid);
-    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v637'), 'Trail WebP tag missing: ' + tid);
-    assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_' + tid + '.webp')), 'Trail WebP file missing: ' + tid);
-  }
-  for (const cid of ['celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
-    const tag = getCosmeticSvg('cloak', cid);
-    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v637'), 'Cloak WebP tag missing: ' + cid);
-    assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_' + cid + '.webp')), 'Cloak WebP file missing: ' + cid);
-  }
+test('v638 itemArt no longer ships cosmetic cloak/trail icon maps', async () => {
+  const mod = await import('../../v2/js/modules/itemArt.js');
+  assert.equal(mod.getCosmeticSvg, undefined);
+  assert.equal(mod.ICON_ASSET_COUNTS.cloaks, undefined);
+  assert.equal(mod.ICON_ASSET_COUNTS.trails, undefined);
+  assert.equal(mod.ICON_ASSET_COUNTS.swords, 8);
 });
 
 test('v4 ilseom VFX removes 1.6s lingering white ribbon and emits crisp straight lightning flash', () => {
@@ -101,7 +93,7 @@ test('codex 3d viewer resolves all 11 monster portrait WebPs with v613 cache bus
   assert.equal(monsters.length, 11);
   for (const id of monsters) {
     const p = codexPortraitPathOf(id);
-    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v637');
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v638');
     assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
   }
 });

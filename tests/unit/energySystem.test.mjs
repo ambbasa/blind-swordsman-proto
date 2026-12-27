@@ -171,7 +171,7 @@ assert.equal(retSave.energy.cur, 25);
 const html = fs.readFileSync(new URL('../../v2/index.html', import.meta.url), 'utf8');
 assert.equal(html.includes('ov-idle'), false, 'ov-idle 팝업은 제거되어야 함');
 assert.equal(html.includes('lobbyEnergy'), false, 'v634: 로비 기력 HUD는 제거되어야 함');
-assert.equal(html.includes('btnBuyEnergy'), true, '상점 기력 구매 버튼이 존재해야 함');
+assert.equal(html.includes('btnBuyEnergy'), false, 'v638: CSS로만 숨겨둔 상점 기력 구매 버튼은 제거되어야 함');
 
 const econSrc = fs.readFileSync(new URL('../../v2/js/modules/economy.js', import.meta.url), 'utf8');
 assert.equal(econSrc.includes('computeIdleCoins'), false, 'computeIdleCoins는 제거되어야 함');

@@ -11,9 +11,9 @@ import { buildFigure, tickFigure, kick as rigKick, slashPose as rigSlash, setOpa
   setAuraColor as rigAuraColor, setOrder as rigOrder, setCamera as rigSetCamera, ready as rigReady,
   debugPose as rigDebugPose, actsOf as rigActsOf } from './inkchars3d.js';
 /* v0.45: 주인공만 3D 관절 뼈대 + 수묵 툰 셰이더 캐릭터(inkhero3d.js)로 교체한다. */
-import * as HERO3D from './inkhero3d.js?v=v637';
+import * as HERO3D from './inkhero3d.js?v=v638';
 /* v0.46: 원귀·거한·돌덩이·보스도 주인공과 같은 3D 관절 뼈대(단일 SkinnedMesh)로 세운다. */
-import * as MON3D from './inkmonsters3d.js?v=v637';
+import * as MON3D from './inkmonsters3d.js?v=v638';
 let QA_HERO2D = false;
 try { QA_HERO2D = new URLSearchParams(location.search).has('hero2d'); } catch (e) { /* non-fatal fallback */ }
 let QA_MON2D = false;
@@ -69,12 +69,6 @@ export async function buildArt(THREE) {
   const cache = new Map();
   const sharedUrls = [];
   let currentMapId = 'map1';
-  function torchGlowUrl(id) {
-    return 'fx-ink/atmo/torch-glow-' + (id || currentMapId || 'map1') + '.png';
-  }
-  function torchGlowTex(id) {
-    return tex(torchGlowUrl(id)) || tex('fx/torch-glow.png');
-  }
 
   function loadOne(url, opt) {
     opt = opt || {};
@@ -350,7 +344,6 @@ export async function buildArt(THREE) {
     Object.keys(el['slash-line'].files).forEach(function (k) { want(el['slash-line'].files[k]); });
   }
   want('fx/torch-glow.png');
-  /* v636: 맵별 torch-glow 11장은 torchGlowTex()가 어디서도 호출되지 않아 초기 로비에서 받기만 하던 요청 — 선로딩 제거(파일은 보존, 필요 시 acquire로 지연 로드 가능) */
   want('fx/spirit-glow.png');
   want('fx/shadow.png');
   if (atlas.fog) {
@@ -1106,8 +1099,6 @@ export async function buildArt(THREE) {
     applyMap: applyMap, slashTex: slashTex, playFx: playFx,
     trailTex: tex(el['fire-trail'] && el['fire-trail'].file),
     torchGlow: tex('fx/torch-glow.png'),
-    torchGlowUrl: torchGlowUrl,
-    torchGlowTex: torchGlowTex,
     glowTex: tex('fx/spirit-glow.png'),
     shadowTex: tex('fx/shadow.png'),
     images: {

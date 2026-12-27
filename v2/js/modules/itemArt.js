@@ -22,31 +22,10 @@ const RELIC_FILES = Object.freeze({
   multi_seal: 'relic_multi_seal'
 });
 
-const CLOAK_FILES = Object.freeze({
-  ink: 'cloak_ink',
-  snow_sage: 'cloak_snow_sage',
-  crimson_guard: 'cloak_crimson_guard',
-  gilded_eclipse: 'cloak_gilded_eclipse',
-  celadon_sovereign: 'cloak_celadon_sovereign',
-  obsidian_dragon: 'cloak_obsidian_dragon',
-  astral_ink_emperor: 'cloak_astral_ink_emperor'
-});
 
-const TRAIL_FILES = Object.freeze({
-  ink: 'trail_ink',
-  jade_bamboo: 'trail_jade_bamboo',
-  crimson_moon: 'trail_crimson_moon',
-  gold_leaf: 'trail_gold_leaf',
-  samsara_lotus: 'trail_samsara_lotus',
-  samsara_crimson: 'trail_samsara_crimson',
-  samsara_abyss: 'trail_samsara_abyss',
-  celadon_wave: 'trail_celadon_wave',
-  obsidian_lightning: 'trail_obsidian_lightning',
-  astral_gold_void: 'trail_astral_gold_void'
-});
 
 function imgTag(fileKey, alt) {
-  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v637" alt="' + (alt || '') + '" decoding="async">';
+  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v638" alt="' + (alt || '') + '" decoding="async">';
 }
 
 export function getSwordSvg(id) {
@@ -57,16 +36,7 @@ export function getRelicSvg(id) {
   return imgTag(RELIC_FILES[id] || RELIC_FILES.oldbell, id || 'relic');
 }
 
-export function getCosmeticSvg(kind, id) {
-  if (kind === 'trail') {
-    return imgTag(TRAIL_FILES[id] || TRAIL_FILES.ink, id || 'trail');
-  }
-  return imgTag(CLOAK_FILES[id] || CLOAK_FILES.ink, id || 'cloak');
-}
-
 export const ICON_ASSET_COUNTS = Object.freeze({
   swords: Object.keys(SWORD_FILES).length,
-  relics: Object.keys(RELIC_FILES).length,
-  cloaks: Object.keys(CLOAK_FILES).length,
-  trails: Object.keys(TRAIL_FILES).length
+  relics: Object.keys(RELIC_FILES).length
 });

@@ -172,26 +172,6 @@
   display: none;
 }
 
-#ov-shop[data-view="gear"][data-subtab="stat"] .shell-head .ink-pill,
-#ov-shop[data-view="gear"][data-subtab="stat"] .shell-head .steel-pill,
-#ov-shop[data-view="gear"][data-subtab="stat"] .shell-head .jade-pill,
-#ov-shop[data-view="gear"][data-subtab="stat"] .shell-head .energy-pill,
-#ov-shop[data-view="gear"][data-subtab="sword"] .shell-head .jade-pill,
-#ov-shop[data-view="gear"][data-subtab="sword"] .shell-head .energy-pill,
-#ov-shop[data-view="gear"][data-subtab="relic"] .shell-head .ink-pill,
-#ov-shop[data-view="gear"][data-subtab="relic"] .shell-head .steel-pill,
-#ov-shop[data-view="gear"][data-subtab="relic"] .shell-head .energy-pill,
-#ov-shop[data-view="gear"][data-subtab="supply"] .shell-head .steel-pill,
-#ov-shop[data-view="gear"][data-subtab="supply"] .shell-head .jade-pill,
-#ov-shop[data-view="gear"][data-subtab="samsara"] .shell-head .energy-pill,
-#ov-shop[data-view="codex"] .shell-head .steel-pill,
-#ov-shop[data-view="codex"] .shell-head .jade-pill,
-#ov-shop[data-view="codex"] .shell-head .energy-pill,
-#ov-daily .shell-head .ink-pill,
-#ov-daily .shell-head .steel-pill,
-#ov-daily .shell-head .jade-pill {
-  display: none;
-}
 
 #ov-shop .btn.primary,
 #ov-cosmetic .btn.primary,
@@ -2871,7 +2851,7 @@
   padding: 0 24px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v637') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v638') center / 100% 100% no-repeat;
   color: #f6ebd6;
   font-size: 17px;
   font-weight: 800;
@@ -3008,21 +2988,6 @@
   flex-direction: row;
   gap: 8px;
   font-size: 13px;
-}
-#ov-title .ink-pill,
-#ov-title .energy-pill,
-#ov-shop .shop-res-bar .ink-pill,
-#ov-shop .shop-res-bar .steel-pill,
-#ov-shop .shop-res-bar .jade-pill,
-#ov-shop .shop-res-bar .energy-pill,
-#ov-shop .shop-res-bar .ess-pill,
-#ov-daily .shop-res-bar .ink-pill,
-#ov-daily .shop-res-bar .steel-pill,
-#ov-daily .shop-res-bar .jade-pill,
-#ov-daily .shop-res-bar .energy-pill,
-#btnBuyEnergy,
-#btnBuyInk {
-  display: none !important;
 }
 #ov-title .yeongok-pill {
   border-color: rgba(126, 240, 207, 0.5);

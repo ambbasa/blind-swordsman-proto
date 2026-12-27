@@ -1,6 +1,6 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
 import { CODEX_ESSENCE_DEFS, codexSchoolOfNode, ensureCodexEssence } from '../meta.js';
-import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v637';
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v638';
 
 export function createShopLogic(rt) {
   const $ = rt.$;
@@ -127,17 +127,6 @@ function renderShopTab() {
     gearSheetEl: $('gearSheetHost')
   });
 }
-function renderCosmeticOverlay() {
-  rt.renderCosmeticView({
-    save: rt.save,
-    cosTab: rt.cosTab,
-    coinsEl: $('cosCoins'),
-    eqEl: $('cosEquippedSummary'),
-    tabsEl: $('cosTabs'),
-    gridEl: $('cosmeticGrid'),
-    onBuyCosmetic: buyCosmetic
-  });
-}
 
 /* ---------- v0.70 리텐션: 오늘의 수련 · 7일 출석 · 막별 별 상자 · 도감 마일스톤 ---------- */
 /* 리텐션 핵심 로직(출석·일일수련·막별 별상자·도감 마일스톤)은 modules/retention.js로 분리 */
@@ -218,5 +207,5 @@ function smeltSamsaraMatItem(id, count) {
   rt.telemetry.event('samsara_smelt', { id: id, gain: res.gain, cost: res.cost, batches: res.batches });
   return true;
 }
-  return { buyCosmetic, buyEnergyPack, buyRelic, buySword, engraveRelicItem, equipCosmetic, equipSword, renderCosmeticOverlay, renderShopTab, smeltSamsaraMatItem, toggleRelic, upgradeCodexNode, upgradeSamsaraSinkItem };
+  return { buyCosmetic, buyEnergyPack, buyRelic, buySword, engraveRelicItem, equipCosmetic, equipSword, renderShopTab, smeltSamsaraMatItem, toggleRelic, upgradeCodexNode, upgradeSamsaraSinkItem };
 }

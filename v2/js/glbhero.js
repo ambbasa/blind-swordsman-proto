@@ -1,71 +1,14 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v637';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v637';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v638';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v638';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v637';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v637';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v637';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v637';
+import { makeRig, tickPose } from './glbpose.js?v=v638';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v638';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v638';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v638';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v637', import.meta.url).href;
-const CLOAK_TEX_URLS = {
-  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v637', import.meta.url).href,
-  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v637', import.meta.url).href,
-  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v637', import.meta.url).href,
-  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v637', import.meta.url).href,
-  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v637', import.meta.url).href,
-  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v637', import.meta.url).href
-};
-const cloakTexCache = new Map();
-let cloakTexLoader = null;
-
-function configureCloakTexture(tex, baseMap) {
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.flipY = false;
-  if (baseMap) {
-    tex.wrapS = baseMap.wrapS;
-    tex.wrapT = baseMap.wrapT;
-    tex.minFilter = baseMap.minFilter;
-    tex.magFilter = baseMap.magFilter;
-    tex.anisotropy = baseMap.anisotropy;
-  } else {
-    tex.anisotropy = 4;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-  }
-  tex.needsUpdate = true;
-}
-
-function getCloakTextureEntry(cloakId) {
-  const url = CLOAK_TEX_URLS[cloakId];
-  if (!url) return null;
-  let entry = cloakTexCache.get(cloakId);
-  if (entry) return entry;
-  entry = { tex: null, loaded: false, waiters: [] };
-  cloakTexCache.set(cloakId, entry);
-  if (!cloakTexLoader) cloakTexLoader = new THREE.TextureLoader();
-  const tex = cloakTexLoader.load(
-    url,
-    function (loadedTex) {
-      entry.tex = loadedTex;
-      entry.loaded = true;
-      const waiters = entry.waiters.splice(0);
-      for (let i = 0; i < waiters.length; i++) waiters[i](loadedTex);
-    },
-    undefined,
-    function () {
-      entry.waiters.length = 0;
-      cloakTexCache.delete(cloakId);
-    }
-  );
-  if (tex) {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.flipY = false;
-    entry.tex = tex;
-  }
-  return entry;
-}
+const URL_GLB = new URL('../assets/models/hero.glb?v=v638', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -101,7 +44,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v637', e);
+    console.warn('[심안] hero.glb?v=v638', e);
     pending = null;
     return null;
   });
@@ -628,10 +571,9 @@ export function applyHeroGlbCloak(G, prof, forgeLv) {
   if (!G) return;
   const p = prof || { id: 'ink', tint: 0xffffff, mix: 0 };
   const cloakId = p.id || 'ink';
-  const hasUvTex = Object.prototype.hasOwnProperty.call(CLOAK_TEX_URLS, cloakId);
   G.cloakTint.setHex(p.tint != null ? p.tint : 0xffffff);
   G.cloakEmissive.setHex(0x000000);
-  G.cloakMix = (hasUvTex || cloakId === 'ink') ? 0.0 : (p.mix || 0);
+  G.cloakMix = cloakId === 'ink' ? 0.0 : (p.mix || 0);
   G.cloakId = cloakId;
   const flv = Math.max(0, Math.min(3, forgeLv | 0));
   for (let i = 0; i < G.bodyMeshes.length; i++) {
@@ -642,22 +584,8 @@ export function applyHeroGlbCloak(G, prof, forgeLv) {
     const isCloakBody = m.userData.isCloakBody === true || (m.userData.isCloakBody !== false && !/head|sword/i.test(mesh.name || ''));
     if (!isCloakBody) continue;
     if (m.userData.baseMap === undefined) m.userData.baseMap = m.map || null;
-    m.userData.activeCloakId = cloakId;
-    if (hasUvTex) {
-      const entry = getCloakTextureEntry(cloakId);
-      if (entry && entry.loaded && entry.tex) {
-        configureCloakTexture(entry.tex, m.userData.baseMap);
-        m.map = entry.tex;
-        m.needsUpdate = true;
-      } else if (entry) {
-        entry.waiters.push(function (loadedTex) {
-          if (m.userData.activeCloakId !== cloakId) return;
-          configureCloakTexture(loadedTex, m.userData.baseMap);
-          m.map = loadedTex;
-          m.needsUpdate = true;
-        });
-      }
-    } else if (m.map !== m.userData.baseMap) {
+    /* v638: 치장 도포 텍스처 제거 — 항상 hero.glb 기본 도포 맵 유지 */
+    if (m.map !== m.userData.baseMap) {
       m.map = m.userData.baseMap;
       m.needsUpdate = true;
     }

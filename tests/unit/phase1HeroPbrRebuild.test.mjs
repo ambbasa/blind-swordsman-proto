@@ -86,7 +86,7 @@ test('optimized hero PBR maps exist within budget and PBR_MAP_TABLE.heroSlots de
   }
 });
 
-test('swapping cloaks only replaces M_Cloth texture and never overwrites M_Skin/M_Hair_Blindfold/M_Leather/M_Metal', () => {
+test('v638: cloak profiles never swap M_Cloth away from the base hero.glb map and never touch M_Skin/M_Metal', () => {
   const origLoad = THREE.TextureLoader.prototype.load;
   const pending = [];
   THREE.TextureLoader.prototype.load = function (url, onLoad) {
@@ -129,7 +129,8 @@ test('swapping cloaks only replaces M_Cloth texture and never overwrites M_Skin/
     applyHeroGlbCloak(G, { id: 'gilded_eclipse', tint: 0xd4a44a, mix: 0.8 }, 2);
     pending.forEach((fn) => fn());
 
-    assert.notEqual(clothMat.map, baseClothMap, 'M_Cloth must receive cloak texture');
+    assert.equal(clothMat.map, baseClothMap, 'v638: M_Cloth keeps base hero.glb map (cosmetic cloak textures removed)');
+    assert.equal(pending.length, 0, 'v638: no cosmetic cloak texture loads');
     assert.equal(skinMat.map, baseSkinMap, 'M_Skin must remain untouched on cloak swap');
     assert.equal(metalMat.map, baseMetalMap, 'M_Metal must remain untouched on cloak swap');
     assert.equal(getHeroSocket(G, 'shoulder_l'), sockNode, 'getHeroSocket returns exposed socket');

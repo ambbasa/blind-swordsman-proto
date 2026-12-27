@@ -36,24 +36,14 @@ test('v636 unused per-map torch-glow textures are not preloaded at lobby boot', 
   const art = read('v2/js/art.js');
   assert.equal(/forEach\(function \(id\) \{ want\('fx-ink\/atmo\/torch-glow-'/.test(art), false);
   assert.ok(art.includes("want('fx/torch-glow.png')"), 'shared torch glow stays loaded');
-  for (const id of ['map1', 'map2', 'map3', 'map5', 'map12']) {
-    assert.ok(fs.existsSync(path.join(ROOT, 'assets/v2/fx-ink/atmo/torch-glow-' + id + '.png')), 'torch glow asset kept: ' + id);
-  }
+  // v638: 미호출 맵별 torch-glow 파일은 삭제됨 (v638WeedCleanup.test.mjs에서 검증)
 });
 
-test('v636 referenced cloak textures and cosmetic icons are preserved', () => {
+test('v636 cloak textures were kept while still referenced (removed in v638)', () => {
   const hero = read('v2/js/glbhero.js');
-  for (const id of ['snow_sage', 'crimson_guard', 'gilded_eclipse', 'celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
-    assert.ok(hero.includes('hero_cloak_' + id + '.webp'), 'cloak mapping kept: ' + id);
-    assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/cloaks/hero_cloak_' + id + '.webp')), 'referenced cloak kept: ' + id);
-  }
-  const itemArt = read('v2/js/modules/itemArt.js');
-  assert.ok(itemArt.includes("'cloak_ink'") && itemArt.includes("'trail_ink'"));
-  assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_ink.webp')));
-  assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_ink.webp')));
+  assert.equal(hero.includes('hero_cloak_'), false, 'v638 removed cloak texture mapping');
 });
-
 test('v636 cache version is applied', () => {
-  assert.match(read('v2/sw.js'), /siman-v637/);
-  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v637/);
+  assert.match(read('v2/sw.js'), /siman-v638/);
+  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v638/);
 });
