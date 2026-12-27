@@ -158,19 +158,19 @@ const retSave = newSaveMeta();
 retSave.energy.cur = 25;
 const attRes = claimAttendanceReward(retSave, DAY1);
 assert.ok(attRes);
-assert.equal(attRes.energy, 10);
-assert.equal(retSave.energy.cur, 35);
+assert.equal(attRes.energy, 0);
+assert.equal(retSave.energy.cur, 25);
 
 retSave.daily.prog.q_clear = 1;
 const qRes = claimDailyQuestReward(retSave, DAY1, 'q_clear');
 assert.ok(qRes);
-assert.equal(qRes.energy, 5);
-assert.equal(retSave.energy.cur, 40);
+assert.equal(qRes.energy, 0);
+assert.equal(retSave.energy.cur, 25);
 
 /* 8. 방치 수련 완전 제거 회귀 검증 */
 const html = fs.readFileSync(new URL('../../v2/index.html', import.meta.url), 'utf8');
 assert.equal(html.includes('ov-idle'), false, 'ov-idle 팝업은 제거되어야 함');
-assert.equal(html.includes('lobbyEnergy'), true, '로비 기력 HUD가 존재해야 함');
+assert.equal(html.includes('lobbyEnergy'), false, 'v634: 로비 기력 HUD는 제거되어야 함');
 assert.equal(html.includes('btnBuyEnergy'), true, '상점 기력 구매 버튼이 존재해야 함');
 
 const econSrc = fs.readFileSync(new URL('../../v2/js/modules/economy.js', import.meta.url), 'utf8');

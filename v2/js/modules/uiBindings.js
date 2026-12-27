@@ -1,9 +1,9 @@
-import { useBossFlask } from './soulslikeCombat.js?v=v633';
+import { useBossFlask } from './soulslikeCombat.js?v=v634';
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v633';
-import { devWarn } from './combatJuice.js?v=v633';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v633';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v634';
+import { devWarn } from './combatJuice.js?v=v634';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v634';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
@@ -17,6 +17,20 @@ function bindAppShellDock($, rt) {
     if (rt.shopTab === 'codex') rt.shopTab = 'stat';
     rt.refreshShop(); rt.showOv('ov-shop');
   });
+  if ($('btnGrowthCodexTree')) $('btnGrowthCodexTree').addEventListener('click', function () {
+    if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).codexTree) { rt.toast('2장 도달 시 해금됩니다'); return; }
+    rt.shopTab = 'codex'; rt.refreshShop(); rt.showOv('ov-shop');
+  });
+  if ($('btnGrowthCodex')) $('btnGrowthCodex').addEventListener('click', function () {
+    if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).codex) { rt.toast('2장 도달 시 해금됩니다'); return; }
+    rt.renderCodex(); rt.showOv('ov-codex');
+  });
+  if ($('btnGrowthRewards')) $('btnGrowthRewards').addEventListener('click', function () { rt.renderDailyOverlay('rewards'); rt.showOv('ov-daily'); });
+  if ($('btnGrowthDungeon')) $('btnGrowthDungeon').addEventListener('click', function () {
+    if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).dungeon) { rt.toast('1막(4장) 돌파 시 해금됩니다'); return; }
+    rt.renderDailyOverlay('dungeon'); rt.showOv('ov-daily');
+  });
+  if ($('btnGrowthTrain')) $('btnGrowthTrain').addEventListener('click', function () { rt.openTrain(); });
   if ($('btnDockCodexTree')) $('btnDockCodexTree').addEventListener('click', function () {
     if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).codexTree) { rt.toast('2장 도달 시 해금됩니다'); return; }
     if ($('ov-shop') && $('ov-shop').classList.contains('show') && rt.shopTab === 'codex') {

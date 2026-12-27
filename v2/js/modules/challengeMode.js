@@ -1,3 +1,4 @@
+import { inkToCoins } from './currencyUnify.js?v=v634';
 /* v2/js/modules/challengeMode.js — 심안: 묵검 v1.25 도전 모드(무한 심연 · 보스 러시 · 무늬 시련) 컨트롤러 모듈 */
 
 import { STAGES, stageOf } from './stages.js';
@@ -111,8 +112,9 @@ export function createChallengeController(deps) {
         S.rushSplits.push({ idx: S.bossIdx, sec: splitSec, noHit });
         const isActBoss = (S.bossIdx % 4) === 0;
         const inkPay = (isActBoss ? 8 : 3) * (noHit ? 2 : 1);
-        save.ink = (save.ink || 0) + inkPay;
-        S.inkGain = (S.inkGain || 0) + inkPay;
+        save.coins = (save.coins || 0) + inkToCoins(inkPay);
+        S.coinsGain = (S.coinsGain || 0) + inkToCoins(inkPay);
+        S.inkGain = 0;
         save.records = save.records || {};
         save.records.bossrush = Math.max(save.records.bossrush || 0, S.bossIdx);
         if (S.bossIdx >= STAGES.length) {
@@ -120,17 +122,18 @@ export function createChallengeController(deps) {
           if (!save.records.bossrushBestSec || totalSec < save.records.bossrushBestSec) {
             save.records.bossrushBestSec = totalSec;
           }
-          save.ink = (save.ink || 0) + 40;
+          save.coins = (save.coins || 0) + inkToCoins(40);
+          S.coinsGain = (S.coinsGain || 0) + inkToCoins(40);
           save.coins = (save.coins || 0) + 2500;
-          S.inkGain = (S.inkGain || 0) + 40;
+          S.inkGain = 0;
           save.titles = Array.isArray(save.titles) ? save.titles : [];
           if (save.titles.indexOf('무극 토벌자') < 0) save.titles.push('무극 토벌자');
           persist();
-          endRun(true, '열여섯 보스를 모두 베었습니다 · 칭호 「무극 토벌자」 & 먹묵 +40 획득!');
+          endRun(true, '열여섯 보스를 모두 베었습니다 · 칭호 「무극 토벌자」 & 엽전 +2,800 획득!');
           return;
         }
         persist();
-        toast('보스 러시 ' + S.bossIdx + '/' + STAGES.length + ' · ' + splitSec + '초' + (noHit ? ' · 무피격 ×2!' : '') + ' 먹묵 +' + inkPay);
+        toast('보스 러시 ' + S.bossIdx + '/' + STAGES.length + ' · ' + splitSec + '초' + (noHit ? ' · 무피격 ×2!' : '') + ' 엽전 +' + inkToCoins(inkPay).toLocaleString());
         closeArena(true);
         S.boss = null; S.bossSpawned = false;
         S.rushNext = 1.2;

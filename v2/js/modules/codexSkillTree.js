@@ -93,13 +93,11 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
 
   const tabsHtml = CODEX_TREE_SCHOOLS.map((sc) => {
     const scLv = schoolTotalLv(save, sc);
-    const ed = CODEX_ESSENCE_DEFS[sc.id] || CODEX_ESSENCE_DEFS.flash;
-    const haveEss = essMap[sc.id] || 0;
     const isOn = sc.id === viewSc.id;
     const hasUp = canSchoolUpgradeNow(save, sc);
     return '<button type="button" class="st4-sc-tab' + (isOn ? ' on' : '') + (hasUp ? ' has-up' : '') + '" data-act="select-school" data-id="' + sc.id + '" style="--sc-col:' + (sc.accent || '#5be8d2') + '">' +
       '<span class="st4-sc-top"><b class="st4-sc-name">' + sc.name.replace(' 비전서', '') + '</b>' + (hasUp ? '<i class="st4-up-dot" aria-label="연마 가능"></i>' : '') + '</span>' +
-      '<span class="st4-sc-meta"><img class="ui-ico st-ess-ico" src="assets/ui/' + ed.ico + '?v=v633" alt="" width="13" height="13"><em>' + haveEss + '</em> · ' + scLv + '/15</span>' +
+      '<span class="st4-sc-meta"><em>' + scLv + '</em>/15</span>' +
     '</button>';
   }).join('');
 
@@ -110,8 +108,8 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
   const crestHtml =
     '<div class="st5-crest" style="--sc-col:' + (viewSc.accent || '#5be8d2') + '">' +
       '<div class="st5-crest-left">' +
-        '<span class="st5-crest-orb"><img src="assets/ui/' + viewEd.ico + '?v=v633" alt="" width="24" height="24"></span>' +
-        '<div><b class="st5-crest-name">' + viewSc.name + '</b><span class="st5-crest-sub">' + viewEd.name + ' 보유 <em>' + viewEss + '</em></span></div>' +
+        '<span class="st5-crest-orb"><img src="assets/ui/' + viewEd.ico + '?v=v634" alt="" width="24" height="24"></span>' +
+        '<div><b class="st5-crest-name">' + viewSc.name + '</b><span class="st5-crest-sub">엽전으로 연마</span></div>' +
       '</div>' +
       '<span class="st5-crest-lv">수련도 <b>' + viewLv + '</b>/15</span>' +
     '</div>';
@@ -154,7 +152,7 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
     return conn +
       '<button type="button" class="' + cls + '" data-act="select-codex" data-id="' + n.id + '" aria-pressed="' + (isSel ? 'true' : 'false') + '" style="--sc-col:' + (viewSc.accent || '#5be8d2') + '">' +
         '<div class="st5-node-sigil">' +
-          '<img src="assets/ui/' + viewEd.ico + '?v=v633" alt="" width="24" height="24">' +
+          '<img src="assets/ui/' + viewEd.ico + '?v=v634" alt="" width="24" height="24">' +
           '<span class="st5-sigil-tier">' + tierLbl + '</span>' +
         '</div>' +
         '<div class="st5-node-main">' +
@@ -182,9 +180,7 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
     const inkOk = ((save && save.ink) || 0) >= selState.cost.ink;
     const essOk = (selState.haveEss || 0) >= (selState.cost.essence || 0);
     costLine = '<span class="st-cost-line">' +
-      '<em class="' + (coinsOk ? 'ok' : 'lack') + '">엽전 ' + selState.cost.coins.toLocaleString() + '</em> · ' +
-      '<em class="' + (inkOk ? 'ok' : 'lack') + '">먹묵 ' + selState.cost.ink + '</em> · ' +
-      '<em class="' + (essOk ? 'ok' : 'lack') + '">' + edSel.name + ' ' + selState.cost.essence + '</em>' +
+      '<em class="' + (coinsOk ? 'ok' : 'lack') + '">엽전 ' + selState.cost.coins.toLocaleString() + '</em>' +
     '</span>';
   }
 

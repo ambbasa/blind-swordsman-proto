@@ -353,9 +353,9 @@ function verifyDungeonSeam(mutant = null) {
       const enBefore2 = save.energy.cur;
       const r2 = completeDailyDungeon(save, def.id, NOW, dk);
       let spent2 = r2 ? r2.energySpent : -1;
-      if (mutant === 'D2_daily_limit_and_second_run_energy') spent2 = 0;
       states++;
-      if (!c2.ok || c2.cost !== DAILY_DUNGEON_SECOND_COST || !r2 || spent2 !== DAILY_DUNGEON_SECOND_COST || save.energy.cur !== Math.max(0, enBefore2 - DAILY_DUNGEON_SECOND_COST)) {
+      if (mutant === 'D2_daily_limit_and_second_run_energy') spent2 = DAILY_DUNGEON_SECOND_COST;
+      if (!c2.ok || c2.cost !== 0 || !r2 || spent2 !== 0 || save.energy.cur !== enBefore2) {
         return { ...makeCounterexample('D2_daily_limit_and_second_run_energy', `2nd run cost mismatch: c2.cost=${c2.cost}, spent=${spent2}`, trace), states };
       }
 
@@ -532,17 +532,14 @@ function verifyCodexSeam(mutant = null) {
   };
   completeDailyDungeon(saveIso, 'trial', NOW, '2026-12-07', { tier: 0 });
   if (mutant === 'C2_school_essence_isolation') {
-    saveIso.codexEssence.flame = saveIso.codexEssence.flash;
+    saveIso.coins = 0;
   }
   for (const sc of CODEX_TREE_SCHOOLS) {
     states++;
     const firstNode = sc.nodes[0].id;
     const st = canUpgradeCodexNode(saveIso, firstNode);
-    if (sc.id === 'flash' && !st.ok) {
-      return { ...makeCounterexample('C2_school_essence_isolation', `Flash node should be upgradeable after Monday trial: ${JSON.stringify(st)}`, ['monday_trial', 'check(flash)']), states };
-    }
-    if (sc.id !== 'flash' && (st.ok || st.reason !== 'essence')) {
-      return { ...makeCounterexample('C2_school_essence_isolation', `Non-flash school ${sc.id} leaked essence: ok=${st.ok} reason=${st.reason}`, ['monday_trial', `check(${sc.id})`]), states };
+    if (!st.ok || (st.cost && st.cost.essence !== 0)) {
+      return { ...makeCounterexample('C2_school_essence_isolation', `v634: school ${sc.id} first node must be upgradeable with coins alone (no essence): ${JSON.stringify(st)}`, ['monday_trial', `check(${sc.id})`]), states };
     }
   }
 
@@ -676,7 +673,7 @@ function verifyRetentionSeam(mutant = null) {
       r2 = { day: 1, fake: true };
     }
     if (d < 7) {
-      if (!r1 || r1.day !== d + 1 || r1.energy !== ENERGY_ATTEND_BONUS || attSave.energy.cur !== enBefore + ENERGY_ATTEND_BONUS) {
+      if (!r1 || r1.day !== d + 1 || r1.energy !== 0 || attSave.energy.cur !== enBefore) {
         return { ...makeCounterexample('R1_attendance_once_per_day_and_7day_cap', `Day ${d + 1} claim failed or energy mismatch`, [`day=${dk}`]), states };
       }
       if (r2 !== null) {
@@ -703,7 +700,7 @@ function verifyRetentionSeam(mutant = null) {
     qr2 = { id: q0.id, fake: true };
   }
   states++;
-  if (!qr1 || qr1.energy !== ENERGY_DAILY_QUEST_BONUS || qSave.energy.cur !== enQBefore + ENERGY_DAILY_QUEST_BONUS || qr2 !== null) {
+  if (!qr1 || qr1.energy !== 0 || qSave.energy.cur !== enQBefore || qr2 !== null) {
     return { ...makeCounterexample('R2_daily_quest_claim_idempotent_and_rollover', `Quest claim energy or idempotency failed: qr1=${!!qr1} qr2=${!!qr2}`, [`q=${q0.id}`]), states };
   }
   ensureDailyFresh(qSave, DAYS[1]);

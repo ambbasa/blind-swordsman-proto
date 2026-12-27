@@ -1,7 +1,8 @@
+import { coinOnlyCost, rewardCoinsOf } from './currencyUnify.js?v=v634';
 /* v2/js/modules/dailyDungeon.js — 심안: 묵검 v471 일일 비경 4종(장 클리어 순차 해금 · 던전별 개별 1~8단계) */
 
-import { CODEX_ESSENCE_DEFS, ensureCodexEssence } from '../meta.js';
-import { syncEnergy, consumeEnergyOnClear, nextEnergyRegenMs, energyMaxFor } from './energySystem.js?v=v633';
+import { ensureCodexEssence } from '../meta.js';
+import { syncEnergy, nextEnergyRegenMs, energyMaxFor } from './energySystem.js?v=v634';
 
 export const DAILY_DUNGEON_MAX_RUNS = 2;
 export const DAILY_DUNGEON_SECOND_COST = 10; /* 1회차 무료, 2회차 클리어 시 기력 -10 */
@@ -27,7 +28,7 @@ export const DAILY_DUNGEONS = Object.freeze([
     name: '도깨비 금고',
     unlockStage: 2,
     sub: '90초 보스 결전 · 엽전 집중 수급',
-    useHint: '5대 기량 단련 · 기력 보충',
+    useHint: '5대 기량 단련',
     rewards: Object.freeze([
       { coins: 400,  ink: 0, steel: 0, jade: 0 },
       { coins: 580,  ink: 0, steel: 0, jade: 0 },
@@ -43,8 +44,8 @@ export const DAILY_DUNGEONS = Object.freeze([
     id: 'trial',
     name: '사방 비전각',
     unlockStage: 4,
-    sub: '매일 5대 유파 자유 선택 · 오늘의 추천 유파 정수 +25%',
-    useHint: '5대 비전서 전용 재화 단독 수급처',
+    sub: '매일 5대 유파 자유 선택 · 오늘의 추천 유파 엽전 +25%',
+    useHint: '비전서 연마용 엽전 수급',
     rewards: Object.freeze([
       { coins: 90,  ink: 0, steel: 0, jade: 0, essence: 2 },
       { coins: 130, ink: 0, steel: 0, jade: 0, essence: 3 },
@@ -60,8 +61,8 @@ export const DAILY_DUNGEONS = Object.freeze([
     id: 'furnace',
     name: '먹샘 화로',
     unlockStage: 6,
-    sub: '90초 보스 결전 · 먹묵 및 백련철 수급',
-    useHint: '무구 초월 연성(6~10단) · 비전서 공용 먹묵',
+    sub: '90초 보스 결전 · 엽전 수급',
+    useHint: '무구 초월 연성(6~10단)',
     rewards: Object.freeze([
       { coins: 110, ink: 5,  steel: 1,  jade: 0 },
       { coins: 160, ink: 8,  steel: 2,  jade: 0 },
@@ -77,8 +78,8 @@ export const DAILY_DUNGEONS = Object.freeze([
     id: 'archive',
     name: '옛 영옥 서고',
     unlockStage: 8,
-    sub: '90초 보스 결전 · 영옥 조각 수급',
-    useHint: '유물 각인 강화(+1~+5단) 전용 재료',
+    sub: '90초 보스 결전 · 엽전 수급',
+    useHint: '유물 각인 강화(+1~+5단)',
     rewards: Object.freeze([
       { coins: 140, ink: 0, steel: 0, jade: 1 },
       { coins: 200, ink: 0, steel: 0, jade: 2 },
@@ -254,7 +255,7 @@ export function dungeonClearsToday(save, id, dateKey) {
 export function dungeonCostForNextRun(save, id, dateKey) {
   const clears = dungeonClearsToday(save, id, dateKey);
   if (clears >= DAILY_DUNGEON_MAX_RUNS) return null;
-  return clears === 0 ? 0 : DAILY_DUNGEON_SECOND_COST;
+  return 0;
 }
 
 export function canEnterDailyDungeon(save, id, nowMs, dateKey, opts) {
@@ -296,8 +297,7 @@ export function completeDailyDungeon(save, id, nowMs, dateKey, opts) {
   const clears = Math.max(0, Number(ds.clears[id] || 0) | 0);
   if (clears >= DAILY_DUNGEON_MAX_RUNS) return null;
   const o = opts || {};
-  const cost = clears === 0 ? 0 : DAILY_DUNGEON_SECOND_COST;
-  const enRes = consumeEnergyOnClear(save, { dailyDungeon: id, dungeonEnergyCost: cost }, nowMs, dateKey);
+  const enRes = { spent: 0 };
   const tier = resolveDungeonTier(save, id, o.tier);
   const step = tier + 1;
   const trialSchool = id === 'trial' ? resolveTrialSchool(dateKey, o.trialSchool) : null;
@@ -307,14 +307,7 @@ export function completeDailyDungeon(save, id, nowMs, dateKey, opts) {
     ds.maxStep[id] = Math.min(DUNGEON_MAX_STEP, step);
     ds.stepSel[id] = Math.min(DUNGEON_MAX_STEP, step + 1);
   }
-  save.coins = (save.coins || 0) + (rw.coins || 0);
-  save.ink = (save.ink || 0) + (rw.ink || 0);
-  save.steel = (save.steel || 0) + (rw.steel || 0);
-  save.jade = (save.jade || 0) + (rw.jade || 0);
-  if (id === 'trial' && rw.essence && trialSchool) {
-    const ess = ensureCodexEssence(save);
-    ess[trialSchool] = (ess[trialSchool] || 0) + rw.essence;
-  }
+  save.coins = (save.coins || 0) + rewardCoinsOf(rw);
   return {
     id: id,
     name: def.name,
@@ -331,16 +324,8 @@ export function completeDailyDungeon(save, id, nowMs, dateKey, opts) {
 
 export function formatDungeonRewardLabel(rw) {
   if (!rw) return '';
-  const parts = [];
-  if (rw.essence && rw.essenceSchool) {
-    const ed = CODEX_ESSENCE_DEFS[rw.essenceSchool];
-    parts.push((ed ? ed.name : '비전 정수') + ' ' + rw.essence);
-  }
-  if (rw.coins) parts.push('엽전 ' + rw.coins.toLocaleString());
-  if (rw.ink) parts.push('먹묵 ' + rw.ink);
-  if (rw.steel) parts.push('백련철 ' + rw.steel);
-  if (rw.jade) parts.push('영옥 ' + rw.jade);
-  return parts.join(' · ');
+  const total = rewardCoinsOf(rw);
+  return total > 0 ? ('엽전 ' + total.toLocaleString()) : '';
 }
 
 export function relicEngraveLv(save, relicId) {
@@ -350,7 +335,8 @@ export function relicEngraveLv(save, relicId) {
 
 export function relicEngraveCost(currentLv) {
   const idx = Math.max(0, Math.floor(Number(currentLv || 0)));
-  return RELIC_ENGRAVE_COSTS[idx] || null;
+  const c = RELIC_ENGRAVE_COSTS[idx];
+  return c ? coinOnlyCost(c) : null;
 }
 
 export function engraveRelic(save, relicId) {

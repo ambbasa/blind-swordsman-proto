@@ -15,8 +15,8 @@ test('v4 App Shell HTML & CSS contract: persistent bottom dock outside #ov-title
   const dockIdx = html.indexOf('id="appShellDock"');
   assert.ok(dockIdx > titleCloseIdx, '#appShellDock must live outside #ov-title');
   assert.ok(html.includes('id="ov-shop" class="ov" data-shell="main"'));
-  assert.equal(html.includes('id="ov-cosmetic"'), false, 'v633: 치장 overlay removed');
-  assert.equal(html.includes('id="btnCosmetic"'), false, 'v633: 치장 dock tab removed');
+  assert.equal(html.includes('id="ov-cosmetic"'), false, 'v634: 치장 overlay removed');
+  assert.equal(html.includes('id="btnCosmetic"'), false, 'v634: 치장 dock tab removed');
   assert.ok(html.includes('id="ov-daily" class="ov" data-shell="main"'));
   assert.ok(html.includes('id="ov-codex" class="ov" data-shell="sub"'));
   assert.equal(html.includes('id="ov-stages" class="ov" data-shell="main"'), false, 'Sub-modals keep stone frame');
@@ -42,7 +42,7 @@ test('v4 codex bulk milestone claim is idempotent and portrait resolver avoids 4
   const save = newSaveMeta();
   const r1 = claimAllCodexMilestones(save, '2026-12-25', 80);
   assert.equal(r1.count, 3, 'Should claim 25%, 50%, 75% milestones at 80%');
-  assert.ok(r1.coins > 0 && r1.ink > 0);
+  assert.ok(r1.coins > 0 && (r1.ink || 0) === 0);
   const r2 = claimAllCodexMilestones(save, '2026-12-25', 80);
   assert.equal(r2.count, 0, 'Second call must not double-grant');
 
@@ -76,12 +76,12 @@ test('v4 itemArt ships 10 trail WebPs and 7 dedicated cloak WebPs on disk', asyn
   assert.equal(ICON_ASSET_COUNTS.cloaks, 7);
   for (const tid of ['ink', 'jade_bamboo', 'crimson_moon', 'gold_leaf', 'samsara_lotus', 'samsara_crimson', 'samsara_abyss', 'celadon_wave', 'obsidian_lightning', 'astral_gold_void']) {
     const tag = getCosmeticSvg('trail', tid);
-    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v633'), 'Trail WebP tag missing: ' + tid);
+    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v634'), 'Trail WebP tag missing: ' + tid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_' + tid + '.webp')), 'Trail WebP file missing: ' + tid);
   }
   for (const cid of ['celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
     const tag = getCosmeticSvg('cloak', cid);
-    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v633'), 'Cloak WebP tag missing: ' + cid);
+    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v634'), 'Cloak WebP tag missing: ' + cid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_' + cid + '.webp')), 'Cloak WebP file missing: ' + cid);
   }
 });
@@ -101,7 +101,7 @@ test('codex 3d viewer resolves all 11 monster portrait WebPs with v613 cache bus
   assert.equal(monsters.length, 11);
   for (const id of monsters) {
     const p = codexPortraitPathOf(id);
-    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v633');
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v634');
     assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
   }
 });
@@ -116,7 +116,10 @@ test('v5 codex skill tree enforces single selection sync and affordable-only tab
   save.codexEssence = { flash: 10, flame: 0, frost: 0, poison: 0, shadow: 0 };
 
   assert.equal(canSchoolUpgradeNow(save, CODEX_TREE_SCHOOLS[0]), true);
+  assert.equal(canSchoolUpgradeNow(save, CODEX_TREE_SCHOOLS[1]), true);
+  save.coins = 0;
   assert.equal(canSchoolUpgradeNow(save, CODEX_TREE_SCHOOLS[1]), false);
+  save.coins = 5000;
 
   const res = resolveCodexSelection('flash', 'flash_crit');
   assert.equal(res.school.id, 'flash');
@@ -128,7 +131,7 @@ test('v5 codex skill tree enforces single selection sync and affordable-only tab
   const selCount = (html.match(/st5-node sel/g) || []).length;
   assert.equal(selCount, 1, 'Exactly one skill tree node should be selected');
   const dotCount = (html.match(/st4-up-dot/g) || []).length;
-  assert.equal(dotCount, 1, 'Only immediately upgradeable school tab shows yellow notification dot');
+  assert.equal(dotCount, 5, 'v634: every school is upgradeable with coins alone, so each school tab shows the dot');
 });
 
 test('v5 growth renders top combat power bar with delta tracking and bottom sticky multiplier bar', async () => {
@@ -168,7 +171,8 @@ test('v613 supply tab: zero undefined strings and all supply icons exist on disk
   const { supplyRowsOf, renderGearSheetHtml, setActiveGearRail } = await import('../../v2/js/modules/gearSheetView.js');
   const save = { stage: 6, coins: 1200, ink: 10, energy: { cur: 50, updatedAt: Date.now(), boughtDate: '2026-12-25', boughtCount: 0 } };
   const rows = supplyRowsOf(save);
-  assert.equal(rows.length, 3);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, 'bless');
   for (const r of rows) {
     assert.ok(!String(r.badge).includes('undefined'), 'badge must not contain undefined: ' + r.badge);
     assert.ok(!String(r.delta).includes('undefined'), 'delta must not contain undefined: ' + r.delta);

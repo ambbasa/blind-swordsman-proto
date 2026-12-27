@@ -1,5 +1,5 @@
-import { createDashController } from './dashController.js?v=v633';
-import { drawWorldTag } from './bossOverlay.js?v=v633';
+import { createDashController } from './dashController.js?v=v634';
+import { drawWorldTag } from './bossOverlay.js?v=v634';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -287,6 +287,7 @@ function updateMarks() {
   }
   /* v0.52: 보스전이 HP 대결 체계로 전환됨에 따라 머리 위 구식 '무늬 순서 배열' 칩은 숨겨
      플레이어가 "HP를 깎는가 vs 무늬 순서를 지우는가" 혼동하지 않도록 정리한다(현재 약점 혼령은 3D로 선명히 표시). */
+  drawOffRingWarnings(ctx);
   arrows.forEach(function (a) {
     const dx = a.ox - a.x, dy = a.oy - a.y, L = Math.hypot(dx, dy) || 1;
     const ux = dx / L, uy = dy / L;
@@ -315,6 +316,80 @@ function updateMarks() {
   drawOverlays(ctx, r, hs);
 }
 /* 프리뷰·락온·보스 예고선·참(斬)·패링 연출을 한 겹에 그린다. */
+function drawOffRingWarnings(ctx) {
+  if (!rt.S || !rt.S.playing || !rt.S.hero || !rt.three) return;
+  const ring = rt.lastMarkMetrics && rt.lastMarkMetrics.ring;
+  if (!ring || !(ring.rx > 0)) return;
+  const hero = rt.S.hero;
+  const R = rt.ringR();
+  const bell = !!(rt.relicOn && rt.relicOn(rt.save, 'oldbell'));
+  const maxDist = R * (bell ? 3.2 : 2.2);
+  const list = [];
+  const zs = rt.S.zombies || [];
+  for (let i = 0; i < zs.length; i++) {
+    const z = zs[i];
+    if (!z || !z.alive || z.isClone) continue;
+    const d = rt.dist(z, hero);
+    if (d <= R * 1.02 || d > maxDist) continue;
+    list.push({ z: z, d: d });
+  }
+  const boss = rt.S.boss;
+  if (boss && boss.alive && zs.indexOf(boss) < 0) {
+    const d = rt.dist(boss, hero);
+    if (d > R * 1.02 && d <= maxDist * 1.25) list.push({ z: boss, d: d, boss: true });
+  }
+  if (!list.length) { rt.lastMarkMetrics.offRingWarnings = []; return; }
+  list.sort(function (a, b) {
+    const ab = (a.boss || a.z.isBoss) ? -1 : 0, bb = (b.boss || b.z.isBoss) ? -1 : 0;
+    return (ab - bb) || (a.d - b.d);
+  });
+  const pick = list.slice(0, 3);
+  const hs = rt.heroScreen();
+  const rx = ring.rx, ry = ring.ry > 0 ? ring.ry : ring.rx * 0.55;
+  const t = rt.S.elapsed || 0;
+  const drawn = [];
+  pick.forEach(function (it) {
+    const z = it.z;
+    const isBoss = !!(it.boss || z.isBoss);
+    const ep = rt.projectXZ(z.x, z.z, 0.6);
+    const dx = ep.x - hs.x, dy = ep.y - hs.y;
+    if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return;
+    const ang = Math.atan2(dy, dx);
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const par = Math.atan2(sa / ry, ca / rx);
+    const ex = hs.x + rx * Math.cos(par), ey = hs.y + ry * Math.sin(par);
+    const threat = (z.windT || 0) > 0 || (z.dashPhase || 0) > 0 || !!z.attacking || (isBoss && (z.tellT || z.telegraph));
+    const pulse = 0.5 + 0.5 * Math.sin(t * (isBoss ? 7 : 4.5) + it.d);
+    const span = isBoss ? 0.46 : 0.30;
+    const hot = !!threat || isBoss;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(8,6,6,' + (0.55 + 0.2 * pulse).toFixed(3) + ')';
+    ctx.lineWidth = isBoss ? 13 : 9;
+    ctx.beginPath(); ctx.ellipse(hs.x, hs.y, rx + 3, ry + 3, 0, par - span, par + span); ctx.stroke();
+    ctx.strokeStyle = hot
+      ? 'rgba(214,48,34,' + (0.78 + 0.2 * pulse).toFixed(3) + ')'
+      : 'rgba(236,226,206,' + (0.62 + 0.25 * pulse).toFixed(3) + ')';
+    ctx.lineWidth = isBoss ? 7 : 4.5;
+    ctx.beginPath(); ctx.ellipse(hs.x, hs.y, rx + 3, ry + 3, 0, par - span, par + span); ctx.stroke();
+    const tip = (isBoss ? 20 : 13) + pulse * 3;
+    const bx = ex + ca * 9, by = ey + sa * 9;
+    ctx.translate(bx, by);
+    ctx.rotate(ang);
+    ctx.fillStyle = hot ? 'rgba(226,52,36,0.96)' : 'rgba(240,230,208,0.94)';
+    ctx.strokeStyle = 'rgba(8,6,6,0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(tip, 0); ctx.lineTo(0, -tip * 0.55); ctx.lineTo(tip * 0.28, 0); ctx.lineTo(0, tip * 0.55); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    if (isBoss) {
+      ctx.beginPath(); ctx.arc(tip * 0.55, 0, 3.2 + pulse * 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,214,120,0.95)'; ctx.fill();
+    }
+    ctx.restore();
+    drawn.push({ id: z.id, boss: isBoss, ang: ang, x: ex, y: ey, threat: !!threat, dist: it.d });
+  });
+  rt.lastMarkMetrics.offRingWarnings = drawn;
+}
 function drawOverlays(ctx, r, hs) {
   if (!rt.S) return;
   const t = rt.S.elapsed || 0;

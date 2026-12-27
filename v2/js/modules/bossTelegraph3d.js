@@ -1,4 +1,4 @@
-import { clamp01 } from './mathUtil.js?v=v633';
+import { clamp01 } from './mathUtil.js?v=v634';
 export const TELEGRAPH_VERT = [
   'varying vec2 vUv;',
   'void main() {',

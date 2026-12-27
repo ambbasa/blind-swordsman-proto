@@ -1,5 +1,5 @@
-import { signatureInput } from './signatureRites.js?v=v633';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v633';
+import { signatureInput } from './signatureRites.js?v=v634';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v634';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function isModalOverlayOpen(doc) {
@@ -387,10 +387,21 @@ function syncLobbyStatus() {
     const inkPill = document.querySelector('#ov-title .ink-pill');
     if (inkPill) inkPill.hidden = !ul.inkPill;
     const lockMap = [
-      ['btnDockCodexTree', !ul.codexTree, '2장'],
-      ['btnCodex', !ul.codex, '2장'],
-      ['btnDaily', !ul.dungeon, '4장 돌파']
+      ['btnGrowthCodexTree', !ul.codexTree, '2장'],
+      ['btnGrowthCodex', !ul.codex, '2장'],
+      ['btnGrowthDungeon', !ul.dungeon, '4장 돌파']
     ];
+    const lockHints = [['growthCodexLock', !ul.codexTree, '2장'], ['growthCodexBookLock', !ul.codex, '2장'], ['growthDungeonLock', !ul.dungeon, '4장']];
+    for (let h = 0; h < lockHints.length; h++) {
+      const he = $(lockHints[h][0]);
+      if (he) he.textContent = lockHints[h][1] ? lockHints[h][2] : '';
+    }
+    const yPill = $('lobbyYeongokPill');
+    if (yPill) {
+      const yv = Math.max(0, Math.floor(Number(rt.save.yeongok) || 0));
+      yPill.hidden = !(yv > 0);
+      if ($('lobbyYeongok')) $('lobbyYeongok').textContent = yv.toLocaleString();
+    }
     for (let i = 0; i < lockMap.length; i++) {
       const el = $(lockMap[i][0]);
       if (!el) continue;
@@ -409,10 +420,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v633',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v633',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v633',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v633'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v634',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v634',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v634',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v634'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

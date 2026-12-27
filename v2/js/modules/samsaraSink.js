@@ -1,3 +1,4 @@
+import { coinOnlyCost } from './currencyUnify.js?v=v634';
 /* v2/js/modules/samsaraSink.js
  * 심안: 묵검 — 후반 재화 싱크 (윤회 화로 · 무극 연성 3축 + 윤회 주조 3종 일일 상한·일괄 주조)
  * 16장 돌파(윤회 진입) 이후 잉여 엽전·먹묵·백련철·영옥을 장기 성장으로 흡수하는 순수 모듈.
@@ -139,23 +140,7 @@ export function getInkShopOffer(save, mul, dateKey) {
 }
 
 export function buyInkWithCoins(save, mul, dateKey) {
-  const dk = String(dateKey || defaultDateKey());
-  const offer = getInkShopOffer(save, mul, dk);
-  if (!offer.canBuy) return Object.assign({ ok: false }, offer);
-  const st = ensureInkShopDaily(save, dk);
-  save.coins = Math.max(0, Number(save.coins || 0)) - offer.cost;
-  save.ink = (save.ink || 0) + offer.gain;
-  st.count += offer.batches;
-  return {
-    ok: true,
-    reason: null,
-    batches: offer.batches,
-    cost: offer.cost,
-    gain: offer.gain,
-    usedToday: st.count,
-    dailyCap: INK_SHOP_DAILY_CAP,
-    remDaily: Math.max(0, INK_SHOP_DAILY_CAP - st.count)
-  };
+  return { ok: false, reason: 'retired', batches: 0, cost: 0, gain: 0 };
 }
 
 export function ensureSamsaraSmeltDaily(save, dateKey) {
@@ -236,7 +221,7 @@ export function samsaraSinkCost(id, lv) {
   if (!def) return null;
   const n = Math.max(0, Math.floor(Number(lv || 0)));
   if (n >= def.maxLv) return null;
-  return def.costOf(n);
+  return coinOnlyCost(def.costOf(n));
 }
 
 export function canUpgradeSamsaraSink(save, id) {
@@ -267,25 +252,7 @@ export function upgradeSamsaraSink(save, id) {
 }
 
 export function smeltSamsaraMat(save, smeltId, count, dateKey) {
-  const dk = String(dateKey || defaultDateKey());
-  const offer = getSamsaraSmeltOffer(save, smeltId, count || 1, dk);
-  if (!offer.ok) return offer;
-  const st = ensureSamsaraSmeltDaily(save, dk);
-  save.coins = Math.max(0, Number(save.coins || 0)) - offer.cost;
-  save[offer.matKey] = (save[offer.matKey] || 0) + offer.gain;
-  st.counts[smeltId] = offer.usedToday + offer.batches;
-  return {
-    ok: true,
-    id: smeltId,
-    matKey: offer.matKey,
-    matName: offer.matName,
-    gain: offer.gain,
-    cost: offer.cost,
-    batches: offer.batches,
-    usedToday: st.counts[smeltId],
-    dailyCap: offer.dailyCap,
-    remDaily: Math.max(0, offer.dailyCap - st.counts[smeltId])
-  };
+  return { ok: false, reason: 'retired', batches: 0, cost: 0, gain: 0 };
 }
 
 export function samsaraSinkBonuses(save) {

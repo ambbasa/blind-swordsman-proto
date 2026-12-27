@@ -1,9 +1,9 @@
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
 import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf, computeCombatPower, stageRecommendedPower } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v633';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v633';
-import { SAMSARA_SINK_DEFS, SAMSARA_SMELT_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v633';
+import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v634';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v634';
+import { SAMSARA_SINK_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v634';
 
 let _rail = 'stat';
 let _lastPower = null;
@@ -18,7 +18,7 @@ const STAT_ART = Object.freeze({
 });
 
 function imgArt(file) {
-  return '<img class="g4-art-img" src="assets/ui/' + file + '?v=v633" alt="" width="44" height="44" decoding="async">';
+  return '<img class="g4-art-img" src="assets/ui/' + file + '?v=v634" alt="" width="44" height="44" decoding="async">';
 }
 
 function activeBuyMul() {
@@ -112,7 +112,7 @@ function swordRowsOf(save, swordBlueprint) {
         btnLbl: open ? (canBuy ? '제작' : '부족') : '잠김'
       };
     }
-    const costTxt = fc ? (fc.coins.toLocaleString() + '엽전 · 먹묵 ' + fc.ink + (fc.steel ? (' · 백련철 ' + fc.steel) : '')) : '초월 극(10단)';
+    const costTxt = fc ? (fc.coins.toLocaleString() + '엽전') : '초월 극(10단)';
     const canF = !!(fc && coins >= fc.coins && ink >= fc.ink && steel >= (fc.steel || 0));
     return {
       id: s.id, art, name: s.name,
@@ -159,7 +159,7 @@ function relicRowsOf(save, swordBlueprint) {
       badge: eq ? ('장착' + (elv > 0 ? ' · 각인+' + elv : '')) : (elv > 0 ? '각인+' + elv : '보유'),
       equipped: eq,
       delta: r.desc + ' (장착칸 ' + eqList.length + '/' + maxSlots + ')',
-      costTxt: ec ? (ec.coins.toLocaleString() + '엽전 · 영옥 ' + ec.jade) : '각인 극(5단)',
+      costTxt: ec ? (ec.coins.toLocaleString() + '엽전') : '각인 극(5단)',
       can: canE,
       act: ec ? 'engrave-relic' : '',
       btnLbl: ec ? (canE ? ('각인 +' + (elv + 1)) : '부족') : '최대',
@@ -180,24 +180,6 @@ export function supplyRowsOf(save) {
   const blessOn = !!save.runBlessing;
   const regenMin = Math.round(ENERGY_REGEN_MS / 60000);
   return [
-    {
-      id: 'energy', art: imgArt('ico_supply_energy.webp'), name: '기력 충전',
-      badge: '오늘 ' + offer.bought + '/' + offer.maxDaily,
-      delta: '기력 +' + offer.gain + ' 즉시 충전 (' + regenMin + '분마다 1 자동 회복)',
-      costTxt: energyAtLimit ? '오늘 한도 완료' : (offer.cost.toLocaleString() + '엽전'),
-      can: !!offer.canBuy,
-      act: energyAtLimit ? '' : 'buy-energy',
-      btnLbl: energyAtLimit ? '완료' : (offer.canBuy ? '충전' : '부족')
-    },
-    {
-      id: 'ink', art: imgArt('ico_supply_ink.webp'), name: '먹묵 보충',
-      badge: inkAtCap ? '완료' : ('+' + inkOff.gain + ' 먹묵'),
-      delta: '무구 벼림·비전서 연마용 먹묵 (' + inkOff.usedToday + '/' + inkOff.dailyCap + ')',
-      costTxt: inkAtCap ? '오늘 한도 완료' : (inkOff.cost.toLocaleString() + '엽전'),
-      can: !!inkOff.canBuy,
-      act: inkAtCap ? '' : 'buy-ink',
-      btnLbl: inkAtCap ? '완료' : (inkOff.canBuy ? '구매' : '부족')
-    },
     {
       id: 'bless', art: imgArt('ico_supply_bless.webp'), name: '출정 축복',
       badge: blessOn ? '적용 중' : '1판 한정',
@@ -230,7 +212,7 @@ function samsaraRowsOf(save) {
     };
   });
   const dk = todayKey();
-  SAMSARA_SMELT_DEFS.forEach((sm) => {
+  [].forEach((sm) => {
     const have = save[sm.matKey] || 0;
     const off1 = getSamsaraSmeltOffer(save, sm.id, 1, dk);
     const off5 = getSamsaraSmeltOffer(save, sm.id, 5, dk);
@@ -286,7 +268,7 @@ export function renderGearSheetHtml(opts) {
 
   const tabsHtml = rails.map((r) =>
     '<button type="button" class="g4-tab-btn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico" src="assets/ui/' + r.ico + '?v=v633" alt="" width="18" height="18"><span>' + r.name + '</span></button>'
+      '<img class="ui-ico" src="assets/ui/' + r.ico + '?v=v634" alt="" width="18" height="18"><span>' + r.name + '</span></button>'
   ).join('');
 
   const myPw = computeCombatPower(save);

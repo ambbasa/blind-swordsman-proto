@@ -7,14 +7,12 @@ import {
   STAR_CHESTS,
   CODEX_MILESTONES
 } from '../meta.js';
-import { grantEnergy, ENERGY_ATTEND_BONUS, ENERGY_DAILY_QUEST_BONUS } from './energySystem.js?v=v633';
-import { syncEnergy, energyMaxFor } from './energySystem.js?v=v633';
 import { CODEX_ESSENCE_DEFS, ensureCodexEssence } from '../meta.js';
 import { computeCombatPower } from './economy.js';
-import { DAILY_DUNGEONS, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, isDungeonUnlocked, dungeonUnlockedStep, dungeonSelectedStep, setDungeonSelectedStep, trialScheduleForDate, isTrialSchoolFeatured, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v633';
-import { grantSeasonPassXp, claimSeasonPassTier, claimAllSeasonPassFree, countClaimablePassTiers, renderSeasonPassHtml } from './seasonPass.js?v=v633';
-import { medallionUrl, medallionMeta } from './levelUpUi.js?v=v633';
-import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v633';
+import { DAILY_DUNGEONS, DAILY_DUNGEON_MAX_RUNS, TRIAL_ALL_SCHOOLS, ensureDungeonState, isDungeonUnlocked, dungeonUnlockedStep, dungeonSelectedStep, setDungeonSelectedStep, trialScheduleForDate, isTrialSchoolFeatured, resolveTrialSchool, dungeonRewardsFor, dungeonClearsToday, dungeonCostForNextRun, formatDungeonRewardLabel } from './dailyDungeon.js?v=v634';
+import { grantSeasonPassXp, claimSeasonPassTier, claimAllSeasonPassFree, countClaimablePassTiers, renderSeasonPassHtml } from './seasonPass.js?v=v634';
+import { medallionUrl, medallionMeta } from './levelUpUi.js?v=v634';
+import { DUNGEON_LOADOUT_SKILLS, bossKeyForDungeon, getDungeonBossStats, tierPointBudget, loadoutPointsUsed, getSavedLoadout, saveDungeonLoadout, recommendedLoadoutFor, activeEvosForLoadout } from './dungeonLoadout.js?v=v634';
 
 export function ensureDailyFresh(save, dateKey) {
   save.daily = save.daily || { date: dateKey, prog: {}, claimed: {} };
@@ -70,14 +68,7 @@ export function claimAttendanceReward(save, dateKey) {
   save.attend.lastDate = dateKey;
   if (rw.coins) save.coins = (save.coins || 0) + rw.coins;
   if (rw.ink) save.ink = (save.ink || 0) + rw.ink;
-  if (rw.trail) {
-    save.trails = save.trails || {};
-    save.trails.owned = save.trails.owned || { ink: 1 };
-    save.trails.owned[rw.trail] = 1;
-    save.trails.equipped = rw.trail;
-  }
-  grantEnergy(save, ENERGY_ATTEND_BONUS, Date.now(), dateKey);
-  return { day: nextDay, reward: rw, energy: ENERGY_ATTEND_BONUS };
+  return { day: nextDay, reward: rw, energy: 0 };
 }
 
 export function claimDailyQuestReward(save, dateKey, qid) {
@@ -87,9 +78,8 @@ export function claimDailyQuestReward(save, dateKey, qid) {
   save.daily.claimed[qid] = 1;
   save.coins = (save.coins || 0) + (q.coins || 0);
   save.ink = (save.ink || 0) + (q.ink || 0);
-  grantEnergy(save, ENERGY_DAILY_QUEST_BONUS, Date.now(), dateKey);
   grantSeasonPassXp(save, 40);
-  return Object.assign({}, q, { energy: ENERGY_DAILY_QUEST_BONUS });
+  return Object.assign({}, q, { energy: 0 });
 }
 
 export function claimStarChestReward(save, dateKey, actNo, reqStars) {
@@ -258,8 +248,7 @@ export function renderDailyView(opts) {
   if (steelEl) steelEl.textContent = save.steel || 0;
   if (jadeEl) jadeEl.textContent = save.jade || 0;
   if (typeof document !== 'undefined') {
-    const de = document.getElementById('dailyEnergy');
-    if (de) { const es = syncEnergy(save, Date.now(), dateKey); de.textContent = es.cur + '/' + energyMaxFor(save); }
+
   }
   if (!bodyEl) return;
 
@@ -312,14 +301,14 @@ export function renderDailyView(opts) {
       const active = scId === activeTrial;
       const feat = isTrialSchoolFeatured(dateKey, scId);
       return '<button type="button" class="dg-tr-pill' + (active ? ' on' : '') + (feat ? ' feat' : '') + '" data-dact="trial-school" data-sc="' + scId + '">' +
-        '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v633" alt="" width="14" height="14"><span>' + ed.name.split(' ')[0] + (feat ? '<em class="dg-feat-tag">+25%</em>' : '') + '</span></button>';
+        '<img class="ui-ico" src="assets/ui/' + ed.ico + '?v=v634" alt="" width="14" height="14"><span>' + ed.name.split(' ')[0] + (feat ? '<em class="dg-feat-tag">+25%</em>' : '') + '</span></button>';
     }).join('');
 
     out.push('<div class="daily-sec dg-sec-1">' +
       '<div class="dg-meta-line dg5-top-bar">' +
         '<span class="dg-pow-pill">내 전투력 <b>' + myPow.toLocaleString() + '</b></span>' +
         '<button type="button" class="dg-ld-btn dg5-shared-ld' + (_loadoutDungeonId ? ' on' : '') + '" data-dact="ld-open" data-did="' + _focusedDungeonId + '">' +
-          '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v633" alt="" width="14" height="14"><span>진법 설정 (' + focStats.points + 'Pt)</span>' +
+          '<img class="ui-ico ui-ico-sm" src="assets/ui/ico_dg_loadout.webp?v=v634" alt="" width="14" height="14"><span>진법 설정 (' + focStats.points + 'Pt)</span>' +
         '</button>' +
       '</div>' +
       '<div class="dg-4grid dg4-list">');
@@ -327,7 +316,7 @@ export function renderDailyView(opts) {
     DAILY_DUNGEONS.forEach(function (dg) {
       const unlocked = isDungeonUnlocked(save, dg.id);
       const bKey0 = bossKeyForDungeon(dg.id, dg.id === 'trial' ? activeTrial : null);
-      const bPort0 = 'assets/portraits/portrait_dungeon_' + bKey0 + '.webp?v=v633';
+      const bPort0 = 'assets/portraits/portrait_dungeon_' + bKey0 + '.webp?v=v634';
       if (!unlocked) {
         out.push('<div class="dg4-card locked">' +
           '<img class="dg4-port is-lock" src="' + bPort0 + '" alt="' + dg.name + '" width="48" height="54">' +
@@ -346,11 +335,8 @@ export function renderDailyView(opts) {
       const rw = dungeonRewardsFor(dg.id, tierIdx, dg.id === 'trial' ? activeTrial : null, dateKey);
       const rwLbl = formatDungeonRewardLabel(rw);
       const done = cost === null;
-      const tagTxt = done ? '완료' : (cost === 0 ? '무료' : ('기력 ' + cost));
-      const ed = CODEX_ESSENCE_DEFS[activeTrial];
-      const subTag = dg.id === 'trial'
-        ? (ed.name + ' ' + rw.essence + (rw.featuredBonus ? ' (+25%)' : ''))
-        : rwLbl;
+      const tagTxt = done ? '완료' : (cost === 0 ? '무료' : '무료');
+      const subTag = dg.id === 'trial' && rw.featuredBonus ? (rwLbl + ' (+25%)') : rwLbl;
       const powCls = myPow >= bStats.recPower ? 'ok' : 'hard';
       const powMark = myPow >= bStats.recPower ? '▲' : '▼';
       const trialHtml = dg.id === 'trial'
@@ -381,7 +367,7 @@ export function renderDailyView(opts) {
   } else if (_dailyTab === 'pass') {
     out.push(renderSeasonPassHtml(save));
   } else {
-    out.push('<div class="daily-sec dg-sec-2"><h3>7일 출석 (' + attDays + '/7일 · 수령 시 기력 +' + ENERGY_ATTEND_BONUS + ')</h3><div class="att-7strip">');
+    out.push('<div class="daily-sec dg-sec-2"><h3>7일 출석 (' + attDays + '/7일)</h3><div class="att-7strip">');
     ATTENDANCE_REWARDS.forEach(function (rw) {
       const done = rw.day <= attDays;
       const isNext = canAtt && rw.day === attDays + 1;
@@ -389,7 +375,7 @@ export function renderDailyView(opts) {
     });
     out.push('</div></div>');
 
-    out.push('<div class="daily-sec dg-sec-3"><h3>오늘의 수련 (완료당 기력 +' + ENERGY_DAILY_QUEST_BONUS + ')</h3><div class="dq-compact-list">');
+    out.push('<div class="daily-sec dg-sec-3"><h3>오늘의 수련</h3><div class="dq-compact-list">');
     activeQs.forEach(function (q) {
       const cur = Math.min(q.goal, save.daily.prog[q.id] || 0);
       const done = !!save.daily.claimed[q.id];
@@ -399,7 +385,7 @@ export function renderDailyView(opts) {
     });
     out.push('</div></div>');
 
-    out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v633" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
+    out.push('<div class="claim-all-bar"><div class="claim-all-left"><img class="ui-ico ui-ico-lg" src="assets/ui/ico_chest.webp?v=v634" alt="" width="32" height="32"><div><b>막별 별 보물함 · 일일 보상</b><span>' + (readyChests > 0 ? ('열 수 있는 보물함 ' + readyChests + '개 대기 중') : '출석·수련·보물함을 한 번에 수령') + '</span></div></div>' +
       '<button type="button" class="btn primary claim-all-btn" data-dact="claim-all"' + (hasRewardClaim ? '' : ' disabled') + '>' + (hasRewardClaim ? '일괄 수령' : '수령 완료') + '</button></div>');
   }
 

@@ -1,10 +1,11 @@
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v633';
-import { separateHeroFromBoss } from './bossMotionFix.js?v=v633';
-import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v633';
-import { applyMobFlankSteering } from './yukaSteering.js?v=v633';
-import { animateResultOverlay } from './uiMotion.js?v=v633';
-import { createPlayAudio } from './combatJuice.js?v=v633';
-import { grantSeasonPassXp } from './seasonPass.js?v=v633'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v633';
+import { inkToCoins } from './currencyUnify.js?v=v634';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v634';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v634';
+import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v634';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v634';
+import { animateResultOverlay } from './uiMotion.js?v=v634';
+import { createPlayAudio } from './combatJuice.js?v=v634';
+import { grantSeasonPassXp } from './seasonPass.js?v=v634'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v634';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -40,27 +41,24 @@ function endRun(win, msg) {
   const st = rt.S.stage || rt.stageOf(1);
   if (win && rt.S.goal && rt.S.goal.id === 'timed' && !rt.S.goal.fail) rt.goalPass('줄어든 시간에 베었습니다');
   const stars = rt.starsFor(win);
-  const coinsGain = Math.max(0, rt.save.coins - (rt.S.coin0 || 0));
+  let coinsGain = Math.max(0, rt.save.coins - (rt.S.coin0 || 0));
   const score = (rt.S.styleScore || 0) + (rt.S.kills || 0) * 10 + (rt.S.comboMax || 0) * 5 + stars * 300 + (win ? 500 : 0);
   rt.S.stars = stars; rt.S.coinGain = coinsGain; rt.S.score = score;
   if (!rt.S.noScore) rt.telemetry.event('income', { source: 'run', stage: st.id, seconds: Math.round(rt.S.elapsed), coins: coinsGain });
   if (win && rt.S.dailyDungeon && rt.completeDailyDungeon) {
     applyDailyDungeonWin();
   } else if (win && !rt.S.noScore && !rt.S.challenge) {
-    if (rt.consumeEnergyOnClear) {
-      const enRes = rt.consumeEnergyOnClear(rt.save, {
-        sandbox: !!rt.S.sandbox, practice: !!rt.S.practice, replay: !!rt.S.replay,
-        noScore: !!rt.S.noScore, challenge: rt.S.challenge || null, bossOnly: !!rt.S.bossOnly
-      }, Date.now(), rt.todayKey ? rt.todayKey() : '');
-      rt.S.energySpent = enRes.spent || 0;
-    }
+    rt.S.energySpent = 0;
     rt.save.stars = rt.save.stars || {};
     rt.save.stars[st.id] = Math.max(rt.save.stars[st.id] || 0, stars);
     const rScale = (st && st.rewardScale) || 1;
     const _samsaraCycle = st.id >= 17 ? Math.floor((st.id - 1) / 16) : 0;
     const inkGain = Math.round((2 + rt.actOf(st.id) * 2 + (stars >= 3 ? 2 : 0) + _samsaraCycle * 6) * rScale);
-    rt.save.ink = (rt.save.ink || 0) + inkGain;
-    rt.S.inkGain = inkGain;
+    const inkCoins = inkToCoins(inkGain);
+    rt.save.coins = (rt.save.coins || 0) + inkCoins;
+    coinsGain += inkCoins;
+    rt.S.coinGain = coinsGain;
+    rt.S.inkGain = 0;
     rt.bumpDaily('q_clear', 1); grantSeasonPassXp(rt.save, 25);
     const maxSt = rt.MAX_STAGE || 999;
     const next = Math.min(maxSt, (rt.S.stageNo || st.id) + 1);
@@ -171,7 +169,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v633" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v634" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -180,7 +178,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v633" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v634" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -207,7 +205,6 @@ function endRun(win, msg) {
     ['처치', (rt.S.kills || 0).toLocaleString() + '기'],
     ['콤보', (rt.S.comboMax || 0) + '연타'],
     ['엽전', '+' + coinsGain.toLocaleString()],
-    ['먹묵', '+' + (rt.S.inkGain || 0).toLocaleString()]
   ].map(function (r) {
     return '<li><span>' + r[0] + '</span><b>' + r[1] + '</b></li>';
   }).join('');
@@ -270,7 +267,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v633" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v634" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -297,7 +294,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v633" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v634" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -349,7 +346,7 @@ function endRun(win, msg) {
         let sumC = 0, sumI = 0;
         readyQs.forEach(function (q) { sumC += (q.coins || 0); sumI += (q.ink || 0); });
         claimBtn.hidden = false;
-        claimBtn.textContent = '✦ 수련 보상 ' + readyQs.length + '건 즉시 수령 (+' + sumC.toLocaleString() + '엽전 · 먹묵 +' + sumI + ')';
+        claimBtn.textContent = '✦ 수련 보상 ' + readyQs.length + '건 즉시 수령 (+' + sumC.toLocaleString() + '엽전)';
         claimBtn.onclick = function () {
           let gotC = 0, gotI = 0, cnt = 0;
           const dk = rt.todayKey ? rt.todayKey() : (rt.save.daily && rt.save.daily.date) || '';
@@ -360,7 +357,7 @@ function endRun(win, msg) {
           if (cnt > 0) {
             rt.persist(); rt.renderHud();
             if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
-            rt.toast('수련 보상 ' + cnt + '건 수령! (+' + gotC.toLocaleString() + '엽전 · 먹묵 +' + gotI + ')');
+            rt.toast('수련 보상 ' + cnt + '건 수령! (+' + gotC.toLocaleString() + '엽전)');
             refreshResultGoalAndClaim();
   const shareBtn = $('btnResultShare');
   if (shareBtn) {

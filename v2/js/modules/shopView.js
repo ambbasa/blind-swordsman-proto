@@ -25,12 +25,12 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v633';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v633';
-import { getInkShopOffer } from './samsaraSink.js?v=v633';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v633';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v633';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v633';
+import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v634';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v634';
+import { getInkShopOffer } from './samsaraSink.js?v=v634';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v634';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v634';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v634';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -213,7 +213,7 @@ export function renderShopTabView(opts) {
       const ed = CODEX_ESSENCE_DEFS[_codexSchoolId] || CODEX_ESSENCE_DEFS.flash;
       const essMap = ensureCodexEssence(save);
       if (essPill) essPill.hidden = false;
-      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v633';
+      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v634';
       if (essVal) essVal.textContent = String(essMap[_codexSchoolId] || 0);
     } else if (essPill) {
       essPill.hidden = true;
@@ -293,8 +293,8 @@ export function renderShopTabView(opts) {
         if (fc) {
           const isTr = !!fc.transcend;
           const btnCls = 'btn mini' + (isTr ? ' btn-transcend' : '');
-          const stTxt = fc.steel ? ('·백련철' + fc.steel) : '';
-          const btnLbl = (isTr ? '초월 +' : '벼림 +') + (flv + 1) + ' (' + fc.coins.toLocaleString() + '엽전·먹묵' + fc.ink + stTxt + ')';
+          const stTxt = '';
+          const btnLbl = (isTr ? '초월 +' : '벼림 +') + (flv + 1) + ' (' + fc.coins.toLocaleString() + '엽전' + stTxt + ')';
           actions += '<button type="button" class="' + btnCls + '" data-act="forge-sword" data-id="' + s.id + '"' + (canForge ? '' : ' disabled') + '>' + btnLbl + '</button>';
         } else {
           actions += '<span class="meta-price tr-max">초월 극(10단)</span>';
@@ -326,7 +326,7 @@ export function renderShopTabView(opts) {
       } else {
         actBtn = '<button type="button" class="btn mini' + (eq ? ' primary' : '') + '" data-act="equip-relic" data-id="' + r.id + '">' + (eq ? '장착 해제' : '장착') + '</button>';
         if (ecost) {
-          actBtn += '<button type="button" class="btn mini" data-act="engrave-relic" data-id="' + r.id + '"' + (canEng ? '' : ' disabled') + '>각인 +' + (elv + 1) + ' (영옥' + ecost.jade + '·' + ecost.coins.toLocaleString() + '엽전)</button>';
+          actBtn += '<button type="button" class="btn mini" data-act="engrave-relic" data-id="' + r.id + '"' + (canEng ? '' : ' disabled') + '>각인 +' + (elv + 1) + ' (' + ecost.coins.toLocaleString() + '엽전)</button>';
         } else {
           actBtn += '<span class="meta-price tr-max">각인 극(' + RELIC_ENGRAVE_MAX + '단)</span>';
         }

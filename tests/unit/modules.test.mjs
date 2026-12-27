@@ -120,7 +120,7 @@ assert.equal(DAILY_QUESTS.length, 3);
 assert.equal(ATTENDANCE_REWARDS.length, 7);
 assert.equal(STAR_CHESTS.length, 3);
 assert.equal(CODEX_MILESTONES.length, 4);
-assert.ok(forgeCostOf(0).ink > 0 && forgeCostOf(0).coins > 0);
+assert.ok(forgeCostOf(0).ink === 0 && forgeCostOf(0).coins > 200);
 assert.ok(forgeCostOf(3).coins > 0 && !forgeCostOf(3).transcend);
 assert.ok(forgeCostOf(5).transcend === true);
 assert.equal(forgeCostOf(10), null);
@@ -130,7 +130,7 @@ assert.equal(forgeCostOf(10), null);
   s.codexTree = { flash_atk: 2, frost_hp: 3, shadow_style: 2 };
   const cb = codexTreeBonuses(s);
   assert.ok(cb.dmgMul > 1.05 && cb.hpAdd === 54 && cb.styleAdd > 0.1 && cb.totalLv === 7);
-  assert.ok(codexNodeCost(0).coins === 300 && codexNodeCost(5) === null);
+  assert.ok(codexNodeCost(0).coins === 780 && codexNodeCost(5) === null);
   const gp = computeNextGoalProgress(s, {});
   assert.ok(gp && gp.pct >= 0 && gp.pct <= 100 && typeof gp.label === 'string');
 }
@@ -1011,8 +1011,8 @@ import { actCoinMul } from '../../v2/js/modules/economy.js';
   const mockSave = { coins: 0, ink: 0, stars: { 1: 2, 2: 2 }, starChests: {}, daily: { date: '2026-11-28', prog: {}, claimed: {} }, att: { days: 0, last: '2026-11-28' } };
   assert.equal(hasClaimableRetentionOf(mockSave, '2026-11-28'), true, 'star chest badge lights up at 4 stars');
   const claimed = claimStarChestReward(mockSave, '2026-11-28', 1, 4);
-  assert.ok(claimed && claimed.coins === 300 && claimed.ink === 6, 'claimStarChestReward awards 300 coins & 6 ink');
-  assert.equal(mockSave.coins, 300);
+  assert.ok(claimed && claimed.coins === 720 && claimed.ink === 0, 'claimStarChestReward awards 720 coins');
+  assert.equal(mockSave.coins, 720);
   assert.equal(mockSave.starChests['1:4'], 1);
 
   // 2) Stage 1 slot3 missions never assign impossible cleaveKill and evalRunMissions supports `kills`
@@ -1518,10 +1518,10 @@ await import('./signature-rites.test.mjs');
   assert.equal(g1.length, 1);
   assert.equal(activeTitleOf(sv), '윤회의 검객');
   assert.equal(sv.trails.owned.samsara_lotus, 1);
-  assert.equal(sv.coins, 1500);
+  assert.equal(sv.coins, 1500 + 30 * 70);
   // Idempotent: re-clearing 32 must not double-grant
   assert.equal(grantSamsaraMilestones(sv, 32).length, 0);
-  assert.equal(sv.coins, 1500);
+  assert.equal(sv.coins, 1500 + 30 * 70);
   // Clearing 64 grants remaining milestones (48 + 64)
   const gAll = grantSamsaraMilestones(sv, 64);
   assert.equal(gAll.length, 2);

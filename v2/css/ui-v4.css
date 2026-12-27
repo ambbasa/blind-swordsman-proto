@@ -25,7 +25,7 @@
   bottom: 0;
   z-index: 42;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
   min-height: calc(58px + env(safe-area-inset-bottom, 0px));
   padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px));
@@ -2871,7 +2871,7 @@
   padding: 0 24px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v633') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v634') center / 100% 100% no-repeat;
   color: #f6ebd6;
   font-size: 17px;
   font-weight: 800;
@@ -2997,4 +2997,70 @@
 #app.boss-active #guide {
   /* 좌하단 '반격 일섬' 칩(바닥에서 ~155px)과 우측 기물 버튼 위로 올려 겹침 0 */
   bottom: calc(184px + env(safe-area-inset-bottom, 0px));
+}
+
+/* v634 Phase A: 하단 2탭(전투 · 성장) + 로비 다이어트 + 성장 바로가기 */
+#appShellDock.app-shell-dock {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#appShellDock.app-shell-dock .dock-btn {
+  min-height: 48px;
+  flex-direction: row;
+  gap: 8px;
+  font-size: 13px;
+}
+#ov-title .ink-pill,
+#ov-title .energy-pill,
+#ov-shop .shop-res-bar .ink-pill,
+#ov-shop .shop-res-bar .steel-pill,
+#ov-shop .shop-res-bar .jade-pill,
+#ov-shop .shop-res-bar .energy-pill,
+#ov-shop .shop-res-bar .ess-pill,
+#ov-daily .shop-res-bar .ink-pill,
+#ov-daily .shop-res-bar .steel-pill,
+#ov-daily .shop-res-bar .jade-pill,
+#ov-daily .shop-res-bar .energy-pill,
+#btnBuyEnergy,
+#btnBuyInk {
+  display: none !important;
+}
+#ov-title .yeongok-pill {
+  border-color: rgba(126, 240, 207, 0.5);
+}
+#ov-title .yeongok-pill strong { color: #9ff5dc; }
+#ov-title .yeongok-pill[hidden] { display: none !important; }
+.growth-hub {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 10px 4px;
+}
+.growth-hub[hidden] { display: none !important; }
+.growth-hub-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  min-width: 0;
+  padding: 4px 2px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 192, 108, 0.28);
+  background: linear-gradient(180deg, rgba(34, 30, 26, 0.92), rgba(16, 14, 12, 0.96));
+  color: rgba(240, 230, 208, 0.9);
+  font-size: 11px;
+  font-weight: 700;
+}
+.growth-hub-btn small {
+  font-size: 9px;
+  color: rgba(232, 192, 108, 0.8);
+  min-height: 10px;
+}
+.growth-hub-btn.is-locked { opacity: 0.55; }
+.growth-hub-btn .badge-dot {
+  position: absolute;
+  top: 4px;
+  right: 6px;
 }

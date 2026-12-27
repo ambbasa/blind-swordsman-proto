@@ -1,11 +1,12 @@
+import { coinOnlyCost } from './currencyUnify.js?v=v634';
 /**
  * v2/js/modules/economy.js
  * 심안(SIMAN) v0.70 — 성장 3탭(단련·무구·유물) + 별도 치장 문구, 5축 완만 비용 곡선(1.11^lv),
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v633';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v633';
+import { bossSealBonuses } from './samsaraRanks.js?v=v634';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v634';
 import { BALANCE_V049 } from './balance.js';
 
 export const POWER_COEFFS = Object.freeze({
@@ -130,7 +131,8 @@ export function stageRecommendedPower(stageNo) {
 
 export function forgeCostOf(currentForgeLv) {
   const idx = Math.max(0, Math.floor(Number(currentForgeLv || 0)));
-  return FORGE_COSTS[idx] || null;
+  const fc = FORGE_COSTS[idx];
+  return fc ? coinOnlyCost(fc) : null;
 }
 
 /** 윤회 진입(16장 돌파) 시 기량 초월 상한(공력·체력 30 / 빈틈·파세 15) */
@@ -195,7 +197,7 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
   const fc = forgeCostOf(flv);
   if (fc) {
     const cRatio = Math.min(1, coins / Math.max(1, fc.coins));
-    const iRatio = Math.min(1, ink / Math.max(1, fc.ink));
+    const iRatio = fc.ink > 0 ? Math.min(1, ink / fc.ink) : 1;
     const pct = Math.min(100, Math.round(Math.min(cRatio, iRatio) * 100));
     const sw = SWORDS.find((s) => s.id === eqId) || SWORDS[0];
     const tag = fc.transcend ? (' 초월 +' + (flv + 1)) : (' 벼림 +' + (flv + 1));
@@ -229,7 +231,7 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
   }
   if (cheapNode) {
     const cRatio = Math.min(1, coins / Math.max(1, cheapNode.cost.coins));
-    const iRatio = Math.min(1, ink / Math.max(1, cheapNode.cost.ink));
+    const iRatio = cheapNode.cost.ink > 0 ? Math.min(1, ink / cheapNode.cost.ink) : 1;
     const pct = Math.min(100, Math.round(Math.min(cRatio, iRatio) * 100));
     candidates.push({
       kind: 'codex', id: cheapNode.nd.id, shopRail: 'codex',

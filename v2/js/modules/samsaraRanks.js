@@ -1,3 +1,4 @@
+import { rewardCoinsOf } from './currencyUnify.js?v=v634';
 /* v2/js/modules/samsaraRanks.js
  * 심안: 묵검 v294 — Phase E 윤회(17장+) 마일스톤 칭호·검기 스킨 해금 & 스테이지/보스전 S/A/B 최고 랭크 기록
  * Zero CJK Hanja, 순수 함수 + 기존 세이브 100% 하위 호환
@@ -67,8 +68,7 @@ export function grantSamsaraMilestones(save, clearedStageNo) {
     save.samsaraRewards[m.id] = 1;
     if (save.titles.indexOf(m.title) < 0) save.titles.push(m.title);
     save.trails.owned[m.trailId] = 1;
-    save.coins = (save.coins || 0) + m.coins;
-    save.ink = (save.ink || 0) + m.ink;
+    save.coins = (save.coins || 0) + rewardCoinsOf(m);
     unlocked.push(m);
   }
   return unlocked;

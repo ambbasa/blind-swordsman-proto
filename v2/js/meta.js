@@ -1,6 +1,7 @@
 import { REQUIRED_EVOLUTIONS } from './modules/upgrades.js';
-import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v633';
-import { newSeasonPassState, ensureSeasonPass } from './modules/seasonPass.js?v=v633';
+import { newEnergyState, ensureEnergyState } from './modules/energySystem.js?v=v634';
+import { newSeasonPassState, ensureSeasonPass } from './modules/seasonPass.js?v=v634';
+import { migrateCurrenciesV634, coinOnlyCost } from './modules/currencyUnify.js?v=v634';
 /* 심안 v0.70 — 메타 데이터 (판 밖 성장 · 리텐션 · 별도 치장 코스메틱)
    - SAVE_VERSION = 4 (v3 구 외형·붓·삭제 유물 100% 엽전 자동 환불 마이그레이션)
    - 상점 정예 5축(공력·체력·빈틈·파세·심안) · 무구 8종(+벼림 3단계·먹묵) · 유물 10종(8장 클리어 2칸 · 획고↔만획 배타)
@@ -120,11 +121,11 @@ const CODEX_ESSENCE_CURVE = [2, 4, 7, 11, 16];
 export function codexNodeCost(lv) {
   const n = Math.max(0, Math.floor(Number(lv || 0)));
   if (n >= 5) return null;
-  return {
+  return coinOnlyCost({
     coins: Math.round(300 * Math.pow(2.45, n)),
     ink: Math.round(4 * Math.pow(2.1, n)),
     essence: CODEX_ESSENCE_CURVE[n] || 16
-  };
+  });
 }
 
 export function codexTreeBonuses(save) {
@@ -236,7 +237,7 @@ export const COSMETIC_TRAILS = [
   { id: 'ink',          name: '기본 먹검기',   price: 0,    rarity: '기본', desc: '전통 짙은 먹빛과 한지 잔향이 남는 기본 일섬 궤적.', coreHex: 0xf4e8d2, hotHex: 0xfff8e6, badge: ['#1e1b18', '#e8dcc4'] },
   { id: 'jade_bamboo',  name: '청죽 비취검기', price: 1200, rarity: '희귀', desc: '대숲을 가르는 맑은 청록 비취빛 검기와 옥빛 잔광.', coreHex: 0x62f0bc, hotHex: 0xd8fff0, badge: ['#12382b', '#62f0bc'] },
   { id: 'crimson_moon', name: '혈월 잔광',     price: 2000, rarity: '영웅', desc: '붉은 달빛처럼 타오르는 진홍 검기와 흑적 불티 궤적.', coreHex: 0xff4c3b, hotHex: 0xffd0a6, badge: ['#4a1010', '#ff5442'] },
-  { id: 'gold_leaf',       name: '금박 묵선',     price: 3200, rarity: '전설', desc: '먹선 가장자리를 따라 순금박이 흩날리는 최고급 검기. 7일 출석 최종 보상으로 무료 획득 가능.', coreHex: 0xffcf54, hotHex: 0xfff8cf, badge: ['#2b200c', '#ffd666'] },
+  { id: 'gold_leaf',       name: '금박 묵선',     price: 3200, rarity: '전설', desc: '먹선 가장자리를 따라 순금박이 흩날리는 최고급 검기.', coreHex: 0xffcf54, hotHex: 0xfff8cf, badge: ['#2b200c', '#ffd666'] },
   { id: 'samsara_lotus',   name: '백련 금박검기', price: 0,    rarity: '윤회', samsaraStage: 32, desc: '1윤회 결전(32장) 돌파 전용 검기. 백련빛 수묵과 순금 잔광.', coreHex: 0xfff0c8, hotHex: 0xffd268, badge: ['#241e14', '#fff0c8'] },
   { id: 'samsara_crimson', name: '혈월 홍련검기', price: 0,    rarity: '윤회', samsaraStage: 48, desc: '2윤회 결전(48장) 돌파 전용 검기. 짙은 혈월 홍련의 궤적.', coreHex: 0xff3b52, hotHex: 0xffc8a2, badge: ['#380c14', '#ff4c64'] },
   { id: 'samsara_abyss',   name: '심연 비취검기', price: 0,    rarity: '윤회', samsaraStage: 64, desc: '3윤회 결전(64장) 돌파 전용 검기. 심연의 옥빛 성광.', coreHex: 0x42ffd4, hotHex: 0xd8fff8, badge: ['#0a2622', '#42ffd4'] },
@@ -254,9 +255,9 @@ export const LEGACY_REFUND_PRICES = Object.freeze({
 
 /* 오늘의 수련 (일일 목표 3종 — 먹묵·엽전 안정 수급처) */
 export const DAILY_QUESTS = [
-  { id: 'q_slash', name: '일섬 30회 성공',   goal: 30, coins: 220, ink: 4 },
-  { id: 'q_poise', name: '보스 자세 붕괴 1회', goal: 1,  coins: 300, ink: 6 },
-  { id: 'q_clear', name: '스테이지 1회 클리어', goal: 1,  coins: 280, ink: 5 }
+  { id: 'q_slash', name: '일섬 30회 성공',   goal: 30, coins: 500, ink: 0 },
+  { id: 'q_poise', name: '보스 자세 붕괴 1회', goal: 1,  coins: 720, ink: 0 },
+  { id: 'q_clear', name: '스테이지 1회 클리어', goal: 1,  coins: 630, ink: 0 }
 ];
 
 /* v434 일일 수련 6종 풀 + 날짜 시드 기반 매일 3종 로테이션 */
@@ -264,9 +265,9 @@ export const DAILY_QUEST_POOL = Object.freeze([
   DAILY_QUESTS[0],
   DAILY_QUESTS[1],
   DAILY_QUESTS[2],
-  { id: 'q_parry',  name: '패링 4회 성공',       goal: 4, coins: 260, ink: 6 },
-  { id: 'q_style',  name: '기예 랭크 「갑」 달성', goal: 1, coins: 280, ink: 6 },
-  { id: 'q_cleave', name: '참 필살기 3회 발동',   goal: 3, coins: 240, ink: 5 }
+  { id: 'q_parry',  name: '패링 4회 성공',       goal: 4, coins: 680, ink: 0 },
+  { id: 'q_style',  name: '기예 랭크 「갑」 달성', goal: 1, coins: 700, ink: 0 },
+  { id: 'q_cleave', name: '참 필살기 3회 발동',   goal: 3, coins: 590, ink: 0 }
 ]);
 
 export function dailyQuestsForDate(dateKey) {
@@ -280,30 +281,30 @@ export function dailyQuestsForDate(dateKey) {
   return [rotating[i1], rotating[i2], DAILY_QUEST_POOL[2]];
 }
 
-/* 7일 출석 수련표 (D7 리텐션 핵심 — 7일차 전설 검기 '금박 묵선' 무료 증정) */
+/* 7일 출석 수련표 (D7 리텐션 핵심 — 보상은 엽전으로 통일) */
 export const ATTENDANCE_REWARDS = [
   { day: 1, label: '엽전 350',          coins: 350, ink: 0  },
-  { day: 2, label: '먹묵 8',            coins: 0,   ink: 8  },
-  { day: 3, label: '엽전 600 · 먹묵 5', coins: 600, ink: 5  },
-  { day: 4, label: '먹묵 12',           coins: 0,   ink: 12 },
-  { day: 5, label: '엽전 900 · 먹묵 8', coins: 900, ink: 8  },
-  { day: 6, label: '먹묵 18',           coins: 0,   ink: 18 },
-  { day: 7, label: '엽전 500 · 먹묵 15', coins: 500, ink: 15, trail: 'gold_leaf' }
+  { day: 2, label: '엽전 560',            coins: 560, ink: 0  },
+  { day: 3, label: '엽전 950', coins: 950, ink: 0  },
+  { day: 4, label: '엽전 840',           coins: 840, ink: 0 },
+  { day: 5, label: '엽전 1,460', coins: 1460, ink: 0  },
+  { day: 6, label: '엽전 1,260',           coins: 1260, ink: 0 },
+  { day: 7, label: '엽전 2,250', coins: 2250, ink: 0 }
 ];
 
 /* 막별 별(★) 누적 보상 상자 (각 막 4개 스테이지 = 최대 12★) */
 export const STAR_CHESTS = [
-  { stars: 4,  coins: 300, ink: 6  },
-  { stars: 8,  coins: 550, ink: 12 },
-  { stars: 12, coins: 900, ink: 20 }
+  { stars: 4,  coins: 720, ink: 0  },
+  { stars: 8,  coins: 1390, ink: 0 },
+  { stars: 12, coins: 2300, ink: 0 }
 ];
 
 /* 도감 달성도(%) 마일스톤 보상 */
 export const CODEX_MILESTONES = [
-  { pct: 25,  coins: 350,  ink: 8  },
-  { pct: 50,  coins: 700,  ink: 15 },
-  { pct: 75,  coins: 1100, ink: 24 },
-  { pct: 100, coins: 1800, ink: 40 }
+  { pct: 25,  coins: 910,  ink: 0  },
+  { pct: 50,  coins: 1750,  ink: 0 },
+  { pct: 75,  coins: 2780, ink: 0 },
+  { pct: 100, coins: 4600, ink: 0 }
 ];
 
 export const MON_CODE = [
@@ -438,6 +439,8 @@ export function newSaveMeta() {
     steel: 0,
     jade: 0,
     jadeInk: 0,
+    yeongok: 0,
+    currencyV634: 1,
     gapLv: 0,
     poiseLv: 0,
     swords: { owned: { muk: 1 }, equipped: 'muk', forge: {} },
@@ -531,6 +534,7 @@ export function migrateMetaV4(save) {
   if (!save.dungeonLoadouts || typeof save.dungeonLoadouts !== 'object') save.dungeonLoadouts = {};
   if (!save.dailyDungeon) save.dailyDungeon = { date: todayKey(), clears: { vault: 0, furnace: 0, archive: 0, trial: 0 } };
   if (save.dailyDungeon.clears && save.dailyDungeon.clears.trial == null) save.dailyDungeon.clears.trial = 0;
+  migrateCurrenciesV634(save);
   save.version = SAVE_VERSION;
   return refund;
 }

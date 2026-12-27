@@ -99,8 +99,9 @@ assert.equal(resolveTrialSchool(SAT, 'poison'), 'poison');
 const tr1 = completeDailyDungeon(s0, 'trial', T0, THU, { tier: 0, trialSchool: 'poison' });
 assert.equal(tr1.trialSchool, 'poison');
 assert.equal(tr1.reward.featuredBonus, true);
-assert.equal(s0.codexEssence.poison, 3);
-assert.match(formatDungeonRewardLabel(tr1.reward), /독사 진액 3/);
+assert.equal(s0.codexEssence.poison || 0, 0);
+assert.equal(tr1.reward.essence, 3);
+assert.match(formatDungeonRewardLabel(tr1.reward), /^엽전 [\d,]+$/);
 
 /* 4. 1~8단계 비경 진법(8~22 Pt) 저장·불러오기·진화 */
 assert.equal(tierPointBudget(0), 8);
@@ -117,7 +118,7 @@ assert.ok(getDungeonBossStats('vault', 7).maxHp > getDungeonBossStats('vault', 0
 for (let i = 0; i < 5; i++) assert.equal(FORGE_COSTS[i].steel, 0);
 for (let i = 5; i < 10; i++) assert.ok(FORGE_COSTS[i].steel > 0);
 const rs = newSaveMeta();
-rs.coins = 10000; rs.jade = 50; rs.relics.owned.oldbell = 1; rs.relics.equipped = ['oldbell'];
+rs.coins = 1000000; rs.jade = 50; rs.relics.owned.oldbell = 1; rs.relics.equipped = ['oldbell'];
 for (let lv = 1; lv <= RELIC_ENGRAVE_MAX; lv++) assert.equal(engraveRelic(rs, 'oldbell').ok, true);
 assert.equal(equippedRelicEngraveAtkBonus(rs), 0.15);
 

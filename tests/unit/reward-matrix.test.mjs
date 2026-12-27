@@ -9,7 +9,7 @@ import { rollUpgradePicks } from '../../v2/js/modules/runUpgrades.js';
 const day = '2026-12-01';
 const progress = Object.fromEntries(DAILY_QUESTS.map(q => [q.id, q.goal]));
 const stars = Object.fromEntries(Array.from({length: 16}, (_, i) => [i + 1, 3]));
-const rewards = DAILY_QUESTS.map(q => ({ reward: { ...q, energy: ENERGY_DAILY_QUEST_BONUS }, claim: save => claimDailyQuestReward(save, day, q.id) }));
+const rewards = DAILY_QUESTS.map(q => ({ reward: { ...q, energy: 0 }, claim: save => claimDailyQuestReward(save, day, q.id) }));
 for (let act = 1; act <= 4; act++) {
   for (const chest of STAR_CHESTS) {
     rewards.push({reward: chest, claim: save => claimStarChestReward(save, day, act, chest.stars)});
@@ -42,7 +42,8 @@ for (let mask = 0; mask < 2 ** rewards.length; mask++) {
     assert.equal(claimAttendanceReward(combined, day), null);
     assert.equal(combined.coins, coins + attendance.coins);
     assert.equal(combined.ink, ink + attendance.ink);
-    if (attendance.trail) assert.equal(combined.trails.equipped, attendance.trail);
+    assert.equal(attendance.trail, undefined);
+    assert.equal(combined.trails && combined.trails.equipped, undefined);
   }
 }
 for (let act = 1; act <= 4; act++) {
@@ -75,7 +76,7 @@ for (const reward of ATTENDANCE_REWARDS) {
   coins += reward.coins; ink += reward.ink;
   assert.equal(save.coins || 0, coins); assert.equal(save.ink || 0, ink);
 }
-assert.equal(save.trails.equipped, ATTENDANCE_REWARDS.at(-1).trail);
+assert.equal(save.trails.equipped, undefined);
 assert.equal(claimAttendanceReward(save, 'day-8'), null);
 console.log('PASS: ' + 2 ** rewards.length + ' claim subsets x 8 attendance states; 1024 act-star distributions; quest, codex and attendance boundaries');
 

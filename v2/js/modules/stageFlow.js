@@ -1,10 +1,10 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v633';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v634';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v633';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v633';
-import { attachDropModel } from './dropModels3d.js?v=v633';
-import { computeBossHitboxRadius } from './bossCombatP1.js?v=v633';
-import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v633';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v634';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v634';
+import { attachDropModel } from './dropModels3d.js?v=v634';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v634';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v634';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -52,13 +52,8 @@ function startRun(opts) {
   }
 }
 function checkEnergyGate(opts) {
-  if (!rt.canEnterRun) return true;
-  const chk = rt.canEnterRun(rt.save, opts, Date.now(), rt.todayKey ? rt.todayKey() : '');
-  if (chk.ok) return true;
-  const waitTxt = (chk.nextMs > 0 && rt.formatRegenTimer) ? (' · 다음 +1까지 ' + rt.formatRegenTimer(chk.nextMs)) : '';
-  if (rt.toast) rt.toast('기력이 부족합니다 (보유 ' + chk.cur + '/' + chk.max + ' · 필요 ' + chk.cost + waitTxt + '). 상점에서 보충하거나 수련·도전 모드를 이용하세요.');
-  if (rt.syncLobbyStatus) rt.syncLobbyStatus();
-  return false;
+  void opts;
+  return true;
 }
 function startReadyRun(opts) {
   const _tRun = performance.now();

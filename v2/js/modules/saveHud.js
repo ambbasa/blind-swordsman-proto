@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v633';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v633';
+import { devWarn } from './combatJuice.js?v=v634';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v634';
 
 export function createHudDiffCache() {
   const prev = Object.create(null);
@@ -192,6 +192,7 @@ function migrateSave(o) {
   META_KEYS.forEach(function (k) { if (rt.save[k] == null && o[k] != null) rt.save[k] = o[k]; });
   if (!rt.save.codex.boss) rt.save.codex.boss = {};
   if (!rt.save.codex.pat) rt.save.codex.pat = {};
+  if (!o || !o.currencyV634) delete rt.save.currencyV634;
   const v4Refund = rt.migrateMetaV4(rt.save);
   if (v4Refund > 0) {
     rt.save._pendingRefundToast = v4Refund;
@@ -247,11 +248,8 @@ function syncAppShellDock(id) {
   dock.hidden = !showDock;
   dock.classList.toggle('show', showDock);
   if (!showDock) return;
-  const activeId = id === 'ov-title' ? 'btnDockHome'
-    : (id === 'ov-shop' ? (rt.shopTab === 'codex' ? 'btnDockCodexTree' : 'btnShop')
-      : (id === 'ov-daily' ? 'btnDaily'
-        : ''));
-  ['btnDockHome', 'btnShop', 'btnDockCodexTree', 'btnDaily'].forEach(function (bid) {
+  const activeId = id === 'ov-title' ? 'btnDockHome' : 'btnShop';
+  ['btnDockHome', 'btnShop'].forEach(function (bid) {
     const b = $(bid);
     if (b) b.classList.toggle('active', bid === activeId);
   });

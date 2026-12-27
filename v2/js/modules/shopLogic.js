@@ -1,6 +1,6 @@
 /* v2/js/modules/shopLogic.js — 심안: 묵검 v1.26 무구·유물·치장 구매/장착/벼림 로직 */
 import { CODEX_ESSENCE_DEFS, codexSchoolOfNode, ensureCodexEssence } from '../meta.js';
-import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v633';
+import { isCodexNodeUnlocked, codexNodePrereq } from './codexSkillTree.js?v=v634';
 
 export function createShopLogic(rt) {
   const $ = rt.$;
@@ -29,8 +29,7 @@ function forgeSword(id) {
   if (!fc) { rt.toast('이미 초월 연성 최고 단계(10단)입니다'); return false; }
   const needSteel = fc.steel || 0;
   if ((rt.save.coins || 0) < fc.coins || (rt.save.ink || 0) < fc.ink || (rt.save.steel || 0) < needSteel) {
-    const stMsg = needSteel > 0 ? (' · 백련철 ' + needSteel) : '';
-    rt.toast('재화가 부족합니다 (엽전 ' + fc.coins.toLocaleString() + ' · 먹묵 ' + fc.ink + stMsg + ')');
+    rt.toast('엽전이 부족합니다 (필요 ' + fc.coins.toLocaleString() + '엽전)');
     return false;
   }
   rt.save.coins -= fc.coins;
@@ -79,7 +78,7 @@ function engraveRelicItem(id) {
   const res = rt.engraveRelic(rt.save, id);
   if (!res.ok) {
     if (res.reason === 'max_level') rt.toast('이미 유물 각인 최고 단계입니다');
-    else if (res.cost) rt.toast('재화가 부족합니다 (영옥 ' + res.cost.jade + ' · 엽전 ' + res.cost.coins.toLocaleString() + ')');
+    else if (res.cost) rt.toast('엽전이 부족합니다 (필요 ' + res.cost.coins.toLocaleString() + '엽전)');
     return false;
   }
   rt.persist(); rt.refreshShop(); rt.renderHud();
@@ -159,7 +158,7 @@ function upgradeCodexNode(nodeId) {
   const essMap = ensureCodexEssence(rt.save);
   const needEss = cost.essence || 0;
   if ((rt.save.coins || 0) < cost.coins || (rt.save.ink || 0) < cost.ink || (essMap[scId] || 0) < needEss) {
-    rt.toast('재화 부족 (엽전 ' + cost.coins.toLocaleString() + ' · 먹묵 ' + cost.ink + ' · ' + ed.name + ' ' + needEss + ')');
+    rt.toast('엽전이 부족합니다 (필요 ' + cost.coins.toLocaleString() + '엽전)');
     return false;
   }
   rt.save.coins -= cost.coins;
