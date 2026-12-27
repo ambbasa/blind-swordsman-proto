@@ -1,5 +1,8 @@
 /* v2/js/modules/tutorialSys.js — 심안: 묵검 v1.26 접근성·첫 경험·튜토리얼·모드 UI */
 
+/* v641: 튜토리얼 진행 배지를 흑칠·금선 명패(plaque_hud_chip)로 통일 */
+const TUT_PLAQUE_IMG = (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.decoding = 'async'; im.src = 'assets/ui/plaque_hud_chip.webp?v=v641'; return im; })() : null;
+
 export function createTutorialSys(rt) {
   const $ = rt.$;
 /* ---------- v0.30 §11 접근성 · §8.2 '처음 보는 순간' · §7.3 동적 보정 · §8.1 몸통 튜토리얼 ----------
@@ -560,6 +563,9 @@ function drawTutorial(ctx, r, hs) {
   ctx.save();
   const cx = r.width * 0.5, cy = 62;
   const pillW = 152, pillH = 26;
+  if (TUT_PLAQUE_IMG && TUT_PLAQUE_IMG.complete && TUT_PLAQUE_IMG.naturalWidth > 0) {
+    ctx.drawImage(TUT_PLAQUE_IMG, cx - pillW * 0.5 - 2, cy - pillH * 0.5 - 3, pillW + 4, pillH + 6);
+  } else {
   ctx.fillStyle = 'rgba(10,11,18,0.82)';
   ctx.strokeStyle = 'rgba(216,184,106,0.45)';
   ctx.lineWidth = 1.2;
@@ -567,6 +573,7 @@ function drawTutorial(ctx, r, hs) {
   if (ctx.roundRect) ctx.roundRect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH, 13);
   else ctx.rect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH);
   ctx.fill(); ctx.stroke();
+  }
   for (let i = 0; i < seqNow.length; i++) {
     const dx = cx - pillW * 0.5 + 16 + i * 11;
     ctx.fillStyle = i < seqPos ? '#c8a662' : (i === seqPos ? '#f4e8cc' : 'rgba(216,204,180,0.28)');

@@ -2851,7 +2851,7 @@
   padding: 0 24px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v640') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v641') center / 100% 100% no-repeat;
   color: #f6ebd6;
   font-size: 17px;
   font-weight: 800;
@@ -3165,7 +3165,7 @@
    ========================================================================== */
 /* 1-1. 전투 상단바 프레임 복원 (ui-v3의 background:none 덮어쓰기 해제) */
 #hud .hud-row.row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v640') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v641') center / 100% 100% no-repeat;
   height: 38px;
   min-height: 0;
   padding-top: 0;
@@ -3178,7 +3178,7 @@
 #hud #hpWrap {
   height: 30px;
   padding: 0 24px;
-  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v640') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v641') center / 100% 100% no-repeat;
   border: none;
   border-radius: 0;
   box-shadow: none;
@@ -3198,7 +3198,7 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: url('../assets/ui/socket_elem_lacquer.webp?v=v640') center / 100% 100% no-repeat;
+  background: url('../assets/ui/socket_elem_lacquer.webp?v=v641') center / 100% 100% no-repeat;
   box-shadow: none;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
 }
@@ -3242,14 +3242,14 @@
   margin-right: 4px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui/ico_coin.webp?v=v640') center / contain no-repeat;
+  background: url('../assets/ui/ico_coin.webp?v=v641') center / contain no-repeat;
   vertical-align: -3px;
 }
 
 /* 2-1. 원형 흑칠·금박 소켓 — 일시정지 · 영약 */
 #btnPause,
 #hud #btnPause {
-  background: url('../assets/ui/socket_circle_48.webp?v=v640') center / 100% 100% no-repeat;
+  background: url('../assets/ui/socket_circle_48.webp?v=v641') center / 100% 100% no-repeat;
   border: none;
   box-shadow: none;
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
@@ -3262,7 +3262,7 @@
 }
 #hud #btnBossFlask.boss-flask-btn,
 #hud #btnBossFlask.boss-flask-btn.empty {
-  background: url('../assets/ui/socket_circle_48.webp?v=v640') center / 100% 100% no-repeat;
+  background: url('../assets/ui/socket_circle_48.webp?v=v641') center / 100% 100% no-repeat;
   border: none;
   box-shadow: none;
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
@@ -3303,7 +3303,7 @@
 #guide,
 .skip-chip {
   border: 7px solid transparent;
-  border-image: url('../assets/ui/plaque_hud_chip.webp?v=v640') 22 fill / 7px stretch;
+  border-image: url('../assets/ui/plaque_hud_chip.webp?v=v641') 22 fill / 7px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -3317,7 +3317,7 @@
 #hud .vuln-badge,
 .vuln-badge {
   border: 6px solid transparent;
-  border-image: url('../assets/ui/badge_vuln_talisman.webp?v=v640') 20 fill / 6px stretch;
+  border-image: url('../assets/ui/badge_vuln_talisman.webp?v=v641') 20 fill / 6px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -3335,11 +3335,11 @@
   transform: none;
   border: none;
   box-shadow: none;
-  background: url('../assets/ui/pip_ilseom_brush.webp?v=v640') center / contain no-repeat;
+  background: url('../assets/ui/pip_ilseom_brush.webp?v=v641') center / contain no-repeat;
 }
 .v3-ilseom-pip.off,
 .v3-ilseom-pip.empty {
-  background-image: url('../assets/ui/pip_ilseom_empty.webp?v=v640');
+  background-image: url('../assets/ui/pip_ilseom_empty.webp?v=v641');
 }
 
 /* 2-8. 공용 흑칠 금테 게이지 홈 — 보스 강인도 · 기력 · XP */
@@ -3347,7 +3347,7 @@
 #hud #staminaBar,
 #hud #xpWrap {
   border: 3px solid transparent;
-  border-image: url('../assets/ui/gauge_track_lacquer.webp?v=v640') 9 fill / 3px stretch;
+  border-image: url('../assets/ui/gauge_track_lacquer.webp?v=v641') 9 fill / 3px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -3363,3 +3363,179 @@
 .school-hud-bar {
   bottom: calc(max(12px, env(safe-area-inset-bottom, 12px)) + 124px);
 }
+
+/* ==========================================================================
+   v641: 2차 로비·성장·결과 화면 테마 에셋 복원 + 신규 에셋 + 1차 미세 보정
+   ========================================================================== */
+/* 1차 보정 1: 360×740에서 '건너뛰기' 명패가 튜토리얼 안내 명패와 겹치지 않도록 14px 아래로 */
+.skip-chip,
+#guide + .skip-chip {
+  top: calc(env(safe-area-inset-top, 0px) + 138px);
+}
+
+/* 2-1. 하단 독 칠기 프레임 복원 */
+#appShellDock.app-shell-dock {
+  background:
+    url('../assets/ui/frame_dock_lacquer.webp?v=v641') center / 100% 100% no-repeat,
+    #0d0d12;
+  border-top: none;
+  box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.68);
+}
+
+/* 2-2. 결과 비석 패널 + 결과 문장 배너 복원 */
+#ov-result .card.result-card {
+  border: none;
+  border-image: none;
+  border-radius: 0;
+  padding: 40px 34px 38px;
+  background:
+    linear-gradient(180deg, rgba(8, 10, 14, 0.30), rgba(8, 10, 14, 0.42)),
+    url('../assets/ui_v3/panel_result_stele_v3.webp?v=v641') center / 100% 100% no-repeat;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.88);
+}
+#ov-result .result-crest-banner {
+  width: min(100%, 320px);
+  min-height: 96px;
+  margin: -4px auto 2px;
+  padding: 0 24px 6px;
+  background: url('../assets/ui/banner_result_crest.webp?v=v641') center / contain no-repeat;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.7));
+}
+
+/* 2-3. 성장(상점) 시트 공용 패널 프레임 복원 (ui-v4 셸 규칙 #ov-shop[data-shell="main"] > .card { border:none } 보다 높은 특이도) */
+#ov-shop[data-shell="main"] > .card.shop-card {
+  border-style: solid;
+  border-width: 12px;
+  border-color: transparent;
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v641');
+  border-image-slice: 78 fill;
+  border-image-repeat: stretch;
+  border-radius: 6px;
+  background-color: rgba(10, 11, 16, 0.72);
+}
+
+/* 2-4. 출정 메인 CTA — 주홍 옻칠 금박 버튼 복원 */
+#ov-title #btnStart.lobby-play-btn {
+  border: none;
+  border-radius: 0;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v641') center / 100% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 18px rgba(130, 18, 12, 0.5));
+  color: #fff6e2;
+}
+
+/* 3-1. 탭 명패 — 성장 허브 · 성장 탭 · 도감 탭 */
+.growth-hub-btn,
+.g4-tab-btn,
+#ov-codex .codex-tabs button {
+  border: 9px solid transparent;
+  border-image: url('../assets/ui/tab_pill_lacquer.webp?v=v641') 26 fill / 9px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.g4-tab-btn.on,
+#ov-codex .codex-tabs button.on {
+  border-image-source: url('../assets/ui/tab_pill_active.webp?v=v641');
+  box-shadow: none;
+  color: #ffe8ad;
+}
+
+/* 3-2. 주홍 인장 배지 — 알림 레드닷 */
+.badge-dot,
+.growth-hub-btn .badge-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  background: url('../assets/ui/badge_seal_crimson.webp?v=v641') center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 0 4px rgba(200, 40, 30, 0.7));
+}
+.g4-tab-btn .g4-afford-dot,
+.g4-afford-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 0;
+  background: url('../assets/ui/badge_seal_crimson.webp?v=v641') center / contain no-repeat;
+  box-shadow: none;
+}
+
+/* 3-3. 보조 버튼 — 직행 · ×1/×5/MAX · 다시하기 · 성장 · 로비로 */
+#ov-title #btnBossRush.lobby-boss-btn,
+.g4-mul-btn,
+#ov-result .result-sub-actions .btn.small,
+#ov-result .result-primary-row #btnResultTitle.result-lobby-btn,
+#ov-result .result-primary-row #btnResultRetry,
+.g4-row-acts .g4-pri-btn {
+  border: 8px solid transparent;
+  border-image: url('../assets/ui/btn_secondary_slate.webp?v=v641') 26 fill / 8px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  color: #f1e6cc;
+  min-height: 44px;
+}
+.g4-mul-btn { min-height: 44px; }
+#ov-result .result-sub-actions .btn.small { min-height: 44px; }
+.g4-row-acts .g4-pri-btn { min-height: 44px; }
+.g4-mul-btn.on {
+  border-image-source: url('../assets/ui/tab_pill_active.webp?v=v641');
+  background: none;
+  color: #fff1c8;
+  box-shadow: none;
+}
+.g4-row-acts .g4-pri-btn:disabled {
+  background: none;
+  color: rgba(226, 216, 196, 0.82);
+  box-shadow: none;
+  opacity: 1;
+  filter: saturate(0.55) brightness(0.92);
+}
+#btnBossRush.is-locked,
+#btnBossRush:disabled {
+  opacity: 1;
+  color: rgba(236, 226, 204, 0.84);
+  filter: saturate(0.5) brightness(0.95);
+}
+
+/* 3-4. 카드 슬롯 프레임 — 성장 카드 · 성장 허브 바로가기 외 행 카드 · 비경 카드 */
+.g4-row,
+.dg4-card {
+  border: 12px solid transparent;
+  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v641') 34 fill / 12px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.g4-row.is-afford,
+.dg4-card.focused {
+  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v641') 34 fill / 12px stretch;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 6px rgba(232, 186, 92, 0.35)) brightness(1.12);
+}
+
+/* 3-5. 붓터치 금선 구분선 — 결과 · 성장 섹션 */
+#ov-result .result-stats {
+  border-top: none;
+  position: relative;
+}
+#ov-result .stars {
+  position: relative;
+  padding-bottom: 8px;
+}
+#ov-result .stars::after,
+.g5-power-bar::after {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 10px;
+  background: url('../assets/ui/divider_brush_gold.webp?v=v641') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.g5-power-bar { position: relative; padding-bottom: 10px; }
+

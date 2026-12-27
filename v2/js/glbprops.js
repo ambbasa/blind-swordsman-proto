@@ -1,10 +1,10 @@
 /* Shared, static GLB scenery. Layout and collision stay owned by the authored slot. */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v640';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v641';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v640';
-import { createPropContactShadowInstancer } from './modules/groundDecalPools.js?v=v640';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v641';
+import { createPropContactShadowInstancer } from './modules/groundDecalPools.js?v=v641';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -122,7 +122,7 @@ function getFirePoolMat() {
 function loadModel(file) {
   if (!sources.has(file)) {
     const cleanFile = String(file || '').split('?')[0];
-    const url = new URL('../assets/models/props/' + cleanFile + '?v=v640', import.meta.url);
+    const url = new URL('../assets/models/props/' + cleanFile + '?v=v641', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
