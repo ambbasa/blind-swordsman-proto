@@ -476,7 +476,7 @@ export function renderCodexView(opts) {
     out.push('<div class="codex-group"><h3>보스 6대 핵심 기믹 (예고 색 범례)</h3>' +
       '<div class="cx-cue-legend" aria-label="예고 색 범례">' +
         '<span class="cx-cue-chip cue-jade"><i aria-hidden="true"></i>청록 · 기믹/안전지대</span>' +
-        '<span class="cx-cue-chip cue-gold"><i aria-hidden="true"></i>황금 · 패링/파괴</span>' +
+        '<span class="cx-cue-chip cue-gold"><i aria-hidden="true"></i>황금 · 패링</span>' +
         '<span class="cx-cue-chip cue-red"><i aria-hidden="true"></i>적홍 · 치명/회피</span>' +
       '</div><div class="codex-gimmick-list">');
     PAT_CODE.filter(function (p) { return p.slot >= 13 && p.slot <= 18; }).forEach(function (p) {

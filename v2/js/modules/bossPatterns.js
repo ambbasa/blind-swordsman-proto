@@ -84,7 +84,7 @@ export const PAT_CUE = Object.freeze({
   laserSweep: 'red',
   losBlast: 'jade',
   chainStake: 'gold',
-  goldVaultRain: 'gold',
+  goldVaultRain: 'jade',
   furnaceOverheat: 'gold',
   baguaMirror: 'jade',
   thunderChainDash: 'red',

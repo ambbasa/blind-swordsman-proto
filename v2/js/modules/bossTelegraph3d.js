@@ -1,4 +1,5 @@
 import { clamp01 } from './mathUtil.js?v=v645';
+import { answerOfBoss, goldParryWindow, ANSWER_RULES } from './bossAnswerRules.js?v=v645';
 export const TELEGRAPH_VERT = [
   'varying vec2 vUv;',
   'void main() {',
@@ -186,6 +187,39 @@ export function encodeGoldBits(goldMap, count) {
   return bits;
 }
 
+
+/* v645: 색약 대응 바닥 표식 — 금빛 패링 = 원, 붉은색 회피 = 삼각형, 옥빛 기믹 = 마름모 (발광 외곽선) */
+export const ANSWER_GLYPH_FRAG = [
+  'precision mediump float;',
+  'uniform float uTime, uShape, uReady, uProg;',
+  'uniform vec3 uColor;',
+  'varying vec2 vUv;',
+  'float sdCircle(vec2 p, float r) { return length(p) - r; }',
+  'float sdDiamond(vec2 p, float r) { return (abs(p.x) + abs(p.y)) - r; }',
+  'float sdTriangle(vec2 p, float r) {',
+  '  const float k = 1.7320508;',
+  '  p.y -= 0.12 * r;',
+  '  p.x = abs(p.x) - r;',
+  '  p.y = p.y + r / k;',
+  '  if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;',
+  '  p.x -= clamp(p.x, -2.0 * r, 0.0);',
+  '  return -length(p) * sign(p.y);',
+  '}',
+  'void main() {',
+  '  vec2 p = vUv * 2.0 - 1.0;',
+  '  float d = uShape < 0.5 ? sdCircle(p, 0.70) : (uShape < 1.5 ? sdTriangle(p, 0.78) : sdDiamond(p, 0.86));',
+  '  float aa = 0.012;',
+  '  float stroke = 1.0 - smoothstep(0.030 - aa, 0.030 + aa, abs(d));',
+  '  float glow = exp(-abs(d) * 16.0) * 0.55;',
+  '  float inner = (1.0 - smoothstep(-0.02, 0.0, d)) * 0.10;',
+  '  float pulse = 0.82 + 0.18 * sin(uTime * (uReady > 0.5 ? 16.0 : 6.0));',
+  '  float a = clamp((stroke + glow + inner) * pulse * (0.78 + 0.22 * uReady), 0.0, 1.0);',
+  '  if (a < 0.01) discard;',
+  '  vec3 col = mix(uColor, vec3(1.0), stroke * (0.35 + 0.35 * uReady));',
+  '  gl_FragColor = vec4(col, a);',
+  '}'
+].join('\n');
+
 export function createBossTelegraph3D(THREE, scene, sharedGeo) {
   const geo = sharedGeo || (function () {
     const g = new THREE.PlaneGeometry(2, 2);
@@ -229,7 +263,13 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
     uTime: { value: 0 }, uProg: { value: 0 }, uOpen: { value: 0 }
   }, 0.060, 3);
 
+  const glyph = mkMesh(ANSWER_GLYPH_FRAG, {
+    uTime: { value: 0 }, uShape: { value: 0 }, uReady: { value: 0 }, uProg: { value: 0 },
+    uColor: { value: new THREE.Color(0xffe076) }
+  }, 0.064, 4);
+
   function hideAll() {
+    glyph.mesh.visible = false;
     slam.mesh.visible = false;
     sweep.mesh.visible = false;
     volley.mesh.visible = false;
@@ -316,10 +356,33 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
       active = true;
     }
 
+    /* v645: 시그니처·비경 기믹 동안 대응 유형 모양을 보스 발밑에 표시 */
+    if (boss.state === 'dungeonGimmick' && boss.dg && !boss.dg.done) {
+      const ans = boss.dg.answer || answerOfBoss(boss);
+      if (ans) {
+        const shape = ans === 'parry' ? 0 : (ans === 'evade' ? 1 : 2);
+        let ready = boss.dg.sweetOpen ? 1 : 0;
+        if (ans === 'parry') {
+          const w = goldParryWindow(boss.dg);
+          ready = (!boss.dg.parryLocked && (boss.stateT || 0) >= w.start) ? 1 : 0;
+        }
+        const gr = 2.9 + (boss.r ? Math.max(0, boss.r - 1.2) * 0.6 : 0);
+        glyph.mesh.visible = true;
+        glyph.mesh.position.set(boss.x, 0.064, boss.z);
+        glyph.mesh.scale.set(gr, 1, gr);
+        glyph.mat.uniforms.uTime.value = animT;
+        glyph.mat.uniforms.uShape.value = shape;
+        glyph.mat.uniforms.uReady.value = ready;
+        glyph.mat.uniforms.uProg.value = clamp01((boss.stateT || 0) / Math.max(0.01, boss.dg.dur || 1));
+        glyph.mat.uniforms.uColor.value.setHex(ANSWER_RULES.ringHex[ans] || 0xffe076);
+        active = true;
+      }
+    }
+
     return active;
   }
 
-  return { slam, sweep, volley, kiai, update, hideAll };
+  return { slam, sweep, volley, kiai, glyph, update, hideAll };
 }
 
 export function createSoftGlowTex(THREE) {

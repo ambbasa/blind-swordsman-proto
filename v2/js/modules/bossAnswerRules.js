@@ -19,16 +19,11 @@ export const ANSWER_RULES = Object.freeze({
 });
 
 /* 금색이지만 탭 패링이 아닌 예외 — 색은 유지하고 answer 만 명시 (기획서 3-1) */
-export const ANSWER_OVERRIDES = Object.freeze({
-  frost_censer_gimmick: 'gimmick',
-  ferry_maelstrom_toll: 'gimmick',
-  obsidian_chain_bulwark: 'gimmick',
-  oblivion_lantern_wave: 'gimmick',
-  goldVaultRain: 'gimmick'
-});
+/* v645 보완: 금색 기믹 5종은 예고색을 옥빛으로 바꿔 예고색과 대응이 1:1 이 되었다. */
+export const ANSWER_OVERRIDES = Object.freeze({});
 
 export const DUNGEON_GIMMICK_CUES = Object.freeze({
-  goldVaultRain: 'gold',
+  goldVaultRain: 'jade',
   furnaceOverheat: 'gold',
   baguaMirror: 'jade',
   thunderChainDash: 'red',

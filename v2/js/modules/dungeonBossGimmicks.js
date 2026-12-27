@@ -78,7 +78,7 @@ const GIMMICK_META = Object.freeze({
   goldVaultRain: Object.freeze({
     name: '금고 쟁탈 · 황금 폭우',
     mode: 'break',
-    cue: 'gold',
+    cue: 'jade',
     dur: 3.6,
     hint: '황금 자물쇠 혼령 2개를 베어 가로채세요!',
     alert: '금화 투하 — 일섬으로 가로채기!',

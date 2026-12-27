@@ -193,7 +193,9 @@ test('시그니처 72종 + 비경 기믹 8종: cue·answer·배너 모드·창 �
     const answer = answerOfSkill(id);
     if (cue === 'red') assert.equal(answer, 'evade', id);
     if (cue === 'jade') assert.equal(answer, 'gimmick', id);
-    if (cue === 'gold') assert.ok(answer === 'parry' || answer === 'gimmick', id);
+    if (cue === 'gold') assert.equal(answer, 'parry', id);
+    const cueOfAnswer = { parry: 'gold', evade: 'red', gimmick: 'jade' };
+    assert.equal(cue, cueOfAnswer[answer], id + ' 예고색 == 대응 유형 1:1');
     if (spec) assert.equal(spec.answer, answer, id + ' data answer');
     const m = start(id);
     assert.equal(m.z.dg.answer, answer, id + ' runtime answer');
@@ -208,7 +210,7 @@ test('시그니처 72종 + 비경 기믹 8종: cue·answer·배너 모드·창 �
     if (answer === 'parry' && m.z.dg.sweetAt > 0) assert.equal(b.hint, '지금 탭 패링!', id);
     if (answer === 'evade' && m.z.dg.sweetAt > 0) assert.equal(b.hint, ANSWER_RULES.openHint.evade, id);
   }
-  assert.deepEqual(cueCount, { red: 56, gold: 9, jade: 7 });
+  assert.deepEqual(cueCount, { red: 56, gold: 5, jade: 11 });
   assert.equal(ringHexForAnswer('parry'), 0xffe076);
   assert.equal(ringHexForAnswer('evade'), 0xff3b30);
   assert.equal(ringHexForAnswer('gimmick'), 0x52e8c8);
@@ -287,4 +289,51 @@ test('연타 봇(초당 6회 탭): 금빛 포함 시그니처 파훼율 15% 이�
   const rate = broken / runs;
   console.log('spam bot break rate', rate.toFixed(3), broken + '/' + runs);
   assert.ok(rate <= 0.15, 'spam break rate ' + rate);
+});
+
+test('예고색 ↔ 대응 유형 1:1: PAT_CUE 포함 금빛=패링 / 붉은색=회피 / 옥빛=기믹', async () => {
+  const { PAT_CUE } = await import('../../v2/js/modules/bossPatterns.js');
+  const map = { gold: 'parry', red: 'evade', jade: 'gimmick' };
+  for (const id of Object.keys(BOSS_SIGNATURE_SPECS).concat(DUNGEON_GIMMICK_IDS)) {
+    const cue = PAT_CUE[id];
+    assert.ok(map[cue], id + ' cue ' + cue);
+    assert.equal(answerOfSkill(id), map[cue], id + ' ' + cue);
+  }
+  for (const id of ['frost_censer_gimmick', 'ferry_maelstrom_toll', 'obsidian_chain_bulwark', 'oblivion_lantern_wave', 'goldVaultRain']) {
+    assert.equal(PAT_CUE[id], 'jade', id);
+  }
+});
+
+
+test('색약 바닥 표식: 시그니처 중 대응별 모양(원/삼각/마름모)이 표시되고 끝나면 숨는다', async () => {
+  const { createBossTelegraph3D } = await import('../../v2/js/modules/bossTelegraph3d.js');
+  class V3 { constructor() { this.x = 0; this.y = 0; this.z = 0; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }
+  class Col { setHex(h) { this.hex = h; return this; } }
+  class PlaneGeometry { rotateX() { return this; } }
+  class ShaderMaterial { constructor(o) { Object.assign(this, o); } }
+  class Mesh { constructor(g, m) { this.geometry = g; this.material = m; this.position = new V3(); this.scale = new V3(); this.rotation = new V3(); } }
+  const THREE = { PlaneGeometry, ShaderMaterial, Mesh, DoubleSide: 2, Color: Col };
+  const added = [];
+  const scene = { add: (m) => added.push(m) };
+  const tg = createBossTelegraph3D(THREE, scene);
+  const created = added.length;
+  const cases = [['gate_parry_arch', 0, 0xffe076], ['gate_bar_cleave', 1, 0xff3b30], ['ash_brazier_gimmick', 2, 0x52e8c8], ['goldVaultRain', 2, 0x52e8c8]];
+  for (const [id, shape, hex] of cases) {
+    const m = start(id);
+    m.z.stateT = 0.8;
+    tg.update(m.z, 1.0, 3.6, {});
+    assert.equal(tg.glyph.mesh.visible, true, id);
+    assert.equal(tg.glyph.mat.uniforms.uShape.value, shape, id + ' shape');
+    assert.equal(tg.glyph.mat.uniforms.uColor.value.hex, hex, id + ' color');
+    assert.equal(tg.glyph.mesh.position.x, m.z.x);
+  }
+  const gold = start('gate_parry_arch');
+  gold.z.stateT = gold.z.dg.dur - 0.1;
+  tg.update(gold.z, 1, 3.6, {});
+  assert.equal(tg.glyph.mat.uniforms.uReady.value, 1, 'gold success window highlights glyph');
+  gold.z.state = 'walk';
+  tg.update(gold.z, 1, 3.6, {});
+  assert.equal(tg.glyph.mesh.visible, false, 'hidden after signature');
+  tg.update(gold.z, 1, 3.6, {});
+  assert.equal(added.length, created, 'no new meshes allocated per frame');
 });
