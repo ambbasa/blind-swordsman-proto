@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const CACHE_VER = 'v624';
+const CACHE_VER = 'v633';
 const _texLoader = new THREE.TextureLoader();
 const _texCache = new Map();
 
@@ -8,9 +8,17 @@ export const PBR_MAP_TABLE = Object.freeze({
   hero: Object.freeze({
     normal: 'hero_normal.webp',
     mr: 'hero_mr.webp',
-    normalScale: 0.45,
+    normalScale: 0.55,
     roughness: 1.0,
-    metalness: 1.0
+    metalness: 1.0,
+    aoIntensity: 0.65
+  }),
+  heroSlots: Object.freeze({
+    M_Skin: Object.freeze({ normal: 'hero_normal.webp', mr: 'hero_mr.webp', normalScale: 0.28, roughness: 1.0, metalness: 0.0, aoIntensity: 0.28 }),
+    M_Hair_Blindfold: Object.freeze({ normal: 'hero_normal.webp', mr: 'hero_mr.webp', normalScale: 0.55, roughness: 1.0, metalness: 0.0, aoIntensity: 0.52 }),
+    M_Cloth: Object.freeze({ normal: 'hero_normal.webp', mr: 'hero_mr.webp', normalScale: 0.85, roughness: 1.0, metalness: 0.0, aoIntensity: 0.72 }),
+    M_Leather: Object.freeze({ normal: 'hero_normal.webp', mr: 'hero_mr.webp', normalScale: 0.78, roughness: 1.0, metalness: 0.08, aoIntensity: 0.68 }),
+    M_Metal: Object.freeze({ normal: 'hero_normal.webp', mr: 'hero_mr.webp', normalScale: 0.62, roughness: 1.0, metalness: 1.0, aoIntensity: 0.60 })
   }),
   monsters: Object.freeze({
     cheonyeo_ghost: Object.freeze({ normal: null, mr: 'monsters/cheonyeo_ghost_mr.webp', roughness: 1.0, metalness: 1.0 }),
@@ -181,9 +189,14 @@ export function bindPbrMapsToMaterial(mat, entry) {
     loadLinearPbrTex(entry.mr).then(function (tex) {
       if (!tex || (mat.userData && mat.userData._disposed) || mat.roughnessMap || mat.metalnessMap) return;
       mat.roughnessMap = tex;
-      mat.metalnessMap = tex;
+      if (entry.metalness == null || entry.metalness > 0.01) mat.metalnessMap = tex;
       mat.roughness = entry.roughness != null ? entry.roughness : 1.0;
       mat.metalness = entry.metalness != null ? entry.metalness : 1.0;
+      if (entry.aoIntensity && entry.aoIntensity > 0 && !mat.aoMap) {
+        tex.channel = 0;
+        mat.aoMap = tex;
+        mat.aoMapIntensity = entry.aoIntensity;
+      }
       mat.needsUpdate = true;
     });
   }

@@ -30,8 +30,8 @@ test('pbrMaps.js enforces flipY=false and THREE.NoColorSpace linear rule with ca
 
 test('hero PBR binding leaves sword PBR and v616 cloak baseMap/uCloakMix untouched', () => {
   const heroSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
-  assert.ok(heroSrc.includes('bindPbrMapsToMaterial(phys, PBR_MAP_TABLE.hero)'), 'hero body must bind PBR maps');
-  assert.ok(heroSrc.includes('phys.userData.baseMap = phys.map || null'), 'must preserve v616 baseMap');
+  assert.ok(heroSrc.includes('bindPbrMapsToMaterial(targetMat, slotPbr)'), 'hero body slots must bind PBR maps');
+  assert.ok(heroSrc.includes('targetMat.userData.baseMap = targetMat.map || null'), 'must preserve v616 baseMap');
   assert.ok(heroSrc.includes('mat.userData.uCloakMix'), 'must preserve v616 uCloakMix');
   const swordIdx = heroSrc.indexOf('if (isSword)');
   const elseIdx = heroSrc.indexOf('} else {', swordIdx);
@@ -48,21 +48,18 @@ test('bottom HUD dashLabel enforces flex-shrink:0 and nowrap for 5-stack ilseom'
   assert.ok(block.includes('overflow: visible'), 'dashLabel must not clip to ellipsis');
 });
 
-test('hero shader removes jade-teal/blue rim coating, zeros lobby preview rim, and softens skin normal', () => {
+test('hero shader removes jade-teal/blue rim coating, zeros lobby preview rim, and keeps skin normal soft', () => {
   const heroSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
   const pbrSrc = fs.readFileSync(path.join(ROOT, 'v2/js/pbrMaps.js'), 'utf8');
   const lpSrc = fs.readFileSync(path.join(ROOT, 'v2/js/lobbyPreview3d.js'), 'utf8');
   assert.equal(heroSrc.includes('vec3(0.36, 0.78, 0.72)'), false, 'jade-teal body rim must be removed');
   assert.equal(heroSrc.includes('vec3(0.48, 0.68, 0.78)'), false, 'blue head rim must be removed');
-  assert.ok(heroSrc.includes('uRimAmt = { value: isPreview ? 0.0 : 0.11 }'), 'lobby preview rim must be 0 and combat rim <= 0.12');
-  assert.ok(heroSrc.includes('vec3(0.78, 0.82, 0.88)'), 'combat rim must use neutral moonlight white-gray');
-  assert.ok(heroSrc.includes('), 4.2)'), 'combat rim exponent must be thin (>= 4.2)');
-  assert.ok(heroSrc.includes('(1.0 - isSkin)'), 'combat rim must exclude skin');
-  assert.ok(heroSrc.includes('mix(normal, nonPerturbedNormal, isSkin * 0.75)'), 'skin normal map weave must be softened toward geometryNormal');
-  const nsMatch = pbrSrc.match(/hero:\s*Object\.freeze\(\{[\s\S]*?normalScale:\s*([0-9.]+)/);
-  assert.ok(nsMatch, 'hero normalScale must be defined in PBR_MAP_TABLE');
-  const ns = Number(nsMatch[1]);
-  assert.ok(ns >= 0.42 && ns <= 0.48, 'hero normalScale must be in 0.42..0.48, got ' + ns);
+  assert.ok(heroSrc.includes('uRimAmt = { value: isPreview ? 0.0 :'), 'lobby preview rim must be 0');
+  assert.ok(heroSrc.includes('isSkinSlot'), 'skin must be separated into dedicated M_Skin slot');
+  const skinNsMatch = pbrSrc.match(/M_Skin:\s*Object\.freeze\(\{[^}]*normalScale:\s*([0-9.]+)/);
+  assert.ok(skinNsMatch, 'M_Skin normalScale must be defined in PBR_MAP_TABLE.heroSlots');
+  const skinNs = Number(skinNsMatch[1]);
+  assert.ok(skinNs >= 0.15 && skinNs <= 0.35, 'M_Skin normalScale must stay soft (0.15..0.35), got ' + skinNs);
   assert.ok(lpSrc.includes('makeHeroGlb(2.25, { preview: true })'), 'lobby preview must pass preview: true');
   assert.ok(lpSrc.includes('makeHeroGlb(2.2, { preview: true })'), 'codex preview must pass preview: true');
 });

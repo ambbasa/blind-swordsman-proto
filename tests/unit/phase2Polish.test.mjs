@@ -43,7 +43,7 @@ test('Phase 2.3 (glbhero.js, lobbyPreview3d.js): robe/ribbon vertex sway with v6
   assert.ok(heroSrc.includes('uDashBoost'));
   assert.ok(heroSrc.includes('export function tickHeroGlbSway'));
   assert.ok(heroSrc.includes('uRimAmt = { value: isPreview ? 0.0 : 0.11 }'));
-  assert.ok(heroSrc.includes('nonPerturbedNormal, isSkin * 0.75'));
+  assert.ok(heroSrc.includes('isSkinSlot') && heroSrc.includes('PBR_MAP_TABLE.heroSlots'));
 
   const lobbySrc = read('v2/js/lobbyPreview3d.js');
   assert.ok(lobbySrc.includes('tickHeroGlbSway(hero, dt, false)'));

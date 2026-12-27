@@ -1,9 +1,9 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v632';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v632';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v632';
-import { tickWeaponFx3D } from './weapons3d.js?v=v632';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v633';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v633';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v633';
+import { tickWeaponFx3D } from './weapons3d.js?v=v633';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -256,19 +256,19 @@ export function startLobby3d(canvas, cloakProf, forgeLv, opts) {
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.05;
     if (!scene) {
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(38, 1, 0.1, 30);
-      scene.add(new THREE.AmbientLight(0x2b303a, 0.48));
-      const key = new THREE.DirectionalLight(0xfff1dc, 1.72);
-      key.position.set(2.4, 3.8, 3.0);
+      scene.add(new THREE.AmbientLight(0x262c38, 0.28));
+      const key = new THREE.DirectionalLight(0xffedd2, 2.15);
+      key.position.set(2.4, 3.6, 3.2);
       scene.add(key);
-      const fill = new THREE.DirectionalLight(0x7c98b8, 0.48);
-      fill.position.set(-3.0, 2.0, 1.5);
+      const fill = new THREE.DirectionalLight(0x7c98b8, 0.40);
+      fill.position.set(-3.0, 2.0, 1.6);
       scene.add(fill);
-      const rim = new THREE.DirectionalLight(0xe6eef8, 1.18);
-      rim.position.set(-1.2, 2.6, -3.2);
+      const rim = new THREE.DirectionalLight(0xd8eaff, 1.65);
+      rim.position.set(-1.3, 2.7, -3.1);
       scene.add(rim);
       envTex = getMetalStudioEnv(renderer);
       if (envTex) scene.environment = envTex;

@@ -30,7 +30,7 @@ test('v4 3D cloak profiles cover all 7 cloaks with snow_sage luminance recolor',
     assert.ok(inkSrc.includes(id + ':'), 'Missing cloak shader profile: ' + id);
   }
   assert.ok(inkSrc.includes('export function cloakShaderProfileOf('));
-  assert.ok(glbSrc.includes('vec3 recolor = uCloakTint * fold'), 'GLB cloak shader must use luminance-preserving recolor');
+  assert.ok(glbSrc.includes('uCloakTint * fold'), 'GLB cloak shader must use luminance-preserving recolor');
 });
 
 test('v4 codex bulk milestone claim is idempotent and portrait resolver avoids 404s', async () => {
@@ -75,12 +75,12 @@ test('v4 itemArt ships 10 trail WebPs and 7 dedicated cloak WebPs on disk', asyn
   assert.equal(ICON_ASSET_COUNTS.cloaks, 7);
   for (const tid of ['ink', 'jade_bamboo', 'crimson_moon', 'gold_leaf', 'samsara_lotus', 'samsara_crimson', 'samsara_abyss', 'celadon_wave', 'obsidian_lightning', 'astral_gold_void']) {
     const tag = getCosmeticSvg('trail', tid);
-    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v632'), 'Trail WebP tag missing: ' + tid);
+    assert.ok(tag.includes('assets/icons/trail_' + tid + '.webp?v=v633'), 'Trail WebP tag missing: ' + tid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/trail_' + tid + '.webp')), 'Trail WebP file missing: ' + tid);
   }
   for (const cid of ['celadon_sovereign', 'obsidian_dragon', 'astral_ink_emperor']) {
     const tag = getCosmeticSvg('cloak', cid);
-    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v632'), 'Cloak WebP tag missing: ' + cid);
+    assert.ok(tag.includes('assets/icons/cloak_' + cid + '.webp?v=v633'), 'Cloak WebP tag missing: ' + cid);
     assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/icons/cloak_' + cid + '.webp')), 'Cloak WebP file missing: ' + cid);
   }
 });
@@ -100,7 +100,7 @@ test('codex 3d viewer resolves all 11 monster portrait WebPs with v613 cache bus
   assert.equal(monsters.length, 11);
   for (const id of monsters) {
     const p = codexPortraitPathOf(id);
-    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v632');
+    assert.equal(p, 'assets/portraits/portrait_' + id + '.webp?v=v633');
     assert.ok(fs.existsSync(path.join(ROOT, 'v2', 'assets', 'portraits', 'portrait_' + id + '.webp')), 'missing ' + id);
   }
 });
@@ -196,12 +196,11 @@ test('v613 result screen: single source of truth for goal & CTA and no duplicate
   assert.match(rlSrc, /_rawWhy !== msg/, 'runLoop must not duplicate defeat message in defeat review card');
 });
 
-test('v613 cloak shader: glbhero.js excludes head/hair via aHeadMask and keeps sword meshes isolated', () => {
-  const heroSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
-  assert.match(heroSrc, /aHeadMask/, 'glbhero.js must compute per-vertex aHeadMask');
-  assert.match(heroSrc, /vHeadMask/, 'glbhero.js must pass vHeadMask to fragment shader');
-  assert.ok(heroSrc.includes('isCloth = (1.0 - isSkin) * (1.0 - isHeadRegion)'), 'isCloth must exclude head/hair region');
-  assert.ok(heroSrc.includes('if (isSword)') && heroSrc.includes('swordMeshes.push(o)'), 'sword meshes must remain outside cloak recolor branch');
+test('v613/Phase1 cloak shader: glbhero.js isolates M_Skin/M_Hair_Blindfold from M_Cloth and keeps sword meshes isolated', () => {
+  const glbSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
+  assert.ok(glbSrc.includes('isSkinSlot') && glbSrc.includes('isClothSlot'), 'Phase 1 separates skin/hair/cloth material slots');
+  assert.ok(glbSrc.includes('isCloakBody'), 'glbhero.js must tag only M_Cloth with isCloakBody');
+  assert.ok(glbSrc.includes('swordMeshes'), 'glbhero.js must keep swordMeshes isolated');
 });
 
 test('v615 codex master-detail 3-tab structure, 5-category filter, and prev/next cycling', async () => {

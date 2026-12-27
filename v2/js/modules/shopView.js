@@ -25,12 +25,12 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v632';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v632';
-import { getInkShopOffer } from './samsaraSink.js?v=v632';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v632';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v632';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v632';
+import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v633';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v633';
+import { getInkShopOffer } from './samsaraSink.js?v=v633';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v633';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v633';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v633';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -213,7 +213,7 @@ export function renderShopTabView(opts) {
       const ed = CODEX_ESSENCE_DEFS[_codexSchoolId] || CODEX_ESSENCE_DEFS.flash;
       const essMap = ensureCodexEssence(save);
       if (essPill) essPill.hidden = false;
-      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v632';
+      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v633';
       if (essVal) essVal.textContent = String(essMap[_codexSchoolId] || 0);
     } else if (essPill) {
       essPill.hidden = true;

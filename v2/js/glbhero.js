@@ -1,21 +1,21 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v632';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v632';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v633';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v633';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v632';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v632';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v632';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v632';
+import { makeRig, tickPose } from './glbpose.js?v=v633';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v633';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v633';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v633';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v632', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v633', import.meta.url).href;
 const CLOAK_TEX_URLS = {
-  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v632', import.meta.url).href,
-  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v632', import.meta.url).href,
-  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v632', import.meta.url).href,
-  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v632', import.meta.url).href,
-  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v632', import.meta.url).href,
-  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v632', import.meta.url).href
+  snow_sage: new URL('../assets/cloaks/hero_cloak_snow_sage.webp?v=v633', import.meta.url).href,
+  crimson_guard: new URL('../assets/cloaks/hero_cloak_crimson_guard.webp?v=v633', import.meta.url).href,
+  gilded_eclipse: new URL('../assets/cloaks/hero_cloak_gilded_eclipse.webp?v=v633', import.meta.url).href,
+  celadon_sovereign: new URL('../assets/cloaks/hero_cloak_celadon_sovereign.webp?v=v633', import.meta.url).href,
+  obsidian_dragon: new URL('../assets/cloaks/hero_cloak_obsidian_dragon.webp?v=v633', import.meta.url).href,
+  astral_ink_emperor: new URL('../assets/cloaks/hero_cloak_astral_ink_emperor.webp?v=v633', import.meta.url).href
 };
 const cloakTexCache = new Map();
 let cloakTexLoader = null;
@@ -101,7 +101,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v632', e);
+    console.warn('[심안] hero.glb?v=v633', e);
     pending = null;
     return null;
   });
@@ -163,203 +163,166 @@ export function makeHeroGlb(height, opts) {
         o.castShadow = true;
         swordMeshes.push(o);
       } else {
-        /* v1.01 3d-cloth-material: Hero_Body는 MeshPhysicalMaterial 직물 sheen(무명/비단 광택) 적용 */
-        let targetMat = mat;
-        if (!isHead) {
+        /* Phase 1 PBR 리빌드: 5-슬롯 분리 머티리얼(M_Skin / M_Hair_Blindfold / M_Cloth / M_Leather / M_Metal) */
+        const rawMatName = (srcMat && srcMat.name) ? srcMat.name : '';
+        const slotKey = /^M_(Skin|Hair_Blindfold|Cloth|Leather|Metal)$/.test(rawMatName) ? rawMatName : (isHead ? 'M_Skin' : 'M_Cloth');
+        const isSkinSlot = slotKey === 'M_Skin';
+        const isHairSlot = slotKey === 'M_Hair_Blindfold';
+        const isClothSlot = slotKey === 'M_Cloth';
+        const isLeatherSlot = slotKey === 'M_Leather';
+        const isMetalSlot = slotKey === 'M_Metal';
+        const slotPbr = (PBR_MAP_TABLE.heroSlots && PBR_MAP_TABLE.heroSlots[slotKey]) || PBR_MAP_TABLE.hero;
+
+        let targetMat = null;
+        if (isClothSlot) {
           const phys = new THREE.MeshPhysicalMaterial({
+            name: slotKey,
             color: 0xffffff,
             map: mat.map || null,
             normalMap: mat.normalMap || null,
             normalScale: new THREE.Vector2(0.85, 0.85),
             roughnessMap: mat.roughnessMap || null,
-            roughness: mat.roughnessMap ? 0.88 : 0.78,
+            roughness: 0.86,
             metalness: 0.0,
-            sheen: 0.14,
-            sheenRoughness: 0.68,
-            sheenColor: new THREE.Color(0x9ca4b0)
+            sheen: 0.30,
+            sheenRoughness: 0.72,
+            sheenColor: new THREE.Color(0x9ca4b0),
+            envMapIntensity: 0.58,
+            side: THREE.DoubleSide
           });
-          if (phys.map) {
-            phys.map.anisotropy = 4;
-            phys.map.minFilter = THREE.LinearMipmapLinearFilter;
-            phys.map.magFilter = THREE.LinearFilter;
-          }
-          if (phys.userData.baseMap === undefined) phys.userData.baseMap = phys.map || null;
           phys.userData.isCloakBody = true;
-          bindPbrMapsToMaterial(phys, PBR_MAP_TABLE.hero);
-          phys.emissive = new THREE.Color(0x000000);
-          phys.emissiveIntensity = 0.0;
-          phys.customProgramCacheKey = function () { return 'hero-ink-rim-v590'; };
-          mat.dispose();
           targetMat = phys;
         } else {
-          targetMat.roughness = targetMat.roughnessMap ? 0.86 : 0.76;
-          targetMat.metalness = 0.0;
-          if (targetMat.normalMap) targetMat.normalScale = new THREE.Vector2(0.75, 0.75);
-          if (targetMat.color) targetMat.color.setHex(0xffffff);
-          if (targetMat.map) {
-            targetMat.map.anisotropy = 4;
-            targetMat.map.minFilter = THREE.LinearMipmapLinearFilter;
-            targetMat.map.magFilter = THREE.LinearFilter;
-          }
-          targetMat.emissive = new THREE.Color(0x000000);
-          targetMat.emissiveIntensity = 0.0;
-          targetMat.customProgramCacheKey = function () { return 'hero-head-ink-rim-v590'; };
+          const std = new THREE.MeshStandardMaterial({
+            name: slotKey,
+            color: 0xffffff,
+            map: mat.map || null,
+            normalMap: mat.normalMap || null,
+            normalScale: new THREE.Vector2(slotPbr.normalScale || 0.55, slotPbr.normalScale || 0.55),
+            roughnessMap: mat.roughnessMap || null,
+            roughness: isMetalSlot ? 0.32 : (isHairSlot ? 0.44 : (isSkinSlot ? 0.52 : 0.58)),
+            metalness: isMetalSlot ? 0.95 : (isLeatherSlot ? 0.05 : 0.0),
+            envMapIntensity: isMetalSlot ? 1.45 : (isLeatherSlot ? 0.88 : (isHairSlot ? 0.72 : 0.58)),
+            side: isHairSlot ? THREE.DoubleSide : THREE.FrontSide
+          });
+          std.userData.isCloakBody = false;
+          targetMat = std;
         }
+        if (targetMat.map) {
+          targetMat.map.anisotropy = 4;
+          targetMat.map.minFilter = THREE.LinearMipmapLinearFilter;
+          targetMat.map.magFilter = THREE.LinearFilter;
+        }
+        targetMat.userData.heroSlot = slotKey;
+        if (targetMat.userData.baseMap === undefined) targetMat.userData.baseMap = targetMat.map || null;
+        targetMat.emissive = new THREE.Color(0x000000);
+        targetMat.emissiveIntensity = 0.0;
+        bindPbrMapsToMaterial(targetMat, slotPbr);
+        mat.dispose();
         mat = targetMat;
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
         mat.userData.uRimAmt = { value: isPreview ? 0.0 : 0.11 };
         mat.userData.uSwayTime = { value: 0.0 };
         mat.userData.uDashBoost = { value: 0.0 };
-        mat.customProgramCacheKey = function () { return isHead ? 'hero-head-pbr-clean-v592' : 'hero-pbr-clean-v592-sway'; };
-        if (!isHead) {
+        const needsSway = isClothSlot || isHairSlot;
+        mat.customProgramCacheKey = function () { return 'hero-pbr-clean-v592-' + slotKey + (needsSway ? '-sway' : ''); };
+
+        if (needsSway) {
           const geom = o.geometry;
-          if (geom && geom.attributes && geom.attributes.position && !geom.attributes.aHeadMask) {
+          if (geom && geom.attributes && geom.attributes.position && !geom.attributes.aSwayMask) {
             const posAttr = geom.attributes.position;
             const siAttr = geom.attributes.skinIndex;
             const swAttr = geom.attributes.skinWeight;
-            const headBoneIdx = new Set();
-            const neckBoneIdx = new Set();
+            const armBoneIdx = new Set();
             if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones) {
               o.skeleton.bones.forEach(function (bn, bi) {
                 const bName = bn && bn.name ? bn.name : '';
-                if (/head/i.test(bName)) headBoneIdx.add(bi);
-                else if (/neck/i.test(bName)) neckBoneIdx.add(bi);
+                if (/arm|hand|thumb|index|shoulder/i.test(bName)) armBoneIdx.add(bi);
               });
             }
             geom.computeBoundingBox();
             const bb = geom.boundingBox;
             const minY = bb ? bb.min.y : 0;
             const spanY = Math.max(1e-4, bb ? (bb.max.y - bb.min.y) : 1);
-            const maskArr = new Float32Array(posAttr.count);
-            for (let vi = 0; vi < posAttr.count; vi++) {
-              const normY = (posAttr.getY(vi) - minY) / spanY;
-              let headW = 0;
-              let neckW = 0;
-              if (siAttr && swAttr) {
-                const i0 = siAttr.getX(vi), i1 = siAttr.getY(vi), i2 = siAttr.getZ(vi), i3 = siAttr.getW(vi);
-                const w0 = swAttr.getX(vi), w1 = swAttr.getY(vi), w2 = swAttr.getZ(vi), w3 = swAttr.getW(vi);
-                if (headBoneIdx.has(i0)) headW += w0;
-                if (headBoneIdx.has(i1)) headW += w1;
-                if (headBoneIdx.has(i2)) headW += w2;
-                if (headBoneIdx.has(i3)) headW += w3;
-                if (neckBoneIdx.has(i0)) neckW += w0;
-                if (neckBoneIdx.has(i1)) neckW += w1;
-                if (neckBoneIdx.has(i2)) neckW += w2;
-                if (neckBoneIdx.has(i3)) neckW += w3;
-              }
-              const boneMask = headW > 0.04 ? 1.0 : (neckW > 0.25 && normY > 0.77 ? Math.min(1.0, neckW * 2.5) : 0.0);
-              const heightMask = normY > 0.835 ? 1.0 : (normY > 0.805 ? (normY - 0.805) / 0.03 : 0.0);
-              maskArr[vi] = Math.max(boneMask, heightMask);
-            }
-            geom.setAttribute('aHeadMask', new THREE.BufferAttribute(maskArr, 1));
-            const swayArr = new Float32Array(posAttr.count);
-            const armBoneIdx = new Set();
-            const legBoneIdx = new Set();
-            if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones) {
-              o.skeleton.bones.forEach(function (bn, bi) {
-                const bName = bn && bn.name ? bn.name : '';
-                if (/shoulder|clavicle|arm|elbow|forearm|wrist|hand|finger/i.test(bName)) armBoneIdx.add(bi);
-                else if (/thigh|calf|shin|knee|ankle|foot|toe/i.test(bName)) legBoneIdx.add(bi);
-              });
-            }
-            const cx = bb ? (bb.min.x + bb.max.x) * 0.5 : 0;
-            const cz = bb ? (bb.min.z + bb.max.z) * 0.5 : 0;
+            const midX = bb ? (bb.min.x + bb.max.x) * 0.5 : 0;
+            const midZ = bb ? (bb.min.z + bb.max.z) * 0.5 : 0;
             const spanX = Math.max(1e-4, bb ? (bb.max.x - bb.min.x) : 1);
             const spanZ = Math.max(1e-4, bb ? (bb.max.z - bb.min.z) : 1);
-            const maxR = Math.max(1e-4, Math.hypot(spanX * 0.5, spanZ * 0.5));
+            const swayArr = new Float32Array(posAttr.count);
             for (let vi = 0; vi < posAttr.count; vi++) {
-              const normY = (posAttr.getY(vi) - minY) / spanY;
-              const dx = posAttr.getX(vi) - cx;
-              const dz = posAttr.getZ(vi) - cz;
-              const radN = Math.hypot(dx, dz) / maxR;
+              const px = posAttr.getX(vi), py = posAttr.getY(vi), pz = posAttr.getZ(vi);
+              const normY = (py - minY) / spanY;
+              const dx = px - midX, dz = pz - midZ;
+              const radN = Math.hypot(dx / (spanX * 0.5), dz / (spanZ * 0.5));
               let armW = 0;
-              let legW = 0;
               if (siAttr && swAttr) {
-                const i0 = siAttr.getX(vi), i1 = siAttr.getY(vi), i2 = siAttr.getZ(vi), i3 = siAttr.getW(vi);
-                const w0 = swAttr.getX(vi), w1 = swAttr.getY(vi), w2 = swAttr.getZ(vi), w3 = swAttr.getW(vi);
-                if (armBoneIdx.has(i0)) armW += w0;
-                if (armBoneIdx.has(i1)) armW += w1;
-                if (armBoneIdx.has(i2)) armW += w2;
-                if (armBoneIdx.has(i3)) armW += w3;
-                if (legBoneIdx.has(i0)) legW += w0;
-                if (legBoneIdx.has(i1)) legW += w1;
-                if (legBoneIdx.has(i2)) legW += w2;
-                if (legBoneIdx.has(i3)) legW += w3;
+                for (let k = 0; k < 4; k++) {
+                  const bi = siAttr.getComponent(vi, k);
+                  const bw = swAttr.getComponent(vi, k);
+                  if (armBoneIdx.has(bi)) armW += bw;
+                }
               }
               let m = 0;
-              if (normY > 0.045 && normY < 0.34) {
-                const yFade = normY < 0.09 ? (normY - 0.045) / 0.045 : (0.34 - normY) / 0.25;
-                const rFade = Math.max(0, Math.min(1, (radN - 0.20) / 0.36));
-                m = Math.max(m, Math.min(1, yFade) * rFade * 0.85 * (1.0 - Math.min(0.65, legW * 0.65)));
+              if (isClothSlot && normY > 0.02 && normY < 0.34) {
+                const hem = Math.sin(((normY - 0.04) / 0.40) * Math.PI);
+                m = Math.max(m, hem * Math.min(1, radN * 0.9) * 0.55);
               }
-              if (normY > 0.78 && dz < -spanZ * 0.06 && radN > 0.22) {
+              if (isHairSlot && dz < -spanZ * 0.16 && radN > 0.28) {
                 const ribFade = Math.max(0, Math.min(1, (-dz / spanZ - 0.06) / 0.20));
-                m = Math.max(m, ribFade * 0.70);
+                m = Math.max(m, ribFade * 0.65);
               }
               if (armW > 0.12) m *= Math.max(0, 1.0 - armW * 2.5);
               swayArr[vi] = Math.max(0, Math.min(1, m));
             }
             geom.setAttribute('aSwayMask', new THREE.BufferAttribute(swayArr, 1));
           }
-          mat.onBeforeCompile = function (shader) {
-            shader.uniforms.uCloakTint = mat.userData.uCloakTint;
-            shader.uniforms.uCloakMix = mat.userData.uCloakMix;
-            shader.uniforms.uRimAmt = mat.userData.uRimAmt;
+        }
+
+        mat.onBeforeCompile = function (shader) {
+          shader.uniforms.uCloakTint = mat.userData.uCloakTint;
+          shader.uniforms.uCloakMix = mat.userData.uCloakMix;
+          shader.uniforms.uRimAmt = mat.userData.uRimAmt;
+          if (needsSway) {
             shader.uniforms.uSwayTime = mat.userData.uSwayTime;
             shader.uniforms.uDashBoost = mat.userData.uDashBoost;
-            shader.vertexShader = "attribute float aHeadMask;\nattribute float aSwayMask;\nuniform float uSwayTime;\nuniform float uDashBoost;\nvarying float vHeadMask;\n" + shader.vertexShader;
+            shader.vertexShader = "attribute float aSwayMask;\nuniform float uSwayTime;\nuniform float uDashBoost;\n" + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace(
               "#include <begin_vertex>",
-              "#include <begin_vertex>\nvHeadMask = aHeadMask;\nif (aSwayMask > 0.001) {\n  float swayAmp = (0.016 + uDashBoost * 0.038) * aSwayMask;\n  float swayPh = uSwayTime * (2.2 + uDashBoost * 3.2) + position.y * 5.0 + position.x * 3.1;\n  transformed.x += sin(swayPh) * swayAmp;\n  transformed.z += (cos(swayPh * 0.85) * 0.72 - uDashBoost * 0.58) * swayAmp;\n}"
+              "#include <begin_vertex>\nif (aSwayMask > 0.001) {\n  float swayAmp = (0.016 + uDashBoost * 0.038) * aSwayMask;\n  float swayPh = uSwayTime * (2.2 + uDashBoost * 3.2) + position.y * 5.0 + position.x * 3.1;\n  transformed.x += sin(swayPh) * swayAmp;\n  transformed.z += (cos(swayPh * 0.85) * 0.72 - uDashBoost * 0.58) * swayAmp;\n}"
             );
-            shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nuniform float uRimAmt;\nvarying float vHeadMask;\n" + shader.fragmentShader;
+          }
+          shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nuniform float uRimAmt;\n" + shader.fragmentShader;
+          if (isClothSlot) {
             shader.fragmentShader = shader.fragmentShader.replace(
               "#include <map_fragment>",
               "#include <map_fragment>\n" +
-              "float cLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n" +
-              "float isSkin = step(0.16, cLum) * step(diffuseColor.g * 1.06, diffuseColor.r) * step(diffuseColor.b * 1.10, diffuseColor.g);\n" +
               "if (uCloakMix > 0.001) {\n" +
-              "  float isHeadRegion = clamp(vHeadMask, 0.0, 1.0);\n" +
-              "  float isCloth = (1.0 - isSkin) * (1.0 - isHeadRegion);\n" +
+              "  float cLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n" +
               "  float fold = clamp(0.28 + pow(max(cLum, 0.002), 0.42) * 1.15, 0.24, 1.32);\n" +
-              "  vec3 recolor = uCloakTint * fold;\n" +
-              "  diffuseColor.rgb = mix(diffuseColor.rgb, recolor, uCloakMix * isCloth);\n" +
+              "  diffuseColor.rgb = mix(diffuseColor.rgb, uCloakTint * fold, uCloakMix);\n" +
               "}"
             );
+          }
+          if (isSkinSlot) {
+            /* 약한 서브서피스 산란 근사: 피부 음영이 회색 점토로 죽지 않게 따뜻한 혈색 보정 */
             shader.fragmentShader = shader.fragmentShader.replace(
-              "#include <roughnessmap_fragment>",
-              "#include <roughnessmap_fragment>\n" +
-              "roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.62), isSkin * 0.55);"
+              "#include <emissivemap_fragment>",
+              "#include <emissivemap_fragment>\n" +
+              "float sssRim = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.8);\n" +
+              "totalEmissiveRadiance += diffuseColor.rgb * vec3(0.16, 0.06, 0.04) * (0.35 + sssRim * 0.65);"
             );
-            shader.fragmentShader = shader.fragmentShader.replace(
-              "#include <normal_fragment_maps>",
-              "#include <normal_fragment_maps>\n" +
-              "normal = normalize(mix(normal, nonPerturbedNormal, isSkin * 0.75));"
-            );
+          } else {
             shader.fragmentShader = shader.fragmentShader.replace(
               "#include <emissivemap_fragment>",
               "#include <emissivemap_fragment>\n" +
               "if (uRimAmt > 0.001) {\n" +
-              "  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 4.2);\n" +
-              "  totalEmissiveRadiance += vec3(0.78, 0.82, 0.88) * hRimF * uRimAmt * (1.0 - isSkin);\n" +
+              "  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 4.0);\n" +
+              "  totalEmissiveRadiance += vec3(0.78, 0.84, 0.92) * hRimF * uRimAmt;\n" +
               "}"
             );
-          };
-        } else {
-          mat.onBeforeCompile = function (shader) {
-            shader.uniforms.uRimAmt = mat.userData.uRimAmt;
-            shader.fragmentShader = "uniform float uRimAmt;\n" + shader.fragmentShader;
-            shader.fragmentShader = shader.fragmentShader.replace(
-              "#include <emissivemap_fragment>",
-              "#include <emissivemap_fragment>\n" +
-              "if (uRimAmt > 0.001) {\n" +
-              "  float hRimH = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 4.2);\n" +
-              "  totalEmissiveRadiance += vec3(0.78, 0.82, 0.88) * hRimH * (uRimAmt * 0.75);\n" +
-              "}"
-            );
-          };
-        }
+          }
+        };
         o.castShadow = true;
         bodyMeshes.push(o);
       }
@@ -372,8 +335,12 @@ export function makeHeroGlb(height, opts) {
   });
 
   scene.updateMatrixWorld(true);
-  const measureTarget = bodyMeshes[0] || scene;
-  const box = new THREE.Box3().setFromObject(measureTarget);
+  const box = new THREE.Box3();
+  if (bodyMeshes.length) {
+    for (let bi = 0; bi < bodyMeshes.length; bi++) box.expandByObject(bodyMeshes[bi]);
+  } else {
+    box.setFromObject(scene);
+  }
   const size = box.getSize(new THREE.Vector3());
   const fit = new THREE.Group();
   const k = (height || 2.45) / Math.max(1e-4, size.y);
@@ -399,8 +366,12 @@ export function makeHeroGlb(height, opts) {
     actions.idle.setEffectiveWeight(1);
   }
 
-  let handR = null;
-  scene.traverse(function (o) { if (o.isBone && o.name === 'hand_r') handR = o; });
+  const SOCKET_NAMES = ['hand_r', 'shoulder_l', 'shoulder_r', 'back_cloak', 'waist_center', 'chest_emblem'];
+  const sockets = {};
+  scene.traverse(function (o) {
+    if (o && o.name && SOCKET_NAMES.indexOf(o.name) !== -1) sockets[o.name] = o;
+  });
+  const handR = sockets.hand_r || null;
   const trailAnchor = heroDao ? heroDao.group : handR;
   const trail = trailAnchor ? createWeaponTrail(fit, trailAnchor, {
     baseLocal: heroDao ? heroDao.baseLocal : new THREE.Vector3(0, 0.12, 0.0),
@@ -433,6 +404,7 @@ export function makeHeroGlb(height, opts) {
     actions: actions,
     rig: rig,
     bodyMeshes: bodyMeshes,
+    sockets: sockets,
     outlineMeshes: outlineMeshes,
     swordMeshes: swordMeshes,
     allMeshes: allMeshes,
@@ -639,7 +611,7 @@ export function setHeroGlbTint(G, r, g, b) {
     if (m.userData.uCloakTint) m.userData.uCloakTint.value.copy(G.cloakTint);
     if (m.userData.uCloakMix) m.userData.uCloakMix.value = G.cloakMix || 0;
       /* v1.01 3d-cloth-material: 도포별 직물(무명/설산비단/진홍비단/금사비단) sheen 차별화 */
-      if (m.isMeshPhysicalMaterial) {
+      if (m.isMeshPhysicalMaterial && m.userData.isCloakBody) {
         const cid = G.cloakId || 'ink';
         if (cid === 'gilded_eclipse') { m.roughness = 0.86; m.sheen = 0.18; m.sheenRoughness = 0.80; m.sheenColor.setHex(0xf0ca68); }
         else if (cid === 'crimson_guard') { m.roughness = 0.90; m.sheen = 0.12; m.sheenRoughness = 0.85; m.sheenColor.setHex(0xd86250); }
@@ -729,4 +701,10 @@ export function applyHeroGlbSwordTrail(G, swordHex, coreHex, hotHex) {
       m.emissiveIntensity = ud.baseEmissiveInt;
     }
   }
+}
+
+export function getHeroSocket(G, name) {
+  if (!G || !name) return null;
+  if (G.sockets && G.sockets[name]) return G.sockets[name];
+  return G.scene ? G.scene.getObjectByName(name) : null;
 }

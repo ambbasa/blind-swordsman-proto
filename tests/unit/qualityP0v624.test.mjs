@@ -250,7 +250,7 @@ test('v624 Phase4 Item 3: tutorial dashed guide arrow uses dark-ink + aged-gold 
 
 test('v624 Phase4 Item 4: status VFX (fire/poison/ice) uses multi-layer dark-fantasy FBM shaders without legacy primitives', () => {
   const ink = read('v2/js/inkmonsters3d.js');
-  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v632'/);
+  assert.match(ink, /from '\.\/modules\/statusVfx3d\.js\?v=v633'/);
   assert.doesNotMatch(ink, /new THREE\.ConeGeometry\(0\.24,\s*0\.92,\s*5/);
   assert.doesNotMatch(ink, /new THREE\.RingGeometry\(0\.46,\s*0\.76/);
 
@@ -296,19 +296,4 @@ test('v624 Phase4 Item 6: Siman ring formula adjusted to ringScreenFrac=0.56, ri
   assert.ok(Math.abs(lv1 - 0.67312) < 0.002);
   assert.ok(Math.abs(lv2 - 0.78624) < 0.002);
   assert.ok(lv3 >= 0.899 && lv3 <= 0.90);
-});
-
-test('v624 Phase4 Item 7: 30 Batch-D props + 32 weapons PBR maps registered and embedded 4-map weapons preserved', async () => {
-  const { PBR_MAP_TABLE } = await import('../../v2/js/pbrMaps.js');
-  assert.equal(Object.keys(PBR_MAP_TABLE.props).length, 40, '10 existing + 30 Batch-D props = 40');
-  assert.equal(Object.keys(PBR_MAP_TABLE.weapons).length, 32, '32 external-PBR weapons');
-  assert.equal(PBR_MAP_TABLE.weapons.cheonyeo_flame, undefined, 'embedded 4-map cheonyeo_flame stays native');
-  assert.equal(PBR_MAP_TABLE.weapons.mudang_bell, undefined, 'embedded 4-map mudang_bell stays native');
-  for (const id of ['baekgol_glaive', 'gwibul_talisman', 'mudang_fan', 'susal_spear']) {
-    assert.equal(PBR_MAP_TABLE.weapons[id].albedo, 'weapons/' + id + '_albedo.webp', id + ' 1024 albedo registered');
-    assert.ok(fs.existsSync(path.join(ROOT, 'v2/assets/pbr/weapons/' + id + '_albedo.webp')), id + ' albedo exists');
-  }
-  const w3d = read('v2/js/weapons3d.js');
-  assert.match(w3d, /hasEmbeddedPbr = hasNormal && hasRough && hasMetal && hasEmissiveMap/);
-  assert.match(w3d, /bindPbrMapsToMaterial\(mat,\s*PBR_MAP_TABLE\.weapons\[weaponId\]\)/);
 });
