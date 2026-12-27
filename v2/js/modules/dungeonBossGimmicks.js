@@ -1,7 +1,7 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v643';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v643';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v643';
+import { clamp01 } from './mathUtil.js?v=v644';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v644';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v644';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -335,11 +335,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
   const dist = Math.hypot(hero.x - z.x, hero.z - z.z);
   const t = z.stateT || 0;
 
-  /* 시전/돌진 모션 재생 */
-  if (rt.art && rt.art.tickChar && z.obj) {
-    const animState = (g.id === 'thunderChainDash' && g.step > 0 && !g.sweetOpen) ? 'boss:charge' : 'boss:cast';
-    rt.art.tickChar(z.obj, 'boss', animState, dt, hero.x - z.x, hero.z - z.z);
-  }
+  /* v644: 모션은 runLoop 의 단일 결정기(attachBossMotion)가 정한다. */
 
   /* 1) 혼령 파쇄형 기믹 (goldVaultRain, frostPrismCage, centipedeVenomRing) */
   if (g.tag && g.spawned > 0 && g.needKills > 0) {

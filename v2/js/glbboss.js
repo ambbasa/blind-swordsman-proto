@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v643';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v644';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v643';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v643';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v643';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v643';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v643';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v643';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v643';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v644';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v644';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v644';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v644';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v644';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v644';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v644';
+import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v644';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -33,7 +34,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v643', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v644', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -628,7 +629,17 @@ export function tickBossGlb(G, H, dt) {
     if (_wScale != null && G.actions[G.cur]) G.actions[G.cur].setEffectiveTimeScale(_wScale);
   }
   if (G.actions.walk && H.actions.walk) G.actions.walk.setEffectiveTimeScale(H.actions.walk.getEffectiveTimeScale());
+  const _bmDriven = isBoss && H.bossMotion ? driveBossGlbMotion(G, H, dt) : false;
+  if (_bmDriven && G._bmRecover) {
+    /* v644: 후딜 — 기존 동작 위에 Stagger 끝부분을 가중치 0.6 으로 겹친다 */
+    const _ra = G.actions[G.cur];
+    if (_ra) _ra.setEffectiveWeight(0.6);
+    const _base = G.actions.idle;
+    if (_base && _base !== _ra) { _base.enabled = true; _base.play(); _base.setEffectiveWeight(0.4); }
+  }
   G.mixer.update(dt);
+  if (_bmDriven) applyBossMotionBones(G);
+  if (isBoss && typeof window !== 'undefined' && window.__simanBossMotionLog) window.__simanBossMotionLog(G.species, H.st, H.bossMotion || null, bossMotionSample(G));
   if (soul && soul.recover) {
     if (!G._soulBones) {
       G._soulBones = {};
@@ -725,7 +736,7 @@ export function setBossPhaseGlb(G, phase, auraHex) {
   if (!G) return;
   G.phase = Math.max(1, phase | 0);
   if (auraHex != null) G.phaseAuraHex = auraHex;
-  if (G.actions && G.actions.cast) once(G, 'cast', 0, 1.18);
+  if (G.actions && G.actions.cast) once(G, 'cast', 0, 0.85); /* v644: 페이즈 전환 포효 — Cast 0.85배 */
   else if (G.castRig) { G.castT = 0; G.castHoldT = 1.05; }
   if (G.trail) {
     const tCol = auraHex != null ? auraHex : (G.phase >= 3 ? 0xfff2a6 : 0xffd27a);

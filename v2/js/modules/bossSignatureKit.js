@@ -1,11 +1,11 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v643';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v643';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v643';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v643';
-import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v643';
+import { clamp01 } from './mathUtil.js?v=v644';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v644';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v644';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v644';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v644';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -172,10 +172,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v643').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v644').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v643').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v644').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
@@ -927,10 +927,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
   const hero = rt.S.hero;
   const t = z.stateT || 0;
 
-  if (rt.art && rt.art.tickChar && z.obj) {
-    const anim = (spec.kind === 'dash_combo' && !g.sweetOpen) ? 'boss:charge' : 'boss:cast';
-    rt.art.tickChar(z.obj, 'boss', anim, dt, hero.x - z.x, hero.z - z.z);
-  }
+  /* v644: 모션은 runLoop 의 단일 결정기(attachBossMotion)가 정한다 — 여기서 tickChar 를 부르면 같은 프레임에 두 번 진행된다. */
   if (g.tag && g.spawned > 0 && g.needKills > 0) {
     g.kills = Math.max(g.kills, g.spawned - countSigProps(rt, g.tag));
     if (g.kills >= g.needKills) return breakSignatureSkill(rt, z, helpers, spec.name + ' 파훼!');
