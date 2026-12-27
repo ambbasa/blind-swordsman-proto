@@ -316,78 +316,126 @@ function updateMarks() {
   drawOverlays(ctx, r, hs);
 }
 /* 프리뷰·락온·보스 예고선·참(斬)·패링 연출을 한 겹에 그린다. */
+function offRingPolyHit(ox, oy, dx, dy, pts) {
+  let best = null;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const ex = b.x - a.x, ey = b.y - a.y;
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-8) continue;
+    const t = ((a.x - ox) * ey - (a.y - oy) * ex) / den;
+    const u = ((a.x - ox) * dy - (a.y - oy) * dx) / den;
+    if (t > 0.5 && u >= -0.001 && u <= 1.001 && (!best || t < best.t)) best = { t: t, x: ox + dx * t, y: oy + dy * t };
+  }
+  return best;
+}
+function offRingInside(x, y, pts) {
+  let c = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const yi = pts[i].y, yj = pts[j].y;
+    if ((yi > y) !== (yj > y) && x < (pts[j].x - pts[i].x) * (y - yi) / ((yj - yi) || 1e-9) + pts[i].x) c = !c;
+  }
+  return c;
+}
+function strokeTaperArc(ctx, pts, width, rgb, alpha) {
+  if (pts.length < 2 || alpha <= 0.01) return;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  const last = pts.length - 1;
+  for (let i = 0; i < last; i++) {
+    const u = (i + 0.5) / last;
+    const a = alpha * Math.pow(Math.sin(Math.PI * u), 1.25);
+    if (a < 0.012) continue;
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + a.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(pts[i].x, pts[i].y);
+    ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
+    ctx.stroke();
+  }
+}
 function drawOffRingWarnings(ctx) {
   if (!rt.S || !rt.S.playing || !rt.S.hero || !rt.three) return;
   const ring = rt.lastMarkMetrics && rt.lastMarkMetrics.ring;
-  if (!ring || !(ring.rx > 0)) return;
+  const poly = ring && ring.pts;
+  if (!ring || !poly || poly.length < 8) { if (rt.lastMarkMetrics) rt.lastMarkMetrics.offRingWarnings = []; return; }
   const hero = rt.S.hero;
   const R = rt.ringR();
   const bell = !!(rt.relicOn && rt.relicOn(rt.save, 'oldbell'));
   const maxDist = R * (bell ? 3.2 : 2.2);
+  const inner = R * 1.08;
   const list = [];
   const zs = rt.S.zombies || [];
   for (let i = 0; i < zs.length; i++) {
     const z = zs[i];
     if (!z || !z.alive || z.isClone) continue;
     const d = rt.dist(z, hero);
-    if (d <= R * 1.02 || d > maxDist) continue;
+    if (d <= inner || d > maxDist * (z.isBoss ? 1.25 : 1)) continue;
     list.push({ z: z, d: d });
   }
   const boss = rt.S.boss;
   if (boss && boss.alive && zs.indexOf(boss) < 0) {
     const d = rt.dist(boss, hero);
-    if (d > R * 1.02 && d <= maxDist * 1.25) list.push({ z: boss, d: d, boss: true });
+    if (d > inner && d <= maxDist * 1.25) list.push({ z: boss, d: d, boss: true });
   }
   if (!list.length) { rt.lastMarkMetrics.offRingWarnings = []; return; }
   list.sort(function (a, b) {
     const ab = (a.boss || a.z.isBoss) ? -1 : 0, bb = (b.boss || b.z.isBoss) ? -1 : 0;
     return (ab - bb) || (a.d - b.d);
   });
-  const pick = list.slice(0, 3);
   const hs = rt.heroScreen();
-  const rx = ring.rx, ry = ring.ry > 0 ? ring.ry : ring.rx * 0.55;
-  const t = rt.S.elapsed || 0;
   const drawn = [];
-  pick.forEach(function (it) {
+  let shown = 0;
+  for (let k = 0; k < list.length && shown < 3; k++) {
+    const it = list[k];
     const z = it.z;
     const isBoss = !!(it.boss || z.isBoss);
-    const ep = rt.projectXZ(z.x, z.z, 0.6);
+    const ep = rt.projectXZ(z.x, z.z, 0.15);
+    if (!ep || !ep.ok) continue;
+    if (offRingInside(ep.x, ep.y, poly)) continue;
     const dx = ep.x - hs.x, dy = ep.y - hs.y;
-    if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return;
-    const ang = Math.atan2(dy, dx);
-    const ca = Math.cos(ang), sa = Math.sin(ang);
-    const par = Math.atan2(sa / ry, ca / rx);
-    const ex = hs.x + rx * Math.cos(par), ey = hs.y + ry * Math.sin(par);
-    const threat = (z.windT || 0) > 0 || (z.dashPhase || 0) > 0 || !!z.attacking || (isBoss && (z.tellT || z.telegraph));
-    const pulse = 0.5 + 0.5 * Math.sin(t * (isBoss ? 7 : 4.5) + it.d);
-    const span = isBoss ? 0.46 : 0.30;
-    const hot = !!threat || isBoss;
+    const len = Math.hypot(dx, dy);
+    if (!Number.isFinite(len) || len < 1) continue;
+    const ux = dx / len, uy = dy / len;
+    const hit = offRingPolyHit(hs.x, hs.y, ux, uy, poly);
+    if (!hit) continue;
+    if (len <= hit.t * 1.02) continue;
+    const limit = maxDist * (isBoss ? 1.25 : 1);
+    const fadeIn = Math.min(1, (it.d - inner) / (R * 0.22));
+    const far = Math.max(0, Math.min(1, (limit - it.d) / Math.max(0.001, limit - inner)));
+    const distFade = fadeIn * (0.32 + 0.68 * far);
+    if (distFade <= 0.02) continue;
+    const ang = Math.atan2(uy, ux);
+    const span = isBoss ? 0.40 : 0.28;
+    const arc = [];
+    const N = 22;
+    for (let i = 0; i <= N; i++) {
+      const a = ang - span + (2 * span * i) / N;
+      const h = offRingPolyHit(hs.x, hs.y, Math.cos(a), Math.sin(a), poly);
+      if (h) arc.push(h);
+    }
+    if (arc.length < 3) continue;
+    const peak = (isBoss ? 0.70 : 0.42) * distFade;
     ctx.save();
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(8,6,6,' + (0.55 + 0.2 * pulse).toFixed(3) + ')';
-    ctx.lineWidth = isBoss ? 13 : 9;
-    ctx.beginPath(); ctx.ellipse(hs.x, hs.y, rx + 3, ry + 3, 0, par - span, par + span); ctx.stroke();
-    ctx.strokeStyle = hot
-      ? 'rgba(214,48,34,' + (0.78 + 0.2 * pulse).toFixed(3) + ')'
-      : 'rgba(236,226,206,' + (0.62 + 0.25 * pulse).toFixed(3) + ')';
-    ctx.lineWidth = isBoss ? 7 : 4.5;
-    ctx.beginPath(); ctx.ellipse(hs.x, hs.y, rx + 3, ry + 3, 0, par - span, par + span); ctx.stroke();
-    const tip = (isBoss ? 20 : 13) + pulse * 3;
-    const bx = ex + ca * 9, by = ey + sa * 9;
-    ctx.translate(bx, by);
-    ctx.rotate(ang);
-    ctx.fillStyle = hot ? 'rgba(226,52,36,0.96)' : 'rgba(240,230,208,0.94)';
-    ctx.strokeStyle = 'rgba(8,6,6,0.9)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(tip, 0); ctx.lineTo(0, -tip * 0.55); ctx.lineTo(tip * 0.28, 0); ctx.lineTo(0, tip * 0.55); ctx.closePath();
-    ctx.fill(); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
     if (isBoss) {
-      ctx.beginPath(); ctx.arc(tip * 0.55, 0, 3.2 + pulse * 1.2, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,214,120,0.95)'; ctx.fill();
+      strokeTaperArc(ctx, arc, 11, '225,78,52', peak * 0.55);
+      strokeTaperArc(ctx, arc, 6.5, '225,78,52', peak * 0.72);
+      strokeTaperArc(ctx, arc, 2.4, '255,200,155', Math.min(0.75, peak));
+      const s = 4.6;
+      ctx.translate(hit.x + ux * 1.5, hit.y + uy * 1.5);
+      ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(255,200,155,' + Math.min(0.75, peak).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.moveTo(s, 0); ctx.lineTo(0, -s * 0.42); ctx.lineTo(-s * 0.62, 0); ctx.lineTo(0, s * 0.42);
+      ctx.closePath(); ctx.fill();
+    } else {
+      strokeTaperArc(ctx, arc, 9, '170,222,215', peak * 0.42);
+      strokeTaperArc(ctx, arc, 2.3, '196,232,226', peak);
     }
     ctx.restore();
-    drawn.push({ id: z.id, boss: isBoss, ang: ang, x: ex, y: ey, threat: !!threat, dist: it.d });
-  });
+    drawn.push({ id: z.id, boss: isBoss, ang: ang, x: hit.x, y: hit.y, dist: it.d, alpha: peak, inside: false });
+    shown++;
+  }
   rt.lastMarkMetrics.offRingWarnings = drawn;
 }
 function drawOverlays(ctx, r, hs) {

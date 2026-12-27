@@ -134,6 +134,10 @@ test('v634 off-ring direction warning is drawn by default and old bell widens de
   const fn = ov.slice(ov.indexOf('function drawOffRingWarnings'), ov.indexOf('function drawOverlays'));
   assert.ok(fn.includes("relicOn(rt.save, 'oldbell')"));
   assert.match(fn, /bell \? 3\.2 : 2\.2/);
-  assert.ok(fn.includes('slice(0, 3)'));
+  assert.ok(fn.includes('shown < 3'));
+  assert.ok(fn.includes('R * 1.08'));
+  assert.ok(fn.includes('lighter'));
+  assert.equal(fn.includes('rgba(8,6,6'), false);
+  assert.equal(fn.includes('stroke(); ctx.stroke()'), false);
   assert.equal(/if \(!bell\) return/.test(fn), false);
 });
