@@ -61,7 +61,7 @@ test('v626 A1: three-step delay curve prep 0.35s -> hold 0.32-0.48s at 0.18x -> 
   const dungeon = mkBoss();
   dungeon.sweep = { tele: 0.92 };
   applyHunterWindup(dungeon, { stageNo: 5, stage: { id: 5 }, dailyDungeon: true }, 'sweep');
-  assert.equal(dungeon.sweep.tele, 0.92, 'daily dungeon bosses keep their telegraph');
+  assert.ok(Math.abs(dungeon.sweep.tele - tele) < 1e-9, 'v646: daily dungeon bosses get the soul windup');
   assert.equal(isHunterPilot({ stage: { id: 4 }, dailyDungeon: true }), false);
 
   const glb = readFile('v2/js/glbboss.js');
@@ -161,8 +161,8 @@ test('v626 A2: single charge/sweep/slam get a recover of at least 0.55-0.75s; ot
   assert.equal(hunterAttackEnded(other, { stage: { id: 5 } }, 'sweep', 0.85), true);
   assert.equal(other.state, 'recover');
   const dungeon = mkBoss();
-  assert.equal(hunterAttackEnded(dungeon, { stage: { id: 5 }, dailyDungeon: true }, 'sweep', 0.85), false);
-  assert.equal(dungeon.state, 'walk');
+  assert.equal(hunterAttackEnded(dungeon, { stage: { id: 5 }, dailyDungeon: true }, 'sweep', 0.85), true);
+  assert.equal(dungeon.state, 'recover');
 });
 
 test('v626 A2: recover hit gives poise damage x1.35 and 빈틈! floater, only for the hunter pilot', () => {
@@ -173,7 +173,7 @@ test('v626 A2: recover hit gives poise damage x1.35 and 빈틈! floater, only fo
   assert.deepEqual(texts, ['빈틈!']);
   assert.equal(hunterRecoverPoise(rt, { state: 'stun' }, 0.65), 0.65);
   assert.ok(Math.abs(hunterRecoverPoise({ S: { stage: { id: 5 } } }, z, 0.65) - 0.65 * 1.35) < 1e-9);
-  assert.equal(hunterRecoverPoise({ S: { stage: { id: 5 }, dailyDungeon: true } }, z, 0.65), 0.65);
+  assert.ok(Math.abs(hunterRecoverPoise({ S: { stage: { id: 5 }, dailyDungeon: true } }, z, 0.65) - 0.65 * 1.35) < 1e-9);
   assert.match(readFile('v2/js/modules/bossPhaseRites.js'), /hunterRecoverPoise\(rt, z,/);
 });
 

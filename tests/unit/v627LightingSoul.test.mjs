@@ -26,10 +26,10 @@ test('v627 lighting: exposure, base lights and fog floor are raised', () => {
   assert.doesNotMatch(read('v2/js/modules/world3d.js'), /metalStudioEnv\.js\?v=/);
 });
 
-test('v627 soul rhythm covers every story stage boss but not the daily dungeon', () => {
+test('v627 soul rhythm covers every story stage boss (v646: daily dungeon and samsara included)', () => {
   for (let id = 1; id <= 16; id++) assert.equal(isSoulRhythm(stageS(id)), true, 'stage ' + id);
-  assert.equal(isSoulRhythm({ stage: { id: 3 }, dailyDungeon: true }), false);
-  assert.equal(isSoulRhythm({ stage: { id: 17 } }), false);
+  assert.equal(isSoulRhythm({ stage: { id: 3 }, dailyDungeon: true }), true);
+  assert.equal(isSoulRhythm({ stage: { id: 17 } }), true);
   assert.equal(isHunterPilot(stageS(3)), false);
   const z = { sweep: { tele: 0.9 }, teleMul: 1 };
   applyHunterWindup(z, stageS(7), 'sweep');
@@ -66,16 +66,16 @@ test('v627 midboss signature: glint curve during the skill, recover opening afte
   assert.equal(z.state, 'walk');
 });
 
-test('v627 daily dungeon signature keeps walk after the skill', () => {
+test('v627 daily dungeon signature (v646: soul rhythm) recovers after the skill', () => {
   const S = { ...stageS(2), dailyDungeon: true };
   const z = { alive: true, x: 0, z: 0, state: 'walk', stateT: 0, teleMul: 1 };
   startSignatureSkill({ S }, z, 'gate_bar_cleave', {});
-  assert.equal(z.dg.soul, undefined);
+  assert.equal(z.dg.soul, true);
   z.stateT = z.dg.dur;
   stepSignatureSkill({ S }, z, 0.016, {});
-  assert.equal(z.state, 'walk');
+  assert.equal(z.state, 'recover');
   markSignatureSoul(z, S);
-  assert.equal(signatureSoulEnded(z, S), false);
+  assert.equal(signatureSoulEnded(z, S), true);
 });
 
 test('v627 elite: three-step windup, hold slowdown, glint peak once, recover opening x1.35', () => {

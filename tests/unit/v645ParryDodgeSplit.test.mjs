@@ -1,4 +1,4 @@
-// v645 Phase 2: 금빛 패링 · 붉은색 회피 · 옥빛 기믹 분리 + 시그니처 저스트 회피 (실행 기반)
+// v646 Phase 2: 금빛 패링 · 붉은색 회피 · 옥빛 기믹 분리 + 시그니처 저스트 회피 (실행 기반)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOSS_SIGNATURE_SPECS } from '../../v2/js/modules/bossSignatureData.js';

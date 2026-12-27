@@ -1,4 +1,4 @@
-import { takeLethalCounter } from './bossCombatP1.js?v=v645';
+import { takeLethalCounter } from './bossCombatP1.js?v=v646';
 export const SOUL_A = Object.freeze({
   prep: 0.35,
   hold: 0.40,
@@ -34,13 +34,21 @@ function storyStageId(S) {
   return (st && st.id != null) ? (st.id | 0) : (S.stageNo | 0);
 }
 
-export function isHunterPilot(S) {
-  return !!SOUL_CHAPTER_BOSSES[storyStageId(S)];
+/* v646: 윤회 장(17+)은 원본 장 번호로 정규화한다. 20·24·28·32 → 4·8·12·16 */
+export function soulChapterOf(S) {
+  const id = storyStageId(S);
+  return id >= 1 ? ((id - 1) % 16) + 1 : 0;
 }
 
+export function isHunterPilot(S) {
+  return !!SOUL_CHAPTER_BOSSES[soulChapterOf(S)];
+}
+
+/* v646: 스토리·윤회 모든 장 + 일일 비경에서 소울 리듬 활성 */
 export function isSoulRhythm(S) {
-  const id = storyStageId(S);
-  return id >= 1 && id <= 16;
+  if (!S) return false;
+  if (S.dailyDungeon) return true;
+  return storyStageId(S) >= 1;
 }
 
 export function soulWindupDur(hold, teleMul) {
@@ -64,7 +72,7 @@ function windupOf(z) {
   if (z.state === 'sweepTele' && z.sweep && z.sweep.soul) return { t: z.stateT, tele: z.sweep.tele };
   if (z.state === 'slamTele' && z.slam && z.slam.soul) return { t: z.stateT, tele: z.slam.tele };
   if (z.state === 'telegraph' && z.soulCharge) return { t: z.stateT, tele: z.soulCharge.tele };
-  if (z.state === 'dungeonGimmick' && z.dg && z.dg.isSig && z.dg.soul) return { t: z.stateT, tele: z.dg.dur };
+  if (z.state === 'dungeonGimmick' && z.dg && z.dg.soul) return { t: z.stateT, tele: z.dg.dur };
   return null;
 }
 

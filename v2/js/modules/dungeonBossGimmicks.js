@@ -1,8 +1,9 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v645';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v645';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v645';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v645';
+import { clamp01 } from './mathUtil.js?v=v646';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v646';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v646';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v646';
+import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v646';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -257,6 +258,8 @@ export function startDungeonGimmick(rt, z, id, helpers) {
     lastBurstT: 0,
     ambushMoved: false
   };
+  /* v646: 비경 전용 기믹도 소울 준비 곡선(H.soul)을 탄다 */
+  if (isSoulRhythm(rt.S)) { z.dg.soul = true; z.soulHold = SOUL_A.hold; z._soulPeakHeard = false; z._soulPhaseHeard = null; }
   if (helpers.bossCue) helpers.bossCue(z, meta.cue, id);
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
     rt.three.lights.burst(z.x, 1.9, z.z, { color: meta.colorHex, intensity: 5.5, duration: 0.7 });
@@ -428,8 +431,8 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 3.6, colorHex: meta.colorHex, ring: true, sparkCount: 16, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
     if (rt.audio && rt.audio.drum) rt.audio.drum();
     z.dg = null;
-    z.state = 'walk';
-    z.stateT = 0;
+    /* v646: 소울 리듬이면 기믹 종료 후 recover 1.25초 빈틈 */
+    if (!signatureSoulEnded(z, rt.S)) { z.state = 'walk'; z.stateT = 0; }
   }
   return true;
 }
