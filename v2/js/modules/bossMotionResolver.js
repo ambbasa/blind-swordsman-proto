@@ -5,9 +5,9 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v646';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v646';
-import { clamp01 } from './mathUtil.js?v=v646';
+import { SOUL_A } from './bossSoulslikeA.js?v=v647';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v647';
+import { clamp01 } from './mathUtil.js?v=v647';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
@@ -191,6 +191,11 @@ export function resolveBossAnim(z, moved) {
   }
   if (CAST_STATES[st]) {
     return { state: 'cast', mode: 'cast', clip: 'cast', phase: 'cast', u: 0, src: st };
+  }
+  /* v647: 인살 연출 — 접근: 무릎 꿇은 경직 유지, 찌르기: Hit, 뽑아 베기: Stagger */
+  if (st === 'execution') {
+    if (z._execPhase === 'thrust') return { state: 'stun', mode: 'base', clip: 'hit', phase: 'execution', u: 0 };
+    return { state: 'groggy', mode: 'kneel', clip: 'stagger', phase: 'execution', u: 0 };
   }
   if (st === 'walk') return { state: moved ? 'walk' : 'idle', mode: 'base', clip: moved ? 'walk' : 'idle', phase: 'base', u: 0 };
   return { state: st, mode: 'base', clip: null, phase: 'base', u: 0 };

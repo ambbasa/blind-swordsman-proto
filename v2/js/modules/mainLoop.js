@@ -1,5 +1,6 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v646';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v646';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v647';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v647';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v647';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -429,6 +430,8 @@ function loop(ts) {
     rt.S.hitstop -= raw;
     if (rt.S.hitstop < 0) rt.S.hitstop = 0;
     if (rt.S.dash && !rt.S.heroDying) rt.stepDash(dt * 0.28);
+    /* v647: 히트스톱 중에는 step 이 멈추므로 인살 연출만 실시간으로 진행 */
+    if (rt.S._execCine) stepExecutionCinematic(rt, raw);
   } else {
     if (rt.S && rt.S.playing && !rt.S.paused && !rt.S.heroDying) {
       rt.step(dt);

@@ -1,5 +1,5 @@
-import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v646';
-import { rewardStamina, canExecuteBoss, executeBossGroggy } from './soulslikeCombat.js?v=v646';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v647';
+import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v647';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -236,6 +236,8 @@ function doParry(rec) {
   r.type = 'tap';
   r.targets = r.targets || [];
   r.hits = r.hits || [];
+  /* v647: 인살 연출 중 탭은 무시, 인살은 조건(연참 4회·남은 0.6초·상한 도달) 충족 시에만 탭으로 발동 */
+  if (executionCinematicActive(rt.S)) { r.parry = { executionLock: true }; return r; }
   if (canExecuteBoss(rt.S, rt.S.boss)) { r.parry = { execution: executeBossGroggy(rt, rt.S.boss, { killZombie: rt.killZombie }) }; return r; }
   /* v1.02 세키로식 3연속 리듬 패링 탭 판정 (쿨다운 무관 최우선) */
   const trial = rt.S.boss?.trial;

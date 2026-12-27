@@ -1,9 +1,9 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v646';
-import { createCombatJuice } from './combatJuice.js?v=v646';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v646';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v646';
+import { checkForbiddenHit } from './freeSlash.js?v=v647';
+import { createCombatJuice } from './combatJuice.js?v=v647';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v647';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v647';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -380,6 +380,7 @@ function consumeInputBuf() {
 function beginDash(shape, opts) {
   opts = opts || {};
   if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash || (rt.S.flaskDrinkT || 0) > 0) return null;
+  if (rt.S._execCine && !rt.S._execCine.done) return null; /* v647: 인살 연출 중 일섬 입력 잠금 */
   /* §6.1 뿌리: 착지 직후 0.4초는 몸이 묶인다 — 획은 예약으로 남는다. */
   if (rt.terrainDashingBlocked()) {
     showJudge('뿌리에 묶였다');

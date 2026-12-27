@@ -61,7 +61,7 @@ test('v626 A1: three-step delay curve prep 0.35s -> hold 0.32-0.48s at 0.18x -> 
   const dungeon = mkBoss();
   dungeon.sweep = { tele: 0.92 };
   applyHunterWindup(dungeon, { stageNo: 5, stage: { id: 5 }, dailyDungeon: true }, 'sweep');
-  assert.ok(Math.abs(dungeon.sweep.tele - tele) < 1e-9, 'v646: daily dungeon bosses get the soul windup');
+  assert.ok(Math.abs(dungeon.sweep.tele - tele) < 1e-9, 'v647: daily dungeon bosses get the soul windup');
   assert.equal(isHunterPilot({ stage: { id: 4 }, dailyDungeon: true }), false);
 
   const glb = readFile('v2/js/glbboss.js');

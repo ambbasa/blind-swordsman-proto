@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v646'; import { inkToCoins } from './currencyUnify.js?v=v646';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v646';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v646';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v646';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v646';
-import { createCombatSummons } from './combatSummons.js?v=v646';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v646';
+import { createCombatJuice } from './combatJuice.js?v=v647'; import { inkToCoins } from './currencyUnify.js?v=v647';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v647';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v647';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v647';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v647';
+import { createCombatSummons } from './combatSummons.js?v=v647';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v647';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v646';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v646';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v646';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v646';
-import { soulHitBonus } from './bossSoulslikeA.js?v=v646';
-import { breakSigProp } from './bossSignatureKit.js?v=v646';
-import { executeBossGroggy } from './soulslikeCombat.js?v=v646';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v647';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v647';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v647';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v647';
+import { soulHitBonus } from './bossSoulslikeA.js?v=v647';
+import { breakSigProp } from './bossSignatureKit.js?v=v647';
+import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, markGroggyCapReached, executionCinematicActive } from './soulslikeCombat.js?v=v647';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
@@ -694,7 +694,8 @@ function hurtZombie(z, amount, why, rec) {
     }
     const _bossTacticMul = tactic.mul + (tactic.backstab ? ((_ctB.backstabAdd || 0) + (_dgModB.backstabBonus || 0)) : 0);
     const _echoDgMul = (why === 'echo' && _dgModB.backstabBonus) ? (1 + _dgModB.backstabBonus) : 1;
-    if (z.state === 'groggy' && !z._execUsed && !isAuto && why === 'slash') { executeBossGroggy(rt, z, { killZombie }); return; }
+    if (z.state === 'execution' || executionCinematicActive(rt.S)) return; /* v647 */
+    if (z.state === 'groggy' && !z._execUsed && !isAuto && why === 'slash' && canExecuteBoss(rt.S, z)) { executeBossGroggy(rt, z, { killZombie }); return; } const _groggyComboSlash = z.state === 'groggy' && !z._execUsed && !isAuto && why === 'slash';
     let dealt = Math.min(z.hp, amount * mult * _bossTacticMul * _echoDgMul * multiHitMul);
     let _hitGroggyCap = false;
     if (z.state === 'groggy' && z.groggyDmgCap > 0 && z.hp > z.maxHp * 0.15) {
@@ -733,11 +734,10 @@ function hurtZombie(z, amount, why, rec) {
     z.hpTrail = Math.max(z.hpTrail || z.hp, z.hp);
     z.hp -= dealt;
     if (_hitGroggyCap && z.hp > z.maxHp * 0.15 && z.state === 'groggy') {
-      z.state = 'walk'; z.stateT = 0; z.openUntil = 0;
-      z.poise = Math.max(z.poise || 0, Math.round((z.poiseMax || 6) * 0.55));
-      rt.showJudge('자세 회복 · 다음 공방!');
+      markGroggyCapReached(rt, z);
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 1.0, r1: 4.8, colorHex: 0xe8c068, coreHex: 0xfff8e2, dur: 0.36 });
     }
+    if (_groggyComboSlash && z.state === 'groggy' && z.alive && dealt > 0) noteGroggyComboHit(rt, z);
     const isCombo3 = (why === 'slash') && rt.art && rt.art.heroComboStep && rt.three && rt.three.hero && rt.art.heroComboStep(rt.three.hero) === 3;
     if (!isAuto && !isWeak && (!isCasting || why === 'bang')) {
       const sh = rec && (rec.shape || rec.type);

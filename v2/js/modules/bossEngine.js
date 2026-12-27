@@ -1,24 +1,31 @@
-import { createCombatJuice } from './combatJuice.js?v=v646';
-import { advanceTrial } from './actTrials.js?v=v646';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v646';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v646';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v646';
-import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v646';
-import { rewardStamina } from './soulslikeCombat.js?v=v646';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v646';
-import { stepBossGlide } from './bossMotionFix.js?v=v646';
-import { createBossOverlay } from './bossOverlay.js?v=v646';
-import { createBossProjectiles } from './bossProjectiles.js?v=v646';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v646';
-import { createEnemySpecials } from './enemySpecials.js?v=v646';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v646';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v646';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v646';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v646';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep } from './soulslikeCombat.js?v=v646';
+import { createCombatJuice } from './combatJuice.js?v=v647';
+import { advanceTrial } from './actTrials.js?v=v647';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v647';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v647';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v647';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v647';
+import { rewardStamina } from './soulslikeCombat.js?v=v647';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v647';
+import { stepBossGlide } from './bossMotionFix.js?v=v647';
+import { createBossOverlay } from './bossOverlay.js?v=v647';
+import { createBossProjectiles } from './bossProjectiles.js?v=v647';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v647';
+import { createEnemySpecials } from './enemySpecials.js?v=v647';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v647';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v647';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v647';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v647';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v647';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
+function endGroggyTimeout(z) {
+  clearExecutionMarker(rt, z); z.state = 'walk'; z.stateT = 0; z.groggyDur = 0;
+  z.poise = Math.max(1, Math.round((z.poiseMax || 6) * 0.55)); /* v647: 인살 없이 끝나면 자세 55% 회복 */
+  z._groggyCombo = 0; z._groggyCapHit = false; z._execReadyAnnounced = false;
+  if (rt.S && rt.S.flurryTime) rt.S.flurryTime.active = false;
+}
+
   const $ = rt.$;
   const { playAudio, addShake, addDirRecoil, addDirCamPunch, addGoldEdge, addCamPunch, triggerSafeImpactFrame, removeSceneObj, detachSceneObj } = createCombatJuice(rt);
 function stepBoss(z, dt) {
@@ -52,8 +59,6 @@ function stepBoss(z, dt) {
   }
   // The run clock pauses during the seal; its timeout must use the boss clock.
   if (z.state === 'seal' || z.state === 'sealing') return stepBossPat(z, dt);
-  /* v2.01: 보스 HP가 0 이하이면 한붓별(★) 제스처 봉인 없이 즉시 처치 */
-  if (z.hp <= 0.001) { z.hp = 0; if (rt.killZombie) rt.killZombie(z, rt.S.lastDash); return true; }
   if (z.finaleRetryAt != null && !z.finaleCleared && !z.trial && !z.inkRite && rt.S.elapsed >= z.finaleRetryAt) {
     z.finaleRetryAt = null;
     startFinaleTrial(z);
@@ -146,6 +151,10 @@ function stepBoss(z, dt) {
     return true;
   }
   if (z.inkRite) return stepInkRite(z);
+  /* v647: 경직·인살 연출은 빈틈(openUntil) 중이거나 보스 HP 0 이어도 진행한다 */
+  if (z.state === 'execution') { stepExecutionCinematic(rt, executionRealDt(rt, dt)); return true; }
+  if (z.state === 'groggy' && z.hp > 0.001) { stepExecutionMarker(rt, z, dt); if (z.stateT > (z.groggyDur || 2.5)) endGroggyTimeout(z); return true; }
+  if (z.hp <= 0.001) { z.hp = 0; if (rt.killZombie) rt.killZombie(z, rt.S.lastDash); return true; }
   if (z.openUntil > rt.S.elapsed) return true;
   const pats = bossPatList(z);
   if (pats) {
@@ -1005,10 +1014,7 @@ function stepBossPat(z, dt) {
   const soulRes = stepHunterSoul(rt, z, dt, { startSweep: startSweep, startSlam: startSlam, P: P });
   if (soulRes !== null) return soulRes;
   stepExecutionMarker(rt, z, dt);
-  if (st === 'groggy') {
-    if (z.stateT > (z.groggyDur || P.groggyT || 2.5)) { clearExecutionMarker(rt, z); z.state = 'walk'; z.stateT = 0; z.groggyDur = 0; z.poise = z.poiseMax || P.poise || 6; if (rt.S && rt.S.flurryTime) rt.S.flurryTime.active = false; }
-    return true;
-  }
+  if (st === 'groggy') return true;
   if (st === 'phase3Ult') { return stepPhase3Ult(rt, z, dt, { spawnShot, heroHurt, heroHurtForce }); }
   if (st === 'dungeonGimmick') {
     return stepDungeonGimmick(rt, z, dt, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt, heroHurtForce });
