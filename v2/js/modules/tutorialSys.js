@@ -271,11 +271,16 @@ function setupTutorialStep(stepId) {
   }
 }
 
-function startTutorial(force) {
+/* v635: 온보딩 분산 — 1장 일섬 / 2장 꺾기 연쇄 / 첫 보스 직전 패링·참 */
+const TUT_SEQS = { slash: ['slash'], chain: ['chain'], bossprep: ['parry', 'cleave'] };
+
+function startTutorial(force, kind) {
   if (!rt.S) return null;
-  if (!force && rt.S.stageNo !== 1) return null;
+  const seqKind = TUT_SEQS[kind] ? kind : 'slash';
+  if (!force && seqKind === 'slash' && rt.S.stageNo !== 1) return null;
+  const seq = TUT_SEQS[seqKind];
   rt.S.tutorial = {
-    on: true, t: 0, step: 'slash', stepIdx: 0, stepT: 0,
+    on: true, t: 0, step: seq[0], stepIdx: 0, stepT: 0, kind: seqKind, seq: seq.slice(),
     first: false, firstAt: -1, tapSpawned: false, tapDone: false,
     parryOk: false, parryRetries: 0, nextStep: null, nextAt: -1, chainPts: null
   };
@@ -283,15 +288,26 @@ function startTutorial(force) {
   const b = $('btnSkip');
   if (b) b.hidden = false;
   if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.45);
-  setupTutorialStep('slash');
+  setupTutorialStep(seq[0]);
   return rt.S.tutorial;
+}
+
+function nextTutStep(T, cur) {
+  const seq = (T && T.seq) || ['slash'];
+  const i = seq.indexOf(cur);
+  return (i >= 0 && i < seq.length - 1) ? seq[i + 1] : 'complete';
 }
 
 function endTutorial(reason) {
   if (!rt.S || !rt.S.tutorial) return false;
   const didFirst = !!rt.S.tutorial.first;
   const lastStep = rt.S.tutorial.step || 'slash';
+  const kind = rt.S.tutorial.kind || 'slash';
   if (reason === 'skip') clearTutZombies();
+  rt.save.moments = rt.save.moments || {};
+  if (kind === 'slash' && reason !== 'skip') rt.save.moments.tut_v635_split = 1;
+  if (kind === 'chain') rt.save.moments.tut_chain = 1;
+  if (kind === 'bossprep') { rt.save.moments.tut_bossprep = 1; rt.S.preBossLessonPending = false; }
   rt.S.tutorial = null;
   rt.S.tutSlow = 1;
   rt.hideGuide();
@@ -362,7 +378,7 @@ function tickTutorial() {
       setupTutorialStep('chain');
     } else if (T.step === 'parry') {
       if (T.parryOk) {
-        T.nextStep = 'cleave'; T.nextAt = T.t + 0.45;
+        T.nextStep = nextTutStep(T, 'parry'); T.nextAt = T.t + 0.45;
       } else {
         T.parryRetries = (T.parryRetries || 0) + 1;
         const p = rt.S.hero;
@@ -385,8 +401,9 @@ function onTutEvent(kind, info) {
     rt.addHitstop(0.05);
     if (rt.audio && rt.audio.comboChime) rt.audio.comboChime(1);
     rt.telemetry.event('tutorial_step', { step: 'slash', t: +T.stepT.toFixed(2) });
-    rt.showGuide('일섬 성공!', 1.2);
-    T.nextStep = 'chain'; T.nextAt = T.t + 0.70;
+    const nx = nextTutStep(T, 'slash');
+    rt.showGuide(nx === 'complete' ? '일섬 성공! 전투 시작!' : '일섬 성공!', 1.2);
+    T.nextStep = nx; T.nextAt = T.t + 0.70;
     return true;
   }
   if (kind === 'chain' && T.step === 'chain') {
@@ -396,7 +413,7 @@ function onTutEvent(kind, info) {
       if (rt.audio && rt.audio.comboChime) rt.audio.comboChime(2);
       rt.telemetry.event('tutorial_step', { step: 'chain', t: +T.stepT.toFixed(2) });
       rt.showGuide('꺾기 연쇄 성공!', 1.3);
-      T.nextStep = 'parry'; T.nextAt = T.t + 0.80;
+      T.nextStep = nextTutStep(T, 'chain'); T.nextAt = T.t + 0.80;
       return true;
     }
     return false;
@@ -416,7 +433,7 @@ function onTutEvent(kind, info) {
     if (rt.audio && rt.audio.comboChime) rt.audio.comboChime(3);
     rt.telemetry.event('tutorial_step', { step: 'riposte', t: +T.stepT.toFixed(2) });
     rt.showGuide('반격 일섬!', 1.2);
-    T.nextStep = 'cleave'; T.nextAt = T.t + 0.75;
+    T.nextStep = nextTutStep(T, 'parry'); T.nextAt = T.t + 0.75;
     return true;
   }
   if (kind === 'cleave' && T.step === 'cleave') {
@@ -534,7 +551,9 @@ function drawTutorial(ctx, r, hs) {
   if (!T || !T.on) return;
 
   /* 상단 미니 4단계 진행 배지 (안전 영역 아래 중앙) */
-  const meta = TUT_STEPS[T.stepIdx] || TUT_STEPS[0];
+  const meta = TUT_STEPS.find(function (s) { return s.id === T.step; }) || TUT_STEPS[0];
+  const seqNow = T.seq || ['slash'];
+  const seqPos = Math.max(0, seqNow.indexOf(T.step));
   ctx.save();
   const cx = r.width * 0.5, cy = 62;
   const pillW = 152, pillH = 26;
@@ -545,18 +564,18 @@ function drawTutorial(ctx, r, hs) {
   if (ctx.roundRect) ctx.roundRect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH, 13);
   else ctx.rect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH);
   ctx.fill(); ctx.stroke();
-  for (let i = 0; i < TUT_STEPS.length; i++) {
+  for (let i = 0; i < seqNow.length; i++) {
     const dx = cx - pillW * 0.5 + 16 + i * 11;
-    ctx.fillStyle = i < T.stepIdx ? '#c8a662' : (i === T.stepIdx ? '#f4e8cc' : 'rgba(216,204,180,0.28)');
+    ctx.fillStyle = i < seqPos ? '#c8a662' : (i === seqPos ? '#f4e8cc' : 'rgba(216,204,180,0.28)');
     ctx.beginPath();
-    ctx.arc(dx, cy, i === T.stepIdx ? 3.5 : 2.5, 0, Math.PI * 2);
+    ctx.arc(dx, cy, i === seqPos ? 3.5 : 2.5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.fillStyle = '#f2ead8';
   ctx.font = '700 11.5px system-ui, -apple-system, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillText((T.stepIdx + 1) + '/4 ' + meta.label, cx - pillW * 0.5 + 64, cy + 0.5);
+  ctx.fillText((seqNow.length > 1 ? ((seqPos + 1) + '/' + seqNow.length + ' ') : '') + meta.label, cx - pillW * 0.5 + (seqNow.length > 1 ? 44 : 30), cy + 0.5);
   ctx.restore();
 
   const boost = T.idleHinted ? 1.0 : 0.85;

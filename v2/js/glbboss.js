@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v634';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v635';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v634';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v634';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v634';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v634';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v634';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v634';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v634';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v635';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v635';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v635';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v635';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v635';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v635';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v635';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -33,7 +33,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v634', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v635', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};

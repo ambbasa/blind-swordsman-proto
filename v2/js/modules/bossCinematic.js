@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v634';
+import { clamp01 } from './mathUtil.js?v=v635';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -76,9 +76,62 @@ export function createBossCinematic(rt) {
     if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(1.0);
   }
 
+  /* v635: 보스 등장 연출 동안 보스 뒤쪽 차가운 역광 + 외곽 림으로 어두운 배경에서 실루엣을 살린다. */
+  let introRimLight = null;
+  function setBossIntroRim(boss, on) {
+    const THREE = rt.THREE;
+    const scene = rt.three && rt.three.scene;
+    if (!THREE || !scene) return;
+    if (on && boss) {
+      if (!introRimLight) {
+        introRimLight = new THREE.PointLight(0xbcd6ff, 0, 16, 1.4);
+        introRimLight.name = 'bossIntroRimLight';
+      }
+      if (!introRimLight.parent) scene.add(introRimLight);
+      /* 카메라 반대편(보스 뒤)에 역광을 둔다. 영웅과 보스가 겹치면 방향이 0이 되므로 카메라를 기준으로 잡는다. */
+      const cam = rt.three && rt.three.camera;
+      let dx = cam ? boss.x - cam.position.x : 0;
+      let dz = cam ? boss.z - cam.position.z : 1;
+      let len = Math.hypot(dx, dz);
+      if (len < 0.2) { dx = 0; dz = 1; len = 1; }
+      dx /= len; dz /= len;
+      const gy = rt.groundYAt ? rt.groundYAt(boss.x, boss.z) : 0;
+      introRimLight.position.set(boss.x + dx * 2.6, gy + 3.4, boss.z + dz * 2.6);
+      introRimLight.intensity = 48;
+    } else if (introRimLight) {
+      introRimLight.intensity = 0;
+      if (introRimLight.parent) introRimLight.parent.remove(introRimLight);
+    }
+    if (boss && boss.obj && boss.obj.traverse) {
+      boss.obj.traverse(function (o) {
+        const m = o && o.material;
+        const u = m && m.userData && m.userData.uBossRimIntensity;
+        if (!u) return;
+        if (on) {
+          if (m.userData._introRimPrev == null) m.userData._introRimPrev = u.value;
+          u.value = Math.max(u.value || 0, 1.35);
+          if (m.userData._introFillPrev == null && typeof m.emissiveIntensity === 'number') {
+            m.userData._introFillPrev = m.emissiveIntensity;
+            m.emissiveIntensity = Math.max(m.emissiveIntensity, 4.2);
+          }
+        } else {
+          if (m.userData._introRimPrev != null) {
+            u.value = m.userData._introRimPrev;
+            m.userData._introRimPrev = null;
+          }
+          if (m.userData._introFillPrev != null) {
+            m.emissiveIntensity = m.userData._introFillPrev;
+            m.userData._introFillPrev = null;
+          }
+        }
+      });
+    }
+  }
+
   function finishBossIntro(skipped) {
     if (!state) return;
     const cur = state;
+    setBossIntroRim(cur.boss, false);
     state = null;
     hideOverlay();
     if (rt.beginCamHandoff) rt.beginCamHandoff(skipped ? 0.45 : 0.28);
@@ -176,6 +229,7 @@ export function createBossCinematic(rt) {
       const bCol = act === 1 ? 0xff7a42 : (act === 2 ? 0x4ae8cc : (act === 3 ? 0xe04868 : 0x52c8e8));
       rt.three.lights.burst(boss.x - Math.cos(baseAng) * 3.2, 3.6, boss.z - Math.sin(baseAng) * 3.2, { color: bCol, intensity: 5.5, duration: dur });
     }
+    setBossIntroRim(boss, true);
     state = {
       boss, act, stageId, storyId, isFinale,
       t: 0, dur,

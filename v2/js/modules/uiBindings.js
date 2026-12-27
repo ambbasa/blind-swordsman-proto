@@ -1,9 +1,9 @@
-import { useBossFlask } from './soulslikeCombat.js?v=v634';
+import { useBossFlask } from './soulslikeCombat.js?v=v635';
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v634';
-import { devWarn } from './combatJuice.js?v=v634';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v634';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v635';
+import { devWarn } from './combatJuice.js?v=v635';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v635';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
@@ -23,6 +23,7 @@ function bindAppShellDock($, rt) {
   });
   if ($('btnGrowthCodex')) $('btnGrowthCodex').addEventListener('click', function () {
     if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).codex) { rt.toast('2장 도달 시 해금됩니다'); return; }
+    rt.codexFrom = 'growth'; rt.syncCodexBackLabel();
     rt.renderCodex(); rt.showOv('ov-codex');
   });
   if ($('btnGrowthRewards')) $('btnGrowthRewards').addEventListener('click', function () { rt.renderDailyOverlay('rewards'); rt.showOv('ov-daily'); });
@@ -30,7 +31,7 @@ function bindAppShellDock($, rt) {
     if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).dungeon) { rt.toast('1막(4장) 돌파 시 해금됩니다'); return; }
     rt.renderDailyOverlay('dungeon'); rt.showOv('ov-daily');
   });
-  if ($('btnGrowthTrain')) $('btnGrowthTrain').addEventListener('click', function () { rt.openTrain(); });
+  if ($('btnGrowthTrain')) $('btnGrowthTrain').addEventListener('click', function () { rt.openTrain('growth'); });
   if ($('btnDockCodexTree')) $('btnDockCodexTree').addEventListener('click', function () {
     if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).codexTree) { rt.toast('2장 도달 시 해금됩니다'); return; }
     if ($('ov-shop') && $('ov-shop').classList.contains('show') && rt.shopTab === 'codex') {
@@ -38,8 +39,19 @@ function bindAppShellDock($, rt) {
     }
     rt.shopTab = 'codex'; rt.refreshShop(); rt.showOv('ov-shop');
   });
-  if ($('btnCodexBack')) $('btnCodexBack').addEventListener('click', function () { if ($('btnCodexClose')) $('btnCodexClose').click(); });
+  if ($('btnCodexBack')) $('btnCodexBack').addEventListener('click', function () {
+    if (rt.codexFrom === 'growth' && rt.backToGrowth) { rt.backToGrowth(); return; }
+    if ($('btnCodexClose')) $('btnCodexClose').click();
+  });
   if ($('btnShopHeadReset')) $('btnShopHeadReset').addEventListener('click', function () { if ($('btnStatReset')) $('btnStatReset').click(); });
+}
+
+function syncCodexBackLabel($, rt) {
+  const b = $('btnCodexBack');
+  if (!b) return;
+  const fromGrowth = rt.codexFrom === 'growth';
+  b.textContent = fromGrowth ? '← 성장' : '←';
+  b.setAttribute('aria-label', fromGrowth ? '성장으로 돌아가기' : '도감 닫기');
 }
 
 export function createUiBindings(rt) {
@@ -232,18 +244,24 @@ function bindUi() {
     else rt.refreshShop();
     rt.showOv('ov-shop');
   });
-  if ($('btnCodex')) $('btnCodex').addEventListener('click', function () { if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).codex) { rt.toast('2장 도달 시 해금됩니다'); return; } rt.renderCodex(); rt.showOv('ov-codex'); });
+  if ($('btnCodex')) $('btnCodex').addEventListener('click', function () { if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).codex) { rt.toast('2장 도달 시 해금됩니다'); return; } rt.codexFrom = 'lobby'; rt.syncCodexBackLabel(); rt.renderCodex(); rt.showOv('ov-codex'); });
   if ($('btnCodexClose')) $('btnCodexClose').addEventListener('click', function () {
     rt.hideOvs();
     if (rt.S && (rt.S.won || rt.S.lost)) rt.showOv('ov-result');
     else rt.showOv('ov-title');
   });
   if ($('btnResultCodex')) $('btnResultCodex').addEventListener('click', function () {
+    rt.codexFrom = 'result'; rt.syncCodexBackLabel();
     rt.renderCodex('pat');
     rt.showOv('ov-codex');
   });
   if ($('btnTrainClose')) $('btnTrainClose').addEventListener('click', function () { rt.closeTrain(); });
   if ($('btnTrainX')) $('btnTrainX').addEventListener('click', function () { rt.closeTrain(); });
+  if ($('btnTrainBack')) $('btnTrainBack').addEventListener('click', function () { rt.closeTrain(); });
+  rt.backToGrowth = function () { rt.shopTab = 'stat'; rt.refreshShop(); rt.showOv('ov-shop'); };
+  rt.syncCodexBackLabel = function () { syncCodexBackLabel($, rt); };
+  if ($('btnDailyBack')) $('btnDailyBack').addEventListener('click', rt.backToGrowth);
+  if ($('btnCodexTreeBack')) $('btnCodexTreeBack').addEventListener('click', rt.backToGrowth);
   if ($('btnTrainTut')) $('btnTrainTut').addEventListener('click', function () { rt.closeTrain(); rt.startRun({ stage: 1, replay: true }); });
   if ($('btnLobbyTut')) $('btnLobbyTut').addEventListener('click', function () { if ($('titleA11y')) $('titleA11y').hidden = true; if ($('settingsBackdrop')) $('settingsBackdrop').hidden = true; rt.startRun({ stage: 1, replay: true }); });
   $('btnShopClose').addEventListener('click', function () {
@@ -252,6 +270,11 @@ function bindUi() {
   });
   $('btnResultShop').addEventListener('click', function () { rt.refreshShop(); rt.showOv('ov-shop'); });
   if ($('btnBossRush')) $('btnBossRush').addEventListener('click', function () {
+    if (this.dataset.locked === '1') {
+      const sel = rt.clamp((rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1)) | 0, 1, rt.MAX_STAGE || 16);
+      rt.toast(sel + '장을 클리어하면 보스 직행이 열려요');
+      return;
+    }
     const n = rt.clamp((rt.titleSel != null ? rt.titleSel : (rt.save.stage || 1)) | 0, 1, rt.MAX_STAGE || 16);
     rt.startRun({ stage: n, bossOnly: true });
   });

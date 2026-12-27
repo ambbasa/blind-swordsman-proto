@@ -3,7 +3,7 @@
 import {
   extractCleanVertices,
   segmentDamageMultiplier
-} from './freeSlash.js?v=v634';
+} from './freeSlash.js?v=v635';
 import {
   GIMMICK_DRILLS,
   getDrillDef,
@@ -12,7 +12,7 @@ import {
   stepDrill,
   handleDrillInput,
   drawDrillCanvas
-} from './trainingDrills.js?v=v634';
+} from './trainingDrills.js?v=v635';
 
 export const TRAIN_SHAPES = Object.freeze(['slash1', 'slash2', 'slash3', 'ward', 'tap']);
 
@@ -470,7 +470,11 @@ export function createTrainController(deps) {
     train.raf = requestAnimationFrame(trainLoop);
   }
 
-  function openTrain() {
+  let trainFrom = null;
+  function openTrain(from) {
+    trainFrom = from || null;
+    const backBtn = elById('btnTrainBack');
+    if (backBtn) backBtn.hidden = trainFrom !== 'growth';
     showOv('ov-train');
     train.pts = [];
     train.result = null;
@@ -483,6 +487,13 @@ export function createTrainController(deps) {
     if (train.raf) cancelAnimationFrame(train.raf);
     train.raf = 0;
     hideOvs();
+    if (trainFrom === 'growth') {
+      trainFrom = null;
+      if (deps.returnToGrowth) deps.returnToGrowth();
+      else showOv('ov-shop');
+      return;
+    }
+    trainFrom = null;
     showOv('ov-title');
   }
 

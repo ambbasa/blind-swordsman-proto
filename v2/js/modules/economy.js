@@ -1,12 +1,12 @@
-import { coinOnlyCost } from './currencyUnify.js?v=v634';
+import { coinOnlyCost } from './currencyUnify.js?v=v635';
 /**
  * v2/js/modules/economy.js
  * 심안(SIMAN) v0.70 — 성장 3탭(단련·무구·유물) + 별도 치장 문구, 5축 완만 비용 곡선(1.11^lv),
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v634';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v634';
+import { bossSealBonuses } from './samsaraRanks.js?v=v635';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v635';
 import { BALANCE_V049 } from './balance.js';
 
 export const POWER_COEFFS = Object.freeze({
@@ -167,7 +167,7 @@ export function actCoinMul(actNo) {
 }
 
 
-/** v427 결과창 "다음 해금 % 진행 바" 계산 — 현재 보유 재화 대비 가장 가까운 다음 목표(무구·초월연성·비전서·기량) 반환 */
+/** v427/v635 결과창 "다음 해금 % 진행 바" 계산 — 현재 보유 재화 대비 가장 가까운 다음 목표(무구·초월연성·비전서·기량) 반환 */
 export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
   const coins = Math.max(0, Number(saveObj.coins || 0));
   const ink = Math.max(0, Number(saveObj.ink || 0));
@@ -248,22 +248,31 @@ export function computeNextGoalProgress(saveObj = {}, cfg = {}) {
     });
   }
 
-  const atkDef = STAT_DEFS[0];
-  const atkLv = Math.max(0, Number(saveObj.atkLv || 0));
-  if (atkLv < statMaxLvFor(atkDef, saveObj, cfg)) {
-    const cost = statUpgradeCost(atkLv, cfg);
+  for (let si = 0; si < STAT_DEFS.length; si++) {
+    const def = STAT_DEFS[si];
+    const unlockN = def.unlock || 0;
+    const stars = saveObj.stars || {};
+    const open = unlockN <= 1 || (saveObj.stage || 1) >= unlockN
+      || Object.keys(stars).some((k) => (+k >= unlockN - 1) && Number(stars[k]) > 0);
+    if (!open) continue;
+    const lv = Math.max(0, Number(saveObj[def.key] || 0));
+    if (lv >= statMaxLvFor(def, saveObj, cfg)) continue;
+    const cost = statUpgradeCost(lv, cfg);
     const pct = Math.min(100, Math.round((coins / Math.max(1, cost)) * 100));
     candidates.push({
-      kind: 'stat', id: atkDef.id, shopRail: 'stat', lv: atkLv,
-      label: '공력 Lv' + (atkLv + 1) + ' 단련',
-      ctaLabel: '공력 Lv ' + (atkLv + 1) + ' 바로 단련 (' + cost.toLocaleString() + '엽전)',
+      kind: 'stat', id: def.id, shopRail: 'stat', lv: lv,
+      label: def.name + ' Lv' + (lv + 1) + ' 단련',
+      ctaLabel: def.name + ' Lv' + (lv + 1) + ' 단련 바로하기 (' + cost.toLocaleString() + '엽전)',
       cur: coins, target: cost, unit: '엽전', pct, ready: coins >= cost, prio: 4
     });
   }
 
   if (!candidates.length) return null;
-  candidates.sort((a, b) => (a.prio - b.prio) || (b.pct - a.pct));
-  return candidates[0];
+  /* v635: 지금 살 수 있는 항목 중 가장 싼 것, 없으면 가장 싼 항목을 다음 목표로 제안한다. */
+  const readyPool = candidates.filter((c) => c.ready);
+  const pool = readyPool.length ? readyPool : candidates;
+  pool.sort((a, b) => (a.target - b.target) || (a.prio - b.prio));
+  return pool[0];
 }
 
 export function resolveResultGoalAction(saveObj = {}, cfg = {}) {

@@ -1,9 +1,9 @@
 import { STAT_DEFS, SWORDS, RELICS, swordForgeLv, relicSlots, todayKey } from '../meta.js';
 import { statUpgradeCost, statMaxLvFor, statTotalSpent, forgeCostOf, computeCombatPower, stageRecommendedPower } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v634';
-import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v634';
-import { SAMSARA_SINK_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v634';
+import { getEnergyShopOffer, ENERGY_REGEN_MS } from './energySystem.js?v=v635';
+import { relicEngraveLv, relicEngraveCost } from './dailyDungeon.js?v=v635';
+import { SAMSARA_SINK_DEFS, isSamsaraSinkUnlocked, samsaraSinkLv, samsaraSinkCost, canUpgradeSamsaraSink, formatSinkCostLabel, getInkShopOffer, getSamsaraSmeltOffer } from './samsaraSink.js?v=v635';
 
 let _rail = 'stat';
 let _lastPower = null;
@@ -18,7 +18,7 @@ const STAT_ART = Object.freeze({
 });
 
 function imgArt(file) {
-  return '<img class="g4-art-img" src="assets/ui/' + file + '?v=v634" alt="" width="44" height="44" decoding="async">';
+  return '<img class="g4-art-img" src="assets/ui/' + file + '?v=v635" alt="" width="44" height="44" decoding="async">';
 }
 
 function activeBuyMul() {
@@ -55,7 +55,7 @@ function statRowsOf(save, cfg, statUnlocked) {
   return STAT_DEFS.map((d) => {
     const lv = save[d.key] || 0;
     const effMax = statMaxLvFor(d, save, cfg);
-    const open = statUnlocked ? statUnlocked(d) : true;
+    const open = typeof statUnlocked === 'function' ? statUnlocked(d) : true;
     const max = lv >= effMax;
     const c1 = statUpgradeCost(lv, cfg);
     let stepN = 0;
@@ -243,17 +243,21 @@ export function setActiveGearRail(rail) {
 
 export function renderGearSheetHtml(opts) {
   const { save, cfg, statUnlocked, swordBlueprint, curStage } = opts;
+  /* v635: 보충(출정 축복)은 단련 목록 하단으로 통합, 윤회는 16장 돌파 전 숨김 */
+  if (_rail === 'supply') _rail = 'stat';
+  const samsaraOpen = isSamsaraSinkUnlocked(save);
+  if (_rail === 'samsara' && !samsaraOpen) _rail = 'stat';
   const rails = [
     { id: 'stat', name: '단련', ico: 'ico_rail_train.webp' },
     { id: 'sword', name: '무구', ico: 'ico_rail_sword.webp' },
-    { id: 'relic', name: '유물', ico: 'ico_rail_relic.webp' },
-    { id: 'supply', name: '보충', ico: 'ico_rail_supply.webp' },
-    { id: 'samsara', name: '윤회', ico: 'ico_stat_gap.webp' }
+    { id: 'relic', name: '유물', ico: 'ico_rail_relic.webp' }
   ];
+  if (samsaraOpen) rails.push({ id: 'samsara', name: '윤회', ico: 'ico_stat_gap.webp' });
+  const statRows = statRowsOf(save, cfg || {}, statUnlocked);
   const rows = _rail === 'sword' ? swordRowsOf(save, swordBlueprint)
     : (_rail === 'relic' ? relicRowsOf(save, swordBlueprint)
-      : (_rail === 'supply' ? supplyRowsOf(save)
-        : (_rail === 'samsara' ? samsaraRowsOf(save) : statRowsOf(save, cfg || {}, statUnlocked))));
+      : (_rail === 'samsara' ? samsaraRowsOf(save) : statRows.concat(supplyRowsOf(save))));
+  const statAffordable = statRows.some((r) => r.can);
   const spent = _rail === 'stat' ? statTotalSpent(save, cfg || {}) : 0;
 
   if (typeof document !== 'undefined') {
@@ -267,8 +271,9 @@ export function renderGearSheetHtml(opts) {
   }
 
   const tabsHtml = rails.map((r) =>
-    '<button type="button" class="g4-tab-btn' + (_rail === r.id ? ' on' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
-      '<img class="ui-ico" src="assets/ui/' + r.ico + '?v=v634" alt="" width="18" height="18"><span>' + r.name + '</span></button>'
+    '<button type="button" class="g4-tab-btn' + (_rail === r.id ? ' on' : '') + (r.id === 'stat' && statAffordable ? ' has-afford' : '') + '" data-gact="rail" data-gid="' + r.id + '">' +
+      (r.id === 'stat' && statAffordable ? '<span class="badge-dot g4-afford-dot" aria-label="단련 가능"></span>' : '') +
+      '<img class="ui-ico" src="assets/ui/' + r.ico + '?v=v635" alt="" width="18" height="18"><span>' + r.name + '</span></button>'
   ).join('');
 
   const myPw = computeCombatPower(save);
@@ -328,7 +333,7 @@ export function renderGearSheetHtml(opts) {
     : '';
 
   return '<div class="g4-shell g5-shell">' +
-    '<div class="g4-tabs-top" role="tablist" aria-label="성장 분류">' + tabsHtml + '</div>' +
+    '<div class="g4-tabs-top" role="tablist" aria-label="성장 분류" data-rail-count="' + rails.length + '">' + tabsHtml + '</div>' +
     powerBarHtml +
     bannerHtml +
     '<div class="g4-list">' + listHtml + '</div>' +

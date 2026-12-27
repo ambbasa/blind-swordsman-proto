@@ -1,8 +1,8 @@
-import { coinOnlyCost, rewardCoinsOf } from './currencyUnify.js?v=v634';
+import { coinOnlyCost, rewardCoinsOf } from './currencyUnify.js?v=v635';
 /* v2/js/modules/dailyDungeon.js — 심안: 묵검 v471 일일 비경 4종(장 클리어 순차 해금 · 던전별 개별 1~8단계) */
 
 import { ensureCodexEssence } from '../meta.js';
-import { syncEnergy, nextEnergyRegenMs, energyMaxFor } from './energySystem.js?v=v634';
+import { syncEnergy, nextEnergyRegenMs, energyMaxFor } from './energySystem.js?v=v635';
 
 export const DAILY_DUNGEON_MAX_RUNS = 2;
 export const DAILY_DUNGEON_SECOND_COST = 10; /* 1회차 무료, 2회차 클리어 시 기력 -10 */
@@ -21,7 +21,7 @@ export const TRIAL_WEEKDAY_SCHOOLS = Object.freeze({
 export const TRIAL_ALL_SCHOOLS = Object.freeze(['flash', 'flame', 'frost', 'poison', 'shadow']);
 const WEEKDAY_KR = Object.freeze(['일', '월', '화', '수', '목', '금', '토']);
 
-/* 일반 장 클리어 순차 해금: 도깨비 금고(2장) → 사방 비전각(4장) → 먹샘 화로(6장) → 옛 영옥 서고(8장) */
+/* 일반 장 클리어 순차 해금: 도깨비 금고(2장) → 사방 비전각(4장) → 먹샘 화로(6장) → 옛 묵서 서고(8장) */
 export const DAILY_DUNGEONS = Object.freeze([
   Object.freeze({
     id: 'vault',
@@ -76,7 +76,7 @@ export const DAILY_DUNGEONS = Object.freeze([
   }),
   Object.freeze({
     id: 'archive',
-    name: '옛 영옥 서고',
+    name: '옛 묵서 서고',
     unlockStage: 8,
     sub: '90초 보스 결전 · 엽전 수급',
     useHint: '유물 각인 강화(+1~+5단)',

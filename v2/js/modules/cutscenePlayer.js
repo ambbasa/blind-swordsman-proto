@@ -8,15 +8,15 @@
  */
 
 import { getStoryCutscene, STORY_SEAL_CHOICES } from './storyData.js';
-import { createPortraitRelight } from './portraitRelight.js?v=v634';
+import { createPortraitRelight } from './portraitRelight.js?v=v635';
 
 const PORTRAIT_BY_ACT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v634',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v634',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v634',
-  4: 'assets/portraits/portrait_imugi.webp?v=v634'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v635',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v635',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v635',
+  4: 'assets/portraits/portrait_imugi.webp?v=v635'
 };
-const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v634';
+const PORTRAIT_HERO = 'assets/portraits/portrait_hero.webp?v=v635';
 
 const CAM_DIRS = ['cam-zoom-in', 'cam-pan-right', 'cam-zoom-out', 'cam-pan-left'];
 
@@ -420,7 +420,11 @@ export function createCutscenePlayer(rt) {
   function playStoryCutscene(id, opts) {
     wireSealChoices();
     opts = opts || {};
-    const scene = getStoryCutscene(id);
+    let scene = getStoryCutscene(id);
+    /* v635: 서장은 핵심 2페이지만 보여 첫 전투 진입을 앞당긴다(도감 이야기 원문은 유지). */
+    if (scene && scene.id === 'stage_intro_1' && scene.beats && scene.beats.length > 2) {
+      scene = Object.assign({}, scene, { beats: scene.beats.slice(0, 2) });
+    }
     const onDone = typeof opts.onDone === 'function' ? opts.onDone : null;
     if (!scene || !scene.beats || !scene.beats.length) {
       if (onDone) onDone(false);
@@ -456,7 +460,7 @@ export function createCutscenePlayer(rt) {
     const artCard = $('csArtCard');
     if (scene.bgArt) {
       const artId = Math.max(1, Math.min(12, scene.bgArt | 0));
-      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v634', import.meta.url).href;
+      const artUrl = new URL('../../assets/ink-edition/stage-' + artId + '.webp?v=v635', import.meta.url).href;
       if (bgEl) bgEl.style.backgroundImage = 'url("' + artUrl + '")';
       if (artImg) { artImg.src = artUrl; }
       if (artCard) artCard.hidden = false;

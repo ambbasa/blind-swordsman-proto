@@ -1,10 +1,10 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v634';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v635';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v634';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v634';
-import { attachDropModel } from './dropModels3d.js?v=v634';
-import { computeBossHitboxRadius } from './bossCombatP1.js?v=v634';
-import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v634';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v635';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v635';
+import { attachDropModel } from './dropModels3d.js?v=v635';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v635';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v635';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -220,7 +220,7 @@ function startReadyRun(opts) {
     rt.S.dashCount = Math.max(rt.S.dashCount || 1, 2);
     spawnBoss();
   } else if (!opts.sandbox) {
-    const _willTut = !opts.bossOnly && (opts.replay || (stageNo === 1 && !rt.save.tutorialDone));
+    const _willTut = !opts.bossOnly && (opts.replay || (stageNo === 1 && !rt.save.tutorialDone) || wantsChainLesson(stageNo, opts));
     if (!_willTut) {
       spawnOpening();
       snapSpiritsToTargets();
@@ -232,7 +232,8 @@ function startReadyRun(opts) {
   if (btnSkip) btnSkip.hidden = true;
   /* §8.1 v396: 1장 첫 진입(또는 '첫 검 입문' 재보기) 시 4단계 행동완료형 튜토리얼 */
   const wantTut = !opts.sandbox && !opts.bossOnly && (opts.replay || (stageNo === 1 && !rt.save.tutorialDone));
-  if (wantTut) rt.startTutorial(!!opts.replay);
+  if (wantTut) rt.startTutorial(!!opts.replay, 'slash');
+  else if (!opts.sandbox && !opts.bossOnly && wantsChainLesson(stageNo, opts)) rt.startTutorial(true, 'chain');
   if (rt.three) { rt.three.camera.position.set(rt.CFG.camOff.x, rt.CFG.camOff.y, rt.CFG.camOff.z); }
   rt.syncHeroWeaponCosmetic();
   if (rt.three && rt.three.vfx3d && rt.three.vfx3d.precompile) {
@@ -738,6 +739,12 @@ function spawnSpirit() {
   /* v2.02: 자유 꺾기 일섬 전용 — 모든 혼령 생성 비활성화 */
   return null;
 }
+/* v635: 꺾기 연쇄 안내는 2장 첫 진입에서 한 번만 (v635 분산 온보딩을 거친 저장에 한함) */
+function wantsChainLesson(stageNo, opts) {
+  const m = (rt.save && rt.save.moments) || {};
+  return stageNo === 2 && !(opts && opts.replay) && !!m.tut_v635_split && !m.tut_chain;
+}
+
 function spawnBoss(opts) {
   opts = opts || {};
   /* §5.2 보스전은 멈추는 창을 쓴다 — 열려 있던 빠른 카드는 추천으로 닫는다. */
@@ -819,7 +826,7 @@ function spawnBoss(opts) {
   if (!rt.S.totemSeen && !rt.save.totemTip) {
     rt.S.totemSeen = true;
     rt.save.totemTip = true; rt.persist();
-    rt.showGuide('보스가 공격을 예고하면 <b>기물 무늬</b>를 그려 역공하세요', 6.5);
+    rt.showGuide('보스가 공격을 예고하면 <b>일섬</b>으로 베어 역공하세요', 6.5);
   }
   /* §8.2 기물 무늬(△ ◡ @)를 처음 보는 순간: 보스 등장 직후 3초 기물 연습(0.4배) + 가장 가까운 기물 유도 획. */
   if (!opts.sandbox && rt.markSeen('totem')) {
@@ -1162,7 +1169,10 @@ function refreshTitleHelp() {
   const bossPractice = $('btnBossRush');
   if (bossPractice) {
     const cleared = rt.developerMode || (rt.save.stars || {})[sel] > 0 || sel < (rt.save.stage || 1);
-    bossPractice.disabled = !cleared;
+    bossPractice.disabled = false;
+    bossPractice.classList.toggle('is-locked', !cleared);
+    if (cleared) bossPractice.removeAttribute('aria-disabled'); else bossPractice.setAttribute('aria-disabled', 'true');
+    bossPractice.dataset.locked = cleared ? '0' : '1';
     bossPractice.textContent = cleared ? '보스 직행' : '클리어 후 직행';
     bossPractice.title = cleared ? '선택한 장의 보스전으로 진입' : '이 장을 일반 출전으로 먼저 클리어하세요';
   }

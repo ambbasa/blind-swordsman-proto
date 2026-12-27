@@ -3,7 +3,7 @@ import { ARCHIVED_EVOLUTIONS, REQUIRED_EVOLUTIONS } from './upgrades.js';
 import { STAGES, ACT_NAMES } from './stages.js';
 import { STORY_CUTSCENES, STORY_ORDER } from './storyData.js';
 import { PAT_CODE, patternGimmickIconOf } from './bossCatalog.js';
-import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v634';
+import { DUNGEON_BOSS_PROFILES } from './dungeonLoadout.js?v=v635';
 
 export const CODEX_SPECIES = [
   ['hero', '심안'],
@@ -116,11 +116,11 @@ export function codexCycleSpecies(list, currentSp, delta) {
 }
 
 export function codexPortraitPathOf(sp) {
-  if (sp === 'hero') return 'assets/portraits/portrait_hero.webp?v=v634';
-  if (sp.indexOf('dungeon_') === 0) return 'assets/portraits/portrait_' + sp + '.webp?v=v634';
-  if (BOSS_PORTRAIT_OVERRIDES[sp]) return 'assets/portraits/' + BOSS_PORTRAIT_OVERRIDES[sp] + '.webp?v=v634';
-  if (/_midboss$/.test(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v634';
-  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v634';
+  if (sp === 'hero') return 'assets/portraits/portrait_hero.webp?v=v635';
+  if (sp.indexOf('dungeon_') === 0) return 'assets/portraits/portrait_' + sp + '.webp?v=v635';
+  if (BOSS_PORTRAIT_OVERRIDES[sp]) return 'assets/portraits/' + BOSS_PORTRAIT_OVERRIDES[sp] + '.webp?v=v635';
+  if (/_midboss$/.test(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v635';
+  if (EXISTING_MONSTER_PORTRAITS.has(sp)) return 'assets/portraits/portrait_' + sp + '.webp?v=v635';
   return null;
 }
 
@@ -388,7 +388,7 @@ export function renderCodexView(opts) {
       if (ready) claimablePcts.push(ms.pct);
       return '<button type="button" class="codex-ms-btn' + (done ? ' done' : (ready ? ' ready' : '')) +
         '" data-cmspct="' + ms.pct + '"' + (ready ? '' : ' disabled') + '>' +
-        '<b>' + ms.pct + '%</b><span>' + (done ? '완료' : (ready ? '받기' : (ms.coins + '엽'))) + '</span></button>';
+        '<b>' + ms.pct + '%</b><span>' + (done ? '완료' : (ready ? '받기' : (ms.coins + '엽전'))) + '</span></button>';
     }).join('');
     const allBtnHtml = '<button type="button" class="btn small ms-all-btn' + (claimablePcts.length ? ' primary' : '') + '" data-cms-all="1"' + (claimablePcts.length ? '' : ' disabled') + '>일괄수령' + (claimablePcts.length ? (' ' + claimablePcts.length) : '') + '</button>';
     milestonesEl.innerHTML = '<div class="ms-pills">' + pillsHtml + '</div>' + allBtnHtml;
@@ -482,7 +482,7 @@ export function renderCodexView(opts) {
     PAT_CODE.filter(function (p) { return p.slot >= 13 && p.slot <= 18; }).forEach(function (p) {
       const cue = (patCue && patCue[p.id]) || 'jade';
       const ico = patternGimmickIconOf(p.id);
-      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v634" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
+      out.push('<div class="codex-gimmick-cell cue-' + cue + '"><img class="cx-gico" src="assets/icons/' + ico + '.webp?v=v635" alt="' + p.name + '" width="38" height="38"><div><b>' + p.name + '</b><span>' + p.guides.join(' ') + '</span></div></div>');
     });
     out.push('</div></div>');
     out.push('<div class="codex-group"><h3>진화 ' + counts.evo + '/' + evoSlots + '</h3><div class="codex-grid">');

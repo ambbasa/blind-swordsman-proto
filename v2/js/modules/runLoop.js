@@ -1,11 +1,11 @@
-import { inkToCoins } from './currencyUnify.js?v=v634';
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v634';
-import { separateHeroFromBoss } from './bossMotionFix.js?v=v634';
-import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v634';
-import { applyMobFlankSteering } from './yukaSteering.js?v=v634';
-import { animateResultOverlay } from './uiMotion.js?v=v634';
-import { createPlayAudio } from './combatJuice.js?v=v634';
-import { grantSeasonPassXp } from './seasonPass.js?v=v634'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v634';
+import { inkToCoins } from './currencyUnify.js?v=v635';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v635';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v635';
+import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v635';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v635';
+import { animateResultOverlay } from './uiMotion.js?v=v635';
+import { createPlayAudio } from './combatJuice.js?v=v635';
+import { grantSeasonPassXp } from './seasonPass.js?v=v635'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v635';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -169,7 +169,7 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v634" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
+        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v635" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
@@ -178,7 +178,7 @@ function endRun(win, msg) {
       const _bqEnd = rt.BOSS_QUOTES[_bAct];
       const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
       if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v634" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
+        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v635" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
         endEl.hidden = false;
       }
     } else {
@@ -267,7 +267,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v634" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v635" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -294,7 +294,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v634" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v635" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -687,7 +687,15 @@ function step(dt) {
   tickStamina(rt.S, dt); tickBossFlask(rt, dt);
   if (rt.S.bellT > 0) { rt.S.bellT -= dt; if (rt.S.bellT <= 0) rt.endBell(); }
   const bossTriggerAt = rt.devBossNow ? 1.2 : ((rt.S.stage && rt.S.stage.bossAt) || rt.CFG.bossAt);
-  if (!rt.S.sandbox && !rt.S.challenge && !rt.S.bossSpawned && rt.S.elapsed >= bossTriggerAt) {
+  /* v635: 패링·참 해방 안내는 첫 보스 등장 직전에 한 번 진행하고, 끝나면 보스를 부른다. */
+  if (!rt.S.sandbox && !rt.S.challenge && !rt.S.bossOnly && !rt.S.dailyDungeon && !rt.S.bossSpawned && rt.S.elapsed >= bossTriggerAt && !rt.S.tutorial) {
+    const _m = rt.save.moments || {};
+    if (_m.tut_v635_split && !_m.tut_bossprep && !rt.S.preBossLessonPending && rt.startTutorial) {
+      rt.S.preBossLessonPending = true;
+      rt.startTutorial(true, 'bossprep');
+    }
+  }
+  if (!rt.S.sandbox && !rt.S.challenge && !rt.S.bossSpawned && !rt.S.tutorial && rt.S.elapsed >= bossTriggerAt) {
     /* §7.2: 보스 무늬 수에 모드 보정(수련 −2 · 고수 +2). 최소 2개. */
     const nShapes = Math.max(2, (((rt.S.stage && rt.S.stage.bossShapes) || rt.CFG.bossShapes) + (rt.S.bossShapeAdj || 0) - (rt.relicOn(rt.save, 'tower') ? 1 : 0)));
     rt.S.bossSeenAt = rt.S.elapsed;

@@ -25,12 +25,12 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg, getCosmeticSvg } from './itemArt.js';
-import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v634';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v634';
-import { getInkShopOffer } from './samsaraSink.js?v=v634';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v634';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v634';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v634';
+import { TITLE_CATALOG, activeTitleOf } from './samsaraRanks.js?v=v635';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v635';
+import { getInkShopOffer } from './samsaraSink.js?v=v635';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v635';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v635';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v635';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -204,6 +204,10 @@ export function renderShopTabView(opts) {
     shopOv.dataset.view = activeTab === 'codex' ? 'codex' : 'gear';
     const h2 = shopOv.querySelector('.shop-card h2');
     if (h2) h2.textContent = activeTab === 'codex' ? '비전서' : '성장';
+    const treeBack = document.getElementById('btnCodexTreeBack');
+    if (treeBack) treeBack.hidden = activeTab !== 'codex';
+    const hub = document.getElementById('growthHub');
+    if (hub) hub.hidden = activeTab === 'codex';
     const essPill = document.getElementById('shopEssPill');
     const essIco = document.getElementById('shopEssIco');
     const essVal = document.getElementById('shopEss');
@@ -213,7 +217,7 @@ export function renderShopTabView(opts) {
       const ed = CODEX_ESSENCE_DEFS[_codexSchoolId] || CODEX_ESSENCE_DEFS.flash;
       const essMap = ensureCodexEssence(save);
       if (essPill) essPill.hidden = false;
-      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v634';
+      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v635';
       if (essVal) essVal.textContent = String(essMap[_codexSchoolId] || 0);
     } else if (essPill) {
       essPill.hidden = true;

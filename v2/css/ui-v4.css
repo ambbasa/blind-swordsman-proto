@@ -2871,7 +2871,7 @@
   padding: 0 24px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v634') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v635') center / 100% 100% no-repeat;
   color: #f6ebd6;
   font-size: 17px;
   font-weight: 800;
@@ -3064,3 +3064,86 @@
   top: 4px;
   right: 6px;
 }
+
+/* ==================== v635 첫 세션·성장·결과창·모바일 UX ==================== */
+/* 잠긴 안내 토스트: 로비·성장 등 모달(.ov) 위에서도 보이도록 */
+#app:has(.ov.show) #toast:not([hidden]), #app.overlay-open #toast:not([hidden]) {
+  opacity: 1;
+  visibility: visible;
+  z-index: 120;
+}
+#toast { z-index: 120; }
+
+/* 성장 허브: 숨긴 잠금 항목만큼 칸을 나눠 가진다 */
+.growth-hub { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.growth-hub-btn[hidden] { display: none !important; }
+.g4-tabs-top { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+.g4-tab-btn { position: relative; min-height: 46px; height: 46px; box-sizing: border-box; }
+.g4-tab-btn .g4-afford-dot { top: 4px; right: 8px; }
+.g4-tab-btn.has-afford { box-shadow: inset 0 0 0 1px rgba(239, 68, 56, 0.45); }
+
+/* 허브 하위 화면 ← 성장 복귀 */
+.hub-back-btn {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 192, 104, 0.42);
+  background: rgba(18, 19, 27, 0.92);
+  color: #f3e2bc;
+  font: 700 13px/1 "InkSerif", serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hub-back-btn[hidden] { display: none !important; }
+#ov-codex .codex-head .shell-back-btn.hub-back-btn { display: inline-flex; align-items: center; justify-content: center; }
+#ov-train .modal-head-v6 { display: flex; align-items: center; gap: 8px; }
+
+/* 결과창 버튼 44px 이상 */
+#ov-result .result-sub-actions .btn.small,
+#ov-result .result-actions.is-victory-next #btnResultRetry,
+#ov-result .result-actions.is-victory-next #btnResultShop,
+#ov-result .result-actions.is-victory-next #btnResultTitle,
+#ov-result .btn-claim-all,
+#ov-result .btn-quick-up,
+#ov-result #btnResultUpgrade,
+#ov-result #btnTrainOffer {
+  min-height: 46px;
+}
+
+/* 오늘 보상·비경·수련록 탭 44px 이상 */
+#ov-daily .daily-tabs button { min-height: 44px; }
+
+/* 튜토리얼 건너뛰기 44px 이상 */
+.skip-chip { min-height: 44px; min-width: 72px; padding: 0 16px; font-size: 13px; }
+.cs-skip-btn { min-height: 44px; min-width: 88px; }
+
+/* 잠긴 보스 직행 */
+#btnBossRush.is-locked { opacity: 0.55; }
+
+/* 360px 설정 모달: 하단 잘림·가로 넘침 방지 */
+@media (max-width: 374px) {
+  #ov-title #titleA11y.settings-modal-v6,
+  #titleA11y.settings-modal-v6 {
+    max-height: calc(100dvh - 64px - env(safe-area-inset-bottom, 0px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 12px 10px 14px;
+  }
+  #titleA11y.settings-modal-v6 .set-sec-v6 { min-width: 0; padding: 8px 8px; }
+  #titleA11y.settings-modal-v6 .save-backup-row,
+  #titleA11y.settings-modal-v6 .set-grid-v6 { min-width: 0; }
+  #titleA11y.settings-modal-v6 .btn.small,
+  #titleA11y.settings-modal-v6 a.btn.small { min-width: 0; padding-left: 4px; padding-right: 4px; }
+}
+#ov-codex .codex-tabs button,
+#ov-codex .codex-flt-btn,
+#ov-codex .codex-milestones .codex-ms-btn,
+#ov-codex .ms-all-btn {
+  min-height: 44px;
+}
+
+/* 승리 결과창 수련 보상 수령: 앞선 #id 규칙(36px)보다 우선 */
+#ov-result #btnResultClaimAll { min-height: 46px; height: auto; }
