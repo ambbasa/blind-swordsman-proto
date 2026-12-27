@@ -388,7 +388,6 @@ function syncLobbyStatus() {
     if (inkPill) inkPill.hidden = !ul.inkPill;
     const lockMap = [
       ['btnDockCodexTree', !ul.codexTree, '2장'],
-      ['btnCosmetic', !ul.cosmetic, '2장'],
       ['btnCodex', !ul.codex, '2장'],
       ['btnDaily', !ul.dungeon, '4장 돌파']
     ];

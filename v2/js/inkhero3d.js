@@ -766,62 +766,10 @@ function disposeCosmeticRig(group) {
   group.userData.cosmeticRig = null;
 }
 
+/* v633: 치장 제거 — 임시 링·코스튬 오라 리그는 어디에도 생성하지 않는다 */
 export function buildHeroCosmeticRig(cloakId, forgeLv) {
-  const flv = Math.max(0, Math.min(10, forgeLv | 0));
-  if (cloakId === 'ink' && flv <= 0) return null;
-  const rig = new THREE.Group();
-  rig.name = 'heroCosmeticRig';
-  rig.userData.cloakId = cloakId;
-  rig.userData.forgeLv = flv;
-  const orbiters = [];
-  let floorRing = null;
-
-  const mkRing = function (rIn, rOut, color, op, y) {
-    const geo = new THREE.RingGeometry(rIn, rOut, 40);
-    const mat = new THREE.MeshBasicMaterial({
-      color: color, transparent: true, opacity: op,
-      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.x = -Math.PI * 0.5;
-    mesh.position.y = y || 0.04;
-    mesh.renderOrder = 4;
-    rig.add(mesh);
-    return mesh;
-  };
-
-  const addMotes = function (count, color, rise) {
-    const geo = new THREE.OctahedronGeometry(0.042, 0);
-    const mat = new THREE.MeshBasicMaterial({
-      color: color, transparent: true, opacity: 0.68,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, mat);
-      m.scale.set(0.55, 1.35, 0.55);
-      m.renderOrder = 9;
-      rig.add(m);
-      orbiters.push({
-        mesh: m, a0: (i / count) * Math.PI * 2,
-        r: 0.62 + (i % 2) * 0.12, y0: 0.42 + (i % 3) * 0.28,
-        spd: 1.45, bob: 0.14, rise: !!rise, spin: !rise
-      });
-    }
-  };
-
-  /* v597: 주인공 발밑 단색 아케이드 원형 선(RingGeometry) 전면 제거 — 미세 부유 기운 입자만으로 PBR 통일 */
-  if (cloakId === 'snow_sage') {
-    addMotes(3, 0xbef8ff, false);
-  } else if (cloakId === 'crimson_guard') {
-    addMotes(4, 0xff784e, true);
-  } else if (cloakId === 'gilded_eclipse') {
-    addMotes(4, 0xffe488, false);
-  } else if (flv >= 6) {
-    addMotes(3, 0xffe07a, false);
-  }
-
-  rig.userData.anim = { halo: null, floorRing: floorRing, floorRing2: null, orbiters: orbiters };
-  return rig;
+  void cloakId; void forgeLv;
+  return null;
 }
 
 export function tickHeroCosmeticRig(group, t) {

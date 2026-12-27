@@ -143,7 +143,7 @@
 /* 5탭 고정 칠기 하단 독 (frame_dock_lacquer.webp) */
 #ov-title .lobby-dock {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
   padding: 10px 6px calc(8px + env(safe-area-inset-bottom, 0px));
   border: none;

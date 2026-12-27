@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { sanitizeBossWristTracks } from '../../v2/js/modules/bossAnimQuat.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const MONSTERS_DIR = path.join(ROOT, 'v2/assets/models/monsters');
-const CLI_NM = '/home/box/.local/lib/node_modules/@gltf-transform/cli/node_modules';
+const MESHOPT_URL = pathToFileURL(path.join(ROOT, 'v2/vendor/addons/libs/meshopt_decoder.module.js')).href;
 
 function normQ(q) {
   const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
@@ -27,12 +28,65 @@ function qAngleDeg(a, b) {
   return 2 * Math.acos(d) * 180 / Math.PI;
 }
 
+function parseGlb(filePath) {
+  const buf = fs.readFileSync(filePath);
+  assert.equal(buf.toString('utf8', 0, 4), 'glTF', filePath + ': invalid GLB magic');
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+  const binOff = 20 + jsonLen;
+  let bin = null;
+  if (binOff + 8 <= buf.length && buf.readUInt32LE(binOff + 4) === 0x004e4942) {
+    const binLen = buf.readUInt32LE(binOff);
+    bin = buf.subarray(binOff + 8, binOff + 8 + binLen);
+  }
+  return { gltf, bin };
+}
+
+function decodeBufferView(gltf, bin, bvIndex, MeshoptDecoder, cache) {
+  if (cache.has(bvIndex)) return cache.get(bvIndex);
+  const bv = gltf.bufferViews[bvIndex];
+  const ext = bv.extensions && bv.extensions.EXT_meshopt_compression;
+  let out;
+  if (ext) {
+    const src = new Uint8Array(bin.buffer, bin.byteOffset + (ext.byteOffset || 0), ext.byteLength);
+    out = new Uint8Array(ext.count * ext.byteStride);
+    MeshoptDecoder.decodeGltfBuffer(out, ext.count, ext.byteStride, src, ext.mode, ext.filter);
+  } else {
+    const off = bv.byteOffset || 0;
+    out = new Uint8Array(bin.buffer, bin.byteOffset + off, bv.byteLength);
+  }
+  cache.set(bvIndex, out);
+  return out;
+}
+
+function readVec4Accessor(gltf, bin, accIndex, MeshoptDecoder, bvCache) {
+  const acc = gltf.accessors[accIndex];
+  const raw = decodeBufferView(gltf, bin, acc.bufferView, MeshoptDecoder, bvCache);
+  const dv = new DataView(raw.buffer, raw.byteOffset + (acc.byteOffset || 0), raw.byteLength - (acc.byteOffset || 0));
+  const stride = (gltf.bufferViews[acc.bufferView].byteStride) || (acc.componentType === 5126 ? 16 : acc.componentType === 5122 ? 8 : 4);
+  const res = new Array(acc.count);
+  for (let i = 0; i < acc.count; i++) {
+    const o = i * stride;
+    if (acc.componentType === 5126) {
+      res[i] = [dv.getFloat32(o, true), dv.getFloat32(o + 4, true), dv.getFloat32(o + 8, true), dv.getFloat32(o + 12, true)];
+    } else if (acc.componentType === 5122) {
+      const s = acc.normalized ? 1 / 32767 : 1;
+      res[i] = [
+        Math.max(-1, dv.getInt16(o, true) * s),
+        Math.max(-1, dv.getInt16(o + 2, true) * s),
+        Math.max(-1, dv.getInt16(o + 4, true) * s),
+        Math.max(-1, dv.getInt16(o + 6, true) * s),
+      ];
+    } else {
+      throw new Error('Unsupported rotation componentType: ' + acc.componentType);
+    }
+  }
+  return res;
+}
+
 test('24 boss GLBs have non-crossed hand sockets and zero wrist/forearm helicopter spin', async () => {
-  const { NodeIO } = await import(path.join(CLI_NM, '@gltf-transform/core/dist/index.js'));
-  const { ALL_EXTENSIONS } = await import(path.join(CLI_NM, '@gltf-transform/extensions/dist/index.js'));
-  const { MeshoptDecoder } = await import(path.join(CLI_NM, 'meshoptimizer/meshopt_decoder.mjs'));
+  const { MeshoptDecoder } = await import(MESHOPT_URL);
   await MeshoptDecoder.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
   const bossFiles = fs.readdirSync(MONSTERS_DIR)
     .filter((f) => f.endsWith('.glb') && (f.includes('boss') || f.startsWith('dungeon_')))
@@ -40,34 +94,34 @@ test('24 boss GLBs have non-crossed hand sockets and zero wrist/forearm helicopt
   assert.equal(bossFiles.length, 24, 'Expected exactly 24 boss/midboss/dungeon GLB files');
 
   for (const f of bossFiles) {
-    const doc = await io.read(path.join(MONSTERS_DIR, f));
-    const nodes = doc.getRoot().listNodes();
+    const { gltf, bin } = parseGlb(path.join(MONSTERS_DIR, f));
+    const nodes = gltf.nodes || [];
     const pMap = new Map();
-    for (const n of nodes) for (const c of n.listChildren()) pMap.set(c, n);
-    const handL = nodes.find((n) => n.getName() === 'hand_l');
-    const handR = nodes.find((n) => n.getName() === 'hand_r');
-    assert.ok(handL && handR, `${f}: missing hand_l/hand_r sockets`);
-    assert.equal(pMap.get(handL)?.getName(), 'mixamorig:LeftHand', `${f}: hand_l must attach to LeftHand`);
-    assert.equal(pMap.get(handR)?.getName(), 'mixamorig:RightHand', `${f}: hand_r must attach to RightHand`);
+    for (let i = 0; i < nodes.length; i++) {
+      for (const c of nodes[i].children || []) pMap.set(c, i);
+    }
+    const handLIdx = nodes.findIndex((n) => n.name === 'hand_l');
+    const handRIdx = nodes.findIndex((n) => n.name === 'hand_r');
+    assert.ok(handLIdx >= 0 && handRIdx >= 0, `${f}: missing hand_l/hand_r sockets`);
+    assert.equal(nodes[pMap.get(handLIdx)]?.name, 'mixamorig:LeftHand', `${f}: hand_l must attach to LeftHand`);
+    assert.equal(nodes[pMap.get(handRIdx)]?.name, 'mixamorig:RightHand', `${f}: hand_r must attach to RightHand`);
 
-    for (const anim of doc.getRoot().listAnimations()) {
-      for (const ch of anim.listChannels()) {
-        if (ch.getTargetPath() !== 'rotation') continue;
-        const node = ch.getTargetNode();
-        const bName = node ? node.getName() : '';
+    const bvCache = new Map();
+    for (const anim of gltf.animations || []) {
+      for (const ch of anim.channels || []) {
+        if (!ch.target || ch.target.path !== 'rotation') continue;
+        const node = nodes[ch.target.node];
+        const bName = node ? (node.name || '') : '';
         const isHand = /(Left|Right)Hand$/i.test(bName);
         const isFore = /(Left|Right)ForeArm$/i.test(bName);
         if (!isHand && !isFore) continue;
-        const samp = ch.getSampler();
-        const out = samp.getOutput(), inp = samp.getInput();
-        if (!out || !inp) continue;
-        const n = inp.getCount();
-        const rest = normQ(node.getRotation());
+        const samp = anim.samplers[ch.sampler];
+        if (!samp || samp.output == null || samp.input == null) continue;
+        const quats = readVec4Accessor(gltf, bin, samp.output, MeshoptDecoder, bvCache);
+        const rest = normQ(node.rotation || [0, 0, 0, 1]);
         let prev = null, cum = 0, maxStep = 0, maxTwist = 0;
-        for (let i = 0; i < n; i++) {
-          const q = [0, 0, 0, 1];
-          out.getElement(i, q);
-          const qN = normQ(q);
+        for (let i = 0; i < quats.length; i++) {
+          const qN = normQ(quats[i]);
           const rel = qMul(qConj(rest), qN);
           const tLen = Math.hypot(rel[1], rel[3]);
           const tw = tLen < 1e-7 ? 0 : 2 * Math.acos(Math.min(1, Math.abs(rel[3] / tLen))) * 180 / Math.PI;
@@ -80,12 +134,12 @@ test('24 boss GLBs have non-crossed hand sockets and zero wrist/forearm helicopt
           prev = qN;
         }
         if (isHand) {
-          assert.ok(cum <= 360, `${f} ${anim.getName()}:${bName} Hand cum=${cum.toFixed(1)}° > 360°`);
-          assert.ok(maxTwist <= 12, `${f} ${anim.getName()}:${bName} Hand twist=${maxTwist.toFixed(1)}° > 12°`);
-          assert.ok(maxStep <= 16, `${f} ${anim.getName()}:${bName} Hand maxStep=${maxStep.toFixed(1)}° > 16°`);
+          assert.ok(cum <= 360, `${f} ${anim.name}:${bName} Hand cum=${cum.toFixed(1)}° > 360°`);
+          assert.ok(maxTwist <= 12, `${f} ${anim.name}:${bName} Hand twist=${maxTwist.toFixed(1)}° > 12°`);
+          assert.ok(maxStep <= 16, `${f} ${anim.name}:${bName} Hand maxStep=${maxStep.toFixed(1)}° > 16°`);
         } else {
-          assert.ok(maxTwist <= 24, `${f} ${anim.getName()}:${bName} ForeArm twist=${maxTwist.toFixed(1)}° > 24°`);
-          assert.ok(maxStep <= 18, `${f} ${anim.getName()}:${bName} ForeArm maxStep=${maxStep.toFixed(1)}° > 18°`);
+          assert.ok(maxTwist <= 24, `${f} ${anim.name}:${bName} ForeArm twist=${maxTwist.toFixed(1)}° > 24°`);
+          assert.ok(maxStep <= 18, `${f} ${anim.name}:${bName} ForeArm maxStep=${maxStep.toFixed(1)}° > 18°`);
         }
       }
     }
@@ -93,10 +147,9 @@ test('24 boss GLBs have non-crossed hand sockets and zero wrist/forearm helicopt
 });
 
 test('sanitizeBossWristTracks runtime guard clamps synthetic helicopter wrist spin', () => {
-  // Build a synthetic 2-revolution Y-axis wrist spin track
   const vals = new Float32Array(25 * 4);
   for (let i = 0; i < 25; i++) {
-    const ang = (i * 30) * Math.PI / 180; // 720 deg spin, 30 deg/frame
+    const ang = (i * 30) * Math.PI / 180;
     vals[i * 4 + 0] = 0;
     vals[i * 4 + 1] = Math.sin(ang / 2);
     vals[i * 4 + 2] = 0;

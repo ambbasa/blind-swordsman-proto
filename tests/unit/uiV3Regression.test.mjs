@@ -76,7 +76,8 @@ test('v3 mobile CSS rules: hides keyboard hints on touch, applies safe-area inse
   assert.ok(uiV3Css.includes('env(safe-area-inset-top)'));
   assert.ok(uiV3Css.includes('env(safe-area-inset-bottom)'));
   assert.ok(html.includes('id="bossBar"'), 'v3 DOM #bossBar must exist');
-  assert.ok(html.includes('id="cosmetic3dCanvas"'), 'v3 cosmetic 3D canvas must exist');
+  assert.ok(html.includes('id="lobby3dCanvas"'), 'v3 lobby 3D canvas must exist');
+  assert.equal(html.includes('cosmetic3dCanvas'), false, 'v633: cosmetic 3D preview canvas removed with the 치장 tab');
   const assetsDir = path.join(ROOT, 'v2/assets/ui_v3');
   const webps = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.webp'));
   assert.equal(webps.length, 20, 'Expected 20 active v3 WebP UI assets after v629 cleanup');

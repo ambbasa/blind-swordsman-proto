@@ -288,7 +288,7 @@ export const ATTENDANCE_REWARDS = [
   { day: 4, label: '먹묵 12',           coins: 0,   ink: 12 },
   { day: 5, label: '엽전 900 · 먹묵 8', coins: 900, ink: 8  },
   { day: 6, label: '먹묵 18',           coins: 0,   ink: 18 },
-  { day: 7, label: '금박 묵선 · 엽전 500 · 먹묵 15', coins: 500, ink: 15, trail: 'gold_leaf' }
+  { day: 7, label: '엽전 500 · 먹묵 15', coins: 500, ink: 15, trail: 'gold_leaf' }
 ];
 
 /* 막별 별(★) 누적 보상 상자 (각 막 4개 스테이지 = 최대 12★) */
@@ -383,13 +383,17 @@ export function relicOf(id) {
   for (let i = 0; i < RELICS.length; i++) if (RELICS[i].id === id) return RELICS[i];
   return null;
 }
+/* v633: 치장 제거 — 세이브에 유료 도포가 장착돼 있어도 항상 기본(ink) 모델로 폴백 */
 export function cloakOf(save) {
-  const eq = equipOf(save, 'cloaks') || 'ink';
+  void save;
+  const eq = 'ink';
   for (let i = 0; i < COSMETIC_CLOAKS.length; i++) if (COSMETIC_CLOAKS[i].id === eq) return COSMETIC_CLOAKS[i];
   return COSMETIC_CLOAKS[0];
 }
+/* v633: 치장 제거 — 세이브에 유료 검기가 장착돼 있어도 항상 기본 먹검기로 폴백 */
 export function trailOf(save) {
-  const eq = equipOf(save, 'trails') || 'ink';
+  void save;
+  const eq = 'ink';
   for (let i = 0; i < COSMETIC_TRAILS.length; i++) if (COSMETIC_TRAILS[i].id === eq) return COSMETIC_TRAILS[i];
   return COSMETIC_TRAILS[0];
 }

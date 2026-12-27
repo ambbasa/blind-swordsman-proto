@@ -302,34 +302,6 @@
       </div>
     </div>
 
-    <div id="ov-cosmetic" class="ov" data-shell="main" role="dialog" aria-modal="true" aria-label="치장">
-      <div class="card cosmetic-card">
-        <div class="shell-head cosmetic-head">
-          <h2>치장</h2>
-          <span class="non-p2w-badge">능력치 없음 · 순수 외형</span>
-          <div class="shop-res-bar">
-            <span class="res-pill coin-pill"><img class="ui-ico ui-ico-sm" src="assets/ui/ico_coin.webp?v=v633" alt="" width="17" height="17"><strong id="cosCoins">0</strong></span>
-            <span class="res-pill cos-eq-pill" id="cosEquippedSummary"></span>
-          </div>
-        </div>
-        <div class="cos-preview-stage" id="cosPreviewStage">
-          <canvas id="cosmetic3dCanvas" class="cos-3d-canvas" aria-label="3D 검객 미리보기"></canvas>
-          <div class="cos-3d-aura" aria-hidden="true"></div>
-          <span class="cos-3d-hint" aria-hidden="true">◄ 360° 회전 ►</span>
-        </div>
-        <div class="cos-title-preview" id="cosTitlePreview" hidden></div>
-        <div class="shop-tabs" id="cosTabs" role="tablist" aria-label="치장 항목">
-          <button type="button" data-ctab="cloak" class="on">도포</button>
-          <button type="button" data-ctab="trail">검기</button>
-          <button type="button" data-ctab="title">칭호</button>
-        </div>
-        <div class="cosmetic-grid" id="cosmeticGrid"></div>
-        <div class="cos-action-bar" id="cosActionBar"></div>
-        <p class="shop-note" id="cosNote">카드를 탭해 3D로 미리보고 하단 버튼으로 착용하세요.</p>
-        <button type="button" id="btnCosClose" class="btn primary">닫기</button>
-      </div>
-    </div>
-
     <div id="ov-daily" class="ov" data-shell="main" role="dialog" aria-modal="true" aria-label="비경 · 수련표">
       <div class="card daily-card">
         <div class="shell-head">
@@ -606,10 +578,6 @@
               <img class="ui-ico ui-ico-lg" src="assets/ui/ico_tab_dungeon.webp?v=v633" alt="" width="28" height="28">
               <span>비경</span>
               <span class="badge-dot" id="dailyDot" hidden></span>
-            </button>
-            <button type="button" class="dock-btn dock-cosmetic" id="btnCosmetic">
-              <img class="ui-ico ui-ico-lg" src="assets/ui/ico_tab_cosmetic.webp?v=v633" alt="" width="28" height="28">
-              <span>치장</span>
             </button>
           </nav>
   </div>

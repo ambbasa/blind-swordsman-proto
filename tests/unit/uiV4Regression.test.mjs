@@ -15,7 +15,8 @@ test('v4 App Shell HTML & CSS contract: persistent bottom dock outside #ov-title
   const dockIdx = html.indexOf('id="appShellDock"');
   assert.ok(dockIdx > titleCloseIdx, '#appShellDock must live outside #ov-title');
   assert.ok(html.includes('id="ov-shop" class="ov" data-shell="main"'));
-  assert.ok(html.includes('id="ov-cosmetic" class="ov" data-shell="main"'));
+  assert.equal(html.includes('id="ov-cosmetic"'), false, 'v633: 치장 overlay removed');
+  assert.equal(html.includes('id="btnCosmetic"'), false, 'v633: 치장 dock tab removed');
   assert.ok(html.includes('id="ov-daily" class="ov" data-shell="main"'));
   assert.ok(html.includes('id="ov-codex" class="ov" data-shell="sub"'));
   assert.equal(html.includes('id="ov-stages" class="ov" data-shell="main"'), false, 'Sub-modals keep stone frame');

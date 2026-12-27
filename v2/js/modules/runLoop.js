@@ -137,7 +137,7 @@ function endRun(win, msg) {
           const gotM = rt.grantSamsaraMilestones(rt.save, rt.S.stageNo);
           if (gotM && gotM.length && rt.toast) {
             const m0 = gotM[gotM.length - 1];
-            rt.toast('윤회 돌파 보상! 칭호 [' + m0.title + '] · ' + m0.trailName + ' 해금!');
+            rt.toast('윤회 돌파 보상! 칭호 [' + m0.title + '] 획득!');
           }
         }
         if (rt.persist) rt.persist();

@@ -32,11 +32,11 @@ function buildSeasonPassTiers() {
     }
 
     let premLabel;
-    if (t === 30) premLabel = '시즌 한정 전설 도포 「월하 묵제」';
-    else if (t === 20) premLabel = '시즌 한정 검기 「청자 유광」';
+    if (t === 30) premLabel = '시즌 한정 보상 (준비 중)';
+    else if (t === 20) premLabel = '시즌 한정 보상 (준비 중)';
     else if (t === 10) premLabel = '시즌 한정 참 컷인 「금박 일섬」';
-    else if (t % 5 === 0) premLabel = '먹옥 100 (치장 직구 재화)';
-    else premLabel = '먹옥 30 (치장 직구 재화)';
+    else if (t % 5 === 0) premLabel = '먹옥 100';
+    else premLabel = '먹옥 30';
 
     tiers.push(Object.freeze({
       tier: t,
@@ -180,7 +180,7 @@ export function renderSeasonPassHtml(save) {
     return '<div class="sp-row' + (ready ? ' ready' : (claimed ? ' done' : '')) + '">' +
       '<span class="sp-tier-num">' + d.tier + '</span>' +
       '<div class="sp-col-free"><b>' + d.free.label + '</b><small>무료 수련 트랙</small></div>' +
-      '<div class="sp-col-prem"><b>' + d.premPreview + '</b><small>프리미엄 치장 (준비 중 · 스탯 0)</small></div>' +
+      '<div class="sp-col-prem"><b>' + d.premPreview + '</b><small>프리미엄 (준비 중)</small></div>' +
       '<div class="sp-col-act">' + btn + '</div>' +
     '</div>';
   }).join('');

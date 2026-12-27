@@ -89,44 +89,14 @@ function engraveRelicItem(id) {
   rt.telemetry.event('relic_engrave', { id: id, lv: res.lv, jade: res.cost.jade, coins: res.cost.coins });
   return true;
 }
+/* v633: 치장 제거 — 구매·착용 불가, 엽전 차감 없음 */
 function buyCosmetic(kind, id) {
-  if (kind === 'title') {
-    const owned = Array.isArray(rt.save.titles) ? rt.save.titles : [];
-    if (owned.indexOf(id) < 0) { rt.toast('아직 해금되지 않은 칭호입니다'); return false; }
-    const next = (rt.activeTitleOf && rt.activeTitleOf(rt.save) === id) ? '' : id;
-    if (rt.equipTitle) rt.equipTitle(rt.save, next);
-    rt.persist(); renderCosmeticOverlay();
-    if (rt.syncLobbyStatus) rt.syncLobbyStatus();
-    rt.toast(next ? ('칭호 · 「' + next + '」 착용') : '칭호 착용 해제');
-    return true;
-  }
-  const list = kind === 'trail' ? rt.COSMETIC_TRAILS : rt.COSMETIC_CLOAKS;
-  const it = list.filter(function (x) { return x.id === id; })[0];
-  if (!it) return false;
-  if (!rt.save.cloaks) rt.save.cloaks = { owned: { ink: 1 }, equipped: 'ink' };
-  if (!rt.save.trails) rt.save.trails = { owned: { ink: 1 }, equipped: 'ink' };
-  const box = kind === 'trail' ? rt.save.trails : rt.save.cloaks;
-  if (box.owned[id]) return equipCosmetic(kind, id);
-  if (it.samsaraStage) { rt.toast(it.samsaraStage + '장 윤회 결전 돌파 시 자동 해금됩니다'); return false; }
-  if ((rt.save.coins || 0) < it.price) { rt.toast('엽전이 부족합니다'); return false; }
-  rt.save.coins -= it.price;
-  box.owned[id] = 1;
-  box.equipped = id;
-  rt.persist(); renderCosmeticOverlay(); rt.renderHud(); rt.syncHeroCosmetic3D();
-  rt.toast('치장 · ' + it.name + ' 획득 및 착용!');
-  rt.telemetry.event('cosmetic_buy', { kind: kind, id: id, price: it.price });
-  return true;
+  void kind; void id;
+  return false;
 }
 function equipCosmetic(kind, id) {
-  if (!rt.save.cloaks) rt.save.cloaks = { owned: { ink: 1 }, equipped: 'ink' };
-  if (!rt.save.trails) rt.save.trails = { owned: { ink: 1 }, equipped: 'ink' };
-  const box = kind === 'trail' ? rt.save.trails : rt.save.cloaks;
-  if (!box.owned[id]) return false;
-  box.equipped = id;
-  rt.persist(); renderCosmeticOverlay(); rt.syncHeroCosmetic3D();
-  const it = kind === 'trail' ? rt.trailOf(rt.save) : rt.cloakOf(rt.save);
-  rt.toast((kind === 'trail' ? '검기 · ' : '도포 · ') + it.name + ' 착용');
-  return true;
+  void kind; void id;
+  return false;
 }
 function renderShopTab() {
   rt.renderShopTabView({

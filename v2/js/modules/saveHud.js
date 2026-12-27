@@ -243,15 +243,15 @@ function persist(touch) {
 function syncAppShellDock(id) {
   const dock = $('appShellDock');
   if (!dock) return;
-  const showDock = id === 'ov-title' || id === 'ov-shop' || id === 'ov-daily' || id === 'ov-cosmetic' || id === 'ov-codex';
+  const showDock = id === 'ov-title' || id === 'ov-shop' || id === 'ov-daily' || id === 'ov-codex';
   dock.hidden = !showDock;
   dock.classList.toggle('show', showDock);
   if (!showDock) return;
   const activeId = id === 'ov-title' ? 'btnDockHome'
     : (id === 'ov-shop' ? (rt.shopTab === 'codex' ? 'btnDockCodexTree' : 'btnShop')
       : (id === 'ov-daily' ? 'btnDaily'
-        : (id === 'ov-cosmetic' ? 'btnCosmetic' : '')));
-  ['btnDockHome', 'btnShop', 'btnDockCodexTree', 'btnDaily', 'btnCosmetic'].forEach(function (bid) {
+        : ''));
+  ['btnDockHome', 'btnShop', 'btnDockCodexTree', 'btnDaily'].forEach(function (bid) {
     const b = $(bid);
     if (b) b.classList.toggle('active', bid === activeId);
   });
@@ -264,7 +264,6 @@ function showOv(id) {
     if (transient) { transient.hidden = true; transient.classList.remove('show'); }
   }
   if ($('titleA11y')) $('titleA11y').hidden = true;
-  if (id !== 'ov-cosmetic' && typeof window !== 'undefined') window._simanCosPreview = null;
   ['ov-title', 'ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-loadout', 'ov-result', 'ov-altar', 'ov-level', 'ov-stage', 'ov-pause', 'ov-codex', 'ov-train'].forEach(function (k) {
     const el = $(k); if (el) el.classList.toggle('show', k === id);
   });

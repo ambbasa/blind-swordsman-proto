@@ -24,14 +24,6 @@ function bindAppShellDock($, rt) {
     }
     rt.shopTab = 'codex'; rt.refreshShop(); rt.showOv('ov-shop');
   });
-  if ($('btnCosmetic')) $('btnCosmetic').addEventListener('click', function () {
-    if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).cosmetic) { rt.toast('2장 도달 시 해금됩니다'); return; }
-    if ($('ov-cosmetic') && $('ov-cosmetic').classList.contains('show')) {
-      const sc = $('cosmeticGrid'); if (sc) sc.scrollTop = 0; return;
-    }
-    if (typeof window !== 'undefined') window._simanCosPreview = null;
-    rt.renderCosmeticOverlay(); rt.showOv('ov-cosmetic');
-  });
   if ($('btnCodexBack')) $('btnCodexBack').addEventListener('click', function () { if ($('btnCodexClose')) $('btnCodexClose').click(); });
   if ($('btnShopHeadReset')) $('btnShopHeadReset').addEventListener('click', function () { if ($('btnStatReset')) $('btnStatReset').click(); });
 }
@@ -63,7 +55,7 @@ function guardEvents() {
     if (e.key !== 'Escape') return;
     /* 상점·도감·수련장 같은 메뉴 오버레이가 열려 있으면 ESC는 그 오버레이 닿기(overlayShell)만 맡는다.
        예전에는 같은 ESC가 상점을 닫은 뒤 일시정지까지 열어, 메뉴를 닫을 때 판이 멈춰 있었다. */
-    const menus = ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-loadout', 'ov-codex', 'ov-train', 'ov-level', 'ov-altar', 'ov-stage', 'ov-result', 'ov-title'];
+    const menus = ['ov-stages', 'ov-shop', 'ov-daily', 'ov-loadout', 'ov-codex', 'ov-train', 'ov-level', 'ov-altar', 'ov-stage', 'ov-result', 'ov-title'];
     for (let i = 0; i < menus.length; i++) {
       const el = $(menus[i]);
       if (el && el.classList.contains('show')) return;
@@ -194,7 +186,7 @@ function bindUi() {
   if ($('btnDaily')) $('btnDaily').addEventListener('click', function () { if (rt.lobbyUnlockState && !rt.lobbyUnlockState(rt.save).dungeon) { rt.toast('1막(4장) 돌파 시 해금됩니다'); return; } rt.renderDailyOverlay('dungeon'); rt.showOv('ov-daily'); });
   if ($('btnQuickAttend')) $('btnQuickAttend').addEventListener('click', function () { rt.renderDailyOverlay('rewards'); rt.showOv('ov-daily'); });
   if ($('btnDailyClose')) $('btnDailyClose').addEventListener('click', function () { rt.hideOvs(); rt.showOv('ov-title'); });
-  [['ov-shop', 'btnShopClose'], ['ov-daily', 'btnDailyClose'], ['ov-cosmetic', 'btnCosClose'], ['ov-codex', 'btnCodexClose'], ['ov-stages', 'btnStagesX']].forEach(function (pair) {
+  [['ov-shop', 'btnShopClose'], ['ov-daily', 'btnDailyClose'], ['ov-codex', 'btnCodexClose'], ['ov-stages', 'btnStagesX']].forEach(function (pair) {
     const ov = $(pair[0]);
     if (ov) ov.addEventListener('click', function (e) { if (e.target === ov && $(pair[1])) $(pair[1]).click(); });
   });
@@ -329,7 +321,7 @@ function bindUi() {
   if ($('ov-stage')) $('ov-stage').addEventListener('click', function () { rt.goStageNow(true); });
   if ($('btnLobbyEnergy')) $('btnLobbyEnergy').addEventListener('click', function () { rt.refreshShop(); rt.showOv('ov-shop'); });
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
-    ['ov-stages', 'ov-shop', 'ov-cosmetic', 'ov-daily', 'ov-codex', 'ov-train'].forEach(function (id) {
+    ['ov-stages', 'ov-shop', 'ov-daily', 'ov-codex', 'ov-train'].forEach(function (id) {
       const el = $(id); if (el) el.classList.remove('show');
     });
     try { rt.stopCodex3d(); } catch (e) { devWarn('[uiBindings] stopCodex3d', e); }
@@ -527,7 +519,7 @@ function bindUi() {
     });
   });
   [
-    ['ov-stages', 'btnStagesX'], ['ov-shop', 'btnShopClose'], ['ov-cosmetic', 'btnCosClose'],
+    ['ov-stages', 'btnStagesX'], ['ov-shop', 'btnShopClose'],
     ['ov-daily', 'btnDailyClose'], ['ov-codex', 'btnCodexClose'], ['ov-train', 'btnTrainClose'],
     ['ov-loadout', '.ld-close-btn']
   ].forEach(function (pair) {

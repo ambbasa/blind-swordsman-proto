@@ -1095,12 +1095,6 @@ function wireShopTabs() {
       b.addEventListener('click', function () { shopTab = b.getAttribute('data-tab'); renderShopTab(); });
     });
   }
-  const ctabs = $('cosTabs');
-  if (ctabs) {
-    Array.prototype.forEach.call(ctabs.querySelectorAll('button'), function (b) {
-      b.addEventListener('click', function () { cosTab = b.getAttribute('data-ctab'); renderCosmeticOverlay(); });
-    });
-  }
   if ($('btnBuyEnergy')) $('btnBuyEnergy').addEventListener('click', buyEnergyPack);
   if ($('btnBuyInk')) $('btnBuyInk').addEventListener('click', function () {
     const mul = (typeof window !== 'undefined' && window._simanBuyMul) ? (window._simanBuyMul | 0) : 1;
@@ -1353,21 +1347,18 @@ if (typeof window !== 'undefined') {
   };
   (function initLobby3dV3() {
     const cv = document.getElementById('lobby3dCanvas');
-    const cosCv = document.getElementById('cosmetic3dCanvas');
     const img = document.getElementById('lobbyHeroImg');
     const titleEl = document.getElementById('ov-title');
-    const cosEl = document.getElementById('ov-cosmetic');
     if (!cv || !img) return;
     function getCurStyle() {
-      const pv = (cosEl && cosEl.classList.contains('show') && window._simanCosPreview) ? window._simanCosPreview : null;
       const ck = cloakOf ? cloakOf(save) : null;
-      const ckId = (pv && pv.cloakId) || (ck && ck.id) || 'ink';
+      const ckId = (ck && ck.id) || 'ink';
       const flv = swordForgeLv ? swordForgeLv(save) : 0;
       const prof = cloakShaderProfileOf(ckId);
       const sw = swordOf ? swordOf(save) : null;
       const swHex = sw ? (SWORD_GLOW_MAP[sw.id] != null ? SWORD_GLOW_MAP[sw.id] : null) : null;
       const trEq = trailOf ? trailOf(save) : null;
-      const trId = (pv && pv.trailId) || (trEq && trEq.id) || 'ink';
+      const trId = (trEq && trEq.id) || 'ink';
       const tr = (COSMETIC_TRAILS && COSMETIC_TRAILS.find(function (t) { return t.id === trId; })) || trEq;
       const coreHex = tr && tr.id !== 'ink' ? tr.coreHex : null;
       const hotHex = tr && tr.id !== 'ink' ? tr.hotHex : null;
@@ -1375,14 +1366,6 @@ if (typeof window !== 'undefined') {
     }
     function syncActive3d() {
       const st = getCurStyle();
-      if (cosEl && cosEl.classList.contains('show') && cosCv) {
-        const isTitleTab = cosEl.dataset.ctab === 'title';
-        if (isTitleTab) { stopLobby3d(); return; }
-        cosCv.hidden = false;
-        startLobby3d(cosCv, st.prof, st.flv, { mode: 'cosmetic' });
-        syncLobby3dStyle(st.prof, st.flv, st.swHex, st.coreHex, st.hotHex);
-        return;
-      }
       if (titleEl && titleEl.classList.contains('show')) {
         cv.hidden = false;
         startLobby3d(cv, st.prof, st.flv, { mode: 'lobby' }).then(function (ok) {
@@ -1396,7 +1379,6 @@ if (typeof window !== 'undefined') {
     window._simanSyncPreview3d = syncActive3d;
     if (typeof MutationObserver !== 'undefined') {
       if (titleEl) new MutationObserver(syncActive3d).observe(titleEl, { attributes: true, attributeFilter: ['class'] });
-      if (cosEl) new MutationObserver(syncActive3d).observe(cosEl, { attributes: true, attributeFilter: ['class'] });
       const stageEl = document.getElementById('lobbyHeroStage');
       if (stageEl) {
         new MutationObserver(function () {

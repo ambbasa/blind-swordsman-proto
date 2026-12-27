@@ -385,7 +385,7 @@ export function renderDailyView(opts) {
     ATTENDANCE_REWARDS.forEach(function (rw) {
       const done = rw.day <= attDays;
       const isNext = canAtt && rw.day === attDays + 1;
-      out.push('<button type="button" class="att-7cell' + (done ? ' claimed' : '') + (isNext ? ' today' : '') + '"' + (isNext ? ' data-dact="att"' : ' disabled') + '><b>' + rw.day + '일</b><span>' + (done ? '완료' : (rw.day === 7 ? '검기' : rw.label.split(' ')[0])) + '</span></button>');
+      out.push('<button type="button" class="att-7cell' + (done ? ' claimed' : '') + (isNext ? ' today' : '') + '"' + (isNext ? ' data-dact="att"' : ' disabled') + '><b>' + rw.day + '일</b><span>' + (done ? '완료' : rw.label.split(' ')[0]) + '</span></button>');
     });
     out.push('</div></div>');
 

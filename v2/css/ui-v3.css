@@ -642,7 +642,7 @@
 
 #ov-title .lobby-dock {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 6px 4px calc(4px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, rgba(14, 17, 24, 0.92), rgba(7, 9, 13, 0.96));
