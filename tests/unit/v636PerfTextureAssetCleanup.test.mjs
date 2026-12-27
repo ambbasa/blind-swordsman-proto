@@ -54,6 +54,6 @@ test('v636 referenced cloak textures and cosmetic icons are preserved', () => {
 });
 
 test('v636 cache version is applied', () => {
-  assert.match(read('v2/sw.js'), /siman-v636/);
-  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v636/);
+  assert.match(read('v2/sw.js'), /siman-v637/);
+  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v637/);
 });

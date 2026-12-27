@@ -32,7 +32,7 @@ assert.equal(countClaimablePassTiers(s), 5);
 const c5 = claimSeasonPassTier(s, 5);
 assert.equal(c5.ok, true);
 assert.equal(s.jadeInk || 0, 0, 'v634: 먹옥은 지급하지 않고 엽전으로 환산');
-assert.ok(c5.reward && c5.reward.coins === 40 * 10 + 25 * 70, 'v634: 5단계 보상은 엽전 환산');
+assert.ok(c5.reward && c5.reward.coins === 2060, 'v637: 5단계 보상은 완만한 곡선(1,400 + 120×3 + 300)');
 assert.equal(claimSeasonPassTier(s, 5).reason, 'claimed');
 assert.equal(claimSeasonPassTier(s, 6).reason, 'locked');
 

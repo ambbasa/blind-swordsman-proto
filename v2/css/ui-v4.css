@@ -2871,7 +2871,7 @@
   padding: 0 24px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v636') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v637') center / 100% 100% no-repeat;
   color: #f6ebd6;
   font-size: 17px;
   font-weight: 800;
@@ -3147,3 +3147,39 @@
 
 /* 승리 결과창 수련 보상 수령: 앞선 #id 규칙(36px)보다 우선 */
 #ov-result #btnResultClaimAll { min-height: 46px; height: auto; }
+
+/* ==================== v637 수련록 곡선·Phase B 보상형 슬롯 ==================== */
+/* 수련록: 프리미엄 미출시 트랙 숨김 시 무료 트랙만 표시, 목록이 남는 높이를 채워 하단 빈 영역 제거 */
+#ov-daily #dailyBody:has(> .sp-wrap.sp-free-only) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 8px; }
+#ov-daily .sp-wrap.sp-free-only { flex: 1 1 auto; min-height: 0; }
+#ov-daily .sp-free-only .sp-list { max-height: none; flex: 1 1 auto; min-height: 0; }
+#ov-daily .sp-row.sp-row-free-only { grid-template-columns: 28px 1fr auto; min-height: 44px; }
+#ov-daily .sp-row.sp-row-free-only .sp-col-act { min-width: 60px; }
+#ov-daily .sp-row.milestone .sp-tier-num { background: rgba(232, 192, 104, 0.32); border-color: rgba(232, 192, 104, 0.75); }
+#ov-daily .sp-row.milestone .sp-col-free b { color: #f6d58b; }
+#ov-daily .sp-row .sp-col-act .btn.mini { min-height: 44px; min-width: 56px; }
+
+/* 결과창 보상형 슬롯 (선택형, 44px 이상) */
+#ov-result #btnResultRewarded {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  justify-items: start;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(91, 232, 210, 0.55);
+  background: rgba(14, 34, 30, 0.82);
+  color: #bff7ea;
+  text-align: left;
+}
+#ov-result #btnResultRewarded[hidden] { display: none; }
+#ov-result #btnResultRewarded .rr-ico { grid-row: 1 / span 2; font-size: 13px; color: #5be8d2; }
+#ov-result #btnResultRewarded .rr-label { font-size: 13.5px; font-weight: 800; line-height: 1.25; }
+#ov-result #btnResultRewarded .rr-sub { font-size: 11px; color: rgba(239, 228, 204, 0.72); line-height: 1.2; }
+#ov-result #btnResultRewarded:disabled { opacity: 0.62; }
+#ov-result #btnResultRewarded.is-claimed { border-color: rgba(232, 192, 104, 0.5); color: #f6d58b; }

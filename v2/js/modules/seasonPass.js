@@ -1,4 +1,4 @@
-import { rewardCoinsOf } from './currencyUnify.js?v=v636';
+import { rewardCoinsOf } from './currencyUnify.js?v=v637';
 /* v2/js/modules/seasonPass.js
  * 심안: 묵검 — 제1기 윤회 수련록 (30단계 비전투·윤리형 시즌 패스 + 먹옥 스키마)
  * 100% P2W 배제: 유료 트랙 미리보기는 순수 치장·연출·편의성 전용, 무료 트랙은 즉시 수령 가능.
@@ -11,32 +11,39 @@ export const SEASON_PASS_XP_PER_TIER = 280;
 
 const ESSENCE_ROTATION = ['flash', 'flame', 'frost', 'poison', 'shadow'];
 
+/* v637: 프리미엄(수련 패스) 트랙 출시 플래그. 결제 연동 전에는 false 로 두고 UI에서 숨긴다. */
+export const PASS_PREMIUM_ENABLED = false;
+
+/* v637: 무료 트랙 보상 곡선 재설계.
+ * 기존에는 옛 재화(백련철·영옥 1 = 4,000엽전) 환산 때문에 3의 배수 단이 32,000, 10의 배수 단이 80,800으로 튀었다.
+ * 1단 1,400엽전에서 시작해 매 단 +120, 5의 배수 마일스톤(5·10·15·20·25·30단)은 +300으로 소폭 강조 → 항상 단조 증가. */
+export const SEASON_PASS_CURVE = Object.freeze({ base: 1400, step: 120, milestoneStep: 300, milestoneEvery: 5 });
+
+export function seasonPassFreeCoinsForTier(tier) {
+  const t = Math.max(1, Math.min(SEASON_PASS_MAX_TIER, Math.floor(Number(tier) || 1)));
+  let coins = SEASON_PASS_CURVE.base;
+  for (let i = 2; i <= t; i++) {
+    coins += (i % SEASON_PASS_CURVE.milestoneEvery === 0) ? SEASON_PASS_CURVE.milestoneStep : SEASON_PASS_CURVE.step;
+  }
+  return coins;
+}
+
+export function isSeasonPassMilestone(tier) {
+  const t = Math.floor(Number(tier) || 0);
+  return t > 0 && t % SEASON_PASS_CURVE.milestoneEvery === 0;
+}
+
 function buildSeasonPassTiers() {
   const tiers = [];
   for (let t = 1; t <= SEASON_PASS_MAX_TIER; t++) {
-    let free;
-    if (t === 30) {
-      free = { jadeInk: 120, title: '초대 수련자', coins: 20000 };
-    } else if (t % 10 === 0) {
-      free = { jadeInk: 80, steel: 10, jade: 10 };
-    } else if (t % 5 === 0) {
-      free = { jadeInk: 40, ink: 25 };
-    } else if (t % 4 === 0) {
-      free = { essence: 8, coins: 2500 };
-    } else if (t % 3 === 0) {
-      free = { steel: 4, jade: 4 };
-    } else if (t % 2 === 0) {
-      free = { ink: 15, coins: 1500 };
-    } else {
-      free = { coins: 1200 + t * 200 };
-    }
-    const freeCoins = rewardCoinsOf(free);
-    free = { label: (free.title ? ('칭호 「' + free.title + '」 · ') : '') + '엽전 ' + freeCoins.toLocaleString(), coins: freeCoins, title: free.title };
-    if (!free.title) delete free.title;
+    const title = t === 30 ? '초대 수련자' : undefined;
+    const freeCoins = seasonPassFreeCoinsForTier(t);
+    const free = { label: (title ? ('칭호 「' + title + '」 · ') : '') + '엽전 ' + freeCoins.toLocaleString(), coins: freeCoins };
+    if (title) free.title = title;
 
     let premLabel;
-    if (t === 30) premLabel = '시즌 한정 보상 (준비 중)';
-    else if (t === 20) premLabel = '시즌 한정 보상 (준비 중)';
+    if (t === 30) premLabel = '시즌 한정 보상';
+    else if (t === 20) premLabel = '시즌 한정 보상';
     else if (t === 10) premLabel = '시즌 한정 참 컷인 「금박 일섬」';
     else if (t % 5 === 0) premLabel = '엽전 1,000';
     else premLabel = '엽전 300';
@@ -45,6 +52,7 @@ function buildSeasonPassTiers() {
       tier: t,
       needXp: t * SEASON_PASS_XP_PER_TIER,
       free: Object.freeze(free),
+      milestone: isSeasonPassMilestone(t),
       premPreview: premLabel
     }));
   }
@@ -173,15 +181,15 @@ export function renderSeasonPassHtml(save) {
       : (ready
         ? '<button type="button" class="btn mini primary" data-dact="pass-claim" data-tier="' + d.tier + '">받기</button>'
         : '<span class="sp-tag lock">' + d.tier + '단</span>');
-    return '<div class="sp-row' + (ready ? ' ready' : (claimed ? ' done' : '')) + '">' +
+    return '<div class="sp-row' + (PASS_PREMIUM_ENABLED ? '' : ' sp-row-free-only') + (d.milestone ? ' milestone' : '') + (ready ? ' ready' : (claimed ? ' done' : '')) + '">' +
       '<span class="sp-tier-num">' + d.tier + '</span>' +
-      '<div class="sp-col-free"><b>' + d.free.label + '</b><small>무료 수련 트랙</small></div>' +
-      '<div class="sp-col-prem"><b>' + d.premPreview + '</b><small>프리미엄 (준비 중)</small></div>' +
+      '<div class="sp-col-free"><b>' + d.free.label + '</b><small>' + (d.milestone ? '마일스톤 · ' : '') + '무료 수련 트랙</small></div>' +
+      (PASS_PREMIUM_ENABLED ? ('<div class="sp-col-prem"><b>' + d.premPreview + '</b><small>프리미엄</small></div>') : '') +
       '<div class="sp-col-act">' + btn + '</div>' +
     '</div>';
   }).join('');
 
-  return '<div class="daily-sec sp-wrap">' +
+  return '<div class="daily-sec sp-wrap' + (PASS_PREMIUM_ENABLED ? '' : ' sp-free-only') + '">' +
     '<div class="sp-head">' +
       '<div><b>' + SEASON_PASS_NAME + '</b><small>스테이지 +25 · 일일 비경 +30 · 오늘의 수련 +40 XP (전투 스탯 판매 0%)</small></div>' +
       '<div class="sp-wallet">엽전 <b>' + (save.coins || 0).toLocaleString() + '</b></div>' +

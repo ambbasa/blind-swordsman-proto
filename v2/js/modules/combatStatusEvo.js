@@ -1,4 +1,4 @@
-import { triggerBleedLifestealFx } from './bossCombatP1.js?v=v636';
+import { triggerBleedLifestealFx } from './bossCombatP1.js?v=v637';
 import { evoDescOf } from './upgrades.js';
 /* v2/js/modules/combatStatusEvo.js — 심안: 묵검 v444 원소 상태이상·진화 각성·폭발 연출 모듈 */
 
