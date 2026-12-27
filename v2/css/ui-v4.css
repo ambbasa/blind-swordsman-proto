@@ -2851,7 +2851,7 @@
   padding: 0 24px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v639') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v640') center / 100% 100% no-repeat;
   color: #f6ebd6;
   font-size: 17px;
   font-weight: 800;
@@ -3159,3 +3159,207 @@
 }
 /* v639: 보스 등장 컷신 중 튜토리얼 건너뛰기 숨김 */
 #app.boss-cinema-on #btnSkip { display: none; }
+
+/* ==========================================================================
+   v640: 기본 도형 UX/UI 테마 통일 1차 — 전투 HUD 에셋 복원 + 신규 흑칠·금박 에셋
+   ========================================================================== */
+/* 1-1. 전투 상단바 프레임 복원 (ui-v3의 background:none 덮어쓰기 해제) */
+#hud .hud-row.row-top {
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v640') center / 100% 100% no-repeat;
+  height: 38px;
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  box-sizing: border-box;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+
+/* 1-2. 플레이어 HP 장식 프레임 복원 (ui-v4 단색 박스 덮어쓰기 해제) */
+#hud #hpWrap {
+  height: 30px;
+  padding: 0 24px;
+  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v640') center / 100% 100% no-repeat;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+}
+#hud #hpPips .hp-bar-wrap {
+  height: 8px;
+  background: rgba(12, 8, 10, 0.92);
+  border-radius: 2px;
+}
+
+/* 1-3. 좌하단 유파(속성) 아이콘 — 수묵 정수 아이콘 + 칠기 소켓 */
+.school-hud-bar .sh-pill {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: url('../assets/ui/socket_elem_lacquer.webp?v=v640') center / 100% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
+}
+.school-hud-bar .sh-pill svg,
+.school-hud-bar .sh-pill .sh-ico {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+}
+/* 활성(입문): 속성색 은은한 후광 */
+.school-hud-bar .sh-pill[data-tier="1"] {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 4px var(--sh-accent, #e5c17b));
+}
+/* 각성: 금빛 후광 + 우상단 금박 점 */
+.school-hud-bar .sh-pill.max {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 7px rgba(255, 214, 102, 0.85));
+}
+.school-hud-bar .sh-pill.max::after {
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: radial-gradient(circle at 35% 30%, #fff1c2, #e0b85a 55%, #8b6d38);
+  border: 1px solid #3a2a12;
+}
+/* 선택(상세 팝업 열림): 확대 + 밝은 금테 링 */
+.school-hud-bar .sh-pill.sel {
+  transform: scale(1.12);
+  outline: 1.5px solid rgba(255, 232, 170, 0.95);
+  outline-offset: -3px;
+  filter: drop-shadow(0 0 8px rgba(255, 224, 138, 0.9));
+}
+
+/* 1-4. 전투 하단 엽전 아이콘 */
+#hud #coinLabel::before {
+  width: 15px;
+  height: 15px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 0;
+  background: url('../assets/ui/ico_coin.webp?v=v640') center / contain no-repeat;
+  vertical-align: -3px;
+}
+
+/* 2-1. 원형 흑칠·금박 소켓 — 일시정지 · 영약 */
+#btnPause,
+#hud #btnPause {
+  background: url('../assets/ui/socket_circle_48.webp?v=v640') center / 100% 100% no-repeat;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
+}
+#btnPause .pause-brush-ico {
+  width: 26px;
+  height: 26px;
+  display: block;
+  pointer-events: none;
+}
+#hud #btnBossFlask.boss-flask-btn,
+#hud #btnBossFlask.boss-flask-btn.empty {
+  background: url('../assets/ui/socket_circle_48.webp?v=v640') center / 100% 100% no-repeat;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
+}
+#hud #btnBossFlask .bf-ico {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  display: block;
+  margin-top: 1px;
+  pointer-events: none;
+}
+#hud #btnBossFlask .bf-cnt {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 9px;
+  background: rgba(10, 9, 12, 0.94);
+  border: 1px solid rgba(214, 182, 112, 0.85);
+  color: #ffe9b0;
+  font-size: 11px;
+  line-height: 15px;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+  box-sizing: border-box;
+}
+#hud #btnBossFlask.empty { opacity: 0.5; filter: grayscale(0.7) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6)); }
+#hud #btnBossFlask.drinking { filter: drop-shadow(0 0 8px rgba(120, 240, 200, 0.9)); }
+
+/* 2-5. 소형 흑칠 금테 명패 — 스테이지명 · 타이머/결전 · 일섬/엽전 라벨 · 튜토리얼 배지/건너뛰기 */
+#hud #stageLabel,
+#hud #timer,
+#hud #dashLabel,
+#hud #coinLabel,
+#guide,
+.skip-chip {
+  border: 7px solid transparent;
+  border-image: url('../assets/ui/plaque_hud_chip.webp?v=v640') 22 fill / 7px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 1px 6px;
+}
+#hud #timer { padding: 0 6px; }
+#guide { padding: 4px 12px; }
+.skip-chip { padding: 0 10px; }
+
+/* 2-6. 주사색 부적 배지 — 취약 */
+#hud .vuln-badge,
+.vuln-badge {
+  border: 6px solid transparent;
+  border-image: url('../assets/ui/badge_vuln_talisman.webp?v=v640') 20 fill / 6px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0 5px;
+  color: #fff4e4;
+  text-shadow: 0 1px 2px rgba(40, 0, 0, 0.9);
+  filter: drop-shadow(0 0 5px rgba(200, 40, 30, 0.45));
+}
+
+/* 2-7. 붓터치 일섬 핍 */
+.v3-ilseom-pip,
+#hud .v3-ilseom-pip {
+  width: 20px;
+  height: 15px;
+  transform: none;
+  border: none;
+  box-shadow: none;
+  background: url('../assets/ui/pip_ilseom_brush.webp?v=v640') center / contain no-repeat;
+}
+.v3-ilseom-pip.off,
+.v3-ilseom-pip.empty {
+  background-image: url('../assets/ui/pip_ilseom_empty.webp?v=v640');
+}
+
+/* 2-8. 공용 흑칠 금테 게이지 홈 — 보스 강인도 · 기력 · XP */
+.v3-boss-posture-track,
+#hud #staminaBar,
+#hud #xpWrap {
+  border: 3px solid transparent;
+  border-image: url('../assets/ui/gauge_track_lacquer.webp?v=v640') 9 fill / 3px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#hud #staminaBar { height: 9px; box-sizing: border-box; }
+#hud #xpWrap { height: 7px; box-sizing: border-box; }
+.v3-boss-posture-track { height: 9px; box-sizing: border-box; }
+#hud #staminaBar.low {
+  filter: drop-shadow(0 0 5px rgba(235, 64, 58, 0.8));
+}
+
+/* v640: 유파 소켓(40px)이 커져 HP 바 위 '취약' 부적 배지와 겹치지 않도록 유파 바를 위로 올림 */
+.school-hud-bar {
+  bottom: calc(max(12px, env(safe-area-inset-bottom, 12px)) + 124px);
+}

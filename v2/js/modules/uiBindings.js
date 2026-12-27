@@ -1,9 +1,9 @@
-import { useBossFlask } from './soulslikeCombat.js?v=v639';
+import { useBossFlask } from './soulslikeCombat.js?v=v640';
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v639';
-import { devWarn } from './combatJuice.js?v=v639';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v639';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v640';
+import { devWarn } from './combatJuice.js?v=v640';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v640';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
@@ -477,10 +477,15 @@ function bindUi() {
       '<div class="sdp-tier' + (cur.tier >= 2 ? ' active' : '') + '"><b>2단계 각성 (6중첩 · 2종↑)</b><span>' + def.t4 + '</span></div>' +
       '<div class="sdp-keys">' + ownedKeys + '</div>';
     pop.hidden = false;
+    pop.dataset.school = schoolId;
+    const bar0 = $('schoolHud');
+    if (bar0) bar0.querySelectorAll('.sh-pill').forEach(function (p) { p.classList.toggle('sel', p.getAttribute('data-school') === schoolId); });
   }
   function closeSchoolDetail() {
     const pop = $('schoolDetailPop');
-    if (pop) pop.hidden = true;
+    if (pop) { pop.hidden = true; delete pop.dataset.school; }
+    const bar1 = $('schoolHud');
+    if (bar1) bar1.querySelectorAll('.sh-pill.sel').forEach(function (p) { p.classList.remove('sel'); });
   }
   const shBar = $('schoolHud');
   if (shBar) {

@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v639';
+import { clamp } from './mathUtil.js?v=v640';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -25,6 +25,9 @@ function loadSprite(url) {
   img.src = url;
   return img;
 }
+
+/* v640: 보스 시전 바 명패 (흑칠·금박) — 로드 전에는 기존 단색 배경으로 폴백 */
+const CAST_PLAQUE_IMG = loadSprite('assets/ui/plaque_boss_cast.webp?v=v640');
 
 function spriteReady(img) {
   return !!(img && img.complete && img.naturalWidth > 0);
@@ -184,11 +187,16 @@ export const bossFx2dMethods = {
       const mw = Math.min(220, r.width - 80);
       ctx.save();
       ctx.translate(r.width * 0.5, 150);
+      /* v640: 미니멀 시전 바도 흑칠·금박 명패 사용 */
+      if (spriteReady(CAST_PLAQUE_IMG)) {
+        ctx.drawImage(CAST_PLAQUE_IMG, -mw * 0.5 - 3, -14, mw + 6, 28);
+      } else {
       ctx.fillStyle = 'rgba(12,11,15,0.72)';
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(-mw * 0.5, -11, mw, 22, 4);
       else ctx.rect(-mw * 0.5, -11, mw, 22);
       ctx.fill();
+      }
       ctx.font = '700 11px "InkSerif", "Gowun Batang", sans-serif';
       ctx.fillStyle = '#efe3c6';
       ctx.textAlign = 'center';
@@ -225,6 +233,17 @@ export const bossFx2dMethods = {
       ctx.scale(sc, sc);
     }
 
+    if (spriteReady(CAST_PLAQUE_IMG)) {
+      ctx.drawImage(CAST_PLAQUE_IMG, -w * 0.5 - 4, -h * 0.5 - 3, w + 8, h + 6);
+      if (isNow) {
+        ctx.save();
+        ctx.globalAlpha = 0.35 + 0.3 * pulse;
+        ctx.strokeStyle = info.mode === 'parry' ? '#f6d684' : (info.mode === 'burn' ? '#7ff0d0' : '#ff8a70');
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-w * 0.5 + 5, -h * 0.5 + 4, w - 10, h - 8);
+        ctx.restore();
+      }
+    } else {
     ctx.fillStyle = isNow
       ? (info.mode === 'parry' ? 'rgba(34,24,10,0.94)' : (info.mode === 'burn' ? 'rgba(10,28,24,0.94)' : 'rgba(36,12,12,0.94)'))
       : 'rgba(12,11,15,0.92)';
@@ -238,6 +257,7 @@ export const bossFx2dMethods = {
       : 'rgba(202,174,116,0.42)';
     ctx.lineWidth = isNow ? 1.5 : 1.0;
     ctx.stroke();
+    }
 
     /* 좌측 슬림 역할 배지 */
     const bw = 46;
