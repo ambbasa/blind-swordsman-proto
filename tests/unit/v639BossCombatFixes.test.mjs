@@ -15,8 +15,9 @@ test('v639 #1 bloodstone GLB gets cloned red emissive material and keeps halo', 
   assert.ok(i > 0);
   const block = src.slice(i, i + 2200);
   assert.match(block, /mat\.clone\(\)/);
-  assert.match(block, /c\.emissive\.setHex\(0xd92420\)/);
-  assert.match(block, /c\.emissiveIntensity = 2\.0/);
+  // v642: 전체 균일 발광(0xd92420 / 2.0)은 흑요석 혈맥 발광으로 대체됨
+  assert.match(block, /c\.emissive\.setHex\(0xc81e1e\)/);
+  assert.doesNotMatch(block, /emissiveMap = null/);
   assert.match(block, /slot\.haloMesh\.visible = true/);
   assert.doesNotMatch(block, /slot\.haloMesh\.visible = false/);
   assert.doesNotMatch(src, /slot\.crystalGrp\.visible = !slot\.hasGlb/);
@@ -93,5 +94,5 @@ test('v639 #7 tutorial skip chip moved off pause/combo and badge hidden during b
 });
 
 test('v639 cache version applied', () => {
-  assert.match(read('v2/sw.js'), /siman-v641/);
+  assert.match(read('v2/sw.js'), /siman-v642/);
 });

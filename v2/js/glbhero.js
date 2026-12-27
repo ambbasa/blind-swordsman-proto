@@ -1,14 +1,14 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v641';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v641';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v642';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v642';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v641';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v641';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v641';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v641';
+import { makeRig, tickPose } from './glbpose.js?v=v642';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v642';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v642';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v642';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v641', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v642', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -44,7 +44,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v641', e);
+    console.warn('[심안] hero.glb?v=v642', e);
     pending = null;
     return null;
   });

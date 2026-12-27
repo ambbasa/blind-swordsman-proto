@@ -1276,8 +1276,8 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 
 @layer screens {
 /* ========== v0.71 성장·치장·수련표 조선 수묵·금박 UI (모바일 정렬·여백·2D 페인팅 전면 교정) ========== */
-#ov-shop *, #ov-cosmetic *, #ov-daily *, #ov-codex * { box-sizing: border-box; }
-#ov-shop .card, #ov-cosmetic .card, #ov-daily .card {
+#ov-shop *, #ov-daily *, #ov-codex * { box-sizing: border-box; }
+#ov-shop .card, #ov-daily .card {
   width: min(94vw, 432px);
   max-height: 88vh;
   display: flex;
@@ -1286,31 +1286,28 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   padding: 14px 14px 12px;
   gap: 8px;
 }
-#ov-shop .card h2, #ov-cosmetic .card h2, #ov-daily .card h2 {
+#ov-shop .card h2, #ov-daily .card h2 {
   margin: 0;
   flex: 0 0 auto;
 }
-#ov-shop .shop-tabs, #ov-cosmetic .shop-tabs {
+#ov-shop .shop-tabs {
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
 }
-#ov-cosmetic .shop-tabs {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-#ov-shop .shop-tabs button, #ov-cosmetic .shop-tabs button {
+#ov-shop .shop-tabs button {
   width: 100%;
   margin: 0;
   min-height: 36px;
 }
-#ov-shop #btnShopClose, #ov-cosmetic #btnCosClose, #ov-daily #btnDailyClose {
+#ov-shop #btnShopClose, #ov-daily #btnDailyClose {
   flex: 0 0 auto;
   margin: 2px 0 0;
   min-height: 44px;
 }
-#ov-shop .shop-note, #ov-cosmetic .shop-note, #ov-daily .shop-note {
+#ov-shop .shop-note, #ov-daily .shop-note {
   flex: 0 0 auto;
   margin: 0;
   font-size: 11.5px;
@@ -1560,7 +1557,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
-#ov-shop .meta-card, #ov-shop .meta-card *, #ov-cosmetic .cos-tile, #ov-cosmetic .cos-tile *, #ov-daily .daily-row, #ov-daily .daily-row *, #ov-daily .daily-strip, #ov-daily .daily-strip * {
+#ov-shop .meta-card, #ov-shop .meta-card *, #ov-daily .daily-row, #ov-daily .daily-row *, #ov-daily .daily-strip, #ov-daily .daily-strip * {
   touch-action: pan-y;
 }
 
@@ -2213,10 +2210,10 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 }
 
 /* 7) 모달 내부 스크롤바 옻칠·금박 톤 통일 */
-.ov .card::-webkit-scrollbar, #ov-shop .shop-list::-webkit-scrollbar, #ov-cosmetic .cosmetic-grid::-webkit-scrollbar, #ov-codex .codex-body::-webkit-scrollbar {
+.ov .card::-webkit-scrollbar, #ov-shop .shop-list::-webkit-scrollbar, #ov-codex .codex-body::-webkit-scrollbar {
   width: 5px;
 }
-.ov .card::-webkit-scrollbar-thumb, #ov-shop .shop-list::-webkit-scrollbar-thumb, #ov-cosmetic .cosmetic-grid::-webkit-scrollbar-thumb, #ov-codex .codex-body::-webkit-scrollbar-thumb {
+.ov .card::-webkit-scrollbar-thumb, #ov-shop .shop-list::-webkit-scrollbar-thumb, #ov-codex .codex-body::-webkit-scrollbar-thumb {
   background: rgba(217, 185, 126, 0.36);
   border-radius: 2px;
 }
@@ -2394,8 +2391,6 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   margin: 4px 0 0;
 }
 .lobby-a11y-pop { position: relative; z-index: 25; }
-/* 4) 치장 그리드 하단 스크롤 여유 확보 */
-#ov-cosmetic .cosmetic-grid { padding-bottom: 10px; }
 
 /* ========== v1.16 실전 전투·보스전·일시정지 390x844 미세 교정 ========== */
 /* 1) 보스전 진입 시 튜토리얼 건너뛰기 칩과 보스 HP 바 겹침 원천 차단 */
@@ -2792,7 +2787,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v641') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v642') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3394,7 +3389,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
 /* ========== v278 모바일 390x844 최소 터치 영역(44x44px) 보장 ========== */
 #btnStagePrev, #btnStageNext { min-width: 44px; min-height: 44px; }
 #btnToggleChal { min-height: 44px; padding: 8px 14px; }
-#ov-shop .shop-tabs button, #ov-cosmetic .shop-tabs button, .shop-tabs button { min-height: 44px; }
+#ov-shop .shop-tabs button, .shop-tabs button { min-height: 44px; }
 .codex-tabs button { min-height: 44px; }
 .codex-milestones .codex-ms-btn { min-height: 44px; padding: 6px 4px; }
 #btnTrainParry, #btnTrainTut, #btnTrainClose { min-height: 44px; }
@@ -4254,7 +4249,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 
 /* 2) 연결형 세그먼트 탭 바 (성장·치장·장선택 — 개별 버튼 벽 제거) */
-#ov-shop .shop-tabs, #ov-cosmetic .shop-tabs, #ov-stages .act-tabs {
+#ov-shop .shop-tabs, #ov-stages .act-tabs {
   background: rgba(8, 10, 14, 0.92);
   border: 1px solid rgba(232, 192, 104, 0.26);
   border-radius: 4px;
@@ -4262,7 +4257,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   gap: 3px;
   margin-bottom: 10px;
 }
-#ov-shop .shop-tabs button, #ov-cosmetic .shop-tabs button, #ov-stages .act-tabs .act-tab {
+#ov-shop .shop-tabs button, #ov-stages .act-tabs .act-tab {
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -4271,7 +4266,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   font-weight: 600;
   font-size: 13px;
 }
-#ov-shop .shop-tabs button.on, #ov-cosmetic .shop-tabs button.on, #ov-stages .act-tabs .act-tab.on {
+#ov-shop .shop-tabs button.on, #ov-stages .act-tabs .act-tab.on {
   background: linear-gradient(180deg, rgba(232, 192, 104, 0.22), rgba(232, 192, 104, 0.08));
   border-bottom-color: #e8c068;
   color: #fff6e0;
@@ -4296,14 +4291,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   border: 1px solid rgba(232, 192, 104, 0.30);
   color: #f4ecdc;
 }
-
-/* 4) 성장(#ov-shop) & 치장(#ov-cosmetic): 단련·무구·유물·도포 카드 통일 */
-#ov-shop .shop-power-bar {
-  background: rgba(10, 12, 18, 0.88);
-  border: 1px solid rgba(232, 192, 104, 0.24);
-  border-radius: 4px;
-  font-variant-numeric: tabular-nums;
-}
 #ov-shop .shop-item.stat-card-v76, #ov-shop .shop-util-btn {
   border-radius: 4px;
   background: linear-gradient(180deg, rgba(20, 23, 33, 0.94), rgba(12, 14, 21, 0.96));
@@ -4325,12 +4312,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   border-color: rgba(58, 220, 180, 0.56);
   color: #9bf5df;
   font-variant-numeric: tabular-nums;
-}
-#ov-cosmetic .non-p2w-badge {
-  border-radius: 2px;
-  background: rgba(58, 220, 180, 0.14);
-  border: 1px solid rgba(58, 220, 180, 0.42);
-  color: #9bf5df;
 }
 
 /* 5) 수련표(#ov-daily) & 도감(#ov-codex) 행·셀 통일 */
@@ -4469,67 +4450,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   padding: 10px;
 }
 
-/* 2) 치장(#ov-cosmetic): 검기 카드 텍스트/푸터 삐져나옴 완전 제거 + 도포 4:3 얼굴 잘림 방지 */
-
-#ov-cosmetic .cos-tile {
-  height: auto;
-  overflow: visible;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  border-radius: 6px;
-  padding: 8px;
-}
-#ov-cosmetic .cos-art {
-  width: 100%;
-  flex: 0 0 auto;
-  border-radius: 4px;
-  overflow: hidden;
-  margin-bottom: 7px;
-  border: 1px solid rgba(232, 192, 104, 0.26);
-  background: #0a0b10;
-}
-#ov-cosmetic .cos-art.cloak-art {
-  aspect-ratio: auto;
-  height: 116px;
-}
-#ov-cosmetic .cos-art.trail-art {
-  aspect-ratio: auto;
-  height: 76px;
-}
-#ov-cosmetic .cos-art .art-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 15%;
-  display: block;
-}
-#ov-cosmetic .cos-art .trail-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-#ov-cosmetic .cos-desc {
-  flex: 1 0 auto;
-  height: auto;
-  overflow: visible;
-  margin: 4px 0 8px;
-  font-size: 11px;
-  line-height: 1.44;
-  color: #d8ccb4;
-  word-break: keep-all;
-  overflow-wrap: break-word;
-}
-#ov-cosmetic .cos-foot {
-  flex: 0 0 auto;
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: auto;
-  padding-top: 6px;
-  font-size: 11px;
-}
-
 /* 3) 도감(#ov-codex): 촌스러운 타원 마일스톤 → 각진 흑칠 금선 바 + 3D 뷰어 상단 배치 */
 #ov-codex .codex-milestones {
   display: grid;
@@ -4583,18 +4503,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   min-height: 44px;
   font-size: 11.5px;
 }
-
-/* ==================== v388 전 메뉴 일관성 마감 (치장 카드 완전 안정화 · 공용 배지/탭 각진 옻칠 통일) ==================== */
-#ov-cosmetic .cosmetic-grid {
-  grid-auto-rows: auto;
-  align-items: stretch;
-  gap: 10px;
-}
-#ov-cosmetic .cos-rar {
-  border-radius: 2px;
-  margin-bottom: 5px;
-}
-#ov-shop .res-pill, #ov-cosmetic .res-pill, #ov-daily .res-pill, #ov-codex .codex-summary-bar {
+#ov-shop .res-pill, #ov-daily .res-pill, #ov-codex .codex-summary-bar {
   border-radius: 4px;
   background: rgba(12, 14, 20, 0.88);
   border: 1px solid rgba(232, 192, 104, 0.30);
@@ -5682,9 +5591,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 
 /* 2) 스크롤 메뉴 상단 고정 헤더/탭 & 결과창 하단 고정 CTA */
-#ov-shop .shop-tabs,
-#ov-cosmetic .shop-tabs,
-#ov-codex .codex-tabs {
+#ov-shop .shop-tabs, #ov-codex .codex-tabs {
   position: sticky;
   top: -2px;
   z-index: 12;
@@ -5700,9 +5607,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 }
 
 /* 3) 모바일 터치 타겟(40~44px) 일괄 상향 */
-#ov-shop .shop-tabs button,
-#ov-cosmetic .shop-tabs button,
-.codex-tabs button {
+#ov-shop .shop-tabs button, .codex-tabs button {
   min-height: 44px;
 }
 .stat-mul-btn,
