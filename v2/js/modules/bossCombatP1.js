@@ -1,3 +1,4 @@
+import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v645';
 export const BOSS_COMBAT_P1 = Object.freeze({
   camHeroWeight: 0.65,
   camBossWeight: 0.35,
@@ -212,7 +213,27 @@ export function evaluateBossJustDash(boss, hero, from, to, opts) {
   const o = opts || {};
   const win = o.win != null ? o.win : BOSS_COMBAT_P1.justDashWin;
   const st = boss.state;
-  if (st === 'groggy' || st === 'walk' || st === 'stun' || st === 'kiai' || st === 'rhythm' || st === 'clash' || st === 'dungeonGimmick') return null;
+  if (st === 'groggy' || st === 'walk' || st === 'stun' || st === 'kiai' || st === 'rhythm' || st === 'clash') return null;
+  /* v645: 시그니처 상태 — 붉은색(회피) 시그니처에 한해 다음 타격 직전 0.22초 저스트 회피 */
+  if (st === 'dungeonGimmick') {
+    const sigRem = signatureJustDodgeRem(boss);
+    if (sigRem == null || sigRem > (o.win != null ? o.win : ANSWER_RULES.justDodgeWin) || sigRem < -0.04) return null;
+    const sigPathR = o.pathR || 1.1;
+    const sigNear = segDist2D(boss.x, boss.z, from.x, from.z, to.x, to.z) <= sigPathR + (boss.r || 1.2) + 2.6;
+    if (!sigNear) return null;
+    const sigToken = 'sig:' + (boss.dg && boss.dg.id) + ':' + Math.round(((boss.dg && boss.dg.dur) || 0) * 10) + ':' + Math.round(((boss.combatT || 0) - (boss.stateT || 0)) * 2) + ':' + Math.round((sigRem + (boss.stateT || 0)) * 4);
+    if (boss._justDashToken === sigToken) return null;
+    return {
+      triggered: true,
+      rem: Math.max(0, sigRem),
+      token: sigToken,
+      iframe: BOSS_COMBAT_P1.justDashIframe,
+      hitstop: BOSS_COMBAT_P1.hitstopJustDash,
+      poiseDmg: BOSS_COMBAT_P1.justDashPoiseDmg,
+      charge: BOSS_COMBAT_P1.justDashCharge,
+      label: BOSS_COMBAT_P1.justDashLabel
+    };
+  }
 
   let rem = Infinity;
   let zoneX = boss.x, zoneZ = boss.z, zoneR = (boss.r || 1.2) + 1.6;

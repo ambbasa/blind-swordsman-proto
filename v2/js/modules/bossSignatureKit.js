@@ -1,11 +1,12 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v644';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v644';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v644';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v644';
-import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v644';
+import { clamp01 } from './mathUtil.js?v=v645';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v645';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v645';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v645';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v645';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v645';
 
 export const SIGNATURE_PAT_COST = Object.freeze(
   Object.fromEntries(Object.entries(BOSS_SIGNATURE_SPECS).map(([k, v]) => [k, [v.dur, 0]]))
@@ -27,14 +28,21 @@ export function buildSignatureBanner(z) {
   const dur = Math.max(0.1, g.dur || spec.dur);
   const t = z.stateT || 0;
   const open = !!g.sweetOpen;
-  const mode = spec.kind === 'spirit_break' || spec.kind === 'vortex_pull' ? 'break'
-    : (spec.kind === 'parry_duel' || spec.kind === 'ambush_strike' ? 'parry' : 'dodge');
+  /* v645: 배너 모드·문구는 대응 유형(answer)을 따른다 — 금 패링 / 적 회피 / 옥 기믹 */
+  const answer = g.answer || spec.answer || answerOfSkill(g.id);
+  const mode = ANSWER_RULES.openMode[answer] || 'dodge';
   let hint = spec.hint;
+  let parryReady = false;
   if (g.needBreaks > 0) hint = '일섬으로 보스를 ' + g.needBreaks + '회 베어 파쇄! (' + Math.min(g.needBreaks, g.breaks || 0) + '/' + g.needBreaks + ')';
   else if (g.needKills > 0) hint = spec.hint + ' (' + Math.min(g.needKills, g.kills || 0) + '/' + g.needKills + ')';
-  else if (open) hint = '지금 탭 패링·일섬 파훼!';
+  else if (open && answer === 'parry') {
+    parryReady = t >= goldParryWindow(g).start && !g.parryLocked;
+    hint = g.parryLocked ? '연타 — 이번 패링 불가' : (parryReady ? ANSWER_RULES.openHint.parry : '금빛 직전까지 기다리세요 — 이른 탭 주의!');
+  } else if (open) hint = ANSWER_RULES.openHint[answer] || hint;
   return {
-    mode: open ? 'parry' : mode,
+    answer,
+    cueShape: ANSWER_RULES.shape[answer],
+    mode: (open && answer === 'parry' && !parryReady) ? 'parry' : mode,
     name: spec.name,
     hint,
     wowAlert: open ? spec.alert : spec.name,
@@ -172,10 +180,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v644').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v645').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v644').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v645').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
@@ -767,6 +775,7 @@ export function startSignatureSkill(rt, z, id, helpers) {
   z.dg = {
     id, dur, isSig: true,
     sweetAt: (spec.sweetAt || 0) * mul,
+    answer: spec.answer || answerOfSkill(id), earlyTaps: 0, parryLocked: false,
     sweetOpen: false, step: 0, done: false,
     tag: null, spawned: 0, needKills: 0, kills: 0, needBreaks: 0, breaks: 0,
     aimA, dashCount: 0, pulseCount: 0, waveCount: 0,
@@ -941,7 +950,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
   if (g.sweetAt > 0 && t >= g.sweetAt && !g.sweetOpen) {
     g.sweetOpen = true;
     g.step = 2;
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.6, colorHex: 0xffe076, dur: 0.45 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.6, colorHex: ringHexForAnswer(g.answer || answerOfSkill(g.id)), dur: 0.45 });
     if (rt.audio && rt.audio.gong) rt.audio.gong();
   }
   if (t >= g.dur) {

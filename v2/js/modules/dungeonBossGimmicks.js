@@ -1,7 +1,8 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v644';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v644';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v644';
+import { clamp01 } from './mathUtil.js?v=v645';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v645';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v645';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v645';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -161,6 +162,8 @@ const GIMMICK_META = Object.freeze({
   })
 });
 
+export { GIMMICK_META };
+
 export function buildDungeonGimmickBanner(z) {
   if (!z || z.state !== 'dungeonGimmick' || !z.dg) return null;
   if (isSignatureSkillId(z.dg.id)) return buildSignatureBanner(z);
@@ -170,18 +173,25 @@ export function buildDungeonGimmickBanner(z) {
   const dur = Math.max(0.1, g.dur || meta.dur);
   const t = z.stateT || 0;
   const open = !!g.sweetOpen;
+  const answer = g.answer || meta.answer || answerOfSkill(g.id);
   let hint = meta.hint;
+  let parryReady = false;
   if (g.needBreaks > 0) {
     const done = Math.min(g.needBreaks, g.breaks || 0);
     hint = '일섬으로 보스를 ' + g.needBreaks + '회 베어 파쇄! (' + done + '/' + g.needBreaks + ')';
   } else if (g.needKills > 0) {
     const done = Math.min(g.needKills, g.kills || 0);
     hint = meta.hint + ' (' + done + '/' + g.needKills + ')';
+  } else if (open && answer === 'parry') {
+    parryReady = t >= goldParryWindow(g).start && !g.parryLocked;
+    hint = g.parryLocked ? '연타 — 이번 패링 불가' : (parryReady ? ANSWER_RULES.openHint.parry : '금빛 직전까지 기다리세요 — 이른 탭 주의!');
   } else if (open) {
-    hint = '지금 탭 패링·일섬 파훼!';
+    hint = answer === 'gimmick' ? (meta.hint || ANSWER_RULES.openHint.gimmick) : (ANSWER_RULES.openHint[answer] || meta.hint);
   }
   return {
-    mode: open ? 'parry' : meta.mode,
+    answer,
+    cueShape: ANSWER_RULES.shape[answer],
+    mode: answer === 'parry' ? 'parry' : (ANSWER_RULES.openMode[answer] || meta.mode),
     name: meta.name,
     hint: hint,
     wowAlert: open ? meta.alert : meta.name,
@@ -233,6 +243,7 @@ export function startDungeonGimmick(rt, z, id, helpers) {
     dur: dur,
     sweetAt: (meta.sweetAt || 0) * Math.min(1.35, Math.max(0.85, mul)),
     sweetOpen: false,
+    answer: meta.answer || answerOfSkill(id), earlyTaps: 0, parryLocked: false,
     step: 0,
     done: false,
     tag: null,
@@ -392,7 +403,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
   if (g.sweetAt > 0 && t >= g.sweetAt && !g.sweetOpen) {
     g.sweetOpen = true;
     g.step = 2;
-    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.8, colorHex: 0xffe076, dur: 0.48 });
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.8, colorHex: ringHexForAnswer(g.answer || answerOfSkill(g.id)), dur: 0.48 });
     if (rt.audio && rt.audio.gong) rt.audio.gong();
   }
 

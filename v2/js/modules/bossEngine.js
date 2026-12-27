@@ -1,19 +1,21 @@
-import { createCombatJuice } from './combatJuice.js?v=v644';
-import { advanceTrial } from './actTrials.js?v=v644';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v644';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v644';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v644';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v644';
-import { stepBossGlide } from './bossMotionFix.js?v=v644';
-import { createBossOverlay } from './bossOverlay.js?v=v644';
-import { createBossProjectiles } from './bossProjectiles.js?v=v644';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v644';
-import { createEnemySpecials } from './enemySpecials.js?v=v644';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v644';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v644';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v644';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v644';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep } from './soulslikeCombat.js?v=v644';
+import { createCombatJuice } from './combatJuice.js?v=v645';
+import { advanceTrial } from './actTrials.js?v=v645';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v645';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v645';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v645';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v645';
+import { rewardStamina } from './soulslikeCombat.js?v=v645';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v645';
+import { stepBossGlide } from './bossMotionFix.js?v=v645';
+import { createBossOverlay } from './bossOverlay.js?v=v645';
+import { createBossProjectiles } from './bossProjectiles.js?v=v645';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v645';
+import { createEnemySpecials } from './enemySpecials.js?v=v645';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v645';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v645';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v645';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v645';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep } from './soulslikeCombat.js?v=v645';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 
 export function createBossEngine(rt) {
@@ -1263,12 +1265,17 @@ function maybeEnd() {
 }
 
 
+  /* v645: 시그니처 반격 창 — 금빛만 타격 직전 0.30초 탭 패링, 붉은색은 가드 불가, 옥빛은 기믹 전용 */
   const _origKiaiTap = kiaiTap;
   const _wrappedKiaiTap = function () {
     const _dgBoss = rt.S && rt.S.boss;
-    if (_dgBoss && _dgBoss.alive && _dgBoss.state === 'dungeonGimmick' && _dgBoss.dg && _dgBoss.dg.sweetOpen) {
-      breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '탭 패링 파훼!');
-      return true;
+    if (_dgBoss && _dgBoss.alive && _dgBoss.state === 'dungeonGimmick' && _dgBoss.dg) {
+      const res = resolveSignatureTap(rt, _dgBoss, function (reason) {
+        const ok = breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, reason);
+        if (ok && rt.S) rewardStamina(rt.S);
+        return ok;
+      });
+      if (res && res.handled) return res;
     }
     return _origKiaiTap.apply(this, arguments);
   };
@@ -1276,18 +1283,9 @@ function maybeEnd() {
   const _wrappedDashAtBoss = function () {
     const _dgBoss = rt.S && rt.S.boss;
     if (_dgBoss && _dgBoss.alive && _dgBoss.state === 'dungeonGimmick' && _dgBoss.dg) {
-      const _dg = _dgBoss.dg;
-      if (_dg.sweetOpen) {
-        breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '일섬 파훼!');
-      } else if (_dg.needBreaks > 0 && !_dg.done) {
-        _dg.breaks = (_dg.breaks || 0) + 1;
-        if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(_dgBoss.x, _dgBoss.z, { r0: 0.6, r1: 4.2, colorHex: 0xffe080, dur: 0.35 });
-        if (_dg.breaks >= _dg.needBreaks) {
-          breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, '일섬 파쇄!');
-        } else if (rt.showJudge) {
-          rt.showJudge('기믹 파쇄 ' + _dg.breaks + '/' + _dg.needBreaks);
-        }
-      }
+      resolveSignatureDash(rt, _dgBoss, function (reason) {
+        return breakDungeonGimmick(rt, _dgBoss, { bossCue, spawnZoneSpirit, clearZoneSpirits, spawnShot, bossPoise, applyVulnStack, heroHurt }, reason);
+      });
     }
     return _origDashAtBoss.apply(this, arguments);
   };

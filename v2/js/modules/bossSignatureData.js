@@ -12,8 +12,10 @@ const C_PURPLE = Object.freeze({ hex: 0xb266ff, rgb: [192, 128, 255] });
 const C_VENOM  = Object.freeze({ hex: 0x62f042, rgb: [130, 245, 92] });
 
 function spec(kind, name, cue, dur, col, hint, alert, opts = {}) {
+  /* v645: 대응 유형 answer — 금 패링 / 적 회피 / 옥 기믹. 금색 예외는 opts.answer 로 명시 */
+  const answer = opts.answer || (cue === 'gold' ? 'parry' : (cue === 'jade' ? 'gimmick' : 'evade'));
   return Object.freeze(Object.assign({
-    kind, name, cue, dur, colorHex: col.hex, rgb: col.rgb, hint, alert
+    kind, name, cue, answer, dur, colorHex: col.hex, rgb: col.rgb, hint, alert
   }, opts));
 }
 
@@ -43,7 +45,7 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
   frost_staff_toll:   spec('zone_slam',     '만년설 석장 3타',      'red',  2.8, C_FROST,  '석장 3연속 결빙 진동 — 계속 이동하세요!',     '만년설 석장 3연타!',                    { pulses: 3, hitR: 4.1 }),
   frost_blizzard_fan: spec('radial_volley', '설풍 부채꼴 한파',     'red',  2.4, C_FROST,  '설산 부채꼴 한파 2연사 — 사이로 회피!',       '설풍 부채꼴 한파!',                     { shots: 7, speed: 5.8, waves: 2, shape: 'blizzard_fan' }),
   frost_glacier_dash: spec('dash_combo',    '빙하 석장 돌진',       'red',  2.6, C_FROST,  '서리 석장 2연 돌파 — 직각 일섬 회피!',        '빙하 석장 돌진!',                       { dashes: 2, stepDist: 4.4, sweetAt: 1.70 }),
-  frost_censer_gimmick:spec('spirit_break', '꺼지지 않는 향로',     'gold', 3.8, C_GOLD,   '온기 향로 혼령 2개를 지켜 서리 갑주 파쇄!',   '온기 향로 수호 — 서리 갑주 파쇄!',      { spawn: 2, need: 2, poiseHit: 3.0 }),
+  frost_censer_gimmick:spec('spirit_break', '꺼지지 않는 향로',     'gold', 3.8, C_GOLD,   '온기 향로 혼령 2개를 지켜 서리 갑주 파쇄!',   '온기 향로 수호 — 서리 갑주 파쇄!',      { spawn: 2, need: 2, poiseHit: 3.0 , answer: 'gimmick' }),
 
   treant_root_lash:   spec('cone_sweep',    '고목 뿌리 휩쓸기',     'red',  2.4, C_PURPLE, '고목 낫 140도 뿌리 휩쓸기 — 배후로 파고드세요!','고목 뿌리 휩쓸기!',                   { sweetAt: 1.15, range: 7.4, shape: 'root_track' }),
   treant_bark_slam:   spec('zone_slam',     '고목 내려찍기',        'red',  2.5, C_PURPLE, '거대 낫 지면 강타 — 충격파 밖으로 회피!',     '고목 내려찍기!',                        { pulses: 2, hitR: 4.5 }),
@@ -59,7 +61,7 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
   ferry_oar_sweep:    spec('cone_sweep',    '백골 노 후려치기',     'red',  2.4, C_FIRE,   '백골 노 광역 후려치기 — 배후 일섬!',          '백골 노 후려치기!',                     { sweetAt: 1.15, range: 7.3 }),
   ferry_bone_wave:    spec('zone_slam',     '마른 강 뼈 파도',      'red',  2.7, C_FIRE,   '뼈의 강 2연 파동 — 외곽 안전지대 유지!',      '마른 강 뼈 파도!',                      { pulses: 2, hitR: 4.6, shape: 'side_wave' }),
   ferry_skull_volley: spec('radial_volley', '강바닥 원혼탄',        'red',  2.5, C_FIRE,   '원혼탄 8방향 난사 — 금빛 탄 패링 반사!',      '강바닥 원혼탄!',                        { shots: 8, speed: 5.8, waves: 1 }),
-  ferry_maelstrom_toll:spec('vortex_pull',  '소용돌이 노잣돈 징수', 'gold', 3.5, C_GOLD,   '소용돌이 인력 — 금빛 말뚝 2개 관통해 차단!',  '소용돌이 차단 — 노 파손!',              { spawn: 2, need: 2, pullSpd: 2.8, poiseHit: 3.0 }),
+  ferry_maelstrom_toll:spec('vortex_pull',  '소용돌이 노잣돈 징수', 'gold', 3.5, C_GOLD,   '소용돌이 인력 — 금빛 말뚝 2개 관통해 차단!',  '소용돌이 차단 — 노 파손!',              { spawn: 2, need: 2, pullSpd: 2.8, poiseHit: 3.0 , answer: 'gimmick' }),
 
   archer_cross_volley:spec('radial_volley', '혈월 십자·X자 사격',   'red',  2.7, C_CRIM,   '십자(+)→X자 교차 화살 비 2연사!',             '혈월 교차 사격!',                       { shots: 8, speed: 6.4, waves: 2, shape: 'cross_volley' }),
   archer_backstep_shot:spec('dash_combo',   '성벽 도약 연사',       'red',  2.6, C_CRIM,   '후방 도약 뒤 부채꼴 견제 연사 — 옆으로 회피!',               '성벽 도약 연사!',                       { dashes: 2, stepDist: 4.3, sweetAt: 1.75, shape: 'backstep_fan' }),
@@ -72,7 +74,7 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
   warden_blood_ambush:spec('ambush_strike', '핏빛 안개 배후 습격',  'red',  2.5, C_PURPLE, '안개 은신 뒤 배후 출현 — 금빛 타이밍 반격!',  '배후 습격 — 지금 패링!',                { moveAt: 1.00, sweetAt: 1.25 }),
   warden_whetstone_clash:spec('parry_duel', '칼날 연마 3합 패링',   'gold', 2.6, C_GOLD,   '대도 과열 금빛 섬광 — 패링 시 받는 피해 +40%!', '칼날 연마 — 지금 완막 패링!',          { sweetAt: 1.30, poiseHit: 3.2, vulnPct: 0.075 }),
 
-  oblivion_lantern_wave:spec('zone_slam',   '망각의 등불 삼박자',   'gold', 2.8, C_PURPLE, '등불 3박자 혼령 파동 — 박자 맞춰 회피!',      '망각의 등불 삼박자!',                   { pulses: 3, hitR: 4.4 }),
+  oblivion_lantern_wave:spec('zone_slam',   '망각의 등불 삼박자',   'gold', 2.8, C_PURPLE, '등불 3박자 혼령 파동 — 박자 맞춰 회피!',      '망각의 등불 삼박자!',                   { pulses: 3, hitR: 4.4 , answer: 'gimmick' }),
   oblivion_soul_drift:spec('radial_volley', '망각 혼령 탄막',       'red',  2.6, C_PURPLE, '사방 망각 탄막 2연사 — 금빛 탄 반사!',        '망각 혼령 탄막!',                       { shots: 9, speed: 6.0, waves: 2, shape: 'soul_chase' }),
   oblivion_fade_ambush:spec('ambush_strike','안개 나루 급습',       'red',  2.5, C_PURPLE, '나루터 안개 점멸 급습 — 출현 직후 역공!',     '안개 나루 급습!',                       { moveAt: 1.00, sweetAt: 1.25 }),
   oblivion_memory_lantern:spec('spirit_break','기억의 등불 탈환',   'jade', 3.7, C_JADE,   '진짜 등불 혼령 2개를 일섬으로 탈환하세요!',   '기억의 등불 — 탈환 시 자세 -2.8!',      { spawn: 3, need: 2, poiseHit: 2.8, chargeAdd: 30 }),
@@ -80,7 +82,7 @@ export const BOSS_SIGNATURE_SPECS = Object.freeze({
   obsidian_glaive_storm:spec('dash_combo',  '칠흑 언월도 난무',     'red',  2.9, C_JADE,   '언월도 3연 회전 돌진 — 3타 직후 빈틈!',       '칠흑 언월도 난무!',                     { dashes: 3, stepDist: 4.5, sweetAt: 2.05 }),
   obsidian_arrow_salvo:spec('radial_volley','누각 일제 사격',       'red',  2.6, C_JADE,   '성벽 유령 궁수 2연속 일제 사격!',             '누각 일제 사격!',                       { shots: 10, speed: 6.2, waves: 2 }),
   obsidian_crescent_sweep:spec('cone_sweep','칠흑 반월 횡참',       'red',  2.3, C_JADE,   '칠흑 언월도 반월 횡참 — 배후로 일섬!',        '칠흑 반월 횡참!',                       { sweetAt: 1.08, range: 7.6, shape: 'crescent_double' }),
-  obsidian_chain_bulwark:spec('spirit_break','봉인 말뚝 사슬 방패', 'gold', 3.8, C_GOLD,   '누각 사슬 말뚝 2개를 절단해 화살 자해 유도!', '사슬 말뚝 절단 — 화살 자해 + 참 +35!',  { spawn: 3, need: 2, chargeAdd: 35, vulnPct: 0.08 }),
+  obsidian_chain_bulwark:spec('spirit_break','봉인 말뚝 사슬 방패', 'gold', 3.8, C_GOLD,   '누각 사슬 말뚝 2개를 절단해 화살 자해 유도!', '사슬 말뚝 절단 — 화살 자해 + 참 +35!',  { spawn: 3, need: 2, chargeAdd: 35, vulnPct: 0.08 , answer: 'gimmick' }),
 
   /* ===== 일일 비경 던전 보스 8종 신규 테마 스킬 24개 (각 스킬 3 + 기존 기믹 1) ===== */
   vault_coin_slam:    spec('zone_slam',     '황금 궤짝 강타',       'red',  2.4, C_GOLD,   '황금 궤짝 2연 내려찍기 — 원 밖으로 회피!',    '황금 궤짝 강타!',                       { pulses: 2, hitR: 4.4 }),

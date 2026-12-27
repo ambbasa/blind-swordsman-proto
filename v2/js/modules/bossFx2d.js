@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v644';
+import { clamp } from './mathUtil.js?v=v645';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -27,7 +27,7 @@ function loadSprite(url) {
 }
 
 /* v640: 보스 시전 바 명패 (흑칠·금박) — 로드 전에는 기존 단색 배경으로 폴백 */
-const CAST_PLAQUE_IMG = loadSprite('assets/ui/plaque_boss_cast.webp?v=v644');
+const CAST_PLAQUE_IMG = loadSprite('assets/ui/plaque_boss_cast.webp?v=v645');
 
 function spriteReady(img) {
   return !!(img && img.complete && img.naturalWidth > 0);
@@ -60,6 +60,7 @@ const BANNER_STYLE = {
   break:  { tag: '파훼',     accent: '#c9a6ff', bg: 'rgba(28,18,46,0.90)',  border: 'rgba(201,166,255,0.94)', hint: '대상 즉시 일섬!' },
   seal:   { tag: '봉인',     accent: '#ffd872', bg: 'rgba(44,30,10,0.92)',  border: 'rgba(255,222,120,0.98)', hint: '보스 일섬으로 마무리!' },
   soak:   { tag: '엄폐·진입', accent: '#f2b84b', bg: 'rgba(46,32,10,0.90)', border: 'rgba(242,184,75,0.95)',  hint: '안전 구역·기둥으로 일섬!' },
+  gimmick:{ tag: '기믹',     accent: '#52e8c8', bg: 'rgba(8,26,24,0.90)',   border: 'rgba(82,232,200,0.92)',  hint: '소품을 베어 파쇄!' },
   burn:   { tag: '극딜',     accent: '#4ea88e', bg: 'rgba(10,20,18,0.90)',  border: 'rgba(78,168,142,0.78)',  hint: '보스 집중 일섬!' }
 };
 
