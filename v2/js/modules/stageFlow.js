@@ -1,10 +1,10 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v653';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v654';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v653';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v653';
-import { attachDropModel } from './dropModels3d.js?v=v653';
-import { computeBossHitboxRadius } from './bossCombatP1.js?v=v653';
-import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v653';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v654';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v654';
+import { attachDropModel } from './dropModels3d.js?v=v654';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v654';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v654';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -787,6 +787,14 @@ function spawnBoss(opts) {
   if (!rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 0.95; rt.S.camZoomAmt = 3.2; if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('encounter'); }
   rt.haptic([24, 32, 44]);
   rt.S.boss = e; rt.S.bossSpawned = true;
+  /* v654: 보스전 첫 조우 1회 공략 안내 */
+  try {
+    const sv = rt.save;
+    if (sv && !sv.seenSoulGuide && rt.showJudge) {
+      sv.seenSoulGuide = true;
+      rt.showJudge('평시엔 강인도 · 회피 뒤 빈틈에 폭딜 · 기믹 파훼로 그로기');
+    }
+  } catch (e2) { /* 안내 실패는 전투에 영향 없음 */ }
   initBossFlasks(rt.S); initStamina(rt.S);
   if ($('app')) $('app').classList.add('boss-active');
   /* v0.50: 보스 등장 장단 전환 + 웅장한 등장이펙트·사운드 */

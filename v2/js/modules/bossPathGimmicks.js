@@ -1,9 +1,9 @@
-import { syncPathProp3d } from './bossPathProp3d.js?v=v653';
+import { syncPathProp3d } from './bossPathProp3d.js?v=v654';
 /* v2/js/modules/bossPathGimmicks.js — v653 연결 일섬(납도 후딜·구간 보상) + 일섬 경로 특화 보스 기믹 공용 엔진
  * 한 획의 각 구간 판정(resolveDash)과 획 종료(startSeg) 시점에 rec.segs / freeSegTotal / dashSeq 를 받아
  * 경로 기믹을 판정·보상하고, 옥색 경로 예고를 2D 오버레이에 그린다.
  */
-import { breakSigProp } from './bossSignatureKit.js?v=v653';
+import { breakSigProp } from './bossSignatureKit.js?v=v654';
 
 export const CHAIN_SLASH = Object.freeze({
   recoverySec: 0.30,
@@ -263,7 +263,7 @@ function tickPathGimmicks(rt) {
   const S = rt && rt.S;
   if (!S) return;
   const b = S.boss;
-  if (b && b.pathG && b.pathG.soul && (b.state !== b.pathG.id || !b.alive || (b.pathG.id === 'soulOrbs' && !b.soulOrbs))) b.pathG = null;
+  if (b && b.pathG && b.pathG.soul && (b.state !== b.pathG.id || !b.alive || (b.pathG.id === 'soulOrbs' && !b.soulOrbs))) { punishPathFail(rt, b, b.pathG); b.pathG = null; }
   if (b && b.pathG && !b.pathG.soul && (b.state !== 'dungeonGimmick' || !b.dg || b.dg.id !== b.pathG.id || !b.alive)) {
     cleanupPathGimmick(rt, b);
   }
@@ -283,8 +283,20 @@ function tickPathGimmicks(rt) {
   syncPathProp3d(rt);
 }
 
+/* v654: 경로 기믹 미파훼 종료 — 보스 강인도 28% 회복 + 다음 공격 1회 피해 +20% */
+export const PATH_FAIL = Object.freeze({ poiseRecover: 0.28, nextHitMul: 1.2 });
+function punishPathFail(rt, b, pg) {
+  if (!pg || pg.done || !b || !b.alive || b.state === 'groggy') return;
+  const pMax = b.poiseMax || 6;
+  b.poise = Math.min(pMax, (b.poise == null ? pMax : b.poise) + pMax * PATH_FAIL.poiseRecover);
+  b._pathEnrageHits = 1;
+  if (rt.showJudge) rt.showJudge('기믹 방치 · 보스 자세 회복');
+  if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, '자세 회복 · 다음 공격 강화', 'warn');
+}
+
 function cleanupPathGimmick(rt, b) {
   const pg = b.pathG;
+  punishPathFail(rt, b, pg);
   if (pg && pg.kind === 'single_stroke_link') {
     const zs = S_zombies(rt);
     for (let i = 0; i < zs.length; i++) if (zs[i] && zs[i].pathLink) zs[i].pathLink = false;

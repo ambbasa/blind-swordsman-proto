@@ -20,7 +20,7 @@ test('v644 result crest banner is border-box, centered, and uses the crest art',
   assert.match(b, /box-sizing:\s*border-box/);
   assert.match(b, /margin:\s*-6px auto 0/);
   assert.match(b, /align-self:\s*center/);
-  assert.match(b, /banner_result_crest\.webp\?v=v653/);
+  assert.match(b, /banner_result_crest\.webp\?v=v654/);
   assert.match(b, /100% 100%/);
 });
 
@@ -56,6 +56,6 @@ test('v644 settings volume sliders use lacquer track and gold thumb', () => {
 });
 
 test('v644 cache version is pinned', () => {
-  assert.match(read('v2/index.html'), /css\/ui-v4\.css\?v=v653/);
-  assert.match(read('v2/sw.js'), /siman-v653/);
+  assert.match(read('v2/index.html'), /css\/ui-v4\.css\?v=v654/);
+  assert.match(read('v2/sw.js'), /siman-v654/);
 });
