@@ -4,43 +4,43 @@
    - 공유 BufferGeometry(sharedGeom=true) + 인스턴스별 독립 Material, 로비·도감·전투·WeaponTrail 100% 연동 */
 import * as THREE from 'three';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v651';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v652';
 
 const WEAPON_URLS = {
-  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v651', import.meta.url).href,
-  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v651', import.meta.url).href,
-  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v651', import.meta.url).href,
-  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v651', import.meta.url).href,
-  gumiho_fan:      new URL('../assets/models/weapons/gumiho_fan.glb?v=v651', import.meta.url).href,
-  imugi_kin_dagger: new URL('../assets/models/weapons/imugi_kin_dagger.glb?v=v651', import.meta.url).href,
-  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v651', import.meta.url).href,
-  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v651', import.meta.url).href,
-  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v651', import.meta.url).href,
-  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v651', import.meta.url).href,
-  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v651', import.meta.url).href,
-  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v651', import.meta.url).href,
-  dungeon_wep_vault_mace:      new URL('../assets/models/weapons/dungeon_wep_vault_mace.glb?v=v651', import.meta.url).href,
-  dungeon_wep_furnace_axe:     new URL('../assets/models/weapons/dungeon_wep_furnace_axe.glb?v=v651', import.meta.url).href,
-  dungeon_wep_archive_glaive:  new URL('../assets/models/weapons/dungeon_wep_archive_glaive.glb?v=v651', import.meta.url).href,
-  dungeon_wep_archive_mirror:  new URL('../assets/models/weapons/dungeon_wep_archive_mirror.glb?v=v651', import.meta.url).href,
-  dungeon_wep_flash_blade:     new URL('../assets/models/weapons/dungeon_wep_flash_blade.glb?v=v651', import.meta.url).href,
-  dungeon_wep_flame_fan:       new URL('../assets/models/weapons/dungeon_wep_flame_fan.glb?v=v651', import.meta.url).href,
-  dungeon_wep_frost_scythe:    new URL('../assets/models/weapons/dungeon_wep_frost_scythe.glb?v=v651', import.meta.url).href,
-  dungeon_wep_frost_crystal:   new URL('../assets/models/weapons/dungeon_wep_frost_crystal.glb?v=v651', import.meta.url).href,
-  dungeon_wep_poison_scythe:   new URL('../assets/models/weapons/dungeon_wep_poison_scythe.glb?v=v651', import.meta.url).href,
-  dungeon_wep_shadow_dagger:   new URL('../assets/models/weapons/dungeon_wep_shadow_dagger.glb?v=v651', import.meta.url).href,
-  midboss_wep_ash_poker:       new URL('../assets/models/weapons/midboss_wep_ash_poker.glb?v=v651', import.meta.url).href,
-  midboss_wep_gate_greatsword: new URL('../assets/models/weapons/midboss_wep_gate_greatsword.glb?v=v651', import.meta.url).href,
-  midboss_wep_bamboo_sickle:   new URL('../assets/models/weapons/midboss_wep_bamboo_sickle.glb?v=v651', import.meta.url).href,
-  midboss_wep_bell_hammer:     new URL('../assets/models/weapons/midboss_wep_bell_hammer.glb?v=v651', import.meta.url).href,
-  midboss_wep_frost_khakkhara: new URL('../assets/models/weapons/midboss_wep_frost_khakkhara.glb?v=v651', import.meta.url).href,
-  midboss_wep_treant_scythe:    new URL('../assets/models/weapons/midboss_wep_treant_scythe.glb?v=v651', import.meta.url).href,
-  midboss_wep_bloodstone_spear: new URL('../assets/models/weapons/midboss_wep_bloodstone_spear.glb?v=v651', import.meta.url).href,
-  midboss_wep_bone_oar:         new URL('../assets/models/weapons/midboss_wep_bone_oar.glb?v=v651', import.meta.url).href,
-  midboss_wep_bloodmoon_bow:    new URL('../assets/models/weapons/midboss_wep_bloodmoon_bow.glb?v=v651', import.meta.url).href,
-  midboss_wep_abyss_blade:      new URL('../assets/models/weapons/midboss_wep_abyss_blade.glb?v=v651', import.meta.url).href,
-  midboss_wep_oblivion_lantern: new URL('../assets/models/weapons/midboss_wep_oblivion_lantern.glb?v=v651', import.meta.url).href,
-  midboss_wep_obsidian_glaive:  new URL('../assets/models/weapons/midboss_wep_obsidian_glaive.glb?v=v651', import.meta.url).href
+  hero_jade_dao:   new URL('../assets/models/weapons/hero_jade_dao.glb?v=v652', import.meta.url).href,
+  dokkaebi_kanabo: new URL('../assets/models/weapons/dokkaebi_kanabo.glb?v=v652', import.meta.url).href,
+  jeoseung_scythe: new URL('../assets/models/weapons/jeoseung_scythe.glb?v=v652', import.meta.url).href,
+  imugi_trident:   new URL('../assets/models/weapons/imugi_trident.glb?v=v652', import.meta.url).href,
+  gumiho_fan:      new URL('../assets/models/weapons/gumiho_fan.glb?v=v652', import.meta.url).href,
+  imugi_kin_dagger: new URL('../assets/models/weapons/imugi_kin_dagger.glb?v=v652', import.meta.url).href,
+  baekgol_glaive:  new URL('../assets/models/weapons/baekgol_glaive.glb?v=v652', import.meta.url).href,
+  susal_spear:     new URL('../assets/models/weapons/susal_spear.glb?v=v652', import.meta.url).href,
+  cheonyeo_flame:  new URL('../assets/models/weapons/cheonyeo_flame.glb?v=v652', import.meta.url).href,
+  mudang_fan:      new URL('../assets/models/weapons/mudang_fan.glb?v=v652', import.meta.url).href,
+  mudang_bell:     new URL('../assets/models/weapons/mudang_bell.glb?v=v652', import.meta.url).href,
+  gwibul_talisman: new URL('../assets/models/weapons/gwibul_talisman.glb?v=v652', import.meta.url).href,
+  dungeon_wep_vault_mace:      new URL('../assets/models/weapons/dungeon_wep_vault_mace.glb?v=v652', import.meta.url).href,
+  dungeon_wep_furnace_axe:     new URL('../assets/models/weapons/dungeon_wep_furnace_axe.glb?v=v652', import.meta.url).href,
+  dungeon_wep_archive_glaive:  new URL('../assets/models/weapons/dungeon_wep_archive_glaive.glb?v=v652', import.meta.url).href,
+  dungeon_wep_archive_mirror:  new URL('../assets/models/weapons/dungeon_wep_archive_mirror.glb?v=v652', import.meta.url).href,
+  dungeon_wep_flash_blade:     new URL('../assets/models/weapons/dungeon_wep_flash_blade.glb?v=v652', import.meta.url).href,
+  dungeon_wep_flame_fan:       new URL('../assets/models/weapons/dungeon_wep_flame_fan.glb?v=v652', import.meta.url).href,
+  dungeon_wep_frost_scythe:    new URL('../assets/models/weapons/dungeon_wep_frost_scythe.glb?v=v652', import.meta.url).href,
+  dungeon_wep_frost_crystal:   new URL('../assets/models/weapons/dungeon_wep_frost_crystal.glb?v=v652', import.meta.url).href,
+  dungeon_wep_poison_scythe:   new URL('../assets/models/weapons/dungeon_wep_poison_scythe.glb?v=v652', import.meta.url).href,
+  dungeon_wep_shadow_dagger:   new URL('../assets/models/weapons/dungeon_wep_shadow_dagger.glb?v=v652', import.meta.url).href,
+  midboss_wep_ash_poker:       new URL('../assets/models/weapons/midboss_wep_ash_poker.glb?v=v652', import.meta.url).href,
+  midboss_wep_gate_greatsword: new URL('../assets/models/weapons/midboss_wep_gate_greatsword.glb?v=v652', import.meta.url).href,
+  midboss_wep_bamboo_sickle:   new URL('../assets/models/weapons/midboss_wep_bamboo_sickle.glb?v=v652', import.meta.url).href,
+  midboss_wep_bell_hammer:     new URL('../assets/models/weapons/midboss_wep_bell_hammer.glb?v=v652', import.meta.url).href,
+  midboss_wep_frost_khakkhara: new URL('../assets/models/weapons/midboss_wep_frost_khakkhara.glb?v=v652', import.meta.url).href,
+  midboss_wep_treant_scythe:    new URL('../assets/models/weapons/midboss_wep_treant_scythe.glb?v=v652', import.meta.url).href,
+  midboss_wep_bloodstone_spear: new URL('../assets/models/weapons/midboss_wep_bloodstone_spear.glb?v=v652', import.meta.url).href,
+  midboss_wep_bone_oar:         new URL('../assets/models/weapons/midboss_wep_bone_oar.glb?v=v652', import.meta.url).href,
+  midboss_wep_bloodmoon_bow:    new URL('../assets/models/weapons/midboss_wep_bloodmoon_bow.glb?v=v652', import.meta.url).href,
+  midboss_wep_abyss_blade:      new URL('../assets/models/weapons/midboss_wep_abyss_blade.glb?v=v652', import.meta.url).href,
+  midboss_wep_oblivion_lantern: new URL('../assets/models/weapons/midboss_wep_oblivion_lantern.glb?v=v652', import.meta.url).href,
+  midboss_wep_obsidian_glaive:  new URL('../assets/models/weapons/midboss_wep_obsidian_glaive.glb?v=v652', import.meta.url).href
 };
 
 /* 무기별 선택적 발광 셰이더 프로파일 ('jade' | 'fire' | 'flame' | 'gold' | 'talisman') */
@@ -781,12 +781,6 @@ export function createCleaveFlameHud3D() {
 
   let ready = false;
   let loading = false;
-  let phase = 0;
-  let rectCache = null;
-  let rectDirty = true;
-  let observedEl = null;
-  let resizeObs = null;
-  const _fullSize = new THREE.Vector2();
 
   function buildMeshFromGlb(gltf) {
     if (!gltf || !gltf.scene || ready) return;
@@ -914,83 +908,90 @@ export function createCleaveFlameHud3D() {
     });
   }
 
-  function render(renderer, dt, chargePct, isFull, btnEl) {
-    if (!renderer || !btnEl) return;
-    ensureLoaded();
-    if (!ready) return;
-
-    if (observedEl !== btnEl) {
-      if (resizeObs) { try { resizeObs.disconnect(); } catch (e) { /* non-fatal */ } resizeObs = null; }
-      observedEl = btnEl;
-      rectDirty = true;
-      if (typeof ResizeObserver !== 'undefined') {
-        resizeObs = new ResizeObserver(function () { rectDirty = true; });
-        resizeObs.observe(btnEl);
+  /* v652: 60px 버튼용 3D 패스를 매 프레임 돌리지 않는다. 불꽃 GLB 가 준비되면 오프스크린
+     렌더 타깃에 한 번만 그려 2D 캔버스로 옮기고, 버튼 안 캔버스 두 장(바탕 실루엣 + 차오르는 불꽃)으로 보여 준다.
+     충전량은 CSS --charge-pct 로 위쪽을 잘라 표현한다. */
+  let snapState = 'none';
+  let snapTries = 0;
+  function bakeSnapshot(renderer) {
+    const size = 192;
+    const rtT = new THREE.WebGLRenderTarget(size, size, { depthBuffer: true, stencilBuffer: false });
+    rtT.texture.colorSpace = THREE.NoColorSpace;
+    const prevTarget = renderer.getRenderTarget();
+    const prevAutoClear = renderer.autoClear;
+    const prevClear = renderer.getClearColor(new THREE.Color()).clone();
+    const prevAlpha = renderer.getClearAlpha();
+    const buf = new Uint8Array(size * size * 4);
+    try {
+      flamePivot.rotation.y = 0.35;
+      flamePivot.position.y = -0.06;
+      flamePivot.scale.set(1, 1, 1);
+      rim.intensity = 2.2;
+      for (let i = 0; i < sparks.length; i++) sparks[i].mesh.visible = false;
+      hudCam.aspect = 1;
+      hudCam.updateProjectionMatrix();
+      renderer.setRenderTarget(rtT);
+      renderer.setClearColor(0x000000, 0);
+      renderer.autoClear = true;
+      renderer.clear(true, true, true);
+      uniforms.uTime.value = 0.8;
+      uniforms.uChargePct.value = 1;
+      uniforms.uFull.value = 1;
+      renderer.render(hudScene, hudCam);
+      renderer.readRenderTargetPixels(rtT, 0, 0, size, size, buf);
+    } finally {
+      renderer.setRenderTarget(prevTarget);
+      renderer.setClearColor(prevClear, prevAlpha);
+      renderer.autoClear = prevAutoClear;
+      rtT.dispose();
+    }
+    const mk = function () { const c = document.createElement('canvas'); c.width = size; c.height = size; return c; };
+    const full = mk();
+    const ghost = mk();
+    const fctx = full.getContext('2d');
+    const gctx = ghost.getContext('2d');
+    const fi = fctx.createImageData(size, size);
+    const gi = gctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      const srcRow = (size - 1 - y) * size * 4;
+      const dstRow = y * size * 4;
+      for (let x = 0; x < size * 4; x += 4) {
+        const r = buf[srcRow + x], g = buf[srcRow + x + 1], b = buf[srcRow + x + 2], a = buf[srcRow + x + 3];
+        fi.data[dstRow + x] = r; fi.data[dstRow + x + 1] = g; fi.data[dstRow + x + 2] = b; fi.data[dstRow + x + 3] = a;
+        const lum = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+        gi.data[dstRow + x] = Math.round(10 + lum * 36);
+        gi.data[dstRow + x + 1] = Math.round(24 + lum * 118);
+        gi.data[dstRow + x + 2] = Math.round(30 + lum * 112);
+        gi.data[dstRow + x + 3] = a > 0 ? Math.round(a * 0.62) : 0;
       }
     }
-    if (!rectCache || rectDirty) {
-      rectCache = btnEl.getBoundingClientRect();
-      rectDirty = false;
-    }
-    if (!rectCache || rectCache.width < 10 || rectCache.height < 10) return;
-
-    phase += dt * (isFull ? 4.4 : 2.2);
-    uniforms.uTime.value = phase;
-    uniforms.uChargePct.value = Math.max(0, Math.min(1, chargePct || 0));
-    uniforms.uFull.value = isFull ? 1.0 : 0.0;
-
-    flamePivot.rotation.y += dt * (isFull ? 2.1 : 0.65);
-    flamePivot.position.y = Math.sin(phase * 1.2) * (isFull ? 0.042 : 0.02) - 0.06;
-    if (isFull) {
-      const sx = 1.04 + 0.10 * Math.sin(phase * 2.2);
-      const sy = 1.06 + 0.14 * Math.cos(phase * 1.9);
-      flamePivot.scale.set(sx, sy, sx);
-      rim.intensity = 2.8 + 0.9 * Math.sin(phase * 3.0);
-    } else {
-      const s = 0.94 + 0.03 * Math.sin(phase);
-      flamePivot.scale.set(s, s, s);
-      rim.intensity = 1.5;
-    }
-
-    for (let i = 0; i < sparks.length; i++) {
-      const sp = sparks[i];
-      sp.mesh.visible = !!isFull;
-      if (!isFull) continue;
-      const t = (phase * sp.speed + sp.phase) % 2.4;
-      const life = t / 2.4;
-      const ang = sp.phase + life * 4.5;
-      sp.mesh.position.set(
-        Math.cos(ang) * sp.radius * (1 - life * 0.45),
-        -0.55 + life * 1.45,
-        Math.sin(ang) * sp.radius * (1 - life * 0.45)
-      );
-      const sc = Math.sin(life * Math.PI) * 1.15;
-      sp.mesh.scale.setScalar(Math.max(0.01, sc));
-      sp.mat.opacity = Math.sin(life * Math.PI) * 0.92;
-    }
-
-    renderer.getSize(_fullSize);
-    const vpW = Math.max(1, rectCache.width);
-    const vpH = Math.max(1, rectCache.height);
-    const vpX = rectCache.left;
-    const vpY = _fullSize.y - rectCache.bottom;
-    hudCam.aspect = vpW / vpH;
-    hudCam.updateProjectionMatrix();
-
-    renderer.setRenderTarget(null);
-    const prevAutoClear = renderer.autoClear;
-    renderer.autoClear = false;
-    renderer.setViewport(vpX, vpY, vpW, vpH);
-    renderer.setScissor(vpX, vpY, vpW, vpH);
-    renderer.setScissorTest(true);
-    renderer.clearDepth();
-    renderer.render(hudScene, hudCam);
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, _fullSize.x, _fullSize.y);
-    renderer.autoClear = prevAutoClear;
+    fctx.putImageData(fi, 0, 0);
+    gctx.putImageData(gi, 0, 0);
+    return { full: full, ghost: ghost };
   }
 
-  function invalidateRect() { rectDirty = true; }
+  function snapshot(renderer, wrapEl) {
+    if (snapState === 'done' || !renderer || !wrapEl || typeof document === 'undefined') return;
+    ensureLoaded();
+    if (!ready) return;
+    if (snapTries > 3) return;
+    snapTries++;
+    try {
+      const baked = bakeSnapshot(renderer);
+      const put = function (sel, canvas, cls) {
+        if (wrapEl.querySelector(sel)) return;
+        canvas.className = cls;
+        canvas.setAttribute('aria-hidden', 'true');
+        wrapEl.appendChild(canvas);
+      };
+      put('.cleave-flame-ghost', baked.ghost, 'cleave-flame-ghost');
+      put('.cleave-flame-fill', baked.full, 'cleave-flame-fill');
+      wrapEl.classList.add('has-flame-snap');
+      snapState = 'done';
+    } catch (e) {
+      snapState = 'failed';
+    }
+  }
 
-  return { render, ensureLoaded, invalidateRect };
+  return { snapshot, ensureLoaded };
 }

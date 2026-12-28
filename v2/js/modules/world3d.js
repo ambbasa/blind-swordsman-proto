@@ -1,10 +1,10 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { installStaticShadowCache } from './staticShadowCache.js';
-import { devWarn } from './combatJuice.js?v=v651';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v651';
-import { createQuarksVfx } from './quarksVfx.js?v=v651';
-import { createSkyRays } from './skyRays3d.js?v=v651';
-import { tickDropModel, initDropModels } from './dropModels3d.js?v=v651';
+import { installStaticShadowCache } from './staticShadowCache.js?v=v652';
+import { devWarn } from './combatJuice.js?v=v652';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v652';
+import { createQuarksVfx } from './quarksVfx.js?v=v652';
+import { createSkyRays } from './skyRays3d.js?v=v652';
+import { tickDropModel, initDropModels } from './dropModels3d.js?v=v652';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -163,6 +163,15 @@ function setupChunkWorld(stageId, mapId) {
   return rt.three.chunks;
 }
 
+/* v652: 백버퍼 픽셀 상한. CSS 크기 × DPR² 가 MAX_BACKBUFFER_PX 를 넘으면 DPR 을 낮춘다. */
+const MAX_BACKBUFFER_PX = 2100000;
+function capBackbufferDpr(dpr, view) {
+  const w = Math.max(1, (view && view.clientWidth) || (typeof window !== 'undefined' && window.innerWidth) || 1);
+  const h = Math.max(1, (view && view.clientHeight) || (typeof window !== 'undefined' && window.innerHeight) || 1);
+  const px = w * h * dpr * dpr;
+  if (px <= MAX_BACKBUFFER_PX) return dpr;
+  return Math.max(0.5, Math.floor(dpr * Math.sqrt(MAX_BACKBUFFER_PX / px) * 100) / 100);
+}
 let DPR_QUERY = 0;
 try {
   const q = parseFloat(new URLSearchParams(location.search).get('dpr'));
@@ -171,7 +180,8 @@ try {
 
 async function makeWorld() {
   const view = $('view');
-  const renderer = new rt.THREE.WebGLRenderer({ antialias: !rt.IS_MOBILE, alpha: false, powerPreference: 'high-performance' });
+  /* v652: 데스크톱 SMAA(EffectComposer)와 WebGL MSAA 이중 안티앨리어싱 제거 */
+  const renderer = new rt.THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
   // On the RTX 3050 ANGLE/D3D11 path, enabling parallel link-status queries
   // produces GL_INVALID_VALUE at startup. Keep Three's ordinary link path on
   // that backend only; do not change the WebGL context or silence its errors.
@@ -183,10 +193,13 @@ async function makeWorld() {
     renderer.extensions.has = name => name !== 'KHR_parallel_shader_compile' && hasExtension(name);
   }
   /* 모바일 60fps: 기기 DPR을 2까지만 쓰고, 프레임이 무너지면 1까지 내린다. */
-  const dprCap = DPR_QUERY || Math.min(window.devicePixelRatio || 1, rt.IS_MOBILE ? 1.5 : 2);
+  /* v652: 데스크톱 DPR 상한 1.5 + 백버퍼 약 2.1M 픽셀 상한 (2560x1600 같은 과대 백버퍼 방지) */
+  const dprCap = DPR_QUERY || capBackbufferDpr(Math.min(window.devicePixelRatio || 1, 1.5), view);
   renderer.setPixelRatio(dprCap);
   renderer.setSize(view.clientWidth, view.clientHeight);
   renderer.shadowMap.enabled = true;
+  /* v652: 프레임 단위로 누적해 __simanPerfBudget()/renderProfile 이 마지막 패스가 아닌 프레임 전체 드로우콜을 보고하게 한다. */
+  renderer.info.autoReset = false;
   /* v0.39 3단계: PCF(반경 사용) 경로 — 그림자 프러스텀을 카메라 가시 바닥에 맞추면서
      texel 이 작아졌으므로, 반경을 키워 부드러운 페넘브라를 얻는다(stock 청크 그대로 = 버전 안전). */
   renderer.shadowMap.type = rt.THREE.PCFShadowMap;
@@ -258,15 +271,21 @@ async function makeWorld() {
   };
   /* 점광원 풀은 재질 예열(prewarmInkSlash) 전에 만든다 — 조명 개수가 바뀌면 예열한 프로그램이 다시 링크된다.
      상시 visible(강도 0) 점광원은 모든 조명 재질의 프래그먼트 비용이므로, 품질이 high 가 아니면 2개만 만든다. */
-  world.lights = new rt.InkLightPool(scene, { maxLights: rt.fxQ === 'high' ? 6 : 3, distance: 15 });
+  /* v652: 상시 점광원 축소 — 섬광 풀 6→2, 화로 조명 풀 4→3. 보스 등장 역광은 강도 0으로 상시 유지. */
+  world.lights = new rt.InkLightPool(scene, { maxLights: rt.fxQ === 'high' ? 2 : 2, distance: 15 });
   const sceneryLightPool = [];
-  for (let si = 0; si < 4; si++) {
+  for (let si = 0; si < 3; si++) {
     const sl = new rt.THREE.PointLight(0xff9c3e, 0, 14.5, 1.65);
     sl.castShadow = false;
     scene.add(sl);
     sceneryLightPool.push({ light: sl, owner: null });
   }
   scene.userData._sceneryLightPool = sceneryLightPool;
+  const introRimLight = new rt.THREE.PointLight(0xbcd6ff, 0, 16, 1.4);
+  introRimLight.name = 'bossIntroRimLight';
+  introRimLight.castShadow = false;
+  scene.add(introRimLight);
+  scene.userData.bossIntroRimLight = introRimLight;
   world.inkUniforms = rt.createWorldInkUniforms();
   /* v514: Studio PMREM HDRI light-card envMap so metallic weapons/armor & Hunyuan3D 2.1 PBR catch crisp reflections */
   const _cleanPbrVfx = true;
@@ -448,11 +467,19 @@ const QL_LEVELS = 5;
 function applyQuality(level) {
   const w = rt.three; if (!w) return;
   const shadows = level < 1;
-  if (w.moon && w.moon.castShadow !== shadows) w.moon.castShadow = shadows;
+  /* v652: 전투 중에는 castShadow 토글·그림자 맵 크기 변경을 하지 않는다(셰이더 재링크·재할당 방지).
+     대신 그림자 갱신 주기를 늘려 비용을 줄인다. */
+  const combatNow = !!(rt.S && rt.S.playing && !rt.S.paused);
+  if (!combatNow && w.moon && w.moon.castShadow !== shadows) w.moon.castShadow = shadows;
+  if (w.renderer && w.renderer.shadowMap) {
+    const every = combatNow && level >= 3 ? 3 : (combatNow && level >= 1 ? 2 : 1);
+    w.renderer.shadowMap.userData = w.renderer.shadowMap.userData || {};
+    w._shadowEvery = every;
+  }
   /* v0.39 3단계: 그림자 맵 해상도도 레더에 연결한다. 프러스텀이 카메라 가시 바닥에 맞춰지므로
      1024 로도 충분히 선명하다 — 한 단계 내려가면 바로 1024 로 떨어뜨린다.
      (맵 크기를 바꿀 때는 기존 맵을 버려야 three 가 다시 굽는다.) */
-  if (w.moon) {
+  if (w.moon && !combatNow) {
     const want = rt.IS_MOBILE ? (level < 1 && rt.fxQ === 'high' ? 1024 : 512) : (level < 1 && rt.fxQ === 'high' ? 2048 : 1024);
     const ms = w.moon.shadow.mapSize;
     if (ms.x !== want) {
@@ -488,7 +515,6 @@ function applyQuality(level) {
 function stepQuality(real) {
   const w = rt.three;
   if (!w || !w.renderer || DPR_QUERY || w.fxForced || !w.ql || !(real > 0) || real > 0.5) return;
-  if (rt.S && rt.S.playing) return;
   const q = w.ql;
   q.t += real;
   if (q.cool > 0) { q.cool -= real; return; }

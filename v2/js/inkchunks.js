@@ -29,7 +29,7 @@ function loadPbrGroundSet(biomeKey, rep) {
   const k = biomeKey + ':' + rep;
   if (PBR_GROUND_CACHE.has(k)) return PBR_GROUND_CACHE.get(k);
   const mk = (suf, isSrgb) => {
-    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v651', import.meta.url).href;
+    const url = new URL('../assets/textures/ground/' + biomeKey + '_' + suf + '.webp?v=v652', import.meta.url).href;
     const tx = _pbrTexLoader.load(url);
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
     tx.repeat.set(rep, rep);
@@ -712,7 +712,7 @@ function createArenaWorld(opts) {
   /* ---------- 영웅을 따라오는 등불(무대 위 조명) — Wave D3: 바닥 백화 억제 + 따뜻한 호박색 강조 */
   const heroLight = new THREE.PointLight(0xffaa4c, 0.0, 26.0, 1.25); /* v564 clean reset */
   heroLight.position.set(0, 3.4, 1.6);
-  group.add(heroLight);
+  /* v652: 강도 0 고정 점광원은 씬에 넣지 않는다(모든 조명 재질의 픽셀당 광원 루프 비용). */
   /* Wave D6 + F1 (v557): 전 16개 스테이지 상단 랜드마크 백라이트 — 1.48x 정렬 + 전 스테이지 폴백 */
   const _actIdxL = Math.min(3, Math.floor((Math.max(1, ((stageId - 1) % 16) + 1) - 1) / 4));
   const _landmarkCol = [0xff9a38, 0x8ad4ff, 0xff5a32, 0x72e6cc][_actIdxL];
@@ -724,7 +724,7 @@ function createArenaWorld(opts) {
       const ap = groundPoint(plan.slots[si][1], plan.slots[si][2]);
       altarLight = new THREE.PointLight(0xff9a38, altarBaseInt, 24.0, 1.55);
       altarLight.position.set(ap.x * 1.48, 2.8, ap.z * 1.48);
-      group.add(altarLight);
+      if (altarBaseInt > 0) group.add(altarLight);
       break;
     }
   }
@@ -732,12 +732,12 @@ function createArenaWorld(opts) {
     altarBaseInt = 0.0;
     altarLight = new THREE.PointLight(_landmarkCol, altarBaseInt, 24.0, 1.55);
     altarLight.position.set(0, 3.6, -12.5);
-    group.add(altarLight);
+    if (altarBaseInt > 0) group.add(altarLight);
   }
   const _isMob = typeof window !== 'undefined' && (window.innerWidth <= 820 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || ''));
   const rimLight = new THREE.PointLight(0x9fc0e0, 0.0, 24, 1.6);
   rimLight.position.set(3.2, 5.4, -3.0);
-  if (!_isMob) group.add(rimLight);
+  if (!_isMob && rimLight.intensity > 0) group.add(rimLight);
 
   /* Wave E (v555): 전 1~4막 자동 전환 부유 공기 입자(1 InstancedMesh, 제로 GC) */
   const actIdx = Math.min(3, Math.floor((Math.max(1, ((stageId - 1) % 16) + 1) - 1) / 4));

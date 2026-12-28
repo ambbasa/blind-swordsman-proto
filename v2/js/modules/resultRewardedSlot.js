@@ -2,7 +2,7 @@
  * 승리: 「엽전 2배 받기」 / 패배: 「보상 2배 받기」. 선택형이며 팝업·강제 노출 없음.
  * 보상은 AdsManager 가 rewarded === true 를 돌려줄 때만 지급하고, 판당 1회만 받을 수 있다.
  */
-import { getAdsManager } from './adsManager.js?v=v651';
+import { getAdsManager } from './adsManager.js?v=v652';
 
 let bound = false;
 let current = null;
@@ -15,7 +15,7 @@ function ensureButton(card) {
   btn.id = 'btnResultRewarded';
   btn.className = 'btn result-rewarded-btn';
   btn.hidden = true;
-  btn.innerHTML = '<img class="rr-ico" src="assets/ui/ico_ad_play.webp?v=v651" alt="" width="26" height="26" decoding="async" aria-hidden="true"><span class="rr-label"></span><small class="rr-sub"></small>';
+  btn.innerHTML = '<img class="rr-ico" src="assets/ui/ico_ad_play.webp?v=v652" alt="" width="26" height="26" decoding="async" aria-hidden="true"><span class="rr-label"></span><small class="rr-sub"></small>';
   const bonusRow = document.getElementById('resultBonusRow');
   if (bonusRow && bonusRow.parentNode === card) bonusRow.appendChild(btn);
   else {

@@ -1,4 +1,7 @@
 const SIZE = 2048;
+let pendingDirty = false;
+/** 씬에 아직 붙지 않은 청크에서 프롭이 추가·제거됐을 때 호출한다. */
+export function markStaticShadowDirty() { pendingDirty = true; }
 const STATIC_LAYER = 1;
 
 export function installStaticShadowCache(THREE, renderer, scene, moon) {
@@ -59,8 +62,17 @@ export function installStaticShadowCache(THREE, renderer, scene, moon) {
   const tmp = new THREE.Vector3();
   const box = new THREE.Box3();
   const m4 = new THREE.Matrix4();
-  let bakedIds = '';
   let baked = false;
+  /* v652: 매 프레임 씬 전체 traverse + ID 문자열 결합 대신, 정적 프롭 목록을 캐시하고
+     청크/프롭이 바뀌었을 때만(dirty) 다시 모은다. 변경 신호는 scene 의 childadded/childremoved 와
+     외부 markStaticShadowDirty() 호출이다. */
+  let dirty = true;
+  let cachedStatics = [];
+  let bakedList = null;
+  const markDirty = function () { dirty = true; };
+  scene.addEventListener('childadded', markDirty);
+  scene.addEventListener('childremoved', markDirty);
+  scene.userData.markStaticShadowDirty = markDirty;
 
   function isVisibleChain(o) {
     for (let p = o; p; p = p.parent) if (!p.visible) return false;
@@ -68,10 +80,14 @@ export function installStaticShadowCache(THREE, renderer, scene, moon) {
   }
 
   function collectStatic() {
+    if (pendingDirty) { pendingDirty = false; dirty = true; }
+    if (!dirty) return cachedStatics;
+    dirty = false;
     const out = [];
     scene.traverse(function (o) {
       if (o.isMesh && /^Prop_/.test(o.name || '') && isVisibleChain(o)) out.push(o);
     });
+    cachedStatics = out;
     return out;
   }
 
@@ -155,11 +171,11 @@ export function installStaticShadowCache(THREE, renderer, scene, moon) {
   const origRender = shadowMap.render;
   shadowMap.render = function (lights, sc, camera) {
     if (!lights.includes(moon) || !moon.castShadow) return origRender.call(this, lights, sc, camera);
+    const wasDirty = dirty;
     const statics = collectStatic();
     dir.subVectors(moon.position, moon.target.position).normalize();
-    const ids = statics.map(function (o) { return o.id; }).join(',');
-    if (ids !== bakedIds || dir.distanceToSquared(bakedDir) > 1e-8) {
-      bakedIds = ids;
+    if (wasDirty || statics !== bakedList || dir.distanceToSquared(bakedDir) > 1e-8) {
+      bakedList = statics;
       baked = false;
       if (statics.length) bake(statics);
     }

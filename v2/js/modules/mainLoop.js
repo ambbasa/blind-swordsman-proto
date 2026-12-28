@@ -1,7 +1,7 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v651';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v651';
-import { stepExecutionCinematic } from './soulslikeCombat.js?v=v651';
-import { computeVisionRadius } from './bossVision.js?v=v651';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v652';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v652';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v652';
+import { computeVisionRadius } from './bossVision.js?v=v652';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -267,8 +267,21 @@ function tickSceneryLightsAndGlows(dt) {
     }
   }
 }
+/* v652: 저품질 단계에서 그림자 맵을 N프레임에 한 번만 갱신한다. */
+function tickShadowCadence() {
+  const sm = rt.three.renderer.shadowMap;
+  if (!sm) return;
+  if (rt.three._shadowEvery > 1) {
+    sm.autoUpdate = false;
+    if ((rt._frameId % rt.three._shadowEvery) === 0) sm.needsUpdate = true;
+  } else if (sm.autoUpdate === false && rt.three._shadowEvery === 1) {
+    sm.autoUpdate = true;
+  }
+}
+
 function loop(ts) {
   rt.raf = requestAnimationFrame(loop);
+  if (rt.three && rt.three.renderer && rt.three.renderer.info) rt.three.renderer.info.reset();
   rt._frameId++;
   let scale = rt.qa.timeScale || 1;
   if (!rt.lastTs) rt.lastTs = ts;
@@ -319,7 +332,7 @@ function loop(ts) {
     if (rt.fps.samples.length > 300) rt.fps.samples.shift();
     rt.fps.last = f;
     /* v395: 양방향 동적 해상도(Bidirectional DRS) — 부하 시 하향(바닥 1.0), 안정 시 목표 DPR로 부드럽게 복원 */
-    if ((rt._frameId % 120) === 0 && rt.S && rt.S.playing && rt.S.paused && rt.three && rt.three.renderer && rt.fps.samples.length >= 60) {
+    if ((rt._frameId % 120) === 0 && rt.S && rt.S.playing && !rt.S.paused && rt.three && rt.three.renderer && rt.fps.samples.length >= 60) {
       let sum60 = 0;
       for (let fi = rt.fps.samples.length - 60; fi < rt.fps.samples.length; fi++) sum60 += rt.fps.samples[fi];
       const avg60 = sum60 / 60;
@@ -614,12 +627,11 @@ function loop(ts) {
     if (rt.three.river && typeof rt.three.river.update === 'function') rt.three.river.update(dt, rt.S && rt.S.hero);
     if (rt.three.terrain3d && typeof rt.three.terrain3d.update === 'function') rt.three.terrain3d.update(dt);
      rt.fitShadowFrustum();
+    tickShadowCadence();
     if (rt.three.bloom && rt.three.bloom.render) rt.three.bloom.render(dt);
     else rt.three.renderer.render(rt.three.scene, rt.three.camera);
-    if (rt.three.cleaveFlameHud && rt.S && rt.S.playing && !$('app').classList.contains('overlay-open')) {
-      const _cMax = rt.CFG.cleaveCharge || 100;
-      const _c = rt.S.charge || 0;
-      rt.three.cleaveFlameHud.render(rt.three.renderer, dt, _c / _cMax, _c >= _cMax, $('btnCleave'));
+    if (rt.three.cleaveFlameHud && rt.S && rt.S.playing) {
+      rt.three.cleaveFlameHud.snapshot(rt.three.renderer, $('chargeWrap'));
     }
     rt.updateMarks();
     drawSightFog();
