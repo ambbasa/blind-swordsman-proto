@@ -25,7 +25,7 @@ const RELIC_FILES = Object.freeze({
 
 
 function imgTag(fileKey, alt) {
-  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v659" alt="' + (alt || '') + '" decoding="async">';
+  return '<img class="art-img" src="assets/icons/' + fileKey + '.webp?v=v660" alt="' + (alt || '') + '" decoding="async">';
 }
 
 export function getSwordSvg(id) {

@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v659';
+import { clamp01 } from './mathUtil.js?v=v660';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -173,7 +173,7 @@ export function createBossCinematic(rt) {
     opts = opts || {};
     if (!boss || !rt.S || !rt.three || !rt.three.camera || isResultBlocking()) return false;
     if (rt.clearInk) rt.clearInk(); /* v639: 보스 등장 컷신 진입 시 일섬 직선 잔광 제거 */
-    /* v655 Atom 1: 보스 입장 3D 클로즈업 비활성화 — 항상 false (국면 전환 startPhaseCut 은 그대로) */
+    /* v655 Atom 1: 보스 입장 3D 클로즈업 비활성화 — 항상 false (국면 전환 startPhaseCut 은 v660 Atom 6 에서 비차단 배너로 전환) */
     return false;
   }
 
@@ -294,48 +294,38 @@ export function createBossCinematic(rt) {
     return true;
   }
 
-  /* v291 Tier 4: 보스 2·3페이즈 전환 1.65초 마이크로 시네마틱 */
+  /* v660 Atom 6: 보스 2·3국면 전환 1.65초 로우앵글 3D 클로즈업·일시정지 제거.
+     쿼터뷰를 유지한 채, Atom 1 입장 배너와 같은 상단 호칭 배너(#bossCard, 보스 HP바 아래)로
+     1.25초 비차단 표시만 한다. 무적·밀어내기·충격파·사운드·HUD 국면 표기는 bossPhaseRites 가 그대로 처리한다.
+     반환값 true = 배너를 띄웠음(호출부의 판정 문구·토스트 폴백 생략), false = 폴백 사용. */
+  let phaseBannerT = null;
+  let phaseBannerOutT = null;
   function startPhaseCut(boss, nextPhase, title, quote) {
-    if (!boss || !rt.S || !rt.three || !rt.three.camera || isResultBlocking()) return false;
-    if ((rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) return false;
-    const el = $('bossCinema');
+    if (!boss || !rt.S || isResultBlocking()) return false;
+    const el = $('bossCard');
     if (!el) return false;
-    bindEvents();
-
-    const stageId = (rt.S && rt.S.stageNo) || 1;
-    const act = rt.actOf ? rt.actOf(stageId) : 1;
-    const cam = rt.three.camera;
-    const startPos = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
-    const startLook = {
-      x: (rt.S.focus && rt.S.focus.x) || rt.S.hero.x || 0,
-      y: (rt.CFG && rt.CFG.camLookY) || 0.8,
-      z: (rt.S.focus && rt.S.focus.z) || rt.S.hero.z || 0
-    };
-    const toHeroX = (rt.S.hero.x || 0) - boss.x;
-    const toHeroZ = (rt.S.hero.z || 0) - boss.z;
-    const baseAng = Math.hypot(toHeroX, toHeroZ) > 0.2 ? Math.atan2(toHeroZ, toHeroX) : Math.PI * 0.5;
-
-    const kEl = $('bcKicker'), nEl = $('bcName'), qEl = $('bcQuote'), sEl = $('bcStamp');
-    if (sEl) sEl.textContent = nextPhase >= 3 ? '최후' : '국면';
-    if (kEl) kEl.textContent = nextPhase >= 3 ? '제3국면 · 결전' : '제2국면 · 광폭화';
-    if (nEl) nEl.textContent = title || (nextPhase >= 3 ? '최후의 진노' : '광폭화 개방');
-    if (qEl) { qEl.textContent = quote || ''; qEl.hidden = !quote; }
-
-    el.classList.remove('phase-splash', 'phase-out', 'act-1', 'act-2', 'act-3', 'act-4');
-    el.classList.add('act-' + act, 'mode-phase', 'show');
+    const p3 = nextPhase >= 3;
+    const kk = el.querySelector ? el.querySelector('.bc-kicker') : null;
+    const nm = $('bossCardName'), ln = $('bossCardLine');
+    if (kk) kk.textContent = p3 ? '제3국면 · 결전' : '제2국면 · 광폭화';
+    if (nm) nm.textContent = title || (p3 ? '최후의 진노' : '광폭화 개방');
+    if (ln) { ln.textContent = ''; ln.hidden = true; }
+    el.classList.remove('out', 'seal-line');
+    el.classList.add('show', 'phase-banner');
     el.hidden = false;
-    if ($('app')) $('app').classList.add('boss-cinema-on');
-    if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
-
-    rt.S.paused = 'bossIntro';
-    if (rt.setDrawingActive) rt.setDrawingActive(false);
-
-    state = {
-      boss, act, stageId, storyId: null, isFinale: false, isPhaseCut: true,
-      t: 0, dur: 1.65, roarAt: 0.35, outAt: 1.25,
-      roared: false, outPhase: false,
-      startPos, startLook, baseAng
-    };
+    if (phaseBannerT) clearTimeout(phaseBannerT);
+    if (phaseBannerOutT) { clearTimeout(phaseBannerOutT); phaseBannerOutT = null; }
+    const noDelay = !!(rt.qa && rt.qa.noDelay);
+    phaseBannerT = setTimeout(function () {
+      phaseBannerT = null;
+      el.classList.add('out');
+      phaseBannerOutT = setTimeout(function () {
+        el.classList.remove('show', 'out', 'phase-banner');
+        el.hidden = true;
+        phaseBannerOutT = null;
+      }, noDelay ? 20 : 300);
+    }, noDelay ? 200 : 1250);
+    if (rt.telemetry && rt.telemetry.event) rt.telemetry.event('boss_phase_banner', { phase: nextPhase });
     return true;
   }
 
