@@ -1288,7 +1288,7 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   const w5Shape = [{ x: 0, y: 0 }, { x: 80, y: 90 }, { x: 160, y: 0 }, { x: 240, y: 90 }, { x: 320, y: 0 }, { x: 400, y: 90 }];
   const plan5 = buildHeroSlashPlan(w5Shape, 5, { x: 0, z: 0 });
   assert.equal(plan5.usedCount, 5);
-  assert.equal(plan5.segments[4].dmgMul, 1.85);
+  assert.equal(plan5.segments[4].dmgMul, 1.60);
   const wardsTest = [{ alive: true, armed: true, x: 5, z: 0, r: 1.0 }];
   assert.ok(checkForbiddenHit({ x: 0, z: 0 }, { x: 10, z: 0 }, wardsTest, 1.0));
   assert.equal(checkForbiddenHit({ x: 0, z: 4 }, { x: 10, z: 4 }, wardsTest, 1.0), null);

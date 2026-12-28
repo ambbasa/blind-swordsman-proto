@@ -1,4 +1,5 @@
 import { slimRepeatBanner } from './bossSoulslikeA.js?v=v652';
+import { drawPathGimmicks } from './bossPathGimmicks.js?v=v652';
 /* v2/js/modules/bossOverlay.js — 보스 패턴 2D 캔버스 예고·배너·기물·기세·봉인 오버레이 렌더러 */
 
 /* 공용 옵시디언 서각 명패 + 모바일 뷰포트 안전 클램핑 (화면 밖 잘림 구조적 차단) */
@@ -55,6 +56,7 @@ function drawMinionGlow(ctx, z) {
 }
 
 function drawBossPat(ctx, r, hs) {
+  drawPathGimmicks(rt, ctx, r);
   if ((rt.isBossIntroActive && rt.isBossIntroActive()) || (rt.S && (rt.S.bossFinishT || 0) > 0)) return;
   const _stNo = (rt.S && rt.S.stageNo) || 1;
   const _needPill = function (patKey) {

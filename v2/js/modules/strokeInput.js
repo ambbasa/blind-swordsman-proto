@@ -1,5 +1,6 @@
 import { signatureInput } from './signatureRites.js?v=v652';
 import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v652';
+import { dashRecoveryActive } from './bossPathGimmicks.js?v=v652';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function isModalOverlayOpen(doc) {
@@ -273,10 +274,11 @@ function finishStroke(pts, opts) {
       const quality = rt.clamp(rt.G.pathLen(plan.screenVertices) / Math.max(1, pathLen), 0, 1);
       rt.S.strokeLenRatio = rt.clamp((pathLen - 50) / 220, 0, 1);
       const stumblingF = !!(rt.S.terrain && rt.S.terrain.stumbleT > 0);
-      if (rt.S.dash || (rt.S.dashQueue && rt.S.dashQueue.length) || stumblingF) {
+      const recoveringF = !rt.S.dash && dashRecoveryActive(rt);
+      if (rt.S.dash || (rt.S.dashQueue && rt.S.dashQueue.length) || stumblingF || recoveringF) {
         const qresF = rt.enqueueInputBuf({
           freePlan: plan, type: 'hline', t0: tInput,
-          ttl: (stumblingF ? 550 : Math.max(450, rt.CFG.inputBufMs || 200)),
+          ttl: ((stumblingF || recoveringF) ? 550 : Math.max(450, rt.CFG.inputBufMs || 200)),
           quality
         });
         rt.inkFade = 0.20;

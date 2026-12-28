@@ -11,7 +11,7 @@ import { createCombatVisualLoot } from './combatVisualLoot.js?v=v652';
 import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v652';
 import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v652';
 import { soulHitBonus } from './bossSoulslikeA.js?v=v652';
-import { breakSigProp } from './bossSignatureKit.js?v=v652';
+import { cutSigPropForPath } from './bossPathGimmicks.js?v=v652';
 import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, markGroggyCapReached, executionCinematicActive } from './soulslikeCombat.js?v=v652';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
@@ -809,7 +809,7 @@ function hurtZombie(z, amount, why, rec) {
   }
   if (z.isClone) { rt.popClone(z, false); return; }
   if (z.invuln > 0) { if (!(rt.S.armorJudgeT > 0)) { rt.showJudge('봉인'); rt.S.armorJudgeT = 0.4; } if (rt.audio && rt.audio.whiff) rt.audio.whiff(true); return; }
-  if (z.isSigProp) { breakSigProp(z); return; }
+  if (z.isSigProp) { cutSigPropForPath(z, rec); return; }
   if (z.isPillar) { rt.breakPillar(z); return; }
   if (z.isTotem) { rt.breakTotem(z); return; }
   if (why === 'slash' || why === 'echo' || why === 'counter') {
