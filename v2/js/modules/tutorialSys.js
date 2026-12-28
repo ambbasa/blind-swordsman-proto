@@ -1,7 +1,9 @@
 /* v2/js/modules/tutorialSys.js — 심안: 묵검 v1.26 접근성·첫 경험·튜토리얼·모드 UI */
 
 /* v641: 튜토리얼 진행 배지를 흑칠·금선 명패(plaque_hud_chip)로 통일 */
-const TUT_PLAQUE_IMG = (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.decoding = 'async'; im.src = 'assets/ui/plaque_hud_chip.webp?v=v661'; return im; })() : null;
+import { answerOfBoss, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v662';
+
+const TUT_PLAQUE_IMG = (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.decoding = 'async'; im.src = 'assets/ui/plaque_hud_chip.webp?v=v662'; return im; })() : null;
 
 export function createTutorialSys(rt) {
   const $ = rt.$;
@@ -328,8 +330,28 @@ function endTutorial(reason) {
 }
 
 /** 튜토리얼 시간은 최대 0.05s로 클램프해 저프레임 환경에서도 가이드가 증발하지 않게 보호한다. */
+const GANPA_GUIDE = '붉은 공격은 닿기 직전 스와이프로 베어 넘겨라';
+
+function stepGanpaLesson() {
+  const S = rt.S;
+  const b = S.boss;
+  if (S.sandbox || S.bossTutDone || rt.save.bossTutDone || (S.stageNo || 1) !== 1) return;
+  if (!b || !b.alive || b.hidden || b.state !== 'dungeonGimmick' || !b.dg || b.dg.done) return;
+  if (answerOfBoss(b) !== 'evade') return;
+  if (markSeen('btut_ganpa')) {
+    if (!reducedMotion()) addSlow(0.32, 1.35);
+    rt.showGuide(GANPA_GUIDE, 3.0);
+  }
+  if (!seen('btut_ganpa') || seen('btut_ganpa_slow')) return;
+  const rem = signatureJustDodgeRem(b);
+  if (rem == null || rem > ANSWER_RULES.justDodgeWin || rem < -ANSWER_RULES.lateGrace) return;
+  markSeen('btut_ganpa_slow');
+  if (!reducedMotion()) addSlow(0.28, 0.9);
+}
+
 function stepTutorial(real) {
   if (!rt.S) return;
+  stepGanpaLesson();
   const stepDt = Math.min(0.05, Math.max(0, real || 0));
   if (rt.S.slowMulT > 0) {
     rt.S.slowMulT -= stepDt;
@@ -458,7 +480,7 @@ function onBossTutEvent(kind) {
   if (kind === 'charge') {
     if (!markSeen('btut_charge')) return false;
     if (!reducedMotion()) addSlow(0.32, 1.35);
-    rt.showGuide('붉은 선 밖으로 회피, 또는 충돌 직전 제자리 탭 패링', 3.0);
+    rt.showGuide(GANPA_GUIDE, 3.0);
     return true;
   }
   if (kind === 'groggy') {

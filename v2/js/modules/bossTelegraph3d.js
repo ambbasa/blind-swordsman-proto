@@ -1,5 +1,5 @@
-import { clamp01 } from './mathUtil.js?v=v661';
-import { answerOfBoss, goldParryWindow, ANSWER_RULES } from './bossAnswerRules.js?v=v661';
+import { clamp01 } from './mathUtil.js?v=v662';
+import { answerOfBoss, goldParryWindow, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v662';
 export const TELEGRAPH_VERT = [
   'varying vec2 vUv;',
   'void main() {',
@@ -276,7 +276,45 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
     kiai.mesh.visible = false;
   }
 
-  function update(boss, t, slamR, opts) {
+  function glyphRadius(boss) {
+    return 2.9 + (boss.r ? Math.max(0, boss.r - 1.2) * 0.6 : 0);
+  }
+
+  function ganpaShrink(rem) {
+    if (rem == null || rem > ANSWER_RULES.justDodgeWin || rem < -ANSWER_RULES.lateGrace) return 0;
+    return clamp01(1 - Math.max(0, rem) / ANSWER_RULES.justDodgeWin);
+  }
+
+  function parryTellOf(boss, hero) {
+    const st = boss.state;
+    const stT = boss.stateT || 0;
+    if (st === 'melee' && boss.melee && !boss.melee.hit) {
+      const tell = boss.melee.tell || (boss.melee.punish ? 0.36 : 0.42);
+      const win = boss.melee.punish ? 0.30 : 0.26;
+      return { ready: tell - stT <= win, prog: clamp01(stT / Math.max(0.01, tell)) };
+    }
+    if (st === 'sweepTele' && boss.sweep) {
+      const tele = boss.sweep.tele || 0.72;
+      return { ready: tele - stT <= 0.28, prog: clamp01(stT / Math.max(0.01, tele)) };
+    }
+    if (st === 'slamTele' && boss.slam) {
+      const tele = boss.slam.tele || 0.8;
+      return { ready: tele - stT <= 0.28, prog: clamp01(stT / Math.max(0.01, tele)) };
+    }
+    if (st === 'telegraph' && boss.pat === 'charge') {
+      const durT = (boss.soulCharge && boss.soulCharge.tele) || 0.95 * (boss.teleMul || 1);
+      return { ready: false, prog: clamp01(stT / Math.max(0.01, durT)) };
+    }
+    if (st === 'charge') {
+      if (!hero) return { ready: false, prog: 1 };
+      const sp = 20;
+      const rem = Math.max(0, Math.hypot(hero.x - boss.x, hero.z - boss.z) - (boss.r || 1.1) - 0.7) / sp;
+      return { ready: rem <= 0.2, prog: 1 };
+    }
+    return null;
+  }
+
+  function update(boss, t, slamR, opts, hero) {
     hideAll();
     if (!boss || !boss.alive || boss.hidden) return false;
     const reduced = !!(opts && opts.reducedMotion);
@@ -356,16 +394,16 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
       active = true;
     }
 
-    /* v648: 영약 응징 금빛 평타 — 발밑 금빛 원(패링) 표식 */
-    if (boss.state === 'melee' && boss.melee && boss.melee.punish && !boss.melee.hit) {
-      const gr = 2.9 + (boss.r ? Math.max(0, boss.r - 1.2) * 0.6 : 0);
+    const parryTell = parryTellOf(boss, hero);
+    if (parryTell) {
+      const gr = glyphRadius(boss);
       glyph.mesh.visible = true;
       glyph.mesh.position.set(boss.x, 0.064, boss.z);
       glyph.mesh.scale.set(gr, 1, gr);
       glyph.mat.uniforms.uTime.value = animT;
       glyph.mat.uniforms.uShape.value = 0;
-      glyph.mat.uniforms.uReady.value = ((boss.melee.tell || 0.36) - (boss.stateT || 0)) <= 0.30 ? 1 : 0;
-      glyph.mat.uniforms.uProg.value = clamp01((boss.stateT || 0) / Math.max(0.01, boss.melee.tell || 0.36));
+      glyph.mat.uniforms.uReady.value = parryTell.ready ? 1 : 0;
+      glyph.mat.uniforms.uProg.value = parryTell.prog;
       glyph.mat.uniforms.uColor.value.setHex(ANSWER_RULES.ringHex.parry);
       active = true;
     }
@@ -380,7 +418,12 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
           const w = goldParryWindow(boss.dg);
           ready = (!boss.dg.parryLocked && (boss.stateT || 0) >= w.start) ? 1 : 0;
         }
-        const gr = 2.9 + (boss.r ? Math.max(0, boss.r - 1.2) * 0.6 : 0);
+        let gr = glyphRadius(boss);
+        if (ans === 'evade') {
+          const shrink = ganpaShrink(signatureJustDodgeRem(boss));
+          gr *= 1 - 0.45 * shrink;
+          ready = shrink > 0 ? 1 : ready;
+        }
         glyph.mesh.visible = true;
         glyph.mesh.position.set(boss.x, 0.064, boss.z);
         glyph.mesh.scale.set(gr, 1, gr);
