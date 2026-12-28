@@ -2,6 +2,227 @@
  * 절차적 단조 금속 메시. PointLight·shadowBlur 없음. 사슬은 InstancedMesh 2개로 그린다.
  */
 
+
+let gltfLoader = null;
+let getCachedMetalStudioEnv = function () { return null; };
+function loadRawGlb(file) {
+  if (!gltfLoader) return Promise.resolve(null);
+  const url = new URL('../../assets/models/props/' + file + '?v=v653', import.meta.url);
+  return gltfLoader.loadAsync(url.href).then(function (g) {
+    g.scene.traverse(function (n) {
+      if (!n.isMesh) return;
+      const m = n.material;
+      if (m.map) { m.map.anisotropy = 4; }
+      m.envMapIntensity = 1.1;
+    });
+    return g.scene;
+  }).catch(function () { return null; });
+}
+
+/* ---- Blender PBR GLB (prop_brazier / prop_chain_link) 캐시 ---- */
+const glb = { brazier: null, chain: null, started: false };
+function prepMat(mat) {
+  if (!mat) return mat;
+  if (mat.map) mat.map.colorSpace = mat.map.colorSpace;
+  mat.envMapIntensity = 1.0;
+  if (mat.emissiveMap) mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 1, 1.6);
+  return mat;
+}
+function ensureGlb() {
+  if (glb.started) return;
+  glb.started = true;
+  if (typeof window === 'undefined') return;
+  Promise.all([
+    import('../../vendor/addons/loaders/GLTFLoader.js'),
+    import('./metalStudioEnv.js').catch(function () { return null; })
+  ]).then(function (mods) {
+    gltfLoader = new mods[0].GLTFLoader();
+    if (mods[1] && mods[1].getCachedMetalStudioEnv) getCachedMetalStudioEnv = mods[1].getCachedMetalStudioEnv;
+    startGlbLoads();
+  }).catch(function () { /* 폴백: 절차적 메시 유지 */ });
+}
+function startGlbLoads() {
+  loadRawGlb('prop_brazier.glb').then(function (scene) {
+    if (!scene) return;
+    scene.traverse(function (n) {
+      if (!n.isMesh) return;
+      const m = n.material;
+      m.color.setRGB(1.35, 1.22, 1.1);
+      if (m.emissiveMap) m.emissiveIntensity = 0.8;
+      const env = getCachedMetalStudioEnv();
+      if (env) { m.envMap = env; m.envMapIntensity = 1.0; }
+    });
+    glb.brazier = { scene: scene };
+  });
+  loadRawGlb('prop_chain_link.glb').then(function (scene) {
+    if (!scene) return;
+    let mesh = null;
+    scene.traverse(function (n) { if (n.isMesh && !mesh) mesh = n; });
+    if (!mesh) return;
+    const geo = mesh.geometry.clone();
+    geo.applyMatrix4(mesh.matrixWorld);
+    /* glTF 긴 축 Z -> 기존 배치 규약의 긴 축 Y */
+    geo.rotateX(Math.PI / 2);
+    geo.computeBoundingBox();
+    const len = geo.boundingBox.max.y - geo.boundingBox.min.y;
+    const k = 0.78 / len;
+    geo.scale(k, k, k);
+    const cm = prepMat(mesh.material.clone());
+    const cenv = getCachedMetalStudioEnv();
+    if (cenv) { cm.envMap = cenv; cm.envMapIntensity = 1.1; }
+    cm.color.setRGB(1.6, 1.5, 1.4);
+    glb.chain = { geo: geo, mat: cm };
+    if (chainRoot) disposeChain(null);
+  });
+}
+
+let flameTex = null;
+function getFlameTex(T) {
+  if (flameTex) return flameTex;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 128;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const img = ctx.createImageData(64, 128);
+  for (let y = 0; y < 128; y++) {
+    const v = y / 127; /* 0 bottom .. 1 top in canvas? canvas y down */
+    const up = 1 - v;
+    for (let x = 0; x < 64; x++) {
+      const u = (x - 32) / 32;
+      const width = 0.95 * Math.pow(1 - up, 0.55) * (0.55 + 0.45 * up) + 0.02;
+      const sway = 0.18 * Math.sin(up * 5.0) * up;
+      const d = Math.abs(u - sway) / width;
+      let a = Math.max(0, 1 - d * d);
+      a *= Math.min(1, up * 6) * Math.pow(1 - up, 0.8);
+      const core = Math.max(0, 1 - d * 2.2) * Math.max(0, 1 - up * 1.6);
+      const r = 255;
+      const g = Math.round(70 + 150 * core + 40 * (1 - up));
+      const b = Math.round(10 + 90 * core);
+      const i = (y * 64 + x) * 4;
+      img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = Math.round(255 * Math.min(1, a * 1.3));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  flameTex = new T.CanvasTexture(c);
+  flameTex.needsUpdate = true;
+  return flameTex;
+}
+
+let glowTex = null;
+function getGlowTex(T) {
+  if (glowTex) return glowTex;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.75, 'rgba(255,255,255,0.12)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  glowTex = new T.CanvasTexture(c);
+  glowTex.needsUpdate = true;
+  return glowTex;
+}
+
+function addFireFx(T, g) {
+  const tex = getFlameTex(T);
+  const flames = new T.Group();
+  flames.name = 'emberFlames';
+  /* 카메라 쪽으로 세운 다층 가산 불꽃 빌보드: 바깥 붉은 혀 + 안쪽 주황 + 심지 */
+  const layers = [
+    { w: 1.15, h: 1.7, col: 0xd8320c, op: 0.55, x: 0.0, z: 0.0 },
+    { w: 0.72, h: 1.9, col: 0xff5a14, op: 0.7, x: -0.2, z: 0.08 },
+    { w: 0.66, h: 1.5, col: 0xff6a18, op: 0.7, x: 0.22, z: -0.06 },
+    { w: 0.48, h: 1.15, col: 0xffa63a, op: 0.85, x: 0.0, z: 0.02 },
+    { w: 0.24, h: 0.55, col: 0xffe0a0, op: 0.9, x: 0.02, z: 0.04 }
+  ];
+  for (let i = 0; i < layers.length; i++) {
+    const L = layers[i];
+    const m = new T.MeshBasicMaterial({ map: tex || null, color: L.col, transparent: true, opacity: L.op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+    const plane = new T.PlaneGeometry(L.w, L.h);
+    plane.translate(0, L.h / 2, 0);
+    const f = new T.Mesh(plane, m);
+    f.position.set(L.x, 1.02, L.z);
+    f.userData.phase = i * 1.7;
+    f.userData.baseOp = L.op;
+    flames.add(f);
+  }
+  flames.renderOrder = 3;
+  g.add(flames);
+  const emberGeo = new T.PlaneGeometry(0.07, 0.07);
+  const embers = new T.InstancedMesh(emberGeo, new T.MeshBasicMaterial({ map: getGlowTex(T) || null, color: 0xff8a32, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }), 12);
+  embers.frustumCulled = false;
+  embers.name = 'emberMotes';
+  g.add(embers);
+  /* 바닥: 어두운 그을음 + 화로 바로 밑 작은 주홍 열기 (가장자리로 사라지는 그라데이션) */
+  const gt = getGlowTex(T);
+  const soot = new T.Mesh(new T.PlaneGeometry(2.3, 2.3), new T.MeshBasicMaterial({ map: gt || null, color: 0x040303, transparent: true, opacity: 0.72, depthWrite: false }));
+  soot.rotation.x = -Math.PI / 2;
+  soot.position.y = 0.012;
+  g.add(soot);
+  const heat = new T.Mesh(new T.PlaneGeometry(1.35, 1.35), new T.MeshBasicMaterial({ map: gt || null, color: 0x9a2208, transparent: true, opacity: 0.42, blending: T.AdditiveBlending, depthWrite: false }));
+  heat.rotation.x = -Math.PI / 2;
+  heat.position.y = 0.02;
+  g.add(heat);
+  g.userData.flames = flames;
+  g.userData.embers = embers;
+}
+
+function buildGlbBrazier(T) {
+  const g = new T.Group();
+  const model = glb.brazier.scene.clone(true);
+  if (!model) return null;
+  g.add(model);
+  addFireFx(T, g);
+  g.userData.glb = true;
+  return g;
+}
+
+const _emberDummy = { d: null };
+const _camDir = { v: null };
+function animateFire(T, model, t, cam) {
+  const flames = model.userData.flames;
+  if (flames) {
+    if (cam) {
+      if (!_camDir.v) _camDir.v = new T.Vector3();
+      cam.getWorldDirection(_camDir.v);
+      const yaw = Math.atan2(-_camDir.v.x, -_camDir.v.z);
+      flames.rotation.y = yaw - model.rotation.y;
+    }
+    flames.children.forEach(function (f, i) {
+      const ph = f.userData.phase || 0;
+      const k = 0.86 + 0.18 * Math.sin(t * 7.5 + ph) + 0.07 * Math.sin(t * 16 + ph * 2);
+      f.scale.set(1 + 0.07 * Math.sin(t * 10 + ph), k, 1);
+      f.rotation.z = 0.10 * Math.sin(t * 5.2 + ph) + 0.04 * Math.sin(t * 12 + ph);
+      f.position.x = (f.userData.baseX == null ? (f.userData.baseX = f.position.x) : f.userData.baseX) + 0.03 * Math.sin(t * 6 + ph);
+    });
+  }
+  const embers = model.userData.embers;
+  if (embers) {
+    if (!_emberDummy.d) _emberDummy.d = new T.Object3D();
+    const d = _emberDummy.d;
+    let face = 0;
+    if (cam) face = flames ? flames.rotation.y : 0;
+    for (let i = 0; i < 12; i++) {
+      const u = (t * 0.38 + i / 12) % 1;
+      const a = i * 2.4 + t * 0.6;
+      const r = 0.08 + 0.22 * u;
+      d.position.set(Math.cos(a) * r + 0.08 * Math.sin(t * 3 + i), 1.45 + u * 1.5, Math.sin(a) * r);
+      const sc = ((1 - u) * 0.8 + 0.25) * (0.7 + 0.3 * Math.sin(t * 9 + i));
+      d.scale.set(sc, sc, sc);
+      d.rotation.set(0, face, 0);
+      d.updateMatrix();
+      embers.setMatrixAt(i, d.matrix);
+    }
+    embers.instanceMatrix.needsUpdate = true;
+  }
+}
+
 const TOP1_FORMS = { brazier: 1, culm: 1, stake: 1, knot: 1, crystal: 1 };
 const MAX_LINKS = 72;
 
@@ -360,22 +581,31 @@ function upgradeProp(rt, p) {
   if (!TOP1_FORMS[form]) return;
   hideOriginal(obj);
   if (obj.userData.pbrProp) {
-    const flames = obj.userData.pbrProp.userData.flames;
-    if (flames) {
-      const t = (rt.S && rt.S.elapsed) || 0;
-      flames.children.forEach(function (f, i) {
-        const k = 0.82 + 0.28 * Math.sin(t * 9 + i * 1.7);
-        f.scale.set(1, k, 1);
-        if (f.userData.baseY == null) f.userData.baseY = f.position.y;
-        f.position.y = f.userData.baseY + 0.06 * k;
-      });
+    const t = (rt.S && rt.S.elapsed) || 0;
+    if (obj.userData.pbrProp.userData.glb) animateFire(rt.THREE, obj.userData.pbrProp, t, rt.three && rt.three.camera);
+    else {
+      const flames = obj.userData.pbrProp.userData.flames;
+      if (flames) {
+        flames.children.forEach(function (f, i) {
+          const k = 0.82 + 0.28 * Math.sin(t * 9 + i * 1.7);
+          f.scale.set(1, k, 1);
+          if (f.userData.baseY == null) f.userData.baseY = f.position.y;
+          f.position.y = f.userData.baseY + 0.06 * k;
+        });
+      }
     }
-    return;
+    if (form === 'brazier' && glb.brazier && !obj.userData.pbrProp.userData.glb) {
+      obj.remove(obj.userData.pbrProp);
+      obj.userData.pbrProp = null;
+    } else return;
   }
-  const model = buildForm(rt.THREE, form);
+  ensureGlb();
+  let model = null;
+  if (form === 'brazier' && glb.brazier) model = buildGlbBrazier(rt.THREE, form);
+  if (!model) model = buildForm(rt.THREE, form);
   if (!model) return;
   model.name = 'pbrPathProp';
-  model.scale.setScalar(form === 'brazier' ? 1.35 : 1.3);
+  model.scale.setScalar(form === 'brazier' ? (model.userData.glb ? 1.5 : 1.35) : 1.3);
   obj.add(model);
   obj.userData.pbrProp = model;
 }
@@ -402,12 +632,15 @@ function linkGeometry(T) {
 
 function ensureChain(rt) {
   const T = rt.THREE;
-  if (chainRoot && chainRoot.parent === rt.three.scene) return;
+  if (chainRoot && chainRoot.parent === rt.three.scene && !(glb.chain && linkMesh && !linkMesh.userData.glbChain)) return;
   if (chainRoot && chainRoot.parent) chainRoot.parent.remove(chainRoot);
   chainRoot = new T.Group();
   chainRoot.name = 'pathSealChain3d';
+  ensureGlb();
   const iron = new T.MeshStandardMaterial({ color: 0x4a433c, roughness: 0.34, metalness: 0.92, emissive: 0x24140e, emissiveIntensity: 0.22 });
-  linkMesh = new T.InstancedMesh(linkGeometry(T), iron, MAX_LINKS);
+  const useGlb = !!glb.chain;
+  linkMesh = new T.InstancedMesh(useGlb ? glb.chain.geo : linkGeometry(T), useGlb ? glb.chain.mat : iron, MAX_LINKS);
+  linkMesh.userData.glbChain = useGlb;
   linkMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   linkMesh.frustumCulled = false;
   linkMesh.count = 0;
@@ -429,9 +662,11 @@ function ensureChain(rt) {
 function disposeChain(rt) {
   if (!chainRoot) return;
   if (chainRoot.parent) chainRoot.parent.remove(chainRoot);
+  const sharedGeo = glb.chain && glb.chain.geo;
+  const sharedMat = glb.chain && glb.chain.mat;
   chainRoot.traverse(function (o) {
-    if (o.geometry) o.geometry.dispose();
-    if (o.material) o.material.dispose();
+    if (o.geometry && o.geometry !== sharedGeo) o.geometry.dispose();
+    if (o.material && o.material !== sharedMat) o.material.dispose();
   });
   chainRoot = null;
   linkMesh = coreMesh = bindMesh = sparkMesh = null;
@@ -499,6 +734,15 @@ function syncChain(rt, props, t) {
   for (let c = 0; c < pairs.length; c++) {
     const A0 = anchorOf(pairs[c][0]);
     const B0 = anchorOf(pairs[c][1]);
+    {
+      const ux0 = (B0.x - A0.x), uz0 = (B0.z - A0.z), ul = Math.hypot(ux0, uz0) || 1;
+      const ra = pairs[c][0].obj && pairs[c][0].obj.userData.pbrProp && pairs[c][0].obj.userData.pbrProp.userData.glb ? 1.5 : 0.6;
+      const rb = pairs[c][1].obj && pairs[c][1].obj.userData.pbrProp && pairs[c][1].obj.userData.pbrProp.userData.glb ? 1.5 : 0.6;
+      A0.x += ux0 / ul * ra; A0.z += uz0 / ul * ra;
+      B0.x -= ux0 / ul * rb; B0.z -= uz0 / ul * rb;
+      if (ra > 1) A0.y = 1.44;
+      if (rb > 1) B0.y = 1.44;
+    }
     const ddx = B0.x - A0.x, ddz = B0.z - A0.z, dl = Math.hypot(ddx, ddz) || 1;
     const ox = (-ddz / dl) * 0.85, oz = (ddx / dl) * 0.85;
     const A = { x: A0.x + ox, y: A0.y, z: A0.z + oz };
@@ -553,3 +797,6 @@ export function syncPathProp3d(rt) {
   }
   syncChain(rt, props, rt.S.elapsed || 0);
 }
+
+/* 보스전 시작 전에 GLB를 미리 받아 두어 기믹 시작 시 절차적 폴백이 보이지 않게 한다. */
+if (typeof window !== 'undefined') setTimeout(ensureGlb, 1500);
