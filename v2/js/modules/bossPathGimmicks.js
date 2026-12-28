@@ -1,3 +1,4 @@
+import { syncPathProp3d } from './bossPathProp3d.js?v=v653';
 /* v2/js/modules/bossPathGimmicks.js — v653 연결 일섬(납도 후딜·구간 보상) + 일섬 경로 특화 보스 기믹 공용 엔진
  * 한 획의 각 구간 판정(resolveDash)과 획 종료(startSeg) 시점에 rec.segs / freeSegTotal / dashSeq 를 받아
  * 경로 기믹을 판정·보상하고, 옥색 경로 예고를 2D 오버레이에 그린다.
@@ -279,6 +280,7 @@ function tickPathGimmicks(rt) {
     b.pathG = { kind: 'cross_cut_core', id: 'crossSlash', done: false, soul: true, banner: '결계핵을 한 획 2구간 이상으로 X자 교차 관통!', core: { x: b.x, z: b.z, r: (b.r || 1.4) + 1.1 }, passes: [] };
   }
   if (b && b.pathG && b.pathG.kind === 'single_stroke_link') tickLinkRespawn(rt, b.pathG);
+  syncPathProp3d(rt);
 }
 
 function cleanupPathGimmick(rt, b) {

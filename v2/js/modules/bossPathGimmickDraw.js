@@ -259,53 +259,6 @@ function drawKnot(ctx, p, t, col) {
   ctx.restore();
 }
 
-/* ---------- 봉인 사슬 ---------- */
-
-function drawSealChain(ctx, rt, a, b, t) {
-  const dx0 = b.x - a.x, dz0 = b.z - a.z;
-  const len0 = Math.hypot(dx0, dz0) || 1;
-  /* 옥빛 검기 궤적과 겹치지 않게 옆으로 비껴 그린다 */
-  const off = 0.72;
-  const ox = (-dz0 / len0) * off, oz = (dx0 / len0) * off;
-  a = { x: a.x + ox, z: a.z + oz };
-  b = { x: b.x + ox, z: b.z + oz };
-  const dx = b.x - a.x, dz = b.z - a.z;
-  const len = Math.hypot(dx, dz) || 1;
-  const ux = dx / len, uz = dz / len;
-  const links = Math.max(4, Math.round(len / 0.42));
-  const pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
-  ctx.save();
-  ctx.lineJoin = 'round';
-  /* 열기 받침 */
-  const pa = P(rt, a.x, a.z), pb = P(rt, b.x, b.z);
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = rgba(EMBER, 0.16 + 0.08 * pulse);
-  ctx.lineWidth = 12;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
-  ctx.globalCompositeOperation = 'source-over';
-  for (let i = 0; i < links; i++) {
-    const u0 = (i + 0.08) / links, u1 = (i + 0.92) / links;
-    const cx = a.x + dx * (i + 0.5) / links, cz = a.z + dz * (i + 0.5) / links;
-    const half = (u1 - u0) * len * 0.5;
-    const wide = i % 2 === 0 ? 0.24 : 0.15;
-    const ring = [];
-    for (let k = 0; k <= 18; k++) {
-      const q = (k / 18) * Math.PI * 2;
-      const lx = Math.cos(q) * half, lz = Math.sin(q) * wide;
-      ring.push(P(rt, cx + lx * ux - lz * uz, cz + lx * uz + lz * ux));
-    }
-    strokeLoop(ctx, ring, 'rgba(18,4,2,0.92)', 5.4);
-    strokeLoop(ctx, ring, i % 2 === 0 ? 'rgba(255,78,42,1)' : 'rgba(255,214,112,1)', 2.8);
-    ctx.globalCompositeOperation = 'lighter';
-    strokeLoop(ctx, ring, i % 2 === 0 ? rgba(EMBER, 0.35) : 'rgba(255,226,150,0.35)', 1.0);
-    ctx.globalCompositeOperation = 'source-over';
-  }
-  ctx.restore();
-}
-
-/* ---------- 결계 호 ---------- */
-
 function drawWardArc(ctx, rt, b, a0, a1, radius, t, cols) {
   const c = P(rt, b.x, b.z);
   ctx.save();
@@ -435,16 +388,11 @@ function drawLinkGuide(ctx, rt, b, pg, t) {
     return Math.hypot(p.x - hero.x, p.z - hero.z) - Math.hypot(q.x - hero.x, q.z - hero.z);
   });
   for (let i = 0; i < order.length; i++) {
-    drawSealRing(ctx, rt, order[i].x, order[i].z, 1.05, t, order[i].pathCut ? [90, 120, 114] : JADE, { phase: i * 1.3 });
+    drawSealRing(ctx, rt, order[i].x, order[i].z, 2.35, t, order[i].pathCut ? [90, 120, 114] : JADE, { phase: i * 1.3 });
   }
   const pts = [P(rt, hero.x, hero.z)];
   for (let i = 0; i < order.length; i++) pts.push(P(rt, order[i].x, order[i].z));
-  drawBladeTrail(ctx, pts, 7, t, JADE);
-  for (let i = 0; i < props.length; i++) {
-    const q = props[(i + 1) % props.length];
-    if (props.length === 2 && i === 1) break;
-    drawSealChain(ctx, rt, props[i], q, t);
-  }
+  drawBladeTrail(ctx, pts, 3.2, t, JADE);
 }
 
 function drawFlankGuide(ctx, rt, b, pg, t) {
