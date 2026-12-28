@@ -1,21 +1,21 @@
-import { createCombatJuice } from './combatJuice.js?v=v648';
-import { advanceTrial } from './actTrials.js?v=v648';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v648';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v648';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v648';
-import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v648';
-import { rewardStamina } from './soulslikeCombat.js?v=v648';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v648';
-import { stepBossGlide } from './bossMotionFix.js?v=v648';
-import { createBossOverlay } from './bossOverlay.js?v=v648';
-import { createBossProjectiles } from './bossProjectiles.js?v=v648';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v648';
-import { createEnemySpecials } from './enemySpecials.js?v=v648';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v648';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v648';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v648';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v648';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v648'; import { stepElixirPunish } from './bossElixirPunish.js?v=v648';
+import { createCombatJuice } from './combatJuice.js?v=v649';
+import { advanceTrial } from './actTrials.js?v=v649';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v649';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v649';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v649';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v649';
+import { rewardStamina } from './soulslikeCombat.js?v=v649';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v649';
+import { stepBossGlide } from './bossMotionFix.js?v=v649';
+import { createBossOverlay } from './bossOverlay.js?v=v649';
+import { createBossProjectiles } from './bossProjectiles.js?v=v649';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v649';
+import { createEnemySpecials } from './enemySpecials.js?v=v649';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v649';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v649';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v649';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v649';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v649'; import { stepElixirPunish } from './bossElixirPunish.js?v=v649';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
