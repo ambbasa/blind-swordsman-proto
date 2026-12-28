@@ -1,6 +1,7 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v649';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v649';
-import { stepExecutionCinematic } from './soulslikeCombat.js?v=v649';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v650';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v650';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v650';
+import { computeVisionRadius } from './bossVision.js?v=v650';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -156,7 +157,7 @@ function syncHeroCss(hs) {
 function syncWorldFade() {
   const hero = rt.S && rt.S.hero;
   if (!hero) return;
-  const R = rt.ringR();
+  const R = computeVisionRadius(rt.S, rt.ringR());
   /* 카메라가 바라보는 바닥 방향(화면 위 = 멀어지는 방향)을 안개 타원의 축으로 넘긴다. */
   let fx = 0, fz = -1;
   const cam = rt.three && rt.three.camera;

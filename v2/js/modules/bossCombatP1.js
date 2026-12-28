@@ -1,4 +1,4 @@
-import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v649';
+import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v650';
 export const BOSS_COMBAT_P1 = Object.freeze({
   camHeroWeight: 0.65,
   camBossWeight: 0.35,
@@ -219,7 +219,7 @@ export function evaluateBossJustDash(boss, hero, from, to, opts) {
     const sigRem = signatureJustDodgeRem(boss);
     if (sigRem == null || sigRem > (o.win != null ? o.win : ANSWER_RULES.justDodgeWin) || sigRem < -0.04) return null;
     const sigPathR = o.pathR || 1.1;
-    const sigNear = segDist2D(boss.x, boss.z, from.x, from.z, to.x, to.z) <= sigPathR + (boss.r || 1.2) + 2.6;
+    const sigNear = segDist2D(boss.x, boss.z, from.x, from.z, to.x, to.z) <= sigPathR + (boss.r || 1.2) + 4.2;
     if (!sigNear) return null;
     const sigToken = 'sig:' + (boss.dg && boss.dg.id) + ':' + Math.round(((boss.dg && boss.dg.dur) || 0) * 10) + ':' + Math.round(((boss.combatT || 0) - (boss.stateT || 0)) * 2) + ':' + Math.round((sigRem + (boss.stateT || 0)) * 4);
     if (boss._justDashToken === sigToken) return null;

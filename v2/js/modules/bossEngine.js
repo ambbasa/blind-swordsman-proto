@@ -1,21 +1,21 @@
-import { createCombatJuice } from './combatJuice.js?v=v649';
-import { advanceTrial } from './actTrials.js?v=v649';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v649';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v649';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v649';
-import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v649';
-import { rewardStamina } from './soulslikeCombat.js?v=v649';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v649';
-import { stepBossGlide } from './bossMotionFix.js?v=v649';
-import { createBossOverlay } from './bossOverlay.js?v=v649';
-import { createBossProjectiles } from './bossProjectiles.js?v=v649';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v649';
-import { createEnemySpecials } from './enemySpecials.js?v=v649';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v649';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v649';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v649';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v649';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v649'; import { stepElixirPunish } from './bossElixirPunish.js?v=v649';
+import { createCombatJuice } from './combatJuice.js?v=v650';
+import { advanceTrial } from './actTrials.js?v=v650';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v650';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v650';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v650';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v650';
+import { rewardStamina } from './soulslikeCombat.js?v=v650';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v650';
+import { stepBossGlide } from './bossMotionFix.js?v=v650';
+import { createBossOverlay } from './bossOverlay.js?v=v650';
+import { createBossProjectiles } from './bossProjectiles.js?v=v650';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v650';
+import { createEnemySpecials } from './enemySpecials.js?v=v650';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v650';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v650';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v650';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v650';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v650'; import { stepElixirPunish } from './bossElixirPunish.js?v=v650';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
@@ -39,7 +39,7 @@ function stepBoss(z, dt) {
   z.stateT = (z.stateT || 0) + dt;
   if (z._elixirPunish) stepElixirPunish(rt, z, dt);
   z.combatT = (z.combatT || 0) + dt;
-  const _wantEnr = z.combatT >= 90 ? Math.min(3, 1 + Math.floor((z.combatT - 90) / 25)) : 0;
+  const _wantEnr = z.combatT >= 50 ? Math.min(5, 1 + Math.floor((z.combatT - 50) / 12)) : 0;
   if (_wantEnr > (z.enrageStacks || 0)) {
     z.enrageStacks = _wantEnr;
     /* v631 B9: 텍스트 경고 대신 진홍 오라 폭주 + 저음 북 + 보스 발광 강화 */
@@ -306,7 +306,7 @@ function stepBoss(z, dt) {
             outcome = 'dodge';
             bossJustDodge(z);
           } else {
-            const hurtOk = heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: false });
+            const hurtOk = heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: true });
             outcome = hurtOk ? 'hit' : ('blocked(hitIf=' + (rt.S.hitIframe || 0).toFixed(2) + ')');
             if (hurtOk) {
               const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 0.7, z: rt.S.hero.z + Math.sin(m.aimA) * 0.7 });

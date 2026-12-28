@@ -6,7 +6,7 @@ import { bootGame, runFight, ENCOUNTERS, ARCHETYPES, summarize, seedFor, BASE_SE
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const RUNS = +opt('--runs', 200);
-const OUT = opt('--out', '/workspace/siman-boss-mixamo/audit_v608/v649_sim_balance');
+const OUT = opt('--out', '/workspace/siman-boss-mixamo/audit_v608/v650_vision_balance');
 const ARCH = ['novice', 'normal', 'skilled', 'masher'];
 import os from 'node:os';
 const WORKERS = Math.max(1, +opt('--workers', Math.min(8, os.cpus().length)));
@@ -65,7 +65,7 @@ export function buildReport(rows, runs, wallSec) {
     checks.push({ metric: '막보스 클리어율', archetype: a, value: table.final[a].clearRate, target: TARGETS.final[a] });
     const all = summarize(rows.filter((r) => r.archetype === a));
     checks.push({ metric: '금색 패링 성공률(전체)', archetype: a, value: all.goldParryRate, target: TARGETS.goldParry[a] });
-    checks.push({ metric: '막보스 전투 시간(클리어 평균, 초)', archetype: a, value: table.final[a].avgTimeClear, target: TARGETS.finalTime[a] });
+    checks.push({ metric: '막보스 전체 스테이지 시간(실측 웨이브 142.5s + 보스전, 초)', archetype: a, value: +(142.5 + (table.final[a].avgTimeClear || 0)).toFixed(1), bossOnlySec: table.final[a].avgTimeClear, target: TARGETS.finalTime[a] });
   }
   for (const g of groups) {
     const m = table[g].masher;
@@ -76,10 +76,10 @@ export function buildReport(rows, runs, wallSec) {
   let commit = null;
   try { commit = execSync('git rev-parse --short HEAD', { cwd: new URL('../..', import.meta.url).pathname }).toString().trim(); } catch (e) { commit = null; }
   return {
-    version: 'v649', generatedAt: new Date().toISOString(), baseCommit: commit,
+    version: 'v650', generatedAt: new Date().toISOString(), baseCommit: commit,
     method: 'Node 헤드리스에서 실제 게임(v2/js/game.js) 부팅, GPv2 브리지로 고정 dt=1/60 진행, 입력은 finishStroke(탭/스와이프)·useBossFlask',
     runsPerCombination: runs, baseSeed: BASE_SEED, dt: DT, wallSec, workers: WORKERS,
-    playerGrowth: 'growthSpec.mjs — scripts/balance_sim.mjs 장별 성장 곡선(공력·체력·빈틈·파세·무구 벼림·비전서), 비경은 4장 스펙',
+    playerGrowth: 'growthSpec.mjs 장별 영구 성장 + wave_level_measure.json 실측 웨이브 런 레벨(1~3장 Lv6, 4~7장 Lv7, 8~32장 Lv8, 비경 Lv1+진법)',
     archetypes: ARCHETYPES, encounters: ENCOUNTERS.map((e) => ({ key: e.key, group: e.group, opts: e.opts })),
     table, perEncounter, checks, allPass: checks.every((c) => c.pass),
     rows

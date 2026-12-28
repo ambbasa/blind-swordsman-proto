@@ -1,10 +1,10 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v649';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v650';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v649';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v649';
-import { attachDropModel } from './dropModels3d.js?v=v649';
-import { computeBossHitboxRadius } from './bossCombatP1.js?v=v649';
-import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v649';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v650';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v650';
+import { attachDropModel } from './dropModels3d.js?v=v650';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v650';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v650';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -762,7 +762,7 @@ function spawnBoss(opts) {
     poise: 6, poiseLastHit: 0, poiseBreakSeq: 0, phaseCutInvulnUntil: 0
   };
   e.poise = e.poiseMax;
-  const _bTbl = [820,1020,1280,1780,2100,2480,2900,3380,3900,4450,5050,5750,6450,7200,8050,8950];
+  const _bTbl = [2350,2800,3350,1850,4600,5400,6200,3550,7900,8900,10000,5900,12600,14000,15600,9200];
   const _stId = (rt.S.stage && rt.S.stage.id) || 1;
   const _baseBossHp = _stId <= _bTbl.length ? _bTbl[_stId - 1] : Math.round(_bTbl[_bTbl.length - 1] * ((rt.S.stage && rt.S.stage.hpScale) || (1 + (_stId - _bTbl.length) * 0.09)));
   const _bossLvMul = 1 + Math.min(10, Math.max(0, ((rt.S && rt.S.level) || 1) - 1)) * 0.16;

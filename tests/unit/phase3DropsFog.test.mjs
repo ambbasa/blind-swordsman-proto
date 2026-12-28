@@ -41,7 +41,7 @@ test('element crystal tints are cached per kind on cloned Mat_Crystal only, with
   assert.match(src, /tintCache\.get\(key\)/);
   assert.match(src, /m = base\.clone\(\)/);
   assert.match(src, /o\.material\.name === 'Mat_Crystal'/);
-  assert.match(src, /\.glb\?v=v649/);
+  assert.match(src, /\.glb\?v=v650/);
   assert.match(src, /if \(spr\) spr\.visible = false/);
   assert.match(read('v2/js/modules/stageFlow.js'), /attachDropModel\(e\.obj, type/);
 });
@@ -58,7 +58,7 @@ test('siman ink fog follows the live sight ring with an FBM smoke boundary from 
   assert.match(fog, /warp/);
   assert.match(fog, /smoothstep\(0\.85, 1\.38, warped\)/);
   assert.match(fog, /uTime \* uWobble/);
-  assert.match(fog, /uniforms\.uRadius\.value = rt\.ringR \? rt\.ringR\(\)/);
+  assert.match(fog, /rt\.ringR \? rt\.ringR\(\) : WF\.uWfRange\.value\.x \/ 0\.88/);
   assert.doesNotMatch(read('v2/js/modules/mainLoop.js'), /arenaActive\(\)\?rt\.S\.arena/);
   assert.match(fog, /S\.playing && S\.hero/);
   assert.match(fog, /uWobble/);

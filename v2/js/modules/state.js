@@ -84,6 +84,7 @@ export function createRunState({
     recoil: null,
     ringR: 0,
     ringLv: 0,
+    bossVisionT: 0,
     bounce: null,
     landRipple: null,
     spiritCap: opts.sandbox ? (cfg.spiritCapStart ?? 1) : Math.max(1, st.spiritCap || (cfg.spiritCapStart ?? 1)),

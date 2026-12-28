@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WF } from '../cardstock.js';
+import { computeVisionRadius, computeVisionFogAmount } from './bossVision.js?v=v650';
 
 export const SIMAN_FOG = { inner: 0.85, outer: 1.38, amount: 0.9, color: [0.012, 0.01, 0.014] };
 
@@ -110,7 +111,9 @@ export function createSimanFog3d(rt) {
     const hero = S.hero;
     uniforms.uHero.value.set(hero.x, 0, hero.z);
     uniforms.uGroundY.value = rt.groundYAt ? rt.groundYAt(hero.x, hero.z) : 0;
-    uniforms.uRadius.value = rt.ringR ? rt.ringR() : WF.uWfRange.value.x / 0.88;
+    const baseR = rt.ringR ? rt.ringR() : WF.uWfRange.value.x / 0.88;
+    uniforms.uRadius.value = computeVisionRadius(S, baseR);
+    uniforms.uAmount.value = computeVisionFogAmount(S, SIMAN_FOG.amount);
     uniforms.uTime.value = S.elapsed || 0;
     uniforms.uWobble.value = rt.reducedMotion && rt.reducedMotion() ? 0 : 1;
   }
