@@ -1,4 +1,5 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v658';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v659';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v659';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -605,6 +606,9 @@ export function stepBossStrafeMove(z, hero, sp, dt, clipWorld) {
   const md = Math.hypot(dx, dz) || 0.001;
   const ux = dx / md, uz = dz / md;
   const clip = typeof clipWorld === 'function' ? clipWorld : function (p) { return p; };
+
+  /* v659 Atom 5: 중갑/거병형(heavy) 1종 간격 AI 파일럿. 평타 후 백스텝 중에는 기존 로직 유지 */
+  if (!((z.backstepT || 0) > 0) && spacingPilotActive(z)) return stepHeavySpacingPilot(z, hero, sp, dt, clip);
 
   /* 백스텝 중: 뒤로 빠르게 빠지며 숨 고르기 */
   if ((z.backstepT || 0) > 0) {
