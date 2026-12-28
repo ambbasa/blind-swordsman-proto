@@ -1,9 +1,9 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v660';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v660';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v660';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v660';
-import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v660';
+import { clamp01 } from './mathUtil.js?v=v661';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v661';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v661';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v661';
+import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v661';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -315,7 +315,7 @@ export function breakDungeonGimmick(rt, z, helpers, reason) {
   const poiseHit = (g.id === 'furnaceOverheat' || g.id === 'frostPrismCage') ? 3.2 : 2.2;
   if (helpers.bossPoise) helpers.bossPoise(z, poiseHit);
   if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '-' + bonusDmg, 'crit');
-  if (rt.showJudge) rt.showJudge(reason || '기믹 파훼!');
+  if (rt.showJudge) rt.showJudge(reason === '패링!' ? '패링!' : '파훼!');
   if (g.id === 'baguaMirror' && rt.S) {
     rt.S.charge = Math.min(100, (rt.S.charge || 0) + 35);
   } else if (g.id === 'centipedeVenomRing') {
@@ -356,7 +356,7 @@ export function stepDungeonGimmick(rt, z, dt, helpers) {
     const aliveNow = countSigProps(rt, g.tag);
     g.kills = Math.max(g.kills, g.spawned - aliveNow);
     if (g.kills >= g.needKills) {
-      return breakDungeonGimmick(rt, z, helpers, meta.name + ' 파훼!');
+      return breakDungeonGimmick(rt, z, helpers, '파훼!');
     }
     if (t - g.lastBurstT >= 0.95) {
       g.lastBurstT = t;

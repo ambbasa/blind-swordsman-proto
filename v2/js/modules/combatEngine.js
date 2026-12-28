@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v660'; import { inkToCoins } from './currencyUnify.js?v=v660';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v660';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v660';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v660';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v660';
-import { createCombatSummons } from './combatSummons.js?v=v660';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v660';
+import { createCombatJuice } from './combatJuice.js?v=v661'; import { inkToCoins } from './currencyUnify.js?v=v661';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v661';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v661';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v661';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v661';
+import { createCombatSummons } from './combatSummons.js?v=v661';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v661';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v660';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v660';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v660';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v660';
-import { soulHitBonus, applyCastDeflect } from './bossSoulslikeA.js?v=v660';
-import { cutSigPropForPath } from './bossPathGimmicks.js?v=v660';
-import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, markGroggyCapReached, executionCinematicActive } from './soulslikeCombat.js?v=v660';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v661';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v661';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v661';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v661';
+import { soulHitBonus, applyCastDeflect } from './bossSoulslikeA.js?v=v661';
+import { cutSigPropForPath } from './bossPathGimmicks.js?v=v661';
+import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, markGroggyCapReached, executionCinematicActive } from './soulslikeCombat.js?v=v661';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
@@ -245,7 +245,6 @@ function fireWave(w) {
     setTimeout(function () { if (rt.audio) rt.audio.drum(); }, 280);
   }
   rt.S.rushT = 10.0;
-  rt.showJudge(form === 'pincer' ? '포위 러시 · 반원 협공!' : form === 'rows' ? '포위 러시 · 두 줄 행렬!' : '포위 러시! 한 줄로 꿰뚫으세요');
 }
 /* 중간 엘리트: 보스 전에 금테 원귀 한 마리와 그 패거리가 몰려온다. */
 function spawnEliteEvent() {
@@ -268,7 +267,7 @@ function spawnEliteEvent() {
   if (e && teachAim && rt.markSeen('stage2Aim')) {
     rt.S.aimLesson = { target: e, until: rt.S.elapsed + 6 };
     rt.showGuide('검객에서 금테 정예를 지나도록 한 획을 그으세요', 6);
-  } else rt.showJudge('정예 원귀');
+  }
   if (rt.audio && !rt.qa.noDelay) rt.audio.drum();
   return 1;
 }
@@ -342,7 +341,6 @@ function applyPath(from, to, rec, skip) {
         addCharge(6);
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(ob.x, ob.z, 12, { color: 0xffd26a, speed: 6.8 });
         if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
-        if (rt.showJudge) rt.showJudge('원혼 구슬 절단 (' + _bso.soulOrbs.cut + '/' + _orbs.length + ')');
       }
     }
   }
@@ -361,7 +359,6 @@ function applyPath(from, to, rec, skip) {
         if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
       }
     }
-    if (cutThis > 0 && rt.showJudge) rt.showJudge('낙뢰 말뚝 절단 (' + _bso.chainStake.cut + '/2)');
   }
   const shNow = (rec && (rec.shape || rec.type)) || (rt.S && rt.S.lastStroke) || null;
   const sealKey = (rec && rec.freeSlash)
@@ -376,7 +373,6 @@ function applyPath(from, to, rec, skip) {
       rt.S.monoSealStacks = (rec && rec.freeSlash && sealKey !== 'free1')
         ? 0
         : (isSameMono ? Math.min(3, prevMono + 1) : 1);
-      if (prevMono < 3 && rt.S.monoSealStacks >= 3 && rt.showJudge) rt.showJudge('획고 인장 극대화 · 피해 +30%');
     } else {
       rt.S.monoSealStacks = 0;
     }
@@ -385,7 +381,6 @@ function applyPath(from, to, rec, skip) {
       const isBentFree = !!(rec && rec.freeSlash && (rec.freeSegCount || 1) >= 2);
       const isDiff = !!(rt.S.prevSealShape && rt.S.prevSealShape !== sealKey);
       rt.S.multiSealStreak = (isBentFree || isDiff) ? Math.min(3, prevMulti + 1) : 1;
-      if (prevMulti < 3 && rt.S.multiSealStreak >= 3 && rt.showJudge) rt.showJudge('만획 인장 각성 · 피해 +18% · 폭 +15%');
     } else {
       rt.S.multiSealStreak = 0;
     }
@@ -403,7 +398,7 @@ function applyPath(from, to, rec, skip) {
   const baseUnitDash = Math.max(0.1, (rt.S && rt.S.dashDmg) || rt.CFG.dashDmg || 2.5);
   const coreDashDmg = rt.dashDmg();
   const recDmgMul = (rec && rec.dmgMul) || 1;
-  if (perfect && rec) { rec.perfect = true; rt.showJudge('정확한 획'); }
+  if (perfect && rec) { rec.perfect = true; }
   const dx = to.x - from.x, dz = to.z - from.z, L2 = dx * dx + dz * dz || 1;
   /* v277/v526: 분신 스킬 중 가짜 분신 스침 판정 반경 축소(본체 조준 시 억울한 강화 완화) */
   if (rt.S && rt.S.boss && rt.S.boss.alive && rt.S.boss.state === 'clones') {
@@ -503,12 +498,10 @@ function applyPath(from, to, rec, skip) {
         triggerSafeImpactFrame(0.065);
       }
       addCharge(6);
-      rt.showJudge('일섬다살! ' + hit.length + '연');
     } else {
       addShake(0.42);
       if (hit.length >= 2) {
         addCharge(2 * (hit.length - 1));
-        rt.showJudge(hit.length === 2 ? '이연 관통!' : (hit.length + '연 관통!'));
       }
     }
     rt.S.zanshin = rt.S.zanshin || [];
@@ -551,7 +544,6 @@ function setEnemyShape(z, shape, label) {
   z.shapeOv = shape;
   z.rimFlash = rt.CFG.breakRimT || 0.3;
   refreshEnemyShape(z);
-  if (label) rt.showJudge(label);
   if (rt.audio && rt.audio.bell) rt.audio.bell(0, shape);
   rt.telemetry.event('break', { kind: z.type, stage: rt.S && rt.S.stageNo, to: shape });
 }
@@ -660,7 +652,6 @@ function hurtZombie(z, amount, why, rec) {
     if ((z.phaseCutInvulnUntil || 0) > nowT) {
       if (why === 'slash' || why === 'bang') {
         if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
-        rt.showJudge('기합 방어');
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 1.1, r1: 2.5, colorHex: 0xd83830, coreHex: 0xffd272, dur: 0.36 });
       }
       return;
@@ -678,7 +669,6 @@ function hurtZombie(z, amount, why, rec) {
     const deflect = isCasting && why === 'slash' && !(z.pathG && !z.pathG.done) && !(bladeHit && rt.calcTacticalBonus && rt.calcTacticalBonus(z, rec, { isWeak: isWeak, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }).backstab);
     if (isCasting && why === 'slash' && !(rt.S.armorJudgeT > 0)) {
       rt.S.armorJudgeT = 1.1;
-      rt.showJudge(deflect ? '튕겨냄 · 회피 후 빈틈을 노려라' : '금강 호체 · 기믹 파훼!');
     }
     if (deflect) applyCastDeflect(rt, z); const tactic = (bladeHit && !isCasting && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: isWeak, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
     const _inFlurry = !!(rt.S && rt.S.flurryTime && rt.S.flurryTime.active && z.state === 'groggy');
@@ -721,12 +711,11 @@ function hurtZombie(z, amount, why, rec) {
       const _finaleAlreadyCleared = !!((rt.save && rt.save.stars && Number(rt.save.stars[rt.S.stageNo] || 0) > 0) || (rt.S.stageNo || 1) > 16);
       if (_finaleAlreadyCleared && (rt.S.stageNo % 16 !== 0 || z.pearlsReturned) && overwhelmsFinale(rt.S.stageNo, rt.S.dashDmg || rt.CFG.dashDmg, rt.atkBonus(), rt.CFG)) {
         z.finaleCleared = true;
-        rt.showJudge('검압으로 결계 파괴!');
+        rt.showJudge('파훼!');
       } else {
         dealt = Math.min(dealt, Math.max(0, z.hp - z.maxHp * 0.10));
         if (z.finaleRetryAt == null) {
           z.finaleRetryAt = nowT + 2.5;
-          rt.showJudge('결계 · 잠시 후 다시 파훼하세요');
         }
         if (!dealt) return;
       }
@@ -808,7 +797,7 @@ function hurtZombie(z, amount, why, rec) {
     return;
   }
   if (z.isClone) { rt.popClone(z, false); return; }
-  if (z.invuln > 0) { if (!(rt.S.armorJudgeT > 0)) { rt.showJudge('봉인'); rt.S.armorJudgeT = 0.4; } if (rt.audio && rt.audio.whiff) rt.audio.whiff(true); return; }
+  if (z.invuln > 0) { if (!(rt.S.armorJudgeT > 0)) { rt.S.armorJudgeT = 0.4; } if (rt.audio && rt.audio.whiff) rt.audio.whiff(true); return; }
   if (z.isSigProp) { cutSigPropForPath(z, rec); return; }
   if (z.isPillar) { rt.breakPillar(z); return; }
   if (z.isTotem) { rt.breakTotem(z); return; }
@@ -819,7 +808,7 @@ function hurtZombie(z, amount, why, rec) {
       z.shieldBroken = true;
       z.stun = Math.max(z.stun || 0, 1.6);
       amount *= 2.0;
-      rt.showJudge('철갑 방패 파괴! 2배 치명타!');
+      rt.showJudge('파훼!');
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 16, { color: 0xffe07a, speed: 7.0 });
       if (rt.audio && rt.audio.breakCue) rt.audio.breakCue();
     } else if (z.eliteAttr === 'rush') {
@@ -1107,7 +1096,6 @@ function killZombie(z, rec, cause) {
   }
   if (rt.S && z.eliteAttr === 'fog') {
     addCharge(25);
-    rt.showJudge('먹안개 소멸 · 참 +25!');
   }
   if (rt.S && z.eliteAttr === 'split' && !z.splitDone) {
     z.splitDone = true;
@@ -1117,7 +1105,6 @@ function killZombie(z, rec, cause) {
       const ch = rt.spawnZombie({ x: z.x + Math.cos(a) * 1.35, z: z.z + Math.sin(a) * 1.35, type: 'imp' }) || (rt.S.zombies && rt.S.zombies[rt.S.zombies.length - 1]);
       if (ch) { ch.splitGroupId = z.id; ch.splitTwin = true; }
     }
-    rt.showJudge('분열! 2.5초 내 동시 처치 시 참 +20');
     rt.telemetry.event('elite_attr', { attr: 'split', stage: rt.S.stageNo });
   }
   /* v2.28 분열체 동시(2.5초 내) 처치 파훼 보상 */
@@ -1129,7 +1116,6 @@ function killZombie(z, rec, cause) {
       delete rt.S._splitKills[z.splitGroupId];
       addCharge(20);
       rt.S.styleScore = (rt.S.styleScore || 0) + 250;
-      rt.showJudge('분열 동시 파훼! 참 +20!');
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.7, r1: 4.5, colorHex: 0xd09aff, coreHex: 0xffe89c, dur: 0.38 });
       if (rt.audio && rt.audio.justParry) rt.audio.justParry();
     } else {
@@ -1196,7 +1182,7 @@ function killZombie(z, rec, cause) {
     const ix = (rt.S.waveIds || []).indexOf(z.id);
     if (ix >= 0) {
       rt.S.waveIds.splice(ix, 1);
-      if (!rt.S.waveIds.length) { addCharge(rt.CFG.cleaveGainWave || 10); rt.showJudge('포위 격파!'); }
+      if (!rt.S.waveIds.length) { addCharge(rt.CFG.cleaveGainWave || 10); }
     }
   }
   rt.refreshSpirits();

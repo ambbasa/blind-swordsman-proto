@@ -88,9 +88,7 @@ function absorbWardDamage(dmg) {
     }
     if (w && w.breakCharge > 0) {
       addCharge(w.breakCharge);
-      rt.showJudge('호신 결계 파열! 참 +' + w.breakCharge);
     } else {
-      rt.showJudge('호신 결계 파열!');
     }
   }
   if (rt.renderHud) rt.renderHud();

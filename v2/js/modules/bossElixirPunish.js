@@ -81,7 +81,6 @@ function startPunishMelee(rt, z) {
   S._lastPunishedFlaskSeq = z._elixirPunish ? z._elixirPunish.seq : S.flaskDrinkSeq;
   S.elixirPunishN = (S.elixirPunishN || 0) + 1;
   if (z._elixirPunish) z._elixirPunish.started = true;
-  if (rt.showJudge) rt.showJudge('영약 빈틈 — 금빛 응징! 탭 패링!');
   if (rt.audio) {
     if (rt.audio.teleCue) rt.audio.teleCue('parry');
     else if (rt.audio.gong) rt.audio.gong();

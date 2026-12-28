@@ -104,11 +104,11 @@ test('v660 국면 전환 전투 규칙: 무적·밀어내기·충격파·사운�
   assert.match(rites, /spawnShockRing/);
   assert.match(rites, /rt\.audio\.phaseShift\(nextPhase\)/);
   assert.match(rites, /rt\.startPhaseCut \? rt\.startPhaseCut\(z, nextPhase, cutTitle, _phaseLine\) : false/);
-  assert.match(rites, /if \(!_didPhaseCinema\) \{\s*rt\.showJudge\(cutTitle\);\s*rt\.toast\(cutMsg\);/);
+  assert.match(rites, /if \(!_didPhaseCinema\) \{\s*rt\.toast\(cutMsg\);/);
   const hud = read('v2/js/modules/saveHud.js');
   assert.match(hud, /phase === 2 \? 'II 국면'/);
 });
 
 test('v660 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v660/);
+  assert.match(read('v2/sw.js'), /siman-v661/);
 });

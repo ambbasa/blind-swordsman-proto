@@ -4,7 +4,7 @@
  *  - 붉은색 answer 'evade': 패링 불가(가드 브레이크), 저스트 회피(0.22초)·일섬 이탈
  *  - 옥빛 answer 'gimmick': 탭 파훼 불가, 소품 파괴·위치 이동으로만 해결
  */
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v660';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v661';
 
 export const ANSWER_RULES = Object.freeze({
   goldParryWin: 0.30,
@@ -90,25 +90,22 @@ export function resolveSignatureTap(rt, z, breakFn) {
   if (answer === 'evade') {
     S.parryCd = ANSWER_RULES.earlyParryCd;
     g.guardBreaks = (g.guardBreaks || 0) + 1;
-    judge(rt, '가드 불가 — 회피!');
+    judge(rt, '회피!');
     whiff(rt);
     if (rt.telemetry && rt.telemetry.event) rt.telemetry.event('parry', { target: 'sig:' + g.id, result: 'guardBreak' });
     return { handled: true, broken: false, result: 'guardBreak', answer };
   }
   if (answer === 'gimmick') {
-    judge(rt, g.needKills > 0 || g.needBreaks > 0 ? '탭 불가 — 소품을 베어 파쇄!' : '탭 불가 — 안전 위치로 이동!');
     whiff(rt);
     return { handled: true, broken: false, result: 'gimmickOnly', answer };
   }
 
   /* 금빛 패링 */
   if ((S.parryCd || 0) > 0.01) {
-    judge(rt, '패링 재정비');
     return { handled: true, broken: false, result: 'cooling', answer };
   }
   const w = goldParryWindow(g);
   if (g.parryLocked) {
-    judge(rt, '연타 — 이번 패링 불가');
     return { handled: true, broken: false, result: 'locked', answer };
   }
   if (t < w.start) {
@@ -116,7 +113,6 @@ export function resolveSignatureTap(rt, z, breakFn) {
     if (!inBossCombo(z)) S.parryCd = ANSWER_RULES.earlyParryCd;
     const locked = g.earlyTaps >= ANSWER_RULES.spamLockCount;
     if (locked) g.parryLocked = true;
-    judge(rt, locked ? '연타 — 이번 패링 불가' : '너무 이르다 — 금빛 직전에!');
     whiff(rt);
     if (rt.telemetry && rt.telemetry.event) rt.telemetry.event('parry', { target: 'sig:' + g.id, errMs: Math.round((t - w.start) * 1000), result: locked ? 'spamLock' : 'early' });
     return { handled: true, broken: false, result: locked ? 'spamLock' : 'early', answer, earlyTaps: g.earlyTaps };
@@ -125,7 +121,7 @@ export function resolveSignatureTap(rt, z, breakFn) {
     return { handled: true, broken: false, result: 'late', answer };
   }
   const just = (w.strike - t) <= 0.28 && (w.strike - t) >= -ANSWER_RULES.lateGrace;
-  const ok = breakFn ? breakFn(just ? '저스트 패링 파훼!' : '탭 패링 파훼!') : false;
+  const ok = breakFn ? breakFn('패링!') : false;
   if (ok) {
     S.parryOkN = (S.parryOkN || 0) + 1;
     if (just) S.justParryN = (S.justParryN || 0) + 1;
@@ -142,10 +138,9 @@ export function resolveSignatureDash(rt, z, breakFn) {
     g.breaks = (g.breaks || 0) + 1;
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 4.2, colorHex: ringHexForAnswer('gimmick'), dur: 0.35 });
     if (g.breaks >= g.needBreaks) {
-      if (breakFn) breakFn('일섬 파쇄!');
+      if (breakFn) breakFn('파훼!');
       return { handled: true, broken: true, result: 'propBreak' };
     }
-    judge(rt, '기믹 파쇄 ' + g.breaks + '/' + g.needBreaks);
     return { handled: true, broken: false, result: 'propHit' };
   }
   return { handled: false, broken: false, result: 'none' };

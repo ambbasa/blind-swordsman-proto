@@ -1,9 +1,9 @@
-import { useBossFlask } from './soulslikeCombat.js?v=v660';
+import { useBossFlask } from './soulslikeCombat.js?v=v661';
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v660';
-import { devWarn } from './combatJuice.js?v=v660';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v660';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v661';
+import { devWarn } from './combatJuice.js?v=v661';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v661';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
@@ -293,7 +293,6 @@ function bindUi() {
     const b = rt.S && rt.S.boss;
     if (!b || !b.alive) return;
     b.openUntil = Math.max(b.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
-    if (rt.showJudge) rt.showJudge('테스트: 3초 빈틈 노출!');
   });
   if ($('btnDevFx')) $('btnDevFx').addEventListener('click', function () {
     const vl = rt.three && rt.three.vfxLab;
@@ -339,7 +338,6 @@ function bindUi() {
         sx.spawnWaterRipple(hx, hz + 3.8, { r: 3.0 });
       }
     }, 420);
-    if (rt.showJudge) rt.showJudge('전체 VFX 발동! (Rust 3D·플립북 4종·VFX.LAB)');
   });
   if ($('btnResultRetry')) $('btnResultRetry').addEventListener('click', function () {
     const n = (rt.S && rt.S.stageNo) || rt.save.stage || 1;

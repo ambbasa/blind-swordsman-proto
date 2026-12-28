@@ -237,7 +237,7 @@ test('중간보스 12종: II 국면 전환(HP 60.5%) 시 변주 표식, 2페이�
     assert.ok(h.z.midbossP2Variant, 'chapter ' + ch + ' variant marked');
     const v = MIDBOSS_P2_VARIANTS[ch];
     assert.equal(h.z.midbossP2Variant.id, v.id);
-    assert.ok(h.judges.some((j) => String(j).includes('II 국면 변주')), 'banner chapter ' + ch);
+    assert.deepEqual(h.judges, [], 'no variant banner chapter ' + ch);
 
     h.z.state = 'walk';
     shots = [];

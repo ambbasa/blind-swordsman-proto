@@ -1,6 +1,6 @@
-import { signatureInput } from './signatureRites.js?v=v660';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v660';
-import { dashRecoveryActive } from './bossPathGimmicks.js?v=v660';
+import { signatureInput } from './signatureRites.js?v=v661';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v661';
+import { dashRecoveryActive } from './bossPathGimmicks.js?v=v661';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function isModalOverlayOpen(doc) {
@@ -283,7 +283,6 @@ function finishStroke(pts, opts) {
         });
         rt.inkFade = 0.20;
         rt.haptic(10);
-        rt.showJudge(stumblingF ? '비틀 — 다음 획' : (qresF.size >= 2 ? (qresF.size + '연속 예약!') : '예약'));
         rec.buffered = true;
         rec.queueSize = qresF.size;
         return rec;
@@ -306,7 +305,6 @@ function bufferGapStroke(rec, dir) {
   if (g.open || g.readyIn > (rt.CFG.gapBufWait || 0.5)) return false;
   rt.S.gapBuf = { type: rec.type, dir: dir, quality: (rec.q != null ? rec.q : rec.bestScore), t0: rt.now() };
   rt.inkFade = 0.20;
-  rt.showJudge('빈틈 준비');
   rec.buffered = true;
   rec.targets = [];
   return true;
@@ -428,10 +426,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v660',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v660',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v660',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v660'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v661',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v661',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v661',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v661'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

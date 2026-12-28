@@ -1,13 +1,13 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v660';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v660';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v660';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v660';
-import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v660';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v660';
-import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v660';
+import { clamp01 } from './mathUtil.js?v=v661';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v661';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v661';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v661';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v661';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v661';
+import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v661';
 
 /* v648: 고유 틀(kind)은 표시용, 실제 동작은 baseKind 를 따른다 */
 function sigKind(spec) { return sigBaseKind(spec); }
@@ -184,10 +184,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v660').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v661').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v660').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v661').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
@@ -446,7 +446,6 @@ function stepCrossVolley(rt, z, g, spec, dt, t, helpers) {
     g.step = 2;
     /* v648: 역회전 변주 — X자 전환 방향을 반대로 */
     fireCross(z, helpers, g.aimA + (g.p2Variant === 'volleyReverse' ? -Math.PI / 4 : Math.PI / 4), 2, spec.speed || 6.4);
-    if (g.p2Variant === 'volleyReverse' && rt.showJudge) rt.showJudge('역회전 탄막!');
     if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
   }
 }
@@ -533,7 +532,6 @@ function stepBlizzardFan(rt, z, g, spec, dt, t, helpers) {
   /* v648: 역회전 변주 — 2차 부채꼴을 반대로 틀어 틈 위치를 바꾼다 */
   const _fanAim = (g.p2Variant === 'volleyReverse' && g.waveCount === 2) ? aim - 0.42 : aim;
   fireFan(z, helpers, _fanAim, spec.shots || 7, 1.66, spec.speed || 5.8, 3);
-  if (g.p2Variant === 'volleyReverse' && g.waveCount === 2 && rt.showJudge) rt.showJudge('역회전 탄막!');
   const v3 = vfxOf(rt);
   if (v3) {
     v3.spawnSlashRibbon(lanePoint(z.x, z.z, aim - 0.85, 2.6), lanePoint(z.x, z.z, aim + 0.85, 2.6), { isBoss: true, width: 1.25, height: 0.9, colorHex: spec.colorHex, coreHex: 0xe6f9ff, dur: 0.28 });
@@ -842,7 +840,7 @@ export function breakSignatureSkill(rt, z, helpers, reason) {
   z.hp = Math.max(1, (z.hp || 1) - bonusDmg);
   if (helpers.bossPoise) helpers.bossPoise(z, spec.poiseHit || 2.2);
   if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '-' + bonusDmg, 'crit');
-  if (rt.showJudge) rt.showJudge(reason || (spec.name + ' 파훼!'));
+  if (rt.showJudge) rt.showJudge(reason === '패링!' ? '패링!' : '파훼!');
   if (spec.chargeAdd && rt.S) rt.S.charge = Math.min(100, (rt.S.charge || 0) + spec.chargeAdd);
   if (spec.comboAdd && rt.S) rt.S.combo = Math.min(99, (rt.S.combo || 0) + spec.comboAdd);
 
@@ -870,7 +868,6 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
       /* v648: 방향 전환 변주 — 추가된 마지막 돌진은 반대로 크게 꺾는다 */
       const _turn = g.p2Variant === 'dashTurn' && g.dashCount === total;
       const a = lockedAimOr(g, 'dash' + g.dashCount, Math.atan2(hero.z - z.z, hero.x - z.x)) + (_turn ? 0.95 : (g.dashCount % 2 === 0 ? 0.18 : -0.18));
-      if (_turn && rt.showJudge) rt.showJudge('방향 전환!');
       const _fx0 = { x: z.x, z: z.z };
       const cl = rt.clipBound ? rt.clipBound({ x: z.x + Math.cos(a) * (spec.stepDist || 4.3), z: z.z + Math.sin(a) * (spec.stepDist || 4.3) })
         : { x: z.x + Math.cos(a) * 4.3, z: z.z + Math.sin(a) * 4.3 };
@@ -915,7 +912,6 @@ function stepSignatureAction(rt, z, g, spec, dt, t, helpers) {
     g.step = g.waveCount;
     const _rv = g.p2Variant === 'volleyReverse';
     fireVolleyWave(z, helpers, spec, Math.atan2(hero.z - z.z, hero.x - z.x) + (_rv ? -Math.PI / (spec.shots || 8) : 0), _rv ? 0 : g.waveCount - 1);
-    if (_rv && rt.showJudge) rt.showJudge('역회전 탄막!');
     if (rt.audio && rt.audio.whiff) rt.audio.whiff(true);
   } else if (sigKind(spec) === 'ambush_strike' && !g.ambushMoved && t >= (spec.moveAt || 1.0) - 0.2 && t < (spec.moveAt || 1.0)) {
     const fo = Math.max(0, ((spec.moveAt || 1.0) - t) / 0.2);
@@ -957,7 +953,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
   /* v644: 모션은 runLoop 의 단일 결정기(attachBossMotion)가 정한다 — 여기서 tickChar 를 부르면 같은 프레임에 두 번 진행된다. */
   if (g.tag && g.spawned > 0 && g.needKills > 0) {
     g.kills = Math.max(g.kills, g.spawned - countSigProps(rt, g.tag));
-    if (g.kills >= g.needKills) return breakSignatureSkill(rt, z, helpers, spec.name + ' 파훼!');
+    if (g.kills >= g.needKills) return breakSignatureSkill(rt, z, helpers, '파훼!');
     if (t - g.lastBurstT >= 0.95) {
       g.lastBurstT = t;
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 3.6 + t * 0.35, colorHex: spec.colorHex, dur: 0.32 });

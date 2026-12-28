@@ -1,6 +1,6 @@
 /* v2/js/modules/bossGimmickStep.js — 보스 6대 기믹(도넛·소크·리듬·혈사슬·시선·피자) 및 횡참 스텝 핸들러 */
-import { createPlayAudio } from './combatJuice.js?v=v660';
-import { hunterAttackEnded } from './bossSoulslikeA.js?v=v660';
+import { createPlayAudio } from './combatJuice.js?v=v661';
+import { hunterAttackEnded } from './bossSoulslikeA.js?v=v661';
 
 export function createBossGimmickStep(rt, deps) {
   const {
@@ -44,7 +44,6 @@ export function createBossGimmickStep(rt, deps) {
         rt.addCharge(10);
         rt.addHitstop(0.04);
         playAudio('justParry');
-        rt.showJudge(dn.step === 0 ? '첫 회피 · 다음 안전지대로!' : '두 번째 회피!');
       }
       if (z.state !== 'donut') { clearZoneSpirits('donut'); z.donut = null; return true; }
       if (dn.step === 0) {
@@ -58,7 +57,7 @@ export function createBossGimmickStep(rt, deps) {
         if (!dn.failed) {
           bossPoise(z, 2.4);
           z.openUntil = Math.max(z.openUntil || 0, rt.S.elapsed + 3);
-          rt.showJudge('도넛 파훼! 3초 빈틈 노출!');
+          rt.showJudge('파훼!');
         }
       }
     }
@@ -82,7 +81,7 @@ export function createBossGimmickStep(rt, deps) {
         burstLight(p.x, p.z, 0xf6c858, 6.2, 0.30, 14);
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(p.x, p.z, { radius: 4.0, colorHex: 0xf2b84b, coreHex: 0xfff8dc, ring: true, ringDur: 0.38, sparkCount: 14, debrisCount: 4, smokeTint: 'soot', smokeCount: 2 });
         notePatSeen('soak', 'clear');
-        rt.showJudge('결계 흡수! 참 +15 · 강인도 -2');
+        rt.showJudge('파훼!');
       } else if (p.t >= p.dur) {
         p.done = true;
         playAudio('explode');
@@ -119,7 +118,7 @@ export function createBossGimmickStep(rt, deps) {
             rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.3, z: z.z }, { color: 0xffd86b, core: 0xfffef2, hold: 0.16, fade: 0.24, sparks: 24 });
           }
           if (rt.S && (!rt.a11yShake() && !rt.reducedMotion())) { rt.S.justParryInvertT = 0.14; if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry'); }
-          rt.showJudge('삼연파훼 — 대경직!');
+          rt.showJudge('파훼!');
         }
         z.rhythm = null; if (z.state === 'rhythm') { z.state = 'walk'; z.stateT = 0; }
       } else {
@@ -146,7 +145,7 @@ export function createBossGimmickStep(rt, deps) {
       }
       impactFrame(0.055);
       notePatSeen('tether', 'break');
-      rt.showJudge('사슬 절단 — 빈틈 노출!');
+      rt.showJudge('파훼!');
       if (z.state === 'tether') { z.state = 'stun'; z.stateT = 0; z.stunT = 1.6; }
       return true;
     }
@@ -195,7 +194,7 @@ export function createBossGimmickStep(rt, deps) {
         rt.addCharge(12);
         z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
         playAudio('justParry');
-        rt.showJudge('배후 회피 성공 — 3초 빈틈 노출!');
+        rt.showJudge('파훼!');
       }
       z.gaze = null; if (z.state === 'gaze') { z.state = 'walk'; z.stateT = 0; }
     }
@@ -231,7 +230,6 @@ export function createBossGimmickStep(rt, deps) {
         rt.addCharge(10);
         rt.addHitstop(0.04);
         playAudio('justParry');
-        rt.showJudge(pz.step === 0 ? '첫 회피 · 다음 안전지대로!' : '두 번째 회피!');
       }
       if (z.state !== 'pizza') { clearZoneSpirits('pizza'); z.pizza = null; return true; }
       if (pz.step === 0) {
@@ -245,7 +243,7 @@ export function createBossGimmickStep(rt, deps) {
         if (!pz.failed) {
           bossPoise(z, 2.4);
           z.openUntil = Math.max(z.openUntil || 0, rt.S.elapsed + 3);
-          rt.showJudge('안전 칸 파훼! 3초 빈틈 노출!');
+          rt.showJudge('파훼!');
         }
       }
     }
@@ -364,7 +362,6 @@ export function createBossGimmickStep(rt, deps) {
         notePatSeen('crossSlash', 'dodge');
         rt.addCharge(8);
         playAudio('justParry');
-        rt.showJudge(cs.step === 0 ? '십자 회피! 대각선 주의!' : '대각선 회피!');
       }
       if (cs.step === 0) {
         cs.step = 1; cs.baseAng = Math.PI * 0.25; z.stateT = 0;
@@ -374,7 +371,7 @@ export function createBossGimmickStep(rt, deps) {
         if (!cs.failed) {
           bossPoise(z, 2.2);
           z.openUntil = Math.max(z.openUntil || 0, rt.S.elapsed + 3);
-          rt.showJudge('십자 검기 완파! 3초 빈틈!');
+          rt.showJudge('파훼!');
         }
       }
     }
@@ -409,7 +406,7 @@ export function createBossGimmickStep(rt, deps) {
           notePatSeen('meteor', 'dodge');
           bossPoise(z, 1.4);
           z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
-          rt.showJudge('낙화 3연쇄 완파! 3초 보스 빈틈!');
+          rt.showJudge('파훼!');
           playAudio('justParry');
         }
         z.meteor = null;
@@ -452,7 +449,7 @@ export function createBossGimmickStep(rt, deps) {
           notePatSeen('safetyDance', 'dodge');
           bossPoise(z, 1.4);
           z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
-          rt.showJudge('삼재 파동 완파! 3초 빈틈 노출!');
+          rt.showJudge('파훼!');
         }
         z.safetyDance = null;
         if (z.state === 'safetyDance') { z.state = 'walk'; z.stateT = 0; }
@@ -499,7 +496,7 @@ export function createBossGimmickStep(rt, deps) {
         playAudio('justParry');
         burstLight(z.x, z.z, 0x7ef5d4, 7.5, 0.36, 18);
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.0, z: z.z }, { x: z.x, y: 0.3, z: z.z }, { color: 0x7ef5d4, core: 0xffffff, hold: 0.16, fade: 0.22, sparks: 20 });
-        rt.showJudge('원혼 흡수 완전 차단! 3초 빈틈!');
+        rt.showJudge('파훼!');
       }
       z.leapY = 0;
       z.soulOrbs = null;
@@ -542,7 +539,7 @@ export function createBossGimmickStep(rt, deps) {
         rt.addCharge(12);
         z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
         playAudio('justParry');
-        rt.showJudge('흑월 흡인 탈출! 3초 빈틈 노출!');
+        rt.showJudge('파훼!');
       }
       z.vortexPull = null;
       if (z.state === 'vortexPull') { z.state = 'walk'; z.stateT = 0; }
@@ -587,7 +584,7 @@ export function createBossGimmickStep(rt, deps) {
           rt.addCharge(14);
           z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + 3.0);
           playAudio('justParry');
-          rt.showJudge('선풍 검기 완파! 3초 빈틈 노출!');
+          rt.showJudge('파훼!');
         }
         z.laserSweep = null;
         if (z.state === 'laserSweep') { z.state = 'walk'; z.stateT = 0; }
@@ -634,7 +631,7 @@ export function createBossGimmickStep(rt, deps) {
           rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.5, r1: 3.2, colorHex: 0x7ef5d4, dur: 0.45 });
         }
         playAudio('justParry');
-        rt.showJudge('석비 엄폐 성공! 3초 빈틈 노출!');
+        rt.showJudge('파훼!');
       }
       z.leapY = 0;
       z.losBlast = null;
@@ -655,7 +652,7 @@ export function createBossGimmickStep(rt, deps) {
       playAudio('justParry');
       burstLight(z.x, z.z, 0x7ef5d4, 7.2, 0.34, 18);
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.2, z: z.z }, { x: z.x, y: 0.3, z: z.z }, { color: 0x7ef5d4, core: 0xffffff, hold: 0.16, fade: 0.22, sparks: 20 });
-      rt.showJudge('연쇄 낙뢰 차단! 3초 빈틈 노출!');
+      rt.showJudge('파훼!');
       z.chainStake = null;
       if (z.state === 'chainStake') { z.state = 'walk'; z.stateT = 0; }
       return true;

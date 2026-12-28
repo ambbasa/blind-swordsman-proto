@@ -1,5 +1,5 @@
-import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v660';
-import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v660';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v661';
+import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v661';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -188,7 +188,6 @@ function preciseParry(prec, rec) {
       }
     });
     hurtZombie(z, Math.max(dmg * 2, z.hp + 1), 'parry', rec);
-    rt.showJudge('귀불 역공 폭파!');
   } else if (prec.kind === 'boss' && prec.z && prec.z.alive) {
     const b = prec.z;
     b.openUntil=rt.S.elapsed+1.8+(b.chilled ? .4 : 0); b.chilled=false;
@@ -216,9 +215,8 @@ function preciseParry(prec, rec) {
     rt.bossPoise(rt.S.boss, 1.0);
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(rt.S.boss.x, rt.S.boss.z, 16, { color: 0xffd26a, speed: 7.5 });
     rt.inkFx.burst(rt.S.boss.x, rt.S.boss.z, rt.FX_COLORS.gold, { r1: 38, n: 8, dur: 0.36 });
-    rt.showJudge('귀검 — 보스 절단!');
   }
-  rt.showJudge(rt.S.parryChain >= 2 ? ('연쇄 패링 ×' + rt.S.parryChain + '!') : (isJust ? '완벽 패링!' : '챙—!'));
+  rt.showJudge('패링!');
   rt.triggerSightWave();
   return rec;
 }
@@ -235,7 +233,6 @@ function sheathCounter() {
   rt.S.comboGrace = Math.max(rt.S.comboGrace || 0, 0.1);
   if (cLv >= 2) addCharge(6);
   rt.stampSkill('counter', rt.S.hero.x, rt.S.hero.z);
-  rt.showJudge(cLv >= 2 ? '반격 극!' : '반격!');
   return rt.beginDash(shape, { dir: null, dmgMul: cLv >= 2 ? 1.5 : 1 });
 }
 function doParry(rec) {
@@ -265,7 +262,6 @@ function doParry(rec) {
   if ((rt.S.parryCd || 0) > 0) {
     const buf = rt.S.parryCd <= 0.14;
     if (buf) rt.S.parryBufT = 0.16;
-    rt.showJudge(buf ? '패링 예약' : '재정비');
     r.parry = { hits: 0, cooling: true, buffered: buf };
     return r;
   }
@@ -298,7 +294,6 @@ function doParry(rec) {
       z.rushState = 'idle'; z.rushCd = 3.8; z.rushT = 0;
       z.stun = Math.max(z.stun || 0, 2.0);
       addCharge(8);
-      rt.showJudge('돌진 받아치기! 대경직!');
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x, z.z, 14, { color: 0xffd86b, speed: 6.5 });
     }
     hurtZombie(z, (rt.CFG.parryDmg || 5) + (rt.CFG.parryAwakenDmg || 4) * awaken, 'parry', r);
@@ -329,7 +324,7 @@ function doParry(rec) {
       if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust: false, scale: 0.85 });
       addShake(0.45);
     }
-    rt.showJudge(awaken > 0 ? '챙— 각성!' : '챙-');
+    rt.showJudge('패링!');
     rt.triggerSightWave();
   } else {
     const nowWh = rt.S.elapsed || 0;
@@ -343,7 +338,6 @@ function doParry(rec) {
       : baseFail;
     rt.S.parryHits = [];
     if (rt.audio && rt.audio.whiff) rt.audio.whiff();
-    rt.showJudge('휙');
   }
   return r;
 }
@@ -358,13 +352,11 @@ function castCleave(rec) {
   rec.targets = rec.targets || [];
   if ((rt.S.cleaveCd || 0) > 0) {
     rt.toast('참 재정비 중 — ' + rt.S.cleaveCd.toFixed(1) + '초');
-    rt.showJudge('재정비 ' + Math.ceil(rt.S.cleaveCd) + '초');
     rec.cleave = false;
     return rec;
   }
   if ((rt.S.charge || 0) < max) {
     rt.toast('참의 기운이 모자랍니다 — ' + Math.floor(rt.S.charge || 0) + '/' + max);
-    rt.showJudge('기운 ' + Math.floor(rt.S.charge || 0));
     rec.cleave = false;
     return rec;
   }
@@ -412,7 +404,6 @@ function castCleave(rec) {
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnCleaveNova(rt.S.hero.x, rt.S.hero.z, { radius: R, ice: iceCleave });
   }
-  rt.showJudge('참!');
   rt.renderHud();
   return rec;
 }

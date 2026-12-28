@@ -1,9 +1,9 @@
 /* v2/js/modules/terrainRuntime.js — 장별 3D 지형·강물 초기화 및 착지/경로/주기 지형 규칙 런타임 (game.js 분리) */
-import { devWarn } from './combatJuice.js?v=v660';
-import { TERRAIN_CFG, tPatchesNear, getRiverCfg, tWaterCenter as terrainWaterCenter, tWaterAt as terrainWaterAt, resolveZoneAt, resolveSegZone } from './stageTerrain.js?v=v660';
+import { devWarn } from './combatJuice.js?v=v661';
+import { TERRAIN_CFG, tPatchesNear, getRiverCfg, tWaterCenter as terrainWaterCenter, tWaterAt as terrainWaterAt, resolveZoneAt, resolveSegZone } from './stageTerrain.js?v=v661';
 import { STAGE_SCENERY, groundPoint } from './stageScenery.js';
 import { createInkTerrain3D } from './inkTerrain3d.js';
-import { createInkRiver3D } from './inkWater3d.js?v=v660';
+import { createInkRiver3D } from './inkWater3d.js?v=v661';
 import { FX_COLORS } from '../inkfx.js';
 
 export function createTerrainRuntime(rt, extra) {
@@ -100,7 +100,6 @@ export function createTerrainRuntime(rt, extra) {
       T.stumbleT = Math.max(T.stumbleT, C.rubble.stumble);
       const n = tcount('rubble');
       tFire('rubble', { x: +land.x.toFixed(2), z: +land.z.toFixed(2) });
-      rt.showJudge('비틀');
       return { stumble: C.rubble.stumble, n: n };
     }
     if (T.kind === 'snow') {
@@ -120,7 +119,6 @@ export function createTerrainRuntime(rt, extra) {
       rt.landingShock(land);
       if (S.lastDash) S.lastDash.shock = { x: land.x, z: land.z, r: (rt.CFG.landShockR || 1.6) * 1.3, push: (rt.CFG.landPush || 1.2) * C.root.shockMul };
       S.shake = Math.max(S.shake || 0, 0.45);
-      rt.showJudge('뿌리 — 충격 두 배');
       return { bound: C.root.bind, n: n };
     }
     return null;
@@ -136,7 +134,6 @@ export function createTerrainRuntime(rt, extra) {
         out.dur = C.bamboo.slow; out.dmgMul = C.bamboo.dmgMul;
         const n = tcount('bamboo');
         tFire('bamboo', { slow: C.bamboo.slow, dmg: C.bamboo.dmgMul, n: n });
-        rt.showJudge('대를 베며 느려진다');
       }
     } else if (T.kind === 'water') {
       const w = tSegZone(from, to);
@@ -158,7 +155,6 @@ export function createTerrainRuntime(rt, extra) {
         if (three && three.terrain3d && typeof three.terrain3d.triggerBellWave === 'function') three.terrain3d.triggerBellWave(p.x, p.z);
         else rt.inkFx.ring(3.2, FX_COLORS.gold, 0.5);
         if (rt.audio && rt.audio.gong) rt.audio.gong(); else if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'hline');
-        rt.showJudge('종이 울린다 — 2초');
       });
     } else if (T.kind === 'blood') {
       tPatchesNear(from.x, from.z, 4, 8.0, 97, 0.55, 2.4, 3.2).forEach(function (p) {
@@ -168,7 +164,6 @@ export function createTerrainRuntime(rt, extra) {
         const n = tcount('blood');
         tFire('blood', { off: C.blood.offT, n: n });
         rt.inkFx.burst(p.x, p.z, FX_COLORS.gold, { r1: 40, n: 10, dur: 0.5 });
-        rt.showJudge('혈석이 꺼졌다');
       });
     }
     return out;
@@ -190,7 +185,7 @@ export function createTerrainRuntime(rt, extra) {
       const was = T.moon;
       T.moon = cyc >= C.moon.period - C.moon.lit;
       T.moonT = T.moon ? (C.moon.period - cyc) : 0;
-      if (T.moon && !was) { tFire('moon', { on: true }); rt.showJudge('붉은 달'); if (rt.audio && rt.audio.gong) rt.audio.gong(); }
+      if (T.moon && !was) { tFire('moon', { on: true }); if (rt.audio && rt.audio.gong) rt.audio.gong(); }
     }
     if (T.kind === 'blood') {
       (S.zombies || []).forEach(function (z) {
@@ -217,7 +212,7 @@ export function createTerrainRuntime(rt, extra) {
       }
       if (T.volleyOn && !(S.hazards || []).some(function (h) { return !h.done; })) {
         T.volleyOn = false;
-        if (S.hp >= T.volleyHp) { const n = tcount('wall'); tFire('wall', { dodge: true, n: n }); rt.showJudge('화살비를 피했다'); }
+        if (S.hp >= T.volleyHp) { const n = tcount('wall'); tFire('wall', { dodge: true, n: n }); }
       }
     }
     if (T.kind !== 'fog' && T.kind !== 'none' && !T.firedOnce) { T.firedOnce = true; }

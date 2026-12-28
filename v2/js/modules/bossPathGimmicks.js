@@ -1,9 +1,9 @@
-import { syncPathProp3d } from './bossPathProp3d.js?v=v660';
+import { syncPathProp3d } from './bossPathProp3d.js?v=v661';
 /* v2/js/modules/bossPathGimmicks.js — v653 연결 일섬(납도 후딜·구간 보상) + 일섬 경로 특화 보스 기믹 공용 엔진
  * 한 획의 각 구간 판정(resolveDash)과 획 종료(startSeg) 시점에 rec.segs / freeSegTotal / dashSeq 를 받아
  * 경로 기믹을 판정·보상하고, 옥색 경로 예고를 2D 오버레이에 그린다.
  */
-import { breakSigProp } from './bossSignatureKit.js?v=v660';
+import { breakSigProp } from './bossSignatureKit.js?v=v661';
 
 export const CHAIN_SLASH = Object.freeze({
   recoverySec: 0.30,
@@ -118,7 +118,6 @@ function rewardChainFinish(rt, d) {
   }
   const label = n + '연결 일섬!';
   if (rt.spawnFloater) rt.spawnFloater(at.x, at.z, label, 'crit');
-  if (rt.showJudge) rt.showJudge(label);
   if (rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnShockRing(at.x, at.z, { r0: 0.5, r1: R * 1.25, colorHex: JADE_HEX, coreHex: 0xf0fffb, dur: 0.42 });
     rt.three.vfx3d.spawnSparks(at.x, at.z, 10 + n * 3, { color: JADE_HEX, speed: 7.0 });
@@ -290,7 +289,6 @@ function punishPathFail(rt, b, pg) {
   const pMax = b.poiseMax || 6;
   b.poise = Math.min(pMax, (b.poise == null ? pMax : b.poise) + pMax * PATH_FAIL.poiseRecover);
   b._pathEnrageHits = 1;
-  if (rt.showJudge) rt.showJudge('기믹 방치 · 보스 자세 회복');
   if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, '자세 회복 · 다음 공격 강화', 'warn');
 }
 
@@ -364,7 +362,7 @@ function succeedLink(rt, b, pg) {
   endGimmickSuccess(rt, b, pg);
   forceGroggy(rt, b, 3.0);
   grantCharge(rt, 30);
-  if (rt.showJudge) rt.showJudge('한 획 동시 절단! 자세 붕괴');
+  if (rt.showJudge) rt.showJudge('파훼!');
   if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, '동시 절단! 참 +30', 'crit');
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(b.x, b.z, { radius: 4.6, colorHex: JADE_HEX, ring: true, sparkCount: 18, debrisCount: 8 });
   if (rt.audio && rt.audio.gong) rt.audio.gong();
@@ -373,7 +371,6 @@ function succeedLink(rt, b, pg) {
 function failLinkPartial(rt, b, pg, cuts) {
   const at = nowMs(rt) + 600;
   for (let i = 0; i < cuts.length; i++) pg.respawn.push({ p: cuts[i], at });
-  if (rt.showJudge) rt.showJudge('한 획으로 동시 절단!');
   if (cuts[0] && rt.spawnFloater) rt.spawnFloater(cuts[0].x, cuts[0].z, '한 획으로 동시 절단!', 'warn');
 }
 
@@ -407,7 +404,6 @@ function judgeFlankSegment(rt, d) {
     rt.S.dashQueue = [];
     rt.S.iframe = 0;
     if (rt.heroHurtForce) rt.heroHurtForce(16, '전면 방패에 튕겨났습니다.', { vuln: false });
-    if (rt.showJudge) rt.showJudge('전면 방패 튕김 · 배후로 꺾어라!');
     if (rt.spawnFloater) rt.spawnFloater(ex, ez, '방패 튕김', 'warn');
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(ex, ez, 14, { color: 0xff5a4a, speed: 7 });
     if (rt.audio && rt.audio.parry) rt.audio.parry();
@@ -422,7 +418,7 @@ function succeedFlank(rt, b, pg) {
   b.hp = Math.max(1, (b.hp || 1) - dmg);
   if (rt.bossPoise) rt.bossPoise(b, 3.2);
   if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, '방패 파쇄 -' + dmg, 'crit');
-  if (rt.showJudge) rt.showJudge('배후 급소 관통! 방패 파쇄');
+  if (rt.showJudge) rt.showJudge('파훼!');
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(b.x, b.z, { radius: 4.8, colorHex: JADE_HEX, ring: true, sparkCount: 20, debrisCount: 10 });
   if (rt.audio && rt.audio.gong) rt.audio.gong();
   if (b.alive && b.state !== 'groggy') { b.state = 'stun'; b.stateT = 0; b.stunT = 1.8; }
@@ -432,7 +428,6 @@ function judgeFlankStroke(rt, b, pg, rec) {
   if (!pg.rearHit || pg.frontHit) { pg.rearHit = false; return; }
   pg.rearHit = false;
   if (isFreeStroke(rec) && strokeSegCount(rec) >= 2) succeedFlank(rt, b, pg);
-  else if (rt.showJudge) rt.showJudge('배후 급소는 꺾어서 관통!');
 }
 
 function segParam(p, a, c) {
@@ -467,12 +462,11 @@ function judgeOrderedStroke(rt, b, pg, rec) {
     endGimmickSuccess(rt, b, pg);
     forceGroggy(rt, b, 3.0);
     grantCharge(rt, 35);
-    if (rt.showJudge) rt.showJudge('진법 역류! 자세 붕괴');
+    if (rt.showJudge) rt.showJudge('파훼!');
     if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, '1-2-3 각인! 참 +35', 'crit');
     if (rt.audio && rt.audio.gong) rt.audio.gong();
     return;
   }
-  if (rt.showJudge) rt.showJudge(ordered ? '한 획 꺾기로 이어 그어라!' : '순서 어긋남 · 역폭발!');
   if (!ordered && rt.heroHurtForce) rt.heroHurtForce(14, '순서 각인이 역류했습니다.', { vuln: false });
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(b.x, b.z, { r0: 0.6, r1: 4.2, colorHex: 0xff5a4a, dur: 0.4 });
 }
@@ -496,14 +490,13 @@ function judgeCrossStroke(rt, b, pg, rec) {
   if (crossed && isFreeStroke(rec) && strokeSegCount(rec) >= 2) {
     endGimmickSuccess(rt, b, pg);
     if (rt.bossPoise) rt.bossPoise(b, 3.0);
-    if (rt.showJudge) rt.showJudge('X자 절단! 결계 붕괴');
+    if (rt.showJudge) rt.showJudge('파훼!');
     if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, 'X자 절단!', 'crit');
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(b.x, b.z, { radius: 4.4, colorHex: JADE_HEX, ring: true, sparkCount: 18 });
     if (rt.audio && rt.audio.gong) rt.audio.gong();
     if (b.alive && b.state !== 'groggy') { b.state = 'stun'; b.stateT = 0; b.stunT = 1.6; }
     return;
   }
-  if (rt.showJudge) rt.showJudge('사잇각 부족 · X자로 교차해 베어라!');
 }
 
 function judgeBilliardStroke(rt, b, pg, rec) {
@@ -534,7 +527,7 @@ function judgeBilliardStroke(rt, b, pg, rec) {
     if (ob && rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(ob.x, ob.z, 10, { color: JADE_HEX, speed: 7 });
   }
   if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, '구슬 반사 -' + dmgTotal, 'crit');
-  if (rt.showJudge) rt.showJudge('일섬 당구 반사! 구슬 ' + before.length + '개 적중');
+  if (rt.showJudge) rt.showJudge('파훼!');
   if (before.length >= 2) {
     forceGroggy(rt, b, 3.0);
     pg.done = true;
