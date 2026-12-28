@@ -41,9 +41,9 @@ test('v655 보스 입장: 3D 클로즈업·일시정지·등장 줌·폴백 대�
   assert.equal(c.applyBossIntroCam(0.016), false, 'camera is not taken over');
   assert.equal(mk('bossCinema').hidden, true, 'letterbox cinematic overlay stays hidden');
   const phase = fnBody(cin, 'startPhaseCut');
-  assert.match(phase, /rt\.S\.paused = 'bossIntro'/);
-  assert.match(phase, /dur: 1\.65/);
-  assert.match(cin, /function applyBossIntroCam[\s\S]*state\.isPhaseCut \? 10\.2/, 'phase cut closeup camera (Atom 6 scope) is untouched');
+  /* v660 Atom 6: 국면 전환 클로즈업도 제거되어 비차단 배너로 전환됨 */
+  assert.doesNotMatch(phase, /rt\.S\.paused = 'bossIntro'/);
+  assert.doesNotMatch(phase, /dur: 1\.65/);
 
   const sf = read('v2/js/modules/stageFlow.js');
   const spawn = fnBody(sf, 'spawnBoss');
@@ -131,5 +131,5 @@ test('v655 막 완결 결과 화면: 봉인 선택 2버튼이 storyBlessing 을 
 });
 
 test('v655 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v659/);
+  assert.match(read('v2/sw.js'), /siman-v660/);
 });

@@ -2787,7 +2787,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v659') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v660') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5940,3 +5940,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 #ov-result .result-seal-choice .rsc-btn b { font-family: var(--font-display); font-weight: 400; font-size: 15px; letter-spacing: .06em; color: #f6e7c4; }
 #ov-result .result-seal-choice .rsc-btn small { font-size: 11px; line-height: 1.25; color: rgba(239, 228, 204, 0.78); word-break: keep-all; }
 #ov-result .result-seal-choice .rsc-btn.picked { border-color: #e2c48a; box-shadow: inset 0 0 0 1px rgba(226, 196, 138, 0.7); background: linear-gradient(180deg, rgba(92, 30, 22, 0.95), rgba(40, 16, 12, 0.95)); }
+
+/* ==================== v660 Atom 6: 2·3국면 전환 비차단 배너 (입장 배너 #bossCard 재사용) ==================== */
+#bossCard.phase-banner { border-top-color: rgba(232, 96, 64, 0.95); border-bottom-color: rgba(190, 36, 28, 0.95); }
+#bossCard.phase-banner .bc-kicker { color: #f0a070; }
