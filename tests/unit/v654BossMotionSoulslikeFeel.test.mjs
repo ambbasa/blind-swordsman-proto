@@ -165,5 +165,5 @@ test('v654 경로 기믹 미파훼 종료 시 강인도 회복과 다음 공격 
 });
 
 test('v654 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v657/);
+  assert.match(read('v2/sw.js'), /siman-v658/);
 });
