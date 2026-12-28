@@ -82,6 +82,9 @@ def main():
         res_static = subprocess.run(["node", "scripts/js_static_audit.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res_static.stdout.strip().splitlines()[-3:]:
             print(" ", line)
+        res_unused = subprocess.run(["node", "scripts/unused_export_audit.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
+        for line in res_unused.stdout.strip().splitlines()[-3:]:
+            print(" ", line)
         res_uiux = subprocess.run(["node", "scripts/ui_ux_audit.mjs"], cwd=ROOT, check=True, text=True, capture_output=True)
         for line in res_uiux.stdout.strip().splitlines()[-3:]:
             print(" ", line)

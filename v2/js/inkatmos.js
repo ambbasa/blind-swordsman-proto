@@ -1,7 +1,7 @@
 /* 공중의 3D 입자: 흩날리는 먹 티끌·대나무 잎·반딧불·등불 불티.
    모두 인스턴스 1드로우콜, 위치는 정점 셰이더에서 시간으로 계산해 CPU 부담이 없다. */
 import * as THREE from 'three';
-import { moteTexture, emberTexture, leafTexture } from './inkbake.js';
+import { moteTexture, leafTexture } from './inkbake.js';
 import { WF } from './cardstock.js';
 import { hex as palHex } from './palette.js';
 
@@ -122,183 +122,6 @@ export class DriftField {
   setCenter(x, y, z) { this.mat.uniforms.uCenter.value.set(x, y, z); }
   update(dt) { this.mat.uniforms.uTime.value += dt; }
   dispose() { this.scene.remove(this.mesh); this.geo.dispose(); this.geo.userData.base.dispose(); this.mat.dispose(); }
-}
-
-const EMBER_VERT = /* glsl */`
-attribute vec3 aEmitter;
-attribute vec3 aSeed;
-attribute float aSize;
-uniform float uTime; uniform float uSizeK; uniform vec3 uColor;
-varying vec2 vUv; varying float vA; varying vec3 vW;
-void main(){
-  vUv = uv;
-  float sp = 0.35 + aSeed.y * 0.75;
-  float life = 2.2 + aSeed.z * 2.4;
-  float ph = fract((uTime + aSeed.x * life) / life);
-  float rise = 0.15 + ph * (2.0 + aSeed.y * 1.8);
-  vec3 p = aEmitter + vec3(
-    sin(ph * 9.0 + aSeed.x * 25.0) * 0.42 * (0.3 + ph),
-    rise,
-    cos(ph * 7.0 + aSeed.z * 21.0) * 0.42 * (0.3 + ph));
-  vA = (1.0 - ph) * (0.35 + 0.65 * smoothstep(0.0, 0.18, ph)) * 0.9;
-  vW = p;
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  mv.xy += (uv - 0.5) * aSize * uSizeK * (0.6 + aSeed.z * 0.8);
-  gl_Position = projectionMatrix * mv;
-}`;
-
-const EMBER_FRAG = /* glsl */`
-uniform sampler2D map; uniform vec3 uColor;
-varying vec2 vUv; varying float vA; varying vec3 vW;
-${FADE_GLSL}
-void main(){
-  vec4 t = texture2D(map, vUv);
-  float a = t.a * vA * (1.0 - 0.85 * airFade(vW));
-  if (a < 0.01) discard;
-  gl_FragColor = vec4(t.rgb * uColor * (0.5 + 1.5 * t.a) * a, a);
-}`;
-
-export class EmberField {
-  constructor(scene, emitters, o) {
-    o = o || {};
-    this.scene = scene;
-    const per = o.per || 34;
-    const n = Math.max(1, emitters.length * per);
-    const base = new THREE.PlaneGeometry(1, 1);
-    const g = new THREE.InstancedBufferGeometry();
-    g.index = base.index;
-    g.setAttribute('position', base.getAttribute('position'));
-    g.setAttribute('uv', base.getAttribute('uv'));
-    const em = new Float32Array(n * 3), seed = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const e = emitters[Math.floor(i / per)] || { x: 0, y: 0.4, z: 0 };
-      em[i * 3] = e.x; em[i * 3 + 1] = e.y; em[i * 3 + 2] = e.z;
-      seed[i * 3] = Math.random(); seed[i * 3 + 1] = Math.random(); seed[i * 3 + 2] = Math.random();
-    }
-    g.setAttribute('aEmitter', new THREE.InstancedBufferAttribute(em, 3));
-    g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 3));
-    g.setAttribute('aSize', new THREE.InstancedBufferAttribute(new Float32Array(n).fill(1), 1));
-    g.instanceCount = n;
-    this.geo = g; this.base = base; this.n = n;
-    this.mat = new THREE.ShaderMaterial({
-      uniforms: Object.assign({
-        map: { value: emberTexture() }, uTime: { value: 0 },
-        uSizeK: { value: o.size || 0.11 }, uColor: { value: new THREE.Color(o.color || 0xff8a3a) }
-      }, fadeUniforms()),
-      vertexShader: EMBER_VERT, fragmentShader: EMBER_FRAG,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-    });
-    this.mesh = new THREE.Mesh(g, this.mat);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 7;
-    scene.add(this.mesh);
-  }
-  update(dt) { this.mat.uniforms.uTime.value += dt; }
-  dispose() { this.scene.remove(this.mesh); this.geo.dispose(); this.base.dispose(); this.mat.dispose(); }
-}
-
-/* ---------- v0.43: 갓레이(사선 빛줄기) ----------
-   sky-rays 기법을 우리 방식으로: 화면 공간에서 기울어진 부드러운 빛기둥 몇 장.
-   · 텍스처는 캔버스로 한 장만 굽는다(에셋 없음, 64×256).
-   · 큰 평면 몇 장 = 드로우콜 1(인스턴스) · 알파 합성만 하므로 모바일 비용이 낮다.
-   · 시간에 따라 아주 느리게 흔들리고 숨 쉬며, 카메라를 따라온다. */
-let _shaftTex = null;
-function shaftTexture() {
-  if (_shaftTex) return _shaftTex;
-  const cv = document.createElement('canvas');
-  cv.width = 64; cv.height = 256;
-  const c2 = cv.getContext('2d');
-  const gx = c2.createLinearGradient(0, 0, 64, 0);
-  gx.addColorStop(0, 'rgba(255,255,255,0)');
-  gx.addColorStop(0.35, 'rgba(255,255,255,0.55)');
-  gx.addColorStop(0.5, 'rgba(255,255,255,0.95)');
-  gx.addColorStop(0.65, 'rgba(255,255,255,0.55)');
-  gx.addColorStop(1, 'rgba(255,255,255,0)');
-  c2.fillStyle = gx;
-  c2.fillRect(0, 0, 64, 256);
-  const gy = c2.createLinearGradient(0, 0, 0, 256);
-  gy.addColorStop(0, 'rgba(0,0,0,0)');
-  gy.addColorStop(0.25, 'rgba(0,0,0,0.0)');
-  gy.addColorStop(0.55, 'rgba(0,0,0,0.35)');
-  gy.addColorStop(1, 'rgba(0,0,0,1)');
-  c2.globalCompositeOperation = 'destination-out';
-  c2.fillStyle = gy;
-  c2.fillRect(0, 0, 64, 256);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.needsUpdate = true;
-  _shaftTex = t;
-  return t;
-}
-
-const RAY_VERT = /* glsl */`
-attribute vec3 aSeed;
-uniform float uTime; uniform vec3 uCenter; uniform vec2 uBox; uniform float uW, uL, uTilt;
-varying vec2 vUv; varying float vA;
-void main(){
-  vUv = uv;
-  /* 화면 공간에 세운 빛기둥: 중심에서 좌우로 흔들리며 아주 느리게 움직인다. */
-  float ph = uTime * 0.045 + aSeed.x * 6.2832;
-  vec3 p = vec3(uCenter.x + sin(ph) * uBox.x * 0.42 + (aSeed.y - 0.5) * uBox.x * 0.9,
-                uCenter.y + uBox.y * 0.35,
-                uCenter.z + cos(ph * 0.8) * uBox.y * 0.42 + (aSeed.z - 0.5) * uBox.y * 0.9);
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  float c = cos(uTilt), s2 = sin(uTilt);
-  vec2 q = vec2(c * (position.x * uW) - s2 * (position.y * uL),
-                s2 * (position.x * uW) + c * (position.y * uL));
-  mv.xy += q;
-  gl_Position = projectionMatrix * mv;
-  vA = (0.55 + 0.45 * sin(ph * 1.7 + 1.3)) * (0.45 + 0.55 * aSeed.y);
-}`;
-
-const RAY_FRAG = /* glsl */`
-uniform sampler2D map; uniform vec3 uColor; uniform float uAlpha;
-varying vec2 vUv; varying float vA;
-void main(){
-  vec4 t = texture2D(map, vUv);
-  float a = t.a * vA * uAlpha;
-  if (a < 0.004) discard;
-  gl_FragColor = vec4(uColor * a, a);
-}`;
-
-export class RayField {
-  constructor(scene, o) {
-    o = o || {};
-    this.scene = scene;
-    const n = o.count || 5;
-    const base = new THREE.PlaneGeometry(1, 1);
-    const g = new THREE.InstancedBufferGeometry();
-    g.index = base.index;
-    g.setAttribute('position', base.getAttribute('position'));
-    g.setAttribute('uv', base.getAttribute('uv'));
-    const seed = new Float32Array(n * 3);
-    for (let i = 0; i < n * 3; i++) seed[i] = Math.random();
-    g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 3));
-    g.instanceCount = n;
-    this.geo = g; this.base = base;
-    this.mat = new THREE.ShaderMaterial({
-      uniforms: {
-        map: { value: shaftTexture() },
-        uTime: { value: 0 },
-        uCenter: { value: new THREE.Vector3(0, 4, 0) },
-        uBox: { value: new THREE.Vector2(o.box ? o.box[0] : 16, o.box ? o.box[1] : 12) },
-        uW: { value: o.width || 4.2 }, uL: { value: o.length || 26 },
-        uTilt: { value: o.tilt != null ? o.tilt : 0.42 },
-        uColor: { value: new THREE.Color(o.color || 0xfff0d2) },
-        uAlpha: { value: o.alpha != null ? o.alpha : 0.085 }
-      },
-      vertexShader: RAY_VERT, fragmentShader: RAY_FRAG,
-      transparent: true, depthWrite: false, depthTest: true,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-    });
-    this.mesh = new THREE.Mesh(g, this.mat);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 6.5;
-    scene.add(this.mesh);
-  }
-  setCenter(x, y, z) { this.mat.uniforms.uCenter.value.set(x, y, z); }
-  update(dt) { this.mat.uniforms.uTime.value += dt; }
-  dispose() { this.scene.remove(this.mesh); this.geo.dispose(); this.base.dispose(); this.mat.dispose(); }
 }
 
 /* v1.01 3d-falling-leaves: 1드로우콜 InstancedMesh 3D 입체 텀블링 낙엽 (곡면 양면 잎 + 연동 횡이동 + 제로 GC) */
@@ -487,8 +310,6 @@ export class StageAtmosphere {  constructor(scene, stageId) {
       add(mote({ count: 165, box: [32, 18, 32], size: 0.058, fall: 0.20, drift: 0.52, color: 0xc8b2f0, opacity: 0.46, rot: 0.8 }));
       add(mk({ count: 45, texture: moteTexture(), mode: 1, box: [26, 8, 26], size: 0.075, color: 0xc29aff, opacity: 0.72, additive: true, rot: 0 }));
     }
-    /* v550 Wave D2: 3.6m 중복 RayField 제거 (skyRays3d.js 1-드로우콜 단일화, 드로우콜 -1 · 오버드로우 절감) */
-    this.rays = null;
     /* v0.43: 한지 먼지 — 모든 장에 아주 옅은 따뜻한 티끌을 한 겹 더한다. */
     add(mote({ count: 90, box: [30, 14, 30], size: 0.045, fall: 0.10, drift: 0.35, color: stageId >= 9 ? 0xd9a288 : 0xe8dcc0, opacity: 0.30, rot: 0.6 }));
     /* 등불 불티: the chunk world hands its bonfires over with setEmitters on every rebuild. */

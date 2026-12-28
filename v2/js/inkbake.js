@@ -273,7 +273,7 @@ export function plainSet(kind) {
 }
 
 /* 부드러운 원형 발광/그림자 */
-let GLOW = null, SHADOW = null, MOTE = null, EMBER = null;
+let GLOW = null, SHADOW = null, MOTE = null;
 function radial(size, stops) {
   const c = cv(size, size), g = ctxOf(c);
   const r = size / 2;
@@ -305,12 +305,6 @@ export function moteTexture() {
     MOTE = new THREE.CanvasTexture(radial(64, [[0, 'rgba(255,255,255,0.95)'], [0.4, 'rgba(255,255,255,0.4)'], [1, 'rgba(255,255,255,0)']]));
   }
   return MOTE;
-}
-export function emberTexture() {
-  if (!EMBER) {
-    EMBER = new THREE.CanvasTexture(radial(48, [[0, 'rgba(255,255,235,1)'], [0.18, 'rgba(255,210,120,0.95)'], [0.5, 'rgba(255,110,40,0.42)'], [1, 'rgba(255,60,20,0)']]));
-  }
-  return EMBER;
 }
 
 /* 원경 파노라마: 수묵 산등성이 + 스테이지 실루엣 + 달 */

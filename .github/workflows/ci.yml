@@ -32,6 +32,7 @@ jobs:
           node scripts/css_position_audit.mjs
           node scripts/ui_ux_audit.mjs
           node scripts/file_bloat_audit.mjs
+          node scripts/unused_export_audit.mjs
 
       - name: Install Python Test Deps
         run: python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet pillow numpy
