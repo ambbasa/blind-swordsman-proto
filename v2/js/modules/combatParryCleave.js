@@ -1,5 +1,5 @@
-import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v650';
-import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v650';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v651';
+import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v651';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -69,7 +69,10 @@ function incomingParryThreat(maxWin) {
 }
 function preciseTarget() {
   if (!rt.S || !rt.S.hero) return null;
-  const W = (rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.06 : 0);
+  const nowW = rt.S.elapsed || 0;
+  if ((rt.S._parryWhiffN || 0) > 0 && nowW - (rt.S._lastParryWhiffT || -9) > 0.85) rt.S._parryWhiffN = 0;
+  const whiffPen = (rt.S._parryWhiffN || 0) >= 2 ? 0.35 : 1.0;
+  const W = ((rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.06 : 0)) * whiffPen;
   return incomingParryThreat(W);
 }
 // Earliest intersection with the hero's collision circle, not just distance / speed.
@@ -96,13 +99,20 @@ function preciseParry(prec, rec) {
   const _chainMul = rt.S.parryChain >= 3 ? 1.75 : (rt.S.parryChain === 2 ? 1.35 : 1.0);
   rt.S.parryCd = _inBossCombo ? 0 : (rt.CFG.parryCd || 0.45);
   rt.S.iframe = Math.max(rt.S.iframe || 0, isJust ? 0.55 : 0.45);
+  rt.S.hitIframe = Math.max(rt.S.hitIframe || 0, isJust ? 0.55 : 0.42);
   rt.S.parryFlash = isJust ? 0.32 : 0.25;
   rt.S.parryHits = [];
   rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
+  rt.S._parryWhiffN = 0;
   rewardStamina(rt.S);
   if (rt.bumpDaily) rt.bumpDaily('q_parry', 1);
   if (isJust) {
     rt.S.justParryN = (rt.S.justParryN || 0) + 1;
+    if (_pBoss && rt.S.parryChain >= 2 && rt.S.hp > 0 && _nowElP - (rt.S._lastParryHealT || -9) >= 2.2) {
+      rt.S._lastParryHealT = _nowElP;
+      const mHpP = rt.maxHp ? rt.maxHp() : (rt.S.maxHp || 150);
+      rt.S.hp = Math.min(mHpP, rt.S.hp + Math.round(mHpP * 0.05));
+    }
     if ((rt.S.vulnStacks || 0) > 0) {
       rt.S.vulnStacks = Math.max(0, rt.S.vulnStacks - 1);
       if (rt.S.vulnStacks <= 0) rt.S.vulnT = 0;
@@ -185,7 +195,7 @@ function preciseParry(prec, rec) {
     b.state = 'stun'; b.stateT = 0;
     b.pat = b.pat || null;
     const sheathAdd = rt.relicOn(rt.save, 'sheath') ? 0.8 : 0;
-    rt.bossPoise(b, (isJust ? 2 : 1) + sheathAdd);
+    rt.bossPoise(b, (isJust ? 2.5 : 1.5) + sheathAdd);
   } else if ((prec.kind === 'boss-melee' || prec.kind === 'boss-sweep' || prec.kind === 'boss-slam') && prec.z && prec.z.alive) {
     const b = prec.z;
     if (prec.kind === 'boss-melee' && b.melee) b.melee.hit = true;
@@ -193,7 +203,7 @@ function preciseParry(prec, rec) {
     if (prec.kind === 'boss-slam') { b.slam = null; b.leapY = 0; b.state = b.soulNext ? 'walk' : 'stun'; b.stateT = 0; b.stunT = 0.65; }
     b.flinchT = Math.max(b.flinchT || 0, 0.28);
     const sheathAdd = rt.relicOn(rt.save, 'sheath') ? 0.6 : 0;
-    rt.bossPoise(b, ((isJust ? 1.5 : 1.0) + sheathAdd) * _chainMul);
+    rt.bossPoise(b, ((isJust ? 1.9 : 1.3) + sheathAdd) * _chainMul);
     hurtZombie(b, Math.round(dmg * 0.65), 'parry', rec);
     if (rt.three && rt.three.vfx3d && rt.S.parryChain >= 2) rt.three.vfx3d.spawnSparks(b.x, b.z, 10 + rt.S.parryChain * 4, { color: 0xffe488, speed: 8.5 + rt.S.parryChain });
   }
@@ -322,7 +332,15 @@ function doParry(rec) {
     rt.showJudge(awaken > 0 ? '챙— 각성!' : '챙-');
     rt.triggerSightWave();
   } else {
-    rt.S.parryCd = rt.CFG.parryFailCd || 0.2;
+    const nowWh = rt.S.elapsed || 0;
+    const prevWh = (nowWh - (rt.S._lastParryWhiffT || -9) <= 0.85) ? (rt.S._parryWhiffN || 0) : 0;
+    rt.S._parryWhiffN = Math.min(5, prevWh + 1);
+    rt.S._lastParryWhiffT = nowWh;
+    const inBossF = !!(rt.S.boss && rt.S.boss.alive);
+    const baseFail = rt.CFG.parryFailCd || 0.2;
+    rt.S.parryCd = inBossF
+      ? (rt.S._parryWhiffN >= 3 ? 0.95 : (rt.S._parryWhiffN === 2 ? 0.65 : baseFail))
+      : baseFail;
     rt.S.parryHits = [];
     if (rt.audio && rt.audio.whiff) rt.audio.whiff();
     rt.showJudge('휙');

@@ -173,7 +173,7 @@ export const CFG = {
   /* v0.31 §3.3 콤보 단계 보상: 10 참+10 · 15 다음 일섬 폭 ×1.5 · 20 혼백+3·엽전+5 · 30부터 10마다 참+10. */
   comboTiers: { 10: { charge: 10 }, 15: { wide: 1.5 }, 20: { xp: 3, coin: 5 }, 30: { charge: 10 } },
   /* v0.31 §3.5 정확한 패링: 공격이 닿기 0.2초 안의 탭 = 피해 2배·참 +10·0.2초 느린 화면. */
-  preciseWin: 0.32, justParryWin: 0.28, preciseDmgMul: 2, preciseCharge: 6, preciseSlow: 0.2, preciseStun: 0.6,
+  preciseWin: 0.32, justParryWin: 0.26, preciseDmgMul: 2, preciseCharge: 6, preciseSlow: 0.2, preciseStun: 0.6,
   /* v0.31 §5.2 멈추지 않는 선택: 0.3배 1.5초 + 아래 카드 3장, 4초 안에 고르면 자동 추천. */
   quick: { slow: 0.3, slowDur: 1.5, pickSec: 4.0, zone: 0.22 },
   /* v0.31 §5.3 새 카드 */

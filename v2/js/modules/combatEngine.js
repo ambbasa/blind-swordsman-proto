@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v650'; import { inkToCoins } from './currencyUnify.js?v=v650';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v650';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v650';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v650';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v650';
-import { createCombatSummons } from './combatSummons.js?v=v650';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v650';
+import { createCombatJuice } from './combatJuice.js?v=v651'; import { inkToCoins } from './currencyUnify.js?v=v651';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v651';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v651';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v651';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v651';
+import { createCombatSummons } from './combatSummons.js?v=v651';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v651';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v650';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v650';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v650';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v650';
-import { soulHitBonus } from './bossSoulslikeA.js?v=v650';
-import { breakSigProp } from './bossSignatureKit.js?v=v650';
-import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, markGroggyCapReached, executionCinematicActive } from './soulslikeCombat.js?v=v650';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v651';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v651';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v651';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v651';
+import { soulHitBonus } from './bossSoulslikeA.js?v=v651';
+import { breakSigProp } from './bossSignatureKit.js?v=v651';
+import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, markGroggyCapReached, executionCinematicActive } from './soulslikeCombat.js?v=v651';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
@@ -674,8 +674,8 @@ function hurtZombie(z, amount, why, rec) {
     const _towerGroggyAdd = (z.state === 'groggy' && rt.relicOn && rt.relicOn(rt.save, 'tower')) ? 0.20 : 0;
     const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0) + (_dgModB.weakBonus || 0) + _eyeWeakAdd + _towerGroggyAdd) * (1 + (swordF.gapDmgMul || 0))) : 1;
     const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy' && z.state !== 'recover');
-    const baseMul = isCasting ? 0.08 : 0.16;
-    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.55 : 0.10) : (isWeak ? 2.85 * weakBoost : baseMul));
+    const baseMul = isCasting ? 0.06 : 0.11;
+    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.55 : 0.06) : (isWeak ? 2.95 * weakBoost : baseMul));
     if (isCasting && why === 'slash' && !(rt.S.armorJudgeT > 0)) {
       rt.S.armorJudgeT = 1.1;
       rt.showJudge('금강 호체 · 기믹 파훼!');
@@ -743,7 +743,7 @@ function hurtZombie(z, amount, why, rec) {
       const sh = rec && (rec.shape || rec.type);
       const _isMultiTurnSlash = !!(why === 'slash' && rec && rec.freeSlash && ((rec._segCount || 0) >= 2 || (rec.segIdx || 0) >= 1));
       if (_isMultiTurnSlash && rt.S && (rt.S._bossDashSpamN || 0) > 0) rt.S._bossDashSpamN = 0;
-      let pDmg = why === 'bang' ? 3.5 : ((_isMultiTurnSlash || (sh && sh !== 'hline' && sh !== 'vline')) ? 0.85 : 0.65);
+      let pDmg = why === 'bang' ? 3.5 : ((_isMultiTurnSlash || (sh && sh !== 'hline' && sh !== 'vline')) ? 0.30 : 0.18);
       if (_isMultiTurnSlash) pDmg *= 1.15;
       if (isCombo3) pDmg *= 1.15;
       pDmg *= (1 + rt.poiseBonus() + (_ctB.poiseAdd || 0));

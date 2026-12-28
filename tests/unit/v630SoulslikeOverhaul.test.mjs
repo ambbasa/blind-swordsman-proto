@@ -119,7 +119,7 @@ test('v630 S5: groggy execution (인살) triggers within 4.2m, deals >=15% maxHp
   /* v648: 인살은 1.1초 연출로 진행 — 찌르기(0.25초)에 피해, 1.1초에 경직 종료 */
   assert.equal(z.state, 'execution');
   for (let i = 0; i < 70; i++) stepExecutionCinematic(rt, 1 / 60);
-  assert.equal(z.hp, 850);
+  assert.equal(z.hp, 1000 - Math.round(1000 * EXECUTION_CFG.hpPct));
   assert.equal(z.state, 'walk');
   assert.equal(z._execUsed, true);
   assert.equal(S.flurryTime.active, false);

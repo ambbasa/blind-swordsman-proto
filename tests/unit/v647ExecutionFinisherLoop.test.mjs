@@ -246,6 +246,7 @@ test('중복 인살·무한 경직 방지: 같은 경직에서 인살 1회, 연�
   assert.equal(canExecuteBoss(h.S, h.z), false);
   assert.equal(executeBossGroggy(h.rt, h.z, {}), null);
   h.z.state = 'walk';
+  h.z.hp = h.z.maxHp;
   h.z.poise = h.z.poiseMax;
   breakPoise(h);
   assert.equal(h.z._execUsed, false, 'new groggy resets execution use');

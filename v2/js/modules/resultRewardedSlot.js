@@ -2,7 +2,7 @@
  * 승리: 「엽전 2배 받기」 / 패배: 「보상 2배 받기」. 선택형이며 팝업·강제 노출 없음.
  * 보상은 AdsManager 가 rewarded === true 를 돌려줄 때만 지급하고, 판당 1회만 받을 수 있다.
  */
-import { getAdsManager } from './adsManager.js?v=v650';
+import { getAdsManager } from './adsManager.js?v=v651';
 
 let bound = false;
 let current = null;
@@ -15,13 +15,17 @@ function ensureButton(card) {
   btn.id = 'btnResultRewarded';
   btn.className = 'btn result-rewarded-btn';
   btn.hidden = true;
-  btn.innerHTML = '<img class="rr-ico" src="assets/ui/ico_ad_play.webp?v=v650" alt="" width="26" height="26" decoding="async" aria-hidden="true"><span class="rr-label"></span><small class="rr-sub"></small>';
-  const anchor = document.getElementById('btnTrainOffer');
-  if (anchor && anchor.parentNode === card) card.insertBefore(btn, anchor.nextSibling);
+  btn.innerHTML = '<img class="rr-ico" src="assets/ui/ico_ad_play.webp?v=v651" alt="" width="26" height="26" decoding="async" aria-hidden="true"><span class="rr-label"></span><small class="rr-sub"></small>';
+  const bonusRow = document.getElementById('resultBonusRow');
+  if (bonusRow && bonusRow.parentNode === card) bonusRow.appendChild(btn);
   else {
-    const actions = card.querySelector('.result-actions');
-    if (actions) card.insertBefore(btn, actions);
-    else card.appendChild(btn);
+    const anchor = document.getElementById('btnTrainOffer');
+    if (anchor && anchor.parentNode === card) card.insertBefore(btn, anchor.nextSibling);
+    else {
+      const actions = card.querySelector('.result-actions');
+      if (actions) card.insertBefore(btn, actions);
+      else card.appendChild(btn);
+    }
   }
   return btn;
 }
@@ -54,8 +58,8 @@ function render(rt) {
     return;
   }
   btn.disabled = false;
-  const skipTxt = st.skip === 'no_ads_plus' ? '광고 없이 받기' : (st.skip === 'skip_ticket' ? ('스킵권 ' + st.skipTickets + '장') : '광고 보고 받기');
-  setText(btn, base + ' (+' + current.bonus.toLocaleString() + '엽전)', skipTxt + ' · 오늘 ' + st.remaining + '/' + st.dailyCap + '회 남음');
+  const skipTxt = st.skip === 'no_ads_plus' ? '무광고' : (st.skip === 'skip_ticket' ? ('스킵권 ' + st.skipTickets) : '광고');
+  setText(btn, base + ' (+' + current.bonus.toLocaleString() + ')', skipTxt + ' · ' + st.remaining + '/' + st.dailyCap + '회');
 }
 
 async function onClick(rt) {

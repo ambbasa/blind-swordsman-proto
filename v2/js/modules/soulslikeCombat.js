@@ -1,4 +1,4 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v650';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v651';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -154,7 +154,8 @@ export function selectSoulslikeBossPattern(z, list, hero, opts) {
  * (연참 4회 | 경직 남은 시간 ≤ 0.6초 | 경직 누적 피해 상한 38% 도달) 일 때 탭 또는 일섬으로 발동한다. */
 export const EXECUTION_CFG = Object.freeze({
   maxDist: 4.2,
-  hpPct: 0.15,
+  hpPct: 0.21,
+  healPct: 0.05,
   minDashMul: 4.0,
   slowScale: 0.30,
   slowDur: 0.42,
@@ -362,6 +363,13 @@ function thrustImpact(rt, cine) {
   S.manualDmg = (S.manualDmg || 0) + cine.dmg;
   S.executionsN = (S.executionsN || 0) + 1;
   rewardStamina(S, STAMINA_CFG.parryReward);
+  if (EXECUTION_CFG.healPct > 0 && S.hp > 0) {
+    const mHp = rt.maxHp ? rt.maxHp() : (S.maxHp || 150);
+    const beforeH = S.hp;
+    S.hp = Math.min(mHp, beforeH + Math.round(mHp * EXECUTION_CFG.healPct));
+    const gainedH = Math.round(S.hp - beforeH);
+    if (gainedH > 0 && rt.spawnFloater && S.hero) rt.spawnFloater(S.hero.x, S.hero.z, '+' + gainedH, 'heal');
+  }
   S.hitstop = Math.max(S.hitstop || 0, EXECUTION_CFG.hitstop);
   S.shake = Math.max(S.shake || 0, 0.92);
   const g = heroGroup(rt);

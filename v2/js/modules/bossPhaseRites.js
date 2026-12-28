@@ -1,11 +1,11 @@
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v650';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v651';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v650';
-import { newSignature, signatureHint } from './signatureRites.js?v=v650';
-import { createTrial } from './actTrials.js?v=v650';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v650';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v650';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v650';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v651';
+import { newSignature, signatureHint } from './signatureRites.js?v=v651';
+import { createTrial } from './actTrials.js?v=v651';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v651';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v651';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v651';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -75,12 +75,13 @@ function totemCover(boss) {
 function bossJustDodge(z) {
   if (rt.S && (rt.S._bossDashSpamN || 0) >= 3) return;
   rt.S.slowT = Math.max(rt.S.slowT || 0, bossPat().dodgeSlow || 0.5);
+  rt.S.hitIframe = Math.max(rt.S.hitIframe || 0, 0.45);
   rt.showJudge('간발 회피 — 자세 타격!');
   if (z.pat) notePatSeen(z.pat, 'dodge');
   rt.telemetry.event('boss_pattern', { p: z.pat || null, result: 'dodge', t: +(z.stateT || 0).toFixed(2) });
   if (rt.three && rt.three.vfx3d && rt.S && rt.S.hero) rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.7, r1: 4.6, colorHex: 0x7ef2d0, coreHex: 0xf4fffc, dur: 0.36 });
   const _dgParryPoise = (rt.S && rt.S.dungeonBossMod && rt.S.dungeonBossMod.parryPoiseBonus) || 0;
-  bossPoise(z, (2.2 + (rt.swordFx(rt.save).parryPoiseAdd || 0) + (rt.relicOn(rt.save, 'sheath') ? 0.8 : 0)) * (1 + rt.poiseBonus() + _dgParryPoise));
+  bossPoise(z, (2.5 + (rt.swordFx(rt.save).parryPoiseAdd || 0) + (rt.relicOn(rt.save, 'sheath') ? 0.8 : 0)) * (1 + rt.poiseBonus() + _dgParryPoise));
 }
 /** Deterministic poise pool decrement with idempotent single-event stagger transition. */
 function bossPoise(z, n) {
@@ -403,7 +404,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v650').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v651').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;
