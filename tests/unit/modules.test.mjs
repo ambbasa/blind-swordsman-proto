@@ -1874,6 +1874,14 @@ import { clamp as sharedClamp, clamp01 as sharedClamp01, lerp as sharedLerp } fr
   console.log(`FILE & FUNCTION BLOAT RATCHET GATE PASSED (${bloat.fileCount} JS files + siman.css, 0 violations)`);
 }
 
+// Dead named/class export gate (prevents RayField-class unreferenced exports from growing back)
+{
+  const { auditUnusedExports, formatUnusedExportViolations } = await import('../../scripts/unused_export_audit.mjs');
+  const unused = auditUnusedExports(process.cwd());
+  assert.equal(unused.violations.length, 0, `Unused export audit failed:\n${formatUnusedExportViolations(unused.violations)}`);
+  console.log(`UNUSED EXPORT AUDIT GATE PASSED (${unused.filesScanned} files, 0 dead exports)`);
+}
+
 // Audio mastering contract gate across v2/assets/audio/*.wav (true-peak headroom, not silent)
 {
   const audioDir = path.resolve('v2/assets/audio');
