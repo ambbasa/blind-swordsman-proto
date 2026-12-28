@@ -1,4 +1,4 @@
-import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v656';
+import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v657';
 export const BOSS_COMBAT_P1 = Object.freeze({
   camHeroWeight: 0.65,
   camBossWeight: 0.35,

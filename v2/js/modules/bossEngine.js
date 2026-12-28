@@ -1,21 +1,21 @@
-import { createCombatJuice } from './combatJuice.js?v=v656';
-import { advanceTrial } from './actTrials.js?v=v656';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v656';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v656';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v656';
-import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v656';
-import { rewardStamina } from './soulslikeCombat.js?v=v656';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v656';
-import { stepBossGlide } from './bossMotionFix.js?v=v656';
-import { createBossOverlay } from './bossOverlay.js?v=v656';
-import { createBossProjectiles } from './bossProjectiles.js?v=v656';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v656';
-import { createEnemySpecials } from './enemySpecials.js?v=v656';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v656';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v656';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v656';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v656';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v656'; import { stepElixirPunish } from './bossElixirPunish.js?v=v656';
+import { createCombatJuice } from './combatJuice.js?v=v657';
+import { advanceTrial } from './actTrials.js?v=v657';
+import { signatureHint, tickSignature } from './signatureRites.js?v=v657';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v657';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v657';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v657';
+import { rewardStamina } from './soulslikeCombat.js?v=v657';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v657';
+import { stepBossGlide } from './bossMotionFix.js?v=v657'; import { stepBossAttackStep } from './bossAttackStep.js?v=v657';
+import { createBossOverlay } from './bossOverlay.js?v=v657';
+import { createBossProjectiles } from './bossProjectiles.js?v=v657';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v657';
+import { createEnemySpecials } from './enemySpecials.js?v=v657';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v657';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v657';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v657';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v657';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v657'; import { stepElixirPunish } from './bossElixirPunish.js?v=v657';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
@@ -36,7 +36,7 @@ function stepBoss(z, dt) {
   const bt = rt.bossTiming();
   const walkT = bt.walkT, teleT = bt.teleT, chargeSp = bt.chargeSp, chargeT = bt.chargeT, stunT = bt.stunT;
   z.state = z.state || 'walk';
-  z.stateT = (z.stateT || 0) + dt;
+  z.stateT = (z.stateT || 0) + dt; stepBossAttackStep(rt, z); /* v657 Atom 3: 평타 전진 스텝 */
   if (z._elixirPunish) stepElixirPunish(rt, z, dt);
   z.combatT = (z.combatT || 0) + dt;
   const _wantEnr = z.combatT >= 65 ? Math.min(5, 1 + Math.floor((z.combatT - 65) / 12)) : 0;
