@@ -1,4 +1,4 @@
-import { inkToCoins } from './currencyUnify.js?v=v661';
+import { inkToCoins } from './currencyUnify.js?v=v662';
 /* v2/js/modules/challengeMode.js — 심안: 묵검 v1.25 도전 모드(무한 심연 · 보스 러시 · 무늬 시련) 컨트롤러 모듈 */
 
 import { STAGES, stageOf } from './stages.js';

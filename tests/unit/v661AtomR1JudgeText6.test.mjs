@@ -83,6 +83,6 @@ test('v661 R1: 소스의 모든 showJudge 호출부는 6종 문구만 넘긴다'
   assert.deepEqual(bad, []);
 });
 
-test('v661 cache version is pinned', () => {
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/sw.js'), 'utf8'), /siman-v661/);
+test('v662 cache version is pinned', () => {
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/sw.js'), 'utf8'), /siman-v662/);
 });
