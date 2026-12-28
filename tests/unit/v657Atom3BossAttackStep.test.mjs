@@ -157,5 +157,5 @@ test('v657 자체 이동 패턴·원거리 평타에는 적용하지 않음 (이
 });
 
 test('v657 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v658/);
+  assert.match(read('v2/sw.js'), /siman-v659/);
 });

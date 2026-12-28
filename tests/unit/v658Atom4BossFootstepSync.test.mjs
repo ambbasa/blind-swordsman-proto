@@ -1,4 +1,4 @@
-/* v658 Atom 4: 보스 발걸음·이동 속도 동기화 회귀 테스트 */
+/* v659 Atom 4: 보스 발걸음·이동 속도 동기화 회귀 테스트 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ function run(speed, dirX, dirZ, frames = 90, ref = REF, start = null) {
   return s;
 }
 
-test('v658 전진: 속도에 비례해 Walk timeScale 이 변하고 0.45~1.85 로 클램프', () => {
+test('v659 전진: 속도에 비례해 Walk timeScale 이 변하고 0.45~1.85 로 클램프', () => {
   const slow = run(0.6, 1, 0);
   const mid = run(2.0, 1, 0);
   const fast = run(3.2, 1, 0);
@@ -38,7 +38,7 @@ test('v658 전진: 속도에 비례해 Walk timeScale 이 변하고 0.45~1.85 �
   assert.ok(mid.forwardDot > 0.99);
 });
 
-test('v658 후퇴(forwardDot < -0.35)는 음수 timeScale 역재생, 옆걸음은 0.75~1.05', () => {
+test('v659 후퇴(forwardDot < -0.35)는 음수 timeScale 역재생, 옆걸음은 0.75~1.05', () => {
   const back = run(1.6, -1, 0);
   assert.ok(back.forwardDot < -0.99);
   assert.equal(back.mode, 'back');
@@ -74,7 +74,7 @@ function frames(G, H, n, vx, vz = 0) {
   for (let i = 0; i < n; i++) { G.root.position.x += vx * DT; G.root.position.z += vz * DT; applyBossFootstepSync(G, H, DT); }
 }
 
-test('v658 비공격 walk 상태 정지 시 히스테리시스로 Idle 전환, 다시 움직이면 Walk 복귀', () => {
+test('v659 비공격 walk 상태 정지 시 히스테리시스로 Idle 전환, 다시 움직이면 Walk 복귀', () => {
   const G = mkG('walk');
   const H = { yaw: Math.PI / 2, st: 'boss:walk', burst: null, bossMotion: { state: 'walk', mode: 'base' } };
   frames(G, H, 5, 0);
@@ -102,7 +102,7 @@ test('v658 비공격 walk 상태 정지 시 히스테리시스로 Idle 전환, �
   assert.equal(s.idle, true);
 });
 
-test('v658 공격·시전·돌진 상태에서는 정지해도 Idle 로 바꾸지 않음 (공격 중 Idle 0건)', () => {
+test('v659 공격·시전·돌진 상태에서는 정지해도 Idle 로 바꾸지 않음 (공격 중 Idle 0건)', () => {
   for (const motion of [
     { state: 'meleeWind', mode: 'wind' }, { state: 'cast', mode: 'cast' }, { state: 'recover', mode: 'recover' },
     { state: 'chargeWind', mode: 'wind' }, { state: 'groggy', mode: 'kneel' }
@@ -121,7 +121,7 @@ test('v658 공격·시전·돌진 상태에서는 정지해도 Idle 로 바꾸�
   assert.equal(resolveBossAnim({ state: 'walk' }, true).clip, 'walk');
 });
 
-test('v658 후퇴 역재생 후 다른 클립으로 전환되면 timeScale 양수 복원', () => {
+test('v659 후퇴 역재생 후 다른 클립으로 전환되면 timeScale 양수 복원', () => {
   const G = mkG('walk');
   const H = { yaw: Math.PI / 2, st: 'boss:walk', burst: null, bossMotion: { state: 'walk', mode: 'base' } };
   frames(G, H, 90, -1.6);
@@ -135,7 +135,7 @@ test('v658 후퇴 역재생 후 다른 클립으로 전환되면 timeScale 양�
   assert.ok(G.actions.attack.timeScale > 0);
 });
 
-test('v658 순간이동 급점프(dx=10m)는 속도 스파이크에서 제외', () => {
+test('v659 순간이동 급점프(dx=10m)는 속도 스파이크에서 제외', () => {
   let s = run(2.0, 1, 0);
   const before = s.speed;
   s = stepFootstepSample(s, 10, 0, DT, 0, REF);
@@ -150,8 +150,8 @@ test('v658 순간이동 급점프(dx=10m)는 속도 스파이크에서 제외', 
   assert.ok(Math.abs(G.actions.walk.timeScale - ts) < 1e-6);
 });
 
-test('v658 glbboss 연결 및 cache version pinned', () => {
+test('v659 glbboss 연결 및 cache version pinned', () => {
   const g = read('v2/js/glbboss.js');
   assert.match(g, /applyBossFootstepSync\(G, H, dt\)/);
-  assert.match(read('v2/sw.js'), /siman-v658/);
+  assert.match(read('v2/sw.js'), /siman-v659/);
 });
