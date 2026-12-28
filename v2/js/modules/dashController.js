@@ -1,15 +1,17 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v652';
-import { createCombatJuice } from './combatJuice.js?v=v652';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v652';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v652';
+import { checkForbiddenHit } from './freeSlash.js?v=v653';
+import { createCombatJuice } from './combatJuice.js?v=v653';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v653';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v653';
+import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v653';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
   const showJudge = deps.showJudge;
   const stampSkill = deps.stampSkill;
   const { addDirRecoil, addDirCamPunch } = createCombatJuice(rt);
+  rt.consumeDashInput = function () { return consumeInputBuf(); };
 
 function ringSpiritBell(sp) {
   if (!sp) return;
@@ -357,6 +359,7 @@ function enqueueInputBuf(entry) {
 /* 선입력 버퍼 소비: 착지 0프레임에 예약된 획을 이어 붙인다. */
 function consumeInputBuf() {
   if (!rt.S) return false;
+  if (dashRecoveryActive(rt)) return false;
   let b = null;
   if (rt.S.inputQueue) {
     b = rt.S.inputQueue.shiftValid(rt.now());
@@ -497,7 +500,8 @@ function startSeg() {
   if (!rt.S.dashQueue.length) {
     rt.S.dash = null; scoreDash(rt.S.lastDash);
     openMarketFork();
-    consumeInputBuf();
+    finishPathStroke(rt);
+    if (!dashRecoveryActive(rt)) consumeInputBuf();
     rt.maybeEnd(); return;
   }
   const tgt = rt.S.dashQueue.shift();
@@ -678,6 +682,7 @@ function resolveDash(d) {
     rt.cutBoss(boss);
     if (rt.S.lastDash) rt.S.lastDash.bossCut = true;
   }
+  notePathSegment(rt, d);
 }
 function landDash(d) {
   rt.S._lastDashLandT = (rt.S && rt.S.elapsed) || 0;
@@ -739,6 +744,7 @@ function landDash(d) {
     });
     rt.telemetry.event('dash_latency', { ...entry, tInput: rec.tInput, targetIds: rec.targets.slice(), hitIds: rec.hits.map(hit => hit.id) });
   }
+  notePathLand(rt, d);
 }
 /* v2.33 16장 테마별 착지 바닥 이펙트 테이블 (강물 물보라 · 설산 눈보라 · 대숲/고목 잎 · 혈월/화재 불티) */
 const TERRAIN_LAND_FX = {

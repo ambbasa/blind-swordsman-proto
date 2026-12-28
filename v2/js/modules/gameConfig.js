@@ -64,6 +64,8 @@ export const CFG = {
   parryR: 2.4, parryPush: 1.6, parryStun: 0.35, parryDmg: 15, parryCd: 0.45, parryFailCd: 0.2, parryIframe: 0.2, parryHitstop: 0.05,
   /* 선입력 버퍼 */
   inputBufMs: 200,
+  /* v653 연결 일섬: 한 획이 끝난 뒤 납도 후딜(초) */
+  dashRecoverySec: 0.30,
   /* 참(斬) 필살기 */
   cleaveCharge: 100, cleaveR: 12, cleaveDmgMul: 3, cleaveBossDmg: 60, cleaveGainKill: 1.8, cleaveRefundPerKill: 0, cleaveCd: 8.0, cleaveGainWave: 10, cleaveGainBoss: 10,
   /* 자석 수집 */

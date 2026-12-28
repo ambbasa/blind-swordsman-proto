@@ -5,7 +5,7 @@
  * 주인공 현재 위치(hero.x, hero.z)에서 출발하는 3D 바닥(XZ) 연쇄 일섬 경로로 변환한다.
  */
 
-export const CHAIN_DMG_MUL = Object.freeze([1.0, 1.18, 1.38, 1.60, 1.85]);
+export const CHAIN_DMG_MUL = Object.freeze([1.0, 1.15, 1.30, 1.45, 1.60]);
 
 /** 꺾임 구간 인덱스(0~4)에 따른 연쇄 가속 피해 배율 */
 export function segmentDamageMultiplier(segIdx) {

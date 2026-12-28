@@ -1,7 +1,8 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v652';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v652';
-import { stepExecutionCinematic } from './soulslikeCombat.js?v=v652';
-import { computeVisionRadius } from './bossVision.js?v=v652';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v653';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v653';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v653';
+import { computeVisionRadius } from './bossVision.js?v=v653';
+import { tickChainedSlash } from './bossPathGimmicks.js?v=v653';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -464,7 +465,7 @@ function loop(ts) {
     }
     if (!(rt.S && rt.S.heroDying)) rt.stepDash(dt);
   }
-  rt.updateCam(dt, raw);
+  if (rt.S) tickChainedSlash(rt, rt.consumeDashInput); rt.updateCam(dt, raw);
   if (rt.three) {
     /* v0.22 무한 청크: 영웅이 청크를 넘으면 3×3 창을 밀고 새 청크를 세운다. */
     if (rt.three.chunks) rt.three.chunks.update(raw, ts * 0.001, rt.S ? rt.S.hero.x : 0, rt.S ? rt.S.hero.z : 0);

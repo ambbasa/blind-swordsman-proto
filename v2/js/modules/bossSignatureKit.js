@@ -1,13 +1,13 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v652';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v652';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v652';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v652';
-import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v652';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v652';
-import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v652';
+import { clamp01 } from './mathUtil.js?v=v653';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v653';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v653';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v653';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v653';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v653';
+import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v653';
 
 /* v648: 고유 틀(kind)은 표시용, 실제 동작은 baseKind 를 따른다 */
 function sigKind(spec) { return sigBaseKind(spec); }
@@ -184,10 +184,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v652').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v653').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v652').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v653').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
@@ -963,7 +963,7 @@ export function stepSignatureSkill(rt, z, dt, helpers) {
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 3.6 + t * 0.35, colorHex: spec.colorHex, dur: 0.32 });
     }
   }
-  stepSignatureAction(rt, z, g, spec, dt, t, helpers);
+  if (!g.pathHold) stepSignatureAction(rt, z, g, spec, dt, t, helpers);
 
   if (g.sweetAt > 0 && t >= g.sweetAt && !g.sweetOpen) {
     g.sweetOpen = true;
