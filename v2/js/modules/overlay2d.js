@@ -1,5 +1,5 @@
-import { createDashController } from './dashController.js?v=v660';
-import { drawWorldTag } from './bossOverlay.js?v=v660';
+import { createDashController } from './dashController.js?v=v661';
+import { drawWorldTag } from './bossOverlay.js?v=v661';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -1282,7 +1282,9 @@ function failHint() {
   }
   return pool.map(function (s) { return rt.SHAPE_HINT[s] || rt.SHAPE_MARK[s] || s; }).filter(Boolean).join(' ');
 }
+const JUDGE_FLASH_TEXTS = new Set(['간파!', '패링!', '인살!', '회피!', '파훼!', '빈틈!']);
 function showJudge(text) {
+  if (!JUDGE_FLASH_TEXTS.has(text)) return;
   const el = $('judgeFlash');
   if (!el) return;
   const app = $('app');

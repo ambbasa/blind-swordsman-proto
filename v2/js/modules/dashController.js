@@ -1,10 +1,10 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v660';
-import { createCombatJuice } from './combatJuice.js?v=v660';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v660';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v660';
-import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v660';
+import { checkForbiddenHit } from './freeSlash.js?v=v661';
+import { createCombatJuice } from './combatJuice.js?v=v661';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v661';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v661';
+import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v661';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -73,7 +73,6 @@ function triggerComboBurst(n) {
       app.classList.remove('combo-burst');
     }, hold);
   }
-  showJudge(n + '콤보!');
   if (rt.audio) rt.audio.explode();
   if (rt.three && rt.three.bloom && rt.three.bloom.setStrength && rt.fxQ !== 'off') {
     /* 콤보 버스트 순간에는 프리셋보다 조금 더 밝게 번쩍였다가 돌아온다(임계값 1.15 는 그대로). */
@@ -111,7 +110,6 @@ function comboBreak() {
     rt.S.comboIdle = 0;
     rt.S.emberBuffMul = 1 + (swFx.emberMul || 0.30);
     if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.4, r1: 2.8, colorHex: 0xff6a28, dur: 0.45 });
-    showJudge('화살검 불씨 유지 · 다음 일섬 +' + Math.round((swFx.emberMul || 0.30) * 100) + '%');
     rt.telemetry.event('sword', { id: 'hwa', combo: c, saveN: rt.S._emberSaveUsed });
     return;
   }
@@ -138,7 +136,6 @@ function comboReward(n) {
   rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.2);
   if (rt.audio) { if (rt.audio.bell) rt.audio.bell(0, 'bolt'); if (rt.audio.parry) rt.audio.parry(); }
   if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.5, r1: 3.2, colorHex: 0xffd25a, dur: 0.48 });
-  showJudge(n + '콤보 · ' + bits.join(' · '));
   rt.telemetry.event('combo_tier', { n: n, stage: rt.S.stageNo, reward: bits.slice() });
   return bits;
 }
@@ -386,7 +383,6 @@ function beginDash(shape, opts) {
   if (rt.S._execCine && !rt.S._execCine.done) return null; /* v647: 인살 연출 중 일섬 입력 잠금 */
   /* §6.1 뿌리: 착지 직후 0.4초는 몸이 묶인다 — 획은 예약으로 남는다. */
   if (rt.terrainDashingBlocked()) {
-    showJudge('뿌리에 묶였다');
     enqueueInputBuf({ type: shape, dir: (('dir' in opts) ? opts.dir : (rt.S.lastStrokeDir || null)), t0: opts.tInput || rt.now(), ttl: 550, quality: opts.quality });
     return { type: shape, targets: [], hits: [], items: [], bound: true };
   }
@@ -404,7 +400,6 @@ function beginDash(shape, opts) {
     }
     const hint = nearby && rt.SHAPE_MARK[rt.spiritShape(nearby)];
     if (rt.audio && rt.audio.whiff) rt.audio.whiff();
-    showJudge(hint ? ('대상 없음 · ' + hint + ' 그리기') : '대상 없음');
     rt.toast(hint ? ('가까운 혼령을 향해 ' + hint) : '적을 향해 원하는 방향으로 그어 일섬하세요');
     return { type: shape, targets: [], hits: [], items: [] };
   }
@@ -413,7 +408,7 @@ function beginDash(shape, opts) {
   if ((rt.S.elemSlots || []).length >= 2) rt.S.elemIdx = ((rt.S.elemIdx || 0) + 1) % 2;
   const tStart = rt.now();
   const _stRes = consumeDashStamina(rt.S);
-  if (_stRes.exhausted) { showJudge('숨참'); if (rt.audio && rt.audio.whiff) rt.audio.whiff(false); }
+  if (_stRes.exhausted) { if (rt.audio && rt.audio.whiff) rt.audio.whiff(false); }
   const rec = {
     type: shape, targets: targets.map(function (t) { return t.id; }), hits: [], items: [],
     t0: tStart, tInput: opts.tInput || tStart, chained: !!opts.chained, hitstopMs: 0,
@@ -433,7 +428,6 @@ function beginFreeDash(plan, opts) {
   opts = opts || {};
   if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash || (rt.S.flaskDrinkT || 0) > 0 || !plan || !plan.valid || !plan.segments.length) return null;
   if (rt.terrainDashingBlocked()) {
-    showJudge('뿌리에 묶였다');
     enqueueInputBuf({ freePlan: plan, type: 'hline', t0: opts.tInput || rt.now(), ttl: 550, quality: opts.quality ?? 1 });
     return { type: 'free', targets: [], hits: [], items: [], bound: true };
   }
@@ -458,7 +452,7 @@ function beginFreeDash(plan, opts) {
     };
   });
   const _stRes = consumeDashStamina(rt.S);
-  if (_stRes.exhausted) { showJudge('숨참'); if (rt.audio && rt.audio.whiff) rt.audio.whiff(false); }
+  if (_stRes.exhausted) { if (rt.audio && rt.audio.whiff) rt.audio.whiff(false); }
   const rec = {
     type: shapeByTurns,
     freeSlash: true,
@@ -604,7 +598,7 @@ function startSeg() {
       if (rt.addCharge) rt.addCharge(_jd.charge);
       if (rt.addHitstop) rt.addHitstop(_jd.hitstop);
       addDirCamPunch(to.x - from.x, to.z - from.z, 0.30, 0.14, BOSS_COMBAT_P1.zoomPunchJust);
-      showJudge(_jd.label);
+      rt.showJudge('간파!');
       if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, _jd.label, 'crit');
       if (rt.three && rt.three.vfx3d && rt.S.hero) {
         rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.6, r1: 4.2, colorHex: 0xd6b26c, coreHex: 0xfff8e4, dur: 0.32 });
@@ -637,7 +631,6 @@ function resolveDash(d) {
     if (fh.ward?.ring) fh.ward.ring.failed = true;
     rt.S.iframe = 0;
     if (rt.heroHurtForce) rt.heroHurtForce(18, '저주 기물을 베었습니다.', { vuln: false });
-    showJudge('저주 기물 피격!');
     rt.toast('붉은 저주 기물(✕)은 피해 꺾어 베세요');
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(fh.hitX, fh.hitZ, 16, { color: 0xff3b30, speed: 7.5 });
     if (rt.audio && rt.audio.explode) rt.audio.explode();
@@ -645,7 +638,6 @@ function resolveDash(d) {
   }
   if (d.shieldHit) {
     const sh = d.shieldHit;
-    showJudge('철갑 방패 막힘 · 등 뒤로 꺾기!');
     if (rt.spawnFloater) rt.spawnFloater(sh.hitX, sh.hitZ, '방패 막힘', 'warn');
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(sh.hitX, sh.hitZ, 14, { color: 0xffe07a, speed: 6.5 });
     if (rt.audio && rt.audio.parry) rt.audio.parry();
@@ -725,7 +717,6 @@ function landDash(d) {
       rt.S.elapsed <= lesson.until && stroke.hits.some(hit => hit.why === 'slash' && hit.id === lesson.target.id)) {
     const count = new Set(stroke.hits.filter(hit => hit.why === 'slash').map(hit => hit.id)).size;
     rt.hideGuide();
-    showJudge('조준 성공 · ' + count + '마리 명중');
     rt.S.aimLesson = null;
   }
   /* v0.49.2 P0 계측: 단타·연타·다수 처치별 입력→돌진→착지 지연 기록 */

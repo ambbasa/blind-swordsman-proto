@@ -1,5 +1,5 @@
 /* v2/js/modules/bossTotemReflect.js — 심안: 묵검 v445 보스 소환수·토템·반사 궤적 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v660';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v661';
 
 export function createBossTotemReflect(deps) {
   const {
@@ -93,7 +93,6 @@ function reflectTotem(t, b) {
   rt.S.reflects.push({ x: t.x, z: t.z, t: 0, mesh: mesh });
   addShake(0.3);
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(t.x, t.z, { radius: 1.8, colorHex: 0xffd25a, ring: true, sparkCount: 10, debrisCount: 4, smokeCount: 2 });
-  rt.showJudge('역류!');
   if (rt.audio) rt.audio.gong();
   rt.assignSpiritTargets();
 }
@@ -106,7 +105,7 @@ function reflectHit(b) {
   addGoldEdge(0.18);
   addShake(0.75);
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(b.x, b.z, { radius: 2.8, colorHex: 0xffd25a, ring: true, sparkCount: 16, debrisCount: 6, smokeTint: 'soot', smokeCount: 4 });
-  rt.showJudge('역류 명중!');
+  rt.showJudge('파훼!');
   rt.toast('기물이 되돌아가 귀물이 휘청입니다 — 지금 베세요');
   if (rt.audio) { rt.audio.drum(); rt.audio.hit(false); }
   bossPoise(b, rt.CFG.reflectPoise || 1);

@@ -1,6 +1,6 @@
 /* v2/js/modules/combatVisualLoot.js — 심안: 묵검 v445 3D 검기 아크·잔영·사망 연출·전리품 흡수 모듈 */
 
-import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v660';
+import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v661';
 
 export function createCombatVisualLoot(deps) {
   const {
@@ -187,7 +187,7 @@ function cutSpirit(s) {
     rt.notePatSeen('shuffle', 'lock');
     rt.bossPoise(s, 1.5);
     rt.bossFx.triggerSmokeBurst(s.x, s.z, true);
-    rt.showJudge('무늬 고정! 강인도 타격!');
+    rt.showJudge('파훼!');
     if (rt.audio) rt.audio.breakCue();
     if (s.state === 'shuffle') { s.openUntil = Math.max(s.openUntil || 0, rt.S.elapsed + 1.8); }
     return;
@@ -202,7 +202,7 @@ function cutSpirit(s) {
     s.openUntil = rt.S.elapsed + 1.8 + (s.chilled ? 0.4 : 0);
     s.chilled = false; s.state = 'stun'; s.stateT = 0; s.leapY = 0;
     rt.bossFx.triggerSmokeBurst(s.x, s.z, true);
-    rt.showJudge(wasClones ? '본체 간파 · 빈틈!' : '은신 간파 · 빈틈!');
+    rt.showJudge('빈틈!');
     if (rt.audio) rt.audio.breakCue();
   }
 }
@@ -361,7 +361,6 @@ function collectItem(it, rec) {
     /* v2.09: 일섬 횟수 최대 5회 상한 고정 (일반 드롭에서는 제거, 상한 도달 시 엽전 +10) */
     if ((rt.S.dashCount || 1) >= 5 || (rt.S.floorDash || 0) >= 3) {
       rt.save.coins += 10; rt.persist();
-      rt.showJudge('일섬 상한 · 엽전 +10');
     } else {
       rt.S.floorDash = (rt.S.floorDash || 0) + 1;
       rt.S.dashCount = Math.min(5, (rt.S.dashCount || 1) + 1);
@@ -381,7 +380,6 @@ function collectItem(it, rec) {
     const chHeal = Math.max(20, Math.round(rt.maxHp() * 0.15));
     rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + chHeal);
     addCharge(10);
-    rt.showJudge('부적 상자! 체력 +' + chHeal + ' · 참 +10');
     openLevelUp();
   } else if (it.kind === 'heal') {
     rt.S.hp = Math.min(rt.maxHp(), rt.S.hp + Math.max(35, Math.round(rt.maxHp() * 0.25)));
@@ -390,11 +388,9 @@ function collectItem(it, rec) {
     const herbAmt = Math.max(rt.CFG.herbHeal || 30, Math.round(rt.maxHp() * 0.20));
     const restored = Math.min(rt.maxHp() - rt.S.hp, herbAmt);
     rt.S.hp += restored;
-    rt.showJudge(restored ? '체력 +' + restored : '체력 가득');
     if (rt.audio && rt.audio.pickup) rt.audio.pickup(1);
   } else if (it.kind === 'magnet') {
     /* 자석 부적: 바닥 아이템 전부를 한 번에 */
-    rt.showJudge('자석 부적!');
     rt.absorbAllItems(it);
   } else if (it.kind === 'bang') {
     /* 화약 부적: 화면 안 광역 폭발 */
@@ -405,7 +401,6 @@ function collectItem(it, rec) {
   else if (it.kind === 'ice' || it.kind === 'fire' || it.kind === 'poison') {
     /* v0.23: 바닥 원소 부적은 12초 임시 부여 — 레벨업으로 키운 원소 각인을 덮어쓰지 않는다. */
     rt.S.tempElem = { el: it.kind, t: rt.CFG.tempElemDur || 12 };
-    rt.showJudge(rt.elemNameOf(it.kind) + ' 부적 ' + Math.round(rt.CFG.tempElemDur || 12) + '초');
     if (rt.audio && rt.audio.pickup) rt.audio.pickup(1);
   }
   else if (it.kind === 'bell') rt.startBell(it.shape, it.dur);
@@ -421,7 +416,7 @@ function addCharge(n) {
   const _dgCharge = (rt.S.dungeonBossMod && rt.S.dungeonBossMod.chargeBonus) || 0;
   const mul = (1 + 0.10 * (rt.S.chargeLv || 0) + (codexB().chargeAdd || 0) + _dgCharge) * _srMul;
   rt.S.charge = Math.min(max, before + n * mul);
-  if (before < max && rt.S.charge >= max) { rt.showJudge('참 준비'); if (rt.audio) rt.audio.bell(0, 'bolt'); }
+  if (before < max && rt.S.charge >= max) { if (rt.audio) rt.audio.bell(0, 'bolt'); }
 }
 /* 스킬 진화: 조합이 갖춰지면 화면과 손에서 바로 티나는 효과가 켜진다.
    v0.22: 강화 레벨(upLv)까지 조건에 넣어 '한 번 집은 것'이 아니라 '키운 것'으로 진화한다. */

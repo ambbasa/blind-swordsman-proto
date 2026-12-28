@@ -1,5 +1,5 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v660';
-import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v660';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v661';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v661';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -214,7 +214,6 @@ export function markGroggyCapReached(rt, z) {
 function announceExecutionReady(rt, z) {
   if (!rt) return;
   z._execReadyAnnounced = true;
-  if (rt.showJudge) rt.showJudge('인살 가능!');
   if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '인살 가능 · 탭 또는 일섬', 'crit');
   if (rt.audio && rt.audio.bossGlintTick) { try { rt.audio.bossGlintTick(); } catch (e) { /* non-fatal */ } }
 }
@@ -538,12 +537,10 @@ export function useBossFlask(rt) {
   if (S.flaskDrinkT > 0 || S.dash) return false;
   if (S.bossFlasks == null) initBossFlasks(S);
   if ((S.bossFlasks || 0) <= 0) {
-    if (rt.showJudge) rt.showJudge('영약 소진');
     return false;
   }
   const mHp = rt.maxHp ? rt.maxHp() : 150;
   if ((S.hp || 0) >= mHp) {
-    if (rt.showJudge) rt.showJudge('체력 가득');
     return false;
   }
   S.bossFlasks -= 1;

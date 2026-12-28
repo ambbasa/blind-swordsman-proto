@@ -9,7 +9,7 @@
  *  - II 국면 리듬: 시그니처 진행 속도 ×1.08 (대응 색·answer 는 그대로)
  *  - 전환 시 배너·판정 문구로 변주를 알린다.
  */
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v660';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v661';
 
 export const MIDBOSS_P2_TEMPO = 1.08;
 
@@ -69,7 +69,6 @@ export function markMidbossPhase2(rt, z) {
   z.midbossP2Variant = { id: v.id, type: v.type, used: 0 };
   const label = (spec ? spec.name : v.id) + ' · ' + (P2_VARIANT_LABEL[v.type] || '변주');
   z.midbossP2Label = label;
-  if (rt.showJudge) rt.showJudge('II 국면 변주 — ' + label);
   if (rt.telemetry && rt.telemetry.event) rt.telemetry.event('midboss_phase2_variant', { stage: S.stageNo, id: v.id, type: v.type });
   return z.midbossP2Variant;
 }
@@ -89,7 +88,6 @@ export function restartP2Variant(rt, z, g, spec, setOpacity, lanePoint) {
   if (g.p2Variant === 'dashTurn' && spec.shape === 'cross_slash') { const c = lanePoint(z.x, z.z, g.aimA, 3.2); g.cx = c.x; g.cz = c.z; }
   if (g.p2Variant === 'reAmbush') setOpacity(rt, z, 0.22);
   z.stateT = 0;
-  if (rt.showJudge) rt.showJudge(g.p2Variant === 'reAmbush' ? '재급습!' : (g.p2Variant === 'dashTurn' ? '방향 전환!' : '2연속!'));
   return true;
 }
 
@@ -100,7 +98,6 @@ export function tagP2Variant(rt, z, g, spec, id, p2) {
     g.p2Variant = vt;
     g.p2Second = false;
     if (z.midbossP2Variant) z.midbossP2Variant.used = (z.midbossP2Variant.used || 0) + 1;
-    if (rt.showJudge) rt.showJudge('II 국면 변주 · ' + spec.name + ' — ' + (P2_VARIANT_LABEL[vt] || '변주'));
   }
   if (p2) g.p2Tempo = true;
   if (spec.baseKind) g.uniqueKind = spec.kind;

@@ -1,7 +1,7 @@
 /* v2/js/modules/upgradeApplier.js — 심안: 묵검 v442 런 강화·카드 설명·퀵픽·유파 각성 적용 모듈 */
 import { RUN_UPGRADES } from './upgrades.js';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v660';
-import { createLevelUpUi } from './levelUpUi.js?v=v660';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v661';
+import { createLevelUpUi } from './levelUpUi.js?v=v661';
 
 const UPGRADE_FX = {
   dmg: 'vermilion', width: 'jade', dash: 'jade', ring: 'paper', charge: 'gold',
@@ -157,8 +157,8 @@ export function createUpgradeApplier(deps) {
     else if (id === 'perfect') { rt.toast('정확한 획 Lv' + rt.S.upLv.perfect); }
     else if (id === 'parry') { rt.toast('칼집 각성 Lv' + rt.S.upLv.parry); }
     else if (id === 'charge') rt.S.chargeLv = (rt.S.chargeLv || 0) + 1;
-    else if (id === 'ward') { activateWard(); rt.showJudge('호신 결계 Lv' + rt.S.upLv.ward); }
-    else if (id === 'bolt') { rt.S.boltT = boltPeriod(); rt.showJudge('벼락부적 Lv' + rt.S.upLv.bolt); }
+    else if (id === 'ward') { activateWard(); }
+    else if (id === 'bolt') { rt.S.boltT = boltPeriod(); }
     else if (id === 'echo') { rt.toast('메아리 칼 Lv' + rt.S.upLv.echo); }
     else if (id === 'reson') { rt.toast('방울 공명 Lv' + rt.S.upLv.reson); }
     else if (id === 'counter') { rt.toast('칼집 반격 Lv' + rt.S.upLv.counter); }

@@ -1,10 +1,10 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v660';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v661';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v660';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v660';
-import { attachDropModel } from './dropModels3d.js?v=v660';
-import { computeBossHitboxRadius } from './bossCombatP1.js?v=v660';
-import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v660';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v661';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v661';
+import { attachDropModel } from './dropModels3d.js?v=v661';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v661';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v661';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -791,7 +791,6 @@ function spawnBoss(opts) {
     const sv = rt.save;
     if (sv && !sv.seenSoulGuide && rt.showJudge) {
       sv.seenSoulGuide = true;
-      rt.showJudge('평시엔 강인도 · 회피 뒤 빈틈에 폭딜 · 기믹 파훼로 그로기');
     }
   } catch (e2) { /* 안내 실패는 전투에 영향 없음 */ }
   initBossFlasks(rt.S); initStamina(rt.S);
@@ -934,7 +933,6 @@ function spawnZombie(opts) {
       }
     }
     const _eLabel = { shield: '철갑', ward: '혈석', fog: '흑무', rush: '돌진', split: '분열' }[e.eliteAttr] || '정예';
-    if (rt.showJudge) rt.showJudge('정예 출현 · ' + _eLabel);
     rt.S._eliteTipSeen = rt.S._eliteTipSeen || {};
     if (!rt.S._eliteTipSeen[e.eliteAttr] && rt.toast) {
       rt.S._eliteTipSeen[e.eliteAttr] = true;
@@ -1026,7 +1024,6 @@ function breakJar(j) {
       if (z.alive) { z.burn = Math.max(z.burn || 0, 3.0); if (rt.tintZombie) rt.tintZombie(z); }
     });
     rt.addCharge(5);
-    rt.showJudge('1막 화로 점화 · 광역 연소!');
   } else if (actNo === 2) {
     (rt.S.zombies || []).forEach(function (z) {
       if (!z || !z.alive || Math.hypot(z.x - j.x, z.z - j.z) > 4.8 + (z.r || 0.5)) return;
@@ -1035,12 +1032,10 @@ function breakJar(j) {
       if (rt.tintZombie) rt.tintZombie(z);
     });
     rt.addCharge(6);
-    rt.showJudge('2막 빙정 등불 · 광역 빙결!');
   } else if (actNo === 3) {
     if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
     rt.S.parryRiposteT = Math.max(rt.S.parryRiposteT || 0, 4.0);
     rt.addCharge(12);
-    rt.showJudge('3막 혈석 공명 · 반격 일섬 충전!');
   } else {
     if (rt.audio && rt.audio.rewardOpen) rt.audio.rewardOpen();
     (rt.S.zombies || []).forEach(function (z) {
@@ -1053,7 +1048,6 @@ function breakJar(j) {
     rt.S.hp = Math.min(rt.maxHp(), (rt.S.hp || 0) + Math.round(rt.maxHp() * 0.12));
     rt.renderHud();
     rt.addCharge(8);
-    rt.showJudge('4막 심연 파동 · 충격파 & 회복!');
   }
   return true;
 }
@@ -1078,7 +1072,6 @@ function firecrackerBurst() {
     if (z.isBoss) {
       rt.hurtZombie(z,z.maxHp*.05,'bang',null);
       z.stun = Math.max(z.stun || 0, 0.8);
-      rt.showJudge('화약 폭발!');
       return;
     }
     if (rt.dist(z, rt.S.hero) > R + (z.r || 0.5)) return;
@@ -1090,7 +1083,6 @@ function firecrackerBurst() {
   rt.inkFx.ring(R, rt.FX_COLORS.fire, 0.8);
   rt.inkFx.ring(R * 0.6, rt.FX_COLORS.gold, 0.6);
   if (rt.audio && !rt.qa.mute) rt.audio.explode();
-  rt.showJudge('화약 부적!');
   rt.triggerSightWave();
   return killed;
 }

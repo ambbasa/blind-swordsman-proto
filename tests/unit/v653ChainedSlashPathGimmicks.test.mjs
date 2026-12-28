@@ -119,7 +119,7 @@ test('v653 chained slash: +4 charge per linked segment and 3+ segment finish bon
   rt.S.dashQueue = [];
   notePathLand(rt, { to: { x: 0, z: 0 } });
   assert.equal(foe.hits, 1);
-  assert.ok(rt.log.judge.some((j) => j.includes('3연결')));
+  assert.deepEqual(rt.log.judge, []);
 
   const rt2 = makeRt();
   const foe2 = { alive: true, x: 1, z: 0, r: 0.5, hp: 100 };
@@ -178,7 +178,7 @@ test('v653 TOP1 single stroke link: single slash on one prop fails and respawns 
   finishPathStroke(rt);
   assert.ok(b.dg);
   assert.equal(p1.pathCut, true);
-  assert.ok(rt.log.judge.some((j) => j.includes('한 획으로 동시 절단')));
+  assert.deepEqual(rt.log.judge, []);
   rt.advance(300);
   tickChainedSlash(rt);
   assert.equal(p1.pathCut, true);
@@ -316,7 +316,7 @@ test('v653 TOP4 cross cut: shallow angle or single pass fails', () => {
   stroke(a.rt, [[[-5, -1], [5, 1]], [[5, 1], [-5, 0.2]]]);
   finishPathStroke(a.rt);
   assert.ok(a.b.dg);
-  assert.ok(a.rt.log.judge.some((j) => j.includes('사잇각')));
+  assert.deepEqual(a.rt.log.judge, []);
 
   const c = setupCross();
   stroke(c.rt, [[[-5, 0], [5, 0]]]);

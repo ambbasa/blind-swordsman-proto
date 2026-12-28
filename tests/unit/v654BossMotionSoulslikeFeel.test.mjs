@@ -143,7 +143,7 @@ test('v654 평시 일섬 강인도는 절반, recover 반격은 HP 폭딜 창', 
 
 test('v654 시전 중 정면 맞일섬은 튕겨내고 배후·경로 기믹은 예외', () => {
   const ce = read('v2/js/modules/combatEngine.js');
-  assert.ok(ce.includes('튕겨냄 · 회피 후 빈틈을 노려라'));
+  assert.ok(ce.includes('if (deflect) applyCastDeflect(rt, z);'));
   assert.ok(ce.includes('!(z.pathG && !z.pathG.done)'));
   assert.ok(ce.includes('.backstab'));
   assert.match(read('v2/js/modules/bossSoulslikeA.js'), /export function applyCastDeflect/);
@@ -165,5 +165,5 @@ test('v654 경로 기믹 미파훼 종료 시 강인도 회복과 다음 공격 
 });
 
 test('v654 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v660/);
+  assert.match(read('v2/sw.js'), /siman-v661/);
 });

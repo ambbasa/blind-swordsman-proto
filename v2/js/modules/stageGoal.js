@@ -81,7 +81,6 @@ export function createStageGoalController(deps) {
     const g = S && S.goal;
     if (!g || g.ok) return;
     g.ok = true;
-    showJudge('부목표 달성');
     toast('부목표 달성 — ' + g.label + (msg ? ' · ' + msg : ''));
     S.goldEdge = Math.max(S.goldEdge || 0, 0.25);
     const audio = getAudio();
@@ -107,7 +106,6 @@ export function createStageGoalController(deps) {
     if (g.id === 'shapeLock' && goalWindowOn() && type !== 'tap' && type !== 'circle' && totemShapes.indexOf(type) < 0 && type !== g.shape) {
       g.fail = true;
       renderGoalHud();
-      showJudge('다른 무늬 — 목표 실패');
       toast('부목표 실패: ' + g.label + ' — ' + (shapeMark[g.shape] || '') + '만 써야 했습니다');
       telemetry.event('subgoal', { id: g.id, result: 'fail', got: type, want: g.shape });
       return true;

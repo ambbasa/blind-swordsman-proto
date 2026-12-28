@@ -153,7 +153,7 @@ function stepEnemySpecial(z, dt, d, frozen, zsp) {
       if (z.fuse <= 0) { bomberBlast(z); return true; }
       return true;
     }
-    if (d < (kd.fuseR || 2.0)) { z.fuse = kd.fuse || 0.85; rt.showJudge('자폭!'); return true; }
+    if (d < (kd.fuseR || 2.0)) { z.fuse = kd.fuse || 0.85; return true; }
     z.x += ux * sp * dt; z.z += uz * sp * dt;
     return true;
   }
@@ -168,7 +168,6 @@ function mirrorSave(why) {
   rt.S.mirrorCd = 45.0;
   rt.S.iframe = Math.max(rt.S.iframe || 0, rt.CFG.iframeMs / 1000);
   addGoldEdge(0.2);
-  rt.showJudge('거울이 막았다');
   if (rt.three && rt.three.vfx3d && rt.S && rt.S.hero) {
     rt.three.vfx3d.syncWardDome(rt.S.hero.x, rt.S.hero.z, false, { hitPulse: true });
     rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, { r0: 0.8, r1: 4.4, colorHex: 0x62e8c8, coreHex: 0xfff8dc, dur: 0.40 });

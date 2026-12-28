@@ -1,21 +1,21 @@
-import { createCombatJuice } from './combatJuice.js?v=v660';
-import { advanceTrial } from './actTrials.js?v=v660';
-import { signatureHint, tickSignature } from './signatureRites.js?v=v660';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v660';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v660';
-import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v660';
-import { rewardStamina } from './soulslikeCombat.js?v=v660';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v660';
-import { stepBossGlide } from './bossMotionFix.js?v=v660'; import { stepBossAttackStep } from './bossAttackStep.js?v=v660';
-import { createBossOverlay } from './bossOverlay.js?v=v660';
-import { createBossProjectiles } from './bossProjectiles.js?v=v660';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v660';
-import { createEnemySpecials } from './enemySpecials.js?v=v660';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v660';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v660';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v660';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v660';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v660'; import { stepElixirPunish } from './bossElixirPunish.js?v=v660';
+import { createCombatJuice } from './combatJuice.js?v=v661';
+import { advanceTrial } from './actTrials.js?v=v661';
+import { tickSignature } from './signatureRites.js?v=v661';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v661';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v661';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v661';
+import { rewardStamina } from './soulslikeCombat.js?v=v661';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v661';
+import { stepBossGlide } from './bossMotionFix.js?v=v661'; import { stepBossAttackStep } from './bossAttackStep.js?v=v661';
+import { createBossOverlay } from './bossOverlay.js?v=v661';
+import { createBossProjectiles } from './bossProjectiles.js?v=v661';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v661';
+import { createEnemySpecials } from './enemySpecials.js?v=v661';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v661';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v661';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v661';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v661';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v661'; import { stepElixirPunish } from './bossElixirPunish.js?v=v661';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
@@ -68,7 +68,6 @@ function stepBoss(z, dt) {
     const pulse = signature.pulse;
     const outcome = tickSignature(signature, z, rt.S.hero, dt, rt.clampPointToArena);
     if (beat !== signature.beat) {
-      rt.showJudge(signatureHint(signature));
       if (signature.kind === 'sheath' && signature.beat === 3) signature.releaseAt = rt.now();
       if (signature.beat === 1) playAudio('gong'); else playAudio('bell', 0, 'bolt');
     }
@@ -102,13 +101,11 @@ function stepBoss(z, dt) {
       z.openUntil = rt.S.elapsed + opening;
       rt.addCharge(15); playAudio('gong');
       rt.three?.vfx3d?.spawnSwirl(z.x, z.z, { r0: 1.2, r1: 5, accentHex: 0xffcc62, dur: 0.55 });
-      rt.showJudge(signature.name + ' 완파 · ' + opening + '초 빈틈!');
+      rt.showJudge('파훼!');
     } else {
       if (outcome === 'hit') {
-        if (signature.failureHint) rt.showJudge(signature.failureHint);
         heroHurtForce(32, signature.failureHint || signature.name + ' 피격');
       }
-      else rt.showJudge(signature.kind === 'pearls' ? '반납 기회 종료' : '회피 · 빈틈 없음');
       if (required && z.hp <= z.maxHp * 0.10 + 0.001) z.finaleRetryAt = rt.S.elapsed + 2.5;
     }
     rt.telemetry.event('boss_signature', {stage: rt.S.stageNo, kind: signature.kind, outcome});
@@ -140,7 +137,7 @@ function stepBoss(z, dt) {
         rt.addCharge(15);
         playAudio('gong');
         if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 5.2, colorHex: 0xffe078, dur: 0.42 });
-        rt.showJudge(t.name + ' 완파 · 3초 빈틈!');
+        rt.showJudge('파훼!');
       } else {
         heroHurtForce(32, t.name + ' 파훼 실패');
         if (z.hp <= z.maxHp * 0.10 + 0.001) z.finaleRetryAt = rt.S.elapsed + 2.5;
@@ -187,7 +184,6 @@ function stepBoss(z, dt) {
         z._hugT = (z._hugT || 0) + dt;
         if (z._hugT >= 1.2) {
           z._hugWarnT = 0.55;
-          rt.showJudge('근접 파동 · 이탈!');
           if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 3.2, r1: 0.6, colorHex: 0xff7852, dur: 0.54 });
           if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'vline');
         }
@@ -609,7 +605,6 @@ function applyVulnStack(why, customDmg) {
   rt.S.vulnStacks = Math.min(3, (rt.S.vulnStacks || 0) + 1);
   rt.S.vulnT = 10.0;
   if (rt.renderVulnBadge) rt.renderVulnBadge();
-  rt.showJudge(rt.S.vulnStacks >= 3 ? '취약 3중첩! (+75%)' : ('취약 중첩 ' + rt.S.vulnStacks + ' (10초)'));
 }
 /* v1.03 기믹 특정 구역 전용 혼령 생성 및 정리 (자유 이동이 없는 게임에서 이동 수단 100% 보장) */
 function clearZoneSpirits(tag) {
@@ -866,7 +861,6 @@ function rhythmTap() {
     if (rt.three && rt.three.vfx3d && rt.S.hero) rt.three.vfx3d.spawnSparks(rt.S.hero.x, rt.S.hero.z, 14, { color: 0x85f5d4, speed: 7.5 });
     z._strikeFxT = 0.24;
     bossPoise(z, 1.35);
-    rt.showJudge('막아냈다! ' + rh.ok + '/3');
     return { rhythm: true, ok: rh.ok };
   }
   return null;
@@ -925,7 +919,6 @@ function startClash(z) {
   bossCue(z, 'jade', 'clash');
   addShake(0.35);
   if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.6, colorHex: 0xffd25a, ring: true, sparkCount: 14, debrisCount: 4, smokeCount: 2 });
-  rt.showJudge('합!');
   playAudio('gong');
 }
 function clashStroke(type) {
@@ -934,7 +927,6 @@ function clashStroke(type) {
   const c = z.clash;
   if (!type || type === 'tap' || type === 'circle') return false;
   if (type !== c.shape) {
-    rt.showJudge('틀린 합');
     playAudio('whiff');
     clashRoundFail(z, true);
     return true;
@@ -954,7 +946,6 @@ function clashStroke(type) {
   rt.addHitstop(0.1);
   rt.addCharge(8);
   if (rt.audio) rt.audio.parry();
-  rt.showJudge('한 합 받아냄 ' + c.i + '/' + c.need);
   notePatSeen('clash', 'win');
   bossPoise(z, 1);
   if (c.i >= c.need) { z.clash = null; z.state = 'walk'; z.stateT = 0; }
@@ -971,7 +962,6 @@ function clashRoundFail(z, wrong) {
   rt.S.hero.x += (rt.S.hero.x - z.x) / d * 1.0;
   rt.S.hero.z += (rt.S.hero.z - z.z) / d * 1.0;
   if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);
-  rt.showJudge('밀렸다');
   if (c.i >= c.need) { z.clash = null; z.state = 'walk'; z.stateT = 0; }
   else { c.shape = rt.pickSeq(1)[0]; c.t = 0; }
 }
@@ -1083,7 +1073,6 @@ function stepBossPat(z, dt) {
       rt.S.fogPulse = Math.max(rt.S.fogPulse || 0, 0.55);
       /* §3.4 대응 2개: 기물 뒤에 숨었으면(기물·보스 선분 0.8m 안) 피해 1로 경감. */
       const cover = totemCover(z);
-      if (cover) rt.showJudge('기물 뒤로!');
       heroHurtForce(cover ? 15 : K.dmg, '귀물의 기합에 휩쓸렸습니다.', { note: cover });
       z.state = 'walk'; z.stateT = 0; z.kiai = null;
     }
@@ -1210,7 +1199,6 @@ function stepBossPat(z, dt) {
       if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(z.x, z.z, { r0: 0.8, r1: Math.min(10, rt.arenaR()), colorHex: 0x4eead0, dur: 0.65 });
       /* §3.4 대응 2개: 무늬 3개 중 2개 이상을 끊었으면 피해 1. */
       const broken = z.chant ? z.chant.i : 0;
-      if (broken >= 2) rt.showJudge('거의 끊었다');
       heroHurtForce(broken >= 2 ? 18 : P.chant.dmg, '영창이 터졌습니다.', { note: broken >= 2 });
       z.state = 'walk'; z.stateT = 0; z.chant = null;
     }
@@ -1231,7 +1219,6 @@ function stepBossPat(z, dt) {
       z.shape = z.seq[z.seqI] || z.seq[0];
       refreshBossGlyphs(z);
       rt.bossFx.triggerSmokeBurst(z.x, z.z, false);
-      rt.showJudge('봉인 실패');
       rt.toast('귀물이 기력을 되찾았습니다 (+' + recover + ' 체력)');
     }
     return true;

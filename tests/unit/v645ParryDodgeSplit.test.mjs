@@ -98,7 +98,7 @@ test('금빛 시그니처: 준비 동작 중 조기 탭 2회면 성공 구간에
   assert.equal(c.result, 'locked');
   assert.equal(c.broken, false);
   assert.equal(m.z.state, 'dungeonGimmick');
-  assert.ok(m.rt.judges.some((j) => j.includes('연타')));
+  assert.deepEqual(m.rt.judges, []);
 });
 
 test('금빛 시그니처: 패링 쿨 중 탭은 성공 구간이어도 파훼하지 못함(쿨 우회 차단)', () => {
@@ -119,7 +119,7 @@ test('붉은색 시그니처: 반격 창에서 탭해도 패링 불가(가드 �
   assert.equal(res.result, 'guardBreak');
   assert.equal(m.z.state, 'dungeonGimmick');
   assert.equal(m.rt.S.parryCd, 0.45);
-  assert.ok(m.rt.judges.includes('가드 불가 — 회피!'));
+  assert.deepEqual(m.rt.judges, ['회피!']);
 });
 
 test('붉은색 시그니처: 일섬이 반격 창 안에서 자동 파훼하지 않음', () => {
