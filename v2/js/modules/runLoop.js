@@ -1,12 +1,13 @@
-import { inkToCoins } from './currencyUnify.js?v=v654';
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v654';
-import { separateHeroFromBoss } from './bossMotionFix.js?v=v654'; import { attachBossMotion } from './bossMotionResolver.js?v=v654';
-import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v654';
-import { applyMobFlankSteering } from './yukaSteering.js?v=v654';
-import { animateResultOverlay } from './uiMotion.js?v=v654';
-import { createPlayAudio } from './combatJuice.js?v=v654';
-import { grantSeasonPassXp } from './seasonPass.js?v=v654'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v654'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v654';
-import { stepBossVision } from './bossVision.js?v=v654';
+import { inkToCoins } from './currencyUnify.js?v=v655';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v655';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v655'; import { attachBossMotion } from './bossMotionResolver.js?v=v655';
+import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v655';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v655';
+import { animateResultOverlay } from './uiMotion.js?v=v655';
+import { createPlayAudio } from './combatJuice.js?v=v655';
+import { grantSeasonPassXp } from './seasonPass.js?v=v655'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v655'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v655';
+import { stepBossVision } from './bossVision.js?v=v655';
+import { renderResultSealChoice } from './bossMetaHelper.js?v=v655';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -170,18 +171,11 @@ function endRun(win, msg) {
       for (let i = 1; i <= rt.STAGES.length; i++) sumStars += (stMap[i] || 0);
       endEl.innerHTML =
         '<h3>심안 완성 — 윤회의 수호자</h3>' +
-        '<div class="result-boss-quote"><img src="assets/portraits/portrait_imugi.webp?v=v654" alt="이무기 용왕"><div><strong>이무기 용왕</strong><p>「옥빛 비늘이… 잠든다… 눈을 감고도 새벽을 보는 자여, 긴 밤이 끝나는구나…」</p></div></div>' +
         '<p>검은 달이 걷히고 도성에 새벽빛이 돌아왔다. 명부에서 이름이 지워진 검객은 묵검에 혼을 깃들여, 되살아나는 흑월을 베어내는 윤회의 수호자로 남았다.</p>' +
         '<p class="ending-summary">누적 처치 ' + (rt.save.totalKills || rt.S.kills || 0).toLocaleString() + '기 · 최고 콤보 ' + (rt.save.bestCombo || rt.S.comboMax || 0) + ' · 총 별 ★ ' + sumStars + '/' + (rt.STAGES.length * 3) + '</p>';
       endEl.hidden = false;
-    } else if (win && (st.id % 4 === 0) && !rt.S.challenge && rt.BOSS_QUOTES) {
-      const _bAct = rt.actOf(st.id || 1);
-      const _bqEnd = rt.BOSS_QUOTES[_bAct];
-      const _bPort = { 1: 'portrait_dokkaebi', 2: 'portrait_gumiho', 3: 'portrait_jeoseung', 4: 'portrait_imugi' }[_bAct] || 'portrait_dokkaebi';
-      if (_bqEnd && _bqEnd.seal) {
-        endEl.innerHTML = '<div class="result-boss-quote"><img src="assets/portraits/' + _bPort + '.webp?v=v654" alt="' + (_bqEnd.title || '') + '"><div><strong>' + (_bqEnd.title || '') + '</strong><p>' + _bqEnd.seal + '</p></div></div>';
-        endEl.hidden = false;
-      }
+    } else if (endEl) {
+      renderResultSealChoice(rt, endEl, win, st); /* v655: 유언 대신 막 완결 봉인 선택 */
     } else {
       endEl.innerHTML = '';
       endEl.hidden = true;
@@ -268,7 +262,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v654" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v655" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -295,7 +289,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v654" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v655" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -423,13 +417,7 @@ function endRun(win, msg) {
     if (!(rt.qa && rt.qa.noDelay)) animateResultOverlay($('ov-result'), $('resultStars'), $('resultStats'));
     rt.renderHud();
   };
-  if (win && !rt.S.noScore && !rt.S.challenge && (st.id % 4 === 0) && rt.playStoryCutscene) {
-    const csId = st.id >= rt.STAGES.length ? 'ending_true' : ('act_clear_' + rt.actOf(st.id));
-    if (rt.playStoryCutscene(csId, { onDone: showResultNow })) {
-      rt.renderHud();
-      return;
-    }
-  }
+  /* v655 Atom 1: 막 완결·엔딩 스토리 컷씬 자동 재생 제거 — 바로 결과 화면 */
   showResultNow();
 }
 

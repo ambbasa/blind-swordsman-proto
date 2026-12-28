@@ -61,5 +61,6 @@ test('v635 onboarding split, locked toast, hub back navigation and touch targets
   const css = read('v2/css/ui-v4.css');
   assert.match(css, /#toast:not\(\[hidden\]\)/);
   assert.match(css, /\.skip-chip \{ min-height: 44px/);
-  assert.match(read('v2/js/modules/bossCinematic.js'), /setBossIntroRim\(boss, true\)/);
+  // v655 Atom 1: 보스 입장 클로즈업 제거로 등장 역광 호출은 사라짐 — 역광 헬퍼 정의만 유지(국면 전환 경로와 공유)
+  assert.match(read(String.raw`v2/js/modules/bossCinematic.js`), /function setBossIntroRim\(boss, on\)/);
 });

@@ -1,3 +1,4 @@
+import { STORY_SEAL_CHOICES } from './storyData.js';
 /* v2/js/modules/bossMetaHelper.js — 심안: 묵검 v443 보스 외형·등장 카드·대사·도감 기록 헬퍼 모듈 */
 
 export function createBossMetaHelper(deps) {
@@ -16,10 +17,10 @@ function bossVisualOf(st) {
   return { var: rt.clamp(v.var != null ? v.var : 3, 0, 3), scale: rt.clamp(v.scale != null ? v.scale : 1, 0.9, 1.95) };
 }
 const _BQ_PORTRAIT = {
-  1: 'assets/portraits/portrait_dokkaebi.webp?v=v654',
-  2: 'assets/portraits/portrait_gumiho.webp?v=v654',
-  3: 'assets/portraits/portrait_jeoseung.webp?v=v654',
-  4: 'assets/portraits/portrait_imugi.webp?v=v654'
+  1: 'assets/portraits/portrait_dokkaebi.webp?v=v655',
+  2: 'assets/portraits/portrait_gumiho.webp?v=v655',
+  3: 'assets/portraits/portrait_jeoseung.webp?v=v655',
+  4: 'assets/portraits/portrait_imugi.webp?v=v655'
 };
 let _bqTimer = 0;
 function showBattleQuote(role, actNo, speaker, text, ms) {
@@ -27,8 +28,8 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   if (!el || !text) return;
   const img = $('bqPortrait'), nm = $('bqName'), tx = $('bqText');
   if (img) {
-    const _stPort = (role !== 'hero' && rt.S && rt.S.stage && rt.S.stage.bossPortrait) ? ('assets/portraits/' + rt.S.stage.bossPortrait + '.webp?v=v654') : null;
-    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v654' : (_stPort || _BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
+    const _stPort = (role !== 'hero' && rt.S && rt.S.stage && rt.S.stage.bossPortrait) ? ('assets/portraits/' + rt.S.stage.bossPortrait + '.webp?v=v655') : null;
+    const src = role === 'hero' ? 'assets/portraits/portrait_hero.webp?v=v655' : (_stPort || _BQ_PORTRAIT[actNo] || _BQ_PORTRAIT[1]);
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   if (nm) nm.textContent = speaker || '';
@@ -46,19 +47,29 @@ function showBattleQuote(role, actNo, speaker, text, ms) {
   }, rt.qa.noDelay ? 200 : (ms || 2800));
 }
 let bossCardT = null;
+let bossCardOutT = null;
 function showBossCard(st, customLine) {
   const el = $('bossCard');
   if (!el || !st) return;
-  const nm = $('bossCardName'), ln = $('bossCardLine');
+  const nm = $('bossCardName'), ln = $('bossCardLine'), kk = el.querySelector('.bc-kicker');
   const act = rt.actOf(st.id || 1);
   const bq = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
   const isActFinale = (st.id % 4) === 0;
   if (nm) nm.textContent = st.bossName || (bq && bq.title) || '귀물';
-  if (ln) ln.textContent = customLine || ((isActFinale && bq && bq.enter) ? bq.enter : (st.bossLine || ''));
+  /* v655 Atom 1: 보스 등장 배너는 호칭(머리말 + 이름)만 — 등장 대사 줄은 표시하지 않는다. 봉인 성공 문구(customLine)는 유지. */
+  if (kk) kk.textContent = customLine ? '귀물' : (isActFinale ? (st.id > 16 ? '윤회 결전' : ('제' + act + '막 결전')) : '귀물 강림');
+  if (ln) { ln.textContent = customLine || ''; ln.hidden = !customLine; }
+  el.classList.toggle('seal-line', !!customLine);
+  el.classList.remove('out');
   el.hidden = false; el.classList.add('show');
   if (bossCardT) clearTimeout(bossCardT);
-  const ms = rt.qa.noDelay ? 200 : ((isActFinale || customLine) ? 1850 : 1200);
-  bossCardT = setTimeout(function () { el.classList.remove('show'); el.hidden = true; bossCardT = null; }, ms);
+  if (bossCardOutT) { clearTimeout(bossCardOutT); bossCardOutT = null; }
+  const ms = rt.qa.noDelay ? 200 : (customLine ? 1850 : 1200);
+  bossCardT = setTimeout(function () {
+    bossCardT = null;
+    el.classList.add('out');
+    bossCardOutT = setTimeout(function () { el.classList.remove('show', 'out'); el.hidden = true; bossCardOutT = null; }, rt.qa.noDelay ? 20 : 300);
+  }, ms);
   rt.telemetry.event('boss_card', { stage: rt.S && rt.S.stageNo, name: (nm && nm.textContent) || '' });
 }
 /* §9.3 도감 9칸(패턴) + 막 전용 3칸 — v0.49: v2/js/modules/bossCatalog.js 로 분리(오탈자 교정 포함). */
@@ -113,4 +124,27 @@ function notePatSeen(id, how) {
     applySkin, bossVisualOf, showBattleQuote, showBossCard,
     codexMon, codexEvo, codexBoss, notePatSeen
   };
+}
+
+/* v655 Atom 1: 막 완결 컷씬의 봉인 선택(정화 봉인 / 먹기 흡수)을 결과 화면으로 이관 — 기존 save.storyBlessing 저장 로직 그대로 */
+export function renderResultSealChoice(rt, endEl, win, st) {
+  const show = !!(win && st && (st.id % 4 === 0) && st.id < rt.STAGES.length && !rt.S.challenge && !rt.S.noScore);
+  if (!show) { endEl.innerHTML = ''; endEl.hidden = true; return; }
+  const picked = (rt.save && rt.save.storyBlessing) || '';
+  endEl.innerHTML = '<div class="result-seal-choice" id="resultSealChoice" role="group" aria-label="다음 판 봉인 선택"><span class="rsc-label">다음 판 축복</span><div class="rsc-row">' +
+    STORY_SEAL_CHOICES.map(function (ch) {
+      return '<button type="button" class="rsc-btn' + (picked === ch.id ? ' picked' : '') + '" data-seal="' + ch.id + '" aria-pressed="' + (picked === ch.id) + '"><b>' + ch.label + '</b><small>' + ch.desc.replace('다음 판 ', '') + '</small></button>';
+    }).join('') + '</div></div>';
+  endEl.hidden = false;
+  Array.prototype.forEach.call(endEl.querySelectorAll('[data-seal]'), function (btn) {
+    btn.addEventListener('click', function (ev) {
+      if (ev) ev.stopPropagation();
+      const ch = STORY_SEAL_CHOICES.find(function (c) { return c.id === btn.getAttribute('data-seal'); });
+      if (!ch || !rt.save) return;
+      rt.save.storyBlessing = ch.id;
+      if (rt.persist) rt.persist();
+      if (rt.toast) rt.toast(ch.toast);
+      Array.prototype.forEach.call(endEl.querySelectorAll('[data-seal]'), function (b) { const on = b === btn; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', String(on)); });
+    });
+  });
 }

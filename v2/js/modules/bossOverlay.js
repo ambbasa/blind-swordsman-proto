@@ -1,5 +1,5 @@
-import { slimRepeatBanner } from './bossSoulslikeA.js?v=v654';
-import { drawPathGimmicks } from './bossPathGimmickDraw.js?v=v654';
+import { slimRepeatBanner } from './bossSoulslikeA.js?v=v655';
+import { drawPathGimmicks } from './bossPathGimmickDraw.js?v=v655';
 /* v2/js/modules/bossOverlay.js — 보스 패턴 2D 캔버스 예고·배너·기물·기세·봉인 오버레이 렌더러 */
 
 /* 공용 옵시디언 서각 명패 + 모바일 뷰포트 안전 클램핑 (화면 밖 잘림 구조적 차단) */
@@ -87,7 +87,8 @@ function drawBossPat(ctx, r, hs) {
     }
     if (bInfo) {
       slimRepeatBanner(bInfo, z, rt.S);
-      for (const id of ['bossCard', 'battleQuote']) {
+      /* v655 Atom 1: 상단 보스 호칭 배너(#bossCard)는 패턴 안내와 겹치지 않으므로 숨기지 않는다 */
+      for (const id of ['battleQuote']) {
         const panel = document.getElementById(id);
         if (panel && !panel.hidden) { panel.hidden = true; panel.classList.remove('show'); }
       }

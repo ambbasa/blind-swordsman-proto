@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v654';
+import { clamp01 } from './mathUtil.js?v=v655';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -173,71 +173,8 @@ export function createBossCinematic(rt) {
     opts = opts || {};
     if (!boss || !rt.S || !rt.three || !rt.three.camera || isResultBlocking()) return false;
     if (rt.clearInk) rt.clearInk(); /* v639: 보스 등장 컷신 진입 시 일섬 직선 잔광 제거 */
-    if (opts.sandbox || (rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) {
-      return false;
-    }
-    const el = $('bossCinema');
-    if (!el) return false;
-    bindEvents();
-
-    const stageId = (st && st.id) || (rt.S && rt.S.stageNo) || 1;
-    const baseStage = ((Math.max(1, (stageId | 0)) - 1) % 16) + 1;
-    const act = rt.actOf ? rt.actOf(stageId) : 1;
-    const isFinale = (baseStage % 4) === 0;
-    const storyId = isFinale ? ('boss_enter_' + baseStage) : null;
-    const dur = isFinale ? 3.1 : 2.35;
-
-    const cam = rt.three.camera;
-    const startPos = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
-    const startLook = {
-      x: (rt.S.focus && rt.S.focus.x) || rt.S.hero.x || 0,
-      y: (rt.CFG && rt.CFG.camLookY) || 0.8,
-      z: (rt.S.focus && rt.S.focus.z) || rt.S.hero.z || 0
-    };
-
-    /* 보스가 영웅을 바라보는 방향 기준으로 극적인 로우앵글 사선 카메라 계산 */
-    const toHeroX = (rt.S.hero.x || 0) - boss.x;
-    const toHeroZ = (rt.S.hero.z || 0) - boss.z;
-    const baseAng = Math.hypot(toHeroX, toHeroZ) > 0.2 ? Math.atan2(toHeroZ, toHeroX) : Math.PI * 0.5;
-
-    const bq = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
-    const bossName = (st && st.bossName) || (bq && bq.title) || '귀물';
-    const kicker = isFinale ? (stageId > 16 ? '윤회 결전' : ('제' + act + '막 결전')) : '귀물 강림';
-    const stamp = isFinale ? '결전' : '귀물';
-    const quote = pickBossQuote(st, act);
-
-    const kEl = $('bcKicker'), nEl = $('bcName'), qEl = $('bcQuote'), sEl = $('bcStamp');
-    if (kEl) kEl.textContent = kicker;
-    if (nEl) nEl.textContent = bossName;
-    if (qEl) { qEl.textContent = quote; qEl.hidden = !quote; }
-    if (sEl) sEl.textContent = stamp;
-
-    el.classList.remove('phase-splash', 'phase-out', 'mode-phase', 'act-1', 'act-2', 'act-3', 'act-4');
-    el.classList.add('act-' + act, 'show');
-    if ($('app')) $('app').classList.add('boss-cinema-on');
-    if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
-    el.hidden = false;
-
-    /* 기존 2D bossCard는 숨겨 중복 표시 방지 */
-    const oldCard = $('bossCard');
-    if (oldCard) { oldCard.classList.remove('show'); oldCard.hidden = true; }
-
-    rt.S.paused = 'bossIntro';
-    if (rt.setDrawingActive) rt.setDrawingActive(false);
-
-    if (rt.three && rt.three.lights && rt.three.lights.burst) {
-      const bCol = act === 1 ? 0xff7a42 : (act === 2 ? 0x4ae8cc : (act === 3 ? 0xe04868 : 0x52c8e8));
-      rt.three.lights.burst(boss.x - Math.cos(baseAng) * 3.2, 3.6, boss.z - Math.sin(baseAng) * 3.2, { color: bCol, intensity: 5.5, duration: dur });
-    }
-    setBossIntroRim(boss, true);
-    state = {
-      boss, act, stageId, storyId, isFinale,
-      t: 0, dur,
-      roared: false,
-      outPhase: false,
-      startPos, startLook, baseAng
-    };
-    return true;
+    /* v655 Atom 1: 보스 입장 3D 클로즈업 비활성화 — 항상 false (국면 전환 startPhaseCut 은 그대로) */
+    return false;
   }
 
   function stepBossIntro(dt) {
