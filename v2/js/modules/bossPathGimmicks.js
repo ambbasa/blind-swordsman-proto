@@ -2,7 +2,7 @@
  * 한 획의 각 구간 판정(resolveDash)과 획 종료(startSeg) 시점에 rec.segs / freeSegTotal / dashSeq 를 받아
  * 경로 기믹을 판정·보상하고, 옥색 경로 예고를 2D 오버레이에 그린다.
  */
-import { breakSigProp } from './bossSignatureKit.js?v=v652';
+import { breakSigProp } from './bossSignatureKit.js?v=v653';
 
 export const CHAIN_SLASH = Object.freeze({
   recoverySec: 0.30,
@@ -22,7 +22,13 @@ export const PATH_GIMMICK_BY_ID = Object.freeze({
   frostPrismCage: 'single_stroke_link',
   baguaMirror: 'flank_bend_pierce',
   gate_parry_arch: 'flank_bend_pierce',
-  blood_altar_ward: 'flank_bend_pierce'
+  blood_altar_ward: 'flank_bend_pierce',
+  oblivion_memory_lantern: 'ordered_rune_chain',
+  archive_seal_ring: 'ordered_rune_chain',
+  vermilionWheel: 'cross_cut_core',
+  warden_whetstone_clash: 'cross_cut_core',
+  frost_censer_gimmick: 'orb_billiard_line',
+  goldVaultRain: 'orb_billiard_line'
 });
 
 const JADE = '#52e8c8';
@@ -216,18 +222,63 @@ function initPathGimmick(rt, b) {
     g.sweetAt = 1e9;
     g.sweetOpen = false;
     g.answer = 'gimmick';
+  } else if (kind === 'ordered_rune_chain' || kind === 'cross_cut_core' || kind === 'orb_billiard_line') {
+    if (g.tag) {
+      const props = propsOf(rt, g.tag);
+      for (let i = 0; i < props.length; i++) breakSigProp(props[i]);
+    }
+    g.tag = null;
+    g.needKills = 0;
+    g.needBreaks = 0;
+    g.sweetAt = 1e9;
+    g.sweetOpen = false;
+    g.answer = 'gimmick';
+    g.pathHold = true;
+    g.dur = Math.max(g.dur || 0, 4.6);
+    if (kind === 'ordered_rune_chain') {
+      pg.banner = '번호 부적 1-2-3을 한 획 꺾기로 순서대로 관통!';
+      pg.nodes = ringPoints(rt, b, 3, 4.6, pg.faceA + 0.4);
+    } else if (kind === 'cross_cut_core') {
+      pg.banner = '결계핵을 한 획 2구간 이상으로 X자 교차 관통!';
+      pg.core = { x: b.x, z: b.z, r: (b.r || 1.4) + 1.1 };
+      pg.passes = [];
+    } else {
+      pg.banner = '영혼구슬을 지나 보스까지 한 획으로 이어 그어라!';
+      pg.orbs = ringPoints(rt, b, 3, 5.4, pg.faceA + 0.9).map(function (p) { return { x: p.x, z: p.z, r: 1.0, alive: true }; });
+    }
   }
+}
+
+function ringPoints(rt, b, n, radius, baseA) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = baseA + (i * Math.PI * 2) / n;
+    const p = { x: b.x + Math.cos(a) * radius, z: b.z + Math.sin(a) * radius };
+    out.push(rt.clipBound ? rt.clipBound(p) : p);
+  }
+  return out;
 }
 
 function tickPathGimmicks(rt) {
   const S = rt && rt.S;
   if (!S) return;
   const b = S.boss;
-  if (b && b.pathG && (b.state !== 'dungeonGimmick' || !b.dg || b.dg.id !== b.pathG.id || !b.alive)) {
+  if (b && b.pathG && b.pathG.soul && (b.state !== b.pathG.id || !b.alive || (b.pathG.id === 'soulOrbs' && !b.soulOrbs))) b.pathG = null;
+  if (b && b.pathG && !b.pathG.soul && (b.state !== 'dungeonGimmick' || !b.dg || b.dg.id !== b.pathG.id || !b.alive)) {
     cleanupPathGimmick(rt, b);
   }
   const act = activeGimmick(rt);
   if (act && act.dg && !act.dg._pathChecked) initPathGimmick(rt, act);
+  if (b && b.alive && b.state === 'soulOrbs' && b.soulOrbs && !(b.pathG && b.pathG.kind === 'orb_billiard_line')) {
+    b.pathG = { kind: 'orb_billiard_line', id: 'soulOrbs', done: false, soul: true, banner: '원혼 구슬을 지나 보스까지 한 획으로 이어 그어라!', orbs: b.soulOrbs.orbs };
+  }
+  if (b && b.alive && b.state === 'shuffle' && b.shuffle && !(b.pathG && b.pathG.id === 'shuffle')) {
+    const faceA = Math.atan2(rt.S.hero.z - b.z, rt.S.hero.x - b.x);
+    b.pathG = { kind: 'ordered_rune_chain', id: 'shuffle', done: false, soul: true, faceA, banner: '번호 부적 1-2-3을 한 획 꺾기로 순서대로 관통!', nodes: ringPoints(rt, b, 3, 4.6, faceA + 0.4) };
+  }
+  if (b && b.alive && b.state === 'crossSlash' && b.crossSlash && !(b.pathG && b.pathG.id === 'crossSlash')) {
+    b.pathG = { kind: 'cross_cut_core', id: 'crossSlash', done: false, soul: true, banner: '결계핵을 한 획 2구간 이상으로 X자 교차 관통!', core: { x: b.x, z: b.z, r: (b.r || 1.4) + 1.1 }, passes: [] };
+  }
   if (b && b.pathG && b.pathG.kind === 'single_stroke_link') tickLinkRespawn(rt, b.pathG);
 }
 
@@ -371,6 +422,118 @@ function judgeFlankStroke(rt, b, pg, rec) {
   else if (rt.showJudge) rt.showJudge('배후 급소는 꺾어서 관통!');
 }
 
+function segParam(p, a, c) {
+  const dx = c.x - a.x, dz = c.z - a.z;
+  const l2 = dx * dx + dz * dz;
+  if (l2 < 1e-9) return 0;
+  return Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2));
+}
+
+function strokeHits(rec, points, extraR) {
+  const segs = strokeSegs(rec);
+  const hits = [];
+  for (let si = 0; si < segs.length; si++) {
+    const sg = segs[si];
+    for (let pi = 0; pi < points.length; pi++) {
+      const p = points[pi];
+      if (!p || p.alive === false) continue;
+      if (segDist(p.x, p.z, sg.from, sg.to) <= (p.r || 0.9) + extraR) hits.push({ si, pi, t: segParam(p, sg.from, sg.to) });
+    }
+  }
+  hits.sort(function (x, y) { return x.si - y.si || x.t - y.t; });
+  return hits;
+}
+
+function judgeOrderedStroke(rt, b, pg, rec) {
+  const hits = strokeHits(rec, pg.nodes, pathR(rt));
+  const seq = [];
+  for (let i = 0; i < hits.length; i++) if (seq[seq.length - 1] !== hits[i].pi) seq.push(hits[i].pi);
+  if (!seq.length) return;
+  const ordered = seq.length === 3 && seq[0] === 0 && seq[1] === 1 && seq[2] === 2;
+  if (ordered && isFreeStroke(rec) && strokeSegCount(rec) >= 2) {
+    endGimmickSuccess(rt, b, pg);
+    forceGroggy(rt, b, 3.0);
+    grantCharge(rt, 35);
+    if (rt.showJudge) rt.showJudge('진법 역류! 자세 붕괴');
+    if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, '1-2-3 각인! 참 +35', 'crit');
+    if (rt.audio && rt.audio.gong) rt.audio.gong();
+    return;
+  }
+  if (rt.showJudge) rt.showJudge(ordered ? '한 획 꺾기로 이어 그어라!' : '순서 어긋남 · 역폭발!');
+  if (!ordered && rt.heroHurtForce) rt.heroHurtForce(14, '순서 각인이 역류했습니다.', { vuln: false });
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnShockRing(b.x, b.z, { r0: 0.6, r1: 4.2, colorHex: 0xff5a4a, dur: 0.4 });
+}
+
+function judgeCrossStroke(rt, b, pg, rec) {
+  const segs = strokeSegs(rec);
+  const dirs = [];
+  for (let i = 0; i < segs.length; i++) {
+    const sg = segs[i];
+    if (segCircleEntry(sg.from, sg.to, pg.core, pg.core.r + pathR(rt) * 0.5) < 0) continue;
+    const dx = sg.to.x - sg.from.x, dz = sg.to.z - sg.from.z, l = Math.hypot(dx, dz) || 1;
+    dirs.push({ x: dx / l, z: dz / l });
+  }
+  if (!dirs.length) return;
+  let crossed = false;
+  for (let i = 0; i < dirs.length && !crossed; i++) {
+    for (let j = i + 1; j < dirs.length; j++) {
+      if (Math.abs(dirs[i].x * dirs[j].x + dirs[i].z * dirs[j].z) < 0.71) { crossed = true; break; }
+    }
+  }
+  if (crossed && isFreeStroke(rec) && strokeSegCount(rec) >= 2) {
+    endGimmickSuccess(rt, b, pg);
+    if (rt.bossPoise) rt.bossPoise(b, 3.0);
+    if (rt.showJudge) rt.showJudge('X자 절단! 결계 붕괴');
+    if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, 'X자 절단!', 'crit');
+    if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnImpactBurst(b.x, b.z, { radius: 4.4, colorHex: JADE_HEX, ring: true, sparkCount: 18 });
+    if (rt.audio && rt.audio.gong) rt.audio.gong();
+    if (b.alive && b.state !== 'groggy') { b.state = 'stun'; b.stateT = 0; b.stunT = 1.6; }
+    return;
+  }
+  if (rt.showJudge) rt.showJudge('사잇각 부족 · X자로 교차해 베어라!');
+}
+
+function judgeBilliardStroke(rt, b, pg, rec) {
+  const orbs = pg.orbs || [];
+  const events = strokeHits(rec, orbs, pathR(rt));
+  const segs = strokeSegs(rec);
+  let bossAt = null;
+  for (let i = 0; i < segs.length; i++) {
+    const t = segCircleEntry(segs[i].from, segs[i].to, b, pathR(rt) + (b.r || 1.4));
+    if (t >= 0) { bossAt = { si: i, t }; break; }
+  }
+  if (!bossAt) return;
+  const before = [];
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    if (e.si < bossAt.si || (e.si === bossAt.si && e.t <= bossAt.t)) {
+      if (before.indexOf(e.pi) < 0) before.push(e.pi);
+    }
+  }
+  if (!before.length) return;
+  let dmgTotal = 0;
+  for (let i = 0; i < before.length; i++) {
+    const dmg = Math.max(1, Math.round((b.maxHp || 1000) * 0.04));
+    b.hp = Math.max(1, (b.hp || 1) - dmg);
+    dmgTotal += dmg;
+    if (rt.bossPoise && b.state !== 'groggy') rt.bossPoise(b, 1.5);
+    const ob = orbs[before[i]];
+    if (ob && rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(ob.x, ob.z, 10, { color: JADE_HEX, speed: 7 });
+  }
+  if (rt.spawnFloater) rt.spawnFloater(b.x, b.z, '구슬 반사 -' + dmgTotal, 'crit');
+  if (rt.showJudge) rt.showJudge('일섬 당구 반사! 구슬 ' + before.length + '개 적중');
+  if (before.length >= 2) {
+    forceGroggy(rt, b, 3.0);
+    pg.done = true;
+    if (pg.soul) b.soulOrbs = null;
+    else endGimmickSuccess(rt, b, pg);
+  } else if (!pg.soul) {
+    pg.done = true;
+    endGimmickSuccess(rt, b, pg);
+    if (b.alive && b.state !== 'groggy') { b.state = 'stun'; b.stateT = 0; b.stunT = 1.2; }
+  }
+}
+
 export function notePathSegment(rt, d) {
   if (!rt || !rt.S || !d) return;
   rewardChainSegment(rt, d);
@@ -389,9 +552,12 @@ export function finishPathStroke(rt) {
   if (!S) return;
   const rec = S.lastDash;
   const b = S.boss;
-  if (b && b.alive && b.pathG && !b.pathG.done && rec) {
+  if (b && b.alive && b.pathG && !b.pathG.done && rec && (b.dg || b.pathG.soul)) {
     if (b.pathG.kind === 'single_stroke_link') judgeLinkStroke(rt, b, b.pathG, rec);
     else if (b.pathG.kind === 'flank_bend_pierce') judgeFlankStroke(rt, b, b.pathG, rec);
+    else if (b.pathG.kind === 'ordered_rune_chain') judgeOrderedStroke(rt, b, b.pathG, rec);
+    else if (b.pathG.kind === 'cross_cut_core') judgeCrossStroke(rt, b, b.pathG, rec);
+    else if (b.pathG.kind === 'orb_billiard_line') judgeBilliardStroke(rt, b, b.pathG, rec);
   }
   beginDashRecovery(rt);
 }
@@ -432,7 +598,7 @@ function drawBanner(ctx, r, text) {
   ctx.save();
   ctx.font = '700 15px sans-serif';
   const w = Math.min(r.width - 24, ctx.measureText(text).width + 28);
-  const x = (r.width - w) / 2, y = Math.max(64, r.height * 0.11);
+  const x = (r.width - w) / 2, y = Math.max(150, r.height * 0.215);
   ctx.fillStyle = 'rgba(8,22,20,0.82)';
   ctx.strokeStyle = 'rgba(82,232,200,0.85)';
   ctx.lineWidth = 1.5;
@@ -531,9 +697,77 @@ function drawLinkGuide(ctx, rt, b, pg) {
 export function drawPathGimmicks(rt, ctx, r) {
   const S = rt && rt.S;
   const b = S && S.boss;
-  if (!b || !b.alive || !b.pathG || b.pathG.done || !b.dg || !ctx || !rt.projectXZ) return;
+  if (!b || !b.alive || !b.pathG || b.pathG.done || !(b.dg || b.pathG.soul) || !ctx || !rt.projectXZ) return;
   const pg = b.pathG;
   if (pg.kind === 'single_stroke_link') drawLinkGuide(ctx, rt, b, pg);
   else if (pg.kind === 'flank_bend_pierce') drawFlankGuide(ctx, rt, b, pg);
+  else if (pg.kind === 'ordered_rune_chain') drawOrderedGuide(ctx, rt, b, pg);
+  else if (pg.kind === 'cross_cut_core') drawCrossGuide(ctx, rt, pg);
+  else if (pg.kind === 'orb_billiard_line') drawBilliardGuide(ctx, rt, b, pg);
   drawBanner(ctx, r, pg.banner);
+}
+
+function drawOrderedGuide(ctx, rt, b, pg) {
+  const hero = rt.S.hero;
+  const pts = [proj(rt, hero.x, hero.z)];
+  for (let i = 0; i < pg.nodes.length; i++) pts.push(proj(rt, pg.nodes[i].x, pg.nodes[i].z));
+  drawDashed(ctx, pts, JADE, 3.5);
+  drawArrowHead(ctx, pts[pts.length - 2], pts[pts.length - 1], JADE);
+  for (let i = 0; i < pg.nodes.length; i++) {
+    const p = proj(rt, pg.nodes[i].x, pg.nodes[i].z);
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,30,26,0.85)';
+    ctx.strokeStyle = JADE;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#eafff9';
+    ctx.font = '800 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(i + 1), p.x, p.y + 1);
+    ctx.restore();
+  }
+}
+
+function drawCrossGuide(ctx, rt, pg) {
+  const c = pg.core;
+  const L = 4.2;
+  const angs = [Math.PI / 4, -Math.PI / 4];
+  for (let k = 0; k < 2; k++) {
+    const a = angs[k];
+    const p0 = proj(rt, c.x - Math.cos(a) * L, c.z - Math.sin(a) * L);
+    const p1 = proj(rt, c.x + Math.cos(a) * L, c.z + Math.sin(a) * L);
+    drawDashed(ctx, [p0, p1], JADE, 4);
+    drawArrowHead(ctx, p0, p1, JADE);
+  }
+  const cp = proj(rt, c.x, c.z);
+  ctx.save();
+  ctx.strokeStyle = JADE;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cp.x, cp.y, 16, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBilliardGuide(ctx, rt, b, pg) {
+  const orbs = pg.orbs || [];
+  const bp = proj(rt, b.x, b.z);
+  for (let i = 0; i < orbs.length; i++) {
+    const ob = orbs[i];
+    if (!ob || ob.alive === false) continue;
+    const op = proj(rt, ob.x, ob.z);
+    drawDashed(ctx, [op, bp], JADE, 3);
+    drawArrowHead(ctx, op, bp, JADE);
+    ctx.save();
+    ctx.strokeStyle = JADE;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(op.x, op.y, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
