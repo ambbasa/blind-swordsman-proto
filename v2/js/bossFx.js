@@ -997,7 +997,7 @@ export class BossFx {
     }
 
     /* 1.8) v277: 3D GLSL 빔·구역·삼재 파동 셰이더 동기화 (캐릭터 아래 y=0.055) */
-    if (g.telegraphs3d) g.telegraphs3d.update(boss, t, slamR, opts, hero);
+    if (g.telegraphs3d) g.telegraphs3d.update(boss, t, slamR, opts);
     const bp = g.beamPool;
     if (bp && bp.length >= 2) {
       bp[0].visible = false;

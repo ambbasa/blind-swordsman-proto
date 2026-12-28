@@ -195,7 +195,7 @@ export function buildDungeonGimmickBanner(z) {
     mode: answer === 'parry' ? 'parry' : (ANSWER_RULES.openMode[answer] || meta.mode),
     name: meta.name,
     hint: hint,
-    wowAlert: open ? meta.alert : meta.name,
+    wowAlert: (open && answer !== 'evade') ? meta.alert : meta.name,
     stateKey: 'dg_' + g.id + '_' + (open ? 'open' : (g.step || 0)),
     f: clamp01(t / dur),
     rem: Math.max(0, dur - t),

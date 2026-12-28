@@ -827,7 +827,7 @@ function spawnBoss(opts) {
   if (!rt.S.totemSeen && !rt.save.totemTip) {
     rt.S.totemSeen = true;
     rt.save.totemTip = true; rt.persist();
-    rt.showGuide('보스가 공격을 예고하면 <b>일섬</b>으로 베어 역공하세요', 6.5);
+    rt.showGuide('금빛 원이 뜨면 <b>탭</b>해 패링', 6.5);
   }
   /* §8.2 기물 무늬(△ ◡ @)를 처음 보는 순간: 보스 등장 직후 3초 기물 연습(0.4배) + 가장 가까운 기물 유도 획. */
   if (!opts.sandbox && rt.markSeen('totem')) {

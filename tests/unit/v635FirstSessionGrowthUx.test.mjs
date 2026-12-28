@@ -27,7 +27,7 @@ test('v635 defeat cause and legacy wording use 귀물 / 엽전', () => {
   assert.doesNotMatch(read('v2/js/modules/bossEngine.js'), /좀비에게 닿았습니다/);
   assert.match(read('v2/js/modules/codexView.js'), /ms\.coins \+ '엽전'/);
   assert.doesNotMatch(read('v2/js/modules/dailyDungeon.js'), /옛 영옥 서고/);
-  assert.match(read('v2/js/modules/stageFlow.js'), /일섬<\/b>으로 베어 역공하세요/);
+  assert.match(read('v2/js/modules/stageFlow.js'), /금빛 원이 뜨면 <b>탭<\/b>해 패링/);
   assert.doesNotMatch(read('v2/js/modules/stageFlow.js'), /기물 무늬<\/b>를 그려/);
 });
 

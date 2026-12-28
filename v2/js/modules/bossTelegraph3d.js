@@ -285,7 +285,7 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
     return clamp01(1 - Math.max(0, rem) / ANSWER_RULES.justDodgeWin);
   }
 
-  function parryTellOf(boss, hero) {
+  function parryTellOf(boss) {
     const st = boss.state;
     const stT = boss.stateT || 0;
     if (st === 'melee' && boss.melee && !boss.melee.hit) {
@@ -301,20 +301,10 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
       const tele = boss.slam.tele || 0.8;
       return { ready: tele - stT <= 0.28, prog: clamp01(stT / Math.max(0.01, tele)) };
     }
-    if (st === 'telegraph' && boss.pat === 'charge') {
-      const durT = (boss.soulCharge && boss.soulCharge.tele) || 0.95 * (boss.teleMul || 1);
-      return { ready: false, prog: clamp01(stT / Math.max(0.01, durT)) };
-    }
-    if (st === 'charge') {
-      if (!hero) return { ready: false, prog: 1 };
-      const sp = 20;
-      const rem = Math.max(0, Math.hypot(hero.x - boss.x, hero.z - boss.z) - (boss.r || 1.1) - 0.7) / sp;
-      return { ready: rem <= 0.2, prog: 1 };
-    }
     return null;
   }
 
-  function update(boss, t, slamR, opts, hero) {
+  function update(boss, t, slamR, opts) {
     hideAll();
     if (!boss || !boss.alive || boss.hidden) return false;
     const reduced = !!(opts && opts.reducedMotion);
@@ -394,7 +384,7 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
       active = true;
     }
 
-    const parryTell = parryTellOf(boss, hero);
+    const parryTell = parryTellOf(boss);
     if (parryTell) {
       const gr = glyphRadius(boss);
       glyph.mesh.visible = true;

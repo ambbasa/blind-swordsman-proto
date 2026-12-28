@@ -49,7 +49,7 @@ export function buildSignatureBanner(z) {
     mode: (open && answer === 'parry' && !parryReady) ? 'parry' : mode,
     name: spec.name,
     hint,
-    wowAlert: open ? spec.alert : spec.name,
+    wowAlert: (open && answer !== 'evade') ? spec.alert : spec.name,
     stateKey: 'sig_' + g.id + '_' + (open ? 'open' : (g.step || 0)),
     f: clamp01(t / dur),
     rem: Math.max(0, dur - t),

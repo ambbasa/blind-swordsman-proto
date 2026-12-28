@@ -42,15 +42,13 @@ function glyphOf(tg) {
   };
 }
 
-test('v662 R2: 패링 가능한 평타·횡베기·내려찍기·돌진은 발밑 금빛 원을 켠다', () => {
+test('v662 R2: 패링 가능한 평타·횡베기·내려찍기는 발밑 금빛 원을 켠다', () => {
   const tg = tele();
   const hero = { x: 3, z: 0 };
   const cases = [
     boss({ state: 'melee', melee: { tell: 0.42, hit: false } }),
     boss({ state: 'sweepTele', sweep: { tele: 0.72 } }),
-    boss({ state: 'slamTele', slam: { tele: 0.8, x: 1, z: 1 } }),
-    boss({ state: 'telegraph', pat: 'charge', teleMul: 1 }),
-    boss({ state: 'charge', chargeDir: { x: 1, z: 0 } })
+    boss({ state: 'slamTele', slam: { tele: 0.8, x: 1, z: 1 } })
   ];
   for (const b of cases) {
     tg.update(b, 1, 3.6, {}, hero);
@@ -147,4 +145,45 @@ test('v662 R2: 패링·간파 창 수치와 showJudge 6종은 그대로다', () 
   assert.match(parry, /preciseWin \|\| 0\.2/);
   const overlay = read('v2/js/modules/overlay2d.js');
   assert.match(overlay, /JUDGE_FLASH_TEXTS = new Set\(\['간파!', '패링!', '인살!', '회피!', '파훼!', '빈틈!'\]\)/);
+});
+
+const { buildSignatureBanner } = await import('../../v2/js/modules/bossSignatureKit.js');
+const { buildDungeonGimmickBanner, GIMMICK_META } = await import('../../v2/js/modules/dungeonBossGimmicks.js');
+const { BOSS_SIGNATURE_SPECS } = await import('../../v2/js/modules/bossSignatureData.js');
+
+test('v662 R2 보완: 돌진 예고와 돌진 중에는 금빛 원을 켜지 않는다', () => {
+  const tg = tele();
+  for (const b of [boss({ state: 'telegraph', pat: 'charge', teleMul: 1 }), boss({ state: 'charge', chargeDir: { x: 1, z: 0 } })]) {
+    tg.update(b, 1, 3.6, {}, { x: 3, z: 0 });
+    assert.equal(glyphOf(tg).on, false, b.state);
+  }
+});
+
+test('v662 R2 보완: 보스 등장 하단 안내는 금빛 원 탭 패링을 가리킨다', () => {
+  const src = read('v2/js/modules/stageFlow.js');
+  assert.equal(src.includes('금빛 원이 뜨면 <b>탭</b>해 패링'), true);
+  assert.equal(src.includes('일섬</b>으로 베어 역공하세요'), false);
+});
+
+test('v662 R2 보완: 붉은 시그니처 배너는 이름만 남겨 간파 안내와 엇갈리지 않는다', () => {
+  let red = 0;
+  for (const [id, spec] of Object.entries(BOSS_SIGNATURE_SPECS)) {
+    for (const open of [false, true]) {
+      const z = { state: 'dungeonGimmick', stateT: spec.dur * 0.8, dg: { id, dur: spec.dur, answer: spec.answer, sweetOpen: open } };
+      const banner = buildSignatureBanner(z);
+      if (spec.answer === 'evade') {
+        red++;
+        assert.equal(banner.wowAlert, spec.name, id);
+      } else if (open) {
+        assert.equal(banner.wowAlert, spec.alert, id);
+      }
+    }
+  }
+  assert.ok(red >= 2 * 50, 'evade signatures checked: ' + red);
+  for (const [id, meta] of Object.entries(GIMMICK_META)) {
+    const answer = meta.answer || (meta.cue === 'gold' ? 'parry' : (meta.cue === 'jade' ? 'gimmick' : 'evade'));
+    const z = { state: 'dungeonGimmick', stateT: meta.dur * 0.8, dg: { id, dur: meta.dur, answer, sweetOpen: true } };
+    const banner = buildDungeonGimmickBanner(z);
+    assert.equal(banner.wowAlert, answer === 'evade' ? meta.name : meta.alert, id);
+  }
 });
