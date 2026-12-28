@@ -5,7 +5,7 @@
  *  - 구간: 스윙 시작(tell-0.22, 모션 strike 시작) → 타격(tell). ease-out(초반 빠르게, 끝에서 감속)
  *  - 거리: 아키타입 값과 "플레이어까지 거리 − 보스 반경 − 0.6m" 중 작은 값(기존 소울 리듬 규칙). 경계·기물·기둥은 기존 clamp 규칙
  */
-import { bossTurnArchetype } from './bossTurnRate.js?v=v657';
+import { bossTurnArchetype } from './bossTurnRate.js?v=v658';
 
 /* 기획서 §3.1 평타 전진 스텝(m): 중갑 1.8 / 검객 1.4 / 술사 0.6 / 괴수 2.2 */
 export const BOSS_ATTACK_STEP = Object.freeze({
