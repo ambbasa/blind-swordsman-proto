@@ -1,4 +1,4 @@
-import { takeLethalCounter } from './bossCombatP1.js?v=v653';
+import { takeLethalCounter } from './bossCombatP1.js?v=v654';
 export const SOUL_A = Object.freeze({
   prep: 0.35,
   hold: 0.40,
@@ -375,4 +375,17 @@ export function soulHitBonus(rt, z, amount, why) {
     dmg: (blade ? eliteSoulHitMul(rt, z) : 1) * (lethal ? lethal.dmgMul : 1),
     poise: lethal ? lethal.poiseMul : 1
   };
+}
+
+/* v654: 보스 시전 중 정면 맞일섬 튕겨냄 — 짧은 반동 + 소량 반사 피해 + 금속 튕김음 (0.45초 쿨다운) */
+export function applyCastDeflect(rt, z) {
+  if (!rt.S || !rt.S.hero || z._deflectCd > (rt.S.elapsed || 0)) return false;
+  z._deflectCd = (rt.S.elapsed || 0) + 0.45;
+  const hx = rt.S.hero.x - z.x, hz = rt.S.hero.z - z.z, hl = Math.hypot(hx, hz) || 1;
+  rt.S.hero.x += (hx / hl) * 0.42;
+  rt.S.hero.z += (hz / hl) * 0.42;
+  if (rt.heroHurtForce) rt.heroHurtForce(3, '튕겨냄', { vuln: false });
+  if (rt.audio && rt.audio.deflect) rt.audio.deflect();
+  if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(z.x + (hx / hl) * (z.r || 1.2), z.z + (hz / hl) * (z.r || 1.2), 8, { color: 0xfff1c8, speed: 8 });
+  return true;
 }

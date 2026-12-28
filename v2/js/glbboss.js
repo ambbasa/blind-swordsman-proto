@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v653';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v654';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v653';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v653';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v653';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v653';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v653';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v653';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v653';
-import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v653';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v654';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v654';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v654';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v654';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v654';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v654';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v654';
+import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v654';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -34,7 +34,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v653', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v654', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -480,7 +480,8 @@ export function tickBossGlb(G, H, dt) {
   } else if (enter('kneel')) {
     if (G._windupHold) G._windupHold.active = false;
     once(G, G.actions.stagger ? 'stagger' : 'hit', 0, 1.0);
-  } else if (H.glbKick || enter('hit')) {
+  } else if ((H.glbKick || enter('hit')) && !(isBoss && H.base === 'walk' && H.burst !== 'kneel' && H.st !== 'boss:stun' && H.st !== 'boss:groggy' && H.st !== 'boss:recover' && G.cur !== 'stagger')) {
+    /* v654: 걷기·이동 중 일반 일섬 피격은 Walk 를 끊지 않는다(섬광만). 경직(stun)·그로기·recover 는 기존대로 Hit/Stagger */
     G.hitFlashT = 0.080;
     /* 보스·중갑·석상은 공격/시전 중 슈퍼아머로 캔슬되지 않고, 평타 피격 시에도 넘어지지 않고 짧은 상체 움찔만 재생 */
     const busyArmor = isHeavyArmor && G.lockT > 0.06 && (G.cur === 'attack' || G.cur === 'slam' || G.cur === 'cast' || G.cur === 'stagger');

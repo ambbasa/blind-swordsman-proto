@@ -5,9 +5,9 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v653';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v653';
-import { clamp01 } from './mathUtil.js?v=v653';
+import { SOUL_A } from './bossSoulslikeA.js?v=v654';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v654';
+import { clamp01 } from './mathUtil.js?v=v654';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
@@ -98,7 +98,7 @@ function windPlan(state, clip, t, tele, hold, extra) {
   return Object.assign({ state: state, mode: 'wind', clip: clip, phase: c.phase, u: c.u }, extra || null);
 }
 
-function sigMotion(z) {
+function sigMotion(z, moved) {
   const g = z.dg;
   if (!g) return { state: 'cast', mode: 'cast', clip: 'cast', phase: 'cast', u: 0 };
   const t = z.stateT || 0;
@@ -112,8 +112,9 @@ function sigMotion(z) {
   }
   if (m === 'charge') {
     const dashing = g.isSig ? !g.sweetOpen : (g.step > 0 && !g.sweetOpen);
-    if (dashing && g.isSig) return { state: 'charge', mode: 'charge', clip: 'walk', phase: 'charge', u: 0 };
-    if (dashing) return { state: 'charge', mode: 'charge', clip: 'walk', phase: 'charge', u: 0 };
+    /* v654: 실제로 이동(좌표 변화 또는 글라이드) 중일 때만 달리기(Walk) 모션 — 제자리 대기·시전 구간은 준비 자세 */
+    const moving = !!moved || !!z._glide;
+    if (dashing && moving) return { state: 'charge', mode: 'charge', clip: 'walk', phase: 'charge', u: 0 };
     m = 'sweepWind';
   }
   if (m === 'ambush') {
@@ -146,7 +147,7 @@ export function resolveBossAnim(z, moved) {
   const rev = comboBeatName(z) === 'sweepRev';
   const strike = (z._strikeFxT || 0) > 0 ? (z._strikeAnim || 'strike') : null;
 
-  if (st === 'dungeonGimmick' && !strike) return Object.assign(sigMotion(z), { beat: beat });
+  if (st === 'dungeonGimmick' && !strike) return Object.assign(sigMotion(z, moved), { beat: beat });
 
   const windupState = st === 'sweepTele' || st === 'slamTele' || st === 'telegraph' || st === 'dungeonGimmick' || st === 'comboGap' || st === 'recover';
   if (strike && st !== 'melee' && !windupState) {
@@ -202,6 +203,8 @@ export function resolveBossAnim(z, moved) {
     if (z._execPhase === 'thrust') return { state: 'stun', mode: 'base', clip: 'hit', phase: 'execution', u: 0 };
     return { state: 'groggy', mode: 'kneel', clip: 'stagger', phase: 'execution', u: 0 };
   }
+  /* v654: 돌진 중 스턴·빙결·히트스톱으로 멈춘 프레임은 달리기 모션 대신 대기 자세 */
+  if ((st === 'charge' || st === 'mimicCharge') && !moved && !z._glide) return windPlan('chargeWind', 'attack', z.stateT || 0, 0.9, z.soulHold);
   if (st === 'walk') return { state: moved ? 'walk' : 'idle', mode: 'base', clip: moved ? 'walk' : 'idle', phase: 'base', u: 0 };
   return { state: st, mode: 'base', clip: null, phase: 'base', u: 0 };
 }

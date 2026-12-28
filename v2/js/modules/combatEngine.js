@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v653'; import { inkToCoins } from './currencyUnify.js?v=v653';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v653';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v653';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v653';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v653';
-import { createCombatSummons } from './combatSummons.js?v=v653';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v653';
+import { createCombatJuice } from './combatJuice.js?v=v654'; import { inkToCoins } from './currencyUnify.js?v=v654';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v654';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v654';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v654';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v654';
+import { createCombatSummons } from './combatSummons.js?v=v654';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v654';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v653';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v653';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v653';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v653';
-import { soulHitBonus } from './bossSoulslikeA.js?v=v653';
-import { cutSigPropForPath } from './bossPathGimmicks.js?v=v653';
-import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, markGroggyCapReached, executionCinematicActive } from './soulslikeCombat.js?v=v653';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v654';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v654';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v654';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v654';
+import { soulHitBonus, applyCastDeflect } from './bossSoulslikeA.js?v=v654';
+import { cutSigPropForPath } from './bossPathGimmicks.js?v=v654';
+import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, markGroggyCapReached, executionCinematicActive } from './soulslikeCombat.js?v=v654';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
@@ -674,12 +674,13 @@ function hurtZombie(z, amount, why, rec) {
     const weakBoost = isWeak ? ((1 + rt.gapBonus() + (_ctB.bossGapAdd || 0) + (_dgModB.weakBonus || 0) + _eyeWeakAdd + _towerGroggyAdd) * (1 + (swordF.gapDmgMul || 0))) : 1;
     const isCasting = !isWeak && !!(z.state && z.state !== 'walk' && z.state !== 'groggy' && z.state !== 'recover');
     const baseMul = isCasting ? 0.06 : 0.11;
-    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.55 : 0.06) : (isWeak ? 2.95 * weakBoost : baseMul));
+    const mult = why === 'bang' ? 1.6 : (isAuto ? (isWeak ? 0.55 : 0.06) : (isWeak ? 2.95 * weakBoost : (!isWeak && z.state === 'recover' ? 2.2 : baseMul)));
+    const deflect = isCasting && why === 'slash' && !(z.pathG && !z.pathG.done) && !(bladeHit && rt.calcTacticalBonus && rt.calcTacticalBonus(z, rec, { isWeak: isWeak, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }).backstab);
     if (isCasting && why === 'slash' && !(rt.S.armorJudgeT > 0)) {
       rt.S.armorJudgeT = 1.1;
-      rt.showJudge('금강 호체 · 기믹 파훼!');
+      rt.showJudge(deflect ? '튕겨냄 · 회피 후 빈틈을 노려라' : '금강 호체 · 기믹 파훼!');
     }
-    const tactic = (bladeHit && !isCasting && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: isWeak, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
+    if (deflect) applyCastDeflect(rt, z); const tactic = (bladeHit && !isCasting && rt.calcTacticalBonus) ? rt.calcTacticalBonus(z, rec, { isWeak: isWeak, from: (rec && (rec.from || rec.a)) || (rt.S && rt.S.hero) }) : { backstab: false, dual: false, mul: 1 };
     const _inFlurry = !!(rt.S && rt.S.flurryTime && rt.S.flurryTime.active && z.state === 'groggy');
     let multiHitMul = 1;
     if (bladeHit && rec) {
@@ -742,13 +743,13 @@ function hurtZombie(z, amount, why, rec) {
       const sh = rec && (rec.shape || rec.type);
       const _isMultiTurnSlash = !!(why === 'slash' && rec && rec.freeSlash && ((rec._segCount || 0) >= 2 || (rec.segIdx || 0) >= 1));
       if (_isMultiTurnSlash && rt.S && (rt.S._bossDashSpamN || 0) > 0) rt.S._bossDashSpamN = 0;
-      let pDmg = why === 'bang' ? 3.5 : ((_isMultiTurnSlash || (sh && sh !== 'hline' && sh !== 'vline')) ? 0.30 : 0.18);
+      let pDmg = why === 'bang' ? 3.5 : ((_isMultiTurnSlash || (sh && sh !== 'hline' && sh !== 'vline')) ? (z.state === 'walk' ? 0.16 : 0.30) : (z.state === 'walk' ? 0.09 : 0.18));
       if (_isMultiTurnSlash) pDmg *= 1.15;
       if (isCombo3) pDmg *= 1.15;
       pDmg *= (1 + rt.poiseBonus() + (_ctB.poiseAdd || 0));
       if (sh === 'bolt' && swordF.boltPoiseMul) pDmg *= (1 + swordF.boltPoiseMul);
       if (why !== 'bang' && why !== 'cleave' && why !== 'parry' && why !== 'counter') {
-        const left = Math.max(0, 0.95 - (rec?._bossPoiseGiven || 0));
+        const left = Math.max(0, (z.state === 'walk' ? 0.48 : 0.95) - (rec?._bossPoiseGiven || 0));
         pDmg = Math.min(pDmg, left);
         if (rec) rec._bossPoiseGiven = (rec._bossPoiseGiven || 0) + pDmg;
       }

@@ -1,11 +1,11 @@
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v653';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v654';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v653';
-import { newSignature, signatureHint } from './signatureRites.js?v=v653';
-import { createTrial } from './actTrials.js?v=v653';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v653';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v653';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v653';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v654';
+import { newSignature, signatureHint } from './signatureRites.js?v=v654';
+import { createTrial } from './actTrials.js?v=v654';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v654';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v654';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v654';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -30,6 +30,9 @@ function heroHurtForce(n, why, opts) {
     if (rt.renderVulnBadge) rt.renderVulnBadge();
   }
   let dmg = n;
+  /* v654: 경로 기믹 방치 직후 다음 보스 공격 1회 피해 +20% */
+  const _enr = rt.S.boss;
+  if (_enr && _enr._pathEnrageHits > 0) { _enr._pathEnrageHits--; dmg = Math.round(dmg * 1.2); }
   /* §3.4 첫 실패 완화: 1~3장 입문은 가볍게(18), 4장 막 보스 이상은 긴장감 유지(24). */
   if (dmg >= 30 && !rt.S.firstForcedHit) {
     rt.S.firstForcedHit = true;
@@ -404,7 +407,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v653').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v654').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;

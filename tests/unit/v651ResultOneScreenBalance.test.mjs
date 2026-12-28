@@ -47,7 +47,8 @@ test('v651 balance: execution rewards posture-break play and non-weak mash is cu
   assert.match(sc, /healPct:\s*0\.05/);
   const ce = read('v2/js/modules/combatEngine.js');
   assert.match(ce, /const baseMul = isCasting \? 0\.06 : 0\.11;/);
-  assert.ok(ce.includes('? 0.30 : 0.18'));
+  assert.ok(ce.includes("? (z.state === 'walk' ? 0.16 : 0.30) : (z.state === 'walk' ? 0.09 : 0.18)"));
+  assert.ok(ce.includes("z.state === 'walk' ? 0.16 : 0.30") && ce.includes("z.state === 'walk' ? 0.09 : 0.18"));
   const cp = read('v2/js/modules/combatParryCleave.js');
   assert.match(cp, /_parryWhiffN/);
   assert.match(cp, /whiffPen/);
