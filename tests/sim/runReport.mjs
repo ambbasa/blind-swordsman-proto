@@ -6,7 +6,7 @@ import { bootGame, runFight, ENCOUNTERS, ARCHETYPES, summarize, seedFor, BASE_SE
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const RUNS = +opt('--runs', 200);
-const OUT = opt('--out', '/workspace/siman-boss-mixamo/audit_v608/v651_result_balance');
+const OUT = opt('--out', '/workspace/siman-boss-mixamo/audit_v608/v652_result_balance');
 const ARCH = ['novice', 'normal', 'skilled', 'masher'];
 import os from 'node:os';
 const WORKERS = Math.max(1, +opt('--workers', Math.min(8, os.cpus().length)));
@@ -76,7 +76,7 @@ export function buildReport(rows, runs, wallSec) {
   let commit = null;
   try { commit = execSync('git rev-parse --short HEAD', { cwd: new URL('../..', import.meta.url).pathname }).toString().trim(); } catch (e) { commit = null; }
   return {
-    version: 'v651', generatedAt: new Date().toISOString(), baseCommit: commit,
+    version: 'v652', generatedAt: new Date().toISOString(), baseCommit: commit,
     method: 'Node 헤드리스에서 실제 게임(v2/js/game.js) 부팅, GPv2 브리지로 고정 dt=1/60 진행, 입력은 finishStroke(탭/스와이프)·useBossFlask',
     runsPerCombination: runs, baseSeed: BASE_SEED, dt: DT, wallSec, workers: WORKERS,
     playerGrowth: 'growthSpec.mjs 장별 영구 성장 + wave_level_measure.json 실측 웨이브 런 레벨(1~3장 Lv6, 4~7장 Lv7, 8~32장 Lv8, 비경 Lv1+진법)',

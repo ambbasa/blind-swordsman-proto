@@ -1429,7 +1429,7 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.ok(bossEngSrc.includes('(rt.S.hitIframe || 0) > 0.05'), 'v280: heroHurtForce must only respect hitIframe, never dash spam iframe');
   assert.ok(bossEngSrc.includes('_hugWarnT') && bossEngSrc.includes('escapingSlam'), 'v280: boss anti-hug pulse and true escape slam check must be wired');
   const combatSrc = fs.readFileSync(new URL('../../v2/js/modules/combatEngine.js', import.meta.url), 'utf8');
-  assert.ok(combatSrc.includes('isCasting ? 0.06 : 0.11') && combatSrc.includes('2.95 * weakBoost'), 'v651: boss casting armor (0.06x/0.11x) vs weak burst (2.95x) must be wired');
+  assert.ok(combatSrc.includes('isCasting ? 0.06 : 0.11') && combatSrc.includes('2.95 * weakBoost'), 'v652: boss casting armor (0.06x/0.11x) vs weak burst (2.95x) must be wired');
   console.log('v280 ANTI-FACETANK & GIMMICK-FIRST BOSS BALANCE TESTS PASSED');
 }
 

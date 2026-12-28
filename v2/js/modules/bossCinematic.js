@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v651';
+import { clamp01 } from './mathUtil.js?v=v652';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -84,10 +84,10 @@ export function createBossCinematic(rt) {
     if (!THREE || !scene) return;
     if (on && boss) {
       if (!introRimLight) {
-        introRimLight = new THREE.PointLight(0xbcd6ff, 0, 16, 1.4);
-        introRimLight.name = 'bossIntroRimLight';
+        introRimLight = scene.userData.bossIntroRimLight || scene.getObjectByName('bossIntroRimLight') || null;
       }
-      if (!introRimLight.parent) scene.add(introRimLight);
+      /* v652: 광원을 씬에 넣었다 빼면 NUM_POINT_LIGHTS 가 바뀌어 모든 조명 재질이 다시 링크된다.
+         world3d 가 초기화 때 강도 0으로 상시 넣어 둔 역광을 쓰고, 없을 때만 한 번 붙인 뒤 계속 둔다. */
       /* 카메라 반대편(보스 뒤)에 역광을 둔다. 영웅과 보스가 겹치면 방향이 0이 되므로 카메라를 기준으로 잡는다. */
       const cam = rt.three && rt.three.camera;
       let dx = cam ? boss.x - cam.position.x : 0;
@@ -96,11 +96,10 @@ export function createBossCinematic(rt) {
       if (len < 0.2) { dx = 0; dz = 1; len = 1; }
       dx /= len; dz /= len;
       const gy = rt.groundYAt ? rt.groundYAt(boss.x, boss.z) : 0;
-      introRimLight.position.set(boss.x + dx * 2.6, gy + 3.4, boss.z + dz * 2.6);
-      introRimLight.intensity = 48;
+      if (introRimLight) introRimLight.position.set(boss.x + dx * 2.6, gy + 3.4, boss.z + dz * 2.6);
+      if (introRimLight) introRimLight.intensity = 48;
     } else if (introRimLight) {
       introRimLight.intensity = 0;
-      if (introRimLight.parent) introRimLight.parent.remove(introRimLight);
     }
     if (boss && boss.obj && boss.obj.traverse) {
       boss.obj.traverse(function (o) {

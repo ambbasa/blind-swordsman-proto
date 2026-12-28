@@ -1,10 +1,11 @@
 /* Shared, static GLB scenery. Layout and collision stay owned by the authored slot. */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v651';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v652';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v651';
-import { createPropContactShadowInstancer } from './modules/groundDecalPools.js?v=v651';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v652';
+import { createPropContactShadowInstancer } from './modules/groundDecalPools.js?v=v652';
+import { markStaticShadowDirty } from './modules/staticShadowCache.js?v=v652';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -122,7 +123,7 @@ function getFirePoolMat() {
 function loadModel(file) {
   if (!sources.has(file)) {
     const cleanFile = String(file || '').split('?')[0];
-    const url = new URL('../assets/models/props/' + cleanFile + '?v=v651', import.meta.url);
+    const url = new URL('../assets/models/props/' + cleanFile + '?v=v652', import.meta.url);
     const promise = loader.loadAsync(url.href).then(({ scene }) => {
       const materials = new Map();
       function inkMaterial(source) {
@@ -192,14 +193,117 @@ export function clonePropModel(asset) {
   return typeof root.clone === 'function' ? root.clone(true) : null;
 }
 
+
+const _instM = new THREE.Matrix4();
+const _instHolder = new THREE.Matrix4();
+const _instModel = new THREE.Matrix4();
+const _instInvRoot = new THREE.Matrix4();
+const _instQ = new THREE.Quaternion();
+const _instP = new THREE.Vector3();
+const _instS = new THREE.Vector3();
+const _instY = new THREE.Vector3(0, 1, 0);
+
+/** 기존 holder(위치·yaw·스케일) + model(중심 보정) + 메시의 루트 기준 행렬을 하나의 인스턴스 행렬로 합성한다. */
+function composeInstanceMatrix(slot, asset, mesh, out) {
+  const targetScale = (slot.height || slot.spec.height) / asset.height;
+  _instP.set(slot.x, 0, slot.z);
+  _instQ.setFromAxisAngle(_instY, slot.yaw || 0);
+  _instS.setScalar(targetScale);
+  _instHolder.compose(_instP, _instQ, _instS);
+  _instModel.makeTranslation(-asset.center.x, -asset.base, -asset.center.z);
+  asset.scene.updateMatrixWorld(true);
+  _instInvRoot.copy(asset.scene.matrixWorld).invert();
+  out.copy(_instHolder).multiply(_instModel).multiply(_instInvRoot).multiply(mesh.matrixWorld);
+  return out;
+}
+
 export function attachSlotModels(group, slots) {
   let disposed = false;
   const procedural = ['0', 'proc'].includes(new URLSearchParams(location.search).get('props'));
   const shadowInst = !procedural ? createPropContactShadowInstancer(group, Math.max(1, slots.length)) : null;
+  const markShadowDirty = () => {
+    let root = group;
+    while (root && root.parent) root = root.parent;
+    if (root && root.isScene && root.userData && root.userData.markStaticShadowDirty) root.userData.markStaticShadowDirty();
+    else markStaticShadowDirty();
+  };
+  /* v652: 같은 모델이 2개 이상 반복되고 카메라 가림 페이드 대상(높이 2.2m 이상)이 아닌 정적 프롭은
+     InstancedMesh 로 묶는다. 가림 페이드 대상은 개별 재질을 복제해 투명도를 바꾸므로 기존 개별 메시를 유지한다. */
+  const repeatCount = new Map();
+  for (const slot of slots) {
+    if (!slot.spec?.model) continue;
+    repeatCount.set(slot.spec.model, (repeatCount.get(slot.spec.model) || 0) + 1);
+  }
+  const instBuckets = new Map();
+  const canInstance = (slot) => {
+    const propH = slot.height || slot.spec.height || 0;
+    return slot.key !== 'skyLantern' && (repeatCount.get(slot.spec.model) || 0) >= 2;
+  };
+  const flushTimers = new Map();
+  function scheduleInstanceFlush(model) {
+    if (flushTimers.has(model)) return;
+    flushTimers.set(model, setTimeout(() => {
+      flushTimers.delete(model);
+      if (disposed) return;
+      const bucket = instBuckets.get(model);
+      if (!bucket || !bucket.length) return;
+      instBuckets.set(model, []);
+      const asset = bucket[0].asset;
+      const meshes = [];
+      asset.scene.traverse(n => { if (n.isMesh) meshes.push(n); });
+      for (const mesh of meshes) {
+        const im = new THREE.InstancedMesh(mesh.geometry, mesh.material, bucket.length);
+        im.name = /^Prop_/.test(mesh.name || '') ? mesh.name : 'Prop_' + (mesh.name || 'instanced');
+        im.castShadow = true;
+        im.receiveShadow = true;
+        im.matrixAutoUpdate = false;
+        for (let i = 0; i < bucket.length; i++) {
+          composeInstanceMatrix(bucket[i].slot, asset, mesh, _instM);
+          im.setMatrixAt(i, _instM);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        im.userData._instBase = [];
+        for (let i = 0; i < bucket.length; i++) {
+          composeInstanceMatrix(bucket[i].slot, asset, mesh, _instM);
+          im.userData._instBase.push(_instM.clone());
+          const oh = bucket[i].occHolder;
+          if (oh) oh.userData._instFade.entries.push({ im, index: i, mesh });
+        }
+        group.add(im);
+      }
+      markShadowDirty();
+    }, 0));
+  }
   if (!procedural) for (const slot of slots) {
     if (!slot.spec?.model) continue;
     loadModel(slot.spec.model).then(asset => {
       if (!asset || disposed) return;
+      if (canInstance(slot)) {
+        const bucket = instBuckets.get(slot.spec.model) || [];
+        const propH0 = slot.height || slot.spec.height || 0;
+        let occHolder = null;
+        if (propH0 >= 2.2) {
+          /* 가림 페이드 후보 표식은 빈 holder 로 남긴다(메시는 인스턴스로 그린다). 페이드가 시작될 때만
+             camOccluderFade 가 해당 인스턴스를 개별 메시로 잠시 떼어 내 투명도를 바꾼다. */
+          occHolder = new THREE.Group();
+          occHolder.name = 'scenery-' + slot.key;
+          const propR0 = Math.max(1.1, Math.max(asset.sizeX || 1, asset.sizeZ || 1) * ((slot.height || slot.spec.height) / asset.height) * 0.45);
+          occHolder.userData._occluder = { x: slot.x, z: slot.z, h: propH0, r: propR0 };
+          occHolder.userData._instFade = { entries: [] };
+          occHolder.position.set(slot.x, 0, slot.z);
+          group.add(occHolder);
+        }
+        bucket.push({ slot, asset, occHolder, index: bucket.length });
+        instBuckets.set(slot.spec.model, bucket);
+        scheduleInstanceFlush(slot.spec.model);
+        if (shadowInst) {
+          const ts = (slot.height || slot.spec.height) / asset.height;
+          const sx = Math.min(5.6, Math.max(1.3, (asset.sizeX || 1) * ts * 1.18));
+          const sz = Math.min(5.6, Math.max(1.3, (asset.sizeZ || 1) * ts * 1.18));
+          shadowInst.add(slot.x, slot.z, sx, sz);
+        }
+      } else {
       const isFloating = slot.key === 'skyLantern';
       const targetScale = (slot.height || slot.spec.height) / asset.height;
       const holder = new THREE.Group();
@@ -224,11 +328,15 @@ export function attachSlotModels(group, slots) {
         n.matrixAutoUpdate = false;
       });
       group.add(holder);
+      markShadowDirty();
       if (!isFloating && shadowInst) {
         const sx = Math.min(5.6, Math.max(1.3, (asset.sizeX || 1) * targetScale * 1.18));
         const sz = Math.min(5.6, Math.max(1.3, (asset.sizeZ || 1) * targetScale * 1.18));
         shadowInst.add(slot.x, slot.z, sx, sz);
       }
+      }
+      const isFloating = slot.key === 'skyLantern';
+      const propH = slot.height || slot.spec.height || 0;
       /* v629: 화로/향로/등롱/풍등 3D 다층 불꽃 메쉬(외부 화염 + 내부 코어 + 상승 불티) + 바닥 온광 풀 */
       if (slot.key === 'ironBrazier' || slot.key === 'bronzeCenser' || slot.key === 'lantern' || slot.key === 'skyLantern') {
         const fa = getFlame3dAssets();
@@ -328,6 +436,7 @@ export function attachSlotModels(group, slots) {
   return {
     dispose() {
       disposed = true;
+      markStaticShadowDirty();
       let root = group;
       while (root && root.parent) root = root.parent;
       const pool = root && root.userData && root.userData._sceneryLightPool;

@@ -12,11 +12,53 @@ export function createCamOccluderFade(rt) {
   let candidates = [];
   let clonedMats = [];
 
+  let _zeroScale = null;
+  /* v652: 인스턴스로 묶인 반복 프롭 — 페이드가 필요한 동안에만 해당 인스턴스를 숨기고(0 스케일)
+     같은 위치의 개별 메시를 붙여 투명도를 바꾼다. 페이드가 끝나면 인스턴스를 되돌린다. */
+  function extractInstances(entry) {
+    const ref = entry.node.userData && entry.node.userData._instFade;
+    if (!ref || ref.extracted) return;
+    ref.extracted = [];
+    for (let i = 0; i < ref.entries.length; i++) {
+      const e = ref.entries[i];
+      const base = e.im.userData._instBase && e.im.userData._instBase[e.index];
+      if (!base) continue;
+      if (!_zeroScale) _zeroScale = base.clone();
+      const ze = _zeroScale.elements;
+      for (let zi = 0; zi < 15; zi++) ze[zi] = 0;
+      ze[15] = 1;
+      e.im.setMatrixAt(e.index, _zeroScale);
+      e.im.instanceMatrix.needsUpdate = true;
+      const m = new e.mesh.constructor(e.mesh.geometry, e.mesh.material);
+      m.name = e.mesh.name;
+      m.castShadow = e.im.castShadow;
+      m.receiveShadow = e.im.receiveShadow;
+      m.matrixAutoUpdate = false;
+      m.matrix.copy(base);
+      m.matrix.decompose(m.position, m.quaternion, m.scale);
+      e.im.parent.add(m);
+      ref.extracted.push({ e, base, mesh: m });
+    }
+  }
+
+  function restoreInstances(node) {
+    const ref = node && node.userData && node.userData._instFade;
+    if (!ref || !ref.extracted) return;
+    for (let i = 0; i < ref.extracted.length; i++) {
+      const x = ref.extracted[i];
+      x.e.im.setMatrixAt(x.e.index, x.base);
+      x.e.im.instanceMatrix.needsUpdate = true;
+      if (x.mesh.parent) x.mesh.parent.remove(x.mesh);
+    }
+    ref.extracted = null;
+  }
+
   function ensureClonedMats(entry) {
     if (entry.ready) return;
+    if (entry.node.userData && entry.node.userData._instFade) extractInstances(entry);
     entry.ready = true;
     const list = [];
-    entry.node.traverse(function (o) {
+    const visit = function (o) {
       if (!o || !o.isMesh || !o.material) return;
       const srcList = Array.isArray(o.material) ? o.material : [o.material];
       const nextList = new Array(srcList.length);
@@ -35,7 +77,10 @@ export function createCamOccluderFade(rt) {
         nextList[i] = cm;
       }
       o.material = Array.isArray(o.material) ? nextList : nextList[0];
-    });
+    };
+    entry.node.traverse(visit);
+    const ref = entry.node.userData && entry.node.userData._instFade;
+    if (ref && ref.extracted) for (let xi = 0; xi < ref.extracted.length; xi++) visit(ref.extracted[xi].mesh);
     entry.mats = list;
   }
 
@@ -62,6 +107,7 @@ export function createCamOccluderFade(rt) {
   }
 
   function reset() {
+    for (let i = 0; i < candidates.length; i++) restoreInstances(candidates[i].node);
     for (let i = 0; i < clonedMats.length; i++) {
       const m = clonedMats[i];
       if (m && typeof m.dispose === 'function') m.dispose();
@@ -121,6 +167,8 @@ export function createCamOccluderFade(rt) {
         if (target >= 0.999 && c.alpha !== 1.0) {
           c.alpha = 1.0;
           applyEntryAlpha(c, 1.0);
+          restoreInstances(c.node);
+          c.ready = false;
         }
         continue;
       }

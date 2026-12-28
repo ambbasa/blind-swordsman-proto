@@ -2787,7 +2787,7 @@ h1, h2, h3, #timer, #titleName, #bossCardName, #resultTitle { font-family: var(-
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v651') center / 100% 100% no-repeat;
+  background: url('../assets/medallions/talisman_lacquer_frame.webp?v=v652') center / 100% 100% no-repeat;
   border: 1.5px solid rgba(196, 164, 96, 0.45);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.82);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5884,3 +5884,27 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
 
 /* v590: 보스 컷신 타이틀 띠를 하단 대사 바로 위로 내려 보스 전신 가림 방지 */
 #bossCinema .bcin-splash { top: calc(7.4% + env(safe-area-inset-top, 0px)); bottom: auto; transform: none; padding: 12px 20px 14px; }
+
+/* v652: '참' 버튼 3D 불꽃 — 매 프레임 3D 패스 대신 1회 구운 스냅샷 캔버스. 충전량만큼 아래부터 차오른다. */
+#hud #chargeWrap.cleave-flame-wrap .cleave-flame-ghost,
+#hud #chargeWrap.cleave-flame-wrap .cleave-flame-fill {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 74px;
+  height: 74px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#hud #chargeWrap.cleave-flame-wrap .cleave-flame-fill {
+  clip-path: inset(calc(100% - var(--charge-pct, 0%)) 0 0 0);
+  transition: clip-path 0.18s ease-out;
+}
+#hud #btnCleave.full .cleave-flame-fill {
+  filter: drop-shadow(0 0 6px rgba(86, 240, 210, 0.85));
+  animation: cleaveSnapPulse 0.9s ease-in-out infinite;
+}
+@keyframes cleaveSnapPulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.06); }
+}

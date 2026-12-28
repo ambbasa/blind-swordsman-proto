@@ -96,7 +96,7 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
     get quality() { return q; },
     get composer() { return composer; },
     get isStudio() { return true; },
-    get active() { return !!composer; },
+    get active() { return !!composer && q !== 'off'; },
     get bloomPass() { return bloom; },
     get post() { return []; },
     get hasDepth() { return false; },
@@ -117,7 +117,8 @@ export function createStudioPostComposer(THREE, renderer, scene, camera, opts) {
           if (chromaPass) chromaPass.enabled = false;
         }
       }
-      if (composer) composer.render(dt);
+      /* v652: 품질 off 면 EffectComposer(SMAA+Bloom) 패스를 건너뛰고 씬을 직접 그린다. */
+      if (composer && q !== 'off') composer.render(dt);
       else renderer.render(scene, camera);
     },
     setSize(w, h) { if (composer) composer.setSize(w, h); },

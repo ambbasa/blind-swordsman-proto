@@ -1,5 +1,5 @@
 /* v2/js/modules/arenaPrewarm.js — 보스 결계(아레나) 3D 연출·레이아웃 소품·셰이더/타이틀 유휴 예열 모듈 (stageFlow.js 분리) */
-import { devWarn } from './combatJuice.js?v=v651';
+import { devWarn } from './combatJuice.js?v=v652';
 
 export function createArenaPrewarm(rt) {
   let _arenaLayoutCache = {};
@@ -259,7 +259,8 @@ export function createArenaPrewarm(rt) {
       THREE: rt.THREE, renderer: rt.three.renderer, scene: rt.three.scene, camera: rt.three.camera,
       recipes: prewarmRecipes(),
       budgetMs: budget || 8, texPerFrame: 2,
-      shouldPause: function () { return !!(rt.S && rt.S.playing); },
+      /* v652: 판이 일찍 시작돼도 예열을 멈추지 않는다(멈추면 전투 중 첫 사용 때 한꺼번에 링크돼 끊긴다).
+         프레임당 budgetMs 만큼만 처리하므로 전투 프레임을 길게 막지 않는다. */
       getRenderTarget: function () { return rt.three && rt.three.bloom && rt.three.bloom.composer && rt.three.bloom.composer.inputBuffer; },
       textures: [rt.art.trailTex, rt.art.torchGlow, rt.art.glowTex, rt.art.shadowTex,
         rt.art.images && rt.art.images.inkStroke, rt.art.images && rt.art.images.inkLit, rt.art.images && rt.art.images.inkDab]
