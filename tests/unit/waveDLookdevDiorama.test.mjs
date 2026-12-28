@@ -47,8 +47,8 @@ test('screen-overhaul.css: Wave D obsidian-ink & antique-gold HUD framing presen
 
 test('Wave D2: duplicate RayField removed, applyStageAtmo enforces 3.2:1 ratio, Act 4 uses obsidian-slate palette', () => {
   const atm = read('v2/js/inkatmos.js');
-  assert.doesNotMatch(atm, /new RayField\(scene,/);
-  assert.match(atm, /this\.rays = null;/);
+  assert.doesNotMatch(atm, /RayField/);
+  assert.doesNotMatch(atm, /this\.rays/);
 
   const ml = read('v2/js/modules/mainLoop.js');
   assert.match(ml, /moon.intensity = STAGE_LIGHT.normal.moon/);
