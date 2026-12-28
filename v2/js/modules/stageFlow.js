@@ -1,10 +1,10 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v654';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v655';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v654';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v654';
-import { attachDropModel } from './dropModels3d.js?v=v654';
-import { computeBossHitboxRadius } from './bossCombatP1.js?v=v654';
-import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v654';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v655';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v655';
+import { attachDropModel } from './dropModels3d.js?v=v655';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v655';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v655';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -784,7 +784,6 @@ function spawnBoss(opts) {
   rt.art.tickChar(e.obj,'boss','boss:idle',1/60,rt.S.hero.x-e.x,rt.S.hero.z-e.z);
   if (rt.art.applyMonsterAct) rt.art.applyMonsterAct(e.obj, rt.actOf(rt.S.stage.id));
   if (rt.art.bossIntroRoar) rt.art.bossIntroRoar(e.obj);
-  if (!rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 0.95; rt.S.camZoomAmt = 3.2; if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('encounter'); }
   rt.haptic([24, 32, 44]);
   rt.S.boss = e; rt.S.bossSpawned = true;
   /* v654: 보스전 첫 조우 1회 공략 안내 */
@@ -810,14 +809,8 @@ function spawnBoss(opts) {
   }
   rt.bossFx.triggerSmokeBurst(e.x, e.z, false);
   if (rt.three && rt.three.lights) rt.three.lights.burst(e.x, 1.8, e.z, { color: 0xe64532, intensity: 6.0, duration: 0.65 });
-  /* v280 Tier 3: 실시간 3D 카메라 보스 등장 시네마틱 + 수묵 스플래시 타이틀 (폴백 시 기존 보스 카드) */
-  const _started3dIntro = rt.startBossIntro ? rt.startBossIntro(e, rt.S.stage, opts) : false;
-  if (!_started3dIntro) {
-    rt.showBossCard(rt.S.stage);
-    if (!opts.sandbox && rt.S.stage && (rt.S.stage.id % 4 === 0) && rt.playStoryCutscene) {
-      rt.playStoryCutscene('boss_enter_' + rt.S.stage.id, { pauseGame: true });
-    }
-  }
+  /* v655 Atom 1: 3D 클로즈업·정지·폴백 대치 컷씬 없이 즉시 전투, 상단 호칭 배너(1.2초, 논블로킹)만 표시 */
+  rt.showBossCard(rt.S.stage);
   /* v0.22 보스 결계: 잡몹을 걷어내고, 영웅을 중심으로 원형 아레나를 세운다. */
   clearFieldForBoss();
   openArena(e.x, e.z);
@@ -1373,14 +1366,7 @@ function goStageNow(force) {
   const { no: n, opts } = rt.pendingStage;
   rt.pendingStage = null;
   const runOpts = opts || { stage: n };
-  if (!runOpts.sandbox && !runOpts.replay && rt.playStoryCutscene) {
-    const isSeamless = (n > 1) && ((n % 4) !== 0);
-    const shown = rt.playStoryCutscene('stage_intro_' + n, {
-      seamless: isSeamless,
-      onDone: function () { startRun(runOpts); }
-    });
-    if (shown) return n;
-  }
+  /* v655 Atom 1: 장 시작 스토리 컷씬·심리스 배너 자동 재생 제거 — 바로 전투 시작 (도감 이야기 탭은 유지) */
   startRun(runOpts);
   return n;
 }
