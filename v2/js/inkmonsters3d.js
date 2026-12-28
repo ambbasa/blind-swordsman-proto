@@ -1,5 +1,5 @@
-import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v655';
-import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v655';
+import { preloadBossGlb, bossGlbReady, makeBossGlb, hookBossGlb, tickBossGlb, triggerMonsterDeathGlb, setBossPhaseGlb, applyMonsterActThemeGlb, triggerBossIntroRoarGlb, disposeMonsterGlb } from './glbboss.js?v=v656';
+import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose, setHd2dOpacity, setHd2dTint } from './hd2dSprite.js?v=v656';
 /* v2/js/inkmonsters3d.js — v0.47 몬스터·보스 전종 **3D 관절 뼈대 + 수묵 툰 셰이더 + 동양 수묵 텍스처**.
 
    v0.45에서 주인공만 3D 관절 뼈대(inkhero3d.js)로 세웠다. v0.46은 원귀(조선 좀비)·거한(장정)·
@@ -26,8 +26,8 @@ import { hd2dEnabled, preloadHd2dAll, makeHd2dMonster, tickHd2d, triggerHd2dPose
      원귀 = walk | frozen | hit | attack | burning | poisoned,  보스 = 'boss:<상태>'.
 */
 import * as THREE from 'three';
-import { setIceCage, setStatusVfx, tickStatusVfx } from './modules/statusVfx3d.js?v=v655';
-import { INK3D } from './inkhero3d.js?v=v655';
+import { setIceCage, setStatusVfx, tickStatusVfx } from './modules/statusVfx3d.js?v=v656';
+import { INK3D } from './inkhero3d.js?v=v656';
 import { SPECS } from './inkmodels3d.js';
 import { ACT_MONSTER_ROSTER } from './modules/stages.js';
 
@@ -312,6 +312,7 @@ export function build(species, opt) {
     }
   }
   const glbSpecies = resolveEasternGlbSpecies(species, opt);
+  if (species === 'boss') group.userData.bossGlbKey = glbSpecies; /* v656 Atom 2: 아키타입 조회용 */
   const attachGlb = function (G) {
     if (!G || H.glb) return false;
     root.add(G.root);
@@ -525,7 +526,9 @@ export function tick(group, kind, state, dt, vx, vz) {
   let d = H.yawTarget - H.yaw;
   while (d > Math.PI) d -= Math.PI * 2;
   while (d < -Math.PI) d += Math.PI * 2;
-  H.yaw += d * (1 - Math.exp(-(H.burst === 'strike' ? 18 : 8) * dt));
+  /* v656 Atom 2: 보스는 시각 보간 없이 제한 회전된 논리 시선(vx,vz)을 그대로 따른다 */
+  if (kind === 'boss') H.yaw = H.yawTarget;
+  else H.yaw += d * (1 - Math.exp(-(H.burst === 'strike' ? 18 : 8) * dt));
   group.rotation.y = H.yaw;
 
   syncLightUniforms(H);

@@ -1,13 +1,13 @@
-import { inkToCoins } from './currencyUnify.js?v=v655';
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v655';
-import { separateHeroFromBoss } from './bossMotionFix.js?v=v655'; import { attachBossMotion } from './bossMotionResolver.js?v=v655';
-import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v655';
-import { applyMobFlankSteering } from './yukaSteering.js?v=v655';
-import { animateResultOverlay } from './uiMotion.js?v=v655';
-import { createPlayAudio } from './combatJuice.js?v=v655';
-import { grantSeasonPassXp } from './seasonPass.js?v=v655'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v655'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v655';
-import { stepBossVision } from './bossVision.js?v=v655';
-import { renderResultSealChoice } from './bossMetaHelper.js?v=v655';
+import { inkToCoins } from './currencyUnify.js?v=v656';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v656';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v656'; import { attachBossMotion } from './bossMotionResolver.js?v=v656'; import { stepBossFacing } from './bossTurnRate.js?v=v656';
+import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v656';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v656';
+import { animateResultOverlay } from './uiMotion.js?v=v656';
+import { createPlayAudio } from './combatJuice.js?v=v656';
+import { grantSeasonPassXp } from './seasonPass.js?v=v656'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v656'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v656';
+import { stepBossVision } from './bossVision.js?v=v656';
+import { renderResultSealChoice } from './bossMetaHelper.js?v=v656';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -262,7 +262,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v655" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v656" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -289,7 +289,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v655" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v656" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -962,20 +962,19 @@ function step(dt) {
         else if (z.state === 'sweepTele' && z.sweep) { vx = Math.cos(z.sweep.aimA); vz = Math.sin(z.sweep.aimA); }
         else if (z.state === 'melee' && z.melee) { vx = Math.cos(z.melee.aimA); vz = Math.sin(z.melee.aimA); }
       }
-      /* v283 [F1]: 전 적·보스 시선각(z.faceAng) 부드러운 추적 (보스 시전·돌진·횡참·평타·시선 중 고정) */
-      const bossLocked = z.isBoss && (z.state === 'charge' || z.state === 'mimicCharge' || z.state === 'telegraph' || z.state === 'slamTele' || z.state === 'sweepTele' || z.state === 'melee' || z.state === 'gaze');
+      /* v283 [F1]: 전 적 시선각(z.faceAng) 추적 · v656 Atom 2: 보스는 아키타입·상태별 회전 속도 제한(bossTurnRate) */
       if (Math.hypot(vx, vz) > 1e-4) {
         const wantA = Math.atan2(vz, vx);
-        if (z.faceAng == null) z.faceAng = wantA;
-        else if (bossLocked) z.faceAng = wantA;
+        if (z.isBoss) stepBossFacing(z, wantA, dt);
+        else if (z.faceAng == null) z.faceAng = wantA;
         else if (!(z.eliteAttr === 'shield' && !z.shieldBroken)) {
           let df = wantA - z.faceAng;
           while (df > Math.PI) df -= Math.PI * 2;
           while (df < -Math.PI) df += Math.PI * 2;
-          const turn = Math.min(1, dt * (z.isBoss ? 7.5 : 9.0));
-          z.faceAng += df * turn;
+          z.faceAng += df * Math.min(1, dt * 9.0);
         }
       }
+      if (z.isBoss && z.faceAng != null) { vx = Math.cos(z.faceAng); vz = Math.sin(z.faceAng); } /* v656: 3D 몸이 논리 시선을 그대로 따라 배후 판정과 보이는 등 방향 일치 */
       rt.art.tickChar(z.obj, kind, st, Math.min(0.05, dt) * tickEliteSoul(rt, z, dt, meleeImpact), vx, vz);
     }
     /* Hit flash & [F5] 3D 피격 탄성 (flinchT 동안 y x0.88, xz x1.10 스쿼시 후 원본 스케일 복귀) */
