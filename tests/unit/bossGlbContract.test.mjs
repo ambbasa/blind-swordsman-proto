@@ -8,6 +8,7 @@ const GLBBOSS_PATH = path.join(ROOT, 'v2', 'js', 'glbboss.js');
 const MONSTERS_DIR = path.join(ROOT, 'v2', 'assets', 'models', 'monsters');
 
 const REQUIRED_CLIPS = ['Idle', 'Walk', 'Attack', 'Slam', 'Cast', 'Stagger', 'Hit', 'Die'];
+const OPTIONAL_CINE_CLIPS = ['PhaseRoar', 'ExecCollapse'];
 const REQUIRED_BONE_GROUPS = [['pelvis', 'mixamorig:Hips'], ['hand_r'], ['hand_l']];
 const MIN_ACTIVE_ROT_CHANNELS = 6;
 const MIN_CLIP_DURATION_SEC = 0.15;
@@ -64,7 +65,7 @@ export function auditBossGlbBuffer(bossKey, buf) {
   const byName = new Map();
   for (const anim of anims) {
     const name = anim.name || '(unnamed)';
-    if (!REQUIRED_CLIPS.includes(name)) {
+    if (!REQUIRED_CLIPS.includes(name) && !OPTIONAL_CINE_CLIPS.includes(name)) {
       errors.push(
         `${relPath}: unexpected clip "${name}" — normalize action names before export (strip _Armature/.001 suffix)`
       );
