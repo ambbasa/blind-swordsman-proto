@@ -1,9 +1,9 @@
 /* v2/js/modules/tutorialSys.js — 심안: 묵검 v1.26 접근성·첫 경험·튜토리얼·모드 UI */
 
 /* v641: 튜토리얼 진행 배지를 흑칠·금선 명패(plaque_hud_chip)로 통일 */
-import { answerOfBoss, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v678';
+import { answerOfBoss, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v679';
 
-const TUT_PLAQUE_IMG = (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.decoding = 'async'; im.src = 'assets/ui/plaque_hud_chip.webp?v=v678'; return im; })() : null;
+const TUT_PLAQUE_IMG = (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.decoding = 'async'; im.src = 'assets/ui/plaque_hud_chip.webp?v=v679'; return im; })() : null;
 
 export function createTutorialSys(rt) {
   const $ = rt.$;
@@ -20,13 +20,13 @@ function haptic(pat) {
 }
 const SWORD_GLOW_MAP = { muk: null, seori: 0x88e8ff, hwa: 0xff6838, maeng: 0x62f0bc, cheong: 0x78e8d8, gwi: 0xc078ff, thunder: 0xffe066, breaker: 0xff5240 };
 function syncHeroWeaponCosmetic() {
-  if (!rt.art || !rt.art.heroSwordTrail || !rt.three || !rt.three.hero) return;
+  const _hTr = rt.three && (rt.three.heroSpr || rt.three.hero); if (!rt.art || !rt.art.heroSwordTrail || !_hTr) return;
   const sw = rt.swordOf ? rt.swordOf(rt.save) : null;
   const tr = rt.trailOf ? rt.trailOf(rt.save) : null;
   const swHex = sw ? (SWORD_GLOW_MAP[sw.id] != null ? SWORD_GLOW_MAP[sw.id] : null) : null;
   const cHex = tr && tr.id !== 'ink' ? tr.coreHex : null;
   const hHex = tr && tr.id !== 'ink' ? tr.hotHex : null;
-  rt.art.heroSwordTrail(rt.three.hero, swHex, cHex, hHex);
+  rt.art.heroSwordTrail(_hTr, swHex, cHex, hHex);
 }
 function setA11y(key, v) {
   rt.save.a11y = rt.save.a11y || { colorblind: 0, shake: 0 };

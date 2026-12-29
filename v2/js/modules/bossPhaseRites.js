@@ -1,12 +1,12 @@
-import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v678';
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v678';
+import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v679';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v679';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v678';
-import { newSignature } from './signatureRites.js?v=v678';
-import { createTrial } from './actTrials.js?v=v678';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v678';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v678';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v678';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v679';
+import { newSignature } from './signatureRites.js?v=v679';
+import { createTrial } from './actTrials.js?v=v679';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v679';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v679';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v679';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -399,7 +399,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v678').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v679').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;
@@ -572,7 +572,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
       const pushed = rt.clipBound({ x: rt.S.hero.x + (dx / d) * push, z: rt.S.hero.z + (dz / d) * push });
       rt.S.hero.x = pushed.x;
       rt.S.hero.z = pushed.z;
-      if (rt.three && rt.three.hero) rt.placeGroup(rt.three.hero, rt.S.hero.x, rt.S.hero.z);
+      const _hPr = rt.three && (rt.three.heroSpr || rt.three.hero); if (_hPr) rt.placeGroup(_hPr, rt.S.hero.x, rt.S.hero.z);
     }
   }
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) {
