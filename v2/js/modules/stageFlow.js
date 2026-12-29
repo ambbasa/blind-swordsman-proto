@@ -1,10 +1,10 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v683';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v684';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v683';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v683';
-import { attachDropModel } from './dropModels3d.js?v=v683';
-import { computeBossHitboxRadius } from './bossCombatP1.js?v=v683';
-import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v683';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v684';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v684';
+import { attachDropModel } from './dropModels3d.js?v=v684';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v684';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v684';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -47,7 +47,27 @@ function startRun(opts) {
     return null;
   }
   try {
-    if (!rt.art || !rt.three) throw new Error('전투 리소스가 준비되지 않았습니다.');
+    if (!rt.three && typeof rt.retryWorldBoot === 'function' && !startRun._retrying) {
+      startRun._retrying = true;
+      rt.toast('전투 무대를 다시 준비하고 있습니다...');
+      Promise.resolve(rt.retryWorldBoot()).then(function (ok) {
+        startRun._retrying = false;
+        if (ok && rt.three && rt.art) {
+          try { startReadyRun(opts); } catch (e) { failStart(e); }
+        } else {
+          const wErr = (typeof window !== 'undefined' && window.__simanWorldError) ? String(window.__simanWorldError) : '전투 리소스가 준비되지 않았습니다.';
+          failStart(new Error(wErr));
+        }
+      }).catch(function (e) {
+        startRun._retrying = false;
+        failStart(e);
+      });
+      return null;
+    }
+    if (!rt.art || !rt.three) {
+      const wErr = (typeof window !== 'undefined' && window.__simanWorldError) ? String(window.__simanWorldError) : '전투 리소스가 준비되지 않았습니다.';
+      throw new Error(wErr);
+    }
     return startReadyRun(opts);
   } catch (error) {
     failStart(error);

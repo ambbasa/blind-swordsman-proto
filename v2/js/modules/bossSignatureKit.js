@@ -1,13 +1,13 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v683';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v683';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v683';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v683';
-import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v683';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v683';
-import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v683';
+import { clamp01 } from './mathUtil.js?v=v684';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v684';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v684';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v684';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v684';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v684';
+import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v684';
 
 /* v648: 고유 틀(kind)은 표시용, 실제 동작은 baseKind 를 따른다 */
 function sigKind(spec) { return sigBaseKind(spec); }
@@ -184,10 +184,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v683').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v684').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v683').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v684').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
