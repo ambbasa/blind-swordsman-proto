@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WF } from '../cardstock.js';
-import { computeVisionRadius, computeVisionFogAmount } from './bossVision.js?v=v674';
+import { computeVisionRadius, computeVisionFogAmount } from './bossVision.js?v=v675';
 
 export const SIMAN_FOG = { inner: 0.85, outer: 1.38, amount: 0.9, color: [0.012, 0.01, 0.014] };
 

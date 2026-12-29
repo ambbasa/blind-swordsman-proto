@@ -1,5 +1,5 @@
-import { STAMINA_CFG } from './soulslikeCombat.js?v=v674';
-import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v674';
+import { STAMINA_CFG } from './soulslikeCombat.js?v=v675';
+import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v675';
 export const BOSS_COMBAT_P1 = Object.freeze({
   camHeroWeight: 0.65,
   camBossWeight: 0.35,

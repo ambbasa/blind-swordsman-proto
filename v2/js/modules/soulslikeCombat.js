@@ -1,7 +1,7 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v674';
-import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v674';
-import { getExecMarkerTextures } from './execMarkerArt.js?v=v674';
-import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v674';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v675';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v675';
+import { getExecMarkerTextures } from './execMarkerArt.js?v=v675';
+import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v675';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -403,6 +403,8 @@ function drawSlash(rt, cine) {
   cine.phase = 'draw';
   z._execPhase = 'draw';
   if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'execDraw';
+  if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('execDraw');
+  if (rt.S) rt.S.camPunch = Math.max(rt.S.camPunch || 0, 3.2);
   const g = heroGroup(rt);
   if (g && rt.art && rt.art.slashChar) rt.art.slashChar(g, 1.0, 'hline');
   /* 칼날 마찰음 1회 (기존 마무리 베기 샘플) */

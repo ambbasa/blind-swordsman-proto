@@ -121,6 +121,7 @@ export function triggerBossPunishWindow(rt, boss, dur) {
   if (boss.obj && boss.obj.userData) {
     boss.obj.userData._cineMotReq = 'punishExhaust';
   }
+  if (rt && rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('punish');
   const v3 = rt.three && rt.three.vfx3d;
   if (v3 && v3.spawnShockRing) {
     v3.spawnShockRing(boss.x, boss.z, {
