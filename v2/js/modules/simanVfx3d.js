@@ -5,14 +5,14 @@ export const BATTLE_SCAR_MIN_DUR = 24.0;
  * Unified zero-GC PBR 3D Combat VFX Engine (Alderford terrain-hugging ARPG + Defilade physical impact)
  */
 import * as THREE from 'three';
-import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v665';
-import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v665';
+import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v666';
+import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v666';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
   spawnCoreGlowPool, stepCoreGlowPool,
-} from './simanVfxPools.js?v=v665';
+} from './simanVfxPools.js?v=v666';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {

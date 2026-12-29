@@ -1,5 +1,7 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v665';
-import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v665';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v666';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v666';
+import { getExecMarkerTextures } from './execMarkerArt.js?v=v666';
+import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v666';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -191,40 +193,38 @@ function markerPool(rt) {
   let m = rt.three.scene.userData._execMarkerPool;
   if (m && m.isObject3D) return m;
   const THREE = rt.THREE || window.THREE;
+  const tex = getExecMarkerTextures(THREE);
   const grp = new THREE.Group();
-  const outerMat = new THREE.MeshBasicMaterial({ color: 0xe62038, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
-  const innerMat = new THREE.MeshBasicMaterial({ color: 0xe62038, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
-  const diamond = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 4), outerMat);
-  const cross = new THREE.Group();
-  cross.renderOrder = 1000;
-  for (const angle of [Math.PI / 4, -Math.PI / 4]) {
-    const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.15), innerMat);
-    blade.rotation.z = angle;
-    blade.renderOrder = 1000;
-    cross.add(blade);
-  }
-  diamond.renderOrder = 1000;
-  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x080b18, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
+  const baseOpts = { transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false };
+  const outlineMat = new THREE.MeshBasicMaterial(Object.assign({ color: 0x060812, opacity: 0.90, map: tex.halo || null }, baseOpts));
+  const auraMat = new THREE.MeshBasicMaterial(Object.assign({ color: 0xe62038, opacity: 0.36, map: tex.aura || null, blending: THREE.AdditiveBlending }, baseOpts));
+  const outerMat = new THREE.MeshBasicMaterial(Object.assign({ color: 0xe62038, opacity: 0.96, map: tex.outer || null }, baseOpts));
+  const innerMat = new THREE.MeshBasicMaterial(Object.assign({ color: 0xe62038, opacity: 0.98, map: tex.inner || null }, baseOpts));
+
   const outline = new THREE.Group();
   outline.name = 'executionMarkerOutline';
-  const outlineParts = [new THREE.Mesh(new THREE.RingGeometry(0.46, 1.02, 4), outlineMat)];
-  for (const angle of [Math.PI / 4, -Math.PI / 4]) {
-    const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.59, 0.39), outlineMat);
-    blade.rotation.z = angle;
-    outlineParts.push(blade);
-  }
-  for (const part of outlineParts) {
-    part.renderOrder = 999;
-    outline.add(part);
-  }
-  outline.renderOrder = 999;
+  const haloMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.70, 2.70), outlineMat);
+  haloMesh.renderOrder = 996;
+  outline.add(haloMesh);
+  outline.renderOrder = 996;
   outline.visible = false;
+
+  const auraMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.90, 2.90), auraMat);
+  auraMesh.renderOrder = 999;
+
+  const outerMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 2.38), outerMat);
+  outerMesh.renderOrder = 1000;
+
+  const innerMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 2.14), innerMat);
+  innerMesh.renderOrder = 1001;
+
   grp.add(outline);
-  grp.add(diamond);
-  grp.add(cross);
+  grp.add(auraMesh);
+  grp.add(outerMesh);
+  grp.add(innerMesh);
   grp.renderOrder = 1000;
   grp.name = 'executionMarker';
-  grp.userData = { t: 0, outerMat, innerMat, outline };
+  grp.userData = { t: 0, outerMat, innerMat, auraMat, outline, outerMesh, innerMesh, auraMesh };
   grp.visible = false;
   rt.three.scene.add(grp);
   rt.three.scene.userData._execMarkerPool = grp;
@@ -247,6 +247,7 @@ function placeExecutionMarker(rt, z, m) {
   if (m.userData._hex !== hex) {
     m.userData.outerMat.color.setHex(hex);
     m.userData.innerMat.color.setHex(hex);
+    if (m.userData.auraMat) m.userData.auraMat.color.setHex(hex);
     m.userData.outline.visible = hex === 0xffc83c;
     m.userData._hex = hex;
   }
@@ -274,12 +275,24 @@ export function stepExecutionMarker(rt, z, dt) {
   if (!m) return;
   placeExecutionMarker(rt, z, m);
   m.visible = !z.hidden;
-  m.userData.t = (m.userData.t || 0) + (dt || 0.016);
+  const stepDt = dt || 0.016;
+  m.userData.t = (m.userData.t || 0) + stepDt;
   if (!z._execReadyAnnounced) {
     z._execReadyAnnounced = true;
     if (rt.audio && rt.audio.bossGlintTick) { try { rt.audio.bossGlintTick(); } catch (e) { /* non-fatal */ } }
   }
-  m.scale.setScalar(1 + Math.sin(m.userData.t * 12) * 0.10);
+  const ready = m.userData._hex === 0xffc83c;
+  const reduced = reducedOf(rt);
+  if (!reduced) {
+    if (m.userData.outerMesh) m.userData.outerMesh.rotation.z -= stepDt * (ready ? 0.65 : 0.35);
+    if (m.userData.innerMesh) m.userData.innerMesh.rotation.z += stepDt * (ready ? 0.24 : 0.12);
+  }
+  if (m.userData.auraMat) {
+    const wave = Math.sin(m.userData.t * (ready ? 9.5 : 5.5));
+    m.userData.auraMat.opacity = ready ? (0.48 + wave * 0.16) : (0.30 + wave * 0.09);
+  }
+  const pulseAmp = reduced ? 0.03 : (ready ? 0.09 : 0.05);
+  m.scale.setScalar(1 + Math.sin(m.userData.t * (ready ? 10.5 : 6.5)) * pulseAmp);
 }
 
 function reducedOf(rt) {
@@ -310,12 +323,13 @@ export function executeBossGroggy(rt, z, deps) {
   let dx = hero.x - z.x, dz = hero.z - z.z;
   let d = Math.hypot(dx, dz);
   if (d < 1e-4) { dx = 0; dz = 1; d = 1; }
+  const archTier = bossArchetypeWeight(z.type).tier;
   const cine = {
-    z, deps: deps || null, t: 0, dur: EXECUTION_CFG.cineDur, dmg,
+    z, deps: deps || null, t: 0, dur: EXECUTION_CFG.cineDur, dmg, tier: archTier,
     phase: 'approach', thrustDone: false, drawDone: false, done: false,
     hx0: hero.x, hz0: hero.z,
     hx1: z.x + (dx / d) * EXECUTION_CFG.heroGap, hz1: z.z + (dz / d) * EXECUTION_CFG.heroGap,
-    bx0: z.x, bz0: z.z, nx: -dx / d, nz: -dz / d,
+    bx0: z.x, bz0: z.z, nx: -dx / d, nz: -dz / d, px: -dz / d, pz: dx / d,
     reduced: reducedOf(rt),
     prevZoomT: S.camZoomT || 0, prevZoomAmt: S.camZoomAmt || 0,
     combo: z._groggyCombo || 0
@@ -358,23 +372,27 @@ function thrustImpact(rt, cine) {
     if (gainedH > 0 && rt.spawnFloater && S.hero) rt.spawnFloater(S.hero.x, S.hero.z, '+' + gainedH, 'heal');
   }
   S.hitstop = Math.max(S.hitstop || 0, EXECUTION_CFG.hitstop);
-  S.shake = Math.max(S.shake || 0, 0.92);
+  const isL = cine.tier === 'L', isS = cine.tier === 'S+';
+  S.shake = Math.max(S.shake || 0, isL ? 1.06 : 0.92);
   if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'execThrust';
   const g = heroGroup(rt);
+  if (g && g.position) g.position.y = 0;
   if (g && rt.art && rt.art.slashChar) rt.art.slashChar(g, 1.0, 'vline');
   if (rt.audio) {
     if (rt.audio.bossBreak) rt.audio.bossBreak();
     if (rt.audio.drum) rt.audio.drum();
   }
   const v3 = rt.three && rt.three.vfx3d;
+  const burstCol = isS ? 0x6ef0d0 : 0xffd258;
   if (v3) {
-    if (v3.spawnImpactBurst) v3.spawnImpactBurst(z.x, z.z, { radius: 3.2, colorHex: 0xffd258, coreHex: 0xffffff, ring: true, ringDur: 0.3, sparkCount: 16, debrisCount: 6, smokeTint: 'soot', smokeCount: 3 });
+    if (v3.spawnImpactBurst) v3.spawnImpactBurst(z.x, z.z, { radius: isL ? 4.0 : (isS ? 3.5 : 3.2), colorHex: burstCol, coreHex: 0xffffff, ring: true, ringDur: isL ? 0.38 : 0.3, crater: isL, sparkCount: isL ? 22 : 16, debrisCount: isL ? 10 : 6, smokeTint: 'soot', smokeCount: isL ? 5 : 3 });
     if (v3.spawnSlashRibbon) {
       const a = Math.atan2(z.z - cine.hz1, z.x - cine.hx1);
-      v3.spawnSlashRibbon({ x: z.x - Math.cos(a) * 2.2, z: z.z - Math.sin(a) * 2.2 }, { x: z.x + Math.cos(a) * 1.2, z: z.z + Math.sin(a) * 1.2 }, { isBoss: true, width: 0.9, height: 1.1, straight: true, colorHex: 0xfff4c8, coreHex: 0xffffff, dur: 0.26 });
+      v3.spawnSlashRibbon({ x: z.x - Math.cos(a) * 2.2, z: z.z - Math.sin(a) * 2.2 }, { x: z.x + Math.cos(a) * (isL ? 1.6 : 1.2), z: z.z + Math.sin(a) * (isL ? 1.6 : 1.2) }, { isBoss: true, width: isL ? 1.15 : 0.9, height: isL ? 1.6 : 1.1, straight: true, colorHex: isS ? 0xaef8e8 : 0xfff4c8, coreHex: 0xffffff, dur: 0.28 });
     }
+    if (isL && v3.spawnShockRing) v3.spawnShockRing(z.x, z.z, { r0: 0.5, r1: 4.8, colorHex: 0xffc83c, coreHex: 0xfff8e2, dur: 0.36 });
   }
-  if (rt.three && rt.three.lights && rt.three.lights.burst) rt.three.lights.burst(z.x, 2.0, z.z, { color: 0xffd258, intensity: 8.0, duration: 0.3, distance: 18 });
+  if (rt.three && rt.three.lights && rt.three.lights.burst) rt.three.lights.burst(z.x, 2.0, z.z, { color: burstCol, intensity: isL ? 9.5 : 8.0, duration: 0.32, distance: 18 });
   if (rt.bossFx && rt.bossFx.spawnDamageNumber) rt.bossFx.spawnDamageNumber(z.x, z.z, cine.dmg, true, false, '인살!');
   if (rt.showJudge) rt.showJudge('인살!');
 }
@@ -391,17 +409,23 @@ function drawSlash(rt, cine) {
   if (rt.audio && rt.audio.slash) { try { rt.audio.slash(0.9, 0, 3); } catch (e) { /* non-fatal */ } }
   const v3 = rt.three && rt.three.vfx3d;
   const ang = Math.atan2(z.z - cine.hz1, z.x - cine.hx1);
+  const isL = cine.tier === 'L', isS = cine.tier === 'S+';
   if (v3) {
-    const c1 = Math.cos(ang + 0.65) * 3.4, s1 = Math.sin(ang + 0.65) * 3.4;
-    const c2 = Math.cos(ang - 0.65) * 3.4, s2 = Math.sin(ang - 0.65) * 3.4;
+    const span = isL ? 4.2 : 3.4;
+    const c1 = Math.cos(ang + 0.65) * span, s1 = Math.sin(ang + 0.65) * span;
+    const c2 = Math.cos(ang - 0.65) * span, s2 = Math.sin(ang - 0.65) * span;
     if (v3.spawnSlashRibbon) {
-      v3.spawnSlashRibbon({ x: z.x - c1, z: z.z - s1 }, { x: z.x + c1, z: z.z + s1 }, { isBoss: true, width: 1.35, height: 1.2, straight: true, colorHex: 0xe61c34, coreHex: 0xfff8f4, dur: 0.36 });
-      v3.spawnSlashRibbon({ x: z.x - c2, z: z.z - s2 }, { x: z.x + c2, z: z.z + s2 }, { isBoss: true, width: 1.35, height: 1.2, straight: true, colorHex: 0xf4f6ff, coreHex: 0xffffff, dur: 0.34 });
+      v3.spawnSlashRibbon({ x: z.x - c1, z: z.z - s1 }, { x: z.x + c1, z: z.z + s1 }, { isBoss: true, width: isL ? 1.55 : 1.35, height: isL ? 1.45 : 1.2, straight: true, colorHex: 0xe61c34, coreHex: 0xfff8f4, dur: 0.38 });
+      v3.spawnSlashRibbon({ x: z.x - c2, z: z.z - s2 }, { x: z.x + c2, z: z.z + s2 }, { isBoss: true, width: isL ? 1.55 : 1.35, height: isL ? 1.45 : 1.2, straight: true, colorHex: isS ? 0x6ef0d0 : 0xf4f6ff, coreHex: 0xffffff, dur: 0.35 });
+      if (isS) {
+        const c3 = Math.cos(ang) * 3.8, s3 = Math.sin(ang) * 3.8;
+        v3.spawnSlashRibbon({ x: z.x - c3, z: z.z - s3 }, { x: z.x + c3, z: z.z + s3 }, { isBoss: true, width: 1.05, height: 1.3, straight: true, colorHex: 0xffd258, coreHex: 0xffffff, dur: 0.32 });
+      }
     }
-    if (v3.spawnImpactBurst) v3.spawnImpactBurst(z.x, z.z, { radius: 5.2, colorHex: 0xe61c34, coreHex: 0xffffff, ring: true, ringDur: 0.48, crater: true, sparkCount: 24, debrisCount: 14, smokeTint: 'soot', smokeCount: 6 });
+    if (v3.spawnImpactBurst) v3.spawnImpactBurst(z.x, z.z, { radius: isL ? 5.8 : 5.2, colorHex: 0xe61c34, coreHex: 0xffffff, ring: true, ringDur: 0.48, crater: true, sparkCount: isL ? 30 : 24, debrisCount: isL ? 18 : 14, smokeTint: 'soot', smokeCount: 6 });
     if (v3.spawnShockRing) {
-      v3.spawnShockRing(z.x, z.z, { r0: 0.6, r1: 5.8, colorHex: 0xe61c34, coreHex: 0xfff2e8, dur: 0.46 });
-      v3.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 4.2, colorHex: 0xffc83c, coreHex: 0xfff8e2, dur: 0.4 });
+      v3.spawnShockRing(z.x, z.z, { r0: 0.6, r1: isL ? 6.4 : 5.8, colorHex: 0xe61c34, coreHex: 0xfff2e8, dur: 0.46 });
+      v3.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 4.4, colorHex: isS ? 0x6ef0d0 : 0xffc83c, coreHex: 0xfff8e2, dur: 0.4 });
     }
   }
   if (rt.inkFx && rt.inkFx.burst) {
@@ -424,6 +448,7 @@ function finishExecution(rt, cine) {
   const cl = rt.clampPointToArena ? rt.clampPointToArena(nx, nz, z.r || 1.2) : { x: nx, z: nz };
   z.x = cl.x; z.z = cl.z;
   if (z.obj && rt.placeGroup) rt.placeGroup(z.obj, z.x, z.z);
+  const hg = heroGroup(rt); if (hg && hg.position) hg.position.y = 0;
   /* 카메라·시간 배율 원복 */
   S.camZoomT = 0;
   S.camZoomAmt = 0;
@@ -465,15 +490,24 @@ export function stepExecutionCinematic(rt, realDt) {
   S.iframe = Math.max(S.iframe || 0, Math.max(0.05, cine.dur - t + 0.15));
   S.hitIframe = Math.max(S.hitIframe || 0, Math.max(0.05, cine.dur - t + 0.15));
   if (S.hero) {
+    const g = heroGroup(rt);
     if (t < EXECUTION_CFG.thrustAt) {
       const k = Math.min(1, t / EXECUTION_CFG.thrustAt);
       const e = 1 - (1 - k) * (1 - k);
-      S.hero.x = cine.hx0 + (cine.hx1 - cine.hx0) * e;
-      S.hero.z = cine.hz0 + (cine.hz1 - cine.hz0) * e;
+      const arc = !cine.reduced && cine.tier === 'S+' ? Math.sin(k * Math.PI) * 1.15 : 0;
+      S.hero.x = cine.hx0 + (cine.hx1 - cine.hx0) * e + (cine.px || 0) * arc;
+      S.hero.z = cine.hz0 + (cine.hz1 - cine.hz0) * e + (cine.pz || 0) * arc;
+      syncHero(rt);
+      if (g && g.position) g.position.y = (!cine.reduced && cine.tier === 'L') ? Math.sin(k * Math.PI) * 2.15 : 0;
     } else {
-      S.hero.x = cine.hx1; S.hero.z = cine.hz1;
+      const pass = (!cine.reduced && cine.tier === 'M' && t >= EXECUTION_CFG.drawAt)
+        ? Math.min(1, (t - EXECUTION_CFG.drawAt) / Math.max(0.05, cine.dur - EXECUTION_CFG.drawAt)) * 0.55
+        : 0;
+      S.hero.x = cine.hx1 + (cine.nx || 0) * pass;
+      S.hero.z = cine.hz1 + (cine.nz || 0) * pass;
+      syncHero(rt);
+      if (g && g.position) g.position.y = 0;
     }
-    syncHero(rt);
   }
   if (!cine.reduced) {
     S.camZoomT = Math.max(S.camZoomT || 0, Math.max(0.36, cine.dur - t));
