@@ -123,11 +123,11 @@ test('v659 아레나 경계·장애물: clipWorld 결과를 따르고, 후퇴가
   assert.ok(a.x <= 8 && a.z <= 8 && a.x >= -8 && a.z >= -8);
 });
 
-test('v659 비대상 아키타입은 기존 stepBossStrafeMove 결과와 동일 (4.0~6.2m 기존 띠)', () => {
+test('v659 미지정 보스는 기존 stepBossStrafeMove 결과와 동일 (4.0~6.2m 기존 띠)', () => {
   assert.equal(BOSS_STRAFE_CFG.minRange, 4.0);
   assert.equal(BOSS_STRAFE_CFG.maxRange, 6.2);
   const hero = { x: 0, z: 0 };
-  for (const k of ['bamboo_wailer_midboss', 'gumiho_boss', 'gnarled_treant_midboss']) {
+  for (const k of ['unknown_custom_boss', '']) {
     const z = boss(k, 0, 5.0, { strafeDir: 1, strafeFlipT: 5 });
     const r = stepBossStrafeMove(z, hero, 3.0, 0.1, id);
     assert.equal(r.mode, 'strafe', k);
@@ -177,7 +177,7 @@ test('v659 Atom 2/3/4 호환: 회전 제한·평타 스텝 수치 불변, 후퇴
 });
 
 test('v659 연결 및 cache version pinned', () => {
-  assert.match(read('v2/js/modules/soulslikeCombat.js'), /bossSpacingPilot\.js\?v=v686/);
-  assert.match(read('v2/js/modules/bossSpacingPilot.js'), /bossTurnRate\.js\?v=v686/);
-  assert.match(read('v2/sw.js'), /siman-v686/);
+  assert.match(read('v2/js/modules/soulslikeCombat.js'), /bossSpacingPilot\.js\?v=v687/);
+  assert.match(read('v2/js/modules/bossSpacingPilot.js'), /bossTurnRate\.js\?v=v687/);
+  assert.match(read('v2/sw.js'), /siman-v687/);
 });

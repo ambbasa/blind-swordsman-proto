@@ -130,5 +130,5 @@ test('v656 시각(3D 메쉬) ↔ 논리(faceAng) 일치: runLoop 가 보스 시�
 });
 
 test('v656 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v686/);
+  assert.match(read('v2/sw.js'), /siman-v687/);
 });

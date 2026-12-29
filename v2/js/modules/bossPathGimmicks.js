@@ -1,9 +1,9 @@
-import { syncPathProp3d } from './bossPathProp3d.js?v=v686';
+import { syncPathProp3d } from './bossPathProp3d.js?v=v687';
 /* v2/js/modules/bossPathGimmicks.js — v653 연결 일섬(납도 후딜·구간 보상) + 일섬 경로 특화 보스 기믹 공용 엔진
  * 한 획의 각 구간 판정(resolveDash)과 획 종료(startSeg) 시점에 rec.segs / freeSegTotal / dashSeq 를 받아
  * 경로 기믹을 판정·보상하고, 옥색 경로 예고를 2D 오버레이에 그린다.
  */
-import { breakSigProp } from './bossSignatureKit.js?v=v686';
+import { breakSigProp } from './bossSignatureKit.js?v=v687';
 
 export const CHAIN_SLASH = Object.freeze({
   recoverySec: 0.30,
