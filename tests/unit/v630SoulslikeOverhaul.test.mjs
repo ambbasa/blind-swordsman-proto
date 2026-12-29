@@ -171,7 +171,7 @@ test('v630 A4 & A5: sweep/slam parry windows, combo chain parry cd=0, all-boss s
   const parry = read('v2/js/modules/combatParryCleave.js');
   assert.ok(parry.includes("kind: 'boss-sweep'") && parry.includes("kind: 'boss-slam'"));
   assert.ok(parry.includes('rt.S.parryCd = _inBossCombo ? 0 :'));
-  assert.ok(parry.includes('rt.S.parryChain >= 3 ? 1.75 : (rt.S.parryChain === 2 ? 1.35 : 1.0)'));
+  assert.ok(parry.includes('resolveParryChainState(rt.S, _nowElP)') || parry.includes('rt.S.parryChain >= 3 ? 1.75 : (rt.S.parryChain === 2 ? 1.35 : 1.0)'));
   assert.ok(!parry.includes('완벽 막기 — 강인도 2배!'), 'duplicate parry judge removed');
 
   const nonHunter = slimRepeatBanner({ name: '테스트', stateKey: 'slamTele', mode: 'dodge' }, { state: 'slamTele', teleBoost: 1 }, { stage: { id: 2 } });
