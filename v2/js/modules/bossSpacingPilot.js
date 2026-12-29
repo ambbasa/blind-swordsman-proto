@@ -8,7 +8,7 @@
  *  - 적용 대상: bossTurnRate 매핑이 명시적으로 'heavy' 인 보스만. 나머지(duelist/caster/beast·미지정)는 기존 로직 그대로.
  *  - 평타 후 무작위 백스텝(backstepT)은 기존 로직에 맡긴다. 회전(Atom 2)·평타 스텝(Atom 3)·발걸음 동기화(Atom 4)는 건드리지 않는다.
  */
-import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v664';
+import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v665';
 
 export const HEAVY_SPACING_CFG = Object.freeze({
   bandMin: 4.5, bandMax: 6.5,

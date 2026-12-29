@@ -1,13 +1,13 @@
-import { inkToCoins } from './currencyUnify.js?v=v664';
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v664';
-import { separateHeroFromBoss } from './bossMotionFix.js?v=v664'; import { attachBossMotion } from './bossMotionResolver.js?v=v664'; import { stepBossFacing } from './bossTurnRate.js?v=v664';
-import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v664';
-import { applyMobFlankSteering } from './yukaSteering.js?v=v664';
-import { animateResultOverlay } from './uiMotion.js?v=v664';
-import { createPlayAudio } from './combatJuice.js?v=v664';
-import { grantSeasonPassXp } from './seasonPass.js?v=v664'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v664'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v664';
-import { stepBossVision } from './bossVision.js?v=v664';
-import { renderResultSealChoice } from './bossMetaHelper.js?v=v664';
+import { inkToCoins } from './currencyUnify.js?v=v665';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v665';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v665'; import { attachBossMotion } from './bossMotionResolver.js?v=v665'; import { stepBossFacing } from './bossTurnRate.js?v=v665';
+import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v665';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v665';
+import { animateResultOverlay } from './uiMotion.js?v=v665';
+import { createPlayAudio } from './combatJuice.js?v=v665';
+import { grantSeasonPassXp } from './seasonPass.js?v=v665'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v665'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v665';
+import { stepBossVision } from './bossVision.js?v=v665';
+import { renderResultSealChoice } from './bossMetaHelper.js?v=v665';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -262,7 +262,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v664" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v665" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -289,7 +289,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v664" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v665" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -1363,9 +1363,12 @@ function updateCam(dt, realDt) {
   if (rt.S) rt.S._dynCamFov = (_dcam && _dcam.active) ? _dcam.zoomFov : 0;
   const _bossZoomK = stepBossZoomPunch(rt.S, rt.S.hero, b, rdt, !!(rt.reducedMotion && rt.reducedMotion()));
   const _zoomK = (_asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0) * (_dcam && _dcam.active ? _dcam.zoomDist : 1.0) * _bossZoomK;
-  const _camTx = rt.S.focus.x + rt.CFG.camOff.x * _zoomK + sx;
+  const _orb = (_dcam && _dcam.active && _dcam.orbitRad) ? _dcam.orbitRad : 0;
+  const _oc = _orb ? Math.cos(_orb) : 1, _os = _orb ? Math.sin(_orb) : 0;
+  const _ox = rt.CFG.camOff.x * _zoomK, _oz = rt.CFG.camOff.z * _zoomK;
+  const _camTx = rt.S.focus.x + (_ox * _oc - _oz * _os) + sx;
   const _camTy = Math.max(4.5, rt.CFG.camOff.y * _zoomK + sy + (_dcam && _dcam.active ? _dcam.tiltY : 0));
-  const _camTz = rt.S.focus.z + rt.CFG.camOff.z * _zoomK + sz;
+  const _camTz = rt.S.focus.z + (_ox * _os + _oz * _oc) + sz;
   if (!(rt.applyCamHandoff && rt.applyCamHandoff(rt.three.camera, _camTx, _camTy, _camTz, rt.S.focus.x, rt.CFG.camLookY, rt.S.focus.z, rdt))) {
     rt.three.camera.position.set(_camTx, _camTy, _camTz);
     rt.three.camera.lookAt(rt.S.focus.x, rt.CFG.camLookY, rt.S.focus.z);

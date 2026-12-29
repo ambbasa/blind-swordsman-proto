@@ -1,11 +1,11 @@
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v664';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v665';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v664';
-import { newSignature } from './signatureRites.js?v=v664';
-import { createTrial } from './actTrials.js?v=v664';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v664';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v664';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v664';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v665';
+import { newSignature } from './signatureRites.js?v=v665';
+import { createTrial } from './actTrials.js?v=v665';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v665';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v665';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v665';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -398,7 +398,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v664').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v665').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;
@@ -605,6 +605,8 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   triggerSafeImpactFrame(0.075);
   const _bqPhase = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
   const _phaseLine = (nextPhase === 2 && _bqPhase && _bqPhase.phase2) ? _bqPhase.phase2 : cutMsg;
+  if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'phaseAwaken';
+  if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('phase');
   const _didPhaseCinema = rt.startPhaseCut ? rt.startPhaseCut(z, nextPhase, cutTitle, _phaseLine) : false;
   if (!_didPhaseCinema) {
     rt.toast(cutMsg);

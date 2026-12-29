@@ -1,5 +1,5 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v664';
-import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v664';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v665';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v665';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -328,6 +328,7 @@ export function executeBossGroggy(rt, z, deps) {
   if (S.flurryTime) S.flurryTime.active = false;
   S.iframe = Math.max(S.iframe || 0, EXECUTION_CFG.cineDur + 0.2);
   S.hitIframe = Math.max(S.hitIframe || 0, EXECUTION_CFG.cineDur + 0.2);
+  if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'execApproach';
   if (!cine.reduced) {
     S.camZoomT = EXECUTION_CFG.cineDur;
     S.camZoomAmt = EXECUTION_CFG.camZoom;
@@ -358,6 +359,7 @@ function thrustImpact(rt, cine) {
   }
   S.hitstop = Math.max(S.hitstop || 0, EXECUTION_CFG.hitstop);
   S.shake = Math.max(S.shake || 0, 0.92);
+  if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'execThrust';
   const g = heroGroup(rt);
   if (g && rt.art && rt.art.slashChar) rt.art.slashChar(g, 1.0, 'vline');
   if (rt.audio) {
@@ -382,6 +384,7 @@ function drawSlash(rt, cine) {
   cine.drawDone = true;
   cine.phase = 'draw';
   z._execPhase = 'draw';
+  if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'execDraw';
   const g = heroGroup(rt);
   if (g && rt.art && rt.art.slashChar) rt.art.slashChar(g, 1.0, 'hline');
   /* 칼날 마찰음 1회 (기존 마무리 베기 샘플) */

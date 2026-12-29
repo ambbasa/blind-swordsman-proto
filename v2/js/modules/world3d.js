@@ -1,10 +1,10 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { installStaticShadowCache } from './staticShadowCache.js?v=v664';
-import { devWarn } from './combatJuice.js?v=v664';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v664';
-import { createQuarksVfx } from './quarksVfx.js?v=v664';
-import { createSkyRays } from './skyRays3d.js?v=v664';
-import { tickDropModel, initDropModels } from './dropModels3d.js?v=v664';
+import { installStaticShadowCache } from './staticShadowCache.js?v=v665';
+import { devWarn } from './combatJuice.js?v=v665';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v665';
+import { createQuarksVfx } from './quarksVfx.js?v=v665';
+import { createSkyRays } from './skyRays3d.js?v=v665';
+import { tickDropModel, initDropModels } from './dropModels3d.js?v=v665';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {

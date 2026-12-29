@@ -1,15 +1,16 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v664';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v665';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v664';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v664';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v664';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v664';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v664';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v664';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v664';
-import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v664';
-import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v664';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v665';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v665';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v665';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v665';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v665';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v665';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v665';
+import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v665';
+import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v665';
+import { bossArchetypeWeight, startBossCinematicMotion, stepBossCinematicMotion } from './modules/bossCinematicMotion.js?v=v665';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -35,7 +36,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v664', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v665', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -535,7 +536,7 @@ export function tickBossGlb(G, H, dt) {
     }
     /* v631 B1: 보스 주요 공격(attack/slam) 종료 후 잔심 — 끝 자세를 잠깐 멈춘 채 유지하고 부드럽게 복귀 */
     if (isBoss && (G.cur === 'attack' || G.cur === 'slam') && !(G._recoverHoldT > 0) && !G._recoverHeld) {
-      G._recoverHoldT = BOSS_RECOVER_HOLD;
+      G._recoverHoldT = bossArchetypeWeight(G.species).recoverHold || BOSS_RECOVER_HOLD;
       G._recoverHeld = true;
       const fin = G.actions[G.cur];
       if (fin) fin.paused = true;
@@ -554,7 +555,8 @@ export function tickBossGlb(G, H, dt) {
   if (soul && soul.recover && G.cur === 'stagger') G.lockT = Math.max(G.lockT, 0.2);
   if (soul && (soul.phase === 'hold' || soul.phase === 'strike')) {
     if (G._windupHold) G._windupHold.active = false;
-    const sc = soul.phase === 'hold' ? SOUL_A.holdScale : SOUL_A.strikeScale;
+    const _aw = bossArchetypeWeight(G.species);
+    const sc = soul.phase === 'hold' ? (SOUL_A.holdScale * _aw.holdMul) : (SOUL_A.strikeScale * _aw.strikeMul);
     if (G.actions[G.cur]) G.actions[G.cur].setEffectiveTimeScale(sc);
   }
   if (soul && soul.peak && G.trail && !G._soulPeakLit) {
@@ -635,8 +637,10 @@ export function tickBossGlb(G, H, dt) {
     if (_wScale != null && G.actions[G.cur]) G.actions[G.cur].setEffectiveTimeScale(_wScale);
   }
   if (G.actions.walk && H.actions.walk) G.actions.walk.setEffectiveTimeScale(H.actions.walk.getEffectiveTimeScale());
-  const _bmDriven = isBoss && H.bossMotion ? driveBossGlbMotion(G, H, dt) : false;
-  if (isBoss) applyBossFootstepSync(G, H, dt); /* v658 Atom 4: Walk 재생 속도·방향 동기화, 비공격 정지 시 Idle */
+  if (isBoss && H.cineMotReq) startBossCinematicMotion(G, H.cineMotReq, playOnly);
+  const _cineDriven = isBoss ? stepBossCinematicMotion(G, dt) : false;
+  const _bmDriven = (!_cineDriven && isBoss && H.bossMotion) ? driveBossGlbMotion(G, H, dt) : false;
+  if (isBoss && !_cineDriven) applyBossFootstepSync(G, H, dt); /* v658 Atom 4: Walk 재생 속도·방향 동기화, 비공격 정지 시 Idle */
   if (_bmDriven && G._bmRecover) {
     /* v644: 후딜 — 기존 동작 위에 Stagger 끝부분을 가중치 0.6 으로 겹친다 */
     const _ra = G.actions[G.cur];
