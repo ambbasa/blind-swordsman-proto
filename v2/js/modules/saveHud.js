@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v687';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v687';
+import { devWarn } from './combatJuice.js?v=v688';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v688';
 
 export function createHudDiffCache() {
   const prev = Object.create(null);
@@ -503,7 +503,7 @@ function renderHud() {
         _shEl._lastKey = _shKey;
         const _shIcons = {};
         ['flash', 'flame', 'frost', 'shadow', 'poison'].forEach(function (k) {
-          _shIcons[k] = '<img class="sh-ico" src="assets/ui/ico_essence_' + k + '.webp?v=v687" alt="" width="24" height="24" draggable="false">';
+          _shIcons[k] = '<img class="sh-ico" src="assets/ui/ico_essence_' + k + '.webp?v=v688" alt="" width="24" height="24" draggable="false">';
         });
         _shEl.innerHTML = _activeS.map(function (s) {
           const shortN = s.name.replace(' 유파', '');
@@ -576,7 +576,13 @@ function renderHud() {
     const stCur = rt.S.stamina == null ? stMax : rt.S.stamina;
     const stPct = Math.max(0, Math.min(100, (stCur / stMax) * 100)).toFixed(1) + '%';
     hudDiff.width('staminaFill', stFill, stPct);
-    hudDiff.cls('staminaLow', stBar, 'low', stCur < 24 || (rt.S.staminaExhaustFlash || 0) > 0);
+    const _stLow = stCur < 24 || (rt.S.staminaExhaustFlash || 0) > 0;
+    hudDiff.cls('staminaLow', stBar, 'low', _stLow);
+    const _hudRoot = $('hud');
+    if (_hudRoot) {
+      if (_stLow) { if (typeof _hudRoot.setAttribute === 'function') _hudRoot.setAttribute('data-stamina', 'low'); }
+      else { if (typeof _hudRoot.removeAttribute === 'function') _hudRoot.removeAttribute('data-stamina'); }
+    }
   }
   renderBossBar();
   renderCharge();

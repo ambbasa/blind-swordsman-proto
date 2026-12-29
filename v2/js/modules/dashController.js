@@ -1,10 +1,10 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v687';
-import { createCombatJuice } from './combatJuice.js?v=v687';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v687';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v687';
-import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v687';
+import { checkForbiddenHit } from './freeSlash.js?v=v688';
+import { createCombatJuice } from './combatJuice.js?v=v688';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v688';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v688';
+import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v688';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -377,6 +377,18 @@ function consumeInputBuf() {
   beginDash(b.type, { dir: b.dir, quality: b.quality, tInput: b.t0, chained: true });
   return true;
 }
+function emitStaminaExhaustFeedback() {
+  if (rt.audio && rt.audio.whiff) rt.audio.whiff(false);
+  const _hEx = rt.three && (rt.three.heroSpr || rt.three.hero);
+  if (_hEx && _hEx.userData) _hEx.userData._heroCineReq = 'staminaExhaust';
+  if (rt.spawnFloater && rt.S && rt.S.hero) {
+    rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '기력 고갈!', 'warn');
+  }
+  const rm = (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || (rt.save && rt.save.reducedMotion);
+  if (!rm && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try { navigator.vibrate([24, 18, 24]); } catch (_) { /* vibrate unsupported */ }
+  }
+}
 function beginDash(shape, opts) {
   opts = opts || {};
   if (!rt.S || !rt.S.playing || rt.S.paused || rt.S.dash || (rt.S.flaskDrinkT || 0) > 0) return null;
@@ -408,7 +420,7 @@ function beginDash(shape, opts) {
   if ((rt.S.elemSlots || []).length >= 2) rt.S.elemIdx = ((rt.S.elemIdx || 0) + 1) % 2;
   const tStart = rt.now();
   const _stRes = consumeDashStamina(rt.S);
-  if (_stRes.exhausted) { if (rt.audio && rt.audio.whiff) rt.audio.whiff(false); }
+  if (_stRes.exhausted) { emitStaminaExhaustFeedback(); }
   const rec = {
     type: shape, targets: targets.map(function (t) { return t.id; }), hits: [], items: [],
     t0: tStart, tInput: opts.tInput || tStart, chained: !!opts.chained, hitstopMs: 0,
@@ -452,7 +464,7 @@ function beginFreeDash(plan, opts) {
     };
   });
   const _stRes = consumeDashStamina(rt.S);
-  if (_stRes.exhausted) { if (rt.audio && rt.audio.whiff) rt.audio.whiff(false); }
+  if (_stRes.exhausted) { emitStaminaExhaustFeedback(); }
   const rec = {
     type: shapeByTurns,
     freeSlash: true,

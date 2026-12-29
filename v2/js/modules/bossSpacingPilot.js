@@ -1,4 +1,4 @@
-/* v2/js/modules/bossSpacingPilot.js — v687: 4대 소울라이크 보스 아키타입 간격 AI (heavy·duelist·caster·beast)
+/* v2/js/modules/bossSpacingPilot.js — v688: 4대 소울라이크 보스 아키타입 간격 AI (heavy·duelist·caster·beast)
  *  - v659 Atom 5 중갑/거병형(heavy) 파일럿을 100% 불변으로 보존하고, duelist/caster/beast 3종으로 확장
  *  - 월드 단위: 게임 논리 좌표는 미터(보스 반경 ≈1.1m, 평타 사거리 max(4.2, r+2.9))
  *  - 상태: approach(띠 바깥 전진) / strafe(띠 안 원호 선회 + 방향 전환 + 띠 중앙 보정)
@@ -6,7 +6,7 @@
  *  - 적용 대상: bossTurnRate 매핑에 명시된 4대 아키타입 보스만. 미지정 보스는 기존 로직 그대로 유지.
  *  - 평타 후 무작위 백스텝(backstepT)은 기존 로직에 맡긴다. 회전(Atom 2)·평타 스텝(Atom 3)·발걸음 동기화(Atom 4)는 건드리지 않는다.
  */
-import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v687';
+import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v688';
 
 export const HEAVY_SPACING_CFG = Object.freeze({
   bandMin: 4.5, bandMax: 6.5,
