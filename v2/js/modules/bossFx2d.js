@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v675';
+import { clamp } from './mathUtil.js?v=v676';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -27,7 +27,7 @@ function loadSprite(url) {
 }
 
 /* v640: 보스 시전 바 명패 (흑칠·금박) — 로드 전에는 기존 단색 배경으로 폴백 */
-const CAST_PLAQUE_IMG = loadSprite('assets/ui/plaque_boss_cast.webp?v=v675');
+const CAST_PLAQUE_IMG = loadSprite('assets/ui/plaque_boss_cast.webp?v=v676');
 
 function spriteReady(img) {
   return !!(img && img.complete && img.naturalWidth > 0);

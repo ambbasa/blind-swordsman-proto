@@ -1,14 +1,15 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v675';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v675';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v676';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v676';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v675';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v675';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v675';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v675';
+import { makeRig, tickPose } from './glbpose.js?v=v676';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v676';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v676';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v676';
+import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v676';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v675', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v676', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -44,7 +45,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v675', e);
+    console.warn('[심안] hero.glb?v=v676', e);
     pending = null;
     return null;
   });
@@ -484,12 +485,15 @@ export function tickHeroGlb(G, H, dt) {
   const sqXZ = 1 / Math.sqrt(Math.max(0.75, sqY));
   G.fit.scale.set(sqXZ, sqY, sqXZ);
 
+  if (H.heroCineReq) startHeroCinematicMotion(G, H.heroCineReq);
+  const _hCine = stepHeroCinematicMotion(G, dt);
   G.mixer.update(dt);
-  tickHeroGlbSway(G, dt, isDash || H.burst === 'slash');
+  applyHeroCinematicBones(G);
+  tickHeroGlbSway(G, dt, isDash || H.burst === 'slash' || _hCine.cloakBoost > 0.15, _hCine.cloakBoost);
   G._wepFlowT = (G._wepFlowT || 0) + dt;
   const _wepMeshes = G.swordMeshes;
   if (_wepMeshes && _wepMeshes.length) {
-    const _flowPulse = G.lockT > 0.03 ? 1.38 : 0.92;
+    const _flowPulse = Math.max(G.lockT > 0.03 ? 1.38 : 0.92, _hCine.swordPulse || 0);
     for (let wi = 0; wi < _wepMeshes.length; wi++) {
       const wm = _wepMeshes[wi] && _wepMeshes[wi].material;
       if (!wm || !wm.userData) continue;
@@ -508,11 +512,11 @@ export function tickHeroGlb(G, H, dt) {
   }
 }
 
-export function tickHeroGlbSway(G, dt, dashActive) {
+export function tickHeroGlbSway(G, dt, dashActive, extraBoost) {
   if (!G) return;
   const d = Math.min(0.05, Math.max(0.001, dt || 0.016));
   G._swayT = (G._swayT || 0) + d;
-  const targetBoost = dashActive ? 1.0 : 0.0;
+  const targetBoost = Math.max(dashActive ? 1.0 : 0.0, extraBoost || 0);
   const curBoost = G._dashBoost || 0;
   G._dashBoost = curBoost + (targetBoost - curBoost) * Math.min(1, d * (dashActive ? 14.0 : 4.5));
   for (let i = 0; i < (G.bodyMeshes || []).length; i++) {

@@ -1,0 +1,175 @@
+/* v2/js/modules/heroCinematicMotion.js — v676 주인공 시네마틱 검극 모션 & 검·망토 동기화
+ * - 패링 성공(parryDeflect/parryChainFinisher) 및 인살 2단(execThrust/execDraw) 시 영웅 GLB 루트 포즈 + 척추/머리/검팔 본 2차 관절 + 망토·검신 발광 동기화
+ * - Zero-GC(영웅당 단일 _heroCine/_heroExpBones/_heroCineOut 슬롯 재사용), 셰이더 재링크 없음 */
+
+export const HERO_CINE_PROFILES = {
+  parryDeflect:       { dur: 0.32, body: 'deflect',  cloakBoost: 1.35, swordPulse: 1.85 },
+  parryChainFinisher: { dur: 0.38, body: 'chain',    cloakBoost: 1.65, swordPulse: 2.35 },
+  execThrust:         { dur: 0.36, body: 'thrust',   cloakBoost: 1.80, swordPulse: 2.50 },
+  execDraw:           { dur: 0.46, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10 }
+};
+
+/** 영웅 GLB 리그에서 척추(spine)·머리(head)·오른팔(armR) 본을 1회만 캐싱한다 (Zero-GC). */
+export function cacheHeroExpressiveBones(G) {
+  if (!G || !G.root) return null;
+  if (G._heroExpBones) return G._heroExpBones;
+  const found = { spine: null, head: null, armR: null };
+  let spinePri = 0;
+  if (typeof G.root.traverse === 'function') {
+    G.root.traverse(function (o) {
+      if (!o || !o.isBone || !o.name) return;
+      const n = o.name;
+      if (/spine2|upperchest|chest/i.test(n) && spinePri < 3) { found.spine = o; spinePri = 3; }
+      else if (/spine1/i.test(n) && spinePri < 2) { found.spine = o; spinePri = 2; }
+      else if (/spine/i.test(n) && spinePri < 1) { found.spine = o; spinePri = 1; }
+      else if (!found.head && /head/i.test(n) && !/end|top/i.test(n)) { found.head = o; }
+      else if (!found.armR && /rightarm|upperarm.*r|arm_r/i.test(n) && !/fore/i.test(n)) { found.armR = o; }
+    });
+  }
+  G._heroExpBones = found;
+  return found;
+}
+
+function getHeroTarget(G) {
+  return (G && (G.fit || G.root)) || null;
+}
+
+function resetHeroCinePose(G, st) {
+  const tgt = getHeroTarget(G);
+  if (!tgt || !st) return;
+  if (tgt.rotation) {
+    tgt.rotation.x = st.baseRx || 0;
+    tgt.rotation.y = st.baseRy || 0;
+    tgt.rotation.z = st.baseRz || 0;
+  }
+  if (tgt.position) {
+    if (st.baseY != null) tgt.position.y = st.baseY;
+    if (st.baseZ != null) tgt.position.z = st.baseZ;
+  }
+}
+
+export function startHeroCinematicMotion(G, reqName) {
+  if (!G || !reqName) return false;
+  const prof = HERO_CINE_PROFILES[reqName];
+  if (!prof) return false;
+  const st = G._heroCine || (G._heroCine = {
+    active: false, name: '', body: '', t: 0, dur: 0, dirSign: 1,
+    cloakBoost: 0, swordPulse: 0, baseRx: 0, baseRy: 0, baseRz: 0, baseY: 0, baseZ: 0
+  });
+  if (st.active) resetHeroCinePose(G, st);
+  const tgt = getHeroTarget(G);
+  st.active = true;
+  st.name = reqName;
+  st.body = prof.body;
+  st.t = 0;
+  st.dur = prof.dur;
+  st.dirSign = (st.dirSign || 1) * -1;
+  st.cloakBoost = prof.cloakBoost;
+  st.swordPulse = prof.swordPulse;
+  st.baseRx = (tgt && tgt.rotation) ? tgt.rotation.x : 0;
+  st.baseRy = (tgt && tgt.rotation) ? tgt.rotation.y : 0;
+  st.baseRz = (tgt && tgt.rotation) ? tgt.rotation.z : 0;
+  st.baseY = (tgt && tgt.position) ? tgt.position.y : 0;
+  st.baseZ = (tgt && tgt.position) ? tgt.position.z : 0;
+  return true;
+}
+
+/** 영웅 시네마틱 루트 포즈를 갱신하고 망토·검신 펄스 강도를 반환한다 (Zero-GC). */
+export function stepHeroCinematicMotion(G, dt) {
+  const out = (G && G._heroCineOut) || (G ? (G._heroCineOut = { active: false, cloakBoost: 0, swordPulse: 0 }) : { active: false, cloakBoost: 0, swordPulse: 0 });
+  const st = G && G._heroCine;
+  if (!st || !st.active) {
+    out.active = false; out.cloakBoost = 0; out.swordPulse = 0;
+    return out;
+  }
+  st.t += Math.min(0.05, Math.max(0, dt || 0));
+  if (st.t >= st.dur) {
+    resetHeroCinePose(G, st);
+    st.active = false;
+    out.active = false; out.cloakBoost = 0; out.swordPulse = 0;
+    return out;
+  }
+  const u = Math.max(0, Math.min(1, st.t / Math.max(0.01, st.dur)));
+  const tgt = getHeroTarget(G);
+  const d = st.dirSign || 1;
+  let rx = 0, ry = 0, rz = 0, py = 0, pz = 0, env = 0;
+
+  if (st.body === 'deflect') {
+    env = Math.sin(u * Math.PI) * Math.exp(-u * 1.6);
+    rx = -0.14 * env;
+    ry = 0.22 * env * d;
+    rz = -0.09 * env * d;
+    py = -0.06 * env;
+    pz = -0.08 * env;
+  } else if (st.body === 'chain') {
+    env = Math.sin(u * Math.PI) * Math.exp(-u * 1.3);
+    rx = -0.18 * env;
+    ry = 0.30 * env * d;
+    rz = -0.13 * env * d;
+    py = -0.09 * env;
+    pz = -0.11 * env;
+  } else if (st.body === 'thrust') {
+    env = Math.sin(u * Math.PI);
+    rx = 0.24 * env;
+    ry = -0.14 * env;
+    py = -0.10 * env;
+    pz = 0.14 * env;
+  } else if (st.body === 'draw') {
+    env = Math.sin(u * Math.PI) * Math.exp(-u * 1.1);
+    rx = -0.15 * env;
+    ry = 0.38 * env * d;
+    rz = 0.08 * env * d;
+    py = -0.05 * env;
+    pz = -0.10 * env;
+  }
+
+  if (tgt && tgt.rotation) {
+    tgt.rotation.x = st.baseRx + rx;
+    tgt.rotation.y = st.baseRy + ry;
+    tgt.rotation.z = st.baseRz + rz;
+  }
+  if (tgt && tgt.position) {
+    tgt.position.y = st.baseY + py;
+    tgt.position.z = st.baseZ + pz;
+  }
+  out.active = true;
+  out.cloakBoost = st.cloakBoost * env;
+  out.swordPulse = 0.92 + (st.swordPulse - 0.92) * env;
+  return out;
+}
+
+function addHeroBoneRot(bone, rx, ry, rz) {
+  if (!bone) return;
+  if (rx && typeof bone.rotateX === 'function') bone.rotateX(rx);
+  else if (rx && bone.rotation) bone.rotation.x += rx;
+  if (ry && typeof bone.rotateY === 'function') bone.rotateY(ry);
+  else if (ry && bone.rotation) bone.rotation.y += ry;
+  if (rz && typeof bone.rotateZ === 'function') bone.rotateZ(rz);
+  else if (rz && bone.rotation) bone.rotation.z += rz;
+}
+
+/** G.mixer.update(dt) 직후 호출: 영웅 시네마틱 구간에서 척추·머리·검팔 본에 2차 관절을 가산한다. */
+export function applyHeroCinematicBones(G) {
+  const st = G && G._heroCine;
+  if (!st || !st.active || st.dur <= 0) return false;
+  const bones = cacheHeroExpressiveBones(G);
+  if (!bones || (!bones.spine && !bones.head && !bones.armR)) return false;
+  const u = Math.max(0, Math.min(1, st.t / st.dur));
+  const env = Math.sin(u * Math.PI);
+  const d = st.dirSign || 1;
+  if (st.body === 'deflect' || st.body === 'chain') {
+    const k = st.body === 'chain' ? 1.25 : 1.0;
+    addHeroBoneRot(bones.spine, -0.14 * env * k, 0.18 * env * d * k, 0);
+    addHeroBoneRot(bones.head, 0.08 * env * k, -0.12 * env * d * k, 0);
+    addHeroBoneRot(bones.armR, -0.22 * env * k, 0, 0.16 * env * d * k);
+  } else if (st.body === 'thrust') {
+    addHeroBoneRot(bones.spine, 0.20 * env, -0.12 * env, 0);
+    addHeroBoneRot(bones.head, -0.14 * env, 0.08 * env, 0);
+    addHeroBoneRot(bones.armR, 0.28 * env, 0, -0.10 * env);
+  } else if (st.body === 'draw') {
+    addHeroBoneRot(bones.spine, -0.12 * env, 0.26 * env * d, 0);
+    addHeroBoneRot(bones.head, 0.06 * env, -0.18 * env * d, 0);
+    addHeroBoneRot(bones.armR, -0.18 * env, 0.22 * env * d, 0);
+  }
+  return true;
+}

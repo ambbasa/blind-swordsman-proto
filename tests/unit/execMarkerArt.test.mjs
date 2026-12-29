@@ -19,7 +19,7 @@ test('v666: execMarkerArt 모듈이 4레이어 수묵·금박 텍스처 함수�
 
 test('v666: soulslikeCombat가 단순 기하 도형 대신 4레이어 수묵·금박 인살 표식을 사용한다', () => {
   const src = read('v2/js/modules/soulslikeCombat.js');
-  assert.match(src, /import \{ getExecMarkerTextures \} from '\.\/execMarkerArt\.js\?v=v675'/);
+  assert.match(src, /import \{ getExecMarkerTextures \} from '\.\/execMarkerArt\.js\?v=v676'/);
   assert.match(src, /getExecMarkerTextures\(THREE\)/);
   assert.match(src, /outline\.name = 'executionMarkerOutline'/);
   assert.match(src, /color: 0x060812/);
@@ -30,7 +30,7 @@ test('v666: soulslikeCombat가 단순 기하 도형 대신 4레이어 수묵·�
 
 test('v666: 체급별(L/M/S+) 전용 인살 처형 연출 3종 분화가 soulslikeCombat에 연결돼 있다', () => {
   const src = read('v2/js/modules/soulslikeCombat.js');
-  assert.match(src, /import \{ bossArchetypeWeight \} from '\.\/bossCinematicMotion\.js\?v=v675'/);
+  assert.match(src, /import \{ bossArchetypeWeight \} from '\.\/bossCinematicMotion\.js\?v=v676'/);
   assert.match(src, /const archTier = bossArchetypeWeight\(z\.type\)\.tier/);
   assert.match(src, /cine\.tier === 'L'/);
   assert.match(src, /cine\.tier === 'S\+'/);
