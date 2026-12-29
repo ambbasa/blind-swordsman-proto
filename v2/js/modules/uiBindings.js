@@ -1,9 +1,9 @@
-import { useBossFlask } from './soulslikeCombat.js?v=v690';
+import { useBossFlask } from './soulslikeCombat.js?v=v691';
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v690';
-import { devWarn } from './combatJuice.js?v=v690';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v690';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v691';
+import { devWarn } from './combatJuice.js?v=v691';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v691';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {
@@ -76,6 +76,9 @@ function guardEvents() {
   window.addEventListener('pointermove', rt.onMove);
   window.addEventListener('pointerup', rt.onUp);
   window.addEventListener('pointercancel', rt.onUp);
+  app.addEventListener('lostpointercapture', rt.onUp);
+  window.addEventListener('blur', function () { if (rt.cancelActiveStroke) rt.cancelActiveStroke(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && rt.cancelActiveStroke) rt.cancelActiveStroke(); });
   window.addEventListener('resize', rt.onResize);
   window.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;

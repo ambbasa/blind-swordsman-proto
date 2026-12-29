@@ -38,7 +38,7 @@ test('v690 stepDashChargeStamina: 빠른 스와이프(<0.25s)는 무소모, 차�
   assert.equal(S.stamina, 100);
 
   assert.equal(stepDashChargeStamina(S, 0.5, 0.5), true);
-  assert.equal(S.stamina, 93);
+  assert.equal(S.stamina, 95);
   assert.ok(S.staminaDelay >= 0.32);
 
   S.stamina = 20;

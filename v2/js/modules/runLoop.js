@@ -1,13 +1,13 @@
-import { inkToCoins } from './currencyUnify.js?v=v690';
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v690';
-import { separateHeroFromBoss } from './bossMotionFix.js?v=v690'; import { attachBossMotion } from './bossMotionResolver.js?v=v690'; import { stepBossFacing } from './bossTurnRate.js?v=v690';
-import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v690';
-import { applyMobFlankSteering } from './yukaSteering.js?v=v690';
-import { animateResultOverlay } from './uiMotion.js?v=v690';
-import { createPlayAudio } from './combatJuice.js?v=v690';
-import { grantSeasonPassXp } from './seasonPass.js?v=v690'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v690'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v690';
-import { stepBossVision } from './bossVision.js?v=v690';
-import { renderResultSealChoice } from './bossMetaHelper.js?v=v690';
+import { inkToCoins } from './currencyUnify.js?v=v691';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v691';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v691'; import { attachBossMotion } from './bossMotionResolver.js?v=v691'; import { stepBossFacing } from './bossTurnRate.js?v=v691';
+import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v691';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v691';
+import { animateResultOverlay } from './uiMotion.js?v=v691';
+import { createPlayAudio } from './combatJuice.js?v=v691';
+import { grantSeasonPassXp } from './seasonPass.js?v=v691'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v691'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v691';
+import { stepBossVision } from './bossVision.js?v=v691';
+import { renderResultSealChoice } from './bossMetaHelper.js?v=v691';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -262,7 +262,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v690" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v691" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -289,7 +289,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v690" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v691" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;

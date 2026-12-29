@@ -1,5 +1,5 @@
-/* v2/js/modules/bossSpacingPilot.js — v690: 4대 소울라이크 보스 아키타입 간격 AI (heavy·duelist·caster·beast)
- *  - v690 수정:
+/* v2/js/modules/bossSpacingPilot.js — v691: 4대 소울라이크 보스 아키타입 간격 AI (heavy·duelist·caster·beast)
+ *  - v691 수정:
  *    1) _closingForMelee 반영: 근접 공격 진입 중이면 대치 띠 바깥/안쪽에서도 평타 진입 거리까지 정상 전진('close')
  *    2) band.max 히스테리시스: approach 목표를 band.max - 0.35m 까지 밀어 경계 떨림(chattering) 제거
  *    3) 장애물 우회 안정화: approach/close 중 막히면 strafeDir를 매 프레임 뒤집지 않고 _detourSide 를 0.45s 유지하며 우회
@@ -8,7 +8,7 @@
  *          retreat(근접 하한 미만 후퇴) / hold(막혔거나 아주 가까우면 제자리 숨 고르기)
  *  - 적용 대상: bossTurnRate 매핑에 명시된 4대 아키타입 보스만. 미지정 보스는 기존 로직 그대로 유지.
  */
-import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v690';
+import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v691';
 
 export const HEAVY_SPACING_CFG = Object.freeze({
   bandMin: 4.5, bandMax: 6.5,
@@ -227,7 +227,7 @@ function stepSpacingWithCfg(C, archKey, z, hero, sp, dt, clipWorld, rng) {
         z._spacingHoldT = C.holdDur;
         mode = 'hold';
       } else if (mode === 'approach' || mode === 'close') {
-        /* v690: 매 프레임 strafeDir 를 뒤집지 않고 우회 방향(_detourSide)을 0.45s 유지 */
+        /* v691: 매 프레임 strafeDir 를 뒤집지 않고 우회 방향(_detourSide)을 0.45s 유지 */
         if (!(z._detourT > 0)) {
           z._detourSide = z._detourSide || z.strafeDir || 1;
           z._detourT = DETOUR_HOLD_DUR;

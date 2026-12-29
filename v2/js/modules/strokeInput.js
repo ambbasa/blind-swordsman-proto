@@ -1,7 +1,7 @@
-import { signatureInput } from './signatureRites.js?v=v690';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v690';
-import { dashRecoveryActive } from './bossPathGimmicks.js?v=v690';
-import { DASH_CHARGE_CFG, evalDashCharge, stepDashChargeStamina } from './dashCharge.js?v=v690';
+import { signatureInput } from './signatureRites.js?v=v691';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v691';
+import { dashRecoveryActive } from './bossPathGimmicks.js?v=v691';
+import { DASH_CHARGE_CFG, evalDashCharge, stepDashChargeStamina } from './dashCharge.js?v=v691';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function isModalOverlayOpen(doc) {
@@ -223,9 +223,18 @@ function stopDashCharge() {
   if (rt.S) rt.S.dashCharge = null;
 }
 function tickDashCharge() {
-  if (!rt.pointers.down || !rt.S || !rt.S.playing || rt.S.paused || !rt.S.freePreview) return;
+  if (!rt.pointers.down || !rt.S || !rt.S.playing || rt.S.paused || isModalOverlayOpen()) {
+    stopDashCharge();
+    return;
+  }
   const nowMs = rt.now();
   const holdSec = Math.max(0, (nowMs - (rt.pointers._chargeDownAt || nowMs)) / 1000);
+  /* v691: pointerup 누락·시스템 제스처 이탈 시 최대 3초 후 자동 해제하여 기력 고착 차단 */
+  if (holdSec > DASH_CHARGE_CFG.overholdSec + 1.5) {
+    cancelActiveStroke();
+    return;
+  }
+  if (!rt.S.freePreview) return;
   const dt = Math.min(0.1, Math.max(0, (nowMs - (rt.pointers._chargeLastTick || nowMs)) / 1000));
   rt.pointers._chargeLastTick = nowMs;
   stepDashChargeStamina(rt.S, dt, holdSec);
@@ -532,10 +541,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v690',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v690',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v690',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v690'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v691',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v691',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v691',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v691'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);
