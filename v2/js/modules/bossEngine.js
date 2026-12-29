@@ -1,21 +1,21 @@
-import { createCombatJuice } from './combatJuice.js?v=v663';
-import { advanceTrial } from './actTrials.js?v=v663';
-import { tickSignature } from './signatureRites.js?v=v663';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v663';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v663';
-import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v663';
-import { rewardStamina } from './soulslikeCombat.js?v=v663';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v663';
-import { stepBossGlide } from './bossMotionFix.js?v=v663'; import { stepBossAttackStep } from './bossAttackStep.js?v=v663';
-import { createBossOverlay } from './bossOverlay.js?v=v663';
-import { createBossProjectiles } from './bossProjectiles.js?v=v663';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v663';
-import { createEnemySpecials } from './enemySpecials.js?v=v663';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v663';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v663';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v663';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v663';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v663'; import { stepElixirPunish } from './bossElixirPunish.js?v=v663';
+import { createCombatJuice } from './combatJuice.js?v=v664';
+import { advanceTrial } from './actTrials.js?v=v664';
+import { tickSignature } from './signatureRites.js?v=v664';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v664';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v664';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v664';
+import { rewardStamina } from './soulslikeCombat.js?v=v664';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v664';
+import { stepBossGlide } from './bossMotionFix.js?v=v664'; import { stepBossAttackStep } from './bossAttackStep.js?v=v664';
+import { createBossOverlay } from './bossOverlay.js?v=v664';
+import { createBossProjectiles } from './bossProjectiles.js?v=v664';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v664';
+import { createEnemySpecials } from './enemySpecials.js?v=v664';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v664';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v664';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v664';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v664';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v664'; import { stepElixirPunish } from './bossElixirPunish.js?v=v664';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
@@ -291,7 +291,7 @@ function stepBoss(z, dt) {
         const hpBefore = rt.S.hp;
         if (hd <= m.range && Math.abs(diff) <= m.halfArc) {
           let escapingMelee = false;
-          if ((rt.S._bossDashSpamN || 0) < 3 && rt.S.dash && rt.S.dash.to) {
+          if (!(rt.S.lastDash && rt.S.lastDash.exhausted) && rt.S.dash && rt.S.dash.to) {
             const tx = rt.S.dash.to.x - z.x, tz = rt.S.dash.to.z - z.z, td = Math.hypot(tx, tz);
             let tda = Math.atan2(tz, tx) - m.aimA;
             while (tda > Math.PI) tda -= Math.PI * 2;
@@ -356,9 +356,7 @@ function stepBoss(z, dt) {
       rt.bossFx.pushChargePoint(z.x, z.z);
       if (rt.three && rt.three.ink && rt.three.ink.hit && z.chargeDir) rt.three.ink.hit(z.x, z.z, z.chargeDir.x, z.chargeDir.z);
     }
-    /* v284: 돌진 간발 회피는 연타 스팸 중이 아닌 진짜 이탈 일섬일 때만 인정 */
-    const notSpamDash = (rt.S._bossDashSpamN || 0) < 3;
-    const escapeDash = !!(notSpamDash && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
+    const escapeDash = !!(!(rt.S.lastDash && rt.S.lastDash.exhausted) && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
     if (pats && escapeDash && !z.dodged && rt.dist(z, rt.S.hero) < z.r + (bossPat().dodgeR || 1.4)) { z.dodged = true; bossJustDodge(z); }
     if ((rt.S.hitIframe || 0) <= 0 && !escapeDash && rt.dist(z, rt.S.hero) < z.r + 0.7) {
       if (mirrorSave('boss-charge')) return true;
@@ -1038,7 +1036,7 @@ function stepBossPat(z, dt) {
     z.x = ca.x; z.z = ca.z;
     z._trailT = (z._trailT || 0) + dt;
     if (z._trailT >= 0.028) { z._trailT = 0; rt.bossFx.pushChargePoint(z.x, z.z); }
-    const escMimic = !!((rt.S._bossDashSpamN || 0) < 3 && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
+    const escMimic = !!(!(rt.S.lastDash && rt.S.lastDash.exhausted) && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > z.r + 0.95);
     if ((rt.S.hitIframe || 0) <= 0 && !escMimic && rt.dist(z, rt.S.hero) < z.r + 0.8) heroHurtForce(22, '흉내에 베였습니다.', { vuln: true });
     if (m.t >= m.dur) { if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnShockwaveDust) rt.three.vfx3d.spawnShockwaveDust(z.x, z.z, { r0: 0.9, r1: 4.2, reducedMotion: !!(rt.reducedMotion && rt.reducedMotion()) }); z.state = 'walk'; z.stateT = 0; z.mimic = null; }
     return true;
@@ -1125,7 +1123,7 @@ function stepBossPat(z, dt) {
       }
       const d = rt.dist(z, rt.S.hero);
       if (d <= L.r) {
-        const escapingSlam = !!((rt.S._bossDashSpamN || 0) < 3 && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > L.r);
+        const escapingSlam = !!(!(rt.S.lastDash && rt.S.lastDash.exhausted) && rt.S.dash && rt.S.dash.to && rt.dist(z, rt.S.dash.to) > L.r);
         if (escapingSlam) bossJustDodge(z);
         else {
           const k = d > 0.01 ? d : 1;

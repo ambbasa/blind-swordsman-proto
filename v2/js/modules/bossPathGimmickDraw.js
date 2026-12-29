@@ -14,7 +14,7 @@ function plaque() {
   if (plaqueImg || typeof Image === 'undefined') return plaqueImg;
   plaqueImg = new Image();
   plaqueImg.decoding = 'async';
-  plaqueImg.src = 'assets/ui/plaque_boss_cast.webp?v=v663';
+  plaqueImg.src = 'assets/ui/plaque_boss_cast.webp?v=v664';
   return plaqueImg;
 }
 function plaqueReady(img) { return !!(img && img.complete && img.naturalWidth > 0); }

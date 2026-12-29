@@ -1,9 +1,9 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v663';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v663';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v663';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v663';
-import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v663';
+import { clamp01 } from './mathUtil.js?v=v664';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v664';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v664';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v664';
+import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v664';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -184,8 +184,8 @@ export function buildDungeonGimmickBanner(z) {
     const done = Math.min(g.needKills, g.kills || 0);
     hint = meta.hint + ' (' + done + '/' + g.needKills + ')';
   } else if (open && answer === 'parry') {
-    parryReady = t >= goldParryWindow(g).start && !g.parryLocked;
-    hint = g.parryLocked ? '연타 — 이번 패링 불가' : (parryReady ? ANSWER_RULES.openHint.parry : '금빛 직전까지 기다리세요 — 이른 탭 주의!');
+    parryReady = t >= goldParryWindow(g).start;
+    hint = parryReady ? ANSWER_RULES.openHint.parry : '금빛 직전까지 기다리세요 — 이른 탭 주의!';
   } else if (open) {
     hint = answer === 'gimmick' ? (meta.hint || ANSWER_RULES.openHint.gimmick) : (ANSWER_RULES.openHint[answer] || meta.hint);
   }
@@ -244,7 +244,7 @@ export function startDungeonGimmick(rt, z, id, helpers) {
     dur: dur,
     sweetAt: (meta.sweetAt || 0) * Math.min(1.35, Math.max(0.85, mul)),
     sweetOpen: false,
-    answer: meta.answer || answerOfSkill(id), earlyTaps: 0, parryLocked: false,
+    answer: meta.answer || answerOfSkill(id),
     step: 0,
     done: false,
     tag: null,

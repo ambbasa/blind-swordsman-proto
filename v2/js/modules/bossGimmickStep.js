@@ -1,6 +1,6 @@
 /* v2/js/modules/bossGimmickStep.js — 보스 6대 기믹(도넛·소크·리듬·혈사슬·시선·피자) 및 횡참 스텝 핸들러 */
-import { createPlayAudio } from './combatJuice.js?v=v663';
-import { hunterAttackEnded } from './bossSoulslikeA.js?v=v663';
+import { createPlayAudio } from './combatJuice.js?v=v664';
+import { hunterAttackEnded } from './bossSoulslikeA.js?v=v664';
 
 export function createBossGimmickStep(rt, deps) {
   const {
@@ -292,7 +292,7 @@ export function createBossGimmickStep(rt, deps) {
         while (da < -Math.PI) da += Math.PI * 2;
         if (Math.abs(da) <= half) {
           let escapingSweep = false;
-          if ((rt.S._bossDashSpamN || 0) < 3 && rt.S.dash && rt.S.dash.to) {
+          if (!(rt.S.lastDash && rt.S.lastDash.exhausted) && rt.S.dash && rt.S.dash.to) {
             const tx = rt.S.dash.to.x - z.x, tz = rt.S.dash.to.z - z.z, td = Math.hypot(tx, tz);
             let tda = Math.atan2(tz, tx) - a;
             while (tda > Math.PI) tda -= Math.PI * 2;

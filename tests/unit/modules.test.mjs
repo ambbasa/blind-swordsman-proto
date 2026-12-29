@@ -1474,11 +1474,11 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   assert.ok(combatSrc.includes('(!isCasting || why === \'bang\')'), 'v284: raw slashes during boss casting must not break poise');
   assert.ok(!combatSrc.includes('Math.max(0, curP - 1.0)'), 'v630 S4: raw slashes can break final poise to 0 without 1.0 floor');
   const bossEngV284 = fs.readFileSync('v2/js/modules/bossEngine.js', 'utf8') + '\n' + fs.readFileSync('v2/js/modules/bossPhaseRites.js', 'utf8');
-  assert.ok(bossEngV284.includes('if (rt.S && (rt.S._bossDashSpamN || 0) >= 3) return;'), 'v284: bossJustDodge must not reward >=3 continuous dash spam');
+  assert.ok(bossEngV284.includes('if (rt.S && rt.S.dash && rt.S.lastDash && rt.S.lastDash.exhausted) return;'), 'v664: bossJustDodge must not reward exhausted dash');
   const projSrc = fs.readFileSync('v2/js/modules/bossProjectiles.js', 'utf8');
-  assert.ok(projSrc.includes('bossSpamming') && projSrc.includes('hurtForce(rt.CFG.hazardDmg'), 'v284: boss hazards and waves/spam shots must bypass dash-spam invulnerability');
+  assert.ok(projSrc.includes('dashExhausted') && projSrc.includes('hurtForce(rt.CFG.hazardDmg'), 'v664: boss hazards and waves/exhausted-dash shots must bypass dash invulnerability');
   const loopSrc = fs.readFileSync('v2/js/modules/runLoop.js', 'utf8');
-  assert.ok(loopSrc.includes('const dashSafe = !!(rt.S.dash && !(z.isBoss && (rt.S._bossDashSpamN || 0) >= 3))'), 'v284: boss body contact must punish >=3 continuous dash spam');
+  assert.ok(loopSrc.includes('const dashSafe = !!(rt.S.dash && !(z.isBoss && rt.S.lastDash && rt.S.lastDash.exhausted))'), 'v664: boss body contact must punish exhausted dash');
   console.log('v284 ANTI-CANCEL, ANTI-STUNLOCK & ANTI-SPAM BOSS INTEGRITY TESTS PASSED');
 }
 await import('./signature-rites.test.mjs');

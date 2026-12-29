@@ -1,10 +1,10 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v663';
-import { createCombatJuice } from './combatJuice.js?v=v663';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v663';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v663';
-import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v663';
+import { checkForbiddenHit } from './freeSlash.js?v=v664';
+import { createCombatJuice } from './combatJuice.js?v=v664';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v664';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v664';
+import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v664';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -575,9 +575,6 @@ function startSeg() {
     const nowEl = rt.S.elapsed || 0;
     const gap = nowEl - (rt.S._lastDashLandT || -9);
     rt.S._bossDashSpamN = gap <= 0.90 ? ((rt.S._bossDashSpamN || 0) + 1) : 1;
-    if (rt.S._bossDashSpamN >= 3) dashIfr = 0;
-  } else if (rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 3) {
-    dashIfr = 0;
   }
   if (_exh) dashIfr = 0;
   if (dashIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, dashIfr);
@@ -678,7 +675,7 @@ function resolveDash(d) {
 }
 function landDash(d) {
   rt.S._lastDashLandT = (rt.S && rt.S.elapsed) || 0;
-  const landIfr = (rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 3) ? 0 : (rt.CFG.landIframe != null ? Math.min(0.09, rt.CFG.landIframe) : 0.09);
+  const landIfr = rt.CFG.landIframe != null ? Math.min(0.09, rt.CFG.landIframe) : 0.09;
   if (landIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, landIfr);
   landingShock(d.to);
   triggerSwordChainFinisher(d);

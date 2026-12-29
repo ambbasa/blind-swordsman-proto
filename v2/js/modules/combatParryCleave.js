@@ -1,5 +1,5 @@
-import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v663';
-import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v663';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v664';
+import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v664';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -69,10 +69,7 @@ function incomingParryThreat(maxWin) {
 }
 function preciseTarget() {
   if (!rt.S || !rt.S.hero) return null;
-  const nowW = rt.S.elapsed || 0;
-  if ((rt.S._parryWhiffN || 0) > 0 && nowW - (rt.S._lastParryWhiffT || -9) > 0.85) rt.S._parryWhiffN = 0;
-  const whiffPen = (rt.S._parryWhiffN || 0) >= 2 ? 0.35 : 1.0;
-  const W = ((rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.06 : 0)) * whiffPen;
+  const W = (rt.CFG.preciseWin || 0.2) + (rt.relicOn(rt.save, 'sheath') ? 0.06 : 0);
   return incomingParryThreat(W);
 }
 // Earliest intersection with the hero's collision circle, not just distance / speed.
@@ -103,7 +100,6 @@ function preciseParry(prec, rec) {
   rt.S.parryFlash = isJust ? 0.32 : 0.25;
   rt.S.parryHits = [];
   rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
-  rt.S._parryWhiffN = 0;
   rewardStamina(rt.S);
   if (rt.bumpDaily) rt.bumpDaily('q_parry', 1);
   if (isJust) {
@@ -326,15 +322,7 @@ function doParry(rec) {
     rt.showJudge('패링!');
     rt.triggerSightWave();
   } else {
-    const nowWh = rt.S.elapsed || 0;
-    const prevWh = (nowWh - (rt.S._lastParryWhiffT || -9) <= 0.85) ? (rt.S._parryWhiffN || 0) : 0;
-    rt.S._parryWhiffN = Math.min(5, prevWh + 1);
-    rt.S._lastParryWhiffT = nowWh;
-    const inBossF = !!(rt.S.boss && rt.S.boss.alive);
-    const baseFail = rt.CFG.parryFailCd || 0.2;
-    rt.S.parryCd = inBossF
-      ? (rt.S._parryWhiffN >= 3 ? 0.95 : (rt.S._parryWhiffN === 2 ? 0.65 : baseFail))
-      : baseFail;
+    rt.S.parryCd = rt.CFG.parryFailCd || 0.2;
     rt.S.parryHits = [];
     if (rt.audio && rt.audio.whiff) rt.audio.whiff();
   }

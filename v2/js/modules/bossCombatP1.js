@@ -1,4 +1,5 @@
-import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v663';
+import { STAMINA_CFG } from './soulslikeCombat.js?v=v664';
+import { signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v664';
 export const BOSS_COMBAT_P1 = Object.freeze({
   camHeroWeight: 0.65,
   camBossWeight: 0.35,
@@ -325,36 +326,17 @@ export function stepBossWindupHold(G, dt) {
 }
 
 export function computeHeroFootRingState(S, reducedMotion, out) {
-  const res = out || { progress: 1.0, flurry: 0.0, reducedMotion: false };
+  const res = out || { progress: 1.0, low: false, reducedMotion: false };
   res.reducedMotion = !!reducedMotion;
   if (!S || !S.playing) {
     res.progress = 1.0;
-    res.flurry = 0.0;
+    res.low = false;
     return res;
   }
-  const boss = S.boss;
-  if (S.flurryTime && S.flurryTime.active && boss && boss.alive && boss.state === 'groggy') {
-    res.progress = 1.0;
-    res.flurry = 1.0;
-    return res;
-  }
-  res.flurry = 0.0;
-  if (S.dash && S.dash.dur > 0) {
-    res.progress = Math.max(0.06, Math.min(1.0, (S.dash.t || 0) / Math.max(0.05, S.dash.dur)));
-    return res;
-  }
-  if (boss && boss.alive && (S._bossDashSpamN || 0) >= 2 && S._lastDashLandT != null) {
-    const gap = Math.max(0, (S.elapsed || 0) - S._lastDashLandT);
-    if (gap < 0.90) {
-      res.progress = Math.max(0.12, Math.min(1.0, gap / 0.90));
-      return res;
-    }
-  }
-  if ((S.parryCd || 0) > 0.01) {
-    res.progress = Math.max(0.15, Math.min(1.0, 1.0 - S.parryCd / 0.45));
-    return res;
-  }
-  res.progress = 1.0;
+  const max = S.staminaMax || STAMINA_CFG.max;
+  const stamina = S.stamina == null ? max : S.stamina;
+  res.progress = Math.max(0, Math.min(1, stamina / max));
+  res.low = stamina < STAMINA_CFG.exhaustThreshold;
   return res;
 }
 

@@ -183,25 +183,22 @@ test('v625 P2-1 & P2-2: bleed/lifesteal 3-part feedback (blood splatter, homing 
   assert.match(statusSrc, /z.bleed > 0/);
 });
 
-test('v625 P2-3: player foot arc dash ring progress & golden flurry pulse (single shader mesh, zero per-frame geo)', () => {
+test('v625 P2-3: player foot arc shows remaining stamina (single shader mesh, zero per-frame geo)', () => {
   const ready = computeHeroFootRingState({ playing: true, boss: null }, false);
   assert.equal(ready.progress, 1.0);
-  assert.equal(ready.flurry, 0.0);
+  assert.equal(ready.low, false);
 
-  const dashing = computeHeroFootRingState({ playing: true, dash: { t: 0.07, dur: 0.14 } }, false);
+  const dashing = computeHeroFootRingState({ playing: true, stamina: 50, dash: { t: 0.07, dur: 0.14 } }, false);
   assert.ok(Math.abs(dashing.progress - 0.5) < 1e-6);
-  assert.equal(dashing.flurry, 0.0);
+  assert.equal(dashing.low, false);
 
-  const cd = computeHeroFootRingState({ playing: true, boss: { alive: true, state: 'walk' }, _bossDashSpamN: 2, _lastDashLandT: 10.0, elapsed: 10.45 }, false);
-  assert.ok(Math.abs(cd.progress - 0.5) < 1e-6);
-
-  const flurry = computeHeroFootRingState({ playing: true, boss: { alive: true, state: 'groggy' }, flurryTime: { active: true } }, false);
-  assert.equal(flurry.progress, 1.0);
-  assert.equal(flurry.flurry, 1.0);
+  const flurry = computeHeroFootRingState({ playing: true, stamina: 20, boss: { alive: true, state: 'groggy' }, flurryTime: { active: true } }, false);
+  assert.equal(flurry.progress, 0.2);
+  assert.equal(flurry.low, true);
 
   const vfxP2Src = readFile('v2/js/modules/bossCombatVfxP2.js');
   assert.match(vfxP2Src, /uProgress/);
-  assert.match(vfxP2Src, /uFlurry/);
+  assert.match(vfxP2Src, /uLow/);
   assert.match(vfxP2Src, /InstancedMesh/);
 });
 

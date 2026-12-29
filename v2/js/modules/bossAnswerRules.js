@@ -4,13 +4,12 @@
  *  - 붉은색 answer 'evade': 패링 불가(가드 브레이크), 저스트 회피(0.22초)·일섬 이탈
  *  - 옥빛 answer 'gimmick': 탭 파훼 불가, 소품 파괴·위치 이동으로만 해결
  */
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v663';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v664';
 
 export const ANSWER_RULES = Object.freeze({
   goldParryWin: 0.30,
   lateGrace: 0.04,
   earlyParryCd: 0.45,
-  spamLockCount: 2,
   justDodgeWin: 0.22,
   ringHex: Object.freeze({ parry: 0xffe076, evade: 0xff3b30, gimmick: 0x52e8c8 }),
   openHint: Object.freeze({ parry: '지금 탭 패링!', evade: '스와이프로 베어 넘겨라', gimmick: '소품을 베어 파쇄!' }),
@@ -105,17 +104,11 @@ export function resolveSignatureTap(rt, z, breakFn) {
     return { handled: true, broken: false, result: 'cooling', answer };
   }
   const w = goldParryWindow(g);
-  if (g.parryLocked) {
-    return { handled: true, broken: false, result: 'locked', answer };
-  }
   if (t < w.start) {
-    g.earlyTaps = (g.earlyTaps || 0) + 1;
     if (!inBossCombo(z)) S.parryCd = ANSWER_RULES.earlyParryCd;
-    const locked = g.earlyTaps >= ANSWER_RULES.spamLockCount;
-    if (locked) g.parryLocked = true;
     whiff(rt);
-    if (rt.telemetry && rt.telemetry.event) rt.telemetry.event('parry', { target: 'sig:' + g.id, errMs: Math.round((t - w.start) * 1000), result: locked ? 'spamLock' : 'early' });
-    return { handled: true, broken: false, result: locked ? 'spamLock' : 'early', answer, earlyTaps: g.earlyTaps };
+    if (rt.telemetry && rt.telemetry.event) rt.telemetry.event('parry', { target: 'sig:' + g.id, errMs: Math.round((t - w.start) * 1000), result: 'early' });
+    return { handled: true, broken: false, result: 'early', answer };
   }
   if (t > w.end) {
     return { handled: true, broken: false, result: 'late', answer };

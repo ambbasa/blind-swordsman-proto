@@ -1,5 +1,5 @@
-import { clamp01 } from './mathUtil.js?v=v663';
-import { answerOfBoss, goldParryWindow, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v663';
+import { clamp01 } from './mathUtil.js?v=v664';
+import { answerOfBoss, goldParryWindow, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v664';
 export const TELEGRAPH_VERT = [
   'varying vec2 vUv;',
   'void main() {',
@@ -406,7 +406,7 @@ export function createBossTelegraph3D(THREE, scene, sharedGeo) {
         let ready = boss.dg.sweetOpen ? 1 : 0;
         if (ans === 'parry') {
           const w = goldParryWindow(boss.dg);
-          ready = (!boss.dg.parryLocked && (boss.stateT || 0) >= w.start) ? 1 : 0;
+          ready = ((boss.stateT || 0) >= w.start) ? 1 : 0;
         }
         let gr = glyphRadius(boss);
         if (ans === 'evade') {

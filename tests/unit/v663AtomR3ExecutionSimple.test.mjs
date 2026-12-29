@@ -214,6 +214,9 @@ test('v663: 그로기 시작과 함께 몸 중앙에 붉은 표식이 뜨고 가
   assert.ok(m.quaternion.angleTo(h.rt.three.camera.quaternion) < 1e-6);
   h.S.hero.x = 4.2;
   stepExecutionMarker(h.rt, h.z, DT);
+  assert.equal(m.userData.outerMat.color.getHex(), 0xe62038);
+  unlockExecution(h);
+  stepExecutionMarker(h.rt, h.z, DT);
   assert.equal(m.userData.outerMat.color.getHex(), 0xffc83c);
   assert.equal(m.userData.innerMat.color.getHex(), 0xffc83c);
   h.S.hero.x = 4.21;

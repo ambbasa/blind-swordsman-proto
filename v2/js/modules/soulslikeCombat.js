@@ -1,5 +1,5 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v663';
-import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v663';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v664';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v664';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -199,13 +199,13 @@ function markerPool(rt) {
   for (const angle of [Math.PI / 4, -Math.PI / 4]) {
     const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.15), innerMat);
     blade.rotation.z = angle;
-    blade.renderOrder = 30;
+    blade.renderOrder = 1000;
     cross.add(blade);
   }
-  diamond.renderOrder = 30;
+  diamond.renderOrder = 1000;
   grp.add(diamond);
   grp.add(cross);
-  grp.renderOrder = 30;
+  grp.renderOrder = 1000;
   grp.name = 'executionMarker';
   grp.userData = { t: 0, outerMat, innerMat };
   grp.visible = false;
@@ -226,8 +226,7 @@ function placeExecutionMarker(rt, z, m) {
   const h = (z.obj && z.obj.userData && z.obj.userData.worldH) || 2.4;
   m.position.set(z.x || 0, h * 0.5 + (z.leapY || 0), z.z || 0);
   if (rt.three && rt.three.camera) m.quaternion.copy(rt.three.camera.quaternion);
-  const near = !!(rt.S && rt.S.hero) && Math.hypot(rt.S.hero.x - z.x, rt.S.hero.z - z.z) <= EXECUTION_CFG.maxDist;
-  const hex = near ? 0xffc83c : 0xe62038;
+  const hex = canExecuteBoss(rt.S, z) ? 0xffc83c : 0xe62038;
   if (m.userData._hex !== hex) {
     m.userData.outerMat.color.setHex(hex);
     m.userData.innerMat.color.setHex(hex);

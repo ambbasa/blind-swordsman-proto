@@ -1,13 +1,13 @@
 /* v2/js/modules/bossSignatureKit.js
  * 심안: 묵검 — 중간보스 12종 & 일일 비경 보스 8종 시그니처 스킬/기믹 8종 아키타입 실행 엔진
  */
-import { clamp01 } from './mathUtil.js?v=v663';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v663';
-import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v663';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v663';
-import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v663';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v663';
-import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v663';
+import { clamp01 } from './mathUtil.js?v=v664';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v664';
+import { markSignatureSoul, signatureSoulEnded } from './bossSoulslikeA.js?v=v664';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v664';
+import { beginBossGlide, stepBossGlide, BOSS_GLIDE } from './bossMotionFix.js?v=v664';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v664';
+import { sigBaseKind, isMidbossPhase2, MIDBOSS_P2_TEMPO, tagP2Variant, restartP2Variant } from './bossMidbossVariety.js?v=v664';
 
 /* v648: 고유 틀(kind)은 표시용, 실제 동작은 baseKind 를 따른다 */
 function sigKind(spec) { return sigBaseKind(spec); }
@@ -40,8 +40,8 @@ export function buildSignatureBanner(z) {
   if (g.needBreaks > 0) hint = '일섬으로 보스를 ' + g.needBreaks + '회 베어 파쇄! (' + Math.min(g.needBreaks, g.breaks || 0) + '/' + g.needBreaks + ')';
   else if (g.needKills > 0) hint = spec.hint + ' (' + Math.min(g.needKills, g.kills || 0) + '/' + g.needKills + ')';
   else if (open && answer === 'parry') {
-    parryReady = t >= goldParryWindow(g).start && !g.parryLocked;
-    hint = g.parryLocked ? '연타 — 이번 패링 불가' : (parryReady ? ANSWER_RULES.openHint.parry : '금빛 직전까지 기다리세요 — 이른 탭 주의!');
+    parryReady = t >= goldParryWindow(g).start;
+    hint = parryReady ? ANSWER_RULES.openHint.parry : '금빛 직전까지 기다리세요 — 이른 탭 주의!';
   } else if (open) hint = ANSWER_RULES.openHint[answer] || hint;
   return {
     answer,
@@ -184,10 +184,10 @@ function makeSigPropObj(rt, form, colorHex) {
   if (cached && _sigPropLoaderMod && _sigPropLoaderMod.clonePropModel) {
     mountSigPropGlb(g, fallbackGrp, T, cached, _sigPropLoaderMod.clonePropModel, colorHex);
   } else if (typeof window !== 'undefined') {
-    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v663').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
+    (_sigPropLoaderMod ? Promise.resolve(_sigPropLoaderMod) : import('../glbprops.js?v=v664').then(function (mod) { _sigPropLoaderMod = mod; return mod; }))
       .then(function (mod) {
         if (!mod || !mod.loadPropModel) return null;
-        return mod.loadPropModel(glbKey + '.glb?v=v663').then(function (tpl) {
+        return mod.loadPropModel(glbKey + '.glb?v=v664').then(function (tpl) {
           if (tpl) {
             _sigPropGlbCache.set(glbKey, tpl);
             if (g.parent) mountSigPropGlb(g, fallbackGrp, T, tpl, mod.clonePropModel, colorHex);
@@ -785,7 +785,7 @@ export function startSignatureSkill(rt, z, id, helpers) {
   z.dg = {
     id, dur, isSig: true,
     sweetAt: (spec.sweetAt || 0) * mul,
-    answer: spec.answer || answerOfSkill(id), earlyTaps: 0, parryLocked: false,
+    answer: spec.answer || answerOfSkill(id),
     sweetOpen: false, step: 0, done: false,
     tag: null, spawned: 0, needKills: 0, kills: 0, needBreaks: 0, breaks: 0,
     aimA, dashCount: 0, pulseCount: 0, waveCount: 0,

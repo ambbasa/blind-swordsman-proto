@@ -1,8 +1,8 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v663';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v663';
-import { stepExecutionCinematic } from './soulslikeCombat.js?v=v663';
-import { computeVisionRadius } from './bossVision.js?v=v663';
-import { tickChainedSlash } from './bossPathGimmicks.js?v=v663';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v664';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v664';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v664';
+import { computeVisionRadius } from './bossVision.js?v=v664';
+import { tickChainedSlash } from './bossPathGimmicks.js?v=v664';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -562,7 +562,7 @@ function loop(ts) {
       if (rt.S && rt.S.hero) {
         const isManryun = !!(rt.S.evo && rt.S.evo.manryun);
         rt.three.vfx3d.syncWardDome(rt.S.hero.x, rt.S.hero.z, wardActive, { colorHex: isManryun ? 0x52f0c8 : 0x52c8ff });
-        const _frBuf = rt.S._footRingBuf || (rt.S._footRingBuf = { progress: 1, flurry: 0, reducedMotion: false });
+        const _frBuf = rt.S._footRingBuf || (rt.S._footRingBuf = { progress: 1, low: false, reducedMotion: false });
         const _frState = computeHeroFootRingState(rt.S, !!(rt.reducedMotion && rt.reducedMotion()), _frBuf);
         const _fhx = rt.three.heroSpr ? rt.three.heroSpr.position.x : rt.S.hero.x;
         const _fhz = rt.three.heroSpr ? rt.three.heroSpr.position.z : rt.S.hero.z;
