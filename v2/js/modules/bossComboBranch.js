@@ -179,5 +179,62 @@ export function tryBranchMeleeFollowup(rt, z, m, nowT) {
   z.stateT = 0;
   z.faceAng = next.aimA;
   z._strikeAnim = next.branchKind === 'delayed_cleave' ? 'heavy' : 'strike';
+  if (next.branchKind === 'delayed_cleave') {
+    if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'delayedHold';
+    if (rt && rt.audio && rt.audio.bossSwingWind) { try { rt.audio.bossSwingWind(); } catch (e) { /* non-fatal */ } }
+  }
+  return true;
+}
+
+const _trailCur = { x: 0, y: 1.75, z: 0 };
+
+/** 활성 스윙 구간 동안 3D 무기 끝단 월드 좌표를 추적해 연속 검기 잔상을 남긴다(Zero-GC). */
+export function stepBossBladeTrail(rt, z, m) {
+  if (!rt || !z || !m || m.ranged || !m._glintFired) return false;
+  const v3 = rt.three && rt.three.vfx3d;
+  if (!v3 || !v3.spawnSlashRibbon) return false;
+  const cur = resolveBossWeaponTip(z, m.aimA, _trailCur);
+  if (!m._prevTip) {
+    m._prevTip = { x: cur.x, z: cur.z };
+    return false;
+  }
+  const dist = Math.hypot(cur.x - m._prevTip.x, cur.z - m._prevTip.z);
+  if (dist < 0.28 || dist > 3.5) {
+    if (dist > 3.5) { m._prevTip.x = cur.x; m._prevTip.z = cur.z; }
+    return false;
+  }
+  const delayed = m.branchKind === 'delayed_cleave';
+  v3.spawnSlashRibbon(
+    { x: m._prevTip.x, z: m._prevTip.z },
+    { x: cur.x, z: cur.z },
+    {
+      isBoss: true,
+      width: delayed ? 0.56 : 0.44,
+      height: Math.max(0.85, Math.min(2.2, cur.y)),
+      straight: true,
+      colorHex: delayed ? 0xffd258 : 0xff6240,
+      coreHex: delayed ? 0xfff8dc : 0xffe8c8,
+      dur: 0.16,
+    }
+  );
+  m._prevTip.x = cur.x;
+  m._prevTip.z = cur.z;
+  return true;
+}
+
+/** 패링 성공 시 영웅과 보스 무기 끝단 교차점에서 백금·옥빛 스파크를 방출한다. */
+export function emitParryClashAtBlade(rt, z) {
+  const hero = rt && rt.S && rt.S.hero;
+  const v3 = rt && rt.three && rt.three.vfx3d;
+  if (!hero || !z || !v3) return false;
+  const aimA = Math.atan2(hero.z - z.z, hero.x - z.x);
+  const tip = resolveBossWeaponTip(z, aimA, _trailCur);
+  const mx = (hero.x + tip.x) * 0.5;
+  const mz = (hero.z + tip.z) * 0.5;
+  if (v3.spawnParryClash) v3.spawnParryClash(mx, mz, { isJust: true, scale: 1.15 });
+  if (v3.spawnSparks) v3.spawnSparks(mx, mz, 16, { color: 0x85f5d4, speed: 8.2 });
+  if (rt.three && rt.three.lights && rt.three.lights.burst) {
+    rt.three.lights.burst(mx, Math.max(1.2, tip.y * 0.85), mz, { color: 0xaef8e8, intensity: 7.5, duration: 0.22, distance: 12 });
+  }
   return true;
 }

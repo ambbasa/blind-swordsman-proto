@@ -26,7 +26,8 @@ export const CINE_MOTION_PROFILES = {
   execThrust:   { clip: 'hit',     fallback: 'stagger', from: 0.0,  fade: 0.05, freeze: 0.060, split: 0.28, tsA: 0.28, tsB: 0.45, dur: 0.36 },
   execDraw:     { clip: 'stagger', fallback: 'hit',     from: 0.18, fade: 0.06, freeze: 0.045, split: 0.30, tsA: 0.42, tsB: 0.72, dur: 0.48 },
   phaseAwaken:  { clip: 'cast',    fallback: 'slam',    from: 0.0,  fade: 0.10, freeze: 0.0,   split: 0.62, tsA: 0.34, tsB: 1.38, dur: 1.15 },
-  killSlowMo:   { clip: 'death',   fallback: 'stagger', from: 0.0,  fade: 0.08, freeze: 0.085, split: 0.82, tsA: 0.22, tsB: 0.68, dur: 1.35 }
+  killSlowMo:   { clip: 'death',   fallback: 'stagger', from: 0.0,  fade: 0.08, freeze: 0.085, split: 0.82, tsA: 0.22, tsB: 0.68, dur: 1.35 },
+  delayedHold:  { clip: 'slam',    fallback: 'attack',  from: 0.22, fade: 0.08, freeze: 0.0,   split: 0.44, tsA: 0.14, tsB: 2.15, dur: 0.72, tremor: 0.032 }
 };
 
 export function startBossCinematicMotion(G, reqName, playOnlyFn) {
@@ -50,6 +51,7 @@ export function startBossCinematicMotion(G, reqName, playOnlyFn) {
   st.tsA = tsA;
   st.tsB = tsB;
   st.frozen = prof.freeze > 0;
+  st.tremor = prof.tremor || 0;
   G.lockT = Math.max(G.lockT || 0, prof.dur);
   if (st.frozen && G.actions[clipName]) G.actions[clipName].paused = true;
   return true;
@@ -64,6 +66,7 @@ export function stepBossCinematicMotion(G, dt) {
   if (st.t >= st.dur) {
     act.paused = false;
     act.setEffectiveTimeScale(1);
+    if (st.tremor && G.root && G.root.rotation) G.root.rotation.z = 0;
     st.active = false;
     return false;
   }
@@ -75,6 +78,10 @@ export function stepBossCinematicMotion(G, dt) {
     act.paused = false;
     st.frozen = false;
   }
-  act.setEffectiveTimeScale(st.t < st.split ? st.tsA : st.tsB);
+  const inHold = st.t < st.split;
+  act.setEffectiveTimeScale(inHold ? st.tsA : st.tsB);
+  if (st.tremor && G.root && G.root.rotation) {
+    G.root.rotation.z = inHold ? Math.sin(st.t * 48) * st.tremor : 0;
+  }
   return true;
 }
