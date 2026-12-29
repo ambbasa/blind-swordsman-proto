@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v680';
+import { clamp01 } from './mathUtil.js?v=v681';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -332,6 +332,7 @@ export function createBossCinematic(rt) {
   const _dynProfiles = {
     encounter: { dur: 0.72, zoomFov: 4.2, zoomDist: 0.88, tiltRoll: 0.022, tiltY: -0.55, orbitRad: 0.08, rimPeak: 24 },
     parry:     { dur: 0.44, zoomFov: 4.0, zoomDist: 0.88, tiltRoll: 0.030, tiltY: -0.38, orbitRad: 0.11, rimPeak: 34 },
+    riposte:   { dur: 0.36, zoomFov: 3.4, zoomDist: 0.90, tiltRoll: -0.022, tiltY: -0.32, orbitRad: 0.08, rimPeak: 38 },
     phase:     { dur: 1.25, zoomFov: -2.2, zoomDist: 1.06, tiltRoll: 0.016, tiltY: 0.35, orbitRad: 0.09, rimPeak: 42 },
     execution: { dur: 1.15, zoomFov: 7.0, zoomDist: 0.80, tiltRoll: 0.036, tiltY: -0.95, orbitRad: 0.30, rimPeak: 46 },
     execDraw:  { dur: 0.52, zoomFov: -3.2, zoomDist: 0.94, tiltRoll: -0.028, tiltY: -0.35, orbitRad: -0.22, rimPeak: 54 },
