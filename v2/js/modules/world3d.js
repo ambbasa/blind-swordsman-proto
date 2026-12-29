@@ -1,10 +1,10 @@
 import { getActTheme3D } from './actTheme3d.js';
-import { installStaticShadowCache } from './staticShadowCache.js?v=v684';
-import { devWarn } from './combatJuice.js?v=v684';
-import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v684';
-import { createQuarksVfx } from './quarksVfx.js?v=v684';
-import { createSkyRays } from './skyRays3d.js?v=v684';
-import { tickDropModel, initDropModels } from './dropModels3d.js?v=v684';
+import { installStaticShadowCache } from './staticShadowCache.js?v=v685';
+import { devWarn } from './combatJuice.js?v=v685';
+import { installStudioPbrEnv, createStudioPostComposer } from './postfxStudio.js?v=v685';
+import { createQuarksVfx } from './quarksVfx.js?v=v685';
+import { createSkyRays } from './skyRays3d.js?v=v685';
+import { tickDropModel, initDropModels } from './dropModels3d.js?v=v685';
 /* v2/js/modules/world3d.js — 심안: 묵검 v1.26 Three.js 월드·그림자 프러스텀·청크·포스트패스 */
 
 export function createWorld3d(rt) {
@@ -181,7 +181,13 @@ try {
 async function makeWorld() {
   const view = $('view');
   /* v652: 데스크톱 SMAA(EffectComposer)와 WebGL MSAA 이중 안티앨리어싱 제거 */
-  const renderer = new rt.THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+  let renderer;
+  try {
+    renderer = new rt.THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+  } catch (e) {
+    devWarn('[world3d] WebGL high-performance fallback', e);
+    renderer = new rt.THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false });
+  }
   // On the RTX 3050 ANGLE/D3D11 path, enabling parallel link-status queries
   // produces GL_INVALID_VALUE at startup. Keep Three's ordinary link path on
   // that backend only; do not change the WebGL context or silence its errors.

@@ -1,9 +1,9 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v684';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v684';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v684';
-import { tickWeaponFx3D } from './weapons3d.js?v=v684';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v685';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v685';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v685';
+import { tickWeaponFx3D } from './weapons3d.js?v=v685';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -248,6 +248,22 @@ export function syncLobby3dStyle(cloakProf, forgeLv, swordHex, coreHex, hotHex) 
 export function stopLobby3d() {
   active = false;
   if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+}
+
+export function releaseLobby3dContext() {
+  stopLobby3d();
+  if (renderer) {
+    try { if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss(); } catch (e) { console.warn('[lobbyPreview3d] forceContextLoss', e); }
+    try { if (typeof renderer.dispose === 'function') renderer.dispose(); } catch (e) { console.warn('[lobbyPreview3d] dispose', e); }
+    renderer = null;
+    envTex = null;
+    currentCanvas = null;
+  }
+  if (typeof cRenderer !== 'undefined' && cRenderer) {
+    try { if (typeof cRenderer.forceContextLoss === 'function') cRenderer.forceContextLoss(); } catch (e) { console.warn('[lobbyPreview3d] cForceContextLoss', e); }
+    try { if (typeof cRenderer.dispose === 'function') cRenderer.dispose(); } catch (e) { console.warn('[lobbyPreview3d] cDispose', e); }
+    cRenderer = null;
+  }
 }
 
 function applyCameraPreset(mode) {
