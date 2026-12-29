@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v694';
+} from './glbhero.js?v=v695';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v694';
+} from './hd2dSprite.js?v=v695';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -535,7 +535,8 @@ export function tick(group, kind, state, dt, vx, vz) {
   const leanT = (isDash ? 0.34 : 0) + Math.min(0.14, H.speed * 0.016);
   H.lean += (leanT - H.lean) * (-Math.expm1(-dt * 11));
   /* 각속도(rad/s) — 부드럽게 재서 비틀림에 쓴다 */
-  H.yawRate = (H.yawRate || 0) * 0.85 + ((H.yawTarget - H.yaw) * 6) * 0.15;
+  const yawDelta = Math.atan2(Math.sin(H.yawTarget - H.yaw), Math.cos(H.yawTarget - H.yaw));
+  H.yawRate = (H.yawRate || 0) * 0.85 + (yawDelta * 6) * 0.15;
   const twist = Math.max(-0.34, Math.min(0.34, (H.yawRate || 0) * 0.06));
 
   H.mixer.update(dt);
@@ -592,11 +593,11 @@ export function slashPose(group, k, shape, sync) {
   if (H.glb) triggerHeroGlbBurst(H.glb, 'slash', shape, sync);
 }
 export function block(group) {
-  const H = group && group.userData && group.userData.h3d;
+  const H = group && group.userData && group.userData.hero3d;
   if (H && H.glb) triggerHeroGlbBurst(H.glb, 'block');
 }
 export function comboStep(group) {
-  const H = group && group.userData && group.userData.h3d;
+  const H = group && group.userData && group.userData.hero3d;
   return (H && H.glb && H.glb.lastComboStep) || 1;
 }
 export function setOpacity(group, o) {
@@ -931,6 +932,6 @@ export function setSchoolAura(group, schoolId, tier) {
 }
 
 export function applySwordTrail(group, swordHex, coreHex, hotHex) {
-  const H = group && group.userData && group.userData.h3d;
+  const H = group && group.userData && group.userData.hero3d;
   if (H && H.glb) applyHeroGlbSwordTrail(H.glb, swordHex, coreHex, hotHex);
 }

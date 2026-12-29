@@ -1,6 +1,6 @@
-import { resolveParryChainState } from './bossPoiseDuel.js?v=v694';
-import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v694';
-import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v694';
+import { resolveParryChainState } from './bossPoiseDuel.js?v=v695';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v695';
+import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v695';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -221,6 +221,10 @@ function preciseParry(prec, rec) {
     rt.bossPoise(rt.S.boss, 1.0);
     if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnSparks(rt.S.boss.x, rt.S.boss.z, 16, { color: 0xffd26a, speed: 7.5 });
     rt.inkFx.burst(rt.S.boss.x, rt.S.boss.z, rt.FX_COLORS.gold, { r1: 38, n: 8, dur: 0.36 });
+  }
+  const pb = prec.z;
+  if ((prec.kind === 'boss' || prec.kind === 'boss-melee' || prec.kind === 'boss-sweep' || prec.kind === 'boss-slam') && pb && pb.alive && pb.state !== 'groggy' && pb.obj && pb.obj.userData) {
+    pb.obj.userData._cineMotReq = 'parryRecoil';
   }
   rt.showJudge('패링!');
   rt.triggerSightWave();

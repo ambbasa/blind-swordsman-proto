@@ -3,8 +3,8 @@
  * - v675: 본(Bone) 단위 상체/머리 조준 추적(Look-At), 비경직 피격 가산 플린치(Additive Hit-Flinch), 시네마틱 본 증폭 레이어 추가
  * - Zero-GC(보스당 단일 _cineMot/_expBones/_boneFx 슬롯 재사용), 셰이더 재링크 없음 */
 
-import { ARCHETYPE_CINE_DEFAULTS } from './soulslikeMotionAuto.js?v=v694';
-import { BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v694';
+import { ARCHETYPE_CINE_DEFAULTS } from './soulslikeMotionAuto.js?v=v695';
+import { BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v695';
 
 const GIANT_SET = {
   boss: 1, dokkaebi_boss: 1, dungeon_furnace: 1, dungeon_vault: 1,
@@ -168,7 +168,7 @@ export function startBossCinematicMotion(G, reqName, playOnlyFn) {
   st.baseRy = (G.root && G.root.rotation) ? G.root.rotation.y : 0;
   st.baseRz = (G.root && G.root.rotation) ? G.root.rotation.z : 0;
   st.baseY = (G.root && G.root.position) ? G.root.position.y : 0;
-  G.lockT = Math.max(G.lockT || 0, prof.dur);
+  G.lockT = Math.max(G.lockT || 0, effDur);
   if (st.frozen && G.actions[clipName]) G.actions[clipName].paused = true;
   return true;
 }

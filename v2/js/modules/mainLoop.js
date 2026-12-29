@@ -1,9 +1,9 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v694';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v694';
-import { stepBossPoiseRegen } from './bossPoiseDuel.js?v=v694';
-import { stepExecutionCinematic } from './soulslikeCombat.js?v=v694';
-import { computeVisionRadius } from './bossVision.js?v=v694';
-import { tickChainedSlash } from './bossPathGimmicks.js?v=v694';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v695';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v695';
+import { stepBossPoiseRegen } from './bossPoiseDuel.js?v=v695';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v695';
+import { computeVisionRadius } from './bossVision.js?v=v695';
+import { tickChainedSlash } from './bossPathGimmicks.js?v=v695';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -313,7 +313,8 @@ function loop(ts) {
         const zf = Math.min(1, rt.S.camZoomT / 0.35);
         targetFov -= (rt.S.camZoomAmt || 0) * zf;
       }
-      if (rt.S._dynCamFov > 0.01) targetFov -= rt.S._dynCamFov;
+      const dynFov = rt.S._dynCamFov;
+      if (Number.isFinite(dynFov) && Math.abs(dynFov) > 0.01) targetFov -= dynFov;
       if (rt.S.camPunch > 0.01) {
         const punchScale = (rt.a11yShake && rt.a11yShake()) || (rt.reducedMotion && rt.reducedMotion()) ? 0.25 : 1;
         targetFov -= Math.min(5.5, rt.S.camPunch) * punchScale;

@@ -1,9 +1,9 @@
-import { useBossFlask } from './soulslikeCombat.js?v=v694';
+import { useBossFlask } from './soulslikeCombat.js?v=v695';
 /* v2/js/modules/uiBindings.js — 심안: 묵검 v1.26 DOM 이벤트 가드·UI 바인딩 */
 
-import { createDrillState, getDrillDef } from './trainingDrills.js?v=v694';
-import { devWarn } from './combatJuice.js?v=v694';
-import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v694';
+import { createDrillState, getDrillDef } from './trainingDrills.js?v=v695';
+import { devWarn } from './combatJuice.js?v=v695';
+import { encodeSaveCode, decodeSaveCode } from './saveCode.js?v=v695';
 
 function bindAppShellDock($, rt) {
   if ($('btnDockHome')) $('btnDockHome').addEventListener('click', function () {

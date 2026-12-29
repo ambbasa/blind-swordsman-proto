@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v694';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v695';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v694';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v694';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v694';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v694';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v694';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v694';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v694';
-import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v694';
-import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v694';
-import { bossArchetypeWeight, startBossCinematicMotion, stepBossCinematicMotion, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossCinematicMotion.js?v=v694';
-import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v694';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase } from './modules/soulslikeMotionAuto.js?v=v694';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v695';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v695';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v695';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v695';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v695';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v695';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v695';
+import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v695';
+import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v695';
+import { bossArchetypeWeight, startBossCinematicMotion, stepBossCinematicMotion, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossCinematicMotion.js?v=v695';
+import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v695';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase, fadeOutOtherActions } from './modules/soulslikeMotionAuto.js?v=v695';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -38,7 +38,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v694', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v695', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -447,7 +447,7 @@ export function hookBossGlb(G, H) {
 function playOnly(G, name, fade, from, timeScale) {
   const to = G.actions[name];
   if (!to) return false;
-  Object.keys(G.actions).forEach(function (k) { if (G.actions[k] !== to) G.actions[k].fadeOut(fade); });
+  fadeOutOtherActions(G.actions, to, fade);
   to.reset();
   to.enabled = true;
   to.setEffectiveTimeScale(timeScale || 1);
@@ -658,6 +658,13 @@ export function tickBossGlb(G, H, dt) {
       G.actions.walk.setEffectiveWeight(_auto.walkWeight);
       G.actions.walk.setEffectiveTimeScale(_auto.walkTs);
       if (G.actions.idle) G.actions.idle.setEffectiveWeight(Math.max(0.2, 1 - _auto.walkWeight));
+      G._turnBlend = true;
+    } else if (G._turnBlend) {
+      G._turnBlend = false;
+      if (G.cur === 'idle') {
+        if (G.actions.walk) G.actions.walk.setEffectiveWeight(0);
+        if (G.actions.idle) G.actions.idle.setEffectiveWeight(1);
+      }
     }
     if (G.actions.walk && G._footSync.loco && !G._footSync.idle) {
       const _wClip = G.actions.walk.getClip && G.actions.walk.getClip();

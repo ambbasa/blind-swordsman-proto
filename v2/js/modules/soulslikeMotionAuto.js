@@ -158,3 +158,17 @@ export function computeBossFootstepFeedback(trauma, distToHero, reducedMotion, o
   res.ringR1 = heavy ? (1.15 + 0.45 * falloff) : 1.0;
   return res;
 }
+
+export function fadeOutOtherActions(actions, to, fade) {
+  const seen = new Set();
+  for (const k in actions) {
+    const a = actions[k];
+    if (!a || a === to || seen.has(a)) continue;
+    seen.add(a);
+    if (!a.enabled || (a.isScheduled && !a.isScheduled())) continue;
+    const w = a.getEffectiveWeight ? a.getEffectiveWeight() : a.weight;
+    if (!(w > 0)) continue;
+    a.fadeOut(fade);
+    if (a._weightInterpolant) a._weightInterpolant.sampleValues[0] = w / (a.weight || 1);
+  }
+}

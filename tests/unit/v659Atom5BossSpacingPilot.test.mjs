@@ -177,7 +177,7 @@ test('v659 Atom 2/3/4 호환: 회전 제한·평타 스텝 수치 불변, 후퇴
 });
 
 test('v659 연결 및 cache version pinned', () => {
-  assert.match(read('v2/js/modules/soulslikeCombat.js'), /bossSpacingPilot\.js\?v=v694/);
-  assert.match(read('v2/js/modules/bossSpacingPilot.js'), /bossTurnRate\.js\?v=v694/);
-  assert.match(read('v2/sw.js'), /siman-v694/);
+  assert.match(read('v2/js/modules/soulslikeCombat.js'), /bossSpacingPilot\.js\?v=v695/);
+  assert.match(read('v2/js/modules/bossSpacingPilot.js'), /bossTurnRate\.js\?v=v695/);
+  assert.match(read('v2/sw.js'), /siman-v695/);
 });
