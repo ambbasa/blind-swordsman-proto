@@ -1,6 +1,6 @@
-import { signatureInput } from './signatureRites.js?v=v671';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v671';
-import { dashRecoveryActive } from './bossPathGimmicks.js?v=v671';
+import { signatureInput } from './signatureRites.js?v=v672';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v672';
+import { dashRecoveryActive } from './bossPathGimmicks.js?v=v672';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function isModalOverlayOpen(doc) {
@@ -66,54 +66,124 @@ function paintInk(pts, fading, color) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!pts || pts.length < 2) return;
   const a = fading != null ? fading : 1;
-  const left = [], right = [];
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i], q = pts[i === 0 ? i + 1 : i - 1];
-    const dx = p.x - q.x, dy = p.y - q.y, L = Math.hypot(dx, dy) || 1;
-    const tt = i / (pts.length - 1);
-    const w = (1.3 + 4.4 * Math.sin(Math.PI * tt)) * (0.72 + 0.28 * a);
-    left.push({ x: p.x + -dy / L * w, y: p.y + dx / L * w });
-    right.push({ x: p.x - -dy / L * w, y: p.y - dx / L * w });
+  /* v672: 직선 2점 스와이프도 유기적인 수묵 붓질로 보이도록 최소 16점으로 보간 */
+  let dense = pts;
+  if (pts.length < 16) {
+    dense = [];
+    const segs = pts.length - 1;
+    const total = 16;
+    for (let k = 0; k <= total; k++) {
+      const f = (k / total) * segs;
+      const idx = Math.min(segs - 1, Math.floor(f));
+      const frac = f - idx;
+      const p0 = pts[idx], p1 = pts[idx + 1];
+      dense.push({ x: p0.x + (p1.x - p0.x) * frac, y: p0.y + (p1.y - p0.y) * frac });
+    }
+  }
+  const strokeHex = color || '#c8a662';
+  const isForbidden = String(strokeHex).toLowerCase() === '#a8382c';
+  const n = dense.length;
+  const left = [], right = [], bleedL = [], bleedR = [], norms = [];
+  for (let i = 0; i < n; i++) {
+    const p = dense[i];
+    const prev = dense[Math.max(0, i - 1)];
+    const next = dense[Math.min(n - 1, i + 1)];
+    const dx = next.x - prev.x, dy = next.y - prev.y, L = Math.hypot(dx, dy) || 1;
+    const nx = -dy / L, ny = dx / L;
+    norms.push({ x: nx, y: ny });
+    const tt = i / (n - 1);
+    /* 양끝이 바늘처럼 뾰족하게 모이는 서예 붓 압력 프로파일 (둥근 캡슐 제거) */
+    const taper = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0.0005, tt))), 0.82);
+    const wave = 1 + 0.14 * Math.sin(tt * Math.PI * 5.0 + n * 0.17);
+    const w = (0.14 + 3.4 * taper * wave) * (0.62 + 0.38 * a);
+    const wb = w * 1.65;
+    left.push({ x: p.x + nx * w, y: p.y + ny * w });
+    right.push({ x: p.x - nx * w, y: p.y - ny * w });
+    bleedL.push({ x: p.x + nx * wb, y: p.y + ny * wb });
+    bleedR.push({ x: p.x - nx * wb, y: p.y - ny * wb });
+  }
+  ctx.save();
+  /* 1) 수묵 번짐 외곽 후광 (soft tapered ink wash) */
+  ctx.beginPath();
+  ctx.moveTo(bleedL[0].x, bleedL[0].y);
+  for (let i = 1; i < n; i++) ctx.lineTo(bleedL[i].x, bleedL[i].y);
+  for (let i = n - 1; i >= 0; i--) ctx.lineTo(bleedR[i].x, bleedR[i].y);
+  ctx.closePath();
+  ctx.fillStyle = isForbidden
+    ? ('rgba(48,10,12,' + (0.28 * a).toFixed(3) + ')')
+    : ('rgba(10,12,16,' + (0.34 * a).toFixed(3) + ')');
+  ctx.fill();
+
+  /* 2) 진먹 본체 붓질 (양끝 페이드 그라디언트) */
+  const pStart = dense[0], pEnd = dense[n - 1];
+  const bodyGrad = ctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
+  if (isForbidden) {
+    bodyGrad.addColorStop(0, 'rgba(92,22,18,0)');
+    bodyGrad.addColorStop(0.18, 'rgba(138,34,26,' + (0.72 * a).toFixed(3) + ')');
+    bodyGrad.addColorStop(0.75, 'rgba(168,56,44,' + (0.66 * a).toFixed(3) + ')');
+    bodyGrad.addColorStop(1, 'rgba(42,10,10,0)');
+  } else {
+    bodyGrad.addColorStop(0, 'rgba(16,18,22,0)');
+    bodyGrad.addColorStop(0.16, 'rgba(20,24,28,' + (0.78 * a).toFixed(3) + ')');
+    bodyGrad.addColorStop(0.55, hexRgba(strokeHex, 0.56 * a));
+    bodyGrad.addColorStop(0.86, 'rgba(20,24,28,' + (0.62 * a).toFixed(3) + ')');
+    bodyGrad.addColorStop(1, 'rgba(16,18,22,0)');
   }
   ctx.beginPath();
   ctx.moveTo(left[0].x, left[0].y);
-  for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
-  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+  for (let i = 1; i < n; i++) ctx.lineTo(left[i].x, left[i].y);
+  for (let i = n - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
   ctx.closePath();
-  const strokeHex = color || '#c8a662';
-  const isForbidden = String(strokeHex).toLowerCase() === '#a8382c';
-  ctx.save();
-  ctx.strokeStyle = isForbidden ? ('rgba(28,8,8,' + (0.56 * a).toFixed(3) + ')') : ('rgba(14,10,12,' + (0.54 * a).toFixed(3) + ')');
-  ctx.lineWidth = 9.0;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-  ctx.strokeStyle = hexRgba(strokeHex, 0.24 * a);
-  ctx.lineWidth = 5.4;
-  ctx.stroke();
-  ctx.fillStyle = hexRgba(strokeHex, 0.52 * a);
+  ctx.fillStyle = bodyGrad;
   ctx.fill();
-  ctx.strokeStyle = hexRgba(strokeHex, 0.84 * a);
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
+
+  /* 3) 비백(갈필) 잔선 2가닥 — 붓털이 갈라진 결 표현 */
+  for (let b = -1; b <= 1; b += 2) {
+    ctx.beginPath();
+    const sIdx = b < 0 ? Math.floor(n * 0.14) : Math.floor(n * 0.22);
+    const eIdx = b < 0 ? Math.floor(n * 0.86) : Math.floor(n * 0.92);
+    for (let i = sIdx; i <= eIdx; i++) {
+      const off = b * (1.2 + 1.4 * Math.sin((i / n) * Math.PI));
+      const bx = dense[i].x + norms[i].x * off;
+      const by = dense[i].y + norms[i].y * off;
+      if (i === sIdx) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+    }
+    ctx.strokeStyle = isForbidden
+      ? ('rgba(218,96,76,' + (0.36 * a).toFixed(3) + ')')
+      : hexRgba(strokeHex, 0.42 * a);
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+  }
+
+  /* 4) 중심부 금박/청옥 미세 검기 심선 */
+  const coreGrad = ctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
+  const coreRgb = isForbidden ? '248,196,178' : '246,236,208';
+  coreGrad.addColorStop(0, 'rgba(' + coreRgb + ',0)');
+  coreGrad.addColorStop(0.22, 'rgba(' + coreRgb + ',' + (0.76 * a).toFixed(3) + ')');
+  coreGrad.addColorStop(0.72, 'rgba(' + coreRgb + ',' + (0.86 * a).toFixed(3) + ')');
+  coreGrad.addColorStop(1, 'rgba(' + coreRgb + ',0)');
   ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.strokeStyle = isForbidden ? ('rgba(240,192,172,' + (0.80 * a).toFixed(3) + ')') : ('rgba(244,232,204,' + (0.84 * a).toFixed(3) + ')');
-  ctx.lineWidth = 1.5 + 0.9 * a;
-  ctx.lineCap = 'round';
+  ctx.moveTo(dense[0].x, dense[0].y);
+  for (let i = 1; i < n; i++) ctx.lineTo(dense[i].x, dense[i].y);
+  ctx.strokeStyle = coreGrad;
+  ctx.lineWidth = 0.95 + 0.65 * a;
+  ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
   ctx.stroke();
-  const tip = pts[pts.length - 1];
-  for (let ei = 0; ei < 3; ei++) {
-    const ang = ei * 2.1 + pts.length * 0.35;
-    const rad = 3.5 + ei * 3.2;
-    const ex = tip.x + Math.cos(ang) * rad;
-    const ey = tip.y + Math.sin(ang) * rad - ei * 1.5;
-    ctx.fillStyle = ei === 0
-      ? (isForbidden ? ('rgba(240,192,172,' + (0.80 * a).toFixed(3) + ')') : ('rgba(244,232,204,' + (0.82 * a).toFixed(3) + ')'))
-      : hexRgba(strokeHex, 0.62 * a);
+
+  /* 5) 먹물·금분 비산 입자 (궤적 후반~끝단) */
+  for (let ei = 0; ei < 5; ei++) {
+    const idx = Math.min(n - 1, Math.floor(n * (0.45 + ei * 0.12)));
+    const pt = dense[idx];
+    const nm = norms[idx];
+    const side = (ei % 2 === 0 ? 1 : -1) * (3.2 + ei * 2.1);
+    const ex = pt.x + nm.x * side;
+    const ey = pt.y + nm.y * side;
+    ctx.fillStyle = ei % 2 === 0
+      ? ('rgba(' + coreRgb + ',' + (0.68 * a).toFixed(3) + ')')
+      : hexRgba(strokeHex, 0.54 * a);
     ctx.beginPath();
-    ctx.arc(ex, ey, Math.max(0.9, 2.0 - ei * 0.45), 0, Math.PI * 2);
+    ctx.arc(ex, ey, Math.max(0.75, 1.55 - ei * 0.16), 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -245,8 +315,8 @@ function resolveTieAxis(dir) {
 }
 function finishStroke(pts, opts) {
   opts = opts || {};
-  rt.lastStroke = (pts || []).slice(); rt.inkFade = 0.28; rt._inkStrokeAt = performance.now();
-  setTimeout(function () { if (rt._inkDirty && performance.now() - (rt._inkPaintedAt || 0) > 700) clearInk(); }, 1000); /* v639: 잔광 미소거 방지 타이머 */
+  rt.lastStroke = (pts || []).slice(); rt.inkFade = 0.20; rt._inkStrokeAt = performance.now();
+  setTimeout(function () { if (rt._inkDirty && performance.now() - (rt._inkPaintedAt || 0) > 380) clearInk(); }, 460); /* v639: 잔광 미소거 방지 타이머 */
   paintInk(rt.lastStroke, 1);
   if (!rt.S || !rt.S.playing || rt.S.paused || isModalOverlayOpen()) return null;
   const tInput = rt.now();
@@ -426,10 +496,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v671',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v671',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v671',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v671'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v672',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v672',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v672',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v672'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

@@ -132,5 +132,5 @@ test('v631 B9: 90s enrage replaces text warning with crimson aura, low drum, glo
 
 test('v631 version bump is consistent', () => {
   assert.match(read('v2/sw.js'), /siman-v671/);
-  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v671/);
+  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v672/);
 });

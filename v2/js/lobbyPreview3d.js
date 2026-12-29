@@ -1,9 +1,9 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v671';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v671';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v671';
-import { tickWeaponFx3D } from './weapons3d.js?v=v671';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v672';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v672';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v672';
+import { tickWeaponFx3D } from './weapons3d.js?v=v672';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
 
 let renderer = null;
@@ -26,6 +26,7 @@ let pendingCoreHex = null;
 let pendingHotHex = null;
 let lobbyT = 0;
 let mistMat = null;
+let ringMat = null;
 let leaves = [];
 
 function bindStudioEnv(root, tex) {
@@ -76,13 +77,39 @@ function makeCurvedLeafGeo() {
 }
 
 function buildStudioStage(sc, tex) {
-  const trimGeo = new THREE.TorusGeometry(0.92, 0.014, 8, 48);
-  trimGeo.rotateX(Math.PI / 2);
-  const trimMat = new THREE.MeshBasicMaterial({
-    color: 0x5ce1cc, transparent: true, opacity: 0.38, depthWrite: false
+  /* v672: 단순 민트 Torus 대신 수묵·청옥 지면 진법 셰이더 링으로 배경 석판과 자연스럽게 통합 */
+  const ringGeo = new THREE.PlaneGeometry(2.35, 2.35);
+  ringGeo.rotateX(-Math.PI / 2);
+  ringMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { uT: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: [
+      'varying vec2 vUv; uniform float uT;',
+      'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+      '  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }',
+      'void main(){',
+      '  vec2 p = (vUv - 0.5) * 2.0;',
+      '  float r = length(p);',
+      '  float ang = atan(p.y, p.x);',
+      '  float brush = noise(vec2(ang * 3.5 + uT * 0.12, r * 7.0)) * 0.55 + noise(vec2(ang * 9.0 - uT * 0.08, r * 14.0)) * 0.45;',
+      '  float outerBand = exp(-pow((r - 0.78) * 22.0, 2.0)) * (0.45 + 0.55 * brush);',
+      '  float innerBand = exp(-pow((r - 0.64) * 32.0, 2.0)) * (0.30 + 0.70 * sin(ang * 4.0 + uT * 0.25) * 0.5 + 0.35);',
+      '  float inkHalo = exp(-pow((r - 0.74) * 9.0, 2.0)) * 0.24 * brush;',
+      '  float mask = (1.0 - smoothstep(0.86, 1.0, r)) * smoothstep(0.38, 0.56, r);',
+      '  vec3 jade = vec3(0.36, 0.84, 0.74);',
+      '  vec3 gold = vec3(0.86, 0.74, 0.46);',
+      '  vec3 col = mix(vec3(0.06, 0.09, 0.11), mix(jade, gold, smoothstep(0.55, 0.9, brush)), clamp(outerBand + innerBand, 0.0, 1.0));',
+      '  float alpha = clamp((outerBand * 0.42 + innerBand * 0.22 + inkHalo) * mask, 0.0, 0.55);',
+      '  gl_FragColor = vec4(col, alpha);',
+      '}'
+    ].join('\n')
   });
-  const trim = new THREE.Mesh(trimGeo, trimMat);
-  trim.position.y = 0.01;
+  const trim = new THREE.Mesh(ringGeo, ringMat);
+  trim.position.y = 0.008;
+  trim.renderOrder = 2;
   sc.add(trim);
 
   /* 2) 발밑 부드러운 가우시안 접지 그림자 */
@@ -340,6 +367,7 @@ export function startLobby3d(canvas, cloakProf, forgeLv, opts) {
         camera.position.y = baseY + Math.sin(lobbyT * 0.95) * 0.022;
         camera.lookAt(0, lookY, 0);
         if (mistMat) mistMat.uniforms.uT.value = lobbyT;
+        if (ringMat) ringMat.uniforms.uT.value = lobbyT;
         for (let i = 0; i < leaves.length; i++) {
           const l = leaves[i];
           l.y -= l.vy * dt;
