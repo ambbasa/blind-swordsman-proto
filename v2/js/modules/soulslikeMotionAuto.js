@@ -159,6 +159,14 @@ export function computeBossFootstepFeedback(trauma, distToHero, reducedMotion, o
   return res;
 }
 
+export function currentActionWeight(a) {
+  if (!a || !a.enabled || (a.isScheduled && !a.isScheduled())) return 0;
+  if (a._weightInterpolant && a._mixer) {
+    return a.weight * a._weightInterpolant.evaluate(a._mixer.time)[0];
+  }
+  return a.getEffectiveWeight ? a.getEffectiveWeight() : (a.weight == null ? 1 : a.weight);
+}
+
 export function fadeOutOtherActions(actions, to, fade) {
   const seen = new Set();
   for (const k in actions) {
@@ -166,9 +174,7 @@ export function fadeOutOtherActions(actions, to, fade) {
     if (!a || a === to || seen.has(a)) continue;
     seen.add(a);
     if (!a.enabled || (a.isScheduled && !a.isScheduled())) continue;
-    const w = (a._weightInterpolant && a._mixer)
-      ? a.weight * a._weightInterpolant.evaluate(a._mixer.time)[0]
-      : (a.getEffectiveWeight ? a.getEffectiveWeight() : (a.weight == null ? 1 : a.weight));
+    const w = currentActionWeight(a);
     if (!(w > 0)) {
       if (a.stopFading) a.stopFading();
       a.enabled = false;
@@ -177,4 +183,15 @@ export function fadeOutOtherActions(actions, to, fade) {
     a.fadeOut(fade);
     if (a._weightInterpolant) a._weightInterpolant.sampleValues[0] = w / (a.weight || 1);
   }
+}
+
+export function fadeInAction(to, fade, prevWeight) {
+  const w = Math.max(0, Math.min(1, prevWeight || 0));
+  to.enabled = true;
+  to.setEffectiveWeight(1);
+  if (w < 0.999) {
+    to.fadeIn(fade);
+    if (to._weightInterpolant && w > 0) to._weightInterpolant.sampleValues[0] = w;
+  }
+  to.play();
 }

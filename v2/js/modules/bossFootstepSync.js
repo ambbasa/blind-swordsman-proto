@@ -8,7 +8,7 @@
  *  로컬 +Z 가 (sin yaw, cos yaw) = (cos faceAng, sin faceAng) → forwardDot = (dx·cos faceAng + dz·sin faceAng) / dist.
  */
 
-import { fadeOutOtherActions } from './soulslikeMotionAuto.js?v=v695';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v695';
 export const FOOTSTEP_CFG = Object.freeze({
   minScale: 0.45, maxScale: 1.85,
   backDot: -0.35, sideDot: 0.35,
@@ -83,14 +83,12 @@ export function isBossLocomotionBase(H) {
 
 function crossTo(G, name) {
   const to = G.actions[name];
+  const prevW = currentActionWeight(to);
   fadeOutOtherActions(G.actions, to, 0.18);
   if (to.paused) to.paused = false;
-  to.reset();
-  to.enabled = true;
+  if (prevW < 0.999) to.reset();
   to.setEffectiveTimeScale(1);
-  to.setEffectiveWeight(1);
-  to.fadeIn(0.18);
-  to.play();
+  fadeInAction(to, 0.18, prevW);
   G.cur = name;
 }
 

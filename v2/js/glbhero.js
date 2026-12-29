@@ -8,7 +8,7 @@ import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v695';
 import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v695';
 import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v695';
 import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v695';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, fadeOutOtherActions } from './modules/soulslikeMotionAuto.js?v=v695';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v695';
 
 const URL_GLB = new URL('../assets/models/hero.glb?v=v695', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
@@ -376,13 +376,11 @@ export function makeHeroGlb(height, opts) {
 function playOnly(G, name, fade, timeScale) {
   const to = G.actions[name];
   if (!to) return false;
+  const prevW = currentActionWeight(to);
   fadeOutOtherActions(G.actions, to, fade);
   to.reset();
-  to.enabled = true;
   to.setEffectiveTimeScale(timeScale || 1);
-  to.setEffectiveWeight(1);
-  to.fadeIn(fade);
-  to.play();
+  fadeInAction(to, fade, prevW);
   G.cur = name;
   return true;
 }

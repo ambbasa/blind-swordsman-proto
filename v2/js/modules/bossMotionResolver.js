@@ -8,7 +8,7 @@
 import { SOUL_A } from './bossSoulslikeA.js?v=v695';
 import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v695';
 import { clamp01 } from './mathUtil.js?v=v695';
-import { fadeOutOtherActions } from './soulslikeMotionAuto.js?v=v695';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v695';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
@@ -231,11 +231,9 @@ function ensureClip(G, name, fade) {
   const to = G.actions[name];
   if (!to) return null;
   if (G.cur !== name || G._bmClip !== name) {
+    const prevW = currentActionWeight(to);
     fadeOutOtherActions(G.actions, to, fade);
-    to.enabled = true;
-    to.setEffectiveWeight(1);
-    to.fadeIn(fade);
-    to.play();
+    fadeInAction(to, fade, prevW);
     G.cur = name;
     G._bmClip = name;
   }
@@ -252,6 +250,21 @@ function setNorm(G, act, n) {
 
 function marksFor(G, clip) { return bossClipMarks(G.species, clip); }
 
+export function canDriveBossGlbMotion(G, H) {
+  const p = H && H.bossMotion;
+  if (!p || !G || !G.actions) return false;
+  if (H.st === 'boss:sealing' || H.st === 'dead' || G.cur === 'death') return false;
+  const mode = p.mode;
+  if (mode === 'base' || mode === 'charge' || mode === 'kneel' || !mode) return false;
+  if (H.burst === 'hit' && G.cur === 'hit') return false;
+  if (mode === 'wind') return !!(G.actions[p.clip] || G.actions.attack);
+  if (mode === 'swing') return !!(G.actions[p.clip] || G.actions[G._bmLastClip] || G.actions.attack);
+  if (mode === 'gap') return !!(G.actions[G._bmLastClip] || G.actions[p.clip] || G.actions.attack);
+  if (mode === 'recover') return !!(G.actions.stagger || G.actions.hit);
+  if (mode === 'cast') return !!G.actions.cast;
+  return false;
+}
+
 /** 구간 재생. 처리했으면 true. */
 export function driveBossGlbMotion(G, H, dt) {
   const p = H.bossMotion;
@@ -260,11 +273,10 @@ export function driveBossGlbMotion(G, H, dt) {
   if (H.st === 'boss:sealing' || H.st === 'dead' || G.cur === 'death') { G._bmClip = null; return false; }
   const mode = p.mode;
   if (mode === 'base' || mode === 'charge' || mode === 'kneel' || !mode) {
-    if (G._bmClip && mode !== 'kneel') G._bmClip = null;
-    if (mode === 'kneel') G._bmClip = null;
+    G._bmClip = null;
     return false;
   }
-  if (H.burst === 'hit' && G.cur === 'hit') return false;
+  if (!canDriveBossGlbMotion(G, H)) return false;
 
   if (mode === 'wind') {
     const clip = G.actions[p.clip] ? p.clip : 'attack';

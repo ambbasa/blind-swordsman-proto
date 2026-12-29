@@ -9,6 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, n) { if (s === 'three') return { url: '" + pathToFileURL(path.join(ROOT, 'v2/vendor/three.module.min.js')).href + "', shortCircuit: true }; return n(s, c); }"));
 const THREE = await import('three');
 const { tickBossGlb } = await import('../../v2/js/glbboss.js');
+const { canDriveBossGlbMotion, driveBossGlbMotion } = await import('../../v2/js/modules/bossMotionResolver.js');
 const { tick, block, comboStep, applySwordTrail } = await import('../../v2/js/inkhero3d.js');
 const { triggerHeroGlbBurst } = await import('../../v2/js/glbhero.js');
 const { startBossCinematicMotion } = await import('../../v2/js/modules/bossCinematicMotion.js');
@@ -197,4 +198,63 @@ test('v695: 시네마틱 lockT는 effDur를 따른다', () => {
   assert.equal(startBossCinematicMotion(G, 'phaseAwaken', () => true), true);
   assert.equal(G.lockT, G._cineMot.dur);
   assert.notEqual(G._cineMot.dur, 1.18);
+});
+
+test('v695: 같은 프레임에 idle→walk→idle 복귀 시 가중치 합이 1로 유지된다', () => {
+  const root = new THREE.Object3D();
+  const mixer = new THREE.AnimationMixer(root);
+  const idle = clipAction(mixer, 'idle');
+  const walk = clipAction(mixer, 'walk');
+  const actions = { Idle: idle, idle, Walk: walk, walk };
+  const G = { species: 'dokkaebi_boss', root, mixer, actions, cur: 'idle', lockT: 0 };
+  idle.play();
+  mixer.update(0.1);
+
+  const H = { st: 'boss:walk', base: 'idle', burst: null, yaw: 0, actions: {}, bossMotion: { state: 'walk', mode: 'base' } };
+  tickBossGlb(G, H, 0.03);
+  const sum = [idle, walk].filter((a) => a.enabled && a.isScheduled()).reduce((s, a) => s + a.getEffectiveWeight(), 0);
+  assert.equal(G.cur, 'idle');
+  assert.ok(idle.getEffectiveWeight() > 0.99, 'idle weight collapsed to ' + idle.getEffectiveWeight());
+  assert.ok(Math.abs(sum - 1) < 0.02, 'weight sum ' + sum);
+});
+
+test('v695: 전환 도중 원래 동작으로 되돌아가도 동작 가중치 합이 1을 유지한다', () => {
+  const root = new THREE.Object3D();
+  const mixer = new THREE.AnimationMixer(root);
+  const idle = clipAction(mixer, 'idle');
+  const slash = clipAction(mixer, 'slash');
+  const G = { actions: { idle, slash }, cur: 'idle', mixer, comboIdx: 0, comboTimer: 0, lastComboStep: 1 };
+  idle.play();
+  mixer.update(0.1);
+
+  triggerHeroGlbBurst(G, 'slash');
+  mixer.update(0.03);
+  triggerHeroGlbBurst(G, 'slash');
+  mixer.update(0.02);
+  const sum = [idle, slash].filter((a) => a.enabled && a.isScheduled()).reduce((s, a) => s + a.getEffectiveWeight(), 0);
+  assert.ok(Math.abs(sum - 1) < 0.02, 'mid-fade reversal weight sum ' + sum);
+});
+
+test('v695: canDriveBossGlbMotion은 driveBossGlbMotion과 일치하며 cast 클립 없을 때 castRig를 건너뛰지 않는다', () => {
+  const root = new THREE.Object3D();
+  const mixer = new THREE.AnimationMixer(root);
+  const idle = clipAction(mixer, 'idle');
+  const attack = clipAction(mixer, 'attack');
+  const G = { species: 'dokkaebi_boss', root, mixer, actions: { idle, attack }, castRig: { bones: {} }, castHoldT: 0, cur: 'idle', lockT: 0 };
+  idle.play();
+  mixer.update(0.1);
+
+  const castH = { st: 'boss:cast', base: 'idle', burst: 'wind', yaw: 0, actions: {}, bossMotion: { state: 'cast', mode: 'cast', clip: 'cast' } };
+  assert.equal(canDriveBossGlbMotion(G, castH), false);
+  tickBossGlb(G, castH, 0.03);
+  assert.ok(G.castHoldT >= 0.7, 'castRig hold should activate when cast clip missing, got ' + G.castHoldT);
+
+  const recH = { st: 'boss:recover', base: 'idle', burst: null, yaw: 0, actions: {}, bossMotion: { state: 'recover', mode: 'recover', clip: 'stagger' } };
+  assert.equal(canDriveBossGlbMotion(G, recH), false);
+  assert.equal(driveBossGlbMotion(G, recH, 0.03), false);
+
+  const hitH = { st: 'boss:slamTele', base: 'idle', burst: 'hit', yaw: 0, actions: {}, bossMotion: { state: 'slamWind', mode: 'wind', clip: 'attack', phase: 'prep', u: 0.1 } };
+  G.cur = 'hit';
+  assert.equal(canDriveBossGlbMotion(G, hitH), false);
+  assert.equal(driveBossGlbMotion(G, hitH, 0.03), false);
 });

@@ -8,11 +8,11 @@ import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, 
 import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v695';
 import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v695';
 import { SOUL_A } from './modules/bossSoulslikeA.js?v=v695';
-import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v695';
+import { canDriveBossGlbMotion, driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v695';
 import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v695';
 import { bossArchetypeWeight, startBossCinematicMotion, stepBossCinematicMotion, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossCinematicMotion.js?v=v695';
 import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v695';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase, fadeOutOtherActions } from './modules/soulslikeMotionAuto.js?v=v695';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v695';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -447,13 +447,11 @@ export function hookBossGlb(G, H) {
 function playOnly(G, name, fade, from, timeScale) {
   const to = G.actions[name];
   if (!to) return false;
+  const prevW = currentActionWeight(to);
   fadeOutOtherActions(G.actions, to, fade);
   to.reset();
-  to.enabled = true;
   to.setEffectiveTimeScale(timeScale || 1);
-  to.setEffectiveWeight(1);
-  to.fadeIn(fade);
-  to.play();
+  fadeInAction(to, fade, prevW);
   if (from) to.time = from;
   G.cur = name;
   return true;
@@ -478,8 +476,8 @@ export function tickBossGlb(G, H, dt) {
   const enter = function (b) { return H.burst === b && G.prevBurst !== b; };
   const isBoss = isBossSp(G.species);
   const isHeavyArmor = (isBoss || G.species === 'heavy' || G.species === 'stone');
-  const bmMode = isBoss && H.bossMotion && H.bossMotion.mode;
-  const bmDrives = !H.cineMotReq && (bmMode === 'wind' || bmMode === 'swing' || bmMode === 'gap' || bmMode === 'recover' || bmMode === 'cast');
+  const cineActive = isBoss && (!!H.cineMotReq || !!(G._cineMot && G._cineMot.active));
+  const bmDrives = isBoss && !cineActive && canDriveBossGlbMotion(G, H);
 
   if ((H.st === 'boss:sealing' || H.st === 'dead') && G.actions.death) {
     if (G.cur !== 'death') once(G, 'death');
