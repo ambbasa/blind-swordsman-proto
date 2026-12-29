@@ -120,9 +120,14 @@ export function detectFootstepPhase(prevPhase, curPhase, archetype, out) {
   res.foot = '';
   res.trauma = 0;
   if (!(prevPhase >= 0 && curPhase >= 0)) return res;
-  const p0 = prevPhase % 1, p1 = curPhase % 1;
+  const p0 = ((prevPhase % 1) + 1) % 1, p1 = ((curPhase % 1) + 1) % 1;
+  let dp = p1 - p0;
+  if (dp > 0.5) dp -= 1;
+  else if (dp < -0.5) dp += 1;
+  if (Math.abs(dp) < 1e-6) return res;
   const crossed = function (mark) {
-    return (p0 < mark && p1 >= mark) || (p0 > p1 && (p0 < mark || p1 >= mark));
+    if (dp > 0) return (p1 >= p0 && p0 < mark && p1 >= mark) || (p1 < p0 && (p0 < mark || p1 >= mark));
+    return (p1 <= p0 && p0 > mark && p1 <= mark) || (p1 > p0 && (p0 > mark || p1 <= mark));
   };
   if (crossed(0.25)) { res.stepped = true; res.foot = 'L'; }
   else if (crossed(0.75)) { res.stepped = true; res.foot = 'R'; }
