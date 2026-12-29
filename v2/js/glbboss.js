@@ -478,6 +478,8 @@ export function tickBossGlb(G, H, dt) {
   const enter = function (b) { return H.burst === b && G.prevBurst !== b; };
   const isBoss = isBossSp(G.species);
   const isHeavyArmor = (isBoss || G.species === 'heavy' || G.species === 'stone');
+  const bmMode = isBoss && H.bossMotion && H.bossMotion.mode;
+  const bmDrives = !H.cineMotReq && (bmMode === 'wind' || bmMode === 'swing' || bmMode === 'gap' || bmMode === 'recover' || bmMode === 'cast');
 
   if ((H.st === 'boss:sealing' || H.st === 'dead') && G.actions.death) {
     if (G.cur !== 'death') once(G, 'death');
@@ -497,21 +499,25 @@ export function tickBossGlb(G, H, dt) {
   } else if ((enter('strike') || enter('attack') || enter('slash') || (isBoss && enter('charge'))) && G.actions.attack) {
     const useSlam = isBoss && G.actions.slam && (H.st === 'boss:leap' || H.st === 'boss:slam' || ((G.atkAlt++) % 2 === 1));
     const pMul = (isBoss && (G.phase || 1) >= 3) ? 1.28 : (isBoss ? 1.15 : 1.10);
-    once(G, useSlam ? 'slam' : 'attack', 0.0, pMul);
-    if (isBoss) {
-      startBossWindupHold(G, pMul);
-      G.lockT += BOSS_COMBAT_P1.windupHoldDur * 0.85;
+    if (!bmDrives) {
+      once(G, useSlam ? 'slam' : 'attack', 0.0, pMul);
+      if (isBoss) {
+        startBossWindupHold(G, pMul);
+        G.lockT += BOSS_COMBAT_P1.windupHoldDur * 0.85;
+      }
     }
     G.impactFired = false;
     G.atkElapsed = 0;
     if (G.trail) flashWeaponGlint(G.trail, useSlam ? 0xff4830 : 0xffd27a, 0.28);
     if (typeof window !== 'undefined' && window.__simanOnWeaponSwing) window.__simanOnWeaponSwing(G.species, useSlam ? 'slam' : 'attack');
   } else if (enter('wind')) {
-    if (G.actions.cast) {
-      once(G, 'cast', 0, 1.25, 1.8);
-    } else if (G.castRig) {
-      G.castT = 0;
-      G.castHoldT = Math.max(G.castHoldT || 0, 0.75);
+    if (!bmDrives) {
+      if (G.actions.cast) {
+        once(G, 'cast', 0, 1.25, 1.8);
+      } else if (G.castRig) {
+        G.castT = 0;
+        G.castHoldT = Math.max(G.castHoldT || 0, 0.75);
+      }
     }
     if (G.trail) flashWeaponGlint(G.trail, 0xff5a3c, 0.36);
   }

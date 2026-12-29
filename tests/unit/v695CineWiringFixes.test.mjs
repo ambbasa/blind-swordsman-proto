@@ -8,7 +8,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, n) { if (s === 'three') return { url: '" + pathToFileURL(path.join(ROOT, 'v2/vendor/three.module.min.js')).href + "', shortCircuit: true }; return n(s, c); }"));
 const THREE = await import('three');
-const { fadeOutOtherActions } = await import('../../v2/js/modules/soulslikeMotionAuto.js');
 const { tickBossGlb } = await import('../../v2/js/glbboss.js');
 const { tick, block, comboStep, applySwordTrail } = await import('../../v2/js/inkhero3d.js');
 const { triggerHeroGlbBurst } = await import('../../v2/js/glbhero.js');
@@ -17,16 +16,7 @@ const { createCombatParryCleave } = await import('../../v2/js/modules/combatParr
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 function clipAction(mixer, name) {
-  return mixer.clipAction(new THREE.AnimationClip(name, 1, [new THREE.NumberKeyframeTrack('.position[x]', [0, 1], [0, 0])]));
-}
-
-function playOnlyLike(actions, to, fade) {
-  fadeOutOtherActions(actions, to, fade);
-  to.reset();
-  to.enabled = true;
-  to.setEffectiveWeight(1);
-  to.fadeIn(fade);
-  to.play();
+  return mixer.clipAction(new THREE.AnimationClip(name, 1.5, [new THREE.NumberKeyframeTrack('.position[x]', [0, 1.5], [0, 0])]));
 }
 
 test('v695: 전환 도중 다시 전환해도 이전 동작이 가중치 1로 되살아나지 않고, 같은 액션은 한 번만 처리한다', () => {
@@ -34,42 +24,81 @@ test('v695: 전환 도중 다시 전환해도 이전 동작이 가중치 1로 �
   const mixer = new THREE.AnimationMixer(root);
   const idle = clipAction(mixer, 'idle');
   const walk = clipAction(mixer, 'walk');
-  const slash = clipAction(mixer, 'slash');
-  const actions = { idle, Idle: idle, walk, slash };
-  idle.play();
+  const attack = clipAction(mixer, 'attack');
+  const stagger = clipAction(mixer, 'stagger');
+  const actions = { Idle: idle, idle, Walk: walk, walk, Attack: attack, attack, Stagger: stagger, stagger };
+  const G = { species: 'dokkaebi_boss', root, mixer, actions, cur: 'walk', lockT: 0 };
+  walk.play();
   mixer.update(0.1);
-  playOnlyLike(actions, walk, 0.2);
-  mixer.update(0.3);
-  playOnlyLike(actions, slash, 0.2);
-  mixer.update(0.05);
+
+  tickBossGlb(G, { st: 'boss:attack', base: 'idle', burst: 'attack', yaw: 0, actions: {} }, 0.07);
   const walkBefore = walk.getEffectiveWeight();
-  playOnlyLike(actions, idle, 0.2);
-  mixer.update(0.05);
-  assert.ok(walk.getEffectiveWeight() <= walkBefore + 1e-6, 'walk weight ' + walk.getEffectiveWeight() + ' > ' + walkBefore);
-  const live = [idle, walk, slash].filter((a) => a.enabled && a.getEffectiveWeight() > 0.01);
-  assert.ok(live.length <= 3);
-  assert.ok(walk.getEffectiveWeight() < 0.7, 'walk should keep fading, got ' + walk.getEffectiveWeight());
+  assert.ok(walkBefore > 0.2 && walkBefore < 0.7, 'walk fading after attack: ' + walkBefore);
+
+  tickBossGlb(G, { st: 'boss:groggy', base: 'idle', burst: 'kneel', yaw: 0, actions: {} }, 0.02);
+  assert.ok(walk.getEffectiveWeight() <= walkBefore + 1e-6, 'walk revived from ' + walkBefore + ' to ' + walk.getEffectiveWeight());
 });
 
 test('v695: 꺼진 동작은 fadeOut 대상에서 빠지고, 재생 중인 동작은 현재 가중치에서 내려간다', () => {
   const root = new THREE.Object3D();
   const mixer = new THREE.AnimationMixer(root);
   const idle = clipAction(mixer, 'idle');
-  const walk = clipAction(mixer, 'walk');
   const slash = clipAction(mixer, 'slash');
+  const dodge = clipAction(mixer, 'dodge');
+  const blockAct = clipAction(mixer, 'block');
+  const G = { actions: { Idle: idle, idle, slash, dodge, block: blockAct }, cur: 'idle', mixer, comboIdx: 0, comboTimer: 0, lastComboStep: 1 };
   idle.play();
   mixer.update(0.1);
-  playOnlyLike({ idle, walk, slash }, walk, 0.2);
+  triggerHeroGlbBurst(G, 'slash');
   mixer.update(0.3);
   assert.equal(idle.enabled, false);
   const idleIp = idle._weightInterpolant;
-  fadeOutOtherActions({ idle, Idle: idle, walk, slash }, slash, 0.2);
+
+  slash.setEffectiveWeight(0.4);
+  triggerHeroGlbBurst(G, 'dodge');
   assert.equal(idle._weightInterpolant, idleIp);
   assert.equal(idle.enabled, false);
-  walk.setEffectiveWeight(0.4);
-  fadeOutOtherActions({ idle, walk, slash }, slash, 0.2);
   mixer.update(0);
-  assert.ok(Math.abs(walk.getEffectiveWeight() - 0.4) < 0.02, 'fade starts at current weight, got ' + walk.getEffectiveWeight());
+  assert.ok(Math.abs(slash.getEffectiveWeight() - 0.4) < 0.02, 'fade should start at 0.4, got ' + slash.getEffectiveWeight());
+});
+
+test('v695: 보스 slamTele 진입 시 같은 프레임에 cast가 가중치 1로 유령 페이드아웃되지 않는다', () => {
+  const root = new THREE.Object3D();
+  const mixer = new THREE.AnimationMixer(root);
+  const idle = clipAction(mixer, 'idle');
+  const walk = clipAction(mixer, 'walk');
+  const attack = clipAction(mixer, 'attack');
+  const slam = clipAction(mixer, 'slam');
+  const cast = clipAction(mixer, 'cast');
+  const actions = { Idle: idle, idle, Walk: walk, walk, Attack: attack, attack, Slam: slam, slam, Cast: cast, cast };
+  walk.play();
+  mixer.update(0.1);
+
+  const G = { species: 'dokkaebi_boss', root, mixer, actions, cur: 'walk', lockT: 0 };
+  const H = { st: 'boss:slamTele', base: 'idle', burst: 'wind', yaw: 0, actions: {}, bossMotion: { state: 'slamWind', mode: 'wind', clip: 'slam', phase: 'prep', u: 0.05 } };
+  tickBossGlb(G, H, 0.03);
+
+  assert.equal(cast.enabled && cast.isScheduled() && cast.getEffectiveWeight() > 0.01, false, 'cast weight ' + cast.getEffectiveWeight());
+  assert.ok(walk.getEffectiveWeight() > 0.5 && walk.getEffectiveWeight() < 1, 'walk weight ' + walk.getEffectiveWeight());
+  assert.ok(slam.getEffectiveWeight() > 0.05 && slam.getEffectiveWeight() < 1, 'slam weight ' + slam.getEffectiveWeight());
+});
+
+test('v695: 같은 프레임에 mixer.update 없이 연속 전환해도 미반영 중간 동작이 페이드아웃되지 않는다', () => {
+  const root = new THREE.Object3D();
+  const mixer = new THREE.AnimationMixer(root);
+  const idle = clipAction(mixer, 'idle');
+  const slash = clipAction(mixer, 'slash');
+  const blockAct = clipAction(mixer, 'block');
+  const G = { actions: { idle, slash, block: blockAct }, cur: 'idle', mixer, comboIdx: 0, comboTimer: 0, lastComboStep: 1 };
+  idle.play();
+  mixer.update(0.1);
+
+  triggerHeroGlbBurst(G, 'slash');
+  triggerHeroGlbBurst(G, 'block');
+  mixer.update(0.03);
+
+  assert.equal(slash.enabled && slash.isScheduled() && slash.getEffectiveWeight() > 0.01, false, 'unrendered slash weight ' + slash.getEffectiveWeight());
+  assert.ok(blockAct.getEffectiveWeight() > 0.1, 'block weight ' + blockAct.getEffectiveWeight());
 });
 
 test('v695: h3d 오타 수정으로 block·comboStep·검 궤적이 hero3d 상태를 읽는다', () => {

@@ -166,8 +166,14 @@ export function fadeOutOtherActions(actions, to, fade) {
     if (!a || a === to || seen.has(a)) continue;
     seen.add(a);
     if (!a.enabled || (a.isScheduled && !a.isScheduled())) continue;
-    const w = a.getEffectiveWeight ? a.getEffectiveWeight() : a.weight;
-    if (!(w > 0)) continue;
+    const w = (a._weightInterpolant && a._mixer)
+      ? a.weight * a._weightInterpolant.evaluate(a._mixer.time)[0]
+      : (a.getEffectiveWeight ? a.getEffectiveWeight() : (a.weight == null ? 1 : a.weight));
+    if (!(w > 0)) {
+      if (a.stopFading) a.stopFading();
+      a.enabled = false;
+      continue;
+    }
     a.fadeOut(fade);
     if (a._weightInterpolant) a._weightInterpolant.sampleValues[0] = w / (a.weight || 1);
   }
