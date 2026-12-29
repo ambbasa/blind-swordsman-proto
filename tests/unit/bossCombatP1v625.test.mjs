@@ -95,12 +95,11 @@ test('v625 Item 3: boss hyperarmor, poise break attack cancel, 2.5s groggy flurr
   assert.equal(boss.volley, null);
   assert.equal(boss.leapY, 0);
 
-  const S = { _bossDashSpamN: 4, parryCd: 0.4 };
+  const S = { parryCd: 0.4 };
   const fl = startFlurryTime(S, BOSS_COMBAT_P1.groggyDur);
   assert.equal(fl.active, true);
   assert.equal(fl.dur, 2.5);
   assert.equal(fl.banner, '체세 붕괴 — 연참!');
-  assert.equal(S._bossDashSpamN, 0);
   assert.equal(S.parryCd, 0);
 
   const h1 = recordFlurryHit(S, false);

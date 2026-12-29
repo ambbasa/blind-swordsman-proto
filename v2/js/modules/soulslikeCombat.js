@@ -196,6 +196,7 @@ function markerPool(rt) {
   const innerMat = new THREE.MeshBasicMaterial({ color: 0xe62038, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
   const diamond = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 4), outerMat);
   const cross = new THREE.Group();
+  cross.renderOrder = 1000;
   for (const angle of [Math.PI / 4, -Math.PI / 4]) {
     const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.15), innerMat);
     blade.rotation.z = angle;
@@ -203,11 +204,27 @@ function markerPool(rt) {
     cross.add(blade);
   }
   diamond.renderOrder = 1000;
+  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x080b18, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
+  const outline = new THREE.Group();
+  outline.name = 'executionMarkerOutline';
+  const outlineParts = [new THREE.Mesh(new THREE.RingGeometry(0.46, 1.02, 4), outlineMat)];
+  for (const angle of [Math.PI / 4, -Math.PI / 4]) {
+    const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.59, 0.39), outlineMat);
+    blade.rotation.z = angle;
+    outlineParts.push(blade);
+  }
+  for (const part of outlineParts) {
+    part.renderOrder = 999;
+    outline.add(part);
+  }
+  outline.renderOrder = 999;
+  outline.visible = false;
+  grp.add(outline);
   grp.add(diamond);
   grp.add(cross);
   grp.renderOrder = 1000;
   grp.name = 'executionMarker';
-  grp.userData = { t: 0, outerMat, innerMat };
+  grp.userData = { t: 0, outerMat, innerMat, outline };
   grp.visible = false;
   rt.three.scene.add(grp);
   rt.three.scene.userData._execMarkerPool = grp;
@@ -230,6 +247,7 @@ function placeExecutionMarker(rt, z, m) {
   if (m.userData._hex !== hex) {
     m.userData.outerMat.color.setHex(hex);
     m.userData.innerMat.color.setHex(hex);
+    m.userData.outline.visible = hex === 0xffc83c;
     m.userData._hex = hex;
   }
 }

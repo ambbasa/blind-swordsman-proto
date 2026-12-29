@@ -679,8 +679,6 @@ function hurtZombie(z, amount, why, rec) {
         if (rec._bossHitN === 2) multiHitMul = isWeak ? 0.85 : 0.50;
         else if (rec._bossHitN >= 3) multiHitMul = isWeak ? 0.70 : 0.25;
       }
-      if (!isWeak && why === 'slash' && (rt.S._bossDashSpamN || 0) >= 3 &&
-          rt.dist(z, rt.S.hero) <= 2.75) multiHitMul = Math.min(multiHitMul, 0.50);
     }
     const _bossTacticMul = tactic.mul + (tactic.backstab ? ((_ctB.backstabAdd || 0) + (_dgModB.backstabBonus || 0)) : 0);
     const _echoDgMul = (why === 'echo' && _dgModB.backstabBonus) ? (1 + _dgModB.backstabBonus) : 1;
@@ -730,7 +728,6 @@ function hurtZombie(z, amount, why, rec) {
     if (!isAuto && !isWeak && (!isCasting || why === 'bang')) {
       const sh = rec && (rec.shape || rec.type);
       const _isMultiTurnSlash = !!(why === 'slash' && rec && rec.freeSlash && ((rec._segCount || 0) >= 2 || (rec.segIdx || 0) >= 1));
-      if (_isMultiTurnSlash && rt.S && (rt.S._bossDashSpamN || 0) > 0) rt.S._bossDashSpamN = 0;
       let pDmg = why === 'bang' ? 3.5 : ((_isMultiTurnSlash || (sh && sh !== 'hline' && sh !== 'vline')) ? (z.state === 'walk' ? 0.16 : 0.30) : (z.state === 'walk' ? 0.09 : 0.18));
       if (_isMultiTurnSlash) pDmg *= 1.15;
       if (isCombo3) pDmg *= 1.15;

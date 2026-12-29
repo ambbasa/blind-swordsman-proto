@@ -568,14 +568,7 @@ function startSeg() {
   const segDmgMul = (tadj.dmgMul || 1) * (tgt.freeDmgMul || 1);
   rt.S.dash = { from: from, to: to, raw: raw, t: 0, dur: baseDashDur + (tadj.dur || 0), target: tgt, slash: slash, judged: false, dmgMul: segDmgMul, shape: shapeNow, freeSlash: !!tgt.freeSlash, forbiddenHit: forbiddenHit, shieldHit: shieldHit };
   let dashIfr = baseDashDur + 0.05;
-  if (inFlurry) {
-    rt.S._bossDashSpamN = 0;
-    rt.S.parryCd = 0;
-  } else if (rt.S.boss && rt.S.boss.alive && (!tgt.freeSlash || (tgt.freeSegIdx || 0) === 0)) {
-    const nowEl = rt.S.elapsed || 0;
-    const gap = nowEl - (rt.S._lastDashLandT || -9);
-    rt.S._bossDashSpamN = gap <= 0.90 ? ((rt.S._bossDashSpamN || 0) + 1) : 1;
-  }
+  if (inFlurry) rt.S.parryCd = 0;
   if (_exh) dashIfr = 0;
   if (dashIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, dashIfr);
   const _jdBoss = rt.S.boss;
@@ -587,9 +580,7 @@ function startSeg() {
       _jdBoss._justDashToken = _jd.token;
       rt.S.iframe = Math.max(rt.S.iframe || 0, _jd.iframe);
       rt.S.hitIframe = Math.max(rt.S.hitIframe || 0, _jd.iframe);
-      rt.S._bossDashSpamN = 0;
       rt.S.parryCd = 0;
-      rt.S._lastDashLandT = -9;
       rt.S.justDashN = (rt.S.justDashN || 0) + 1;
       rewardStamina(rt.S);
       if (rt.addCharge) rt.addCharge(_jd.charge);
@@ -674,7 +665,6 @@ function resolveDash(d) {
   notePathSegment(rt, d);
 }
 function landDash(d) {
-  rt.S._lastDashLandT = (rt.S && rt.S.elapsed) || 0;
   const landIfr = rt.CFG.landIframe != null ? Math.min(0.09, rt.CFG.landIframe) : 0.09;
   if (landIfr > 0) rt.S.iframe = Math.max(rt.S.iframe || 0, landIfr);
   landingShock(d.to);

@@ -241,3 +241,73 @@ test('v664: 그로기 잠금 중 표식은 붉고 잠금 후 4.2m 안에서만 �
     assert.equal(o.material.depthTest, false);
   });
 });
+
+test('v664: 연속 대시가 3회 이상이어도 근접 일섬 피해가 줄지 않는다', () => {
+  const damageAfter = (count) => {
+    const h = harness();
+    const target = { id: 't', alive: true, worldAnchor: true, wx: 2.5, wz: 4 };
+    Object.assign(h.rt, {
+      terrainDashingBlocked: () => false,
+      pickSpirits: () => [target],
+      curElem: () => null,
+      now: () => h.S.elapsed * 1000,
+      onDashPath: (from, to) => ({ to }),
+      pathR: () => 0.8,
+      clamp: (v, a, b) => Math.max(a, Math.min(b, v))
+    });
+    const dc = createDashController(h.rt, { showJudge: noop, stampSkill: noop });
+    for (let i = 0; i < count; i++) {
+      h.S.dash = null;
+      h.S.stamina = 100;
+      dc.beginDash('hline');
+      dc.landDash(h.S.dash);
+      h.S.elapsed += 0.2;
+    }
+    h.S.hero.x = 2;
+    h.S.hero.z = 0;
+    h.z.state = 'walk';
+    const before = h.z.hp;
+    h.ce.hurtZombie(h.z, 200, 'slash', { type: 'hline', targets: [], hits: [], _bossHitN: 0 });
+    return before - h.z.hp;
+  };
+  const base = damageAfter(1);
+  assert.ok(base > 0);
+  for (const count of [3, 4]) assert.equal(damageAfter(count), base);
+});
+
+test('v664: 금빛 인살 표식에만 어두운 테두리가 보인다', () => {
+  const h = harness();
+  h.S.hero.x = 2;
+  breakPoise(h);
+  const m = h.z._execMarker;
+  const outline = m.getObjectByName('executionMarkerOutline');
+  assert.ok(outline && outline.children.length > 0);
+  assert.equal(outline.visible, false);
+  const meshes = () => {
+    const list = [];
+    m.traverse(o => { if (o.isMesh && (o.material === m.userData.outerMat || o.material === m.userData.innerMat)) list.push([o.geometry.type, o.geometry.parameters, o.scale.toArray()]); });
+    return JSON.stringify(list);
+  };
+  const red = meshes();
+
+  h.z.stateT = 0.3;
+  stepExecutionMarker(h.rt, h.z, DT);
+  assert.equal(m.userData.outerMat.color.getHex(), 0xffc83c);
+  assert.equal(outline.visible, true);
+  outline.traverse(o => {
+    if (!o.isMesh) return;
+    const c = o.material.color;
+    assert.ok(c.r + c.g + c.b < 0.1);
+    assert.ok(o.renderOrder > 900 && o.renderOrder < 1000);
+    assert.ok(m.children.every(part => part === outline || part.isMesh || part.renderOrder > outline.renderOrder));
+    assert.equal(o.material.depthTest, false);
+  });
+  assert.equal(meshes(), red);
+
+  h.S.hero.x = h.z.x + 5;
+  h.S.hero.z = h.z.z;
+  stepExecutionMarker(h.rt, h.z, DT);
+  assert.equal(m.userData.outerMat.color.getHex(), 0xe62038);
+  assert.equal(outline.visible, false);
+  assert.equal(meshes(), red);
+});

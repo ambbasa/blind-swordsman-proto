@@ -146,7 +146,6 @@ export function startFlurryTime(S, dur) {
   f.zoomAcc = 0;
   f.banner = BOSS_COMBAT_P1.flurryBannerText;
   S.flurryTime = f;
-  S._bossDashSpamN = 0;
   S.parryCd = 0;
   return f;
 }
