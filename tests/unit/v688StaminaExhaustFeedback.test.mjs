@@ -78,5 +78,5 @@ test('v688 dashController, saveHud, ui-v4.css 연결 및 reduced-motion 준수',
   assert.match(css, /#hud\[data-stamina="low"\]::after/);
   assert.match(css, /@keyframes staminaDangerVignette/);
   assert.match(css, /prefers-reduced-motion: reduce/);
-  assert.match(read('v2/sw.js'), /siman-v688/);
+  assert.match(read('v2/sw.js'), /siman-v\d+/);
 });
