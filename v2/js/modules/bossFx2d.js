@@ -3,7 +3,7 @@
  * 2D canvas telegraph banners, ground projections, and floating damage numbers for BossFx.
  */
 
-import { clamp } from './mathUtil.js?v=v662';
+import { clamp } from './mathUtil.js?v=v663';
 
 export function easeOut(k) { return 1 - (1 - k) * (1 - k); }
 
@@ -27,7 +27,7 @@ function loadSprite(url) {
 }
 
 /* v640: 보스 시전 바 명패 (흑칠·금박) — 로드 전에는 기존 단색 배경으로 폴백 */
-const CAST_PLAQUE_IMG = loadSprite('assets/ui/plaque_boss_cast.webp?v=v662');
+const CAST_PLAQUE_IMG = loadSprite('assets/ui/plaque_boss_cast.webp?v=v663');
 
 function spriteReady(img) {
   return !!(img && img.complete && img.naturalWidth > 0);
@@ -55,7 +55,7 @@ function drawGroundSprite(ctx, project, img, cx, cz, R, rot, alpha, composite) {
 }
 
 const BANNER_STYLE = {
-  dodge:  { tag: '회피',     accent: '#c84a38', bg: 'rgba(26,12,12,0.90)',  border: 'rgba(196,74,56,0.78)',   hint: '일섬으로 이탈!' },
+  dodge:  { tag: '간파',     accent: '#c84a38', bg: 'rgba(26,12,12,0.90)',  border: 'rgba(196,74,56,0.78)',   hint: '스와이프로 베어 넘겨라' },
   parry:  { tag: '받아치기', accent: '#f6d268', bg: 'rgba(46,34,12,0.90)',  border: 'rgba(248,212,102,0.95)', hint: '금빛 구간에서 탭!' },
   break:  { tag: '파훼',     accent: '#c9a6ff', bg: 'rgba(28,18,46,0.90)',  border: 'rgba(201,166,255,0.94)', hint: '대상 즉시 일섬!' },
   seal:   { tag: '봉인',     accent: '#ffd872', bg: 'rgba(44,30,10,0.92)',  border: 'rgba(255,222,120,0.98)', hint: '보스 일섬으로 마무리!' },
@@ -131,7 +131,7 @@ export const bossFx2dMethods = {
     ctx.fillStyle = urgent ? '#fff08a' : 'rgba(235,215,175,0.90)';
     const statusCore = info.mode === 'burn'
       ? '극딜'
-      : (isNow ? (info.mode === 'parry' ? '지금 탭!' : (info.mode === 'dodge' ? '지금 회피!' : '지금 파훼!')) : '시전');
+      : (isNow ? (info.mode === 'parry' ? '지금 탭!' : (info.mode === 'dodge' ? '지금 간파!' : '지금 파훼!')) : '시전');
     const statusTxt = hasRem ? (statusCore + ' ' + info.rem.toFixed(1) + '초') : statusCore;
     ctx.fillText(statusTxt, x + w - 10, y + 16, 108);
 
@@ -284,7 +284,7 @@ export const bossFx2dMethods = {
     ctx.font = '700 10.5px "InkSerif", sans-serif';
     const urgent = isNow || (hasRem && info.rem <= 0.65);
     ctx.fillStyle = urgent ? '#ffe88a' : 'rgba(218,198,162,0.85)';
-    const statusCore = info.mode === 'burn' ? '극딜' : (isNow ? (info.mode === 'parry' ? '지금 탭' : (info.mode === 'dodge' ? '회피' : '파훼')) : '');
+    const statusCore = info.mode === 'burn' ? '극딜' : (isNow ? (info.mode === 'parry' ? '지금 탭' : (info.mode === 'dodge' ? '간파' : '파훼')) : '');
     ctx.fillText(hasRem ? ((statusCore ? statusCore + ' ' : '') + info.rem.toFixed(1) + 's') : (statusCore || '시전'), w * 0.5 - 8, -h * 0.5 + 14, 68);
 
     /* 하단 3px 슬림 게이지 바 */

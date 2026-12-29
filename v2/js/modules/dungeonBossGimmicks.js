@@ -1,9 +1,9 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v662';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v662';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v662';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v662';
-import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v662';
+import { clamp01 } from './mathUtil.js?v=v663';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v663';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v663';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v663';
+import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v663';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',
@@ -175,7 +175,7 @@ export function buildDungeonGimmickBanner(z) {
   const t = z.stateT || 0;
   const open = !!g.sweetOpen;
   const answer = g.answer || meta.answer || answerOfSkill(g.id);
-  let hint = meta.hint;
+  let hint = answer === 'evade' ? '스와이프로 베어 넘겨라' : meta.hint;
   let parryReady = false;
   if (g.needBreaks > 0) {
     const done = Math.min(g.needBreaks, g.breaks || 0);

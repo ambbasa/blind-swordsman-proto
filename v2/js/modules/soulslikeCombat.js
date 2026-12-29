@@ -1,5 +1,5 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v662';
-import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v662';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v663';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v663';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -149,10 +149,6 @@ export function selectSoulslikeBossPattern(z, list, hero, opts) {
   return chosen;
 }
 
-/* ---------- S5: 체간 붕괴 처형(인살 · 致命一擊) ----------
- * v647 Phase 4: 강인도 파괴 → 경직 → 연참(최대 4회) 누적 → 인살 조건 충족 → 인살 연출(1.1초) → 보스 복귀.
- * 경직 중 일섬은 인살이 아니라 연참이다. 인살은 경직 중 + 4.2m 안 +
- * (연참 4회 | 경직 남은 시간 ≤ 0.6초 | 경직 누적 피해 상한 38% 도달) 일 때 탭 또는 일섬으로 발동한다. */
 export const EXECUTION_CFG = Object.freeze({
   maxDist: 4.2,
   hpPct: 0.21,
@@ -161,9 +157,8 @@ export const EXECUTION_CFG = Object.freeze({
   slowScale: 0.30,
   slowDur: 0.42,
   knockback: 2.4,
-  /* v647 */
   comboMax: 4,
-  readyRemain: 0.6,
+  lockSec: 0.3,
   cineDur: 1.1,
   thrustAt: 0.25,
   drawAt: 0.55,
@@ -172,70 +167,46 @@ export const EXECUTION_CFG = Object.freeze({
   camZoom: 6.5
 });
 
-function groggyDurOf(z) {
-  return (z && z.groggyDur > 0) ? z.groggyDur : 2.5;
-}
-
 /** 인살 조건(거리 제외)이 충족됐는가. */
 export function executionReady(z) {
-  if (!z || !z.alive || z.state !== 'groggy' || z._execUsed) return false;
-  if ((z._groggyCombo || 0) >= EXECUTION_CFG.comboMax) return true;
-  if (z._groggyCapHit) return true;
-  return (groggyDurOf(z) - (z.stateT || 0)) <= EXECUTION_CFG.readyRemain;
+  return !!(z && z.alive && z.state === 'groggy' && !z._execUsed && (z.stateT || 0) >= EXECUTION_CFG.lockSec);
 }
 
 export function canExecuteBoss(S, z) {
-  if (!S || !z || !z.alive || z.state !== 'groggy' || z._execUsed || !S.hero) return false;
-  if (S._execCine) return false;
-  if (!executionReady(z)) return false;
+  if (!S || !S.hero || S._execCine || !executionReady(z)) return false;
   return Math.hypot(S.hero.x - z.x, S.hero.z - z.z) <= EXECUTION_CFG.maxDist;
 }
 
-/** 경직 중 연참 1회 기록(피해 적용 뒤 호출). 4회를 채우면 인살 조건 충족. */
+/** 경직 중 연참 1회 기록(피해 적용 뒤 호출). */
 export function noteGroggyComboHit(rt, z) {
   if (!z || z.state !== 'groggy' || z._execUsed) return 0;
-  const wasReady = executionReady(z);
   z._groggyCombo = Math.min(EXECUTION_CFG.comboMax, (z._groggyCombo || 0) + 1);
   if (rt && rt.S && rt.S.flurryTime) rt.S.flurryTime.combo = z._groggyCombo;
-  if (!wasReady && executionReady(z)) announceExecutionReady(rt, z);
-  else if (rt && rt.spawnFloater && z._groggyCombo < EXECUTION_CFG.comboMax) rt.spawnFloater(z.x, z.z, '연참 ' + z._groggyCombo + '/' + EXECUTION_CFG.comboMax, 'combo');
+  if (rt && rt.spawnFloater && z._groggyCombo < EXECUTION_CFG.comboMax) rt.spawnFloater(z.x, z.z, '연참 ' + z._groggyCombo + '/' + EXECUTION_CFG.comboMax, 'combo');
   return z._groggyCombo;
 }
 
-/** 38% 상한 도달: 경직을 끝내지 않고 인살 조건으로 바꾼다. */
-export function markGroggyCapReached(rt, z) {
-  if (!z || z.state !== 'groggy' || z._execUsed) return false;
-  const wasReady = executionReady(z);
-  z._groggyCapHit = true;
-  if (!wasReady) announceExecutionReady(rt, z);
-  return true;
-}
-
-function announceExecutionReady(rt, z) {
-  if (!rt) return;
-  z._execReadyAnnounced = true;
-  if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '인살 가능 · 탭 또는 일섬', 'crit');
-  if (rt.audio && rt.audio.bossGlintTick) { try { rt.audio.bossGlintTick(); } catch (e) { /* non-fatal */ } }
-}
-
-/* 바닥 인살 표식: 런타임당 하나만 만들어 재사용한다(생성·해제 반복 없음). */
 function markerPool(rt) {
   if (!rt || !rt.three || !rt.three.scene || !(rt.THREE || (typeof window !== 'undefined' && window.THREE))) return null;
   let m = rt.three.scene.userData._execMarkerPool;
   if (m && m.isObject3D) return m;
   const THREE = rt.THREE || window.THREE;
   const grp = new THREE.Group();
-  const outerGeo = new THREE.RingGeometry(1.45, 1.82, 36);
-  outerGeo.rotateX(-Math.PI / 2);
-  const outerMat = new THREE.MeshBasicMaterial({ color: 0xe62038, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
-  const outer = new THREE.Mesh(outerGeo, outerMat);
-  const innerGeo = new THREE.RingGeometry(0.45, 0.72, 24);
-  innerGeo.rotateX(-Math.PI / 2);
-  const innerMat = new THREE.MeshBasicMaterial({ color: 0xffd0c8, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false });
-  const inner = new THREE.Mesh(innerGeo, innerMat);
-  inner.position.y = 0.02;
-  grp.add(outer);
-  grp.add(inner);
+  const outerMat = new THREE.MeshBasicMaterial({ color: 0xe62038, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
+  const innerMat = new THREE.MeshBasicMaterial({ color: 0xe62038, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
+  const diamond = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 4), outerMat);
+  const cross = new THREE.Group();
+  for (const angle of [Math.PI / 4, -Math.PI / 4]) {
+    const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.15), innerMat);
+    blade.rotation.z = angle;
+    blade.renderOrder = 30;
+    cross.add(blade);
+  }
+  diamond.renderOrder = 30;
+  grp.add(diamond);
+  grp.add(cross);
+  grp.renderOrder = 30;
+  grp.name = 'executionMarker';
   grp.userData = { t: 0, outerMat, innerMat };
   grp.visible = false;
   rt.three.scene.add(grp);
@@ -251,13 +222,26 @@ export function clearExecutionMarker(rt, z) {
   if (rt) rt._execMarkerOwner = null;
 }
 
+function placeExecutionMarker(rt, z, m) {
+  const h = (z.obj && z.obj.userData && z.obj.userData.worldH) || 2.4;
+  m.position.set(z.x || 0, h * 0.5 + (z.leapY || 0), z.z || 0);
+  if (rt.three && rt.three.camera) m.quaternion.copy(rt.three.camera.quaternion);
+  const near = !!(rt.S && rt.S.hero) && Math.hypot(rt.S.hero.x - z.x, rt.S.hero.z - z.z) <= EXECUTION_CFG.maxDist;
+  const hex = near ? 0xffc83c : 0xe62038;
+  if (m.userData._hex !== hex) {
+    m.userData.outerMat.color.setHex(hex);
+    m.userData.innerMat.color.setHex(hex);
+    m.userData._hex = hex;
+  }
+}
+
 export function ensureExecutionMarker(rt, z) {
   if (!z) return null;
   const m = markerPool(rt);
   if (!m) return null;
   if (m.parent !== rt.three.scene) rt.three.scene.add(m);
-  m.position.set(z.x || 0, 0.09, z.z || 0);
-  m.visible = true;
+  placeExecutionMarker(rt, z, m);
+  m.visible = !z.hidden;
   rt._execMarkerOwner = z;
   z._execMarker = m;
   return m;
@@ -271,29 +255,14 @@ export function stepExecutionMarker(rt, z, dt) {
   }
   const m = z._execMarker || ensureExecutionMarker(rt, z);
   if (!m) return;
-  m.position.set(z.x || 0, 0.09, z.z || 0);
+  placeExecutionMarker(rt, z, m);
+  m.visible = !z.hidden;
   m.userData.t = (m.userData.t || 0) + (dt || 0.016);
-  const ready = executionReady(z);
-  const near = !!(rt && rt.S && rt.S.hero) && Math.hypot(rt.S.hero.x - z.x, rt.S.hero.z - z.z) <= EXECUTION_CFG.maxDist;
-  if (ready && !z._execReadyAnnounced) announceExecutionReady(rt, z);
-  let pulse, op;
-  if (ready) {
-    /* 조건 충족: 빠르게 맥동 + 가까우면 금빛 */
-    pulse = 1 + Math.sin(m.userData.t * 12) * 0.14;
-    op = near ? 0.98 : 0.8;
-    const hex = near ? 0xffc83c : 0xe62038;
-    if (m.userData._hex !== hex) { m.userData.outerMat.color.setHex(hex); m.userData._hex = hex; }
-  } else {
-    /* 조건 전: 흐리게, 연참 수만큼 조금씩 진해짐 */
-    pulse = 1 + Math.sin(m.userData.t * 3) * 0.03;
-    op = 0.22 + 0.1 * Math.min(EXECUTION_CFG.comboMax, z._groggyCombo || 0);
-    if (m.userData._hex !== 0xe62038) { m.userData.outerMat.color.setHex(0xe62038); m.userData._hex = 0xe62038; }
+  if (!z._execReadyAnnounced) {
+    z._execReadyAnnounced = true;
+    if (rt.audio && rt.audio.bossGlintTick) { try { rt.audio.bossGlintTick(); } catch (e) { /* non-fatal */ } }
   }
-  m.userData.ready = ready;
-  m.userData.outerMat.opacity = op;
-  m.userData.innerMat.opacity = ready ? 0.9 : 0.25;
-  m.scale.set(pulse, 1, pulse);
-  m.rotation.y += (dt || 0.016) * (ready ? 2.2 : 0.6);
+  m.scale.setScalar(1 + Math.sin(m.userData.t * 12) * 0.10);
 }
 
 function reducedOf(rt) {
@@ -421,7 +390,7 @@ function drawSlash(rt, cine) {
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
     rt.three.lights.burst(z.x, 2.0, z.z, { color: 0xff2840, intensity: 10.0, duration: 0.42, distance: 22 });
   }
-  if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '인살 · 치명일격!', 'crit');
+  if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '인살!', 'crit');
   if (rt.haptic) rt.haptic([35, 24, 58]);
 }
 
@@ -446,7 +415,6 @@ function finishExecution(rt, cine) {
   z.openUntil = 0;
   z.poise = z.poiseMax || 6;
   z._groggyCombo = 0;
-  z._groggyCapHit = false;
   z._execReadyAnnounced = false;
   if (S.flurryTime) S.flurryTime.active = false;
   if (z.hp <= 0.001) {

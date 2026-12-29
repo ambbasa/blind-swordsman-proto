@@ -105,38 +105,42 @@ function stepBoss(h, seconds) {
   for (let i = 0; i < n; i++) simStep(h);
 }
 
-test('강인도 파괴 → 경직 진입: 첫 일섬은 인살이 아니라 연참, 조건 전 탭 인살 0건', () => {
+test('강인도 파괴 → 경직 진입: 4.2m 밖 일섬과 탭은 인살이 아니고 일섬은 연참', () => {
   const h = harness();
   breakPoise(h);
+  h.S.hero.x = 6.0;
   assert.equal(h.z._groggyCombo, 0);
   assert.equal(executionReady(h.z), false);
   const hp0 = h.z.hp;
   slash(h);
-  assert.equal(h.z.state, 'groggy', 'first groggy slash does not execute');
+  assert.equal(h.z.state, 'groggy', 'far groggy slash does not execute');
   assert.equal(h.z._execUsed, false);
   assert.equal(h.z._groggyCombo, 1);
   assert.ok(h.z.hp < hp0, 'combo slash deals groggy damage');
   const tap = h.ce.doParry(null);
-  assert.ok(!(tap && tap.parry && tap.parry.execution), 'tap before condition is not execution');
+  assert.ok(!(tap && tap.parry && tap.parry.execution), 'far tap is not execution');
   assert.equal(h.z.state, 'groggy');
   assert.equal(h.S.executionsN || 0, 0);
 });
 
-test('연참 4회 → 인살 조건 충족 → 탭 인살 → 1.1초 연출 → 보스 복귀, 카메라·시간 배율 원복', () => {
+test('원거리 연참 → 접근 후 탭 인살 → 1.1초 연출 → 보스 복귀, 카메라·시간 배율 원복', () => {
   const h = harness();
   breakPoise(h);
   const hpStart = h.z.hp;
+  h.S.hero.x = 6.0;
   for (let i = 1; i <= 4; i++) {
     slash(h);
     assert.equal(h.z.state, 'groggy', 'combo slash ' + i + ' keeps groggy');
     assert.equal(h.z._groggyCombo, i);
   }
+  h.S.hero.x = 2.5;
+  h.z.stateT = 0.3;
   assert.equal(executionReady(h.z), true);
   assert.equal(canExecuteBoss(h.S, h.z), true);
   const hpBeforeExec = h.z.hp;
   assert.ok(hpStart - hpBeforeExec <= h.z.groggyDmgCap + 1e-6, 'combo damage respects 38% cap');
   const tap = h.ce.doParry(null);
-  assert.ok(tap && tap.parry && tap.parry.execution, 'tap after 4 combos executes');
+  assert.ok(tap && tap.parry && tap.parry.execution, 'tap executes');
   assert.equal(h.z.state, 'execution');
   assert.equal(h.z._execUsed, true);
   assert.ok((h.S.iframe || 0) > 0.5, 'hero invulnerable during execution');
@@ -177,15 +181,11 @@ test('연참 4회 → 인살 조건 충족 → 탭 인살 → 1.1초 연출 → 
   assert.deepEqual(phases.filter(Boolean), ['approach', 'thrust', 'draw']);
 });
 
-test('인살 조건: 남은 경직 시간 0.6초 이하이면 연참 없이도 일섬이 인살, 4.2m 밖이면 불가', () => {
+test('인살 조건: 경직 후반에도 4.2m 밖 탭은 불가, 안에 들어오면 탭이 인살', () => {
   const h = harness();
   breakPoise(h);
-  while (h.z.groggyDur - h.z.stateT > 1.0) simStep(h);
-  assert.equal(h.z.state, 'groggy');
-  assert.equal(executionReady(h.z), false);
   while (h.z.state === 'groggy' && h.z.groggyDur - h.z.stateT > 0.5) simStep(h);
   assert.equal(h.z.state, 'groggy');
-  assert.ok(h.z.groggyDur - h.z.stateT <= 0.6 + 1e-6);
   assert.equal(executionReady(h.z), true);
   h.S.hero.x = 6.0;
   assert.equal(canExecuteBoss(h.S, h.z), false, 'beyond 4.2m');
@@ -193,31 +193,30 @@ test('인살 조건: 남은 경직 시간 0.6초 이하이면 연참 없이도 �
   assert.equal(h.z.state, 'groggy', 'far slash stays combo');
   h.S.hero.x = 2.5;
   slash(h);
-  assert.equal(h.z.state, 'execution', 'near slash executes when ready');
+  assert.equal(h.z.state, 'groggy', 'near slash stays combo');
+  h.ce.doParry(null);
+  assert.equal(h.z.state, 'execution', 'near tap executes');
 });
 
-test('38% 상한 도달은 경직을 끝내지 않고 인살 조건을 충족시킨다', () => {
+test('경직 피해는 38% 상한에서 멈추고 경직은 유지된다', () => {
   const h = harness();
   breakPoise(h);
-  let hits = 0;
-  while (h.z.state === 'groggy' && !h.z._groggyCapHit && hits < 30) {
+  h.S.hero.x = 6.0;
+  const hp0 = h.z.hp;
+  assert.equal(h.z.groggyDmgCap, Math.round(h.z.maxHp * 0.38));
+  for (let i = 0; i < 30; i++) {
     h.ce.hurtZombie(h.z, 400, 'slash', { type: 'hline', targets: [], hits: [] });
-    hits++;
-    if (executionReady(h.z) && h.z._groggyCombo >= 4) break;
+    h.ce.hurtZombie(h.z, 400, 'echo', { type: 'hline', targets: [], hits: [] });
   }
   assert.equal(h.z.state, 'groggy', 'cap does not end groggy');
-  // 큰 피해로 상한에 닿게 한 뒤에도 경직 유지
-  h.z.groggyDmgTaken = h.z.groggyDmgCap;
-  h.z._groggyCapHit = false;
-  h.ce.hurtZombie(h.z, 50, 'echo', { type: 'hline', targets: [], hits: [] });
-  assert.equal(h.z.state, 'groggy');
-  assert.equal(h.z._groggyCapHit, true);
-  assert.equal(executionReady(h.z), true);
+  assert.ok(Math.abs((hp0 - h.z.hp) - h.z.groggyDmgCap) < 1e-6, 'damage reaches but never exceeds 38% cap');
+  assert.equal(executionReady(h.z), false);
 });
 
 test('인살 없이 경직 시간이 끝나면 자세 55% 회복 후 기상', () => {
   const h = harness();
   breakPoise(h);
+  h.S.hero.x = 6.0;
   slash(h);
   let guard = 0;
   while (h.z.state === 'groggy' && guard++ < 600) simStep(h);
@@ -230,7 +229,6 @@ test('인살 없이 경직 시간이 끝나면 자세 55% 회복 후 기상', ()
 test('중복 인살·무한 경직 방지: 같은 경직에서 인살 1회, 연출 중 입력 무시, 다음 경직에서만 다시 가능', () => {
   const h = harness();
   breakPoise(h);
-  for (let i = 0; i < 4; i++) slash(h);
   assert.ok(executeBossGroggy(h.rt, h.z, { killZombie: h.ce.killZombie }));
   const hpAfterStart = h.z.hp;
   assert.equal(executeBossGroggy(h.rt, h.z, {}), null, 'second execution rejected');
@@ -250,24 +248,26 @@ test('중복 인살·무한 경직 방지: 같은 경직에서 인살 1회, 연�
   h.z.poise = h.z.poiseMax;
   breakPoise(h);
   assert.equal(h.z._execUsed, false, 'new groggy resets execution use');
-  for (let i = 0; i < 4; i++) slash(h);
+  h.S.hero.x = h.z.x + 2.5;
+  h.S.hero.z = h.z.z;
+  h.z.stateT = 0.3;
   h.ce.doParry(null);
   assert.equal(h.z.state, 'execution');
   stepBoss(h, 1.2);
   assert.equal(h.S.executionsN, 2);
 });
 
-test('인살로 보스가 죽으면 연출이 끝난 뒤 처치 처리, 바닥 표식은 하나만 재사용', () => {
+test('인살로 보스가 죽으면 연출이 끝난 뒤 처치 처리, 몸 표식은 하나만 재사용', () => {
   const h = harness();
   breakPoise(h);
   const marker = h.z._execMarker;
   assert.ok(marker, 'marker created on groggy');
   assert.equal(marker.visible, true);
-  assert.ok(marker.userData.outerMat.opacity < 0.5, 'marker dim before ready');
-  for (let i = 0; i < 4; i++) slash(h);
+  assert.ok(marker.userData.outerMat.opacity > 0.7, 'marker visible at groggy start');
   h.be.stepBoss(h.z, DT);
-  assert.ok(h.z._execMarker.userData.outerMat.opacity > 0.7, 'marker pulses when ready');
+  assert.equal(h.z._execMarker, marker, 'marker reused');
   h.z.hp = 100;
+  h.z.stateT = 0.3;
   h.ce.doParry(null);
   stepBoss(h, 0.4);
   assert.equal(h.z.state, 'execution');

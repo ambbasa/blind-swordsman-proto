@@ -51,7 +51,7 @@ export function newSignature(kind, boss, hero, arena, clip, cycle = false) {
 }
 export function signatureHint(r) {
   switch (r.kind) {
-    case 'bell': return ['대종 앞에서 돌진을 유도!', '방향 고정 · 옆으로 일섬!', '돌진 경로 이탈!'][r.beat];
+    case 'bell': return ['대종 앞에서 돌진을 유도!', '방향 고정 · 스와이프로 베어 넘겨라', '돌진 경로 이탈!'][r.beat];
     case 'lamps': return ['두 등불에서 떨어져 바닥 불길 유도', '위치 고정! 일섬으로 불길 밖으로', '켜진 등불에 몸이 닿으면 해제!'][r.beat];
     case 'sheath': return ['첫 불꽃을 기다리세요', '지금! 화면을 한 번 탭', '잔불 · 새 획을 멈추세요', '발도 · 보스를 베세요!'][r.beat];
     case 'shoulder': return r.side === 1 ? '오른어깨가 들렸다 · 반대편으로!' : '왼어깨가 들렸다 · 반대편으로!';

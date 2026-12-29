@@ -1,9 +1,9 @@
 /* v2/js/modules/tutorialSys.js — 심안: 묵검 v1.26 접근성·첫 경험·튜토리얼·모드 UI */
 
 /* v641: 튜토리얼 진행 배지를 흑칠·금선 명패(plaque_hud_chip)로 통일 */
-import { answerOfBoss, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v662';
+import { answerOfBoss, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v663';
 
-const TUT_PLAQUE_IMG = (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.decoding = 'async'; im.src = 'assets/ui/plaque_hud_chip.webp?v=v662'; return im; })() : null;
+const TUT_PLAQUE_IMG = (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.decoding = 'async'; im.src = 'assets/ui/plaque_hud_chip.webp?v=v663'; return im; })() : null;
 
 export function createTutorialSys(rt) {
   const $ = rt.$;
@@ -484,8 +484,8 @@ function onBossTutEvent(kind) {
     return true;
   }
   if (kind === 'groggy') {
-    if (!markSeen('btut_groggy')) return false;
-    rt.showGuide('강인도 파쇄! 그로기 중 폭딜 기회입니다', 2.6);
+    if ((rt.S.stageNo || 1) !== 1 || !markSeen('btut_groggy_marker')) return false;
+    rt.showGuide('표식이 뜨면 탭으로 인살', 2.6);
     return true;
   }
   if (kind === 'finish') {

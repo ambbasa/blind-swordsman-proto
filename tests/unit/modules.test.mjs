@@ -1155,6 +1155,7 @@ import { STORY_CUTSCENES, STORY_ORDER, getStoryCutscene } from '../../v2/js/modu
   rt.S.zombies.push(boss);
   let bossKilled = 0;
   rt.killZombie = (z) => { z.alive = false; bossKilled++; };
+  boss._execUsed = true;
   combatEng.hurtZombie(boss, 10, 'slash', { shape: 'hline', hits: [] });
   assert.equal(boss.hp, 0);
   assert.equal(boss.alive, false, 'v2.01: boss must die immediately at 0 HP without legacy star seal');

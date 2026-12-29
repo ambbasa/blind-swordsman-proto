@@ -206,7 +206,7 @@ export function runFight(G, enc, archKey, seed, opts = {}) {
   let plan = null;
   let nextAttackAt = 0;
   let mashAcc = 0;
-  let prevState = b.state;
+  let prevPoiseBreaks = S.poiseBreaksN || 0;
   let prevJust = S.justDashN || 0;
   let prevPunishN = S.elixirPunishN || 0;
   let prevExec = S.executionsN || 0;
@@ -354,8 +354,9 @@ export function runFight(G, enc, archKey, seed, opts = {}) {
     if (pn > prevPunishN) { m.punishStarts += pn - prevPunishN; prevPunishN = pn; punishPending = true; }
     const ex = S.executionsN || 0;
     if (ex > prevExec) { m.executions += ex - prevExec; prevExec = ex; }
-    if (b.state === 'groggy' && prevState !== 'groggy') m.groggies++;
-    prevState = b.state;
+    const poiseBreaks = S.poiseBreaksN || 0;
+    if (poiseBreaks > prevPoiseBreaks) m.groggies += poiseBreaks - prevPoiseBreaks;
+    prevPoiseBreaks = poiseBreaks;
     if (punishPending && b.melee && b.melee.punish && b.melee.hit && S.hp < prevHp - 0.01) { m.punishHits++; punishPending = false; }
     if (punishPending && !(b.melee && b.melee.punish) && b.state !== 'melee') punishPending = false;
     prevHp = S.hp;
