@@ -1,10 +1,10 @@
-import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v677';
+import { initDailyDungeonRun, applyDailyDungeonLoadout, applyDungeonBossOverride } from './dungeonLoadout.js?v=v678';
 /* v2/js/modules/stageFlow.js — 심안: 묵검 v1.26 스테이지 진입·스폰·결계·예열·타이틀 UI 흐름 */
-import { createPlayAudio, devWarn } from './combatJuice.js?v=v677';
-import { createArenaPrewarm } from './arenaPrewarm.js?v=v677';
-import { attachDropModel } from './dropModels3d.js?v=v677';
-import { computeBossHitboxRadius } from './bossCombatP1.js?v=v677';
-import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v677';
+import { createPlayAudio, devWarn } from './combatJuice.js?v=v678';
+import { createArenaPrewarm } from './arenaPrewarm.js?v=v678';
+import { attachDropModel } from './dropModels3d.js?v=v678';
+import { computeBossHitboxRadius } from './bossCombatP1.js?v=v678';
+import { initBossFlasks, initStamina } from './soulslikeCombat.js?v=v678';
 
 export function createStageFlow(rt) {
   const $ = rt.$;
@@ -33,8 +33,10 @@ export function createStageFlow(rt) {
   }
 function failStart(error) {
   rt.pendingStage = null;
+  const _reason = error && error.message ? String(error.message).slice(0, 64) : '';
+  if (typeof window !== 'undefined') window.__simanLastStartError = _reason || String(error || 'unknown');
   rt.quitRun();
-  rt.toast('무대를 열지 못했습니다. 다시 출전해 주세요.');
+  rt.toast(_reason ? ('무대를 열지 못했습니다 (' + _reason + '). 다시 출전해 주세요.') : '무대를 열지 못했습니다. 다시 출전해 주세요.');
   console.error('[심안] 출전 실패', error);
 }
 function startRun(opts) {
@@ -1330,9 +1332,11 @@ function beginStage(n, opts) {
   });
   /* 소개 카드가 떠 있는 동안 무대를 짓고 셰이더를 데운다 — 카드가 걷힌 뒤 멈추지 않게. */
   const prepareMap = async () => {
-    await rt.worldReady;
+    try { await rt.worldReady; } catch (e) { console.warn('[심안] worldReady 대기 경고:', e); }
     if (rt.pendingStage !== ps) return;
-    if (rt.three && (!rt.three.map || rt.three.map.stageId !== st.id || rt.three.map.id !== st.map)) { rt.applyStageAtmo(st); rt.switchMap(st.map, st.id); }
+    if (rt.three && (!rt.three.map || rt.three.map.stageId !== st.id || rt.three.map.id !== st.map)) {
+      try { rt.applyStageAtmo(st); rt.switchMap(st.map, st.id); } catch (e) { console.warn('[심안] 맵 사전 전환 경고:', e); }
+    }
     await Promise.race([
       Promise.resolve(rt.three && rt.three._mapP).then(() => rt.qa.skipWarm ? null : warmShaders()).catch(() => null),
       new Promise(resolve => setTimeout(resolve, 2200))

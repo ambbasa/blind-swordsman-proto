@@ -1,9 +1,9 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v677';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v677';
-import { stepBossPoiseRegen } from './bossPoiseDuel.js?v=v677';
-import { stepExecutionCinematic } from './soulslikeCombat.js?v=v677';
-import { computeVisionRadius } from './bossVision.js?v=v677';
-import { tickChainedSlash } from './bossPathGimmicks.js?v=v677';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v678';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v678';
+import { stepBossPoiseRegen } from './bossPoiseDuel.js?v=v678';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v678';
+import { computeVisionRadius } from './bossVision.js?v=v678';
+import { tickChainedSlash } from './bossPathGimmicks.js?v=v678';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {

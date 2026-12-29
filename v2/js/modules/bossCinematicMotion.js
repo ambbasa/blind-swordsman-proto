@@ -15,6 +15,13 @@ const WEIGHT_GIANT = { tier: 'L', holdMul: 0.80, strikeMul: 1.12, recoverHold: 0
 const WEIGHT_FLOAT = { tier: 'S+', holdMul: 0.86, strikeMul: 1.08, recoverHold: 0.32, bodyAmp: 1.15 };
 const WEIGHT_HUMAN = { tier: 'M', holdMul: 0.92, strikeMul: 1.16, recoverHold: 0.35, bodyAmp: 1.00 };
 
+export const BOSS_CINE_TUNING = {
+  dokkaebi_boss:   { awakenDur: 1.24, awakenHold: 0.48, awakenTremor: 0.032, collapseDur: 1.44, boneAmp: 1.05 },
+  gumiho_boss:     { awakenDur: 1.06, awakenHold: 0.36, awakenTremor: 0.016, collapseDur: 1.32, boneAmp: 1.20 },
+  jeoseung_boss:   { awakenDur: 1.28, awakenHold: 0.56, awakenTremor: 0.012, collapseDur: 1.52, boneAmp: 0.96 },
+  imugi_king_boss: { awakenDur: 1.36, awakenHold: 0.52, awakenTremor: 0.038, collapseDur: 1.58, boneAmp: 1.12 }
+};
+
 export function bossArchetypeWeight(species) {
   if (GIANT_SET[species]) return WEIGHT_GIANT;
   if (FLOAT_SET[species]) return WEIGHT_FLOAT;
@@ -132,22 +139,27 @@ export function startBossCinematicMotion(G, reqName, playOnlyFn) {
   });
   if (st.active) resetCineBodyPose(G, st);
   const w = bossArchetypeWeight(G.species);
+  const tune = BOSS_CINE_TUNING[G.species] || null;
   const tsA = resolved === 'phaseAwaken' ? prof.tsA * w.holdMul : prof.tsA;
   const tsB = resolved === 'phaseAwaken' ? prof.tsB * w.strikeMul : prof.tsB;
   if (!playOnlyFn(G, clipName, prof.fade, prof.from, tsA)) return false;
+  const effDur = (resolved === 'phaseAwaken' && tune) ? tune.awakenDur
+    : ((resolved === 'killSlowMo' && tune) ? tune.collapseDur : prof.dur);
+  const effSplit = (resolved === 'phaseAwaken' && tune) ? (effDur * tune.awakenHold) : prof.split;
+  const effTremor = (resolved === 'phaseAwaken' && tune) ? tune.awakenTremor : (prof.tremor || 0);
   st.active = true;
   st.name = resolved;
   st.clip = clipName;
   st.t = 0;
-  st.dur = prof.dur;
+  st.dur = effDur;
   st.freeze = prof.freeze;
-  st.split = prof.split;
+  st.split = effSplit;
   st.tsA = tsA;
   st.tsB = tsB;
   st.frozen = prof.freeze > 0;
-  st.tremor = prof.tremor || 0;
+  st.tremor = effTremor;
   st.body = prof.body || '';
-  st.bodyAmp = w.bodyAmp || 1;
+  st.bodyAmp = (w.bodyAmp || 1) * ((tune && tune.boneAmp) ? tune.boneAmp : 1);
   st.dirSign = (st.dirSign || 1) * -1;
   st.baseRx = (G.root && G.root.rotation) ? G.root.rotation.x : 0;
   st.baseRy = (G.root && G.root.rotation) ? G.root.rotation.y : 0;
