@@ -1,8 +1,9 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v672';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v672';
-import { stepExecutionCinematic } from './soulslikeCombat.js?v=v672';
-import { computeVisionRadius } from './bossVision.js?v=v672';
-import { tickChainedSlash } from './bossPathGimmicks.js?v=v672';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v673';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v673';
+import { stepBossPoiseRegen } from './bossPoiseDuel.js?v=v673';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v673';
+import { computeVisionRadius } from './bossVision.js?v=v673';
+import { tickChainedSlash } from './bossPathGimmicks.js?v=v673';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -608,11 +609,8 @@ function loop(ts) {
       }
     }
     rt.syncGroundEffects();
-    if (rt.S && rt.S.boss && rt.S.boss.alive && rt.S.boss.state !== 'groggy' && rt.S.boss.state !== 'seal' && rt.S.boss.state !== 'sealing') {
-      const bz = rt.S.boss, pMax = bz.poiseMax || 6;
-      if ((bz.poise || 0) < pMax && ((rt.S.elapsed || 0) - (bz.poiseLastHit || 0)) >= 4.2) {
-        bz.poise = Math.min(pMax, (bz.poise || 0) + 1.15 * dt);
-      }
+    if (rt.S && rt.S.boss && rt.S.boss.alive) {
+      stepBossPoiseRegen(rt.S.boss, rt.S.elapsed || 0, dt);
     }
     rt.bossFx.syncGround3D(
       rt.S && rt.S.boss,

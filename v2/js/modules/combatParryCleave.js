@@ -1,5 +1,6 @@
-import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v672';
-import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v672';
+import { resolveParryChainState } from './bossPoiseDuel.js?v=v673';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v673';
+import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v673';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -91,16 +92,15 @@ function preciseParry(prec, rec) {
   const _pBoss = prec.z && prec.z.isBoss ? prec.z : null;
   const _inBossCombo = !!(_pBoss && (_pBoss.soulCombo || _pBoss.soulNext || (_pBoss.soulBeat || 0) > 0));
   const _nowElP = rt.S.elapsed || 0;
-  rt.S.parryChain = (_nowElP - (rt.S._lastParryOkT || -9) <= 1.8) ? ((rt.S.parryChain || 0) + 1) : 1;
-  rt.S._lastParryOkT = _nowElP;
-  const _chainMul = rt.S.parryChain >= 3 ? 1.75 : (rt.S.parryChain === 2 ? 1.35 : 1.0);
+  const _chainState = resolveParryChainState(rt.S, _nowElP);
+  const _chainMul = _chainState.poiseMul;
   rt.S.parryCd = _inBossCombo ? 0 : (rt.CFG.parryCd || 0.45);
   rt.S.iframe = Math.max(rt.S.iframe || 0, isJust ? 0.55 : 0.45);
   rt.S.hitIframe = Math.max(rt.S.hitIframe || 0, isJust ? 0.55 : 0.42);
   rt.S.parryFlash = isJust ? 0.32 : 0.25;
   rt.S.parryHits = [];
   rt.S.parryOkN = (rt.S.parryOkN || 0) + 1;
-  rewardStamina(rt.S);
+  rewardStamina(rt.S, _chainState.staminaRefund);
   if (rt.bumpDaily) rt.bumpDaily('q_parry', 1);
   if (isJust) {
     rt.S.justParryN = (rt.S.justParryN || 0) + 1;
@@ -124,7 +124,7 @@ function preciseParry(prec, rec) {
   if (prec.kind === 'boss' || prec.kind === 'boss-melee') triggerBossZoomPunch(rt.S, BOSS_COMBAT_P1.zoomPunchJust, !!(rt.reducedMotion && rt.reducedMotion()));
   rt.addSlow(isJust ? 0.24 : (rt.CFG.preciseSlow || 0.2), isJust ? 0.30 : 0.35);
   addCharge(isJust ? ((rt.CFG.preciseCharge || 6) + 9) : ((rt.CFG.preciseCharge || 6) + 4));
-  rt.S.parryRiposteT = 4.0;
+  rt.S.parryRiposteT = Math.max(rt.S.parryRiposteT || 0, _chainState.riposteDur);
   bumpLiveStyle(isJust ? 26 : 16);
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, (rt.S.parryChain >= 2 ? ('연쇄 패링 ×' + rt.S.parryChain + '!') : (isJust ? '완벽 패링!' : '패링!')), 'crit');
   rt.haptic(isJust ? [24, 18, 42] : [16, 26, 32]);
@@ -139,6 +139,14 @@ function preciseParry(prec, rec) {
   }
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
     rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust });
+    if (_chainState.chain >= 2 && rt.three.vfx3d.spawnShockRing) {
+      rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, {
+        r0: 0.45,
+        r1: _chainState.shockRadius,
+        colorHex: _chainState.chain >= 3 ? 0xffd86b : 0x7ef5d4,
+        dur: 0.36
+      });
+    }
   }
   openLethalCounter(rt, prec.z || (prec.kind === 'boss' ? rt.S.boss : null));
   if (rt.S && rt.S.boss && rt.S.boss.alive && rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry');
@@ -190,7 +198,7 @@ function preciseParry(prec, rec) {
     b.state = 'stun'; b.stateT = 0;
     b.pat = b.pat || null;
     const sheathAdd = rt.relicOn(rt.save, 'sheath') ? 0.8 : 0;
-    rt.bossPoise(b, (isJust ? 2.5 : 1.5) + sheathAdd);
+    rt.bossPoise(b, ((isJust ? 2.5 : 1.5) + sheathAdd) * _chainMul);
   } else if ((prec.kind === 'boss-melee' || prec.kind === 'boss-sweep' || prec.kind === 'boss-slam') && prec.z && prec.z.alive) {
     const b = prec.z;
     if (prec.kind === 'boss-melee' && b.melee) b.melee.hit = true;

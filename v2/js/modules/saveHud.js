@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v672';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v672';
+import { devWarn } from './combatJuice.js?v=v673';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v673';
 
 export function createHudDiffCache() {
   const prev = Object.create(null);
@@ -407,6 +407,7 @@ function renderBossBar() {
   hudDiff.width('bossPostureFill', $('bossBarPostureFill'), poisePct);
   const tier = broken || postureFill >= 0.9 ? 'critical' : (postureFill >= 0.7 ? 'warn' : 'calm');
   hudDiff.attr('bossPostureTier', $('bossBarPostureFill'), 'data-tier', tier);
+  hudDiff.attr('bossPostureRegen', $('bossBarPostureFill'), 'data-regen', boss._poiseRegening ? '1' : '0');
   const isOpen = (boss.openT || 0) > 0;
   hudDiff.cls('bossOpen', bar, 'is-open', isOpen);
   const warnEl = $('bossBarWarn');
@@ -502,7 +503,7 @@ function renderHud() {
         _shEl._lastKey = _shKey;
         const _shIcons = {};
         ['flash', 'flame', 'frost', 'shadow', 'poison'].forEach(function (k) {
-          _shIcons[k] = '<img class="sh-ico" src="assets/ui/ico_essence_' + k + '.webp?v=v672" alt="" width="24" height="24" draggable="false">';
+          _shIcons[k] = '<img class="sh-ico" src="assets/ui/ico_essence_' + k + '.webp?v=v673" alt="" width="24" height="24" draggable="false">';
         });
         _shEl.innerHTML = _activeS.map(function (s) {
           const shortN = s.name.replace(' 유파', '');

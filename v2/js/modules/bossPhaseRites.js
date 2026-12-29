@@ -1,11 +1,12 @@
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v672';
+import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v673';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v673';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v672';
-import { newSignature } from './signatureRites.js?v=v672';
-import { createTrial } from './actTrials.js?v=v672';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v672';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v672';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v672';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v673';
+import { newSignature } from './signatureRites.js?v=v673';
+import { createTrial } from './actTrials.js?v=v673';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v673';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v673';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v673';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -398,7 +399,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v672').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v673').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;
@@ -529,6 +530,7 @@ function chantStroke(type) {
   return true;
 }
 function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
+  if (!claimPhaseTransitionOnce(z, nextPhase)) return;
   z.signature = null;
   const nowT = rt.S.elapsed || 0;
   const act = rt.actOf(rt.S.stageNo || 1);
@@ -551,6 +553,7 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   if (nextPhase === 3) z.phase3 = true;
   if (z.obj && rt.art && rt.art.setBossPhase) rt.art.setBossPhase(z.obj, nextPhase, pfx.auraHex);
   /* v2.29 보스 2·3페이즈 전환 시 3D 전장 안개·조명 색감 시프트 */
+  emitPhaseAwakeningVfx(rt, z, nextPhase, pfx.auraHex);
   if (rt.three) {
     if (rt.three.lights) rt.three.lights.burst(z.x, 2.2, z.z, { color: pfx.auraHex || 0xff4234, intensity: 9.0, duration: 0.75, distance: 26 });
     if (rt.three.scene && rt.three.scene.fog && rt.three.scene.fog.color && rt.three.scene.fog.color.lerp) {
