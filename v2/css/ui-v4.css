@@ -2611,7 +2611,7 @@
   padding: 0 24px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/btn_cta_blade_v3.webp?v=v686') center / 100% 100% no-repeat;
   color: #f6ebd6;
   font-size: 17px;
   font-weight: 800;
@@ -2925,7 +2925,7 @@
    ========================================================================== */
 /* 1-1. 전투 상단바 프레임 복원 (ui-v3의 background:none 덮어쓰기 해제) */
 #hud .hud-row.row-top {
-  background: url('../assets/ui/frame_hud_topbar.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui/frame_hud_topbar.webp?v=v686') center / 100% 100% no-repeat;
   height: 38px;
   min-height: 0;
   padding-top: 0;
@@ -2938,7 +2938,7 @@
 #hud #hpWrap {
   height: 30px;
   padding: 0 24px;
-  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui_v3/ornament_player_bar_v3.webp?v=v686') center / 100% 100% no-repeat;
   border: none;
   border-radius: 0;
   box-shadow: none;
@@ -2958,7 +2958,7 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: url('../assets/ui/socket_elem_lacquer.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui/socket_elem_lacquer.webp?v=v686') center / 100% 100% no-repeat;
   box-shadow: none;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
 }
@@ -3002,14 +3002,14 @@
   margin-right: 4px;
   border: none;
   border-radius: 0;
-  background: url('../assets/ui/ico_coin.webp?v=v685') center / contain no-repeat;
+  background: url('../assets/ui/ico_coin.webp?v=v686') center / contain no-repeat;
   vertical-align: -3px;
 }
 
 /* 2-1. 원형 흑칠·금박 소켓 — 일시정지 · 영약 */
 #btnPause,
 #hud #btnPause {
-  background: url('../assets/ui/socket_circle_48.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui/socket_circle_48.webp?v=v686') center / 100% 100% no-repeat;
   border: none;
   box-shadow: none;
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
@@ -3022,7 +3022,7 @@
 }
 #hud #btnBossFlask.boss-flask-btn,
 #hud #btnBossFlask.boss-flask-btn.empty {
-  background: url('../assets/ui/socket_circle_48.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui/socket_circle_48.webp?v=v686') center / 100% 100% no-repeat;
   border: none;
   box-shadow: none;
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
@@ -3063,7 +3063,7 @@
 #guide,
 .skip-chip {
   border: 7px solid transparent;
-  border-image: url('../assets/ui/plaque_hud_chip.webp?v=v685') 22 fill / 7px stretch;
+  border-image: url('../assets/ui/plaque_hud_chip.webp?v=v686') 22 fill / 7px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -3077,7 +3077,7 @@
 #hud .vuln-badge,
 .vuln-badge {
   border: 6px solid transparent;
-  border-image: url('../assets/ui/badge_vuln_talisman.webp?v=v685') 20 fill / 6px stretch;
+  border-image: url('../assets/ui/badge_vuln_talisman.webp?v=v686') 20 fill / 6px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -3095,11 +3095,11 @@
   transform: none;
   border: none;
   box-shadow: none;
-  background: url('../assets/ui/pip_ilseom_brush.webp?v=v685') center / contain no-repeat;
+  background: url('../assets/ui/pip_ilseom_brush.webp?v=v686') center / contain no-repeat;
 }
 .v3-ilseom-pip.off,
 .v3-ilseom-pip.empty {
-  background-image: url('../assets/ui/pip_ilseom_empty.webp?v=v685');
+  background-image: url('../assets/ui/pip_ilseom_empty.webp?v=v686');
 }
 
 /* 2-8. 공용 흑칠 금테 게이지 홈 — 보스 강인도 · 기력 · XP */
@@ -3107,7 +3107,7 @@
 #hud #staminaBar,
 #hud #xpWrap {
   border: 3px solid transparent;
-  border-image: url('../assets/ui/gauge_track_lacquer.webp?v=v685') 9 fill / 3px stretch;
+  border-image: url('../assets/ui/gauge_track_lacquer.webp?v=v686') 9 fill / 3px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -3136,7 +3136,7 @@
 /* 2-1. 하단 독 칠기 프레임 복원 */
 #appShellDock.app-shell-dock {
   background:
-    url('../assets/ui/frame_dock_lacquer.webp?v=v685') center / 100% 100% no-repeat,
+    url('../assets/ui/frame_dock_lacquer.webp?v=v686') center / 100% 100% no-repeat,
     #0d0d12;
   border-top: none;
   box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.68);
@@ -3150,7 +3150,7 @@
   padding: 40px 34px 38px;
   background:
     linear-gradient(180deg, rgba(8, 10, 14, 0.30), rgba(8, 10, 14, 0.42)),
-    url('../assets/ui_v3/panel_result_stele_v3.webp?v=v685') center / 100% 100% no-repeat;
+    url('../assets/ui_v3/panel_result_stele_v3.webp?v=v686') center / 100% 100% no-repeat;
   box-shadow: 0 20px 56px rgba(0, 0, 0, 0.88);
 }
 #ov-result .result-crest-banner {
@@ -3158,7 +3158,7 @@
   min-height: 96px;
   margin: -4px auto 2px;
   padding: 0 24px 6px;
-  background: url('../assets/ui/banner_result_crest.webp?v=v685') center / contain no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v686') center / contain no-repeat;
   filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.7));
 }
 
@@ -3167,7 +3167,7 @@
   border-style: solid;
   border-width: 12px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v685');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v686');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   border-radius: 6px;
@@ -3178,7 +3178,7 @@
 #ov-title #btnStart.lobby-play-btn {
   border: none;
   border-radius: 0;
-  background: url('../assets/ui/btn_cta_crimson.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui/btn_cta_crimson.webp?v=v686') center / 100% 100% no-repeat;
   box-shadow: none;
   filter: drop-shadow(0 8px 18px rgba(130, 18, 12, 0.5));
   color: #fff6e2;
@@ -3189,14 +3189,14 @@
 .g4-tab-btn,
 #ov-codex .codex-tabs button {
   border: 9px solid transparent;
-  border-image: url('../assets/ui/tab_pill_lacquer.webp?v=v685') 26 fill / 9px stretch;
+  border-image: url('../assets/ui/tab_pill_lacquer.webp?v=v686') 26 fill / 9px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
 .g4-tab-btn.on,
 #ov-codex .codex-tabs button.on {
-  border-image-source: url('../assets/ui/tab_pill_active.webp?v=v685');
+  border-image-source: url('../assets/ui/tab_pill_active.webp?v=v686');
   box-shadow: none;
   color: #ffe8ad;
 }
@@ -3207,7 +3207,7 @@
   width: 14px;
   height: 14px;
   border-radius: 0;
-  background: url('../assets/ui/badge_seal_crimson.webp?v=v685') center / contain no-repeat;
+  background: url('../assets/ui/badge_seal_crimson.webp?v=v686') center / contain no-repeat;
   box-shadow: none;
   filter: drop-shadow(0 0 4px rgba(200, 40, 30, 0.7));
 }
@@ -3216,7 +3216,7 @@
   width: 13px;
   height: 13px;
   border-radius: 0;
-  background: url('../assets/ui/badge_seal_crimson.webp?v=v685') center / contain no-repeat;
+  background: url('../assets/ui/badge_seal_crimson.webp?v=v686') center / contain no-repeat;
   box-shadow: none;
 }
 
@@ -3228,7 +3228,7 @@
 #ov-result .result-primary-row #btnResultRetry,
 .g4-row-acts .g4-pri-btn {
   border: 8px solid transparent;
-  border-image: url('../assets/ui/btn_secondary_slate.webp?v=v685') 26 fill / 8px stretch;
+  border-image: url('../assets/ui/btn_secondary_slate.webp?v=v686') 26 fill / 8px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -3240,7 +3240,7 @@
 #ov-result .result-sub-actions .btn.small { min-height: 44px; }
 .g4-row-acts .g4-pri-btn { min-height: 44px; }
 .g4-mul-btn.on {
-  border-image-source: url('../assets/ui/tab_pill_active.webp?v=v685');
+  border-image-source: url('../assets/ui/tab_pill_active.webp?v=v686');
   background: none;
   color: #fff1c8;
   box-shadow: none;
@@ -3263,14 +3263,14 @@
 .g4-row,
 .dg4-card {
   border: 12px solid transparent;
-  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v685') 34 fill / 12px stretch;
+  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v686') 34 fill / 12px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
 .g4-row.is-afford,
 .dg4-card.focused {
-  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v685') 34 fill / 12px stretch;
+  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v686') 34 fill / 12px stretch;
   background: none;
   box-shadow: none;
   filter: drop-shadow(0 0 6px rgba(232, 186, 92, 0.35)) brightness(1.12);
@@ -3294,7 +3294,7 @@
   right: 8%;
   bottom: 0;
   height: 10px;
-  background: url('../assets/ui/divider_brush_gold.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui/divider_brush_gold.webp?v=v686') center / 100% 100% no-repeat;
   pointer-events: none;
 }
 .g5-power-bar { position: relative; padding-bottom: 10px; }
@@ -3323,7 +3323,7 @@
   min-height: 48px;
   border: none;
   border-radius: 50%;
-  background: url('../assets/ui/btn_arrow_lacquer.webp?v=v685') center / contain no-repeat;
+  background: url('../assets/ui/btn_arrow_lacquer.webp?v=v686') center / contain no-repeat;
   box-shadow: none;
   color: transparent;
   font-size: 0;
@@ -3346,7 +3346,7 @@
 }
 #ov-result .result-stats li {
   border: 7px solid transparent;
-  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v685') 34 fill / 7px stretch;
+  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v686') 34 fill / 7px stretch;
   border-radius: 0;
   background: none;
 }
@@ -3354,7 +3354,7 @@
 /* 결과 보상형 광고 버튼 — 두루마리 재생 아이콘 + 흑칠 보조 버튼 */
 #ov-result #btnResultRewarded {
   border: 8px solid transparent;
-  border-image: url('../assets/ui/btn_secondary_slate.webp?v=v685') 26 fill / 8px stretch;
+  border-image: url('../assets/ui/btn_secondary_slate.webp?v=v686') 26 fill / 8px stretch;
   border-radius: 0;
   background: none;
   color: #f3e6c8;
@@ -3376,7 +3376,7 @@
   height: 46px;
   border: none;
   border-radius: 50%;
-  background: url('../assets/ui/btn_close_lacquer.webp?v=v685') center / contain no-repeat;
+  background: url('../assets/ui/btn_close_lacquer.webp?v=v686') center / contain no-repeat;
   color: transparent;
   font-size: 0;
   box-shadow: none;
@@ -3389,7 +3389,7 @@
   border-style: solid;
   border-width: 12px;
   border-color: transparent;
-  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v685');
+  border-image-source: url('../assets/ui/frame_panel_scroll.webp?v=v686');
   border-image-slice: 78 fill;
   border-image-repeat: stretch;
   border-radius: 6px;
@@ -3400,7 +3400,7 @@
 #titleA11y.settings-modal-v6 .btn,
 #ov-pause .pause-actions-v6 .btn:not(.primary) {
   border: 8px solid transparent;
-  border-image: url('../assets/ui/btn_secondary_slate.webp?v=v685') 26 fill / 8px stretch;
+  border-image: url('../assets/ui/btn_secondary_slate.webp?v=v686') 26 fill / 8px stretch;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -3411,12 +3411,12 @@
 /* 도감 미조우 카드 — 칠흑 빈 박스 대신 어두운 수묵 문양 바탕 */
 .codex-grid-card.locked {
   border: 8px solid transparent;
-  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v685') 34 fill / 8px stretch;
+  border-image: url('../assets/ui/card_slot_lacquer.webp?v=v686') 34 fill / 8px stretch;
   border-radius: 0;
   background: none;
 }
 .codex-grid-card.locked .cxg-art {
-  background: url('../assets/ui/card_codex_unseen.webp?v=v685') center / cover no-repeat;
+  background: url('../assets/ui/card_codex_unseen.webp?v=v686') center / cover no-repeat;
   border-radius: 4px;
 }
 .codex-grid-card.locked .cxg-img {
@@ -3438,7 +3438,7 @@
   padding: 0;
   position: relative;
   display: block;
-  background: url('../assets/ui/banner_result_crest.webp?v=v685') center / 100% 100% no-repeat;
+  background: url('../assets/ui/banner_result_crest.webp?v=v686') center / 100% 100% no-repeat;
 }
 /* 붉은 비단 리본: 원본 세로 46.5%~62.5% → 중심 54.5% 에 글자 중심을 맞춤 */
 #ov-result .card.result-card > .result-crest-banner #resultTitle {
@@ -3916,12 +3916,12 @@
   50% { opacity: 0.62; }
 }
 
-/* v685: 시네마틱 레터박스 & 수묵 비네팅 (처형·국면각성·처치 슬로우모션 연동) */
+/* v686: 시네마틱 레터박스 & 수묵 비네팅 (처형·국면각성·처치 슬로우모션 연동) */
 .cine-bars {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 28;
+  z-index: 6;
   opacity: 0;
   transition: opacity 0.18s ease-out;
 }
@@ -3987,4 +3987,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .cine-bars { display: none !important; }
+}
+
+/* v686: 로비 풀블리드 뷰포트에서 우측 스크롤바 숨김 */
+#ov-title.lobby-ov {
+  scrollbar-width: none;
+}
+#ov-title.lobby-ov::-webkit-scrollbar {
+  display: none;
 }

@@ -1,10 +1,10 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v685';
-import { createCombatJuice } from './combatJuice.js?v=v685';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v685';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v685';
-import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v685';
+import { checkForbiddenHit } from './freeSlash.js?v=v686';
+import { createCombatJuice } from './combatJuice.js?v=v686';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v686';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v686';
+import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v686';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -586,6 +586,10 @@ function startSeg() {
       if (rt.addCharge) rt.addCharge(_jd.charge);
       if (rt.addHitstop) rt.addHitstop(_jd.hitstop);
       addDirCamPunch(to.x - from.x, to.z - from.z, 0.30, 0.14, BOSS_COMBAT_P1.zoomPunchJust);
+      const _hEv = rt.three && (rt.three.heroSpr || rt.three.hero);
+      if (_hEv && _hEv.userData) _hEv.userData._heroCineReq = 'justEvade';
+      if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('evade');
+      rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.20);
       rt.showJudge('간파!');
       if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, _jd.label, 'crit');
       if (rt.three && rt.three.vfx3d && rt.S.hero) {

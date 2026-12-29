@@ -7,7 +7,8 @@ export const HERO_CINE_PROFILES = {
   parryChainFinisher: { dur: 0.38, body: 'chain',    cloakBoost: 1.65, swordPulse: 2.35 },
   execThrust:         { dur: 0.36, body: 'thrust',   cloakBoost: 1.80, swordPulse: 2.50 },
   execDraw:           { dur: 0.46, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10 },
-  riposteSlash:       { dur: 0.34, body: 'riposte',  cloakBoost: 1.55, swordPulse: 2.25 }
+  riposteSlash:       { dur: 0.34, body: 'riposte',  cloakBoost: 1.55, swordPulse: 2.25 },
+  justEvade:          { dur: 0.30, body: 'evade',    cloakBoost: 1.75, swordPulse: 1.95 }
 };
 
 /** 영웅 GLB 리그에서 척추(spine)·머리(head)·오른팔(armR) 본을 1회만 캐싱한다 (Zero-GC). */
@@ -129,6 +130,13 @@ export function stepHeroCinematicMotion(G, dt) {
     rz = -0.11 * env * d;
     py = -0.08 * env + 0.05 * u * env;
     pz = 0.16 * env;
+  } else if (st.body === 'evade') {
+    env = Math.sin(u * Math.PI) * Math.exp(-u * 1.4);
+    rx = 0.18 * env;
+    ry = 0.24 * env * d;
+    rz = 0.16 * env * d;
+    py = -0.12 * env;
+    pz = -0.06 * env;
   }
 
   if (tgt && tgt.rotation) {
@@ -182,6 +190,10 @@ export function applyHeroCinematicBones(G) {
     addHeroBoneRot(bones.spine, 0.14 * env, -0.24 * env * d, -0.06 * env * d);
     addHeroBoneRot(bones.head, -0.10 * env, 0.16 * env * d, 0);
     addHeroBoneRot(bones.armR, -0.26 * env, 0.20 * env * d, -0.14 * env * d);
+  } else if (st.body === 'evade') {
+    addHeroBoneRot(bones.spine, 0.16 * env, 0.20 * env * d, 0.12 * env * d);
+    addHeroBoneRot(bones.head, -0.12 * env, -0.18 * env * d, -0.06 * env * d);
+    addHeroBoneRot(bones.armR, -0.14 * env, -0.16 * env * d, 0.18 * env * d);
   }
   return true;
 }

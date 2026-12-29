@@ -94,5 +94,5 @@ test('v639 #7 tutorial skip chip moved off pause/combo and badge hidden during b
 });
 
 test('v639 cache version applied', () => {
-  assert.match(read('v2/sw.js'), /siman-v685/);
+  assert.match(read('v2/sw.js'), /siman-v686/);
 });
