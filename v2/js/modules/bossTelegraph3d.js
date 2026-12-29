@@ -1,5 +1,5 @@
-import { clamp01 } from './mathUtil.js?v=v667';
-import { answerOfBoss, goldParryWindow, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v667';
+import { clamp01 } from './mathUtil.js?v=v668';
+import { answerOfBoss, goldParryWindow, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v668';
 export const TELEGRAPH_VERT = [
   'varying vec2 vUv;',
   'void main() {',
@@ -194,6 +194,7 @@ export const ANSWER_GLYPH_FRAG = [
   'uniform float uTime, uShape, uReady, uProg;',
   'uniform vec3 uColor;',
   'varying vec2 vUv;',
+  NOISE_GLSL,
   'float sdCircle(vec2 p, float r) { return length(p) - r; }',
   'float sdDiamond(vec2 p, float r) { return (abs(p.x) + abs(p.y)) - r; }',
   'float sdTriangle(vec2 p, float r) {',
@@ -207,15 +208,25 @@ export const ANSWER_GLYPH_FRAG = [
   '}',
   'void main() {',
   '  vec2 p = vUv * 2.0 - 1.0;',
-  '  float d = uShape < 0.5 ? sdCircle(p, 0.70) : (uShape < 1.5 ? sdTriangle(p, 0.78) : sdDiamond(p, 0.86));',
-  '  float aa = 0.012;',
-  '  float stroke = 1.0 - smoothstep(0.030 - aa, 0.030 + aa, abs(d));',
-  '  float glow = exp(-abs(d) * 16.0) * 0.55;',
-  '  float inner = (1.0 - smoothstep(-0.02, 0.0, d)) * 0.10;',
-  '  float pulse = 0.82 + 0.18 * sin(uTime * (uReady > 0.5 ? 16.0 : 6.0));',
-  '  float a = clamp((stroke + glow + inner) * pulse * (0.78 + 0.22 * uReady), 0.0, 1.0);',
-  '  if (a < 0.01) discard;',
-  '  vec3 col = mix(uColor, vec3(1.0), stroke * (0.35 + 0.35 * uReady));',
+  '  float ang = atan(p.y, p.x);',
+  '  float nW = _tfbm(p * 5.4 + vec2(uTime * 0.45, -uTime * 0.35));',
+  '  float nFine = _tn(p * 13.0 - vec2(uTime * 0.9, uTime * 0.6));',
+  '  float dRaw = uShape < 0.5 ? sdCircle(p, 0.70) : (uShape < 1.5 ? sdTriangle(p, 0.78) : sdDiamond(p, 0.86));',
+  '  float d = dRaw + (nW - 0.5) * 0.026;',
+  '  /* 수묵 먹빛 외곽 후광 + 유기적 붓선 + 이중 세공 내곽선 + 8방위 부적 눈금 */',
+  '  float inkRim = exp(-pow(d / 0.052, 2.0)) * 0.68;',
+  '  float strokeW = 0.026 + 0.010 * nFine;',
+  '  float stroke = 1.0 - smoothstep(strokeW - 0.010, strokeW + 0.012, abs(d));',
+  '  float filigree = exp(-pow((d + 0.095) / 0.010, 2.0)) * (0.45 + 0.35 * smoothstep(0.25, 0.85, sin(ang * 8.0 + uTime * 1.6)));',
+  '  float glow = exp(-abs(d) * 14.0) * (0.42 + 0.24 * uReady);',
+  '  float wash = (1.0 - smoothstep(-0.02, 0.02, d)) * 0.08 * (0.55 + 0.45 * nW);',
+  '  float pulse = 0.84 + 0.16 * sin(uTime * (uReady > 0.5 ? 14.0 : 5.5));',
+  '  float lum = stroke + filigree * 0.65 + glow;',
+  '  float a = clamp((inkRim * 0.72 + lum + wash) * pulse * (0.80 + 0.20 * uReady), 0.0, 0.96);',
+  '  if (a < 0.012) discard;',
+  '  vec3 inkC = vec3(0.04, 0.04, 0.06);',
+  '  vec3 coreC = mix(uColor, vec3(1.0, 0.97, 0.86), stroke * (0.38 + 0.38 * uReady));',
+  '  vec3 col = mix(inkC, coreC, clamp(lum * 1.15 + wash, 0.0, 1.0));',
   '  gl_FragColor = vec4(col, a);',
   '}'
 ].join('\n');

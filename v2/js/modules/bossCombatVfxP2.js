@@ -13,20 +13,51 @@ uniform float uProgress;
 uniform float uLow;
 varying vec2 vUv;
 
+float fHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float fNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x),
+    mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
 void main() {
   vec2 q = vUv * 2.0 - 1.0;
   float r = length(q);
-  float band = smoothstep(0.72, 0.77, r) * (1.0 - smoothstep(0.91, 0.96, r));
-  if (band < 0.005) discard;
+  if (r < 0.60 || r > 1.0) discard;
 
   float ang = atan(q.x, -q.y);
   float normAng = fract((ang / 6.2831853) + 1.0);
+  float brush = fNoise(vec2(normAng * 18.0, r * 14.0));
+  float rw = r + (brush - 0.5) * 0.022;
+
+  /* 먹빛 수묵 바닥 후광 + 가변 붓선 호 + 미세 금박 내곽선 */
+  float inkHalo = smoothstep(0.65, 0.75, rw) * (1.0 - smoothstep(0.90, 0.99, rw));
+  float band = smoothstep(0.73, 0.78, rw) * (1.0 - smoothstep(0.89, 0.94, rw));
+  float goldHair = exp(-pow((rw - 0.74) / 0.011, 2.0)) * 0.55;
+  if (inkHalo < 0.01) discard;
+
   float prog = clamp(uProgress, 0.0, 1.0);
-  float filled = prog > 0.0 ? 1.0 - smoothstep(prog - 0.012, prog + 0.012, normAng) : 0.0;
-  vec3 arcCol = mix(vec3(0.30, 0.86, 0.73), vec3(1.0, 0.16, 0.20), uLow);
-  vec3 trackCol = mix(vec3(0.08, 0.09, 0.11), vec3(1.0, 0.16, 0.20), uLow);
-  float alpha = band * mix(mix(0.45, 0.65, uLow), 0.95, filled);
-  gl_FragColor = vec4(mix(trackCol, arcCol, filled), alpha);
+  float filled = prog > 0.0 ? (1.0 - smoothstep(prog - 0.014, prog + 0.014, normAng)) : 0.0;
+  float tipDist = abs(normAng - prog);
+  float tipGlow = prog > 0.02 ? exp(-pow(tipDist / 0.026, 2.0)) * band : 0.0;
+
+  vec3 inkCol = vec3(0.05, 0.05, 0.07);
+  vec3 jadeBase = mix(vec3(0.20, 0.72, 0.64), vec3(0.56, 0.94, 0.80), 0.35 + 0.65 * brush);
+  vec3 lowBase = mix(vec3(0.78, 0.12, 0.16), vec3(1.0, 0.36, 0.22), 0.35 + 0.65 * brush);
+  vec3 goldLeaf = vec3(0.98, 0.86, 0.54);
+  vec3 arcCol = mix(jadeBase, lowBase, uLow);
+  arcCol = mix(arcCol, goldLeaf, clamp(tipGlow * 0.85 + goldHair * 0.45 * (1.0 - uLow), 0.0, 1.0));
+
+  vec3 trackCol = mix(inkCol, vec3(0.42, 0.08, 0.10), uLow * 0.65);
+  vec3 col = mix(inkCol, mix(trackCol, arcCol, filled), clamp(band * 0.95 + goldHair * 0.4, 0.0, 1.0));
+  float alpha = inkHalo * mix(0.42, 0.56, uLow) + band * mix(0.28, 0.88, filled) + tipGlow * 0.35;
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
 }
 `;
 
