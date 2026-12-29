@@ -1,6 +1,7 @@
-import { signatureInput } from './signatureRites.js?v=v689';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v689';
-import { dashRecoveryActive } from './bossPathGimmicks.js?v=v689';
+import { signatureInput } from './signatureRites.js?v=v690';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v690';
+import { dashRecoveryActive } from './bossPathGimmicks.js?v=v690';
+import { DASH_CHARGE_CFG, evalDashCharge, stepDashChargeStamina } from './dashCharge.js?v=v690';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function isModalOverlayOpen(doc) {
@@ -213,7 +214,37 @@ function setDrawingActive(on) {
   _hudLock = on;
   try { document.body.classList.toggle('drawing-active', on); } catch (e) { /* non-fatal fallback */ }
 }
+let _chargeTimer = null;
+function stopDashCharge() {
+  if (_chargeTimer != null) { clearInterval(_chargeTimer); _chargeTimer = null; }
+  rt.pointers._chargeDownAt = 0;
+  rt.pointers._chargeLastTick = 0;
+  rt.pointers._chargeTier = 0;
+  if (rt.S) rt.S.dashCharge = null;
+}
+function tickDashCharge() {
+  if (!rt.pointers.down || !rt.S || !rt.S.playing || rt.S.paused || !rt.S.freePreview) return;
+  const nowMs = rt.now();
+  const holdSec = Math.max(0, (nowMs - (rt.pointers._chargeDownAt || nowMs)) / 1000);
+  const dt = Math.min(0.1, Math.max(0, (nowMs - (rt.pointers._chargeLastTick || nowMs)) / 1000));
+  rt.pointers._chargeLastTick = nowMs;
+  stepDashChargeStamina(rt.S, dt, holdSec);
+  const ch = evalDashCharge(holdSec);
+  rt.S.dashCharge = ch;
+  if (ch.tier !== (rt.pointers._chargeTier || 0)) {
+    rt.pointers._chargeTier = ch.tier;
+    if (ch.tier === 1 && rt.haptic) rt.haptic(12);
+    else if (ch.tier === 2 && rt.haptic) rt.haptic([16, 12, 22]);
+    else if (ch.tier === -1 && rt.haptic) rt.haptic(10);
+  }
+  const anyForbidden = !!(rt.S.freePreview && rt.S.freePreview.segments.some(function (sg) { return !!sg.forbidden; }));
+  if (!anyForbidden) {
+    rt.pointers._inkCol = ch.color;
+    paintInk(rt.pointers.pts, 1, ch.color);
+  }
+}
 function cancelActiveStroke() {
+  stopDashCharge();
   rt.pointers.down = false;
   rt.pointers.pts = [];
   rt.pointers._lastSegCount = 0;
@@ -234,6 +265,8 @@ function onDown(e) {
   refreshInkRect(true);
   if (rt.S?.playing && !rt.S.paused) signatureInput(rt.S.boss?.trial, 'down');
   rt.pointers.down = true; rt.pointers.id = e.pointerId; rt.pointers.pts = [localPts(e)];
+  rt.pointers._chargeDownAt = rt.now(); rt.pointers._chargeLastTick = rt.pointers._chargeDownAt; rt.pointers._chargeTier = 0;
+  if (_chargeTimer == null) _chargeTimer = setInterval(tickDashCharge, DASH_CHARGE_CFG.tickMs);
   setDrawingActive(false);
   try { $('app').setPointerCapture(e.pointerId); } catch (err) { /* non-fatal fallback */ }
   paintInk(rt.pointers.pts, 1);
@@ -283,6 +316,8 @@ function onUp(e) {
   rt.pointers.down = false;
   rt.pointers._lastSegCount = 0;
   const pts = rt.pointers.pts;
+  const _holdSec = rt.pointers._chargeDownAt ? Math.max(0, (rt.now() - rt.pointers._chargeDownAt) / 1000) : 0;
+  stopDashCharge();
   rt.pointers._chip = null;
   setDrawingActive(false);
   if (rt.S) { rt.S.preview = null; rt.S.aimTarget = null; rt.S.freePreview = null; }
@@ -291,7 +326,7 @@ function onUp(e) {
     clearInk();
     return;
   }
-  finishStroke(pts);
+  finishStroke(pts, { holdSec: _holdSec });
 }
 /* 모호한(45°) 직선은 조준으로 확정한다: 획 방향 콘 안 혼령의 hline/vline 분포를 따름. */
 function resolveTieAxis(dir) {
@@ -357,7 +392,8 @@ function finishStroke(pts, opts) {
         rec.queueSize = qresF.size;
         return rec;
       }
-      const fdash = rt.beginFreeDash(plan, { quality, tInput: tInput });
+      const _ch = evalDashCharge(opts.holdSec || 0);
+      const fdash = rt.beginFreeDash(plan, { quality, tInput: tInput, chargeTier: _ch.tier, chargeMul: _ch.dmgMul, chargeOverhold: _ch.overhold, chargeLabel: _ch.label });
       rec.targets = fdash && fdash.targets;
       rec.dash = fdash;
       if (fdash && rt.S.tutorial) rt.tutorialFirstSuccess();
@@ -496,10 +532,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v689',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v689',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v689',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v689'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v690',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v690',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v690',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v690'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

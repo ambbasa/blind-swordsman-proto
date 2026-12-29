@@ -1,7 +1,7 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v689';
-import { spacingPilotActive, stepHeavySpacingPilot, archetypeSpacingActive, stepArchetypeSpacing } from './bossSpacingPilot.js?v=v689';
-import { getExecMarkerTextures } from './execMarkerArt.js?v=v689';
-import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v689';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v690';
+import { spacingPilotActive, stepHeavySpacingPilot, archetypeSpacingActive, stepArchetypeSpacing } from './bossSpacingPilot.js?v=v690';
+import { getExecMarkerTextures } from './execMarkerArt.js?v=v690';
+import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v690';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({

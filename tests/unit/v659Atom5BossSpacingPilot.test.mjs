@@ -44,7 +44,7 @@ test('v659 거리 밴드: 기획 표 중갑 4.5~6.5m, 3페이즈 압축 4.3~6.0m
   assert.equal(heavySpacingMode(6.2, { phase3: true }), 'approach');
 });
 
-test('v659 approach: 띠 바깥에서 약 2.0m/s 로 전진 (v689: _closingForMelee 이면 close 모드)', () => {
+test('v659 approach: 띠 바깥에서 약 2.0m/s 로 전진 (v690: _closingForMelee 이면 close 모드)', () => {
   const hero = { x: 0, z: 0 };
   const z = boss('ash_gatekeeper_midboss', 0, 10, { _closingForMelee: false });
   const r = stepBossStrafeMove(z, hero, 2.6, DT, id);
@@ -54,7 +54,7 @@ test('v659 approach: 띠 바깥에서 약 2.0m/s 로 전진 (v689: _closingForMe
   assert.ok(dist(z, hero) < 10);
 });
 
-test('v659 strafe: 띠 안에서 약 1.1m/s 원호 선회, 거리 유지 (v689: _closingForMelee 면 close 로 진입)', () => {
+test('v659 strafe: 띠 안에서 약 1.1m/s 원호 선회, 거리 유지 (v690: _closingForMelee 면 close 로 진입)', () => {
   const hero = { x: 0, z: 0 };
   for (const closing of [false]) {
     const z = boss('ash_gatekeeper_midboss', 0, 5.5, { _closingForMelee: closing, strafeFlipT: undefined });
@@ -177,7 +177,7 @@ test('v659 Atom 2/3/4 호환: 회전 제한·평타 스텝 수치 불변, 후퇴
 });
 
 test('v659 연결 및 cache version pinned', () => {
-  assert.match(read('v2/js/modules/soulslikeCombat.js'), /bossSpacingPilot\.js\?v=v689/);
-  assert.match(read('v2/js/modules/bossSpacingPilot.js'), /bossTurnRate\.js\?v=v689/);
-  assert.match(read('v2/sw.js'), /siman-v689/);
+  assert.match(read('v2/js/modules/soulslikeCombat.js'), /bossSpacingPilot\.js\?v=v690/);
+  assert.match(read('v2/js/modules/bossSpacingPilot.js'), /bossTurnRate\.js\?v=v690/);
+  assert.match(read('v2/sw.js'), /siman-v690/);
 });

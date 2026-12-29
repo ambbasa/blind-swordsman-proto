@@ -1,10 +1,10 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v689';
-import { createCombatJuice } from './combatJuice.js?v=v689';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v689';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v689';
-import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v689';
+import { checkForbiddenHit } from './freeSlash.js?v=v690';
+import { createCombatJuice } from './combatJuice.js?v=v690';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v690';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v690';
+import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v690';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -459,7 +459,7 @@ function beginFreeDash(plan, opts) {
       wz: seg.to.z,
       freeSlash: true,
       freeSegIdx: i,
-      freeDmgMul: seg.dmgMul || 1.0,
+      freeDmgMul: (seg.dmgMul || 1.0) * (opts.chargeMul || 1.0),
       freeCount: plan.segments.length
     };
   });
@@ -473,8 +473,17 @@ function beginFreeDash(plan, opts) {
     hits: [], items: [],
     t0: tStart, tInput: opts.tInput || tStart, chained: !!opts.chained, hitstopMs: 0,
     segs: [], elem: rt.curElem(), cinematic: false, quality: rt.S.dashQuality,
-    exhausted: _stRes.exhausted, exhaustDistMul: _stRes.distMul
+    exhausted: _stRes.exhausted, exhaustDistMul: _stRes.distMul,
+    chargeTier: opts.chargeTier || 0, chargeMul: opts.chargeMul || 1.0
   };
+  if (opts.chargeLabel && rt.spawnFloater && rt.S.hero) {
+    rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, opts.chargeLabel, opts.chargeTier === 2 ? 'crit' : (opts.chargeOverhold ? 'warn' : 'info'));
+  }
+  if (opts.chargeTier === 2) {
+    rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.18);
+    const _hCh = rt.three && (rt.three.heroSpr || rt.three.hero);
+    if (_hCh && _hCh.userData) _hCh.userData._heroCineReq = 'riposteSlash';
+  }
   rt.S.lastDash = rec;
   rt.S.dashQueue = queue;
   /* v277: Z/다단 꺾기 입력 시 중앙 알림 제거 */

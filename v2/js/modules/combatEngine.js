@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v689'; import { inkToCoins } from './currencyUnify.js?v=v689';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v689';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v689';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v689';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v689';
-import { createCombatSummons } from './combatSummons.js?v=v689';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v689';
+import { createCombatJuice } from './combatJuice.js?v=v690'; import { inkToCoins } from './currencyUnify.js?v=v690';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v690';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v690';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v690';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v690';
+import { createCombatSummons } from './combatSummons.js?v=v690';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v690';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v689';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v689';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v689';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v689';
-import { soulHitBonus, applyCastDeflect } from './bossSoulslikeA.js?v=v689';
-import { cutSigPropForPath } from './bossPathGimmicks.js?v=v689';
-import { noteGroggyComboHit, executionCinematicActive } from './soulslikeCombat.js?v=v689';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v690';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v690';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v690';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v690';
+import { soulHitBonus, applyCastDeflect } from './bossSoulslikeA.js?v=v690';
+import { cutSigPropForPath } from './bossPathGimmicks.js?v=v690';
+import { noteGroggyComboHit, executionCinematicActive } from './soulslikeCombat.js?v=v690';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
