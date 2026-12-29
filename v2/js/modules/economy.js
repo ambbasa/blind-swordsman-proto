@@ -1,12 +1,12 @@
-import { coinOnlyCost } from './currencyUnify.js?v=v673';
+import { coinOnlyCost } from './currencyUnify.js?v=v674';
 /**
  * v2/js/modules/economy.js
  * 심안(SIMAN) v0.70 — 성장 3탭(단련·무구·유물) + 별도 치장 문구, 5축 완만 비용 곡선(1.11^lv),
  * 전투력 계산, 스탯 전액 환불(초기화) 순수 계산 모듈.
  */
 import { STAT_DEFS, FORGE_COSTS, SWORDS, CODEX_TREE_SCHOOLS, swordForgeLv, codexNodeLv, codexNodeCost, codexTreeBonuses } from '../meta.js';
-import { bossSealBonuses } from './samsaraRanks.js?v=v673';
-import { samsaraSinkBonuses } from './samsaraSink.js?v=v673';
+import { bossSealBonuses } from './samsaraRanks.js?v=v674';
+import { samsaraSinkBonuses } from './samsaraSink.js?v=v674';
 import { BALANCE_V049 } from './balance.js';
 
 export const POWER_COEFFS = Object.freeze({

@@ -72,7 +72,7 @@ test('v673: phase transition guard is strictly idempotent and emits 3D awakening
   assert.equal(rings, 2);
   assert.equal(swirls, 1);
   assert.equal(sparks, 1);
-  assert.equal(boss.obj.userData._cineMotReq, 'phaseRoar');
+  assert.equal(boss.obj.userData._cineMotReq, 'phaseAwaken');
   assert.ok(rt.S.shake >= 0.42);
 });
 

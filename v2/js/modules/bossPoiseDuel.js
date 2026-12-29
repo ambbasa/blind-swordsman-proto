@@ -94,7 +94,7 @@ export function emitPhaseAwakeningVfx(rt, boss, nextPhase, auraHex) {
   const col = auraHex || (nextPhase >= 3 ? 0xff2838 : 0xe05832);
   const core = nextPhase >= 3 ? 0xffd28c : 0xffe4b4;
   if (boss.obj && boss.obj.userData) {
-    boss.obj.userData._cineMotReq = 'phaseRoar';
+    boss.obj.userData._cineMotReq = 'phaseAwaken';
   }
   const v3 = rt.three && rt.three.vfx3d;
   if (v3) {
@@ -111,6 +111,38 @@ export function emitPhaseAwakeningVfx(rt, boss, nextPhase, auraHex) {
   }
   if (rt.S && (!rt.a11yShake || !rt.a11yShake())) {
     rt.S.shake = Math.max(rt.S.shake || 0, nextPhase >= 3 ? 0.55 : 0.42);
+  }
+  return true;
+}
+
+/** 보스의 큰 공격(돌진·내려찍기·기믹 파훼) 직후 고유 반격 빈틈(Punish Exhaustion) 모션과 3D 청옥-금박 링을 발동한다. */
+export function triggerBossPunishWindow(rt, boss, dur) {
+  if (!rt || !boss || !boss.alive) return false;
+  if (boss.obj && boss.obj.userData) {
+    boss.obj.userData._cineMotReq = 'punishExhaust';
+  }
+  const v3 = rt.three && rt.three.vfx3d;
+  if (v3 && v3.spawnShockRing) {
+    v3.spawnShockRing(boss.x, boss.z, {
+      r0: 0.75,
+      r1: 3.1,
+      colorHex: 0x7ef5d4,
+      coreHex: 0xffe49e,
+      dur: Math.max(0.38, Math.min(0.75, (dur || 0.85) * 0.6))
+    });
+  }
+  return true;
+}
+
+/** 1장 입문 보스(재 문지기)의 첫 근접 섬광 시 1회 패링 타이밍 안내와 +0.08s 입문 여유를 제공한다. */
+export function maybeHintFirstBossParry(rt, boss, melee) {
+  if (!rt || !rt.S || !boss || boss._firstParryHintShown) return false;
+  if ((rt.S.stageNo || 1) !== 1) return false;
+  boss._firstParryHintShown = true;
+  if (rt.showGuide) {
+    rt.showGuide('검이 번쩍일 때 화면 탭 — 패링!');
+  } else if (rt.showJudge) {
+    rt.showJudge('검 섬광 시 탭 — 패링!');
   }
   return true;
 }
