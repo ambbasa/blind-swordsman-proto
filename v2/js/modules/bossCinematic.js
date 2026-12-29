@@ -340,7 +340,6 @@ export function createBossCinematic(rt) {
   };
   const _dynCam = { active: false, kind: null, t: 0, dur: 0.5, zoomFov: 0, zoomDist: 1, tiltRoll: 0, tiltY: 0, orbitRad: 0, rimPeak: 0, sign: 1 };
   const _dynNeutral = { active: false, zoomDist: 1, zoomFov: 0, tiltRoll: 0, tiltY: 0, orbitRad: 0 };
-  const _dynOut = { active: true, zoomDist: 1, zoomFov: 0, tiltRoll: 0, tiltY: 0, orbitRad: 0 };
 
   function syncDynRimLight(env) {
     const scene = rt.three && rt.three.scene;
@@ -409,12 +408,14 @@ export function createBossCinematic(rt) {
       env = Math.pow(Math.max(0, r), 2.4);
     }
     syncDynRimLight(env);
-    _dynOut.zoomDist = 1 - (1 - _dynCam.zoomDist) * env;
-    _dynOut.zoomFov = _dynCam.zoomFov * env;
-    _dynOut.tiltRoll = _dynCam.tiltRoll * _dynCam.sign * env;
-    _dynOut.tiltY = _dynCam.tiltY * env;
-    _dynOut.orbitRad = _dynCam.orbitRad * _dynCam.sign * env;
-    return _dynOut;
+    return {
+      active: true,
+      zoomDist: 1 - (1 - _dynCam.zoomDist) * env,
+      zoomFov: _dynCam.zoomFov * env,
+      tiltRoll: _dynCam.tiltRoll * _dynCam.sign * env,
+      tiltY: _dynCam.tiltY * env,
+      orbitRad: _dynCam.orbitRad * _dynCam.sign * env
+    };
   }
 
   return {

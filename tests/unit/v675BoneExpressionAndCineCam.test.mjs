@@ -102,7 +102,7 @@ test('v675: dynamic cinematic camera supports execDraw & punish profiles with Ze
   assert.equal(cine.triggerBossDynamicCam('execDraw'), true);
   const s1 = cine.sampleBossDynamicCam(0.08);
   const s2 = cine.sampleBossDynamicCam(0.08);
-  assert.equal(s1, s2, 'sampleBossDynamicCam must reuse Zero-GC output object');
+  assert.notEqual(s1, s2, 'each sample returns an isolated snapshot');
   assert.equal(s1.active, true);
   assert.ok(s1.zoomFov < 0, 'execDraw releases FOV outward after thrust zoom-in');
 
