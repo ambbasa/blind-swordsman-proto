@@ -131,3 +131,25 @@ export function detectFootstepPhase(prevPhase, curPhase, archetype, out) {
   }
   return res;
 }
+
+/**
+ * 보스 발걸음 이벤트 → 거리 감쇠 기반 카메라 미세 트라우마(game-feel small tier, 히트스톱 0) & 바닥 먼지 VFX 파라미터 계산 (Zero-GC).
+ *  - reducedMotion/a11yShake 활성 시 카메라는 0, 먼지는 최소 1입자로 제한한다.
+ */
+export function computeBossFootstepFeedback(trauma, distToHero, reducedMotion, out) {
+  const res = out || { shake: 0, dustCount: 0, dustScale: 0.48, shockRing: false, ringR1: 1.2 };
+  const baseT = Math.max(0, Number(trauma) || 0);
+  const d = Number.isFinite(distToHero) ? Math.max(0, distToHero) : 6;
+  const falloff = d <= 4 ? 1 : (d >= 16 ? 0 : (16 - d) / 12);
+  if (baseT <= 0 || falloff <= 0.01) {
+    res.shake = 0; res.dustCount = 0; res.dustScale = 0.45; res.shockRing = false; res.ringR1 = 1.2;
+    return res;
+  }
+  const heavy = baseT >= 0.13;
+  res.shake = reducedMotion ? 0 : clampLim(baseT * falloff, 0, 0.18);
+  res.dustCount = reducedMotion ? 1 : (heavy ? 3 : 2);
+  res.dustScale = heavy ? (0.58 + 0.18 * falloff) : (0.40 + 0.10 * falloff);
+  res.shockRing = !reducedMotion && heavy && falloff >= 0.35;
+  res.ringR1 = heavy ? (1.15 + 0.45 * falloff) : 1.0;
+  return res;
+}

@@ -1,6 +1,6 @@
 /* v2/js/modules/saveHud.js — 심안: 묵검 v1.26 세이브·마이그레이션·HUD·오버레이·일시정지 */
-import { devWarn } from './combatJuice.js?v=v692';
-import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v692';
+import { devWarn } from './combatJuice.js?v=v693';
+import { idbWriteSave, idbReadSave, pickRecoveredSave } from './idbMirror.js?v=v693';
 
 export function createHudDiffCache() {
   const prev = Object.create(null);
@@ -503,7 +503,7 @@ function renderHud() {
         _shEl._lastKey = _shKey;
         const _shIcons = {};
         ['flash', 'flame', 'frost', 'shadow', 'poison'].forEach(function (k) {
-          _shIcons[k] = '<img class="sh-ico" src="assets/ui/ico_essence_' + k + '.webp?v=v692" alt="" width="24" height="24" draggable="false">';
+          _shIcons[k] = '<img class="sh-ico" src="assets/ui/ico_essence_' + k + '.webp?v=v693" alt="" width="24" height="24" draggable="false">';
         });
         _shEl.innerHTML = _activeS.map(function (s) {
           const shortN = s.name.replace(' 유파', '');
