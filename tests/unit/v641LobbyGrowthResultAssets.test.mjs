@@ -72,6 +72,6 @@ test('v641 tutorial skip chip lowered and tutorial progress badge uses plaque as
 });
 
 test('v641 cache version applied', () => {
-  assert.match(read('v2/sw.js'), /siman-v663/);
+  assert.match(read('v2/sw.js'), /siman-v664/);
 });
 

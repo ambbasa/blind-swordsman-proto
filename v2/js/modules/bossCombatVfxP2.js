@@ -10,39 +10,23 @@ void main() {
 
 const FOOT_RING_FRAG = /* glsl */`
 uniform float uProgress;
-uniform float uFlurry;
-uniform float uTime;
-uniform float uReduced;
+uniform float uLow;
 varying vec2 vUv;
 
 void main() {
   vec2 q = vUv * 2.0 - 1.0;
   float r = length(q);
-  float innerR = 0.78;
-  float outerR = 0.90;
-  float band = smoothstep(innerR - 0.04, innerR, r) * (1.0 - smoothstep(outerR, outerR + 0.04, r));
+  float band = smoothstep(0.72, 0.77, r) * (1.0 - smoothstep(0.91, 0.96, r));
   if (band < 0.005) discard;
 
   float ang = atan(q.x, -q.y);
   float normAng = fract((ang / 6.2831853) + 1.0);
   float prog = clamp(uProgress, 0.0, 1.0);
-  float filled = 1.0 - smoothstep(prog - 0.025, prog + 0.015, normAng);
-  if (prog >= 0.995) filled = 1.0;
-
-  float pulse = uReduced > 0.5 ? 0.5 : (0.5 + 0.5 * sin(uTime * 7.5));
-  vec3 trackCol = vec3(0.08, 0.09, 0.11);
-  vec3 readyCol = mix(vec3(0.38, 0.78, 0.68), vec3(0.80, 0.66, 0.39), smoothstep(0.65, 1.0, prog));
-  vec3 flurryCol = mix(vec3(0.92, 0.76, 0.36), vec3(1.0, 0.95, 0.76), pulse * 0.75);
-  vec3 arcCol = mix(readyCol, flurryCol, clamp(uFlurry, 0.0, 1.0));
-
-  float tipDist = abs(normAng - prog);
-  float tipGlow = (prog > 0.02 && prog < 0.99) ? (1.0 - smoothstep(0.0, 0.045, tipDist)) : 0.0;
-
-  float trackAlpha = band * 0.18;
-  float arcAlpha = band * filled * mix(0.46, 0.74 + 0.14 * pulse, clamp(uFlurry, 0.0, 1.0));
-  float alpha = max(trackAlpha, arcAlpha) + band * tipGlow * 0.35;
-  vec3 col = mix(trackCol, arcCol, filled) + vec3(1.0, 0.94, 0.78) * tipGlow * 0.45;
-  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+  float filled = prog > 0.0 ? 1.0 - smoothstep(prog - 0.012, prog + 0.012, normAng) : 0.0;
+  vec3 arcCol = mix(vec3(0.30, 0.86, 0.73), vec3(1.0, 0.16, 0.20), uLow);
+  vec3 trackCol = mix(vec3(0.08, 0.09, 0.11), vec3(1.0, 0.16, 0.20), uLow);
+  float alpha = band * mix(mix(0.45, 0.65, uLow), 0.95, filled);
+  gl_FragColor = vec4(mix(trackCol, arcCol, filled), alpha);
 }
 `;
 
@@ -130,7 +114,7 @@ export const SHOCKWAVE_DUST_SLOTS = 4;
 export function createBossCombatVfxP2(group) {
   const _dummyMat = new THREE.Matrix4();
 
-  const footGeo = new THREE.PlaneGeometry(1.76, 1.76);
+  const footGeo = new THREE.PlaneGeometry(2.2, 2.2);
   footGeo.rotateX(-Math.PI / 2);
   const footMat = new THREE.ShaderMaterial({
     vertexShader: FOOT_RING_VERT,
@@ -140,14 +124,13 @@ export function createBossCombatVfxP2(group) {
     blending: THREE.NormalBlending,
     uniforms: {
       uProgress: { value: 1.0 },
-      uFlurry: { value: 0.0 },
-      uTime: { value: 0.0 },
-      uReduced: { value: 0.0 }
+      uLow: { value: 0.0 }
     }
   });
   const footMesh = new THREE.Mesh(footGeo, footMat);
   footMesh.visible = false;
   footMesh.frustumCulled = false;
+  footMesh.name = 'heroStaminaArc';
   footMesh.renderOrder = 3;
   group.add(footMesh);
 
@@ -201,16 +184,14 @@ export function createBossCombatVfxP2(group) {
   let dustCursor = 0;
 
   function syncHeroFootRing(x, z, state, dt, visible) {
-    if (!visible || !state) {
+    if (!visible || !state || (state.progress >= 1 && !state.low)) {
       footMesh.visible = false;
       return;
     }
     footMesh.visible = true;
     footMesh.position.set(x || 0, 0.05, z || 0);
-    footMat.uniforms.uProgress.value = state.progress != null ? state.progress : 1.0;
-    footMat.uniforms.uFlurry.value = state.flurry != null ? state.flurry : 0.0;
-    footMat.uniforms.uReduced.value = state.reducedMotion ? 1.0 : 0.0;
-    footMat.uniforms.uTime.value += Math.max(0, dt || 0);
+    footMat.uniforms.uProgress.value = state.progress;
+    footMat.uniforms.uLow.value = state.low ? 1.0 : 0.0;
   }
 
   function spawnLifestealOrbs(fromX, fromZ, target, opts = {}) {

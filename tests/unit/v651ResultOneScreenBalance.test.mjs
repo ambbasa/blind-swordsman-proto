@@ -50,8 +50,9 @@ test('v651 balance: execution rewards posture-break play and non-weak mash is cu
   assert.ok(ce.includes("? (z.state === 'walk' ? 0.16 : 0.30) : (z.state === 'walk' ? 0.09 : 0.18)"));
   assert.ok(ce.includes("z.state === 'walk' ? 0.16 : 0.30") && ce.includes("z.state === 'walk' ? 0.09 : 0.18"));
   const cp = read('v2/js/modules/combatParryCleave.js');
-  assert.match(cp, /_parryWhiffN/);
-  assert.match(cp, /whiffPen/);
+  assert.doesNotMatch(cp, /_parryWhiffN/);
+  assert.doesNotMatch(cp, /whiffPen/);
+  assert.match(cp, /rt.S.parryCd = rt.CFG.parryFailCd \|\| 0.2/);
 });
 
 test('v651 sim_report.json confirms 0 Idle errors, masher blocked <= 15% across all 4 groups, and skilled midboss >= 95%', () => {

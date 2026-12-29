@@ -44,6 +44,6 @@ test('v636 cloak textures were kept while still referenced (removed in v638)', (
   assert.equal(hero.includes('hero_cloak_'), false, 'v638 removed cloak texture mapping');
 });
 test('v636 cache version is applied', () => {
-  assert.match(read('v2/sw.js'), /siman-v663/);
-  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v663/);
+  assert.match(read('v2/sw.js'), /siman-v664/);
+  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v664/);
 });

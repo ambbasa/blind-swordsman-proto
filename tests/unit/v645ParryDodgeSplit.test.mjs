@@ -81,7 +81,7 @@ test('금빛 시그니처: 반격 창은 열렸지만 0.30초 성공 구간 전�
   assert.equal(m.rt.S.parryCd, 0.45);
 });
 
-test('금빛 시그니처: 준비 동작 중 조기 탭 2회면 성공 구간에서도 패링 불가(연타 방지)', () => {
+test('금빛 시그니처: 준비 동작 중 조기 탭 2회 후에도 성공 구간에 패링 가능', () => {
   const m = start(GOLD);
   const dur = m.z.dg.dur;
   m.z.stateT = 0.3;
@@ -90,15 +90,13 @@ test('금빛 시그니처: 준비 동작 중 조기 탭 2회면 성공 구간에
   m.rt.S.parryCd = 0;
   m.z.stateT = 0.6;
   const b = resolveSignatureTap(m.rt, m.z, m.breakFn);
-  assert.equal(b.result, 'spamLock');
-  assert.equal(m.z.dg.parryLocked, true);
+  assert.equal(b.result, 'early');
   m.rt.S.parryCd = 0;
   advanceTo(m, dur - 0.12);
   const c = resolveSignatureTap(m.rt, m.z, m.breakFn);
-  assert.equal(c.result, 'locked');
-  assert.equal(c.broken, false);
-  assert.equal(m.z.state, 'dungeonGimmick');
-  assert.deepEqual(m.rt.judges, []);
+  assert.ok(c.result === 'parry' || c.result === 'justParry', c.result);
+  assert.equal(c.broken, true);
+  assert.equal(m.z.state, 'stun');
 });
 
 test('금빛 시그니처: 패링 쿨 중 탭은 성공 구간이어도 파훼하지 못함(쿨 우회 차단)', () => {

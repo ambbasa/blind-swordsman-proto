@@ -1,5 +1,5 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v663';
-import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v663';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v664';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v664';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -196,18 +196,35 @@ function markerPool(rt) {
   const innerMat = new THREE.MeshBasicMaterial({ color: 0xe62038, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
   const diamond = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 4), outerMat);
   const cross = new THREE.Group();
+  cross.renderOrder = 1000;
   for (const angle of [Math.PI / 4, -Math.PI / 4]) {
     const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.15), innerMat);
     blade.rotation.z = angle;
-    blade.renderOrder = 30;
+    blade.renderOrder = 1000;
     cross.add(blade);
   }
-  diamond.renderOrder = 30;
+  diamond.renderOrder = 1000;
+  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x080b18, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
+  const outline = new THREE.Group();
+  outline.name = 'executionMarkerOutline';
+  const outlineParts = [new THREE.Mesh(new THREE.RingGeometry(0.46, 1.02, 4), outlineMat)];
+  for (const angle of [Math.PI / 4, -Math.PI / 4]) {
+    const blade = new THREE.Mesh(new THREE.PlaneGeometry(1.59, 0.39), outlineMat);
+    blade.rotation.z = angle;
+    outlineParts.push(blade);
+  }
+  for (const part of outlineParts) {
+    part.renderOrder = 999;
+    outline.add(part);
+  }
+  outline.renderOrder = 999;
+  outline.visible = false;
+  grp.add(outline);
   grp.add(diamond);
   grp.add(cross);
-  grp.renderOrder = 30;
+  grp.renderOrder = 1000;
   grp.name = 'executionMarker';
-  grp.userData = { t: 0, outerMat, innerMat };
+  grp.userData = { t: 0, outerMat, innerMat, outline };
   grp.visible = false;
   rt.three.scene.add(grp);
   rt.three.scene.userData._execMarkerPool = grp;
@@ -226,11 +243,11 @@ function placeExecutionMarker(rt, z, m) {
   const h = (z.obj && z.obj.userData && z.obj.userData.worldH) || 2.4;
   m.position.set(z.x || 0, h * 0.5 + (z.leapY || 0), z.z || 0);
   if (rt.three && rt.three.camera) m.quaternion.copy(rt.three.camera.quaternion);
-  const near = !!(rt.S && rt.S.hero) && Math.hypot(rt.S.hero.x - z.x, rt.S.hero.z - z.z) <= EXECUTION_CFG.maxDist;
-  const hex = near ? 0xffc83c : 0xe62038;
+  const hex = canExecuteBoss(rt.S, z) ? 0xffc83c : 0xe62038;
   if (m.userData._hex !== hex) {
     m.userData.outerMat.color.setHex(hex);
     m.userData.innerMat.color.setHex(hex);
+    m.userData.outline.visible = hex === 0xffc83c;
     m.userData._hex = hex;
   }
 }

@@ -1,11 +1,11 @@
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v663';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v664';
 import {
   PROJ_CORE_VERT, PROJ_CORE_FRAG,
   PROJ_SHELL_VERT, PROJ_SHELL_FRAG,
   PROJ_TAIL_VERT, PROJ_TAIL_FRAG,
   PROJ_CRESCENT_VERT, PROJ_CRESCENT_FRAG,
   PROJ_RUNE_EDGE_VERT, PROJ_RUNE_EDGE_FRAG
-} from './projectileVfxShaders.js?v=v663';
+} from './projectileVfxShaders.js?v=v664';
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;
@@ -586,11 +586,11 @@ export function createBossProjectiles(deps) {
       }
       const reached = Math.hypot(rt.S.hero.x - sh.x, rt.S.hero.z - sh.z) <= (sh.r || rt.CFG.shotR || 0.42) + 0.55;
       if (reached) {
-        const bossSpamming = !!(rt.S.boss && rt.S.boss.alive && (rt.S._bossDashSpamN || 0) >= 2 && !sh.gold);
-        const canDashSlice = !!(rt.S.dash && !sh.isWave && !bossSpamming);
+        const dashExhausted = !!(rt.S.boss && rt.S.boss.alive && rt.S.dash && rt.S.lastDash && rt.S.lastDash.exhausted && !sh.gold);
+        const canDashSlice = !!(rt.S.dash && !sh.isWave && !dashExhausted);
         if (canDashSlice && !sh.gold && !(rt.S.boss && rt.S.boss.alive && !sh.backTo)) {
           if (rt.three && rt.three.vfx3d) rt.three.vfx3d.spawnParryClash(sh.x, sh.z, { isJust: false, scale: 0.65 });
-        } else if (sh.isWave || bossSpamming) {
+        } else if (sh.isWave || dashExhausted) {
           hurtForce(sh.dmg || rt.CFG.shotDmg || 18, sh.isWave ? rt.getActSkillNames((rt.S && rt.S.stage) ? rt.actOf(rt.S.stage.id) : 1).waveHit : (sh.hitMsg || '원거리 공격에 맞았습니다.'), { vuln: !!sh.isWave });
         } else if ((rt.S.iframe || 0) <= 0) {
           heroHurt(sh.dmg || rt.CFG.shotDmg || 1, sh.hitMsg || '원거리 공격에 맞았습니다.');
