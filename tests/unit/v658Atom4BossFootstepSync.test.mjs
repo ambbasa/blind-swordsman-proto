@@ -153,5 +153,5 @@ test('v659 순간이동 급점프(dx=10m)는 속도 스파이크에서 제외', 
 test('v659 glbboss 연결 및 cache version pinned', () => {
   const g = read('v2/js/glbboss.js');
   assert.match(g, /applyBossFootstepSync\(G, H, dt\)/);
-  assert.match(read('v2/sw.js'), /siman-v666/);
+  assert.match(read('v2/sw.js'), /siman-v667/);
 });

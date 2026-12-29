@@ -72,5 +72,5 @@ test('v642 unused ov-cosmetic legacy CSS is removed and cache version is v642', 
   for (const f of fs.readdirSync(abs('v2/css')).filter((n) => n.endsWith('.css'))) {
     assert.equal(read('v2/css/' + f).includes('ov-cosmetic'), false, f);
   }
-  assert.match(read('v2/sw.js'), /siman-v666/);
+  assert.match(read('v2/sw.js'), /siman-v667/);
 });

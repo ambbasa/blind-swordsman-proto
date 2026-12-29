@@ -98,6 +98,6 @@ test('v638 old-save currency migration and Phase B stubs stay intact', () => {
 });
 
 test('v638 cache version is applied', () => {
-  assert.match(read('v2/sw.js'), /siman-v666/);
-  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v666/);
+  assert.match(read('v2/sw.js'), /siman-v667/);
+  assert.match(read('v2/index.html'), /css\/siman\.css\?v=v667/);
 });
