@@ -1,12 +1,14 @@
-/* v2/js/modules/bossSpacingPilot.js — v688: 4대 소울라이크 보스 아키타입 간격 AI (heavy·duelist·caster·beast)
- *  - v659 Atom 5 중갑/거병형(heavy) 파일럿을 100% 불변으로 보존하고, duelist/caster/beast 3종으로 확장
+/* v2/js/modules/bossSpacingPilot.js — v689: 4대 소울라이크 보스 아키타입 간격 AI (heavy·duelist·caster·beast)
+ *  - v689 수정:
+ *    1) _closingForMelee 반영: 근접 공격 진입 중이면 대치 띠 바깥/안쪽에서도 평타 진입 거리까지 정상 전진('close')
+ *    2) band.max 히스테리시스: approach 목표를 band.max - 0.35m 까지 밀어 경계 떨림(chattering) 제거
+ *    3) 장애물 우회 안정화: approach/close 중 막히면 strafeDir를 매 프레임 뒤집지 않고 _detourSide 를 0.45s 유지하며 우회
  *  - 월드 단위: 게임 논리 좌표는 미터(보스 반경 ≈1.1m, 평타 사거리 max(4.2, r+2.9))
- *  - 상태: approach(띠 바깥 전진) / strafe(띠 안 원호 선회 + 방향 전환 + 띠 중앙 보정)
+ *  - 상태: approach(띠 바깥 전진) / close(_closingForMelee 근접 진입) / strafe(띠 안 원호 선회)
  *          retreat(근접 하한 미만 후퇴) / hold(막혔거나 아주 가까우면 제자리 숨 고르기)
  *  - 적용 대상: bossTurnRate 매핑에 명시된 4대 아키타입 보스만. 미지정 보스는 기존 로직 그대로 유지.
- *  - 평타 후 무작위 백스텝(backstepT)은 기존 로직에 맡긴다. 회전(Atom 2)·평타 스텝(Atom 3)·발걸음 동기화(Atom 4)는 건드리지 않는다.
  */
-import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v688';
+import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v689';
 
 export const HEAVY_SPACING_CFG = Object.freeze({
   bandMin: 4.5, bandMax: 6.5,
@@ -77,6 +79,10 @@ export const ARCHETYPE_SPACING_CFG = Object.freeze({
   })
 });
 
+const APPROACH_HYSTERESIS_M = 0.35;
+const DETOUR_HOLD_DUR = 0.45;
+const MELEE_CLOSE_FLOOR = 4.2;
+
 /** 명시적으로 heavy 로 매핑된 보스만 v659 파일럿 활성 (미지정 보스의 기본값 heavy 는 제외) */
 export function spacingPilotActive(z) {
   if (!z) return false;
@@ -141,6 +147,7 @@ function stepSpacingWithCfg(C, archKey, z, hero, sp, dt, clipWorld, rng) {
   const md = Math.hypot(dx, dz) || 0.001;
   const ux = dx / md, uz = dz / md;
   const band = bandForCfg(C, z);
+  const meleeReach = Math.max(MELEE_CLOSE_FLOOR, (z.r || 1.1) + 2.9);
   /* 감속(빙결 등)이 걸리면 같은 비율로 느리게 */
   const slow = sp > 0 && sp < C.baseSpeed ? sp / C.baseSpeed : 1;
 
@@ -152,15 +159,44 @@ function stepSpacingWithCfg(C, archKey, z, hero, sp, dt, clipWorld, rng) {
     const fr = flipRangeForCfg(C, z);
     z._spacingFlipT = fr.min + rand() * (fr.max - fr.min);
   }
+  if ((z._detourT || 0) > 0) z._detourT = Math.max(0, z._detourT - dt);
+  else z._detourSide = 0;
+
   const px = -uz * z.strafeDir, pz = ux * z.strafeDir;
   const startX = z.x, startZ = z.z;
-  let mode = modeForCfg(C, md, z);
-  let vx = 0, vz = 0;
+  const closing = !!z._closingForMelee && md > meleeReach;
 
-  if (mode === 'approach') {
-    const stride = Math.min(C.approachSpeed * slow * dt, Math.max(0, md - band.max + 0.05));
-    vx = (ux * (C.approachFwd || 0.96) + px * (C.approachLat || 0.18)) * stride;
-    vz = (uz * (C.approachFwd || 0.96) + pz * (C.approachLat || 0.18)) * stride;
+  /* 히스테리시스: approach 에 진입했으면 band.max - 0.35m 까지 안정적으로 전진 */
+  const enterApproach = md > band.max;
+  const stayApproach = !!z._spacingApproachLatched && md > band.max - APPROACH_HYSTERESIS_M;
+  let mode;
+  if (closing) {
+    mode = 'close';
+    z._spacingApproachLatched = false;
+  } else if (enterApproach || stayApproach) {
+    mode = 'approach';
+    z._spacingApproachLatched = true;
+  } else {
+    z._spacingApproachLatched = false;
+    mode = modeForCfg(C, md, z);
+  }
+
+  let vx = 0, vz = 0;
+  let blocked = false;
+
+  if (mode === 'close') {
+    const stride = Math.min(C.approachSpeed * slow * dt, Math.max(0, md - meleeReach + 0.05));
+    const lat = (z._detourT || 0) > 0 ? 0.45 * (z._detourSide || z.strafeDir) : (C.approachLat || 0.18) * z.strafeDir;
+    const fwd = (z._detourT || 0) > 0 ? 0.85 : (C.approachFwd || 0.96);
+    vx = (ux * fwd + (-uz) * lat) * stride;
+    vz = (uz * fwd + ux * lat) * stride;
+  } else if (mode === 'approach') {
+    const targetDist = Math.max(band.min, band.max - APPROACH_HYSTERESIS_M - 0.08);
+    const stride = Math.min(C.approachSpeed * slow * dt, Math.max(0, md - targetDist));
+    const lat = (z._detourT || 0) > 0 ? 0.45 * (z._detourSide || z.strafeDir) : (C.approachLat || 0.18) * z.strafeDir;
+    const fwd = (z._detourT || 0) > 0 ? 0.85 : (C.approachFwd || 0.96);
+    vx = (ux * fwd + (-uz) * lat) * stride;
+    vz = (uz * fwd + ux * lat) * stride;
   } else if (mode === 'strafe') {
     const mid = (band.min + band.max) / 2;
     const corr = clampSpacing((md - mid) * C.bandCorrectGain, -C.bandCorrectMax, C.bandCorrectMax);
@@ -185,10 +221,30 @@ function stepSpacingWithCfg(C, archKey, z, hero, sp, dt, clipWorld, rng) {
     /* 후퇴는 벽·경계를 따라 옆으로 미끄러져도 플레이어와 거리가 벌어지지 않으면 막힌 것으로 본다 */
     if (mode === 'retreat' && Math.hypot(hero.x - z.x, hero.z - z.z) - md < want * 0.25) moved = 0;
     if (moved < want * C.blockedRatio) {
+      blocked = true;
       if (mode === 'retreat') {
         z.x = startX; z.z = startZ;
         z._spacingHoldT = C.holdDur;
         mode = 'hold';
+      } else if (mode === 'approach' || mode === 'close') {
+        /* v689: 매 프레임 strafeDir 를 뒤집지 않고 우회 방향(_detourSide)을 0.45s 유지 */
+        if (!(z._detourT > 0)) {
+          z._detourSide = z._detourSide || z.strafeDir || 1;
+          z._detourT = DETOUR_HOLD_DUR;
+        }
+        const qx = -uz * z._detourSide, qz = ux * z._detourSide;
+        const sl = clip({ x: startX + qx * want, z: startZ + qz * want }, z.r);
+        if (Math.hypot(sl.x - startX, sl.z - startZ) > moved + 1e-6) {
+          z.x = sl.x; z.z = sl.z;
+        } else {
+          /* 유지 중인 우회 방향마저 막혔을 때만 방향 전환 */
+          z._detourSide = -z._detourSide;
+          z._detourT = DETOUR_HOLD_DUR;
+          const rx = -uz * z._detourSide, rz = ux * z._detourSide;
+          const sl2 = clip({ x: startX + rx * want, z: startZ + rz * want }, z.r);
+          if (Math.hypot(sl2.x - startX, sl2.z - startZ) > moved) { z.x = sl2.x; z.z = sl2.z; }
+          else { z.x = startX; z.z = startZ; }
+        }
       } else {
         z.strafeDir = -z.strafeDir;
         const qx = -uz * z.strafeDir, qz = ux * z.strafeDir;
@@ -199,13 +255,24 @@ function stepSpacingWithCfg(C, archKey, z, hero, sp, dt, clipWorld, rng) {
     }
   }
   const nd = Math.hypot(hero.x - z.x, hero.z - z.z);
-  z._spacingPilot = { archetype: archKey, mode: mode, dist: +nd.toFixed(3), bandMin: band.min, bandMax: band.max, dir: z.strafeDir, flipT: +Math.max(0, z._spacingFlipT).toFixed(3) };
-  return { archetype: archKey, mode: mode, x: z.x, z: z.z, dist: nd, band: band };
+  z._spacingPilot = {
+    archetype: archKey,
+    mode: mode,
+    closing: closing,
+    blocked: blocked,
+    dist: +nd.toFixed(3),
+    bandMin: band.min,
+    bandMax: band.max,
+    dir: z.strafeDir,
+    detour: z._detourT > 0 ? z._detourSide : 0,
+    flipT: +Math.max(0, z._spacingFlipT).toFixed(3)
+  };
+  return { archetype: archKey, mode: mode, closing: closing, blocked: blocked, x: z.x, z: z.z, dist: nd, band: band };
 }
 
 /**
  * heavy 파일럿 이동 한 프레임. 호출 측에서 spacingPilotActive 확인 후 호출.
- * 반환 { archetype, mode, x, z, dist, band }
+ * 반환 { archetype, mode, closing, blocked, x, z, dist, band }
  */
 export function stepHeavySpacingPilot(z, hero, sp, dt, clipWorld, rng) {
   return stepSpacingWithCfg(HEAVY_SPACING_CFG, 'heavy', z, hero, sp, dt, clipWorld, rng);
