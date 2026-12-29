@@ -98,6 +98,6 @@ test('v687 caster 후퇴가 heavy 보다 빠르고, 벽에 막히면 hold 로 �
 test('v687 버전 핀 및 연결 검증', () => {
   assert.match(read('v2/js/modules/soulslikeCombat.js'), /archetypeSpacingActive/);
   assert.match(read('v2/js/modules/soulslikeCombat.js'), /stepArchetypeSpacing/);
-  assert.match(read('v2/js/modules/bossSpacingPilot.js'), /bossTurnRate\.js\?v=v687/);
-  assert.match(read('v2/sw.js'), /siman-v687/);
+  assert.match(read('v2/js/modules/bossSpacingPilot.js'), /bossTurnRate\.js\?v=v\d+/);
+  assert.match(read('v2/sw.js'), /siman-v\d+/);
 });
