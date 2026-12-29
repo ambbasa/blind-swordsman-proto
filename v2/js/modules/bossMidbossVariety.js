@@ -9,7 +9,7 @@
  *  - II 국면 리듬: 시그니처 진행 속도 ×1.08 (대응 색·answer 는 그대로)
  *  - 전환 시 배너·판정 문구로 변주를 알린다.
  */
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v670';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v671';
 
 export const MIDBOSS_P2_TEMPO = 1.08;
 

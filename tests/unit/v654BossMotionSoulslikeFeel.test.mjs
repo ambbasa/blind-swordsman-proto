@@ -4,8 +4,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NodeIO } from '/mnt/bot/box/.local/lib/node_modules/@gltf-transform/cli/node_modules/@gltf-transform/core/dist/index.js';
-import { ALL_EXTENSIONS } from '/mnt/bot/box/.local/lib/node_modules/@gltf-transform/cli/node_modules/@gltf-transform/extensions/dist/index.js';
+async function loadGltfPkg(pkg, legacyPath) {
+  try { return await import(pkg); } catch (_) { return await import(legacyPath); }
+}
+const { NodeIO } = await loadGltfPkg(
+  '@gltf-transform/core',
+  '/mnt/bot/box/.local/lib/node_modules/@gltf-transform/cli/node_modules/@gltf-transform/core/dist/index.js'
+);
+const { ALL_EXTENSIONS } = await loadGltfPkg(
+  '@gltf-transform/extensions',
+  '/mnt/bot/box/.local/lib/node_modules/@gltf-transform/cli/node_modules/@gltf-transform/extensions/dist/index.js'
+);
 import { MeshoptDecoder } from '../../v2/vendor/addons/libs/meshopt_decoder.module.js';
 import { resolveBossAnim } from '../../v2/js/modules/bossMotionResolver.js';
 import { tickChainedSlash } from '../../v2/js/modules/bossPathGimmicks.js';
@@ -165,5 +174,5 @@ test('v654 경로 기믹 미파훼 종료 시 강인도 회복과 다음 공격 
 });
 
 test('v654 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v670/);
+  assert.match(read('v2/sw.js'), /siman-v671/);
 });

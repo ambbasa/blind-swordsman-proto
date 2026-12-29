@@ -131,5 +131,5 @@ test('v655 막 완결 결과 화면: 봉인 선택 2버튼이 storyBlessing 을 
 });
 
 test('v655 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v670/);
+  assert.match(read('v2/sw.js'), /siman-v671/);
 });

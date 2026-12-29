@@ -37,6 +37,9 @@ jobs:
       - name: Install Python Test Deps
         run: python3 -m pip install --quiet --break-system-packages pillow numpy || python3 -m pip install --quiet pillow numpy
 
+      - name: Install Node Test Deps
+        run: npm install --no-save --no-audit --no-fund @gltf-transform/core @gltf-transform/extensions
+
       - name: Unit Tests
         run: |
           for t in tests/unit/*.test.mjs; do
