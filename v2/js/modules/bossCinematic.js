@@ -348,8 +348,11 @@ export function createBossCinematic(rt) {
     _lastCineBarVal = nextVal;
     const el = document.getElementById('cineBars');
     if (!el) return;
-    if (nextVal) el.setAttribute('data-cine', nextVal);
-    else el.removeAttribute('data-cine');
+    if (nextVal) {
+      if (typeof el.setAttribute === 'function') el.setAttribute('data-cine', nextVal);
+    } else {
+      if (typeof el.removeAttribute === 'function') el.removeAttribute('data-cine');
+    }
   }
   const _dynNeutral = { active: false, zoomDist: 1, zoomFov: 0, tiltRoll: 0, tiltY: 0, orbitRad: 0 };
 
