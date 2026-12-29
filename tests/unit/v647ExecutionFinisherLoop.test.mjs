@@ -110,7 +110,7 @@ test('강인도 파괴 → 경직 진입: 4.2m 밖 일섬과 탭은 인살이 �
   breakPoise(h);
   h.S.hero.x = 6.0;
   assert.equal(h.z._groggyCombo, 0);
-  assert.equal(executionReady(h.z), true);
+  assert.equal(executionReady(h.z), false);
   const hp0 = h.z.hp;
   slash(h);
   assert.equal(h.z.state, 'groggy', 'far groggy slash does not execute');
@@ -134,6 +134,7 @@ test('원거리 연참 → 접근 후 탭 인살 → 1.1초 연출 → 보스 �
     assert.equal(h.z._groggyCombo, i);
   }
   h.S.hero.x = 2.5;
+  h.z.stateT = 0.3;
   assert.equal(executionReady(h.z), true);
   assert.equal(canExecuteBoss(h.S, h.z), true);
   const hpBeforeExec = h.z.hp;
@@ -180,7 +181,7 @@ test('원거리 연참 → 접근 후 탭 인살 → 1.1초 연출 → 보스 �
   assert.deepEqual(phases.filter(Boolean), ['approach', 'thrust', 'draw']);
 });
 
-test('인살 조건: 경직 후반에도 4.2m 밖이면 불가, 안에 들어오면 일섬이 인살', () => {
+test('인살 조건: 경직 후반에도 4.2m 밖 탭은 불가, 안에 들어오면 탭이 인살', () => {
   const h = harness();
   breakPoise(h);
   while (h.z.state === 'groggy' && h.z.groggyDur - h.z.stateT > 0.5) simStep(h);
@@ -192,7 +193,9 @@ test('인살 조건: 경직 후반에도 4.2m 밖이면 불가, 안에 들어오
   assert.equal(h.z.state, 'groggy', 'far slash stays combo');
   h.S.hero.x = 2.5;
   slash(h);
-  assert.equal(h.z.state, 'execution', 'near slash executes');
+  assert.equal(h.z.state, 'groggy', 'near slash stays combo');
+  h.ce.doParry(null);
+  assert.equal(h.z.state, 'execution', 'near tap executes');
 });
 
 test('경직 피해는 38% 상한에서 멈추고 경직은 유지된다', () => {
@@ -207,7 +210,7 @@ test('경직 피해는 38% 상한에서 멈추고 경직은 유지된다', () =>
   }
   assert.equal(h.z.state, 'groggy', 'cap does not end groggy');
   assert.ok(Math.abs((hp0 - h.z.hp) - h.z.groggyDmgCap) < 1e-6, 'damage reaches but never exceeds 38% cap');
-  assert.equal(executionReady(h.z), true);
+  assert.equal(executionReady(h.z), false);
 });
 
 test('인살 없이 경직 시간이 끝나면 자세 55% 회복 후 기상', () => {
@@ -247,6 +250,7 @@ test('중복 인살·무한 경직 방지: 같은 경직에서 인살 1회, 연�
   assert.equal(h.z._execUsed, false, 'new groggy resets execution use');
   h.S.hero.x = h.z.x + 2.5;
   h.S.hero.z = h.z.z;
+  h.z.stateT = 0.3;
   h.ce.doParry(null);
   assert.equal(h.z.state, 'execution');
   stepBoss(h, 1.2);
@@ -263,6 +267,7 @@ test('인살로 보스가 죽으면 연출이 끝난 뒤 처치 처리, 몸 표�
   h.be.stepBoss(h.z, DT);
   assert.equal(h.z._execMarker, marker, 'marker reused');
   h.z.hp = 100;
+  h.z.stateT = 0.3;
   h.ce.doParry(null);
   stepBoss(h, 0.4);
   assert.equal(h.z.state, 'execution');

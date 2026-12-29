@@ -115,7 +115,7 @@ test('v625 Item 3: boss hyperarmor, poise break attack cancel, 2.5s groggy flurr
   const ovlSrc = readFile('v2/js/modules/bossOverlay.js');
   assert.equal(ovlSrc.includes('drawFlurryBanner'), false, 'duplicate center flurry box must be removed from bossOverlay');
   const patSrc = readFile('v2/js/modules/bossPatterns.js');
-  assert.match(patSrc, /체세 붕괴 — 연참!/, 'top boss banner in bossPatterns.js must display 체세 붕괴 — 연참!');
+  assert.match(patSrc, /체세 붕괴 — 표식에 탭!/, 'top boss banner in bossPatterns.js must display 체세 붕괴 — 표식에 탭!');
 });
 
 test('v625 Item 4: just dash (0.22s window, 0.25s iframe, 간파!, bonus poise, 80ms hitstop, cd refund)', () => {

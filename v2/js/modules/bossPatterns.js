@@ -292,7 +292,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     const rem = Math.max(0, dur - stT);
     return {
       mode: 'burn', name: '체세 붕괴', hint: '연참!',
-      wowAlert: '체세 붕괴 — 연참!', stateKey: 'groggy',
+      wowAlert: '체세 붕괴 — 표식에 탭!', stateKey: 'groggy',
       f: clamp01(1 - stT / dur), rem: rem, sweetStart: 0.0, sweetOpen: true
     };
   }

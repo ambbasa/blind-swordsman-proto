@@ -485,7 +485,7 @@ function onBossTutEvent(kind) {
   }
   if (kind === 'groggy') {
     if ((rt.S.stageNo || 1) !== 1 || !markSeen('btut_groggy_marker')) return false;
-    rt.showGuide('표식이 뜨면 탭 또는 일섬', 2.6);
+    rt.showGuide('표식이 뜨면 탭으로 인살', 2.6);
     return true;
   }
   if (kind === 'finish') {

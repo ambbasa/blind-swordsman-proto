@@ -1,4 +1,7 @@
 import test from 'node:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import * as THREE from '../../v2/vendor/three.module.min.js';
@@ -7,6 +10,8 @@ import { createBossEngine } from '../../v2/js/modules/bossEngine.js';
 import { createCombatEngine } from '../../v2/js/modules/combatEngine.js';
 import { stageOf } from '../../v2/js/modules/stages.js';
 import { canExecuteBoss } from '../../v2/js/modules/soulslikeCombat.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 register('data:text/javascript,' + encodeURIComponent(
   'export async function resolve(spec, ctx, next) {' +
@@ -122,24 +127,58 @@ function act(h, input) {
   else slash(h);
 }
 
-for (const input of ['tap', 'slash']) {
-  for (const distance of [2.5, 4.2]) {
-    test('v663: 그로기 직후 ' + distance + 'm에서 ' + input + ' 입력은 인살', () => {
-      const h = harness({ hp: 5000 });
-      h.S.hero.x = distance;
-      breakPoise(h);
-      assert.equal(h.z.stateT, 0);
-      assert.equal(h.z._groggyCombo, 0);
-      const hp0 = h.z.hp;
-      act(h, input);
-      assert.equal(h.z.state, 'execution');
-      stepBoss(h, 1.2);
-      assert.equal(h.S.executionsN, 1);
-      assert.equal(hp0 - h.z.hp, Math.round(h.z.maxHp * 0.21));
-      assert.equal(h.S.hp, 5000 + Math.round(h.S.maxHp * 0.05));
-    });
-  }
+function unlockExecution(h) {
+  h.z.stateT = Math.max(h.z.stateT || 0, 0.3);
+}
 
+for (const distance of [2.5, 4.2]) {
+  test('v663: 그로기 중 ' + distance + 'm에서 탭은 인살', () => {
+    const h = harness({ hp: 5000 });
+    h.S.hero.x = distance;
+    breakPoise(h);
+    unlockExecution(h);
+    assert.equal(h.z._groggyCombo, 0);
+    const hp0 = h.z.hp;
+    h.ce.doParry(null);
+    assert.equal(h.z.state, 'execution');
+    stepBoss(h, 1.2);
+    assert.equal(h.S.executionsN, 1);
+    assert.equal(hp0 - h.z.hp, Math.round(h.z.maxHp * 0.21));
+    assert.equal(h.S.hp, 5000 + Math.round(h.S.maxHp * 0.05));
+  });
+}
+
+test('v663: 그로기 중 4.2m 안 일섬은 연참이고 인살이 아니다', () => {
+  const h = harness();
+  h.S.hero.x = 2.5;
+  breakPoise(h);
+  unlockExecution(h);
+  const hp0 = h.z.hp;
+  slash(h);
+  assert.equal(h.z.state, 'groggy');
+  assert.equal(h.z._execUsed, false);
+  assert.equal(h.z._groggyCombo, 1);
+  assert.ok(h.z.hp < hp0, 'combo slash deals groggy damage');
+  assert.equal(h.S.executionsN || 0, 0);
+});
+
+test('v663: 브레이크 후 0.3초 안의 탭은 즉시 인살이 아니다', () => {
+  const h = harness();
+  h.S.hero.x = 2.5;
+  breakPoise(h);
+  assert.equal(h.z.stateT, 0);
+  h.ce.doParry(null);
+  assert.equal(h.z.state, 'groggy');
+  assert.equal(h.S.executionsN || 0, 0);
+  h.z.stateT = 0.29;
+  h.ce.doParry(null);
+  assert.equal(h.z.state, 'groggy');
+  h.z.stateT = 0.3;
+  h.ce.doParry(null);
+  assert.equal(h.z.state, 'execution');
+});
+
+for (const input of ['tap', 'slash']) {
   test('v663: 4.2m 밖 ' + input + ' 입력은 그로기 중 언제든 인살이 아니다', () => {
     const h = harness();
     h.S.hero.x = 4.21;
@@ -181,6 +220,7 @@ test('v663: 그로기 시작과 함께 몸 중앙에 붉은 표식이 뜨고 가
   stepExecutionMarker(h.rt, h.z, DT);
   assert.equal(m.userData.outerMat.color.getHex(), 0xe62038);
   h.S.hero.x = 2;
+  h.z.stateT = 0.3;
   h.ce.doParry(null);
   assert.equal(m.visible, false);
 });
@@ -201,7 +241,7 @@ test('v663: 1장 첫 그로기 안내는 저장되어 한 번만 나온다', () 
   assert.deepEqual(guides, []);
   rt.S.stageNo = 1;
   assert.equal(api.onBossTutEvent('groggy'), true);
-  assert.deepEqual(guides, ['표식이 뜨면 탭 또는 일섬']);
+  assert.deepEqual(guides, ['표식이 뜨면 탭으로 인살']);
   assert.equal(rt.save.moments.btut_groggy_marker, 1);
   assert.equal(persisted, 1);
   rt.save = JSON.parse(JSON.stringify(rt.save));
@@ -284,4 +324,15 @@ test('v663: 돌진 배너와 붉은 배너에 회피나 옆으로 일섬이 없�
     assert.ok(texts.some((t) => t.includes('스와이프로 베어 넘겨라')));
     assert.equal(texts.some((t) => t.includes('회피')), false);
   }
+});
+
+test('v663: 그로기 배너와 안내는 표식 탭을 가리키고 인살 플로터는 인살!이다', () => {
+  const info = buildBossBannerInfo({ alive: true, state: 'groggy', stateT: 0.4, groggyDur: 2.5 }, {}, {}, 1);
+  assert.equal(info.wowAlert, '체세 붕괴 — 표식에 탭!');
+  const tut = fs.readFileSync(path.join(ROOT, 'v2/js/modules/tutorialSys.js'), 'utf8');
+  assert.equal(tut.includes('표식이 뜨면 탭으로 인살'), true);
+  assert.equal(tut.includes('표식이 뜨면 탭 또는 일섬'), false);
+  const soul = fs.readFileSync(path.join(ROOT, 'v2/js/modules/soulslikeCombat.js'), 'utf8');
+  assert.equal(soul.includes("'인살!'"), true);
+  assert.equal(soul.includes('인살 · 치명일격!'), false);
 });

@@ -12,7 +12,7 @@ import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v66
 import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v663';
 import { soulHitBonus, applyCastDeflect } from './bossSoulslikeA.js?v=v663';
 import { cutSigPropForPath } from './bossPathGimmicks.js?v=v663';
-import { executeBossGroggy, canExecuteBoss, noteGroggyComboHit, executionCinematicActive } from './soulslikeCombat.js?v=v663';
+import { noteGroggyComboHit, executionCinematicActive } from './soulslikeCombat.js?v=v663';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
@@ -685,7 +685,7 @@ function hurtZombie(z, amount, why, rec) {
     const _bossTacticMul = tactic.mul + (tactic.backstab ? ((_ctB.backstabAdd || 0) + (_dgModB.backstabBonus || 0)) : 0);
     const _echoDgMul = (why === 'echo' && _dgModB.backstabBonus) ? (1 + _dgModB.backstabBonus) : 1;
     if (z.state === 'execution' || executionCinematicActive(rt.S)) return; /* v647 */
-    if (z.state === 'groggy' && !z._execUsed && !isAuto && why === 'slash' && canExecuteBoss(rt.S, z)) { executeBossGroggy(rt, z, { killZombie }); return; } const _groggyComboSlash = z.state === 'groggy' && !z._execUsed && !isAuto && why === 'slash';
+    const _groggyComboSlash = z.state === 'groggy' && !z._execUsed && !isAuto && why === 'slash';
     let dealt = Math.min(z.hp, amount * mult * _bossTacticMul * _echoDgMul * multiHitMul);
     let _hitGroggyCap = false;
     if (z.state === 'groggy' && z.groggyDmgCap > 0 && z.hp > z.maxHp * 0.15) {

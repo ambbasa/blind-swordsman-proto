@@ -1481,7 +1481,7 @@ export class BossFx {
     /* 1.93) v400: 보스 빈틈(openUntil) AAA 3D 수묵-금박 파훼 진법 업데이트 */
     if (g.openRing) {
       const nowT = t || 0;
-      const showOpen = !!(boss && boss.alive && !boss.hidden && boss.state !== 'clones' && ((boss.openUntil || 0) > nowT || boss.state === 'groggy'));
+      const showOpen = !!(boss && boss.alive && !boss.hidden && boss.state !== 'clones' && boss.state !== 'groggy' && (boss.openUntil || 0) > nowT);
       g.openRing.visible = showOpen;
       if (showOpen) {
         const rem = Math.max(0, boss.openUntil - nowT);

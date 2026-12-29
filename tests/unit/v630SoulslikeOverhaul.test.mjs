@@ -100,7 +100,7 @@ test('v630 S4: normal Ilseom slashes can break boss poise all the way to 0 (no 1
 test('v630 S5: groggy execution (인살) triggers within 4.2m, deals >=15% maxHp, ends groggy, once per groggy', () => {
   const z = { id: 'b1', alive: true, state: 'groggy', _execUsed: false, x: 3.0, z: 0, hp: 1000, maxHp: 1000, poise: 0, poiseMax: 6 };
   const S = { hero: { x: 0, z: 0 }, manualDmg: 0, flurryTime: { active: true } };
-  z.groggyDur = 2.5; z.stateT = 0;
+  z.groggyDur = 2.5; z.stateT = 0.3;
   assert.equal(canExecuteBoss(S, z), true);
   assert.equal(canExecuteBoss({ hero: { x: -5, z: 0 } }, z), false);
 

@@ -158,6 +158,7 @@ export const EXECUTION_CFG = Object.freeze({
   slowDur: 0.42,
   knockback: 2.4,
   comboMax: 4,
+  lockSec: 0.3,
   cineDur: 1.1,
   thrustAt: 0.25,
   drawAt: 0.55,
@@ -168,7 +169,7 @@ export const EXECUTION_CFG = Object.freeze({
 
 /** 인살 조건(거리 제외)이 충족됐는가. */
 export function executionReady(z) {
-  return !!(z && z.alive && z.state === 'groggy' && !z._execUsed);
+  return !!(z && z.alive && z.state === 'groggy' && !z._execUsed && (z.stateT || 0) >= EXECUTION_CFG.lockSec);
 }
 
 export function canExecuteBoss(S, z) {
@@ -389,7 +390,7 @@ function drawSlash(rt, cine) {
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
     rt.three.lights.burst(z.x, 2.0, z.z, { color: 0xff2840, intensity: 10.0, duration: 0.42, distance: 22 });
   }
-  if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '인살 · 치명일격!', 'crit');
+  if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '인살!', 'crit');
   if (rt.haptic) rt.haptic([35, 24, 58]);
 }
 
