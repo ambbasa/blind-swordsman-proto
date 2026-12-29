@@ -141,8 +141,6 @@ export function maybeHintFirstBossParry(rt, boss, melee) {
   boss._firstParryHintShown = true;
   if (rt.showGuide) {
     rt.showGuide('검이 번쩍일 때 화면 탭 — 패링!');
-  } else if (rt.showJudge) {
-    rt.showJudge('검 섬광 시 탭 — 패링!');
   }
   return true;
 }
