@@ -1,7 +1,7 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v681';
-import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v681';
-import { getExecMarkerTextures } from './execMarkerArt.js?v=v681';
-import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v681';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v682';
+import { spacingPilotActive, stepHeavySpacingPilot } from './bossSpacingPilot.js?v=v682';
+import { getExecMarkerTextures } from './execMarkerArt.js?v=v682';
+import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v682';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -374,6 +374,11 @@ function thrustImpact(rt, cine) {
   S.hitstop = Math.max(S.hitstop || 0, EXECUTION_CFG.hitstop);
   const isL = cine.tier === 'L', isS = cine.tier === 'S+';
   S.shake = Math.max(S.shake || 0, isL ? 1.06 : 0.92);
+  S.goldEdge = Math.max(S.goldEdge || 0, isL ? 0.34 : 0.30);
+  if (!cine.reduced) {
+    S.justParryInvertT = Math.max(S.justParryInvertT || 0, 0.08);
+    if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('execThrust');
+  }
   if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'execThrust';
   const g = heroGroup(rt);
   if (g && g.position) g.position.y = 0;
@@ -405,7 +410,10 @@ function drawSlash(rt, cine) {
   z._execPhase = 'draw';
   if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'execDraw';
   if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('execDraw');
-  if (rt.S) rt.S.camPunch = Math.max(rt.S.camPunch || 0, 3.2);
+  if (rt.S) {
+    rt.S.camPunch = Math.max(rt.S.camPunch || 0, 3.2);
+    rt.S.goldEdge = Math.max(rt.S.goldEdge || 0, 0.22);
+  }
   const g = heroGroup(rt);
   if (g && g.userData) g.userData._heroCineReq = 'execDraw';
   if (g && rt.art && rt.art.slashChar) rt.art.slashChar(g, 1.0, 'hline');

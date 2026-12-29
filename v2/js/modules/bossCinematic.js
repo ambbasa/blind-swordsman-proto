@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v681';
+import { clamp01 } from './mathUtil.js?v=v682';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -335,12 +335,13 @@ export function createBossCinematic(rt) {
     riposte:   { dur: 0.36, zoomFov: 3.4, zoomDist: 0.90, tiltRoll: -0.022, tiltY: -0.32, orbitRad: 0.08, rimPeak: 38 },
     phase:     { dur: 1.25, zoomFov: -2.2, zoomDist: 1.06, tiltRoll: 0.016, tiltY: 0.35, orbitRad: 0.09, rimPeak: 42 },
     execution: { dur: 1.15, zoomFov: 7.0, zoomDist: 0.80, tiltRoll: 0.036, tiltY: -0.95, orbitRad: 0.30, rimPeak: 46 },
+    execThrust:{ dur: 0.42, zoomFov: 8.2, zoomDist: 0.78, tiltRoll: 0.026, tiltY: -0.68, orbitRad: 0.14, rimPeak: 52 },
     execDraw:  { dur: 0.52, zoomFov: -3.2, zoomDist: 0.94, tiltRoll: -0.028, tiltY: -0.35, orbitRad: -0.22, rimPeak: 54 },
     punish:    { dur: 0.62, zoomFov: 2.6, zoomDist: 0.93, tiltRoll: 0.015, tiltY: -0.28, orbitRad: 0.06, rimPeak: 28 },
     kill:      { dur: 1.35, zoomFov: 7.5, zoomDist: 0.78, tiltRoll: 0.032, tiltY: -0.90, orbitRad: 0.52, rimPeak: 50 }
   };
   const _dynCam = { active: false, kind: null, t: 0, dur: 0.5, zoomFov: 0, zoomDist: 1, tiltRoll: 0, tiltY: 0, orbitRad: 0, rimPeak: 0, sign: 1 };
-  const _cineBarKinds = { execution: 1, execDraw: 1, phase: 1, kill: 1 };
+  const _cineBarKinds = { execution: 1, execThrust: 1, execDraw: 1, phase: 1, kill: 1 };
   let _lastCineBarVal = '';
   function syncCineBars(kind) {
     if (typeof document === 'undefined' || !document.getElementById) return;
