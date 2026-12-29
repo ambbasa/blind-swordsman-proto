@@ -1,16 +1,18 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v691';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v692';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v691';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v691';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v691';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v691';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v691';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v691';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v691';
-import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v691';
-import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v691';
-import { bossArchetypeWeight, startBossCinematicMotion, stepBossCinematicMotion, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossCinematicMotion.js?v=v691';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v692';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v692';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v692';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v692';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v692';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v692';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v692';
+import { driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v692';
+import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v692';
+import { bossArchetypeWeight, startBossCinematicMotion, stepBossCinematicMotion, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossCinematicMotion.js?v=v692';
+import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v692';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase } from './modules/soulslikeMotionAuto.js?v=v692';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -36,7 +38,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v691', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v692', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -644,6 +646,33 @@ export function tickBossGlb(G, H, dt) {
   const _cineDriven = isBoss ? stepBossCinematicMotion(G, dt) : false;
   const _bmDriven = (!_cineDriven && isBoss && H.bossMotion) ? driveBossGlbMotion(G, H, dt) : false;
   if (isBoss && !_cineDriven) applyBossFootstepSync(G, H, dt); /* v658 Atom 4: Walk 재생 속도·방향 동기화, 비공격 정지 시 Idle */
+  if (isBoss && !_cineDriven && G._footSync) {
+    const _curYaw = (H && typeof H.yaw === 'number') ? H.yaw : (G.root && G.root.rotation ? G.root.rotation.y : 0);
+    const _dy = G._prevAutoYaw == null ? 0 : Math.atan2(Math.sin(_curYaw - G._prevAutoYaw), Math.cos(_curYaw - G._prevAutoYaw));
+    G._prevAutoYaw = _curYaw;
+    const _yawRate = dt > 0.0005 ? (_dy / Math.min(0.05, dt)) : 0;
+    const _auto = evalBossLocomotionAuto(G._footSync, _yawRate, G._locoAuto || (G._locoAuto = { turnInPlace: false, walkWeight: 0, walkTs: 0.65, lowerYaw: 0, spineYaw: 0, headYaw: 0 }));
+    if (_auto.turnInPlace && G.actions.walk) {
+      G.actions.walk.enabled = true;
+      if (!G.actions.walk.isRunning()) G.actions.walk.play();
+      G.actions.walk.setEffectiveWeight(_auto.walkWeight);
+      G.actions.walk.setEffectiveTimeScale(_auto.walkTs);
+      if (G.actions.idle) G.actions.idle.setEffectiveWeight(Math.max(0.2, 1 - _auto.walkWeight));
+    }
+    if (G.actions.walk && G._footSync.loco && !G._footSync.idle) {
+      const _wClip = G.actions.walk.getClip && G.actions.walk.getClip();
+      const _wDur = (_wClip && _wClip.duration > 0.05) ? _wClip.duration : 1;
+      const _wPhase = (G.actions.walk.time % _wDur) / _wDur;
+      const _stepEvt = detectFootstepPhase(G._prevWalkPhase, _wPhase, BOSS_TURN_ARCHETYPE[G.species] || 'heavy', G._stepEvt || (G._stepEvt = { stepped: false, foot: '', trauma: 0 }));
+      G._prevWalkPhase = _wPhase;
+      if (_stepEvt.stepped) {
+        G._lastFootstep = _stepEvt;
+        if (typeof window !== 'undefined' && window.__simanOnBossFootstep) window.__simanOnBossFootstep(G.species, _stepEvt.foot, _stepEvt.trauma);
+      }
+    } else {
+      G._prevWalkPhase = -1;
+    }
+  }
   if (_bmDriven && G._bmRecover) {
     /* v644: 후딜 — 기존 동작 위에 Stagger 끝부분을 가중치 0.6 으로 겹친다 */
     const _ra = G.actions[G.cur];
@@ -655,13 +684,31 @@ export function tickBossGlb(G, H, dt) {
   if (_bmDriven) applyBossMotionBones(G);
   if (isBoss) applyBossBoneExpression(G, H, dt);
   if (isBoss && typeof window !== 'undefined' && window.__simanBossMotionLog) window.__simanBossMotionLog(G.species, H.st, H.bossMotion || null, bossMotionSample(G));
-  if (soul && soul.recover) {
+  if (isBoss || (soul && soul.recover)) {
     if (!G._soulBones) {
       G._soulBones = {};
-      G.root.traverse(function (o) { if (o.isBone && (o.name === 'mixamorigSpine1' || o.name === 'mixamorigHead')) G._soulBones[o.name] = o; });
+      G.root.traverse(function (o) {
+        if (o.isBone && (o.name === 'mixamorigSpine1' || o.name === 'mixamorigHead' || o.name === 'mixamorigHips')) G._soulBones[o.name] = o;
+      });
     }
-    if (G._soulBones.mixamorigSpine1) G._soulBones.mixamorigSpine1.rotateX(0.5);
-    if (G._soulBones.mixamorigHead) G._soulBones.mixamorigHead.rotateX(0.35);
+    const _la = G._locoAuto;
+    const _tSpX = (soul && soul.recover) ? COMBAT_ANIM_LIMITS.spinePitchMax : 0;
+    const _tHdX = (soul && soul.recover) ? COMBAT_ANIM_LIMITS.headPitchMax : 0;
+    const _tSpY = _la ? _la.spineYaw : 0;
+    const _tHdY = _la ? _la.headYaw : 0;
+    const _tHpY = _la ? _la.lowerYaw : 0;
+    const _spS = stepBoneSpring(G._spSpine || (G._spSpine = { x: 0, y: 0, z: 0 }), _tSpX, _tSpY, 0, 11, dt);
+    const _spH = stepBoneSpring(G._spHead  || (G._spHead  = { x: 0, y: 0, z: 0 }), _tHdX, _tHdY, 0, 13, dt);
+    const _spP = stepBoneSpring(G._spHips  || (G._spHips  = { x: 0, y: 0, z: 0 }), 0, _tHpY, 0, 10, dt);
+    if (G._soulBones.mixamorigHips && Math.abs(_spP.y) > 0.001) G._soulBones.mixamorigHips.rotateY(_spP.y);
+    if (G._soulBones.mixamorigSpine1) {
+      if (Math.abs(_spS.x) > 0.001) G._soulBones.mixamorigSpine1.rotateX(_spS.x);
+      if (Math.abs(_spS.y) > 0.001) G._soulBones.mixamorigSpine1.rotateY(_spS.y);
+    }
+    if (G._soulBones.mixamorigHead) {
+      if (Math.abs(_spH.x) > 0.001) G._soulBones.mixamorigHead.rotateX(_spH.x);
+      if (Math.abs(_spH.y) > 0.001) G._soulBones.mixamorigHead.rotateY(_spH.y);
+    }
   }
   if (G.castRig && !G.actions.cast) {
     if (G.cur === 'attack' || G.cur === 'slam' || G.cur === 'hit' || G.cur === 'stagger' || G.cur === 'death') {

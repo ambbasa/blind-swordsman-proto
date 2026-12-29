@@ -1,11 +1,11 @@
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v691';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v692';
 import {
   PROJ_CORE_VERT, PROJ_CORE_FRAG,
   PROJ_SHELL_VERT, PROJ_SHELL_FRAG,
   PROJ_TAIL_VERT, PROJ_TAIL_FRAG,
   PROJ_CRESCENT_VERT, PROJ_CRESCENT_FRAG,
   PROJ_RUNE_EDGE_VERT, PROJ_RUNE_EDGE_FRAG
-} from './projectileVfxShaders.js?v=v691';
+} from './projectileVfxShaders.js?v=v692';
 
 const SHOT_POOL_MAX = 28;
 const HAZARD_POOL_MAX = 12;

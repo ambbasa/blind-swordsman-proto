@@ -4,7 +4,7 @@
  *  - 변경: 초당 최대 회전각 제한. 예비동작 후반(hold)·sweetOpen 이후·타격·돌진 = 잠금(0), recover = 느린 회전, groggy·stun = 잠금
  *  - 예외(의도된 스냅): 스폰 직후 첫 프레임(faceAng 없음), 순간이동급 위치 점프(한 프레임 3.5m 초과), 배후 급습 글라이드 착지 직후
  */
-import { resolveBossAnim } from './bossMotionResolver.js?v=v691';
+import { resolveBossAnim } from './bossMotionResolver.js?v=v692';
 
 const D2R = Math.PI / 180;
 export const BOSS_TURN_ARCHETYPE = Object.freeze({

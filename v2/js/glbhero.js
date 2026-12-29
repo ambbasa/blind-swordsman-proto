@@ -1,15 +1,16 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v691';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v691';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v692';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v692';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v691';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v691';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v691';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v691';
-import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v691';
+import { makeRig, tickPose } from './glbpose.js?v=v692';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v692';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v692';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v692';
+import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v692';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale } from './modules/soulslikeMotionAuto.js?v=v692';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v691', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v692', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -45,7 +46,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v691', e);
+    console.warn('[심안] hero.glb?v=v692', e);
     pending = null;
     return null;
   });
@@ -436,7 +437,7 @@ export function triggerHeroGlbBurst(G, name, shape, sync) {
     }
   } else if (name === 'dodge') {
     if (!G.actions.dodge) return;
-    ts = 3.1;
+    ts = 1.95;
   } else if (name === 'block') {
     if (!G.actions.block) return;
     ts = 1.75;
@@ -467,6 +468,9 @@ export function tickHeroGlb(G, H, dt) {
   } else if (isDash && !G.prevDash && G.actions.dodge) {
     triggerHeroGlbBurst(G, 'dodge');
   }
+  if (G.prevDash && !isDash && !(G._heroCine && G._heroCine.active)) {
+    startHeroCinematicMotion(G, 'landBrake');
+  }
   G.prevBurst = H.burst;
   G.prevDash = isDash;
 
@@ -481,9 +485,18 @@ export function tickHeroGlb(G, H, dt) {
     G.actions.walk.setEffectiveTimeScale(spd);
   }
 
-  const sqY = 1 + (H.squash || 0);
-  const sqXZ = 1 / Math.sqrt(Math.max(0.75, sqY));
+  const _curAct = G.actions[G.cur];
+  if (_curAct && (G.cur === 'dodge' || G.cur === 'slash' || G.cur === 'slash2' || G.cur === 'slash3')) {
+    const _clip = _curAct.getClip && _curAct.getClip();
+    const _dur = (_clip && _clip.duration > 0.05) ? _clip.duration : 0.55;
+    _curAct.setEffectiveTimeScale(evalHeroActionTimeScale(G.cur, _curAct.time / _dur));
+  }
+  const sqY = Math.max(0.97, Math.min(1.03, 1 + (H.squash || 0) * 0.25));
+  const sqXZ = 1 / Math.sqrt(sqY);
   G.fit.scale.set(sqXZ, sqY, sqXZ);
+  const _tgtRoll = Math.max(-COMBAT_ANIM_LIMITS.spineRollMax, Math.min(COMBAT_ANIM_LIMITS.spineRollMax, -(H.yawRate || 0) * 0.045));
+  const _leanSp = stepBoneSpring(G._heroLeanSp || (G._heroLeanSp = { x: 0, y: 0, z: 0 }), 0, 0, _tgtRoll, 12, dt);
+  if (G.fit && G.fit.rotation && !(G._heroCine && G._heroCine.active)) G.fit.rotation.z = _leanSp.z;
 
   if (H.heroCineReq) startHeroCinematicMotion(G, H.heroCineReq);
   const _hCine = stepHeroCinematicMotion(G, dt);

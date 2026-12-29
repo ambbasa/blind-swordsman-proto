@@ -9,7 +9,9 @@ export const HERO_CINE_PROFILES = {
   execDraw:           { dur: 0.46, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10 },
   riposteSlash:       { dur: 0.34, body: 'riposte',  cloakBoost: 1.55, swordPulse: 2.25 },
   justEvade:          { dur: 0.30, body: 'evade',    cloakBoost: 1.75, swordPulse: 1.95 },
-  staminaExhaust:     { dur: 0.36, body: 'exhaust',  cloakBoost: 0.85, swordPulse: 0.65 }
+  staminaExhaust:     { dur: 0.36, body: 'exhaust',  cloakBoost: 0.85, swordPulse: 0.65 },
+  drawCharge:         { dur: 0.42, body: 'charge',   cloakBoost: 1.25, swordPulse: 1.70 },
+  landBrake:          { dur: 0.24, body: 'brake',    cloakBoost: 1.15, swordPulse: 0.96 }
 };
 
 /** 영웅 GLB 리그에서 척추(spine)·머리(head)·오른팔(armR) 본을 1회만 캐싱한다 (Zero-GC). */
@@ -145,6 +147,20 @@ export function stepHeroCinematicMotion(G, dt) {
     rz = 0.09 * env * d;
     py = -0.11 * env;
     pz = -0.07 * env;
+  } else if (st.body === 'charge') {
+    env = Math.sin(Math.min(1, u * 1.35) * Math.PI * 0.5) * (1 - 0.18 * u);
+    rx = 0.19 * env;
+    ry = -0.22 * env;
+    rz = -0.06 * env;
+    py = -0.14 * env;
+    pz = -0.08 * env;
+  } else if (st.body === 'brake') {
+    env = Math.sin(u * Math.PI) * Math.exp(-u * 1.8);
+    rx = 0.15 * env;
+    ry = 0.06 * env * d;
+    rz = -0.05 * env * d;
+    py = -0.07 * env;
+    pz = 0.06 * env;
   }
 
   if (tgt && tgt.rotation) {
@@ -206,6 +222,14 @@ export function applyHeroCinematicBones(G) {
     addHeroBoneRot(bones.spine, 0.24 * env, 0.06 * env * d, 0.05 * env * d);
     addHeroBoneRot(bones.head, 0.18 * env, -0.05 * env * d, 0);
     addHeroBoneRot(bones.armR, 0.16 * env, -0.10 * env * d, -0.14 * env * d);
+  } else if (st.body === 'charge') {
+    addHeroBoneRot(bones.spine, 0.22 * env, -0.24 * env, 0);
+    addHeroBoneRot(bones.head, -0.14 * env, 0.20 * env, 0);
+    addHeroBoneRot(bones.armR, -0.20 * env, -0.26 * env, -0.12 * env);
+  } else if (st.body === 'brake') {
+    addHeroBoneRot(bones.spine, 0.16 * env, 0.08 * env * d, -0.05 * env * d);
+    addHeroBoneRot(bones.head, -0.10 * env, -0.06 * env * d, 0);
+    addHeroBoneRot(bones.armR, 0.14 * env, 0.10 * env * d, 0.08 * env * d);
   }
   return true;
 }
