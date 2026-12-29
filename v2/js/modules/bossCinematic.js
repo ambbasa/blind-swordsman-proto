@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v679';
+import { clamp01 } from './mathUtil.js?v=v680';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -339,6 +339,18 @@ export function createBossCinematic(rt) {
     kill:      { dur: 1.35, zoomFov: 7.5, zoomDist: 0.78, tiltRoll: 0.032, tiltY: -0.90, orbitRad: 0.52, rimPeak: 50 }
   };
   const _dynCam = { active: false, kind: null, t: 0, dur: 0.5, zoomFov: 0, zoomDist: 1, tiltRoll: 0, tiltY: 0, orbitRad: 0, rimPeak: 0, sign: 1 };
+  const _cineBarKinds = { execution: 1, execDraw: 1, phase: 1, kill: 1 };
+  let _lastCineBarVal = '';
+  function syncCineBars(kind) {
+    if (typeof document === 'undefined' || !document.getElementById) return;
+    const nextVal = _cineBarKinds[kind] ? kind : '';
+    if (nextVal === _lastCineBarVal) return;
+    _lastCineBarVal = nextVal;
+    const el = document.getElementById('cineBars');
+    if (!el) return;
+    if (nextVal) el.setAttribute('data-cine', nextVal);
+    else el.removeAttribute('data-cine');
+  }
   const _dynNeutral = { active: false, zoomDist: 1, zoomFov: 0, tiltRoll: 0, tiltY: 0, orbitRad: 0 };
 
   function syncDynRimLight(env) {
@@ -369,6 +381,7 @@ export function createBossCinematic(rt) {
     if ((rt.reducedMotion && rt.reducedMotion()) || (rt.a11yShake && rt.a11yShake())) {
       _dynCam.active = false;
       syncDynRimLight(0);
+      syncCineBars('');
       return false;
     }
     _dynCam.active = true;
@@ -382,6 +395,7 @@ export function createBossCinematic(rt) {
     _dynCam.orbitRad = prof.orbitRad || 0;
     _dynCam.rimPeak = prof.rimPeak || 0;
     if (kind === 'parry') _dynCam.sign = -_dynCam.sign;
+    syncCineBars(kind);
     return true;
   }
 
@@ -390,12 +404,14 @@ export function createBossCinematic(rt) {
     if ((rt.reducedMotion && rt.reducedMotion()) || (rt.a11yShake && rt.a11yShake())) {
       _dynCam.active = false;
       syncDynRimLight(0);
+      syncCineBars('');
       return _dynNeutral;
     }
     _dynCam.t += Math.min(0.05, Math.max(0, dt || 0));
     if (_dynCam.t >= _dynCam.dur) {
       _dynCam.active = false;
       syncDynRimLight(0);
+      syncCineBars('');
       return _dynNeutral;
     }
     const p = _dynCam.t / Math.max(0.01, _dynCam.dur);

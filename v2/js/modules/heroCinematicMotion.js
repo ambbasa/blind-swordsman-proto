@@ -6,7 +6,8 @@ export const HERO_CINE_PROFILES = {
   parryDeflect:       { dur: 0.32, body: 'deflect',  cloakBoost: 1.35, swordPulse: 1.85 },
   parryChainFinisher: { dur: 0.38, body: 'chain',    cloakBoost: 1.65, swordPulse: 2.35 },
   execThrust:         { dur: 0.36, body: 'thrust',   cloakBoost: 1.80, swordPulse: 2.50 },
-  execDraw:           { dur: 0.46, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10 }
+  execDraw:           { dur: 0.46, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10 },
+  riposteSlash:       { dur: 0.34, body: 'thrust',   cloakBoost: 1.55, swordPulse: 2.25 }
 };
 
 /** 영웅 GLB 리그에서 척추(spine)·머리(head)·오른팔(armR) 본을 1회만 캐싱한다 (Zero-GC). */
