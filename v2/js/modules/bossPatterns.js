@@ -1,9 +1,9 @@
-import { trialHint } from './actTrials.js?v=v662';
-import { signatureHint } from './signatureRites.js?v=v662';
-import { clamp01 } from './mathUtil.js?v=v662';
-import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v662';
-import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v662';
-import { PHASE3_PAT_COST, PHASE3_PAT_CUE } from './bossPhase3Patterns.js?v=v662';
+import { trialHint } from './actTrials.js?v=v663';
+import { signatureHint } from './signatureRites.js?v=v663';
+import { clamp01 } from './mathUtil.js?v=v663';
+import { buildDungeonGimmickBanner } from './dungeonBossGimmicks.js?v=v663';
+import { SIGNATURE_PAT_COST, SIGNATURE_PAT_CUE } from './bossSignatureKit.js?v=v663';
+import { PHASE3_PAT_COST, PHASE3_PAT_CUE } from './bossPhase3Patterns.js?v=v663';
 /* v2/js/modules/bossPatterns.js
  * v1.08: 보스 패턴 지속 시간·예고 색상·스킬 배너·막별 페이즈 전환 연출 데이터 분리 모듈.
  * game.js에서 독립 순수 로직을 추출해 유지보수성과 테스트 가능성을 높인다.
@@ -263,7 +263,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     return {
       mode: open ? 'parry' : 'dodge',
       name: '보스 근접 베기',
-      hint: open ? '지금 탭 패링!' : '회피 · 직전 패링',
+      hint: open ? '지금 탭 패링!' : '금빛 구간에서 탭!',
       wowAlert: open ? '섬광 — 지금 탭 패링!' : '근접 베기 예고!',
       stateKey: 'melee_' + (open ? 'open' : 'wind'),
       f: clamp01(stT / dur),
@@ -299,8 +299,8 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'telegraph') {
     const dur = Math.max(0.01, (bt && bt.teleT ? bt.teleT : 1.0) * (z.teleMul || 1));
     return {
-      mode: 'dodge', name: sn.charge, hint: '옆으로 회피',
-      wowAlert: '돌진 예고 — 옆으로 일섬!', stateKey: 'telegraph',
+      mode: 'dodge', name: sn.charge, hint: '스와이프로 베어 넘겨라',
+      wowAlert: '돌진 예고 — 스와이프로 베어 넘겨라', stateKey: 'telegraph',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.78
     };
   }
@@ -331,8 +331,8 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'mimicTele' && z.mimic) {
     const dur = Math.max(0.01, z.mimic.tele);
     return {
-      mode: 'dodge', name: '궤적 흉내', hint: '직각으로 회피',
-      wowAlert: '궤적 돌진 — 직각으로 회피!', stateKey: 'mimicTele',
+      mode: 'dodge', name: '궤적 흉내', hint: '스와이프로 베어 넘겨라',
+      wowAlert: '궤적 돌진 — 스와이프로 베어 넘겨라', stateKey: 'mimicTele',
       f: clamp01((z.mimic.t || 0) / dur), rem: Math.max(0, dur - (z.mimic.t || 0)), sweetStart: 0.78
     };
   }
@@ -419,8 +419,8 @@ export function buildBossBannerInfo(z, P, bt, act) {
   if (st === 'crossSlash' && z.crossSlash) {
     const dur = Math.max(0.01, z.crossSlash.dur);
     return {
-      mode: 'dodge', name: '십자 검기 난무', hint: '빈 칸으로 회피',
-      wowAlert: '십자 검기 — 빈 칸으로 회피!', stateKey: 'crossSlash',
+      mode: 'dodge', name: '십자 검기 난무', hint: '빈 칸으로 일섬',
+      wowAlert: '십자 검기 — 빈 칸으로 일섬!', stateKey: 'crossSlash',
       f: clamp01(stT / dur), rem: Math.max(0, dur - stT), sweetStart: 0.76
     };
   }
@@ -465,7 +465,7 @@ export function buildBossBannerInfo(z, P, bt, act) {
     return {
       mode: 'dodge', name: '선풍 검기',
       hint: isWarn ? '붉은 점선 예고 — 측면으로 피하세요!' : '회전 검기를 따라 보스 주위로 일섬!',
-      wowAlert: isWarn ? '선풍 검기 — 측면으로 회피!' : '회전 검기 — 따라 돌며 회피!',
+      wowAlert: isWarn ? '선풍 검기 — 스와이프로 베어 넘겨라' : '회전 검기 — 따라 돌며 일섬!',
       stateKey: 'laserSweep_' + (isWarn ? 'w' : 's'),
       f: clamp01(stT / tot), rem: Math.max(0, tot - stT), sweetStart: 0.75
     };

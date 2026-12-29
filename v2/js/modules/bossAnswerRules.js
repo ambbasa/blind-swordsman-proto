@@ -4,7 +4,7 @@
  *  - 붉은색 answer 'evade': 패링 불가(가드 브레이크), 저스트 회피(0.22초)·일섬 이탈
  *  - 옥빛 answer 'gimmick': 탭 파훼 불가, 소품 파괴·위치 이동으로만 해결
  */
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v662';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v663';
 
 export const ANSWER_RULES = Object.freeze({
   goldParryWin: 0.30,
@@ -13,7 +13,7 @@ export const ANSWER_RULES = Object.freeze({
   spamLockCount: 2,
   justDodgeWin: 0.22,
   ringHex: Object.freeze({ parry: 0xffe076, evade: 0xff3b30, gimmick: 0x52e8c8 }),
-  openHint: Object.freeze({ parry: '지금 탭 패링!', evade: '가드 불가 — 스와이프로 회피!', gimmick: '소품을 베어 파쇄!' }),
+  openHint: Object.freeze({ parry: '지금 탭 패링!', evade: '스와이프로 베어 넘겨라', gimmick: '소품을 베어 파쇄!' }),
   openMode: Object.freeze({ parry: 'parry', evade: 'dodge', gimmick: 'gimmick' }),
   shape: Object.freeze({ parry: 'circle', evade: 'triangle', gimmick: 'diamond' })
 });

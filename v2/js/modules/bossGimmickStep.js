@@ -1,6 +1,6 @@
 /* v2/js/modules/bossGimmickStep.js — 보스 6대 기믹(도넛·소크·리듬·혈사슬·시선·피자) 및 횡참 스텝 핸들러 */
-import { createPlayAudio } from './combatJuice.js?v=v662';
-import { hunterAttackEnded } from './bossSoulslikeA.js?v=v662';
+import { createPlayAudio } from './combatJuice.js?v=v663';
+import { hunterAttackEnded } from './bossSoulslikeA.js?v=v663';
 
 export function createBossGimmickStep(rt, deps) {
   const {

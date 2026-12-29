@@ -1,11 +1,11 @@
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v662';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v663';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v662';
-import { newSignature } from './signatureRites.js?v=v662';
-import { createTrial } from './actTrials.js?v=v662';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v662';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v662';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v662';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v663';
+import { newSignature } from './signatureRites.js?v=v663';
+import { createTrial } from './actTrials.js?v=v663';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v663';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v663';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v663';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -114,7 +114,7 @@ function bossGroggy(z) {
   }
   rt.haptic([28, 36, 52]);
   const gt = BOSS_COMBAT_P1.groggyDur;
-  z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0; z._execUsed = false; z._groggyCombo = 0; z._groggyCapHit = false; z._execReadyAnnounced = false; z._execPhase = null; z.groggyDmgTaken = 0; z.groggyDmgCap = Math.max(1, Math.round((z.maxHp || 100) * 0.38));
+  z.state = 'groggy'; z.stateT = 0; z.groggyDur = gt; z.leapY = 0; z.poise = 0; z._execUsed = false; z._groggyCombo = 0; z._execReadyAnnounced = false; z._execPhase = null; z.groggyDmgTaken = 0; z.groggyDmgCap = Math.max(1, Math.round((z.maxHp || 100) * 0.38));
   ensureExecutionMarker(rt, z);
   if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = 2.2; rt.S.camZoomAmt = 4.2; }
   z.openUntil = Math.max(z.openUntil || 0, (rt.S.elapsed || 0) + gt);
@@ -398,7 +398,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v662').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v663').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;

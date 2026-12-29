@@ -27,7 +27,7 @@ export function createTrial(stage, phase, boss, hero, arena, clampPoint) {
 }
 
 export function trialHint(t) {
-  if (t.kind === 'hunt') return t.beat ? '교차 사선 밖으로!' : '사냥선 옆으로 일섬!';
+  if (t.kind === 'hunt') return t.beat ? '교차 사선 밖으로!' : '사냥선 밖으로 일섬!';
   if (t.kind === 'feint') return t.beat ? '실검 · 지금 탭!' : '허초 · 탭하지 마세요';
   return (t.beat + 1) + '번 봉인을 일섬으로 절단!';
 }
