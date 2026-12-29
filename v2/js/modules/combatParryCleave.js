@@ -1,6 +1,6 @@
-import { resolveParryChainState } from './bossPoiseDuel.js?v=v676';
-import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v676';
-import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v676';
+import { resolveParryChainState } from './bossPoiseDuel.js?v=v677';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v677';
+import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v677';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -149,7 +149,8 @@ function preciseParry(prec, rec) {
     }
   }
   openLethalCounter(rt, prec.z || (prec.kind === 'boss' ? rt.S.boss : null));
-  if (rt.three && rt.three.hero && rt.three.hero.userData) rt.three.hero.userData._heroCineReq = _chainState.chain >= 2 ? 'parryChainFinisher' : 'parryDeflect';
+  const _hpGrp = rt.three && (rt.three.heroSpr || rt.three.hero);
+  if (_hpGrp && _hpGrp.userData) _hpGrp.userData._heroCineReq = _chainState.chain >= 2 ? 'parryChainFinisher' : 'parryDeflect';
   if (rt.S && rt.S.boss && rt.S.boss.alive && rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry');
   if (prec.kind === 'charger' && prec.z && prec.z.alive) {
     const z = prec.z;

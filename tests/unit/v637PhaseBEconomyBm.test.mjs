@@ -124,7 +124,7 @@ test('v637 result rewarded slot is wired and cache version is v638', () => {
   assert.match(slot, /defeat_double/);
   assert.match(read('v2/js/modules/runLoop.js'), /syncResultRewardedSlot\(rt, win\)/);
   assert.match(read('v2/css/ui-v4.css'), /#btnResultRewarded \{[\s\S]*?min-height: 48px/);
-  assert.match(read('v2/sw.js'), /siman-v676/);
+  assert.match(read('v2/sw.js'), /siman-v677/);
   for (const f of ['adsManager.js', 'iapCatalog.js', 'resultRewardedSlot.js']) {
     const src = read('v2/js/modules/' + f);
     assert.ok(!/fetch\(|XMLHttpRequest|googletag|adsbygoogle|getBuyIntent|PaymentRequest/.test(src), f + ' must not call external ad/billing APIs');
