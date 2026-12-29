@@ -3821,7 +3821,10 @@
   display: none !important;
 }
 #app.boss-active #hud #bossBar.v3-boss-bar {
-  top: calc(var(--v3-safe-top, 10px) + 26px);
+  top: calc(var(--v3-safe-top, 10px) + 34px);
+}
+#app.boss-active #hud #bossBar .v3-boss-head {
+  padding-right: 56px;
 }
 
 /* P4a: 우측 격(Style Rank) 배지 — 클릭 버튼 오인 방지(낙관 스타일 + '격' 헤더 + 버프 노출) */
