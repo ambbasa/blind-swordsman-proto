@@ -69,18 +69,21 @@ function makeSlash(from, to, shape) {
       dur: 0.15
     });
     const sparkCnt = trId === 'gold_leaf' ? 20 : (trId === 'crimson_moon' ? 16 : (trId === 'jade_bamboo' ? 16 : 14));
-    vfx.spawnLightning(
-      { x: from.x, y: 1.02, z: from.z },
-      { x: to.x, y: 0.88, z: to.z },
-      { color: colorHex, core: coreHex, hold: 0.09, fade: 0.17, rerollEvery: 0.036, widthMul: 0.78, sparks: Math.round(sparkCnt * 0.85), sparkColor: contrastSparkHex, haloR: 2.35 }
-    );
-    if (sync.doubleLightning) {
-      const nx = -dz / len, nz = dx / len;
+    const inBossFinish = !!(rt.S && (rt.S.bossFinishT || 0) > 0);
+    if (!inBossFinish) {
       vfx.spawnLightning(
-        { x: from.x + nx * 0.44, y: 1.18, z: from.z + nz * 0.44 },
-        { x: to.x - nx * 0.44, y: 0.96, z: to.z - nz * 0.44 },
-        { color: contrastSparkHex, core: 0xffffff, hold: 0.10, fade: 0.19, rerollEvery: 0.032, widthMul: 0.86, sparks: 6, sparkColor: colorHex, haloR: 2.15 }
+        { x: from.x, y: 1.02, z: from.z },
+        { x: to.x, y: 0.88, z: to.z },
+        { color: colorHex, core: coreHex, hold: 0.09, fade: 0.17, rerollEvery: 0.036, widthMul: 0.78, sparks: Math.round(sparkCnt * 0.85), sparkColor: contrastSparkHex, haloR: 2.35 }
       );
+      if (sync.doubleLightning) {
+        const nx = -dz / len, nz = dx / len;
+        vfx.spawnLightning(
+          { x: from.x + nx * 0.44, y: 1.18, z: from.z + nz * 0.44 },
+          { x: to.x - nx * 0.44, y: 0.96, z: to.z - nz * 0.44 },
+          { color: contrastSparkHex, core: 0xffffff, hold: 0.10, fade: 0.19, rerollEvery: 0.032, widthMul: 0.86, sparks: 6, sparkColor: colorHex, haloR: 2.15 }
+        );
+      }
     }
     vfx.spawnSparks(midX, midZ, Math.round(sparkCnt * 0.7), { y: 0.68, color: contrastSparkHex, speed: 8.2 });
     if (vfx.spawnInkTrail) vfx.spawnInkTrail(from, to, 6);
