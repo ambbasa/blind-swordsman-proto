@@ -5,14 +5,14 @@ export const BATTLE_SCAR_MIN_DUR = 24.0;
  * Unified zero-GC PBR 3D Combat VFX Engine (Alderford terrain-hugging ARPG + Defilade physical impact)
  */
 import * as THREE from 'three';
-import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v695';
-import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v695';
+import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v696';
+import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v696';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
   spawnCoreGlowPool, stepCoreGlowPool,
-} from './simanVfxPools.js?v=v695';
+} from './simanVfxPools.js?v=v696';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -557,12 +557,12 @@ export class SimanVfx3D {
     const isJust = !!opts.isJust;
     const sc = opts.scale != null ? opts.scale : 1.0;
     this.spawnShockRing(x, z, { r0: 0.3 * sc, r1: (isJust ? 3.0 : 2.1) * sc, colorHex: isJust ? 0xffc83a : 0xffe2a0, coreHex: 0xffffff, dur: isJust ? 0.34 : 0.24 });
-    this.spawnSparks(x, z, isJust ? 22 : 14, { y: 1.05, color: isJust ? 0xfff1b0 : 0xffd36a, speed: isJust ? 12.0 : 9.5 });
+    this.spawnSparks(x, z, isJust ? 12 : 8, { y: 1.05, color: isJust ? 0xfff1b0 : 0xffd36a, speed: isJust ? 8.0 : 6.5 });
     this._tmpCol.setHex(isJust ? 0xffd36a : 0xfff4dc);
     this._tmpCoreCol.setHex(0xffffff);
     this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, (isJust ? 2.8 : 1.9) * sc, 0.12);
     this._spawnCrossGlint(x, 1.1, z, (isJust ? 4.6 : 3.2) * sc, 0.12);
-    if (this._lights) this._lights.burst(x, 1.3, z, { color: isJust ? 0xffd36a : 0xfff1d0, intensity: isJust ? 12.0 : 8.0, duration: isJust ? 0.24 : 0.16, distance: 12 });
+    if (this._lights) this._lights.burst(x, 1.3, z, { color: isJust ? 0xffd36a : 0xfff1d0, intensity: isJust ? 5.5 : 3.6, duration: isJust ? 0.18 : 0.12, distance: 8 });
   }
   spawnCleaveNova(x, z, opts = {}) {
     if (this.quality === 'off') return;

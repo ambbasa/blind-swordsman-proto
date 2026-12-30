@@ -1,5 +1,5 @@
-import { createDashController } from './dashController.js?v=v695';
-import { drawWorldTag } from './bossOverlay.js?v=v695';
+import { createDashController } from './dashController.js?v=v696';
+import { drawWorldTag } from './bossOverlay.js?v=v696';
 /* v2/js/modules/overlay2d.js — 심안: 묵검 v1.26 2D 오버레이·혼령 마크·지형 표시 렌더러 */
 
 export function createOverlay2d(rt) {
@@ -873,16 +873,17 @@ function drawV31(ctx, r, hs, t) {
   const _impEl = typeof document !== 'undefined' ? (rt._impactEl || (rt._impactEl = document.getElementById('impactPulse'))) : null;
   const _impDt = Math.min(0.05, rt.frameDt || 0.016);
   let _impFlash = 0, _impDark = 0;
+  if (rt.S && rt.S._parryFlashSoft > 0) rt.S._parryFlashSoft = Math.max(0, rt.S._parryFlashSoft - _impDt);
   if (rt.S && rt.S.justParryInvertT > 0) {
     const k = Math.min(1, rt.S.justParryInvertT / 0.14);
-    _impFlash = Math.max(_impFlash, 0.30 * k);
+    _impFlash = Math.max(_impFlash, 0.12 * k);
     _impDark = Math.max(_impDark, 0.35 * Math.sin(k * Math.PI));
     rt.S.justParryInvertT = Math.max(0, rt.S.justParryInvertT - _impDt);
   }
   if (rt.S && rt.S.impactFrameT > 0) {
     const dur = rt.S._impactDur || 0.06;
     const p = Math.min(1, Math.max(0, 1 - rt.S.impactFrameT / dur));
-    const fl = p < 0.33 ? 0.35 : 0.35 * Math.pow(Math.max(0, 1 - (p - 0.33) / 0.67), 1.5);
+    const fl = (p < 0.33 ? 0.35 : 0.35 * Math.pow(Math.max(0, 1 - (p - 0.33) / 0.67), 1.5)) * ((rt.S._execCine || rt.S._parryFlashSoft) ? 0.38 : 1);
     const dk = 0.55 * Math.sin(Math.min(1, Math.max(0, (p - 0.25) / 0.75)) * Math.PI);
     _impFlash = Math.max(_impFlash, fl);
     _impDark = Math.max(_impDark, dk);

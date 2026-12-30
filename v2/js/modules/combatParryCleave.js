@@ -1,6 +1,6 @@
-import { resolveParryChainState } from './bossPoiseDuel.js?v=v695';
-import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v695';
-import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v695';
+import { resolveParryChainState } from './bossPoiseDuel.js?v=v696';
+import { BOSS_COMBAT_P1, triggerBossZoomPunch, openLethalCounter } from './bossCombatP1.js?v=v696';
+import { rewardStamina, canExecuteBoss, executeBossGroggy, executionCinematicActive } from './soulslikeCombat.js?v=v696';
 /* v2/js/modules/combatParryCleave.js — 심안: 묵검 v444 패링(완벽 막기·칼집 반격) & 참(斬) 필살기 모듈 */
 
 export function createCombatParryCleave(deps) {
@@ -128,6 +128,7 @@ function preciseParry(prec, rec) {
   bumpLiveStyle(isJust ? 26 : 16);
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, (rt.S.parryChain >= 2 ? ('연쇄 패링 ×' + rt.S.parryChain + '!') : (isJust ? '완벽 패링!' : '패링!')), 'crit');
   rt.haptic(isJust ? [24, 18, 42] : [16, 26, 32]);
+  rt.S._parryFlashSoft = 0.45;
   triggerHeroBlockPose();
   if (rec) rec.parry = { precise: prec.kind, just: isJust, t: +(prec.t || 0).toFixed(3), dmg: dmg };
   rt.telemetry.event('parry', { target: prec.kind, errMs: Math.round((prec.t || 0) * 1000), result: isJust ? 'just' : 'precise' });
@@ -138,7 +139,7 @@ function preciseParry(prec, rec) {
     triggerSafeImpactFrame(0.085);
   }
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
-    rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust });
+    rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust, scale: 0.62 });
     if (_chainState.chain >= 2 && rt.three.vfx3d.spawnShockRing) {
       rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, {
         r0: 0.45,

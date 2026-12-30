@@ -1,13 +1,14 @@
-import { inkToCoins } from './currencyUnify.js?v=v695';
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v695';
-import { separateHeroFromBoss } from './bossMotionFix.js?v=v695'; import { attachBossMotion } from './bossMotionResolver.js?v=v695'; import { stepBossFacing } from './bossTurnRate.js?v=v695';
-import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v695';
-import { applyMobFlankSteering } from './yukaSteering.js?v=v695';
-import { animateResultOverlay } from './uiMotion.js?v=v695';
-import { createPlayAudio } from './combatJuice.js?v=v695';
-import { grantSeasonPassXp } from './seasonPass.js?v=v695'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v695'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v695';
-import { stepBossVision } from './bossVision.js?v=v695';
-import { renderResultSealChoice } from './bossMetaHelper.js?v=v695';
+import { executionRealDt } from './soulslikeCombat.js?v=v696';
+import { inkToCoins } from './currencyUnify.js?v=v696';
+import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v696';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v696'; import { attachBossMotion } from './bossMotionResolver.js?v=v696'; import { stepBossFacing } from './bossTurnRate.js?v=v696';
+import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v696';
+import { applyMobFlankSteering } from './yukaSteering.js?v=v696';
+import { animateResultOverlay } from './uiMotion.js?v=v696';
+import { createPlayAudio } from './combatJuice.js?v=v696';
+import { grantSeasonPassXp } from './seasonPass.js?v=v696'; import { syncResultRewardedSlot } from './resultRewardedSlot.js?v=v696'; import { tickStamina, tickBossFlask, stepBossStrafeMove } from './soulslikeCombat.js?v=v696';
+import { stepBossVision } from './bossVision.js?v=v696';
+import { renderResultSealChoice } from './bossMetaHelper.js?v=v696';
 
 export function createRunLoop(rt) {
   function syncHeroSpr(liftY) {
@@ -262,7 +263,7 @@ function endRun(win, msg) {
       const rankTxt = sr.newTier === 3 ? 'S 극인' : (sr.newTier === 2 ? 'A 인장' : 'B 인장');
       sealBannerEl.style.setProperty('--bs-accent', sr.seal.accent);
       sealBannerEl.innerHTML =
-        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v695" alt="' + sr.seal.bossName + '" width="46" height="46">' +
+        '<img src="assets/portraits/' + sr.seal.portrait + '.webp?v=v696" alt="' + sr.seal.bossName + '" width="46" height="46">' +
         '<div class="rsb-body"><span class="rsb-kicker">' + (sr.upgraded ? '✦ 영구 보스 인장 각인!' : '영구 보스 인장 유지') + ' · ' + rankTxt + '</span>' +
         '<strong>' + sr.seal.name + '</strong>' +
         '<span class="rsb-desc">' + sr.seal.descOf(sr.newTier) + '</span></div>';
@@ -289,7 +290,7 @@ function endRun(win, msg) {
         _bossHpHtml = '<div class="rdr-boss-hp"><span>보스 잔여 <b>' + _bPct + '%</b>' + _near + '</span><div class="rdr-hp-bar"><i style="width:' + _bPct + '%"></i></div></div>';
       }
       revEl.innerHTML =
-        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v695" alt="' + _title + '" width="38" height="38">' +
+        '<img class="rdr-ico" src="assets/icons/' + _ico + '.webp?v=v696" alt="' + _title + '" width="38" height="38">' +
         '<div class="rdr-body"><strong class="rdr-title">' + _title + '</strong>' +
         '<p class="rdr-counter">' + _line1 + '</p>' + _bossHpHtml + '</div>';
       revEl.hidden = false;
@@ -983,7 +984,7 @@ function step(dt) {
         }
       }
       if (z.isBoss && z.faceAng != null) { vx = Math.cos(z.faceAng); vz = Math.sin(z.faceAng); } /* v656: 3D 몸이 논리 시선을 그대로 따라 배후 판정과 보이는 등 방향 일치 */
-      rt.art.tickChar(z.obj, kind, st, Math.min(0.05, dt) * tickEliteSoul(rt, z, dt, meleeImpact), vx, vz);
+      rt.art.tickChar(z.obj, kind, st, Math.min(0.05, z.isBoss && z.state === 'execution' ? executionRealDt(rt, dt) : dt) * tickEliteSoul(rt, z, dt, meleeImpact), vx, vz);
     }
     /* Hit flash & [F5] 3D 피격 탄성 (flinchT 동안 y x0.88, xz x1.10 스쿼시 후 원본 스케일 복귀) */
     applyEnemyFlinchPose(z);
@@ -1367,7 +1368,8 @@ function updateCam(dt, realDt) {
     sz += Math.sin(ph * 1.1 + 1.9) * a;
   }
   const _asp = (rt.three.camera && rt.three.camera.aspect) ? rt.three.camera.aspect : 1;
-  const _dcam = rt.sampleBossDynamicCam ? rt.sampleBossDynamicCam(rdt) : null;
+  const _cineDt = (rt.S.hitstop > 0 && !(rt.S._execCine && !rt.S._execCine.done)) ? 0 : rdt;
+  const _dcam = rt.sampleBossDynamicCam ? rt.sampleBossDynamicCam(_cineDt) : null;
   if (rt.S) rt.S._dynCamFov = (_dcam && _dcam.active) ? _dcam.zoomFov : 0;
   const _bossZoomK = stepBossZoomPunch(rt.S, rt.S.hero, b, rdt, !!(rt.reducedMotion && rt.reducedMotion()));
   const _zoomK = (_asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0) * (_dcam && _dcam.active ? _dcam.zoomDist : 1.0) * _bossZoomK;

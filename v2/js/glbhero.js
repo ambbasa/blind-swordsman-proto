@@ -1,16 +1,16 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v695';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v695';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v696';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v696';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v695';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v695';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v695';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v695';
-import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v695';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v695';
+import { makeRig, tickPose } from './glbpose.js?v=v696';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v696';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v696';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v696';
+import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v696';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v696';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v695', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v696', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -46,7 +46,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v695', e);
+    console.warn('[심안] hero.glb?v=v696', e);
     pending = null;
     return null;
   });

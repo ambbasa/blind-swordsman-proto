@@ -7,7 +7,7 @@ let gltfLoader = null;
 let getCachedMetalStudioEnv = function () { return null; };
 function loadRawGlb(file) {
   if (!gltfLoader) return Promise.resolve(null);
-  const url = new URL('../../assets/models/props/' + file + '?v=v695', import.meta.url);
+  const url = new URL('../../assets/models/props/' + file + '?v=v696', import.meta.url);
   return gltfLoader.loadAsync(url.href).then(function (g) {
     g.scene.traverse(function (n) {
       if (!n.isMesh) return;

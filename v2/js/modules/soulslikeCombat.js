@@ -1,7 +1,7 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v695';
-import { spacingPilotActive, stepHeavySpacingPilot, archetypeSpacingActive, stepArchetypeSpacing } from './bossSpacingPilot.js?v=v695';
-import { getExecMarkerTextures } from './execMarkerArt.js?v=v695';
-import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v695';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v696';
+import { spacingPilotActive, stepHeavySpacingPilot, archetypeSpacingActive, stepArchetypeSpacing } from './bossSpacingPilot.js?v=v696';
+import { getExecMarkerTextures } from './execMarkerArt.js?v=v696';
+import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v696';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -391,15 +391,19 @@ function thrustImpact(rt, cine) {
   const v3 = rt.three && rt.three.vfx3d;
   const burstCol = isS ? 0x6ef0d0 : 0xffd258;
   if (v3) {
-    if (v3.spawnImpactBurst) v3.spawnImpactBurst(z.x, z.z, { radius: isL ? 4.0 : (isS ? 3.5 : 3.2), colorHex: burstCol, coreHex: 0xffffff, ring: true, ringDur: isL ? 0.38 : 0.3, crater: isL, sparkCount: isL ? 22 : 16, debrisCount: isL ? 10 : 6, smokeTint: 'soot', smokeCount: isL ? 5 : 3 });
+    if (v3.spawnImpactBurst) v3.spawnImpactBurst(z.x, z.z, { radius: isL ? 2.2 : (isS ? 1.9 : 1.7), colorHex: burstCol, coreHex: 0xffffff, ring: true, ringDur: isL ? 0.38 : 0.3, crater: false, sparkCount: isL ? 10 : 8, debrisCount: isL ? 4 : 3, smokeTint: 'soot', smokeCount: 2 });
     if (v3.spawnSlashRibbon) {
       const a = Math.atan2(z.z - cine.hz1, z.x - cine.hx1);
-      v3.spawnSlashRibbon({ x: z.x - Math.cos(a) * 2.2, z: z.z - Math.sin(a) * 2.2 }, { x: z.x + Math.cos(a) * (isL ? 1.6 : 1.2), z: z.z + Math.sin(a) * (isL ? 1.6 : 1.2) }, { isBoss: true, width: isL ? 1.15 : 0.9, height: isL ? 1.6 : 1.1, straight: true, colorHex: isS ? 0xaef8e8 : 0xfff4c8, coreHex: 0xffffff, dur: 0.28 });
+      v3.spawnSlashRibbon({ x: z.x - Math.cos(a) * 1.3, z: z.z - Math.sin(a) * 1.3 }, { x: z.x + Math.cos(a) * (isL ? 1.0 : 0.8), z: z.z + Math.sin(a) * (isL ? 1.0 : 0.8) }, { isBoss: true, width: isL ? 0.55 : 0.42, height: isL ? 0.7 : 0.55, straight: true, colorHex: isS ? 0xaef8e8 : 0xfff4c8, coreHex: 0xffffff, dur: 0.22 });
     }
-    if (isL && v3.spawnShockRing) v3.spawnShockRing(z.x, z.z, { r0: 0.5, r1: 4.8, colorHex: 0xffc83c, coreHex: 0xfff8e2, dur: 0.36 });
+    if (isL && v3.spawnShockRing) v3.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 2.6, colorHex: 0xffc83c, coreHex: 0xfff8e2, dur: 0.30 });
   }
-  if (rt.three && rt.three.lights && rt.three.lights.burst) rt.three.lights.burst(z.x, 2.0, z.z, { color: burstCol, intensity: isL ? 9.5 : 8.0, duration: 0.32, distance: 18 });
-  if (rt.bossFx && rt.bossFx.spawnDamageNumber) rt.bossFx.spawnDamageNumber(z.x, z.z, cine.dmg, true, false, '인살!');
+  if (rt.three && rt.three.lights && rt.three.lights.burst) rt.three.lights.burst(z.x, 2.0, z.z, { color: burstCol, intensity: isL ? 4.2 : 3.4, duration: 0.22, distance: 10 });
+  if (rt.bossFx && rt.bossFx.spawnDamageNumber) {
+    rt.bossFx.spawnDamageNumber(z.x + (cine.px || 0) * 2.4, z.z + (cine.pz || 0) * 2.4, cine.dmg, true, false, '인살!');
+    const nums = rt.bossFx.dmgNums;
+    if (nums && nums.length) nums[nums.length - 1].y += 1.6;
+  }
   if (rt.showJudge) rt.showJudge('인살!');
 }
 
@@ -423,30 +427,30 @@ function drawSlash(rt, cine) {
   const ang = Math.atan2(z.z - cine.hz1, z.x - cine.hx1);
   const isL = cine.tier === 'L', isS = cine.tier === 'S+';
   if (v3) {
-    const span = isL ? 4.2 : 3.4;
+    const span = isL ? 2.4 : 2.0;
     const c1 = Math.cos(ang + 0.65) * span, s1 = Math.sin(ang + 0.65) * span;
     const c2 = Math.cos(ang - 0.65) * span, s2 = Math.sin(ang - 0.65) * span;
     if (v3.spawnSlashRibbon) {
-      v3.spawnSlashRibbon({ x: z.x - c1, z: z.z - s1 }, { x: z.x + c1, z: z.z + s1 }, { isBoss: true, width: isL ? 1.55 : 1.35, height: isL ? 1.45 : 1.2, straight: true, colorHex: 0xe61c34, coreHex: 0xfff8f4, dur: 0.38 });
-      v3.spawnSlashRibbon({ x: z.x - c2, z: z.z - s2 }, { x: z.x + c2, z: z.z + s2 }, { isBoss: true, width: isL ? 1.55 : 1.35, height: isL ? 1.45 : 1.2, straight: true, colorHex: isS ? 0x6ef0d0 : 0xf4f6ff, coreHex: 0xffffff, dur: 0.35 });
+      v3.spawnSlashRibbon({ x: z.x - c1, z: z.z - s1 }, { x: z.x + c1, z: z.z + s1 }, { isBoss: true, width: isL ? 0.72 : 0.62, height: isL ? 0.7 : 0.6, straight: true, colorHex: 0xe61c34, coreHex: 0xfff8f4, dur: 0.38 });
+      v3.spawnSlashRibbon({ x: z.x - c2, z: z.z - s2 }, { x: z.x + c2, z: z.z + s2 }, { isBoss: true, width: isL ? 0.72 : 0.62, height: isL ? 0.7 : 0.6, straight: true, colorHex: isS ? 0x6ef0d0 : 0xf4f6ff, coreHex: 0xffffff, dur: 0.35 });
       if (isS) {
         const c3 = Math.cos(ang) * 3.8, s3 = Math.sin(ang) * 3.8;
-        v3.spawnSlashRibbon({ x: z.x - c3, z: z.z - s3 }, { x: z.x + c3, z: z.z + s3 }, { isBoss: true, width: 1.05, height: 1.3, straight: true, colorHex: 0xffd258, coreHex: 0xffffff, dur: 0.32 });
+        v3.spawnSlashRibbon({ x: z.x - c3, z: z.z - s3 }, { x: z.x + c3, z: z.z + s3 }, { isBoss: true, width: 0.5, height: 0.6, straight: true, colorHex: 0xffd258, coreHex: 0xffffff, dur: 0.26 });
       }
     }
-    if (v3.spawnImpactBurst) v3.spawnImpactBurst(z.x, z.z, { radius: isL ? 5.8 : 5.2, colorHex: 0xe61c34, coreHex: 0xffffff, ring: true, ringDur: 0.48, crater: true, sparkCount: isL ? 30 : 24, debrisCount: isL ? 18 : 14, smokeTint: 'soot', smokeCount: 6 });
+    if (v3.spawnImpactBurst) v3.spawnImpactBurst(z.x, z.z, { radius: isL ? 2.6 : 2.3, colorHex: 0xe61c34, coreHex: 0xffffff, ring: true, ringDur: 0.36, crater: false, sparkCount: isL ? 12 : 10, debrisCount: isL ? 6 : 5, smokeTint: 'soot', smokeCount: 2 });
     if (v3.spawnShockRing) {
-      v3.spawnShockRing(z.x, z.z, { r0: 0.6, r1: isL ? 6.4 : 5.8, colorHex: 0xe61c34, coreHex: 0xfff2e8, dur: 0.46 });
-      v3.spawnShockRing(z.x, z.z, { r0: 0.4, r1: 4.4, colorHex: isS ? 0x6ef0d0 : 0xffc83c, coreHex: 0xfff8e2, dur: 0.4 });
+      v3.spawnShockRing(z.x, z.z, { r0: 0.45, r1: isL ? 3.0 : 2.7, colorHex: 0xe61c34, coreHex: 0xfff2e8, dur: 0.36 });
+      v3.spawnShockRing(z.x, z.z, { r0: 0.3, r1: 2.2, colorHex: isS ? 0x6ef0d0 : 0xffc83c, coreHex: 0xfff8e2, dur: 0.32 });
     }
   }
   if (rt.inkFx && rt.inkFx.burst) {
-    rt.inkFx.burst(z.x, z.z, (rt.FX_COLORS && rt.FX_COLORS.gold) || '#ffc83c', { r1: 46, n: 12, dur: 0.42 });
+    rt.inkFx.burst(z.x, z.z, (rt.FX_COLORS && rt.FX_COLORS.gold) || '#ffc83c', { r1: 22, n: 7, dur: 0.32 });
   }
   if (rt.three && rt.three.lights && rt.three.lights.burst) {
-    rt.three.lights.burst(z.x, 2.0, z.z, { color: 0xff2840, intensity: 10.0, duration: 0.42, distance: 22 });
+    rt.three.lights.burst(z.x, 2.0, z.z, { color: 0xff2840, intensity: 4.0, duration: 0.28, distance: 10 });
   }
-  if (rt.spawnFloater) rt.spawnFloater(z.x, z.z, '인살!', 'crit');
+  if (rt.spawnFloater) rt.spawnFloater(z.x + (cine.px || 0) * 2.4, z.z + (cine.pz || 0) * 2.4, '인살!', 'crit');
   if (rt.haptic) rt.haptic([35, 24, 58]);
 }
 

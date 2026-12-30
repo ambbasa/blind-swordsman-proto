@@ -104,7 +104,7 @@ test('v675: dynamic cinematic camera supports execDraw & punish profiles with Ze
   const s2 = cine.sampleBossDynamicCam(0.08);
   assert.notEqual(s1, s2, 'each sample returns an isolated snapshot');
   assert.equal(s1.active, true);
-  assert.ok(s1.zoomFov < 0, 'execDraw releases FOV outward after thrust zoom-in');
+  assert.ok(s1.zoomFov > 0, 'execDraw stays zoomed in through the execution draw');
 
   assert.equal(cine.triggerBossDynamicCam('punish'), true);
   const sp = cine.sampleBossDynamicCam(0.10);

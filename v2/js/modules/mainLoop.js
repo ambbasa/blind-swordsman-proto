@@ -1,9 +1,9 @@
-import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v695';
-import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v695';
-import { stepBossPoiseRegen } from './bossPoiseDuel.js?v=v695';
-import { stepExecutionCinematic } from './soulslikeCombat.js?v=v695';
-import { computeVisionRadius } from './bossVision.js?v=v695';
-import { tickChainedSlash } from './bossPathGimmicks.js?v=v695';
+import { computeHeroFootRingState, stepFlurryTime } from './bossCombatP1.js?v=v696';
+import { stepBossPhaseAtmo } from './bossPhaseAtmo.js?v=v696';
+import { stepBossPoiseRegen } from './bossPoiseDuel.js?v=v696';
+import { stepExecutionCinematic } from './soulslikeCombat.js?v=v696';
+import { computeVisionRadius } from './bossVision.js?v=v696';
+import { tickChainedSlash } from './bossPathGimmicks.js?v=v696';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -448,7 +448,7 @@ function loop(ts) {
     if (rt.S.hitstop < 0) rt.S.hitstop = 0;
     if (rt.S.dash && !rt.S.heroDying) rt.stepDash(dt * 0.28);
     /* v647: 히트스톱 중에는 step 이 멈추므로 인살 연출만 실시간으로 진행 */
-    if (rt.S._execCine) stepExecutionCinematic(rt, raw);
+    if (rt.S._execCine) { stepExecutionCinematic(rt, raw); const bz = rt.S._execCine && rt.S._execCine.z; if (bz && bz.obj && rt.art && rt.art.tickChar) rt.art.tickChar(bz.obj, 'boss', 'boss:' + bz.state, raw, 0, 0); }
   } else {
     if (rt.S && rt.S.playing && !rt.S.paused && !rt.S.heroDying) {
       rt.step(dt);
@@ -524,7 +524,8 @@ function loop(ts) {
       const st = (rt.S && rt.S.dash) ? 'dash' : 'idle';
       let hvx = 0, hvz = 0;
       if (rt.S && rt.S.dash) { hvx = rt.S.dash.to.x - rt.S.dash.from.x; hvz = rt.S.dash.to.z - rt.S.dash.from.z; }
-      rt.art.tickChar(rt.three.heroSpr, 'hero', st, raw, hvx, hvz);
+      const heroDt = (rt.S && rt.S.playing) ? (rt.S.hitstop > 0 ? 0 : dt) : raw;
+      rt.art.tickChar(rt.three.heroSpr, 'hero', st, heroDt, hvx, hvz);
       const spr = rt.three.heroSpr.userData && rt.three.heroSpr.userData.sprite;
       if (spr) {
         spr.visible = true;
