@@ -1,9 +1,9 @@
 /* v2/js/modules/dungeonBossGimmicks.js — 심안: 묵검 v490 일일 비경 보스 8종 전용 시그니처 스킬 & 참신한 기믹 런타임 */
-import { clamp01 } from './mathUtil.js?v=v697';
-import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v697';
-import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v697';
-import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v697';
-import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v697';
+import { clamp01 } from './mathUtil.js?v=v698';
+import { sampleLockedAim, lockedAimOr } from './bossAimLock.js?v=v698';
+import { isSignatureSkillId, buildSignatureBanner, startSignatureSkill, stepSignatureSkill, breakSignatureSkill, spawnSigProps, countSigProps, clearSigProps } from './bossSignatureKit.js?v=v698';
+import { answerOfSkill, ringHexForAnswer, ANSWER_RULES, goldParryWindow } from './bossAnswerRules.js?v=v698';
+import { isSoulRhythm, signatureSoulEnded, SOUL_A } from './bossSoulslikeA.js?v=v698';
 
 export const DUNGEON_GIMMICK_IDS = Object.freeze([
   'goldVaultRain',

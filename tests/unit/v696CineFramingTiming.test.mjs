@@ -160,8 +160,7 @@ test('v696: 처치 번개와 섬광은 보스를 덮지 않고 슬로모션에 �
   assert.match(combat, /flash: !z\.isBoss && _isMajorKill, markMode: 'stain'/);
   const killBlock = combat.slice(combat.indexOf('rt.codexBoss(rt.S.stage);'), combat.indexOf('} else rt.codexMon(z.type);'));
   assert.doesNotMatch(killBlock, /triggerGroggyBreak\(z\.x, z\.z\)/);
-  assert.match(killBlock, /const rx = -uz, rz = ux;/);
-  assert.match(killBlock, /spawnLightning\(\{ x: bx, y: 8\.5, z: bz \}, \{ x: bx, y: 0\.2, z: bz \}, \{[^}]*hold: 0\.08, fade: 0\.12/);
+  assert.doesNotMatch(killBlock, /spawnLightning/);
   assert.match(killBlock, /spawnImpactBurst\(z\.x, z\.z, \{ radius: 2\.0,[^}]*flash: false/);
   const vfx = read('v2/js/modules/simanVfx3d.js');
   assert.match(vfx, /if \(opts\.flash !== false \|\| !opts\.bossKill\) \{\s*spawnCoreGlowPool\(/);

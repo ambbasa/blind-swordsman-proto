@@ -1,6 +1,6 @@
 /* v2/js/modules/combatVisualLoot.js — 심안: 묵검 v445 3D 검기 아크·잔영·사망 연출·전리품 흡수 모듈 */
 
-import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v697';
+import { HITSTOP_TIERS, resolveContrastingSparkHex, resolveSlashSyncProfile } from './slashHitfeel.js?v=v698';
 
 export function createCombatVisualLoot(deps) {
   const {
@@ -237,7 +237,7 @@ function addStrokeHitstop(rec, sec) {
   addHitstop(target);
 }
 /* A slain body sinks and fades over dieDur instead of vanishing on the spot. */
-function startDying(obj) {
+function startDying(obj, isBoss) {
   rt.three.dying = rt.three.dying || [];
   if (obj.userData && obj.userData.iceCage) obj.userData.iceCage.visible = false;
   if (obj.userData && obj.userData.fireVfx) obj.userData.fireVfx.visible = false;
@@ -251,7 +251,7 @@ function startDying(obj) {
     mats.push([o.material, o.material.opacity]);
   });
   const hasAnim = !!(rt.art && rt.art.startMonsterDeath && rt.art.startMonsterDeath(obj));
-  rt.three.dying.push({ obj: obj, t: 0, dur: hasAnim ? 0.90 : (rt.CFG.dieDur || 0.5), mats: mats, y0: obj.position.y, hasAnim: hasAnim });
+  rt.three.dying.push({ obj: obj, t: 0, dur: hasAnim ? (isBoss ? 1.45 : 0.90) : (rt.CFG.dieDur || 0.5), fadeAt: isBoss ? 0.72 : 0.62, mats: mats, y0: obj.position.y, hasAnim: hasAnim });
 }
 function stepDying(dt) {
   if (!rt.three || !rt.three.dying || !rt.three.dying.length) return;
@@ -263,7 +263,8 @@ function stepDying(dt) {
     const k = Math.min(1, d.t / d.dur);
     if (d.hasAnim) {
       if (rt.art && rt.art.tickMonsterDeath) rt.art.tickMonsterDeath(d.obj, dt);
-      const fadeK = k > 0.62 ? (k - 0.62) / 0.38 : 0;
+      const fAt = d.fadeAt != null ? d.fadeAt : 0.62;
+      const fadeK = k > fAt ? (k - fAt) / (1 - fAt) : 0;
       if (fadeK > 0) {
         for (let j = 0; j < d.mats.length; j++) {
           d.mats[j][0].opacity = d.mats[j][1] * (1 - fadeK);

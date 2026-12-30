@@ -3,8 +3,8 @@
  * - v675: 본(Bone) 단위 상체/머리 조준 추적(Look-At), 비경직 피격 가산 플린치(Additive Hit-Flinch), 시네마틱 본 증폭 레이어 추가
  * - Zero-GC(보스당 단일 _cineMot/_expBones/_boneFx 슬롯 재사용), 셰이더 재링크 없음 */
 
-import { ARCHETYPE_CINE_DEFAULTS } from './soulslikeMotionAuto.js?v=v697';
-import { BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v697';
+import { ARCHETYPE_CINE_DEFAULTS } from './soulslikeMotionAuto.js?v=v698';
+import { BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v698';
 
 const GIANT_SET = {
   boss: 1, dokkaebi_boss: 1, dungeon_furnace: 1, dungeon_vault: 1,
@@ -37,7 +37,7 @@ export const CINE_MOTION_PROFILES = {
   execThrust:    { clip: 'hit',     fallback: 'stagger', from: 0.0,  fade: 0.05, freeze: 0.060, split: 0.28, tsA: 1.7,  tsB: 2.1,  dur: 0.38, body: 'thrust', tremor: 0.026 },
   execDraw:      { clip: 'stagger', fallback: 'hit',     from: 0.18, fade: 0.06, freeze: 0.045, split: 0.30, tsA: 0.42, tsB: 0.72, dur: 0.48, body: 'recoil' },
   phaseAwaken:   { clip: 'phaseroar',    fallback: 'cast',  from: 0.0,  fade: 0.10, freeze: 0.0,   split: 0.58, tsA: 0.30, tsB: 1.45, dur: 1.18, body: 'awaken', tremor: 0.022 },
-  killSlowMo:    { clip: 'execcollapse', fallback: 'death', from: 0.0,  fade: 0.08, freeze: 0.085, split: 0.82, tsA: 0.20, tsB: 0.68, dur: 1.38, body: 'collapse' },
+  killSlowMo:    { clip: 'execcollapse', fallback: 'death', from: 0.0,  fade: 0.06, freeze: 0.06,  split: 0.36, tsA: 0.62, tsB: 1.15, dur: 1.38, body: 'collapse' },
   delayedHold:   { clip: 'slam',    fallback: 'attack',  from: 0.22, fade: 0.08, freeze: 0.0,   split: 0.44, tsA: 0.14, tsB: 2.15, dur: 0.72, body: 'hold', tremor: 0.032 },
   punishExhaust: { clip: 'stagger', fallback: 'idle',    from: 0.28, fade: 0.10, freeze: 0.0,   split: 0.50, tsA: 0.26, tsB: 0.42, dur: 0.88, body: 'exhaust' }
 };
@@ -143,8 +143,10 @@ export function startBossCinematicMotion(G, reqName, playOnlyFn) {
   if (st.active) resetCineBodyPose(G, st);
   const w = bossArchetypeWeight(G.species);
   const tune = BOSS_CINE_TUNING[G.species] || ARCHETYPE_CINE_DEFAULTS[BOSS_TURN_ARCHETYPE[G.species]] || null;
-  const tsA = resolved === 'phaseAwaken' ? prof.tsA * w.holdMul : prof.tsA;
-  const tsB = resolved === 'phaseAwaken' ? prof.tsB * w.strikeMul : prof.tsB;
+  const clipObj = G.actions[clipName] && G.actions[clipName].getClip ? G.actions[clipName].getClip() : null;
+  const collapseScale = (resolved === 'killSlowMo' && clipObj && clipObj.duration > 0.85) ? Math.min(2.4, clipObj.duration / 0.82) : 1;
+  const tsA = resolved === 'phaseAwaken' ? prof.tsA * w.holdMul : prof.tsA * collapseScale;
+  const tsB = resolved === 'phaseAwaken' ? prof.tsB * w.strikeMul : prof.tsB * collapseScale;
   if (!playOnlyFn(G, clipName, prof.fade, prof.from, tsA)) return false;
   const effDur = (resolved === 'phaseAwaken' && tune) ? tune.awakenDur
     : ((resolved === 'killSlowMo' && tune) ? tune.collapseDur : prof.dur);
@@ -182,7 +184,7 @@ export function stepBossCinematicMotion(G, dt) {
   if (st.t >= st.dur) {
     act.paused = false;
     act.setEffectiveTimeScale(1);
-    resetCineBodyPose(G, st);
+    if (st.name !== 'killSlowMo') resetCineBodyPose(G, st);
     st.active = false;
     return false;
   }
