@@ -102,3 +102,17 @@ test('v698 Part 3: parry adds short camera zoom/punch and glbhero cancels cine o
   const glbSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
   assert.match(glbSrc, /cancelHeroCinematicMotion\(G\)/, 'stopHeroCineClip must cancel active hero cine motion');
 });
+
+import { evalBossWindupNorm, evalBossCastTimeScale, bossClipMarks } from '../../v2/js/modules/bossMotionResolver.js';
+
+test('v698 Part 4: boss windup curve is slow-in, aligns exactly to windEnd at telegraph peak, and bursts fast on strike', () => {
+  const mk = bossClipMarks('dokkaebi_boss', 'attack');
+  assert.equal(evalBossWindupNorm('prep', 0, mk), 0);
+  assert.ok(evalBossWindupNorm('prep', 0.5, mk) < mk.windEnd * 0.5, 'windup prep must ease-in slower than linear');
+  assert.equal(evalBossWindupNorm('prep', 1.0, mk), mk.windEnd, 'windup peak must align to windEnd at u=1');
+  const strikeMid = evalBossWindupNorm('strike', 0.5, mk);
+  assert.ok(strikeMid > mk.windEnd + (mk.hit - mk.windEnd) * 0.5, 'strike must burst faster than linear');
+  assert.equal(evalBossWindupNorm('strike', 1.0, mk), mk.hit);
+  assert.ok(evalBossCastTimeScale(0.1) < evalBossCastTimeScale(0.4), 'cast windup must be slower than peak roar');
+  assert.ok(evalBossCastTimeScale(0.9) < evalBossCastTimeScale(0.4), 'cast recovery must decelerate');
+});

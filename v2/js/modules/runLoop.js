@@ -1021,7 +1021,7 @@ function step(dt) {
         const hYaw = hs && hs.rotation ? hs.rotation.y : 0;
         const hitClip = resolveHeroHitClip(contactHeavy, rt.S.hero, hYaw, z);
         if (hs && rt.art && rt.art.kickChar) rt.art.kickChar(hs, contactHeavy ? 1.4 : 1, hitClip);
-        addShake(contactHeavy ? 0.55 : 0.26);
+        rt.S.shake = Math.max(rt.S.shake || 0, contactHeavy ? 0.55 : 0.26);
         if (rt.onHeroHurtFx) rt.onHeroHurtFx(z); else { const app = $('app'); if (app) app.classList.add('hurt'); }
         const kn = z.isBoss ? (rt.CFG.hitKnock || 0.6) : 0.25;
         rt.S.hero.x += (rt.S.hero.x - z.x) / d * kn;

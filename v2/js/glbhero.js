@@ -473,7 +473,8 @@ export function triggerHeroGlbBurst(G, name, shape, sync) {
     G.actions[clipKey].time = Math.min(rawDur * 0.35, sync.startTimeOffset);
   }
   const dur = rawDur / ts;
-  G.lockT = name === 'block' ? (dur + 0.02) : (name === 'hit' ? Math.max(0.24, Math.min(0.62, dur - 0.04)) : Math.max(0.20, dur - 0.04));
+  G.lockT = name === 'block' ? (dur + 0.02) : Math.max(0.20, dur - 0.04);
+  if (name === 'hit') G.lockT = Math.max(0.24, Math.min(0.62, G.lockT));
   if (name === 'slash' || name === 'hit') G.prevBurst = name;
 }
 

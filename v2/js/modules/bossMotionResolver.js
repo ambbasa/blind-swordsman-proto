@@ -15,9 +15,9 @@ const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeo
 /* 저장소 현재 GLB 24종 실측(240Hz 샘플링). windEnd = 준비 정점(공격: 타격 직전 마지막 속도 저점, 내려찍기: 타격 전 무기 손 최고점),
  * hit = 무기 손 속도 피크(궁수는 전신 속도). 값은 클립 길이 대비 비율. */
 export const BOSS_CLIP_MARKS = Object.freeze({
-  dokkaebi_boss: { attack: { windEnd: 0.306, hit: 0.461 }, slam: { windEnd: 0.189, hit: 0.237 } },
+  dokkaebi_boss: { attack: { windEnd: 0.270, hit: 0.340 }, slam: { windEnd: 0.140, hit: 0.220 } },
   gumiho_boss: { attack: { windEnd: 0.42, hit: 0.467 }, slam: { windEnd: 0.269, hit: 0.317 } },
-  jeoseung_boss: { attack: { windEnd: 0.202, hit: 0.303 }, slam: { windEnd: 0.269, hit: 0.435 } },
+  jeoseung_boss: { attack: { windEnd: 0.150, hit: 0.220 }, slam: { windEnd: 0.140, hit: 0.220 } },
   imugi_king_boss: { attack: { windEnd: 0.213, hit: 0.303 }, slam: { windEnd: 0.447, hit: 0.529 } },
   dungeon_vault: { attack: { windEnd: 0.204, hit: 0.303 }, slam: { windEnd: 0.371, hit: 0.493 } },
   dungeon_furnace: { attack: { windEnd: 0.325, hit: 0.373 }, slam: { windEnd: 0.557, hit: 0.611 } },
@@ -38,9 +38,24 @@ export const BOSS_CLIP_MARKS = Object.freeze({
   bloodmoon_archer_midboss: { attack: { windEnd: 0.457, hit: 0.757 }, slam: { windEnd: 0.2, hit: 0.316 } },
   abyss_warden_midboss: { attack: { windEnd: 0.285, hit: 0.356 }, slam: { windEnd: 0.369, hit: 0.477 } },
   oblivion_oar_midboss: { attack: { windEnd: 0.213, hit: 0.301 }, slam: { windEnd: 0.581, hit: 0.631 } },
-  obsidian_general_midboss: { attack: { windEnd: 0.359, hit: 0.418 }, slam: { windEnd: 0.189, hit: 0.241 } },
+  obsidian_general_midboss: { attack: { windEnd: 0.120, hit: 0.220 }, slam: { windEnd: 0.270, hit: 0.340 } },
 });
 const DEFAULT_MARKS = Object.freeze({ attack: { windEnd: 0.26, hit: 0.36 }, slam: { windEnd: 0.30, hit: 0.42 } });
+
+export function evalBossWindupNorm(phase, u, mk) {
+  const cu = clamp01(u);
+  if (phase === 'prep') return mk.windEnd * Math.pow(cu, 1.45);
+  if (phase === 'hold') return mk.windEnd + (mk.hit - mk.windEnd) * SOUL_A.holdScale * 0.22 * cu;
+  return mk.windEnd + (mk.hit - mk.windEnd) * (1 - Math.pow(1 - cu, 2.2));
+}
+
+export function evalBossCastTimeScale(normT) {
+  const u = clamp01(normT);
+  if (u < 0.28) return 0.72 + 0.16 * (u / 0.28);
+  if (u < 0.58) return 1.22;
+  const p = (u - 0.58) / 0.42;
+  return 1.10 - 0.46 * (1 - (1 - p) * (1 - p));
+}
 
 export function bossClipMarks(species, clip) {
   const key = ALIAS[species] || species;
@@ -283,10 +298,7 @@ export function driveBossGlbMotion(G, H, dt) {
     const mk = marksFor(G, clip);
     const act = ensureClip(G, clip, G._bmClip && G._bmClip !== clip ? 0.08 : 0.12);
     if (!act) return false;
-    let n;
-    if (p.phase === 'prep') n = mk.windEnd * clamp01(p.u);
-    else if (p.phase === 'hold') n = mk.windEnd + (mk.hit - mk.windEnd) * SOUL_A.holdScale * 0.25 * clamp01(p.u);
-    else n = mk.windEnd + (mk.hit - mk.windEnd) * clamp01(p.u);
+    const n = evalBossWindupNorm(p.phase, p.u, mk);
     setNorm(G, act, n);
     G._bmActive = true;
     G._bmLastTime = act.time; G._bmHeldClip = clip;
@@ -306,8 +318,11 @@ export function driveBossGlbMotion(G, H, dt) {
       const d = act.getClip().duration || 1;
       if (!(G._bmFollowT > 0) && Math.abs(act.time / d - mk.hit) > 0.08 && G._bmLastClip !== clip) act.time = mk.hit * d;
       G._bmFollowT = (G._bmFollowT || 0) + dt;
-      const end = Math.min(0.97, mk.hit + 0.32);
-      act.time = Math.min(end * d, Math.max(act.time, mk.hit * d) + dt * 1.0);
+      const hitT = mk.hit * d;
+      const endT = Math.min(0.98, mk.hit + 0.42) * d;
+      const prog = clamp01((Math.max(act.time, hitT) - hitT) / Math.max(0.05, endT - hitT));
+      const followRate = 1.15 - 0.65 * prog;
+      act.time = Math.min(endT, Math.max(act.time, hitT) + dt * followRate);
     }
     G._bmActive = true;
     G._bmLastTime = act.time; G._bmHeldClip = clip;
@@ -351,7 +366,8 @@ export function driveBossGlbMotion(G, H, dt) {
       to.time = 0;
     }
     const act = G.actions.cast;
-    act.setEffectiveTimeScale(0.9);
+    const cd = (act.getClip && act.getClip().duration) || 1;
+    act.setEffectiveTimeScale(evalBossCastTimeScale(act.time / cd));
     G.lockT = 0.25;
     G._bmActive = true;
     G._bmClip = 'cast';
