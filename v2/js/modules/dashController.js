@@ -1,10 +1,10 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v699';
-import { createCombatJuice } from './combatJuice.js?v=v699';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v699';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v699';
-import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v699';
+import { checkForbiddenHit } from './freeSlash.js?v=v700';
+import { createCombatJuice } from './combatJuice.js?v=v700';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v700';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v700';
+import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v700';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
@@ -379,8 +379,6 @@ function consumeInputBuf() {
 }
 function emitStaminaExhaustFeedback() {
   if (rt.audio && rt.audio.whiff) rt.audio.whiff(false);
-  const _hEx = rt.three && (rt.three.heroSpr || rt.three.hero);
-  if (_hEx && _hEx.userData) _hEx.userData._heroCineReq = 'staminaExhaust';
   if (rt.spawnFloater && rt.S && rt.S.hero) {
     rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '기력 고갈!', 'warn');
   }

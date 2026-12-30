@@ -36,7 +36,7 @@ function heroRig() {
   };
 }
 
-test('v697: 검객 연출 프로필은 패링·반격·회피·인살·탈진·차지에 전신 클립을 연결한다', () => {
+test('v697: 검객 연출 프로필은 패링·반격·회피·인살·차지에 전신 클립을 연결한다', () => {
   const want = {
     parryDeflect: 'block',
     parryChainFinisher: 'block',
@@ -44,13 +44,13 @@ test('v697: 검객 연출 프로필은 패링·반격·회피·인살·탈진·�
     justEvade: 'dodge',
     execThrust: 'execThrust',
     execDraw: 'execDraw',
-    staminaExhaust: 'staminaExhaust',
     drawCharge: 'drawCharge'
   };
   for (const [name, clip] of Object.entries(want)) {
     assert.equal(HERO_CINE_PROFILES[name].clip, clip, name);
   }
   assert.equal(HERO_CINE_PROFILES.landBrake.clip, undefined);
+  assert.equal(HERO_CINE_PROFILES.staminaExhaust, undefined);
   const glb = readGlb('v2/assets/models/hero.glb');
   const clips = glb.animations.map((a) => a.name);
   for (const clip of ['execThrust', 'execDraw', 'staminaExhaust', 'drawCharge', 'block', 'dodge', 'slash']) {

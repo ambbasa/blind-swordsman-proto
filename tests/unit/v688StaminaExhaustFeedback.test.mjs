@@ -7,8 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   HERO_CINE_PROFILES,
   startHeroCinematicMotion,
-  stepHeroCinematicMotion,
-  applyHeroCinematicBones
+  stepHeroCinematicMotion
 } from '../../v2/js/modules/heroCinematicMotion.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -38,24 +37,15 @@ function mockHero() {
   return { fit, root, spine, head, armR };
 }
 
-test('v688 staminaExhaust 히어로 모션 프로파일·포즈·본 동작 검증', () => {
-  assert.ok(HERO_CINE_PROFILES.staminaExhaust, 'staminaExhaust profile exists');
-  assert.equal(HERO_CINE_PROFILES.staminaExhaust.body, 'exhaust');
-  assert.ok(HERO_CINE_PROFILES.staminaExhaust.dur >= 0.3);
-
+test('v688 기력 고갈 전용 검객 모션은 제거되고 기존 반격 연출 포즈는 복귀한다', () => {
+  assert.equal(HERO_CINE_PROFILES.staminaExhaust, undefined);
   const G = mockHero();
-  assert.equal(startHeroCinematicMotion(G, 'staminaExhaust'), true);
+  assert.equal(startHeroCinematicMotion(G, 'staminaExhaust'), false);
+  assert.equal(startHeroCinematicMotion(G, 'riposteSlash'), true);
   const out = stepHeroCinematicMotion(G, 0.12);
   assert.equal(out.active, true);
-  assert.equal(HERO_CINE_PROFILES.staminaExhaust.clip, 'staminaExhaust');
-  assert.equal(G.fit.position.y, 0);
-  assert.ok(out.swordPulse < 0.92, 'dimmed sword pulse on exhaust');
+  assert.equal(G._heroCine.clip, 'slash');
 
-  assert.equal(applyHeroCinematicBones(G), false);
-  assert.equal(G._heroCine.clip, 'staminaExhaust');
-  assert.equal(G._heroCine.clip, 'staminaExhaust');
-
-  // 마무리 후 원위치 복귀
   for (let i = 0; i < 10; i++) stepHeroCinematicMotion(G, 0.05);
   assert.equal(G.fit.rotation.x, 0);
   assert.equal(G.fit.position.y, 0);
@@ -64,7 +54,7 @@ test('v688 staminaExhaust 히어로 모션 프로파일·포즈·본 동작 검�
 test('v688 dashController, saveHud, ui-v4.css 연결 및 reduced-motion 준수', () => {
   const dash = read('v2/js/modules/dashController.js');
   assert.match(dash, /function emitStaminaExhaustFeedback\(\)/);
-  assert.match(dash, /_heroCineReq = 'staminaExhaust'/);
+  assert.doesNotMatch(dash, /_heroCineReq = 'staminaExhaust'/);
   assert.match(dash, /기력 고갈!/);
   assert.match(dash, /prefers-reduced-motion: reduce/);
   assert.match(dash, /navigator\.vibrate\(\[24, 18, 24\]\)/);
