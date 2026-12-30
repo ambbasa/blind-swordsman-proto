@@ -174,12 +174,16 @@ export function updateWeaponTrail(T, dt, emitting) {
   _vA.copy(T.baseL).applyMatrix4(T.anchorBone.matrixWorld).applyMatrix4(_invM);
   _vB.copy(T.tipL).applyMatrix4(T.anchorBone.matrixWorld).applyMatrix4(_invM);
 
-  /* 1) 패링 전조 섬광 업데이트 */
   if (T.glintT > 0) {
     T.glintT = Math.max(0, T.glintT - dt);
     const k = T.glintT / Math.max(0.01, T.glintDur);
     const pulse = Math.sin(k * Math.PI);
-    T.glint.position.copy(_vB);
+    if (_vB.y < 0.45) {
+      T.glint.position.lerpVectors(_vA, _vB, 0.35);
+      if (T.glint.position.y < 0.50) T.glint.position.y = 0.50;
+    } else {
+      T.glint.position.copy(_vB);
+    }
     const sc = T.glintScale * (0.45 + 0.95 * pulse);
     T.glint.scale.set(sc, sc, 1);
     T.glintMat.opacity = Math.min(1, pulse * 1.25);
