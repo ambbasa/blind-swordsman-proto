@@ -110,5 +110,5 @@ test('v660 국면 전환 전투 규칙: 무적·밀어내기·충격파·사운�
 });
 
 test('v660 cache version is pinned', () => {
-  assert.match(read('v2/sw.js'), /siman-v704/);
+  assert.match(read('v2/sw.js'), /siman-v705/);
 });

@@ -1,8 +1,8 @@
-import { coinOnlyCost, rewardCoinsOf } from './currencyUnify.js?v=v704';
+import { coinOnlyCost, rewardCoinsOf } from './currencyUnify.js?v=v705';
 /* v2/js/modules/dailyDungeon.js — 심안: 묵검 v471 일일 비경 4종(장 클리어 순차 해금 · 던전별 개별 1~8단계) */
 
 import { ensureCodexEssence } from '../meta.js';
-import { syncEnergy, nextEnergyRegenMs, energyMaxFor } from './energySystem.js?v=v704';
+import { syncEnergy, nextEnergyRegenMs, energyMaxFor } from './energySystem.js?v=v705';
 
 export const DAILY_DUNGEON_MAX_RUNS = 2;
 export const DAILY_DUNGEON_SECOND_COST = 10; /* 1회차 무료, 2회차 클리어 시 기력 -10 */

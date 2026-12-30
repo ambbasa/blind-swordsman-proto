@@ -5,11 +5,11 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v704';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v704';
-import { clamp01 } from './mathUtil.js?v=v704';
-import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v704';
-import { sampleDokkaebiTaeState } from './dokkaebiAttackTae.js?v=v704';
+import { SOUL_A } from './bossSoulslikeA.js?v=v705';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v705';
+import { clamp01 } from './mathUtil.js?v=v705';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v705';
+import { sampleDokkaebiTaeState } from './dokkaebiAttackTae.js?v=v705';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 

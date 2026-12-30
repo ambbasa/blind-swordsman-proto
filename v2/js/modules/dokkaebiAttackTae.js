@@ -5,8 +5,8 @@
  *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
  *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
  */
-import { bossTurnKey } from './bossTurnRate.js?v=v704';
-import { clamp01 } from './mathUtil.js?v=v704';
+import { bossTurnKey } from './bossTurnRate.js?v=v705';
+import { clamp01 } from './mathUtil.js?v=v705';
 
 export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
   hiltY: 0.45,
@@ -23,23 +23,23 @@ export const DOKKAEBI_TAE_MOVES = {
     clip: 'attack',
     clipDur: 2.000,
     startU: 0.00,
-    endU: 0.96,
+    endU: 0.98,
     windEnd: 0.370,
-    hitPeak: 0.483,
-    trackEnd: 0.220,     // 수평 예비 동작 완료 후 회전 완전 잠금 (0°/s)
-    holdStart: 0.220,
-    holdEnd: 0.365,
-    hitStart: 0.415,     // 정면 횡참 스윕 판정 ON
-    hitEnd: 0.560,       // 횡참 팔로우스루 판정 OFF
-    parryStart: 0.375,   // 금빛 패링 스위트스팟 ON
-    parryEnd: 0.495,
-    comboStart: 0.650,   // 거리·각도 분기 창
-    comboEnd: 0.880,
-    rateTrack: 0.92,
-    rateHold: 0.26,      // 엇박 긴장 홀드
-    rateBurst: 2.10,     // 폭발 스윙 스냅
-    rateRecover: 0.76,   // 묵직한 반동·후딜
-    lungeMaxM: 1.85,     // 모션 워핑 최대 전진 거리(m)
+    hitPeak: 0.535,
+    trackEnd: 0.240,     // 수평 예비 동작 완료 후 회전 완전 잠금 (0°/s)
+    holdStart: 0.240,
+    holdEnd: 0.375,
+    hitStart: 0.455,     // 운동 사슬 시차 반영: 정면 횡참 스윕 판정 ON
+    hitEnd: 0.625,       // 왼쪽 오버슈트 팔로우스루 판정 OFF
+    parryStart: 0.410,   // 금빛 패링 스위트스팟 ON
+    parryEnd: 0.545,
+    comboStart: 0.690,   // 거리·각도 분기 창
+    comboEnd: 0.900,
+    rateTrack: 0.96,
+    rateHold: 0.34,      // 부드러운 살아있는 엇박 감속
+    rateBurst: 1.92,     // 유체 채찍 가속 스윙
+    rateRecover: 0.82,   // 묵직한 반동·회수
+    lungeMaxM: 1.95,     // 모션 워핑 최대 전진 거리(m)
     hitstopSec: 0.068,
     dmgMul: 0.85,
     poiseDmg: 1.4
@@ -49,23 +49,23 @@ export const DOKKAEBI_TAE_MOVES = {
     clip: 'slam',
     clipDur: 2.000,
     startU: 0.00,
-    endU: 0.96,
-    windEnd: 0.370,
-    hitPeak: 0.500,
-    trackEnd: 0.220,     // 머리 위 수직 거양 완료 후 회전 잠금
-    holdStart: 0.220,
-    holdEnd: 0.365,
-    hitStart: 0.425,     // 하강 강타~지면 충돌 판정 ON
-    hitEnd: 0.580,
-    parryStart: 0.385,
-    parryEnd: 0.510,
-    comboStart: 0.680,
-    comboEnd: 0.900,
-    rateTrack: 0.85,
-    rateHold: 0.22,      // 머리 위 엇박 정지
-    rateBurst: 2.05,     // 폭발 내려찍기
-    rateRecover: 0.70,   // 지면 반동 후 거양 회복
-    lungeMaxM: 2.15,
+    endU: 0.98,
+    windEnd: 0.380,
+    hitPeak: 0.570,
+    trackEnd: 0.245,     // 머리 위 거양 완료 후 회전 잠금
+    holdStart: 0.245,
+    holdEnd: 0.385,
+    hitStart: 0.485,     // 상체 선행 다이브 → 무기 지면 강타 판정 ON
+    hitEnd: 0.645,
+    parryStart: 0.435,
+    parryEnd: 0.575,
+    comboStart: 0.710,
+    comboEnd: 0.910,
+    rateTrack: 0.90,
+    rateHold: 0.30,      // 머리 위 긴장 엇박 감속
+    rateBurst: 1.88,     // 수직 채찍 강타
+    rateRecover: 0.76,   // 지면 반동 후 거양 회복
+    lungeMaxM: 2.20,
     hitstopSec: 0.082,
     dmgMul: 1.15,
     poiseDmg: 1.9
@@ -75,23 +75,23 @@ export const DOKKAEBI_TAE_MOVES = {
     clip: 'attack',
     clipDur: 2.000,
     startU: 0.02,
-    endU: 0.96,
-    windEnd: 0.375,
-    hitPeak: 0.483,
-    trackEnd: 0.215,
-    holdStart: 0.215,
-    holdEnd: 0.375,
-    hitStart: 0.415,
-    hitEnd: 0.560,
-    parryStart: 0.380,
-    parryEnd: 0.495,
-    comboStart: 0.660,
-    comboEnd: 0.880,
-    rateTrack: 0.88,
-    rateHold: 0.15,      // 극단적 엇박 정지 (롤캐치)
-    rateBurst: 2.30,     // 초고속 강타
-    rateRecover: 0.68,
-    lungeMaxM: 2.05,
+    endU: 0.98,
+    windEnd: 0.385,
+    hitPeak: 0.535,
+    trackEnd: 0.235,
+    holdStart: 0.235,
+    holdEnd: 0.390,
+    hitStart: 0.455,
+    hitEnd: 0.625,
+    parryStart: 0.415,
+    parryEnd: 0.545,
+    comboStart: 0.695,
+    comboEnd: 0.900,
+    rateTrack: 0.92,
+    rateHold: 0.22,      // 극단적 엇박 롤캐치 (부드러운 60fps 감속)
+    rateBurst: 2.12,     // 초고속 강타
+    rateRecover: 0.74,
+    lungeMaxM: 2.10,
     hitstopSec: 0.078,
     dmgMul: 1.05,
     poiseDmg: 1.7
@@ -133,6 +133,11 @@ const _taeStateOut = {
 };
 
 /** 클립 정규화 시간 u ∈ [0, 1] 에서 모든 TAE 이벤트 트랙과 재생 속도를 1회 평가한다 (Zero-GC). */
+function _smooth01(t) {
+  const c = t < 0 ? 0 : (t > 1 ? 1 : t);
+  return c * c * (3 - 2 * c);
+}
+
 export function sampleDokkaebiTaeState(moveKey, normU, out) {
   const dst = out || _taeStateOut;
   const mv = DOKKAEBI_TAE_MOVES[moveKey] || DOKKAEBI_TAE_MOVES.kanabo_heavy_cleave;
@@ -143,26 +148,39 @@ export function sampleDokkaebiTaeState(moveKey, normU, out) {
   dst.parryWindow = u >= mv.parryStart && u <= mv.parryEnd;
   dst.comboWindow = u >= mv.comboStart && u <= mv.comboEnd;
 
+  // C1 연속 속도 커브: 구간 경계에서 절벽 점프 없이 매끄럽게 감속·가속·회수
+  const rampIn = 0.065;
+  const rampOut = 0.075;
   if (u < mv.holdStart) {
     dst.phase = 'tracking';
-    dst.playRate = mv.rateTrack;
+    const b = _smooth01((u - (mv.holdStart - rampIn)) / rampIn);
+    dst.playRate = mv.rateTrack + (mv.rateHold - mv.rateTrack) * (b * 0.5);
     dst.lungeWeight = 0;
   } else if (u < mv.holdEnd) {
     dst.phase = 'hold';
-    dst.playRate = mv.rateHold;
-    dst.lungeWeight = 0.08 * ((u - mv.holdStart) / Math.max(1e-4, mv.holdEnd - mv.holdStart));
+    const p = (u - mv.holdStart) / Math.max(1e-4, mv.holdEnd - mv.holdStart);
+    const dip = Math.sin(Math.PI * p); // 중앙에서 가장 깊게 감속 후 자연스럽게 가속 준비
+    const edgeRate = (mv.rateTrack + mv.rateHold) * 0.5;
+    dst.playRate = edgeRate + (mv.rateHold - edgeRate) * Math.pow(dip, 0.55);
+    dst.lungeWeight = 0.12 * _smooth01(p);
   } else if (u < mv.hitEnd) {
     const p = (u - mv.holdEnd) / Math.max(1e-4, mv.hitEnd - mv.holdEnd);
     dst.phase = dst.hitboxActive ? 'active' : 'burst';
-    dst.playRate = mv.rateBurst * (1.0 - 0.18 * p * p);
-    dst.lungeWeight = 1.0 - p * 0.4;
+    // 홀드 종료 직후 채찍처럼 매끄럽게 가속 → 타격 피크 통과 후 감속
+    const accel = _smooth01(p / 0.28);
+    const decel = _smooth01((p - 0.62) / 0.38);
+    const peakRate = mv.rateHold + (mv.rateBurst - mv.rateHold) * accel;
+    dst.playRate = peakRate + (mv.rateRecover - peakRate) * (decel * 0.65);
+    dst.lungeWeight = (1.0 - p * 0.45) * (0.35 + 0.65 * accel);
   } else if (dst.comboWindow) {
     dst.phase = 'combo';
     dst.playRate = mv.rateRecover;
     dst.lungeWeight = 0;
   } else {
     dst.phase = 'recovery';
-    dst.playRate = mv.rateRecover;
+    const b = _smooth01((u - mv.hitEnd) / rampOut);
+    const postHit = mv.rateRecover + (mv.rateBurst - mv.rateRecover) * 0.22;
+    dst.playRate = postHit + (mv.rateRecover - postHit) * b;
     dst.lungeWeight = 0;
   }
   return dst;
