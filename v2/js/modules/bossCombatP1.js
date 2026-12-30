@@ -427,5 +427,5 @@ export function resolveBossCamPreset(search) {
     const q = typeof search === 'string' ? search : (typeof location !== 'undefined' ? location.search : '');
     raw = (new URLSearchParams(q).get('bossCam') || '').trim();
   } catch (e) { raw = ''; }
-  return BOSS_CAM_PRESETS[raw] || BOSS_CAM_PRESETS.default;
+  return Object.hasOwn(BOSS_CAM_PRESETS, raw) ? BOSS_CAM_PRESETS[raw] : BOSS_CAM_PRESETS['48'];
 }
