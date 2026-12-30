@@ -272,6 +272,7 @@
         <button id="tabHero" class="tab-btn active" data-tab="hero">주인공 시네마틱 (8)</button>
         <button id="tabBoss" class="tab-btn" data-tab="boss">보스 시네마틱 (8)</button>
         <button id="tabRhythm" class="tab-btn" data-tab="rhythm">공격 · 회피 리듬 (4)</button>
+        <button id="tabTae" class="tab-btn" data-tab="tae">도깨비 TAE 공격 (3)</button>
       </nav>
 
       <div class="actions">
@@ -444,18 +445,23 @@
       stepHeroCinematicMotion,
       applyHeroCinematicBones,
       cancelHeroCinematicMotion
-    } from './js/modules/heroCinematicMotion.js?v=v702';
+    } from './js/modules/heroCinematicMotion.js?v=v703';
     import {
       CINE_MOTION_PROFILES,
       BOSS_CINE_TUNING,
       sampleCineTimeScale
-    } from './js/modules/bossCinematicMotion.js?v=v702';
+    } from './js/modules/bossCinematicMotion.js?v=v703';
     import {
       COMBAT_ANIM_LIMITS,
       ARCHETYPE_CINE_DEFAULTS,
       HERO_ACTION_RHYTHM,
       evalHeroActionTimeScale
-    } from './js/modules/soulslikeMotionAuto.js?v=v702';
+    } from './js/modules/soulslikeMotionAuto.js?v=v703';
+    import {
+      DOKKAEBI_KANABO_LOCAL,
+      DOKKAEBI_TAE_MOVES,
+      sampleDokkaebiTaeState
+    } from './js/modules/dokkaebiAttackTae.js?v=v703';
 
     const OVERRIDE_KEY = 'siman_motion_overrides_v1';
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -492,7 +498,7 @@
       activeTab: 'hero',
       selectedHero: 'execThrust',
       selectedBoss: 'delayedHold',
-      selectedBossId: 'dokkaebi_boss',
+      selectedBossId: 'dokkaebi_boss', selectedTae: 'kanabo_heavy_cleave',
       selectedRhythm: 'slash',
       playing: true,
       loop: true, loopPauseLeft: 0,
@@ -656,10 +662,34 @@
       };
     }
 
+    async function attachDokkaebiWeapon(entry) {
+      if (!entry || entry.isHero || entry.weaponAttached || !entry.handR) return;
+      try {
+        const wep = await gltfLoader.loadAsync('./assets/models/weapons/dokkaebi_kanabo.glb?v=v703');
+        const slot = new THREE.Group();
+        const sp = DOKKAEBI_KANABO_LOCAL.slotPos;
+        const sr = DOKKAEBI_KANABO_LOCAL.slotRotDeg;
+        slot.position.set(sp[0], sp[1], sp[2]);
+        slot.rotation.set(THREE.MathUtils.degToRad(sr[0]), THREE.MathUtils.degToRad(sr[1]), THREE.MathUtils.degToRad(sr[2]), 'XYZ');
+        const wRoot = wep.scene;
+        const bwScale = new THREE.Vector3();
+        entry.handR.getWorldScale(bwScale);
+        const wBox = new THREE.Box3().setFromObject(wRoot);
+        const wLen = Math.max(wBox.getSize(new THREE.Vector3()).y, 0.01);
+        wRoot.scale.setScalar(clamp((1.92 * DOKKAEBI_KANABO_LOCAL.scaleMul / wLen) / Math.max(0.05, bwScale.y), 0.01, 6.0));
+        wRoot.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material) entry.swordMats.push(o.material); } });
+        slot.add(wRoot);
+        entry.handR.add(slot);
+        entry.tipMarker.position.set(0, DOKKAEBI_KANABO_LOCAL.tipY, 0);
+        slot.add(entry.tipMarker);
+        entry.weaponAttached = true;
+      } catch (e) { console.warn('dokkaebi_kanabo load skipped:', e); }
+    }
+
     async function attachHeroWeapon(entry) {
       if (!entry || !entry.isHero || entry.weaponAttached || !entry.handR) return;
       try {
-        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v702');
+        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v703');
         entry.root.traverse((o) => { if (o.isMesh && /hero_sword/i.test(o.name)) o.visible = false; });
         const slot = new THREE.Group();
         slot.position.set(-0.0477, 0.0219, 0.0183);
@@ -681,11 +711,13 @@
     }
 
     async function loadActiveModel() {
-      const isBoss = state.activeTab === 'boss';
-      const key = isBoss ? ('boss:' + state.selectedBossId) : 'hero';
+      const isBoss = state.activeTab === 'boss' || state.activeTab === 'tae';
+      const bossCacheId = state.activeTab === 'tae' ? 'dokkaebi_boss' : state.selectedBossId;
+      const key = isBoss ? ('boss:' + bossCacheId) : 'hero';
       if (modelCache.has(key)) { activateEntry(modelCache.get(key)); return; }
 
-      const url = isBoss ? `./assets/models/monsters/${state.selectedBossId}.glb?v=v702` : './assets/models/hero.glb?v=v702';
+      const bossId = state.activeTab === 'tae' ? 'dokkaebi_boss' : state.selectedBossId;
+      const url = isBoss ? `./assets/models/monsters/${bossId}.glb?v=v703` : './assets/models/hero.glb?v=v703';
       const name = isBoss ? `${state.selectedBossId}.glb` : 'hero.glb';
       const targetH = isBoss ? (state.selectedBossId.includes('imugi') ? 2.55 : state.selectedBossId.includes('gumiho') ? 2.0 : 2.30) : 1.82;
 
@@ -694,6 +726,7 @@
         const gltf = await gltfLoader.loadAsync(url);
         const entry = buildEntry(gltf, name, targetH, !isBoss);
         if (!isBoss) await attachHeroWeapon(entry);
+        else if (bossId === 'dokkaebi_boss') await attachDokkaebiWeapon(entry);
         modelCache.set(key, entry);
         activateEntry(entry);
       } catch (err) {
@@ -829,6 +862,19 @@
         if (state.selectedBoss === 'killSlowMo' && t) return Math.max(0.2, t.collapseDur);
         return Math.max(0.12, p.dur);
       }
+      if (state.activeTab === 'tae') {
+        const mv = DOKKAEBI_TAE_MOVES[state.selectedTae];
+        const segDur = (mv.endU - mv.startU) * mv.clipDur;
+        let realT = 0, clipT = 0;
+        const step = 1 / 120;
+        while (clipT < segDur && realT < 4.5) {
+          const u = mv.startU + clipT / mv.clipDur;
+          const st = sampleDokkaebiTaeState(state.selectedTae, u);
+          clipT += Math.max(0.08, st.playRate) * step;
+          realT += step;
+        }
+        return Math.max(0.4, realT);
+      }
       // Rhythm tab: real integrated playback duration of actual GLB clip under evalHeroActionTimeScale!
       const clip = currentEntry ? pickClip(currentEntry, state.selectedRhythm, 'slash') : null;
       const clipDur = clip ? Math.max(0.1, clip.duration) : 0.9;
@@ -936,6 +982,35 @@
           pillClass = isFreeze ? 'pill-cyan' : (u < p.split ? 'pill-amber' : 'pill-rose');
           trailMat.color.setHex(0xe63946);
           document.getElementById('hudBoneReadout').textContent = `Clip: ${clip ? clip.name : '-'} (원본 ${clipDur.toFixed(2)}s) · from ${Math.round((p.from || 0) * 100)}%`;
+        } else if (state.activeTab === 'tae') {
+          const mv = DOKKAEBI_TAE_MOVES[state.selectedTae];
+          const clip = pickClip(entry, mv.clip, 'attack');
+          const clipDur = clip ? clip.duration : mv.clipDur;
+          let realT = 0, clipU = mv.startU, st = sampleDokkaebiTaeState(state.selectedTae, clipU);
+          const step = 1 / 240;
+          while (realT < elapsed && clipU < mv.endU) {
+            st = sampleDokkaebiTaeState(state.selectedTae, clipU);
+            clipU += (Math.max(0.08, st.playRate) * step) / Math.max(0.1, clipDur);
+            realT += step;
+          }
+          currentTs = st.playRate;
+          if (clip) {
+            ensureClipActive(entry, clip);
+            entry.mixer.setTime(clamp(clipU * clipDur, 0, clipDur - 0.0005));
+          }
+          const badgeMap = {
+            tracking: ['TRACKING (추적)', 'pill-amber'],
+            hold: ['DELAYED HOLD (엇박)', 'pill-cyan'],
+            burst: ['BURST (폭발 스윙)', 'pill-rose'],
+            active: ['HITBOX ON (타격 판정)', 'pill-rose'],
+            combo: ['COMBO BRANCH (분기)', 'pill-jade'],
+            recovery: ['RECOVERY (잔심/후딜)', 'pill-indigo']
+          };
+          const [bl, bc] = badgeMap[st.phase] || ['TAE', 'pill-jade'];
+          phaseLabel = bl + (st.rotLocked ? ' · 🔒잠금' : '');
+          pillClass = bc;
+          trailMat.color.setHex(st.hitboxActive ? 0xff422a : (st.parryWindow ? 0xffd258 : 0xe07838));
+          document.getElementById('hudBoneReadout').textContent = `TAE: ${mv.clip} u=${(clipU * 100).toFixed(1)}% · ${st.hitboxActive ? 'HITBOX ACTIVE' : (st.parryWindow ? 'PARRY SWEET SPOT' : (st.rotLocked ? 'ROT LOCKED' : 'TRACKING'))}`;
         } else {
           // Exact 1:1 evalHeroActionTimeScale from soulslikeMotionAuto.js!
           const clipKey = state.selectedRhythm;
@@ -1180,6 +1255,17 @@
           btn.addEventListener('click', () => { state.selectedBoss = k; state.elapsed = 0; resetTrail(); renderAll(); });
           list.appendChild(btn);
         });
+      } else if (state.activeTab === 'tae') {
+        bossBar.style.display = 'none';
+        title.textContent = 'DOKKAEBI_TAE_MOVES (3)'; title.style.color = '#ffb84a';
+        Object.keys(DOKKAEBI_TAE_MOVES).forEach((k) => {
+          const mv = DOKKAEBI_TAE_MOVES[k];
+          const btn = document.createElement('button');
+          btn.className = 'preset-item' + (k === state.selectedTae ? ' sel-boss' : '');
+          btn.innerHTML = `<div class="preset-row1"><span>${mv.label}</span><span class="mono" style="color:#ffb84a">${mv.clip}</span></div><div class="preset-row2 mono"><span>${k}</span><span>홀드 ${mv.rateHold.toFixed(2)}x→${mv.rateBurst.toFixed(2)}x</span></div>`;
+          btn.addEventListener('click', () => { state.selectedTae = k; state.elapsed = 0; resetTrail(); renderAll(); });
+          list.appendChild(btn);
+        });
       } else {
         bossBar.style.display = 'none';
         title.textContent = 'HERO_ACTION_RHYTHM (4)'; title.style.color = '#fde68a';
@@ -1286,6 +1372,23 @@
           s2.appendChild(makeSlider('관절 증폭 (boneAmp)', t.boneAmp, 0.60, 1.60, 0.02, 'x', (v) => { t.boneAmp = v; }, 'gold-s'));
           body.appendChild(s2);
         }
+      } else if (state.activeTab === 'tae') {
+        const mv = DOKKAEBI_TAE_MOVES[state.selectedTae];
+        title.textContent = mv.label;
+        sub.textContent = `dokkaebiAttackTae.js · ${state.selectedTae}`;
+        const s1 = makeSec('비선형 재생 속도 커브 (PlayRate)', 'boss');
+        s1.appendChild(makeSlider('추적 속도 (rateTrack)', mv.rateTrack, 0.3, 1.8, 0.05, 'x', (v) => { mv.rateTrack = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('엇박 홀드 (rateHold)', mv.rateHold, 0.05, 0.80, 0.02, 'x', (v) => { mv.rateHold = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('폭발 스윙 (rateBurst)', mv.rateBurst, 1.0, 3.2, 0.05, 'x', (v) => { mv.rateBurst = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('후딜 잔심 (rateRecover)', mv.rateRecover, 0.25, 1.5, 0.05, 'x', (v) => { mv.rateRecover = v; }, 'boss-s'));
+        body.appendChild(s1);
+        const s2 = makeSec('TAE 타임라인 구간 (클립 u 비율)', 'gold');
+        s2.appendChild(makeSlider('회전 잠금 (trackEnd)', mv.trackEnd, 0.05, 0.45, 0.005, '', (v) => { mv.trackEnd = v; }, 'gold-s'));
+        s2.appendChild(makeSlider('판정 시작 (hitStart)', mv.hitStart, 0.10, 0.50, 0.005, '', (v) => { mv.hitStart = v; }, 'gold-s'));
+        s2.appendChild(makeSlider('판정 종료 (hitEnd)', mv.hitEnd, 0.15, 0.60, 0.005, '', (v) => { mv.hitEnd = v; }, 'gold-s'));
+        s2.appendChild(makeSlider('전진 거리 (lungeMaxM)', mv.lungeMaxM, 0.0, 3.5, 0.1, 'm', (v) => { mv.lungeMaxM = v; }, 'gold-s'));
+        s2.appendChild(makeSlider('히트스톱 (hitstopSec)', mv.hitstopSec, 0.0, 0.16, 0.004, 's', (v) => { mv.hitstopSec = v; }, 'gold-s'));
+        body.appendChild(s2);
       } else {
         const k = state.selectedRhythm;
         const c = HERO_ACTION_RHYTHM[k];
@@ -1337,7 +1440,8 @@
         heroProfiles: deepClone(HERO_CINE_PROFILES),
         bossProfiles: deepClone(CINE_MOTION_PROFILES),
         bossTuning: deepClone(BOSS_CINE_TUNING),
-        heroActionRhythm: deepClone(HERO_ACTION_RHYTHM)
+        heroActionRhythm: deepClone(HERO_ACTION_RHYTHM),
+        dokkaebiTae: deepClone(DOKKAEBI_TAE_MOVES)
       };
     }
 

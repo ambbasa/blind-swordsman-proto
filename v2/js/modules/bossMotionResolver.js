@@ -5,10 +5,11 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v702';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v702';
-import { clamp01 } from './mathUtil.js?v=v702';
-import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v702';
+import { SOUL_A } from './bossSoulslikeA.js?v=v703';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v703';
+import { clamp01 } from './mathUtil.js?v=v703';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v703';
+import { sampleDokkaebiTaeState } from './dokkaebiAttackTae.js?v=v703';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
@@ -321,7 +322,11 @@ export function driveBossGlbMotion(G, H, dt) {
       const hitT = mk.hit * d;
       const endT = Math.min(0.98, mk.hit + 0.42) * d;
       const prog = clamp01((Math.max(act.time, hitT) - hitT) / Math.max(0.05, endT - hitT));
-      const followRate = 1.15 - 0.65 * prog;
+      let followRate = 1.15 - 0.65 * prog;
+      if (G.species === 'dokkaebi_boss') {
+        const tae = sampleDokkaebiTaeState(clip === 'slam' ? 'kanabo_overhead_slam' : 'kanabo_heavy_cleave', act.time / d);
+        followRate = Math.max(0.18, Math.min(2.25, tae.playRate));
+      }
       act.time = Math.min(endT, Math.max(act.time, hitT) + dt * followRate);
     }
     G._bmActive = true;

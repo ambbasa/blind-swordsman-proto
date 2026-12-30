@@ -1,0 +1,234 @@
+/* v2/js/modules/dokkaebiAttackTae.js — v703 도깨비 소울라이크 TAE(TimeAct Event) 공격 파이프라인
+ * - AAA 소울라이크(엘든 링·세키로)의 핵심 4원칙을 도깨비 실제 공격 클립(Attack 5.20s / Slam 2.17s) 위에 1:1 구현:
+ *   1) 타임라인 이벤트 주도 구조(SSOT): Tracking → Rotation Lock → Delayed Hold(엇박) → Burst → Hitbox Active → Parry Window → Combo Branch → Recovery
+ *   2) 비선형 재생 속도 커브(PlayRate): 예비 감속(0.20~0.26x)으로 긴장감을 쌓고 타격 순간(1.90~2.25x)으로 폭발 스냅
+ *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
+ *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
+ */
+import { bossTurnKey } from './bossTurnRate.js?v=v703';
+import { clamp01 } from './mathUtil.js?v=v703';
+
+export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
+  hiltY: 0.45,
+  tipY: 1.72,
+  bladeRadius: 0.62,
+  slotPos: Object.freeze([0.0356, 0.0199, -0.0929]),
+  slotRotDeg: Object.freeze([-152.35, 51.84, 92.12]),
+  scaleMul: 1.168
+});
+
+export const DOKKAEBI_TAE_MOVES = {
+  kanabo_heavy_cleave: {
+    label: '금쇄봉 대횡참 (기본 1타)',
+    clip: 'attack',
+    clipDur: 5.200,
+    startU: 0.14,
+    endU: 0.56,
+    windEnd: 0.270,
+    hitPeak: 0.340,
+    trackEnd: 0.220,     // 이후 회전 완전 잠금 (0°/s)
+    holdStart: 0.220,
+    holdEnd: 0.272,
+    hitStart: 0.305,     // 무기 스윕 판정 ON
+    hitEnd: 0.372,       // 무기 스윕 판정 OFF
+    parryStart: 0.282,   // 금빛 패링 스위트스팟 ON
+    parryEnd: 0.352,
+    comboStart: 0.425,   // 거리·각도 분기 창
+    comboEnd: 0.545,
+    rateTrack: 0.85,
+    rateHold: 0.24,      // 엇박 긴장 홀드
+    rateBurst: 2.08,     // 폭발 스윙 스냅
+    rateRecover: 0.72,   // 묵직한 반동·후딜
+    lungeMaxM: 1.85,     // 모션 워핑 최대 전진 거리(m)
+    hitstopSec: 0.068,
+    dmgMul: 0.85,
+    poiseDmg: 1.4
+  },
+  kanabo_overhead_slam: {
+    label: '천둥 내려찍기 (Slam)',
+    clip: 'slam',
+    clipDur: 2.167,
+    startU: 0.04,
+    endU: 0.62,
+    windEnd: 0.140,
+    hitPeak: 0.220,
+    trackEnd: 0.115,
+    holdStart: 0.115,
+    holdEnd: 0.160,
+    hitStart: 0.195,
+    hitEnd: 0.262,
+    parryStart: 0.175,
+    parryEnd: 0.238,
+    comboStart: 0.440,
+    comboEnd: 0.585,
+    rateTrack: 0.78,
+    rateHold: 0.20,
+    rateBurst: 1.95,
+    rateRecover: 0.66,
+    lungeMaxM: 2.15,
+    hitstopSec: 0.082,
+    dmgMul: 1.15,
+    poiseDmg: 1.9
+  },
+  kanabo_delayed_crush: {
+    label: '엇박 파쇄격 (롤캐치 파생)',
+    clip: 'attack',
+    clipDur: 5.200,
+    startU: 0.16,
+    endU: 0.58,
+    windEnd: 0.270,
+    hitPeak: 0.340,
+    trackEnd: 0.215,
+    holdStart: 0.215,
+    holdEnd: 0.282,
+    hitStart: 0.308,
+    hitEnd: 0.376,
+    parryStart: 0.288,
+    parryEnd: 0.354,
+    comboStart: 0.460,
+    comboEnd: 0.560,
+    rateTrack: 0.80,
+    rateHold: 0.14,      // 극단적 엇박 정지
+    rateBurst: 2.25,     // 초고속 강타
+    rateRecover: 0.64,
+    lungeMaxM: 2.05,
+    hitstopSec: 0.078,
+    dmgMul: 1.05,
+    poiseDmg: 1.7
+  }
+};
+
+try {
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem('siman_motion_overrides_v1');
+    const ov = raw ? JSON.parse(raw) : null;
+    if (ov && ov.dokkaebiTae) {
+      for (const k of Object.keys(ov.dokkaebiTae)) {
+        if (DOKKAEBI_TAE_MOVES[k] && ov.dokkaebiTae[k]) {
+          Object.assign(DOKKAEBI_TAE_MOVES[k], ov.dokkaebiTae[k]);
+        }
+      }
+    }
+  }
+} catch (_) { /* non-fatal */ }
+
+export function isDokkaebiBoss(z) {
+  return bossTurnKey(z) === 'dokkaebi_boss';
+}
+
+export function resolveDokkaebiMoveKey(m) {
+  if (m && m.taeMove && DOKKAEBI_TAE_MOVES[m.taeMove]) return m.taeMove;
+  if (m && m.branchKind === 'delayed_cleave') return 'kanabo_delayed_crush';
+  return 'kanabo_heavy_cleave';
+}
+
+const _taeStateOut = {
+  phase: 'tracking',
+  playRate: 1.0,
+  rotLocked: false,
+  hitboxActive: false,
+  parryWindow: false,
+  comboWindow: false,
+  lungeWeight: 0
+};
+
+/** 클립 정규화 시간 u ∈ [0, 1] 에서 모든 TAE 이벤트 트랙과 재생 속도를 1회 평가한다 (Zero-GC). */
+export function sampleDokkaebiTaeState(moveKey, normU, out) {
+  const dst = out || _taeStateOut;
+  const mv = DOKKAEBI_TAE_MOVES[moveKey] || DOKKAEBI_TAE_MOVES.kanabo_heavy_cleave;
+  const u = clamp01(Number(normU) || 0);
+
+  dst.rotLocked = u >= mv.trackEnd;
+  dst.hitboxActive = u >= mv.hitStart && u <= mv.hitEnd;
+  dst.parryWindow = u >= mv.parryStart && u <= mv.parryEnd;
+  dst.comboWindow = u >= mv.comboStart && u <= mv.comboEnd;
+
+  if (u < mv.holdStart) {
+    dst.phase = 'tracking';
+    dst.playRate = mv.rateTrack;
+    dst.lungeWeight = 0;
+  } else if (u < mv.holdEnd) {
+    dst.phase = 'hold';
+    dst.playRate = mv.rateHold;
+    dst.lungeWeight = 0.08 * ((u - mv.holdStart) / Math.max(1e-4, mv.holdEnd - mv.holdStart));
+  } else if (u < mv.hitEnd) {
+    const p = (u - mv.holdEnd) / Math.max(1e-4, mv.hitEnd - mv.holdEnd);
+    dst.phase = dst.hitboxActive ? 'active' : 'burst';
+    dst.playRate = mv.rateBurst * (1.0 - 0.18 * p * p);
+    dst.lungeWeight = 1.0 - p * 0.4;
+  } else if (dst.comboWindow) {
+    dst.phase = 'combo';
+    dst.playRate = mv.rateRecover;
+    dst.lungeWeight = 0;
+  } else {
+    dst.phase = 'recovery';
+    dst.playRate = mv.rateRecover;
+    dst.lungeWeight = 0;
+  }
+  return dst;
+}
+
+/** 도깨비 금쇄봉 실제 weaponRoot.matrixWorld 에서 hilt/tip 2점을 추출한다 (Zero-GC, 헤드리스 폴백 포함). */
+export function resolveDokkaebiKanaboSegment(z, aimA, outHilt, outTip) {
+  const hilt = outHilt || { x: 0, y: 1.2, z: 0 };
+  const tip = outTip || { x: 0, y: 1.4, z: 0 };
+  const ud = z && z.obj && z.obj.userData;
+  const roots = ud && ud.weaponRoots;
+  const wRoot = (roots && roots.length > 0 && roots[0]) || (ud && ud.glb && ud.glb.weaponRoot) || null;
+  if (wRoot && wRoot.matrixWorld && wRoot.matrixWorld.elements) {
+    const e = wRoot.matrixWorld.elements;
+    // Local Y axis basis of the mounted kanabo mesh
+    const ux = e[4], uy = e[5], uz = e[6];
+    const ox = e[12], oy = e[13], oz = e[14];
+    const hY = DOKKAEBI_KANABO_LOCAL.hiltY;
+    const tY = DOKKAEBI_KANABO_LOCAL.tipY;
+    const hx = ox + ux * hY, hy = oy + uy * hY, hz = oz + uz * hY;
+    const tx = ox + ux * tY, ty = oy + uy * tY, tz = oz + uz * tY;
+    if (Number.isFinite(hx) && Number.isFinite(tx) && Math.hypot(tx - (z.x || 0), tz - (z.z || 0)) < 7.0) {
+      hilt.x = hx; hilt.y = hy; hilt.z = hz;
+      tip.x = tx; tip.y = ty; tip.z = tz;
+      return { hilt, tip, fromSocket: true };
+    }
+  }
+  // Deterministic fallback when no 3D matrix is active (unit tests / distant LOD)
+  const a = Number.isFinite(aimA) ? aimA : ((z && z.faceAng) || 0);
+  const bx = (z && z.x) || 0, bz = (z && z.z) || 0;
+  hilt.x = bx + Math.cos(a) * 0.9; hilt.y = 1.15; hilt.z = bz + Math.sin(a) * 0.9;
+  tip.x = bx + Math.cos(a) * 3.1; tip.y = 1.20; tip.z = bz + Math.sin(a) * 3.1;
+  return { hilt, tip, fromSocket: false };
+}
+
+function pointToSegDistSqXZ(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax, vz = bz - az;
+  const wx = px - ax, wz = pz - az;
+  const len2 = vx * vx + vz * vz;
+  const t = len2 > 1e-6 ? Math.max(0, Math.min(1, (wx * vx + wz * vz) / len2)) : 0;
+  const cx = ax + vx * t, cz = az + vz * t;
+  const dx = px - cx, dz = pz - cz;
+  return { distSq: dx * dx + dz * dz, cx, cz };
+}
+
+/** 4단 서브스텝 스윕 충돌 검사: 이전 프레임~현재 프레임 금쇄봉(hilt→tip) 선분이 플레이어 캡슐을 스쳤는지 판정. */
+export function sweepKanaboHitbox(prevHilt, prevTip, curHilt, curTip, heroX, heroZ, heroRadius) {
+  const hitR = (heroRadius != null ? heroRadius : 0.65) + DOKKAEBI_KANABO_LOCAL.bladeRadius;
+  const hitR2 = hitR * hitR;
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const k = i / steps;
+    const ax = prevHilt.x + (curHilt.x - prevHilt.x) * k;
+    const az = prevHilt.z + (curHilt.z - prevHilt.z) * k;
+    const bx = prevTip.x + (curTip.x - prevTip.x) * k;
+    const bz = prevTip.z + (curTip.z - prevTip.z) * k;
+    const res = pointToSegDistSqXZ(heroX, heroZ, ax, az, bx, bz);
+    if (res.distSq <= hitR2) {
+      return {
+        hit: true,
+        contactX: res.cx,
+        contactZ: res.cz,
+        contactY: (prevTip.y + (curTip.y - prevTip.y) * k + prevHilt.y + (curHilt.y - prevHilt.y) * k) * 0.5,
+        dist: Math.sqrt(res.distSq)
+      };
+    }
+  }
+  return { hit: false, contactX: curTip.x, contactZ: curTip.z, contactY: curTip.y, dist: Infinity };
+}

@@ -1,13 +1,13 @@
-import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v702';
-import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v702';
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v702';
+import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v703';
+import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v703';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v703';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v702';
-import { newSignature } from './signatureRites.js?v=v702';
-import { createTrial } from './actTrials.js?v=v702';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v702';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v702';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v702';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v703';
+import { newSignature } from './signatureRites.js?v=v703';
+import { createTrial } from './actTrials.js?v=v703';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v703';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v703';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v703';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -414,7 +414,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v702').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v703').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;
