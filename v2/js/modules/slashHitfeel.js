@@ -89,7 +89,7 @@ export function resolveSlashSyncProfile(shape, comboStep = 1, dashLen = 4.0) {
   const rollAmp = step === 2 ? 0.50 : (isFinisher ? 0.36 : (isVert ? 0.46 : 0.20));
   return {
     comboIndex: step,
-    clipKey: step === 2 ? 'slash2' : 'slash',
+    clipKey: step === 3 ? 'slash3' : (step === 2 ? 'slash2' : 'slash'),
     side: s,
     tiltY: baseTilt,
     roll0: -rollAmp * s,

@@ -1,7 +1,7 @@
-import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v696';
-import { spacingPilotActive, stepHeavySpacingPilot, archetypeSpacingActive, stepArchetypeSpacing } from './bossSpacingPilot.js?v=v696';
-import { getExecMarkerTextures } from './execMarkerArt.js?v=v696';
-import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v696';
+import { noteElixirDrinkStart } from './bossElixirPunish.js?v=v697';
+import { spacingPilotActive, stepHeavySpacingPilot, archetypeSpacingActive, stepArchetypeSpacing } from './bossSpacingPilot.js?v=v697';
+import { getExecMarkerTextures } from './execMarkerArt.js?v=v697';
+import { bossArchetypeWeight } from './bossCinematicMotion.js?v=v697';
 /* v2/js/modules/soulslikeCombat.js — 심안: 묵검 v630 소울라이크 전투 핵심(기력·패턴AI·인살처형·호리병·횡이동) */
 
 export const STAMINA_CFG = Object.freeze({
@@ -400,9 +400,9 @@ function thrustImpact(rt, cine) {
   }
   if (rt.three && rt.three.lights && rt.three.lights.burst) rt.three.lights.burst(z.x, 2.0, z.z, { color: burstCol, intensity: isL ? 4.2 : 3.4, duration: 0.22, distance: 10 });
   if (rt.bossFx && rt.bossFx.spawnDamageNumber) {
-    rt.bossFx.spawnDamageNumber(z.x + (cine.px || 0) * 2.4, z.z + (cine.pz || 0) * 2.4, cine.dmg, true, false, '인살!');
+    rt.bossFx.spawnDamageNumber(z.x + (cine.px || 0) * 3.4, z.z + (cine.pz || 0) * 3.4, cine.dmg, true, false, '인살!');
     const nums = rt.bossFx.dmgNums;
-    if (nums && nums.length) nums[nums.length - 1].y += 1.6;
+    if (nums && nums.length) nums[nums.length - 1].y = 1.15;
   }
   if (rt.showJudge) rt.showJudge('인살!');
 }

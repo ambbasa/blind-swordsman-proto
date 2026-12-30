@@ -93,7 +93,7 @@ test('v696: 멀미 감소에서는 인살 카메라가 움직이지 않는다', 
 test('v696: 인살·패링 이펙트와 섬광은 실루엣을 덮지 않고 기믹 패링 섬광은 유지된다', () => {
   const combat = read('v2/js/modules/soulslikeCombat.js');
   assert.match(combat, /radius: isL \? 2\.2/);
-  assert.match(combat, /spawnDamageNumber\(z\.x \+ \(cine\.px \|\| 0\) \* 2\.4/);
+  assert.match(combat, /spawnDamageNumber\(z\.x \+ \(cine\.px \|\| 0\) \* 3\.4/);
   assert.match(combat, /spawnFloater\(z\.x \+ \(cine\.px \|\| 0\) \* 2\.4/);
   const parry = read('v2/js/modules/combatParryCleave.js');
   assert.doesNotMatch(parry, /_parryFlashSoft/);
@@ -143,10 +143,11 @@ test('v696: 시네마틱 띠는 화면 끝 레터박스 두께를 갖고 HUD를 
   assert.match(css, /\.cine-bars\[data-cine="execDraw"\]::after \{\s*height: min\(10vh, 72px\);/);
   assert.match(css, /\.cine-bars\[data-cine="kill"\]::after \{\s*height: min\(11vh, 80px\);/);
   assert.match(css, /#guide\.cine-guide-hidden/);
-  assert.match(css, /#hud\.cine-hud-dim \{ opacity: 0\.14;/);
+  assert.match(css, /#hud\.cine-hud-hidden \{ opacity: 0; visibility: hidden; \}/);
+  assert.doesNotMatch(css, /cine-hud-dim/);
   const src = read('v2/js/modules/bossCinematic.js');
   assert.match(src, /cine-guide-hidden/);
-  assert.match(src, /hud\.classList\.toggle\('cine-hud-dim', !!nextVal\)/);
+  assert.match(src, /cine-hud-hidden/);
   const html = read('v2/index.html');
   const hudEnd = html.indexOf('</header>');
   assert.ok(hudEnd > 0);
@@ -163,7 +164,7 @@ test('v696: 처치 번개와 섬광은 보스를 덮지 않고 슬로모션에 �
   assert.match(killBlock, /spawnLightning\(\{ x: bx, y: 8\.5, z: bz \}, \{ x: bx, y: 0\.2, z: bz \}, \{[^}]*hold: 0\.08, fade: 0\.12/);
   assert.match(killBlock, /spawnImpactBurst\(z\.x, z\.z, \{ radius: 2\.0,[^}]*flash: false/);
   const vfx = read('v2/js/modules/simanVfx3d.js');
-  assert.match(vfx, /if \(opts\.flash !== false\) \{\s*spawnCoreGlowPool\(/);
+  assert.match(vfx, /if \(opts\.flash !== false \|\| !opts\.bossKill\) \{\s*spawnCoreGlowPool\(/);
   const main = read('v2/js/modules/mainLoop.js');
   assert.match(main, /bossFinishT \|\| 0\) > 0\) \? Math\.max\(dt, real \* 0\.5\) : dt/);
   const overlay = read('v2/js/modules/overlay2d.js');

@@ -33,9 +33,9 @@ test('v681: riposteSlash uses dedicated riposte body + bone articulation + dynam
   assert.equal(startHeroCinematicMotion(G, 'riposteSlash'), true);
   const out = stepHeroCinematicMotion(G, 0.08);
   assert.equal(out.active, true);
-  assert.ok(G.fit.position.z > 0.05, 'riposte must lunge forward');
-  assert.equal(applyHeroCinematicBones(G), true);
-  assert.ok(spine.rotation.x > 0 && armR.rotation.x < 0, 'riposte bone pose must coil spine and sweep armR upward');
+  assert.equal(HERO_CINE_PROFILES.riposteSlash.clip, 'slash');
+  assert.equal(applyHeroCinematicBones(G), false);
+  assert.equal(G.fit.position.z, 0);
 
   const cine = read('v2/js/modules/bossCinematic.js');
   const ce = read('v2/js/modules/combatEngine.js');

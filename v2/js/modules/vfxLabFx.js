@@ -1,6 +1,6 @@
 /* v2/js/modules/vfxLabFx.js — VFX.LAB 100% 원본 멀티레이어 풀링 매니저 (Zero-GC) */
-import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v696';
-import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v696';
+import { VfxLabSharedContext, VfxLabInstance } from './vfxLabEngine.js?v=v697';
+import { VFX_LAB_PRESETS } from './vfxLabPresets.js?v=v697';
 
 const POOL_COUNTS = {
   flamePillar: 2,

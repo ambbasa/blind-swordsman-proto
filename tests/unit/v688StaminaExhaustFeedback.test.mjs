@@ -47,13 +47,13 @@ test('v688 staminaExhaust 히어로 모션 프로파일·포즈·본 동작 검�
   assert.equal(startHeroCinematicMotion(G, 'staminaExhaust'), true);
   const out = stepHeroCinematicMotion(G, 0.12);
   assert.equal(out.active, true);
-  assert.ok(G.fit.rotation.x > 0, 'hunched forward pitch on exhaust');
-  assert.ok(G.fit.position.y < 0, 'lowered posture on exhaust');
+  assert.equal(HERO_CINE_PROFILES.staminaExhaust.clip, 'staminaExhaust');
+  assert.equal(G.fit.position.y, 0);
   assert.ok(out.swordPulse < 0.92, 'dimmed sword pulse on exhaust');
 
-  assert.equal(applyHeroCinematicBones(G), true);
-  assert.ok(G.spine.rotation.x > 0, 'spine slumped forward');
-  assert.ok(G.head.rotation.x > 0, 'head dropped on exhaust');
+  assert.equal(applyHeroCinematicBones(G), false);
+  assert.equal(G._heroCine.clip, 'staminaExhaust');
+  assert.equal(G._heroCine.clip, 'staminaExhaust');
 
   // 마무리 후 원위치 복귀
   for (let i = 0; i < 10; i++) stepHeroCinematicMotion(G, 0.05);

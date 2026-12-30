@@ -1,18 +1,18 @@
-import { createCombatJuice } from './combatJuice.js?v=v696'; import { inkToCoins } from './currencyUnify.js?v=v696';
-import { computeSchoolSynergies } from './runUpgrades.js?v=v696';
-import { signatureCut, signatureInput } from './signatureRites.js?v=v696';
-import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v696';
-import { createUpgradeApplier } from './upgradeApplier.js?v=v696';
-import { createCombatSummons } from './combatSummons.js?v=v696';
-import { createCombatParryCleave } from './combatParryCleave.js?v=v696';
+import { createCombatJuice } from './combatJuice.js?v=v697'; import { inkToCoins } from './currencyUnify.js?v=v697';
+import { computeSchoolSynergies } from './runUpgrades.js?v=v697';
+import { signatureCut, signatureInput } from './signatureRites.js?v=v697';
+import { cutTrialNode, overwhelmsFinale } from './actTrials.js?v=v697';
+import { createUpgradeApplier } from './upgradeApplier.js?v=v697';
+import { createCombatSummons } from './combatSummons.js?v=v697';
+import { createCombatParryCleave } from './combatParryCleave.js?v=v697';
 import { computeConditionalDmgMul, applyDashDmgSoftCap } from './combat.js';
-import { createCombatStatusEvo } from './combatStatusEvo.js?v=v696';
-import { createCombatVisualLoot } from './combatVisualLoot.js?v=v696';
-import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v696';
-import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v696';
-import { soulHitBonus, applyCastDeflect } from './bossSoulslikeA.js?v=v696';
-import { cutSigPropForPath } from './bossPathGimmicks.js?v=v696';
-import { noteGroggyComboHit, executionCinematicActive } from './soulslikeCombat.js?v=v696';
+import { createCombatStatusEvo } from './combatStatusEvo.js?v=v697';
+import { createCombatVisualLoot } from './combatVisualLoot.js?v=v697';
+import { resolveHitstopDuration, applyKillSlowMo } from './slashHitfeel.js?v=v697';
+import { BOSS_COMBAT_P1, isBossHyperArmor, recordFlurryHit, resolveBossHitstop, triggerBleedLifestealFx } from './bossCombatP1.js?v=v697';
+import { soulHitBonus, applyCastDeflect } from './bossSoulslikeA.js?v=v697';
+import { cutSigPropForPath } from './bossPathGimmicks.js?v=v697';
+import { noteGroggyComboHit, executionCinematicActive } from './soulslikeCombat.js?v=v697';
 /* v2/js/modules/combatEngine.js — 심안: 묵검 v1.26 전투 코어(일섬·패링·피해·상태이상·강화적용) */
 export function createCombatEngine(rt) {
   function findNearestZombie(ref, pred) {
@@ -1089,7 +1089,7 @@ function killZombie(z, rec, cause) {
       const rx = -uz, rz = ux;
       const bx = z.x + ux * 2.4 - rx * 2.8, bz = z.z + uz * 2.4 - rz * 2.8;
       rt.three.vfx3d.spawnLightning({ x: bx, y: 8.5, z: bz }, { x: bx, y: 0.2, z: bz }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.08, fade: 0.12, sparks: 8, widthMul: 0.55, haloR: 1.0 });
-      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.0, colorHex: 0xff8a2c, coreHex: 0xfff4d0, ring: true, crater: true, flash: false, sparkCount: 10, debrisCount: 8, smokeTint: 'soot', smokeCount: 4 });
+      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.0, colorHex: 0xff8a2c, coreHex: 0xfff4d0, ring: true, crater: true, flash: false, bossKill: true, sparkCount: 10, debrisCount: 8, smokeTint: 'soot', smokeCount: 4 });
       triggerGroundCrackHeat(z.x, z.z, 5.8, 0xffd26a);
     }
   } else rt.codexMon(z.type);

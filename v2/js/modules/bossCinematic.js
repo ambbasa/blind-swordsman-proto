@@ -5,7 +5,7 @@
 
 import { getStoryCutscene } from './storyData.js';
 import { MIDBOSS_INTRO_QUOTES } from './stages.js';
-import { clamp01 } from './mathUtil.js?v=v696';
+import { clamp01 } from './mathUtil.js?v=v697';
 
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -356,7 +356,10 @@ export function createBossCinematic(rt) {
     if (nextVal === _lastCineBarVal) return;
     _lastCineBarVal = nextVal;
     const hud = document.getElementById('hud');
-    if (hud && hud.classList) hud.classList.toggle('cine-hud-dim', !!nextVal);
+    const hideHud = nextVal === 'execution' || nextVal === 'execThrust' || nextVal === 'execDraw' || nextVal === 'kill';
+    if (hud && hud.classList) {
+      hud.classList.toggle('cine-hud-hidden', hideHud);
+    }
     const el = document.getElementById('cineBars');
     if (!el) return;
     if (nextVal) {

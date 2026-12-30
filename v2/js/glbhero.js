@@ -1,16 +1,16 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v696';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v696';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v697';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v697';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v696';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v696';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v696';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v696';
-import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v696';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v696';
+import { makeRig, tickPose } from './glbpose.js?v=v697';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v697';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v697';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v697';
+import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v697';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v697';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v696', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v697', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -46,7 +46,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v696', e);
+    console.warn('[심안] hero.glb?v=v697', e);
     pending = null;
     return null;
   });
@@ -385,31 +385,52 @@ function playOnly(G, name, fade, timeScale) {
   return true;
 }
 
+
+function playHeroCineClip(G, clip, dur) {
+  const act = G.actions[clip];
+  if (!act) return false;
+  const clipDur = act.getClip().duration || dur;
+  const ts = Math.min(2.2, Math.max(1, clipDur / Math.max(0.05, dur)));
+  playOnly(G, clip, 0.06, ts);
+  act.setLoop(THREE.LoopOnce, 1);
+  act.clampWhenFinished = true;
+  G._heroCineClip = clip;
+  G.lockT = Math.max(G.lockT || 0, clipDur / ts);
+  return true;
+}
+
+function stopHeroCineClip(G) {
+  if (!G._heroCineClip) return;
+  G._heroCineClip = null;
+  if (G._heroCine) G._heroCine.active = false;
+}
+
 export function triggerHeroGlbBurst(G, name, shape, sync) {
   if (!G) return;
+  stopHeroCineClip(G);
   let clipKey = name;
   let ts = 1.25;
   if (name === 'slash') {
     const seq = ['slash', 'slash2', 'slash3'].filter(function (k) { return !!G.actions[k]; });
     if (!seq.length) return;
-    const groundedSeq = ['slash', 'slash2'].filter(function (k) { return !!G.actions[k]; });
+    const groundedSeq = ['slash', 'slash2', 'slash3'].filter(function (k) { return !!G.actions[k]; });
     const pickSeq = groundedSeq.length ? groundedSeq : seq;
     if (sync && sync.clipKey && G.actions[sync.clipKey]) {
       clipKey = sync.clipKey;
-      ts = clipKey === 'slash2' ? 1.90 : 1.65;
-      G.lastComboStep = clipKey === 'slash2' ? 2 : 1;
+      ts = clipKey === 'slash3' ? 1.75 : (clipKey === 'slash2' ? 1.90 : 1.65);
+      G.lastComboStep = clipKey === 'slash3' ? 3 : (clipKey === 'slash2' ? 2 : 1);
     } else if (shape === 'hline' && G.actions.slash) {
       clipKey = 'slash'; ts = 1.55; G.lastComboStep = 1;
     } else if (shape === 'vline' || shape === 'bolt' || shape === 'free') {
       const gIdx = (G.comboTimer > 0) ? (G.comboIdx % pickSeq.length) : 0;
       clipKey = pickSeq[gIdx];
-      ts = clipKey === 'slash2' ? 1.95 : 1.65;
-      G.lastComboStep = clipKey === 'slash2' ? 2 : 1;
+      ts = clipKey === 'slash3' ? 1.75 : (clipKey === 'slash2' ? 1.95 : 1.65);
+      G.lastComboStep = clipKey === 'slash3' ? 3 : (clipKey === 'slash2' ? 2 : 1);
     } else {
       const idx = (G.comboTimer > 0) ? (G.comboIdx % pickSeq.length) : 0;
       clipKey = pickSeq[idx];
       G.lastComboStep = idx + 1;
-      ts = clipKey === 'slash2' ? 1.85 : 1.55;
+      ts = clipKey === 'slash3' ? 1.75 : (clipKey === 'slash2' ? 1.85 : 1.55);
     }
     G.comboIdx = (G.comboIdx + 1) % seq.length;
     G.comboTimer = 1.15;
@@ -457,6 +478,9 @@ export function tickHeroGlb(G, H, dt) {
   G.comboTimer = Math.max(0, (G.comboTimer || 0) - dt);
 
   const isDash = !!H.wasDash;
+  const burstEdge = (H.burst === 'slash' && G.prevBurst !== 'slash') || (H.burst === 'hit' && G.prevBurst !== 'hit');
+  const dashEdge = isDash && !G.prevDash;
+  if ((burstEdge || dashEdge) && !H.heroCineReq) stopHeroCineClip(G);
   if (H.burst === 'slash' && G.prevBurst !== 'slash') {
     triggerHeroGlbBurst(G, 'slash');
   } else if (H.burst === 'hit' && G.prevBurst !== 'hit') {
@@ -470,7 +494,14 @@ export function tickHeroGlb(G, H, dt) {
   G.prevBurst = H.burst;
   G.prevDash = isDash;
 
-  if (G.lockT <= 0 && !H.burst) {
+  if (G._heroCineClip && G.cur === G._heroCineClip) {
+    const cineAct = G.actions[G._heroCineClip];
+    const cineDur = cineAct && cineAct.getClip ? cineAct.getClip().duration : 0;
+    if (!cineAct || cineAct.time >= cineDur - 0.001) G._heroCineClip = null;
+  } else if (G._heroCineClip && G.cur !== G._heroCineClip) {
+    G._heroCineClip = null;
+  }
+  if (G.lockT <= 0 && !H.burst && !G._heroCineClip) {
     const want = H.base === 'walk' ? 'walk' : 'idle';
     if (want !== G.cur && G.actions[want]) {
       playOnly(G, want, 0.14, 1);
@@ -494,7 +525,11 @@ export function tickHeroGlb(G, H, dt) {
   const _leanSp = stepBoneSpring(G._heroLeanSp || (G._heroLeanSp = { x: 0, y: 0, z: 0 }), 0, 0, _tgtRoll, 12, dt);
   if (G.fit && G.fit.rotation && !(G._heroCine && G._heroCine.active)) G.fit.rotation.z = _leanSp.z;
 
-  if (H.heroCineReq) startHeroCinematicMotion(G, H.heroCineReq);
+  if (H.heroCineReq) {
+    startHeroCinematicMotion(G, H.heroCineReq);
+    const cineProf = G._heroCine;
+    if (cineProf && cineProf.clip) playHeroCineClip(G, cineProf.clip, cineProf.dur);
+  }
   const _hCine = stepHeroCinematicMotion(G, dt);
   G.mixer.update(dt);
   applyHeroCinematicBones(G);

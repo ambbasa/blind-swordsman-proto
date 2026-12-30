@@ -3,14 +3,14 @@
  * - Zero-GC(영웅당 단일 _heroCine/_heroExpBones/_heroCineOut 슬롯 재사용), 셰이더 재링크 없음 */
 
 export const HERO_CINE_PROFILES = {
-  parryDeflect:       { dur: 0.32, body: 'deflect',  cloakBoost: 1.35, swordPulse: 1.85 },
-  parryChainFinisher: { dur: 0.38, body: 'chain',    cloakBoost: 1.65, swordPulse: 2.35 },
-  execThrust:         { dur: 0.36, body: 'thrust',   cloakBoost: 1.80, swordPulse: 2.50 },
-  execDraw:           { dur: 0.46, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10 },
-  riposteSlash:       { dur: 0.34, body: 'riposte',  cloakBoost: 1.55, swordPulse: 2.25 },
-  justEvade:          { dur: 0.30, body: 'evade',    cloakBoost: 1.75, swordPulse: 1.95 },
-  staminaExhaust:     { dur: 0.36, body: 'exhaust',  cloakBoost: 0.85, swordPulse: 0.65 },
-  drawCharge:         { dur: 0.42, body: 'charge',   cloakBoost: 1.25, swordPulse: 1.70 },
+  parryDeflect:       { dur: 0.32, body: 'deflect',  cloakBoost: 1.35, swordPulse: 1.85, clip: 'block' },
+  parryChainFinisher: { dur: 0.38, body: 'chain',    cloakBoost: 1.65, swordPulse: 2.35, clip: 'block' },
+  execThrust:         { dur: 0.36, body: 'thrust',   cloakBoost: 1.80, swordPulse: 2.50, clip: 'execThrust' },
+  execDraw:           { dur: 0.46, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10, clip: 'execDraw' },
+  riposteSlash:       { dur: 0.34, body: 'riposte',  cloakBoost: 1.55, swordPulse: 2.25, clip: 'slash' },
+  justEvade:          { dur: 0.30, body: 'evade',    cloakBoost: 1.75, swordPulse: 1.95, clip: 'dodge' },
+  staminaExhaust:     { dur: 0.36, body: 'exhaust',  cloakBoost: 0.85, swordPulse: 0.65, clip: 'staminaExhaust' },
+  drawCharge:         { dur: 0.42, body: 'charge',   cloakBoost: 1.25, swordPulse: 1.70, clip: 'drawCharge' },
   landBrake:          { dur: 0.24, body: 'brake',    cloakBoost: 1.15, swordPulse: 0.96 }
 };
 
@@ -68,6 +68,7 @@ export function startHeroCinematicMotion(G, reqName) {
   st.body = prof.body;
   st.t = 0;
   st.dur = prof.dur;
+  st.clip = prof.clip || '';
   st.dirSign = (st.dirSign || 1) * -1;
   st.cloakBoost = prof.cloakBoost;
   st.swordPulse = prof.swordPulse;
@@ -95,6 +96,12 @@ export function stepHeroCinematicMotion(G, dt) {
     return out;
   }
   const u = Math.max(0, Math.min(1, st.t / Math.max(0.01, st.dur)));
+  if (st.clip) {
+    out.active = true;
+    out.cloakBoost = st.cloakBoost;
+    out.swordPulse = st.swordPulse;
+    return out;
+  }
   const tgt = getHeroTarget(G);
   const d = st.dirSign || 1;
   let rx = 0, ry = 0, rz = 0, py = 0, pz = 0, env = 0;
@@ -192,6 +199,7 @@ function addHeroBoneRot(bone, rx, ry, rz) {
 export function applyHeroCinematicBones(G) {
   const st = G && G._heroCine;
   if (!st || !st.active || st.dur <= 0) return false;
+  if (st.clip) return false;
   const bones = cacheHeroExpressiveBones(G);
   if (!bones || (!bones.spine && !bones.head && !bones.armR)) return false;
   const u = Math.max(0, Math.min(1, st.t / st.dur));

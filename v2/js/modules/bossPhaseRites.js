@@ -1,12 +1,12 @@
-import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v696';
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v696';
+import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v697';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v697';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v696';
-import { newSignature } from './signatureRites.js?v=v696';
-import { createTrial } from './actTrials.js?v=v696';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v696';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v696';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v696';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v697';
+import { newSignature } from './signatureRites.js?v=v697';
+import { createTrial } from './actTrials.js?v=v697';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v697';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v697';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v697';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -399,7 +399,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v696').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v697').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;

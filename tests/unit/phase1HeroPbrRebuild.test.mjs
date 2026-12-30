@@ -29,7 +29,7 @@ function parseGlbJson(filePath) {
   return { bytes: buf.length, gltf: JSON.parse(buf.slice(20, 20 + jsonLen).toString('utf8')) };
 }
 
-test('hero.glb meets Phase 1 polygon budget (<= 11,000 tris), 5 PBR material slots, 42 joints, 8 animations', () => {
+test('hero.glb meets Phase 1 polygon budget (<= 11,000 tris), 5 PBR material slots, 42 joints, 12 animations', () => {
   const heroPath = path.join(ROOT, 'v2/assets/models/hero.glb');
   const { bytes, gltf } = parseGlbJson(heroPath);
   assert.ok(bytes > 100_000 && bytes < 1_050_000, `hero.glb size out of range: ${bytes}`);
@@ -53,7 +53,7 @@ test('hero.glb meets Phase 1 polygon budget (<= 11,000 tris), 5 PBR material slo
   assert.equal(gltf.skins[0].joints.length, 42, 'preserve exact 42 bones');
 
   const animNames = (gltf.animations || []).map((a) => a.name).sort();
-  assert.deepEqual(animNames, ['block', 'dodge', 'hit', 'idle', 'slash', 'slash2', 'slash3', 'walk']);
+  assert.deepEqual(animNames, ['block', 'dodge', 'drawCharge', 'execDraw', 'execThrust', 'hit', 'idle', 'slash', 'slash2', 'slash3', 'staminaExhaust', 'walk']);
 });
 
 test('hero.glb contains hand_r plus all 5 Phase 2 cosmetic socket nodes parented under bones', () => {

@@ -137,9 +137,9 @@ test('v692: 주인공 drawCharge·landBrake 시네마틱 포즈 및 glbboss/glbh
   assert.equal(startHeroCinematicMotion(G, 'drawCharge'), true);
   stepHeroCinematicMotion(G, 0.05); stepHeroCinematicMotion(G, 0.05); const outCharge = stepHeroCinematicMotion(G, 0.05);
   assert.equal(outCharge.active, true);
-  assert.ok(G.fit.position.y < -0.05, '발도 차징 시 무게중심 하강');
-  assert.equal(applyHeroCinematicBones(G), true);
-  assert.ok(spine.rx > 0.1, '발도 차징 시 상체 전경');
+  assert.equal(HERO_CINE_PROFILES.drawCharge.clip, 'drawCharge');
+  assert.equal(applyHeroCinematicBones(G), false);
+  assert.equal(G._heroCine.clip, 'drawCharge');
 
   assert.equal(startHeroCinematicMotion(G, 'landBrake'), true);
   const outBrake = stepHeroCinematicMotion(G, 0.08);

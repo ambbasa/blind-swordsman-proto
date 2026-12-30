@@ -33,10 +33,10 @@ test('v686: justEvade hero profile + evade dynamic camera wire into dashControll
   assert.equal(startHeroCinematicMotion(G, 'justEvade'), true);
   const out = stepHeroCinematicMotion(G, 0.08);
   assert.equal(out.active, true);
-  assert.ok(G.fit.position.y < -0.02, 'justEvade must drop center of gravity');
+  assert.equal(HERO_CINE_PROFILES.justEvade.clip, 'dodge');
   assert.ok(out.cloakBoost > 0.6, 'justEvade must billow cloak');
-  assert.equal(applyHeroCinematicBones(G), true);
-  assert.ok(spine.rotation.x > 0 && head.rotation.x < 0, 'justEvade must lean torso and counter-stabilize head');
+  assert.equal(applyHeroCinematicBones(G), false);
+  assert.equal(G._heroCine.clip, 'dodge');
 
   const bc = read('v2/js/modules/bossCinematic.js');
   const dc = read('v2/js/modules/dashController.js');

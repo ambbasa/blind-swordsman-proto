@@ -53,8 +53,8 @@ test('v676: hero cinematic motion drives parryDeflect, parryChainFinisher, execT
   assert.equal(o1.active, true);
   assert.ok(o1.cloakBoost > 0.5, 'cloak boost rises during execution thrust');
   assert.ok(o1.swordPulse > 1.3, 'sword glow pulse rises during execution thrust');
-  assert.ok(G.fit.rotation.x > 0.05, 'hero leans forward into thrust');
-  assert.ok(G.fit.position.z > 0.02, 'hero steps forward into thrust');
+  assert.equal(HERO_CINE_PROFILES.execThrust.clip, 'execThrust');
+  assert.equal(G.fit.rotation.x, 0);
 
   for (let i = 0; i < 12; i++) stepHeroCinematicMotion(G, 0.05);
   assert.equal(G._heroCine.active, false);
@@ -74,9 +74,8 @@ test('v676: cacheHeroExpressiveBones & applyHeroCinematicBones articulate spine/
   assert.equal(startHeroCinematicMotion(G, 'parryChainFinisher'), true);
   stepHeroCinematicMotion(G, 0.05);
   stepHeroCinematicMotion(G, 0.05);
-  assert.equal(applyHeroCinematicBones(G), true);
-  assert.ok(G.spine.rx < -0.02, 'spine braces backward on parry chain');
-  assert.ok(Math.abs(G.armR.rx) > 0.05, 'sword arm kicks on parry deflection');
+  assert.equal(applyHeroCinematicBones(G), false);
+  assert.equal(HERO_CINE_PROFILES.parryChainFinisher.clip, 'block');
 
   assert.ok(read('v2/js/glbhero.js').includes('stepHeroCinematicMotion'));
   assert.ok(read('v2/js/glbhero.js').includes('applyHeroCinematicBones'));

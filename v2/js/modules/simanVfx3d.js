@@ -5,14 +5,14 @@ export const BATTLE_SCAR_MIN_DUR = 24.0;
  * Unified zero-GC PBR 3D Combat VFX Engine (Alderford terrain-hugging ARPG + Defilade physical impact)
  */
 import * as THREE from 'three';
-import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v696';
-import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v696';
+import { evalForwardCrescentFrame } from './slashHitfeel.js?v=v697';
+import { createBossCombatVfxP2 } from './bossCombatVfxP2.js?v=v697';
 import {
   SMOKE_TINTS, GROUND_MARK_MODES, SLASH_SEGMENTS,
   generateLightningTree, initVfxPools,
   spawnCrossGlint, spawnBossAfterimagePool, updateCrossAndAfterimages, clearCrossAndAfterimages, precompileVfxPools,
   spawnCoreGlowPool, stepCoreGlowPool,
-} from './simanVfxPools.js?v=v696';
+} from './simanVfxPools.js?v=v697';
 
 export class SimanVfx3D {
   constructor(scene, opts = {}) {
@@ -484,7 +484,7 @@ export class SimanVfx3D {
   }
     spawnImpactBurst(x, z, opts = {}) {
     if (this.quality === 'off') return;
-    if (opts.flash !== false) {
+    if (opts.flash !== false || !opts.bossKill) {
       spawnCoreGlowPool(this, x, 1.05, z, opts.colorHex != null ? opts.colorHex : 0xffd26a, Math.min(3.2, (opts.radius || 2.2) * 1.10), 0.22, 0.28);
     }
     const radius = opts.radius != null ? opts.radius : 1.8;
