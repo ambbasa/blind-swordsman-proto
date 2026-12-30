@@ -3,14 +3,14 @@
  * - Zero-GC(영웅당 단일 _heroCine/_heroExpBones/_heroCineOut 슬롯 재사용), 셰이더 재링크 없음 */
 
 export const HERO_CINE_PROFILES = {
-  parryDeflect:       { dur: 0.32, body: 'deflect',  cloakBoost: 1.35, swordPulse: 1.85, clip: 'block' },
-  parryChainFinisher: { dur: 0.38, body: 'chain',    cloakBoost: 1.65, swordPulse: 2.35, clip: 'block' },
-  execThrust:         { dur: 0.36, body: 'thrust',   cloakBoost: 1.80, swordPulse: 2.50, clip: 'execThrust' },
-  execDraw:           { dur: 0.46, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10, clip: 'execDraw' },
-  riposteSlash:       { dur: 0.34, body: 'riposte',  cloakBoost: 1.55, swordPulse: 2.25, clip: 'slash' },
-  justEvade:          { dur: 0.30, body: 'evade',    cloakBoost: 1.75, swordPulse: 1.95, clip: 'dodge' },
-  drawCharge:         { dur: 0.42, body: 'charge',   cloakBoost: 1.25, swordPulse: 1.70, clip: 'drawCharge' },
-  landBrake:          { dur: 0.24, body: 'brake',    cloakBoost: 1.15, swordPulse: 0.96 }
+  parryDeflect:       { dur: 0.42, maxTs: 1.80, body: 'deflect',  cloakBoost: 1.35, swordPulse: 1.85, clip: 'block' },
+  parryChainFinisher: { dur: 0.48, maxTs: 1.70, body: 'chain',    cloakBoost: 1.65, swordPulse: 2.35, clip: 'block' },
+  execThrust:         { dur: 0.44, maxTs: 1.55, body: 'thrust',   cloakBoost: 1.80, swordPulse: 2.50, clip: 'execThrust' },
+  execDraw:           { dur: 0.56, maxTs: 1.60, body: 'draw',     cloakBoost: 1.55, swordPulse: 2.10, clip: 'execDraw' },
+  riposteSlash:       { dur: 0.44, maxTs: 1.65, body: 'riposte',  cloakBoost: 1.55, swordPulse: 2.25, clip: 'slash' },
+  justEvade:          { dur: 0.38, maxTs: 1.75, body: 'evade',    cloakBoost: 1.75, swordPulse: 1.95, clip: 'dodge' },
+  drawCharge:         { dur: 0.52, maxTs: 1.80, body: 'charge',   cloakBoost: 1.25, swordPulse: 1.70, clip: 'drawCharge' },
+  landBrake:          { dur: 0.28, body: 'brake',    cloakBoost: 1.15, swordPulse: 0.96 }
 };
 
 try {

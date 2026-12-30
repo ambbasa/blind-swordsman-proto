@@ -444,18 +444,18 @@
       stepHeroCinematicMotion,
       applyHeroCinematicBones,
       cancelHeroCinematicMotion
-    } from './js/modules/heroCinematicMotion.js?v=v701';
+    } from './js/modules/heroCinematicMotion.js?v=v702';
     import {
       CINE_MOTION_PROFILES,
       BOSS_CINE_TUNING,
       sampleCineTimeScale
-    } from './js/modules/bossCinematicMotion.js?v=v701';
+    } from './js/modules/bossCinematicMotion.js?v=v702';
     import {
       COMBAT_ANIM_LIMITS,
       ARCHETYPE_CINE_DEFAULTS,
       HERO_ACTION_RHYTHM,
       evalHeroActionTimeScale
-    } from './js/modules/soulslikeMotionAuto.js?v=v701';
+    } from './js/modules/soulslikeMotionAuto.js?v=v702';
 
     const OVERRIDE_KEY = 'siman_motion_overrides_v1';
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -495,7 +495,7 @@
       selectedBossId: 'dokkaebi_boss',
       selectedRhythm: 'slash',
       playing: true,
-      loop: true,
+      loop: true, loopPauseLeft: 0,
       playbackSpeed: 1.0,
       elapsed: 0,
       dirty: false
@@ -659,7 +659,7 @@
     async function attachHeroWeapon(entry) {
       if (!entry || !entry.isHero || entry.weaponAttached || !entry.handR) return;
       try {
-        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v701');
+        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v702');
         entry.root.traverse((o) => { if (o.isMesh && /hero_sword/i.test(o.name)) o.visible = false; });
         const slot = new THREE.Group();
         slot.position.set(-0.0477, 0.0219, 0.0183);
@@ -685,7 +685,7 @@
       const key = isBoss ? ('boss:' + state.selectedBossId) : 'hero';
       if (modelCache.has(key)) { activateEntry(modelCache.get(key)); return; }
 
-      const url = isBoss ? `./assets/models/monsters/${state.selectedBossId}.glb?v=v701` : './assets/models/hero.glb?v=v701';
+      const url = isBoss ? `./assets/models/monsters/${state.selectedBossId}.glb?v=v702` : './assets/models/hero.glb?v=v702';
       const name = isBoss ? `${state.selectedBossId}.glb` : 'hero.glb';
       const targetH = isBoss ? (state.selectedBossId.includes('imugi') ? 2.55 : state.selectedBossId.includes('gumiho') ? 2.0 : 2.30) : 1.82;
 
@@ -963,7 +963,7 @@
 
         // Weapon trail
         entry.fit.updateMatrixWorld(true);
-        const showTrail = document.getElementById('chkTrail').checked;
+        const showTrail = document.getElementById('chkTrail').checked && entry.swordMats.length > 0;
         trailLine.visible = showTrail;
         if (showTrail && state.playing) {
           const tip = new THREE.Vector3();
@@ -1448,13 +1448,18 @@
       prevNow = now;
       const dur = getActiveDuration();
       if (state.playing) {
-        state.elapsed += dt * state.playbackSpeed;
-        if (state.elapsed >= dur) {
-          if (state.loop) { state.elapsed = state.elapsed % dur; resetTrail(); }
-          else { state.elapsed = dur; state.playing = false; syncPlayBtn(); }
+        if (state.loopPauseLeft > 0) {
+          state.loopPauseLeft = Math.max(0, state.loopPauseLeft - dt);
+          if (state.loopPauseLeft === 0) { state.elapsed = 0; resetTrail(); }
+        } else {
+          state.elapsed += dt * state.playbackSpeed;
+          if (state.elapsed >= dur) {
+            if (state.loop) { state.elapsed = dur; state.loopPauseLeft = 0.45; }
+            else { state.elapsed = dur; state.playing = false; syncPlayBtn(); }
+          }
+          applyPoseAtTime(state.elapsed);
+          drawCurveCanvas();
         }
-        applyPoseAtTime(state.elapsed);
-        drawCurveCanvas();
       }
       renderer.render(scene, camera);
     }

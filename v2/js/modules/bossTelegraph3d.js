@@ -1,5 +1,5 @@
-import { clamp01 } from './mathUtil.js?v=v701';
-import { answerOfBoss, goldParryWindow, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v701';
+import { clamp01 } from './mathUtil.js?v=v702';
+import { answerOfBoss, goldParryWindow, signatureJustDodgeRem, ANSWER_RULES } from './bossAnswerRules.js?v=v702';
 export const TELEGRAPH_VERT = [
   'varying vec2 vUv;',
   'void main() {',

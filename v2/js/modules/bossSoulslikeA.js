@@ -1,4 +1,4 @@
-import { takeLethalCounter } from './bossCombatP1.js?v=v701';
+import { takeLethalCounter } from './bossCombatP1.js?v=v702';
 export const SOUL_A = Object.freeze({
   prep: 0.35,
   hold: 0.40,
