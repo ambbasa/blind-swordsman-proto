@@ -1294,35 +1294,29 @@ function updateCam(dt, realDt) {
     return;
   }
 
-  let tx = targetX, tz = targetZ;
+  const rdt = (realDt != null && realDt > 0) ? realDt : dt, b = rt.S.boss;
+  const _inKillFinish = !!((rt.S.bossFinishT || 0) > 0 && b && !b.hidden);
+  const _focusDt = _inKillFinish ? rdt : dt;
+  let tx = targetX, tz = targetZ, leadX = 0, leadZ = 0;
   const _reduceCam = (rt.a11yShake && rt.a11yShake());
   if (!rt.S._camLead) rt.S._camLead = { x: 0, z: 0 };
-  let leadX = 0, leadZ = 0;
-  if (!_reduceCam) {
+  if (!_reduceCam && !_inKillFinish) {
     if (rt.S.dash) {
-      const dx = rt.S.dash.to.x - rt.S.dash.from.x, dz = rt.S.dash.to.z - rt.S.dash.from.z;
-      const L = Math.hypot(dx, dz);
+      const dx = rt.S.dash.to.x - rt.S.dash.from.x, dz = rt.S.dash.to.z - rt.S.dash.from.z, L = Math.hypot(dx, dz);
       if (L > 1e-4) { leadX = dx / L * 1.45; leadZ = dz / L * 1.45; }
     } else if (rt.S.hero && rt.S.hero.facing != null) {
       const fa = rt.S.hero.facing;
-      leadX = Math.sin(fa) * 0.55;
-      leadZ = Math.cos(fa) * 0.55;
+      leadX = Math.sin(fa) * 0.55; leadZ = Math.cos(fa) * 0.55;
     }
   }
-  const leadK = camLerpK(0.14, dt);
-  rt.S._camLead.x += (leadX - rt.S._camLead.x) * leadK;
-  rt.S._camLead.z += (leadZ - rt.S._camLead.z) * leadK;
-  tx += rt.S._camLead.x;
-  tz += rt.S._camLead.z;
-  const b = rt.S.boss;
+  const leadK = camLerpK(0.14, _focusDt);
+  rt.S._camLead.x += (leadX - rt.S._camLead.x) * leadK; rt.S._camLead.z += (leadZ - rt.S._camLead.z) * leadK;
+  tx += rt.S._camLead.x; tz += rt.S._camLead.z;
   const _midBuf = rt.S._bossMidBuf || (rt.S._bossMidBuf = { x: 0, z: 0, active: false });
-  const _mid = computeBossMidpointTarget(rt.S.hero, b, !!(rt.arenaActive && rt.arenaActive()), _midBuf);
-  const _wantMidW = _mid.active ? 1 : 0;
-  rt.S._bossMidW = (rt.S._bossMidW || 0) + (_wantMidW - (rt.S._bossMidW || 0)) * camLerpK(0.14, dt);
-  if (rt.S._bossMidW > 0.001) {
-    tx += (_mid.x - targetX) * rt.S._bossMidW;
-    tz += (_mid.z - targetZ) * rt.S._bossMidW;
-  }
+  const _arenaOn = !!((rt.arenaActive && rt.arenaActive()) || _inKillFinish);
+  const _mid = computeBossMidpointTarget(rt.S.hero, b, _arenaOn, _midBuf, _inKillFinish);
+  rt.S._bossMidW = (rt.S._bossMidW || 0) + ((_mid.active ? 1 : 0) - (rt.S._bossMidW || 0)) * camLerpK(0.14, _focusDt);
+  if (rt.S._bossMidW > 0.001) { tx += (_mid.x - targetX) * rt.S._bossMidW; tz += (_mid.z - targetZ) * rt.S._bossMidW; }
 
   const wb = rt.worldBounds();
   if (wb) {
@@ -1339,12 +1333,11 @@ function updateCam(dt, realDt) {
     if (ro > R) { tx = wb.x + dx * R / ro; tz = wb.z + dz * R / ro; }
   }
 
-  rt.S.cam.x += (tx - rt.S.cam.x) * camLerpK(0.10, dt);
-  rt.S.cam.z += (tz - rt.S.cam.z) * camLerpK(0.10, dt);
+  rt.S.cam.x += (tx - rt.S.cam.x) * camLerpK(0.10, _focusDt);
+  rt.S.cam.z += (tz - rt.S.cam.z) * camLerpK(0.10, _focusDt);
   if (!rt.S.focus) rt.S.focus = { x: rt.S.cam.x, z: rt.S.cam.z };
-  rt.S.focus.x += (rt.S.cam.x - rt.S.focus.x) * camLerpK(0.17, dt);
-  rt.S.focus.z += (rt.S.cam.z - rt.S.focus.z) * camLerpK(0.17, dt);
-  const rdt = (realDt != null && realDt > 0) ? realDt : dt;
+  rt.S.focus.x += (rt.S.cam.x - rt.S.focus.x) * camLerpK(0.17, _focusDt);
+  rt.S.focus.z += (rt.S.cam.z - rt.S.focus.z) * camLerpK(0.17, _focusDt);
   let sx = 0, sy = 0, sz = 0, trauma = 0;
   if (rt.S.recoil && rt.S.recoil.t > 0) {
     rt.S.recoil.t -= rdt;

@@ -556,13 +556,13 @@ export class SimanVfx3D {
     if (this.quality === 'off') return;
     const isJust = !!opts.isJust;
     const sc = opts.scale != null ? opts.scale : 1.0;
-    this.spawnShockRing(x, z, { r0: 0.3 * sc, r1: (isJust ? 3.0 : 2.1) * sc, colorHex: isJust ? 0xffc83a : 0xffe2a0, coreHex: 0xffffff, dur: isJust ? 0.34 : 0.24 });
+    this.spawnShockRing(x, z, { r0: 0.25 * sc, r1: (isJust ? 2.4 : 1.7) * sc, colorHex: isJust ? 0xffc83a : 0xffe2a0, coreHex: 0xffffff, dur: isJust ? 0.30 : 0.22 });
     this.spawnSparks(x, z, isJust ? 12 : 8, { y: 1.05, color: isJust ? 0xfff1b0 : 0xffd36a, speed: isJust ? 8.0 : 6.5 });
     this._tmpCol.setHex(isJust ? 0xffd36a : 0xfff4dc);
     this._tmpCoreCol.setHex(0xffffff);
-    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, (isJust ? 2.8 : 1.9) * sc, 0.12);
-    this._spawnCrossGlint(x, 1.1, z, (isJust ? 4.6 : 3.2) * sc, 0.12);
-    if (this._lights) this._lights.burst(x, 1.3, z, { color: isJust ? 0xffd36a : 0xfff1d0, intensity: isJust ? 5.5 : 3.6, duration: isJust ? 0.18 : 0.12, distance: 8 });
+    this._spawnStrikeHalo(x, z, this._tmpCol, this._tmpCoreCol, (isJust ? 1.8 : 1.3) * sc, 0.10);
+    this._spawnCrossGlint(x, 1.1, z, (isJust ? 2.8 : 2.0) * sc, 0.10);
+    if (this._lights) this._lights.burst(x, 1.3, z, { color: isJust ? 0xffd36a : 0xfff1d0, intensity: (isJust ? 3.2 : 2.2) * sc, duration: isJust ? 0.14 : 0.10, distance: 7 });
   }
   spawnCleaveNova(x, z, opts = {}) {
     if (this.quality === 'off') return;

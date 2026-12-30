@@ -524,7 +524,8 @@ function loop(ts) {
       const st = (rt.S && rt.S.dash) ? 'dash' : 'idle';
       let hvx = 0, hvz = 0;
       if (rt.S && rt.S.dash) { hvx = rt.S.dash.to.x - rt.S.dash.from.x; hvz = rt.S.dash.to.z - rt.S.dash.from.z; }
-      const heroDt = (rt.S && rt.S.playing) ? (rt.S.hitstop > 0 ? 0 : dt) : raw;
+      const inExec = !!(rt.S && rt.S._execCine && !rt.S._execCine.done);
+      const heroDt = (rt.S && rt.S.playing) ? (inExec ? raw : (rt.S.hitstop > 0 ? 0 : dt)) : raw;
       rt.art.tickChar(rt.three.heroSpr, 'hero', st, heroDt, hvx, hvz);
       const spr = rt.three.heroSpr.userData && rt.three.heroSpr.userData.sprite;
       if (spr) {

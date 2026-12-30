@@ -336,12 +336,18 @@ export function createBossCinematic(rt) {
     evade:     { dur: 0.34, zoomFov: -2.4, zoomDist: 1.05, tiltRoll: 0.024, tiltY: -0.22, orbitRad: 0.14, rimPeak: 30 },
     phase:     { dur: 1.25, zoomFov: -2.2, zoomDist: 1.06, tiltRoll: 0.016, tiltY: 0.35, orbitRad: 0.09, rimPeak: 42 },
     execution: { dur: 1.15, zoomFov: 8.0, zoomDist: 0.62, tiltRoll: 0.020, tiltY: -2.6, orbitRad: 0.10, rimPeak: 46, hold: true },
-    execThrust:{ dur: 0.42, zoomFov: 8.5, zoomDist: 0.60, tiltRoll: 0.016, tiltY: -2.8, orbitRad: 0.06, rimPeak: 52, hold: true },
-    execDraw:  { dur: 0.52, zoomFov: 8.0, zoomDist: 0.62, tiltRoll: -0.016, tiltY: -2.4, orbitRad: -0.08, rimPeak: 54, hold: true },
+    execThrust:{ dur: 0.48, zoomFov: 8.5, zoomDist: 0.60, tiltRoll: 0.016, tiltY: -2.8, orbitRad: 0.06, rimPeak: 52, hold: true },
+    execDraw:  { dur: 0.58, zoomFov: 8.0, zoomDist: 0.62, tiltRoll: -0.016, tiltY: -2.4, orbitRad: -0.08, rimPeak: 54, hold: true },
     punish:    { dur: 0.62, zoomFov: 2.6, zoomDist: 0.93, tiltRoll: 0.015, tiltY: -0.28, orbitRad: 0.06, rimPeak: 28 },
-    kill:      { dur: 1.35, zoomFov: 8.0, zoomDist: 0.62, tiltRoll: 0.018, tiltY: -2.6, orbitRad: 0.12, rimPeak: 50, hold: true }
+    kill:      { dur: 1.35, zoomFov: 4.5, zoomDist: 0.64, tiltRoll: 0.018, tiltY: -2.4, orbitRad: 0.10, rimPeak: 50, hold: true }
   };
-  const _dynCam = { active: false, kind: null, t: 0, dur: 0.5, zoomFov: 0, zoomDist: 1, tiltRoll: 0, tiltY: 0, orbitRad: 0, rimPeak: 0, sign: 1, hold: false };
+  const _execDynKinds = { execution: 1, execThrust: 1, execDraw: 1 };
+  const _dynCam = {
+    active: false, kind: null, t: 0, dur: 0.5, zoomFov: 0, zoomDist: 1, tiltRoll: 0, tiltY: 0, orbitRad: 0, rimPeak: 0, sign: 1, hold: false,
+    chained: false,
+    curZoomDist: 1, curZoomFov: 0, curTiltRoll: 0, curTiltY: 0, curOrbitRad: 0, curRim: 0,
+    fromZoomDist: 1, fromZoomFov: 0, fromTiltRoll: 0, fromTiltY: 0, fromOrbitRad: 0, fromRim: 0
+  };
   const _cineBarKinds = { execution: 1, execThrust: 1, execDraw: 1, phase: 1, kill: 1 };
   let _lastCineBarVal = '';
   function syncCineBars(kind) {
@@ -395,6 +401,23 @@ export function createBossCinematic(rt) {
       syncCineBars('');
       return false;
     }
+    const chain = !!(_dynCam.active && _execDynKinds[_dynCam.kind] && _execDynKinds[kind]);
+    if (chain) {
+      _dynCam.fromZoomDist = _dynCam.curZoomDist;
+      _dynCam.fromZoomFov = _dynCam.curZoomFov;
+      _dynCam.fromTiltRoll = _dynCam.curTiltRoll;
+      _dynCam.fromTiltY = _dynCam.curTiltY;
+      _dynCam.fromOrbitRad = _dynCam.curOrbitRad;
+      _dynCam.fromRim = _dynCam.curRim;
+    } else {
+      _dynCam.curZoomDist = 1;
+      _dynCam.curZoomFov = 0;
+      _dynCam.curTiltRoll = 0;
+      _dynCam.curTiltY = 0;
+      _dynCam.curOrbitRad = 0;
+      _dynCam.curRim = 0;
+    }
+    _dynCam.chained = chain;
     _dynCam.active = true;
     _dynCam.kind = kind;
     _dynCam.t = 0;
@@ -415,6 +438,7 @@ export function createBossCinematic(rt) {
     if (!_dynCam.active) return _dynNeutral;
     if ((rt.reducedMotion && rt.reducedMotion()) || (rt.a11yShake && rt.a11yShake())) {
       _dynCam.active = false;
+      _dynCam.chained = false;
       syncDynRimLight(0);
       syncCineBars('');
       return _dynNeutral;
@@ -422,37 +446,82 @@ export function createBossCinematic(rt) {
     _dynCam.t += Math.min(0.05, Math.max(0, dt || 0));
     if (_dynCam.t >= _dynCam.dur) {
       _dynCam.active = false;
+      _dynCam.chained = false;
       syncDynRimLight(0);
       syncCineBars('');
       return _dynNeutral;
     }
     const p = _dynCam.t / Math.max(0.01, _dynCam.dur);
-    let env;
-    if (_dynCam.hold) {
-      if (p < 0.16) {
-        const a = p / 0.16;
-        env = a * a * (3 - 2 * a);
+    let zoomDist, zoomFov, tiltRoll, tiltY, orbitRad, rimEnv;
+    const tgtRoll = _dynCam.tiltRoll * _dynCam.sign;
+    const tgtOrbit = _dynCam.orbitRad * _dynCam.sign;
+    if (_dynCam.chained) {
+      if (p < 0.22) {
+        const a = p / 0.22;
+        const b = a * a * (3 - 2 * a);
+        zoomDist = _dynCam.fromZoomDist + (_dynCam.zoomDist - _dynCam.fromZoomDist) * b;
+        zoomFov = _dynCam.fromZoomFov + (_dynCam.zoomFov - _dynCam.fromZoomFov) * b;
+        tiltRoll = _dynCam.fromTiltRoll + (tgtRoll - _dynCam.fromTiltRoll) * b;
+        tiltY = _dynCam.fromTiltY + (_dynCam.tiltY - _dynCam.fromTiltY) * b;
+        orbitRad = _dynCam.fromOrbitRad + (tgtOrbit - _dynCam.fromOrbitRad) * b;
+        rimEnv = _dynCam.fromRim + (1 - _dynCam.fromRim) * b;
       } else if (p < 0.72) {
-        env = 1;
+        zoomDist = _dynCam.zoomDist;
+        zoomFov = _dynCam.zoomFov;
+        tiltRoll = tgtRoll;
+        tiltY = _dynCam.tiltY;
+        orbitRad = tgtOrbit;
+        rimEnv = 1;
       } else {
         const r = 1 - (p - 0.72) / 0.28;
-        env = r * r * (3 - 2 * r);
+        const env = r * r * (3 - 2 * r);
+        zoomDist = 1 - (1 - _dynCam.zoomDist) * env;
+        zoomFov = _dynCam.zoomFov * env;
+        tiltRoll = tgtRoll * env;
+        tiltY = _dynCam.tiltY * env;
+        orbitRad = tgtOrbit * env;
+        rimEnv = env;
       }
-    } else if (p < 0.22) {
-      const a = p / 0.22;
-      env = a * a * (3 - 2 * a);
     } else {
-      const r = 1 - (p - 0.22) / 0.78;
-      env = Math.pow(Math.max(0, r), 2.4);
+      let env;
+      if (_dynCam.hold) {
+        if (p < 0.16) {
+          const a = p / 0.16;
+          env = a * a * (3 - 2 * a);
+        } else if (p < 0.72) {
+          env = 1;
+        } else {
+          const r = 1 - (p - 0.72) / 0.28;
+          env = r * r * (3 - 2 * r);
+        }
+      } else if (p < 0.22) {
+        const a = p / 0.22;
+        env = a * a * (3 - 2 * a);
+      } else {
+        const r = 1 - (p - 0.22) / 0.78;
+        env = Math.pow(Math.max(0, r), 2.4);
+      }
+      zoomDist = 1 - (1 - _dynCam.zoomDist) * env;
+      zoomFov = _dynCam.zoomFov * env;
+      tiltRoll = tgtRoll * env;
+      tiltY = _dynCam.tiltY * env;
+      orbitRad = tgtOrbit * env;
+      rimEnv = env;
     }
-    syncDynRimLight(env);
+    _dynCam.curZoomDist = zoomDist;
+    _dynCam.curZoomFov = zoomFov;
+    _dynCam.curTiltRoll = tiltRoll;
+    _dynCam.curTiltY = tiltY;
+    _dynCam.curOrbitRad = orbitRad;
+    _dynCam.curRim = rimEnv;
+    syncDynRimLight(rimEnv);
     return {
       active: true,
-      zoomDist: 1 - (1 - _dynCam.zoomDist) * env,
-      zoomFov: _dynCam.zoomFov * env,
-      tiltRoll: _dynCam.tiltRoll * _dynCam.sign * env,
-      tiltY: _dynCam.tiltY * env,
-      orbitRad: _dynCam.orbitRad * _dynCam.sign * env
+      zoomDist,
+      zoomFov,
+      tiltRoll,
+      tiltY,
+      orbitRad
     };
   }
 

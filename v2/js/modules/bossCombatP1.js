@@ -69,13 +69,15 @@ export function isBossHyperArmor(boss) {
   return !!BOSS_HYPER_ARMOR_STATES[boss.state];
 }
 
-export function computeBossMidpointTarget(hero, boss, arenaActive, out) {
+export function computeBossMidpointTarget(hero, boss, arenaActive, out, includeDead) {
   const res = out || { x: 0, z: 0, active: false };
   const hx = hero ? (hero.x || 0) : 0;
   const hz = hero ? (hero.z || 0) : 0;
-  if (boss && boss.alive && !boss.hidden && arenaActive) {
-    res.x = hx * BOSS_COMBAT_P1.camHeroWeight + (boss.x || 0) * BOSS_COMBAT_P1.camBossWeight;
-    res.z = hz * BOSS_COMBAT_P1.camHeroWeight + (boss.z || 0) * BOSS_COMBAT_P1.camBossWeight;
+  if (boss && (boss.alive || includeDead) && !boss.hidden && arenaActive) {
+    const hw = includeDead ? 0.5 : BOSS_COMBAT_P1.camHeroWeight;
+    const bw = includeDead ? 0.5 : BOSS_COMBAT_P1.camBossWeight;
+    res.x = hx * hw + (boss.x || 0) * bw;
+    res.z = hz * hw + (boss.z || 0) * bw;
     res.active = true;
     return res;
   }
@@ -393,8 +395,13 @@ export function openLethalCounter(rt, target) {
   const h = S.hero;
   const v3 = rt.three && rt.three.vfx3d;
   if (v3 && v3.spawnSlashRibbon) {
-    v3.spawnSlashRibbon({ x: h.x - 1.7, z: h.z - 1.7 }, { x: h.x + 1.7, z: h.z + 1.7 }, { straight: true, colorHex: 0xffd36a, coreHex: 0xfff8e0, width: 0.5, dur: 0.24 });
-    v3.spawnSlashRibbon({ x: h.x - 1.7, z: h.z + 1.7 }, { x: h.x + 1.7, z: h.z - 1.7 }, { straight: true, colorHex: 0xc4162a, coreHex: 0xff6a5a, width: 0.36, dur: 0.24 });
+    let cx = h.x, cz = h.z;
+    if (target && target.x != null && target.z != null) {
+      const dx = target.x - h.x, dz = target.z - h.z, d = Math.hypot(dx, dz);
+      if (d > 1e-4) { cx += dx / d * 0.45; cz += dz / d * 0.45; }
+    }
+    v3.spawnSlashRibbon({ x: cx - 0.9, z: cz - 0.9 }, { x: cx + 0.9, z: cz + 0.9 }, { straight: true, colorHex: 0xffd36a, coreHex: 0xfff8e0, width: 0.24, dur: 0.18 });
+    v3.spawnSlashRibbon({ x: cx - 0.9, z: cz + 0.9 }, { x: cx + 0.9, z: cz - 0.9 }, { straight: true, colorHex: 0xc4162a, coreHex: 0xff6a5a, width: 0.18, dur: 0.18 });
   }
   if (rt.audio && rt.audio.counterShatter) rt.audio.counterShatter();
   if (target && target.isBoss && target.alive && rt.bossPoise) rt.bossPoise(target, LETHAL_COUNTER.poiseShred);

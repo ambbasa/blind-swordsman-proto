@@ -128,7 +128,6 @@ function preciseParry(prec, rec) {
   bumpLiveStyle(isJust ? 26 : 16);
   if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, (rt.S.parryChain >= 2 ? ('연쇄 패링 ×' + rt.S.parryChain + '!') : (isJust ? '완벽 패링!' : '패링!')), 'crit');
   rt.haptic(isJust ? [24, 18, 42] : [16, 26, 32]);
-  rt.S._parryFlashSoft = 0.45;
   triggerHeroBlockPose();
   if (rec) rec.parry = { precise: prec.kind, just: isJust, t: +(prec.t || 0).toFixed(3), dmg: dmg };
   rt.telemetry.event('parry', { target: prec.kind, errMs: Math.round((prec.t || 0) * 1000), result: isJust ? 'just' : 'precise' });
@@ -139,7 +138,12 @@ function preciseParry(prec, rec) {
     triggerSafeImpactFrame(0.085);
   }
   if (rt.three && rt.three.vfx3d && rt.S.hero) {
-    rt.three.vfx3d.spawnParryClash(rt.S.hero.x, rt.S.hero.z, { isJust, scale: 0.62 });
+    let px = rt.S.hero.x, pz = rt.S.hero.z;
+    if (_ptgt && _ptgt.x != null && _ptgt.z != null) {
+      const pdx = _ptgt.x - px, pdz = _ptgt.z - pz, pd = Math.hypot(pdx, pdz);
+      if (pd > 1e-4) { px += pdx / pd * 0.55; pz += pdz / pd * 0.55; }
+    }
+    rt.three.vfx3d.spawnParryClash(px, pz, { isJust, scale: 0.42 });
     if (_chainState.chain >= 2 && rt.three.vfx3d.spawnShockRing) {
       rt.three.vfx3d.spawnShockRing(rt.S.hero.x, rt.S.hero.z, {
         r0: 0.45,
