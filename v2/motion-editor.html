@@ -445,23 +445,23 @@
       stepHeroCinematicMotion,
       applyHeroCinematicBones,
       cancelHeroCinematicMotion
-    } from './js/modules/heroCinematicMotion.js?v=v703';
+    } from './js/modules/heroCinematicMotion.js?v=v704';
     import {
       CINE_MOTION_PROFILES,
       BOSS_CINE_TUNING,
       sampleCineTimeScale
-    } from './js/modules/bossCinematicMotion.js?v=v703';
+    } from './js/modules/bossCinematicMotion.js?v=v704';
     import {
       COMBAT_ANIM_LIMITS,
       ARCHETYPE_CINE_DEFAULTS,
       HERO_ACTION_RHYTHM,
       evalHeroActionTimeScale
-    } from './js/modules/soulslikeMotionAuto.js?v=v703';
+    } from './js/modules/soulslikeMotionAuto.js?v=v704';
     import {
       DOKKAEBI_KANABO_LOCAL,
       DOKKAEBI_TAE_MOVES,
       sampleDokkaebiTaeState
-    } from './js/modules/dokkaebiAttackTae.js?v=v703';
+    } from './js/modules/dokkaebiAttackTae.js?v=v704';
 
     const OVERRIDE_KEY = 'siman_motion_overrides_v1';
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -665,7 +665,7 @@
     async function attachDokkaebiWeapon(entry) {
       if (!entry || entry.isHero || entry.weaponAttached || !entry.handR) return;
       try {
-        const wep = await gltfLoader.loadAsync('./assets/models/weapons/dokkaebi_kanabo.glb?v=v703');
+        const wep = await gltfLoader.loadAsync('./assets/models/weapons/dokkaebi_kanabo.glb?v=v704');
         const slot = new THREE.Group();
         const sp = DOKKAEBI_KANABO_LOCAL.slotPos;
         const sr = DOKKAEBI_KANABO_LOCAL.slotRotDeg;
@@ -689,7 +689,7 @@
     async function attachHeroWeapon(entry) {
       if (!entry || !entry.isHero || entry.weaponAttached || !entry.handR) return;
       try {
-        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v703');
+        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v704');
         entry.root.traverse((o) => { if (o.isMesh && /hero_sword/i.test(o.name)) o.visible = false; });
         const slot = new THREE.Group();
         slot.position.set(-0.0477, 0.0219, 0.0183);
@@ -717,7 +717,7 @@
       if (modelCache.has(key)) { activateEntry(modelCache.get(key)); return; }
 
       const bossId = state.activeTab === 'tae' ? 'dokkaebi_boss' : state.selectedBossId;
-      const url = isBoss ? `./assets/models/monsters/${bossId}.glb?v=v703` : './assets/models/hero.glb?v=v703';
+      const url = isBoss ? `./assets/models/monsters/${bossId}.glb?v=v704` : './assets/models/hero.glb?v=v704';
       const name = isBoss ? `${state.selectedBossId}.glb` : 'hero.glb';
       const targetH = isBoss ? (state.selectedBossId.includes('imugi') ? 2.55 : state.selectedBossId.includes('gumiho') ? 2.0 : 2.30) : 1.82;
 

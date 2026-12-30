@@ -5,8 +5,8 @@
  *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
  *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
  */
-import { bossTurnKey } from './bossTurnRate.js?v=v703';
-import { clamp01 } from './mathUtil.js?v=v703';
+import { bossTurnKey } from './bossTurnRate.js?v=v704';
+import { clamp01 } from './mathUtil.js?v=v704';
 
 export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
   hiltY: 0.45,
@@ -21,24 +21,24 @@ export const DOKKAEBI_TAE_MOVES = {
   kanabo_heavy_cleave: {
     label: '금쇄봉 대횡참 (기본 1타)',
     clip: 'attack',
-    clipDur: 5.200,
-    startU: 0.14,
-    endU: 0.56,
-    windEnd: 0.270,
-    hitPeak: 0.340,
-    trackEnd: 0.220,     // 이후 회전 완전 잠금 (0°/s)
+    clipDur: 2.000,
+    startU: 0.00,
+    endU: 0.96,
+    windEnd: 0.370,
+    hitPeak: 0.483,
+    trackEnd: 0.220,     // 수평 예비 동작 완료 후 회전 완전 잠금 (0°/s)
     holdStart: 0.220,
-    holdEnd: 0.272,
-    hitStart: 0.305,     // 무기 스윕 판정 ON
-    hitEnd: 0.372,       // 무기 스윕 판정 OFF
-    parryStart: 0.282,   // 금빛 패링 스위트스팟 ON
-    parryEnd: 0.352,
-    comboStart: 0.425,   // 거리·각도 분기 창
-    comboEnd: 0.545,
-    rateTrack: 0.85,
-    rateHold: 0.24,      // 엇박 긴장 홀드
-    rateBurst: 2.08,     // 폭발 스윙 스냅
-    rateRecover: 0.72,   // 묵직한 반동·후딜
+    holdEnd: 0.365,
+    hitStart: 0.415,     // 정면 횡참 스윕 판정 ON
+    hitEnd: 0.560,       // 횡참 팔로우스루 판정 OFF
+    parryStart: 0.375,   // 금빛 패링 스위트스팟 ON
+    parryEnd: 0.495,
+    comboStart: 0.650,   // 거리·각도 분기 창
+    comboEnd: 0.880,
+    rateTrack: 0.92,
+    rateHold: 0.26,      // 엇박 긴장 홀드
+    rateBurst: 2.10,     // 폭발 스윙 스냅
+    rateRecover: 0.76,   // 묵직한 반동·후딜
     lungeMaxM: 1.85,     // 모션 워핑 최대 전진 거리(m)
     hitstopSec: 0.068,
     dmgMul: 0.85,
@@ -47,24 +47,24 @@ export const DOKKAEBI_TAE_MOVES = {
   kanabo_overhead_slam: {
     label: '천둥 내려찍기 (Slam)',
     clip: 'slam',
-    clipDur: 2.167,
-    startU: 0.04,
-    endU: 0.62,
-    windEnd: 0.140,
-    hitPeak: 0.220,
-    trackEnd: 0.115,
-    holdStart: 0.115,
-    holdEnd: 0.160,
-    hitStart: 0.195,
-    hitEnd: 0.262,
-    parryStart: 0.175,
-    parryEnd: 0.238,
-    comboStart: 0.440,
-    comboEnd: 0.585,
-    rateTrack: 0.78,
-    rateHold: 0.20,
-    rateBurst: 1.95,
-    rateRecover: 0.66,
+    clipDur: 2.000,
+    startU: 0.00,
+    endU: 0.96,
+    windEnd: 0.370,
+    hitPeak: 0.500,
+    trackEnd: 0.220,     // 머리 위 수직 거양 완료 후 회전 잠금
+    holdStart: 0.220,
+    holdEnd: 0.365,
+    hitStart: 0.425,     // 하강 강타~지면 충돌 판정 ON
+    hitEnd: 0.580,
+    parryStart: 0.385,
+    parryEnd: 0.510,
+    comboStart: 0.680,
+    comboEnd: 0.900,
+    rateTrack: 0.85,
+    rateHold: 0.22,      // 머리 위 엇박 정지
+    rateBurst: 2.05,     // 폭발 내려찍기
+    rateRecover: 0.70,   // 지면 반동 후 거양 회복
     lungeMaxM: 2.15,
     hitstopSec: 0.082,
     dmgMul: 1.15,
@@ -73,24 +73,24 @@ export const DOKKAEBI_TAE_MOVES = {
   kanabo_delayed_crush: {
     label: '엇박 파쇄격 (롤캐치 파생)',
     clip: 'attack',
-    clipDur: 5.200,
-    startU: 0.16,
-    endU: 0.58,
-    windEnd: 0.270,
-    hitPeak: 0.340,
+    clipDur: 2.000,
+    startU: 0.02,
+    endU: 0.96,
+    windEnd: 0.375,
+    hitPeak: 0.483,
     trackEnd: 0.215,
     holdStart: 0.215,
-    holdEnd: 0.282,
-    hitStart: 0.308,
-    hitEnd: 0.376,
-    parryStart: 0.288,
-    parryEnd: 0.354,
-    comboStart: 0.460,
-    comboEnd: 0.560,
-    rateTrack: 0.80,
-    rateHold: 0.14,      // 극단적 엇박 정지
-    rateBurst: 2.25,     // 초고속 강타
-    rateRecover: 0.64,
+    holdEnd: 0.375,
+    hitStart: 0.415,
+    hitEnd: 0.560,
+    parryStart: 0.380,
+    parryEnd: 0.495,
+    comboStart: 0.660,
+    comboEnd: 0.880,
+    rateTrack: 0.88,
+    rateHold: 0.15,      // 극단적 엇박 정지 (롤캐치)
+    rateBurst: 2.30,     // 초고속 강타
+    rateRecover: 0.68,
     lungeMaxM: 2.05,
     hitstopSec: 0.078,
     dmgMul: 1.05,

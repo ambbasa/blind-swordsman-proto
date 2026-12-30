@@ -28,18 +28,18 @@ test('v703: DOKKAEBI_TAE_MOVES가 추적→회전잠금→엇박홀드→폭발�
   assert.equal(sTrack.rotLocked, false);
   assert.equal(sTrack.hitboxActive, false);
 
-  const sHold = sampleDokkaebiTaeState('kanabo_heavy_cleave', 0.24);
+  const sHold = sampleDokkaebiTaeState('kanabo_heavy_cleave', 0.28);
   assert.equal(sHold.phase, 'hold');
   assert.equal(sHold.rotLocked, true);
   assert.ok(sHold.playRate < 0.3);
 
-  const sActive = sampleDokkaebiTaeState('kanabo_heavy_cleave', 0.33);
+  const sActive = sampleDokkaebiTaeState('kanabo_heavy_cleave', 0.46);
   assert.equal(sActive.phase, 'active');
   assert.equal(sActive.rotLocked, true);
   assert.equal(sActive.hitboxActive, true);
   assert.equal(sActive.parryWindow, true);
 
-  const sCombo = sampleDokkaebiTaeState('kanabo_heavy_cleave', 0.48);
+  const sCombo = sampleDokkaebiTaeState('kanabo_heavy_cleave', 0.72);
   assert.equal(sCombo.phase, 'combo');
   assert.equal(sCombo.comboWindow, true);
   assert.equal(sCombo.hitboxActive, false);
