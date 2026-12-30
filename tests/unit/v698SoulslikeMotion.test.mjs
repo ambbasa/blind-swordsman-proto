@@ -82,3 +82,23 @@ test('v698 Part 2: hero hurt paths play directional hit clip, knockback, red fla
   const mlSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/mainLoop.js'), 'utf8');
   assert.match(mlSrc, /hero3d/, 'mainLoop heroHurtFlashT must look up hero3d.glb.bodyMeshes');
 });
+
+import { startHeroCinematicMotion, cancelHeroCinematicMotion } from '../../v2/js/modules/heroCinematicMotion.js';
+
+test('v698 Part 3: cancelHeroCinematicMotion interrupts active cine pose immediately on new input', () => {
+  const fit = { rotation: { x: 0.1, y: 0.2, z: 0 }, position: { x: 0, y: 0, z: 0 } };
+  const G = { fit };
+  assert.equal(startHeroCinematicMotion(G, 'parryDeflect'), true);
+  assert.equal(G._heroCine.active, true);
+  fit.rotation.x = 0.8;
+  assert.equal(cancelHeroCinematicMotion(G), true);
+  assert.equal(G._heroCine.active, false);
+  assert.equal(fit.rotation.x, 0.1, 'pose must reset cleanly when interrupted');
+});
+
+test('v698 Part 3: parry adds short camera zoom/punch and glbhero cancels cine on new input', () => {
+  const cpcSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/combatParryCleave.js'), 'utf8');
+  assert.match(cpcSrc, /camZoomAmt/, 'parry must apply short camera zoom');
+  const glbSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
+  assert.match(glbSrc, /cancelHeroCinematicMotion\(G\)/, 'stopHeroCineClip must cancel active hero cine motion');
+});

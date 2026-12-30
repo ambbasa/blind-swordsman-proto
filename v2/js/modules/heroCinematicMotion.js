@@ -53,6 +53,20 @@ function resetHeroCinePose(G, st) {
   }
 }
 
+export function cancelHeroCinematicMotion(G) {
+  if (!G || !G._heroCine) return false;
+  const wasActive = !!G._heroCine.active;
+  if (wasActive) resetHeroCinePose(G, G._heroCine);
+  G._heroCine.active = false;
+  G._heroCine.clip = '';
+  if (G._heroCineOut) {
+    G._heroCineOut.active = false;
+    G._heroCineOut.cloakBoost = 0;
+    G._heroCineOut.swordPulse = 0;
+  }
+  return wasActive;
+}
+
 export function startHeroCinematicMotion(G, reqName) {
   if (!G || !reqName) return false;
   const prof = HERO_CINE_PROFILES[reqName];

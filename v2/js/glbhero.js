@@ -7,7 +7,7 @@ import { makeRig, tickPose } from './glbpose.js?v=v698';
 import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v698';
 import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v698';
 import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v698';
-import { startHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v698';
+import { startHeroCinematicMotion, cancelHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v698';
 import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v698';
 
 const URL_GLB = new URL('../assets/models/hero.glb?v=v698', import.meta.url).href;
@@ -390,8 +390,9 @@ function playHeroCineClip(G, clip, dur) {
   const act = G.actions[clip];
   if (!act) return false;
   const clipDur = act.getClip().duration || dur;
-  const ts = Math.min(2.2, Math.max(1, clipDur / Math.max(0.05, dur)));
-  playOnly(G, clip, 0.06, ts);
+  const maxTs = (clip === 'block' || clip === 'dodge') ? 3.4 : 2.2;
+  const ts = Math.min(maxTs, Math.max(1, clipDur / Math.max(0.05, dur)));
+  playOnly(G, clip, 0.05, ts);
   act.setLoop(THREE.LoopOnce, 1);
   act.clampWhenFinished = true;
   G._heroCineClip = clip;
@@ -400,9 +401,9 @@ function playHeroCineClip(G, clip, dur) {
 }
 
 function stopHeroCineClip(G) {
-  if (!G._heroCineClip) return;
-  G._heroCineClip = null;
-  if (G._heroCine) G._heroCine.active = false;
+  if (G._heroCineClip) G._heroCineClip = null;
+  cancelHeroCinematicMotion(G);
+  G.lockT = 0;
 }
 
 export function triggerHeroGlbBurst(G, name, shape, sync) {
@@ -457,7 +458,7 @@ export function triggerHeroGlbBurst(G, name, shape, sync) {
     ts = 1.95;
   } else if (name === 'block') {
     if (!G.actions.block) return;
-    ts = 1.75;
+    ts = 2.65;
     if (G.trail) flashWeaponGlint(G.trail, 0xfff0a8, 0.24);
   } else if (name === 'hit') {
     clipKey = (shape && G.actions[shape]) ? shape : 'hit';

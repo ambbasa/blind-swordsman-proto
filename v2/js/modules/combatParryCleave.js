@@ -156,6 +156,7 @@ function preciseParry(prec, rec) {
   openLethalCounter(rt, prec.z || (prec.kind === 'boss' ? rt.S.boss : null));
   const _hpGrp = rt.three && (rt.three.heroSpr || rt.three.hero);
   if (_hpGrp && _hpGrp.userData) _hpGrp.userData._heroCineReq = _chainState.chain >= 2 ? 'parryChainFinisher' : 'parryDeflect';
+  if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = Math.max(rt.S.camZoomT || 0, 0.24); rt.S.camZoomAmt = Math.max(rt.S.camZoomAmt || 0, 3.2); rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, 2.8)); }
   if (rt.S && rt.S.boss && rt.S.boss.alive && rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry');
   if (prec.kind === 'charger' && prec.z && prec.z.alive) {
     const z = prec.z;

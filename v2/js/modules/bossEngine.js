@@ -852,6 +852,7 @@ function rhythmTap() {
     addShake(0.42);
     addCamPunch(3.2);
     if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'parryRecoil';
+    if (rt.S && !rt.a11yShake() && !rt.reducedMotion()) { rt.S.camZoomT = Math.max(rt.S.camZoomT || 0, 0.24); rt.S.camZoomAmt = Math.max(rt.S.camZoomAmt || 0, 3.2); }
     if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('parry');
     rt.addHitstop(0.065);
     rt.addCharge(8);
