@@ -1,7 +1,7 @@
 import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v699';
 import { executionRealDt } from './soulslikeCombat.js?v=v699';
 import { inkToCoins } from './currencyUnify.js?v=v699';
-import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v699';
+import { computeBossMidpointTarget, stepBossZoomPunch, resolveBossCamPreset } from './bossCombatP1.js?v=v699';
 import { separateHeroFromBoss } from './bossMotionFix.js?v=v699'; import { attachBossMotion } from './bossMotionResolver.js?v=v699'; import { stepBossFacing } from './bossTurnRate.js?v=v699';
 import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v699';
 import { applyMobFlankSteering } from './yukaSteering.js?v=v699';
@@ -1372,7 +1372,7 @@ function updateCam(dt, realDt) {
   const _dcam = rt.sampleBossDynamicCam ? rt.sampleBossDynamicCam(_cineDt) : null;
   if (rt.S) rt.S._dynCamFov = (_dcam && _dcam.active) ? _dcam.zoomFov : 0;
   const _bossZoomK = stepBossZoomPunch(rt.S, rt.S.hero, b, rdt, !!(rt.reducedMotion && rt.reducedMotion()));
-  const _zoomK = (_asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0) * (_dcam && _dcam.active ? _dcam.zoomDist : 1.0) * _bossZoomK;
+  const _zoomK = (_asp < 0.95 ? Math.min(1.22, 1.0 + (0.95 - _asp) * 0.42) : 1.0) * (_dcam && _dcam.active ? _dcam.zoomDist : 1.0) * _bossZoomK * (_arenaOn ? resolveBossCamPreset().distScale : 1.0);
   const _orb = (_dcam && _dcam.active && _dcam.orbitRad) ? _dcam.orbitRad : 0;
   const _oc = _orb ? Math.cos(_orb) : 1, _os = _orb ? Math.sin(_orb) : 0;
   const _ox = rt.CFG.camOff.x * _zoomK, _oz = rt.CFG.camOff.z * _zoomK;

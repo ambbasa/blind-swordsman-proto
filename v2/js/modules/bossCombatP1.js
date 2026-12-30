@@ -413,3 +413,19 @@ export function takeLethalCounter(S, why) {
   S.lethalCounterT = 0;
   return LETHAL_COUNTER;
 }
+
+export const BOSS_CAM_PRESETS = Object.freeze({
+  default: Object.freeze({ id: 'default', targetHeroPx: 32, distScale: 1.0 }),
+  '48': Object.freeze({ id: '48', targetHeroPx: 48, distScale: 0.72 }),
+  '64': Object.freeze({ id: '64', targetHeroPx: 64, distScale: 0.54 }),
+  '80': Object.freeze({ id: '80', targetHeroPx: 80, distScale: 0.43 })
+});
+
+export function resolveBossCamPreset(search) {
+  let raw = '';
+  try {
+    const q = typeof search === 'string' ? search : (typeof location !== 'undefined' ? location.search : '');
+    raw = (new URLSearchParams(q).get('bossCam') || '').trim();
+  } catch (e) { raw = ''; }
+  return BOSS_CAM_PRESETS[raw] || BOSS_CAM_PRESETS.default;
+}
