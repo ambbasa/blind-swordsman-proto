@@ -57,5 +57,5 @@ test('v644 settings volume sliders use lacquer track and gold thumb', () => {
 
 test('v644 cache version is pinned', () => {
   assert.match(read('v2/index.html'), /css\/ui-v4\.css\?v=v704/);
-  assert.match(read('v2/sw.js'), /siman-v703/);
+  assert.match(read('v2/sw.js'), /siman-v704/);
 });
