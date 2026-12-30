@@ -402,14 +402,24 @@ function loop(ts) {
   if (rt.S && rt.S.heroHurtFlashT > 0) {
     rt.S.heroHurtFlashT = Math.max(0, rt.S.heroHurtFlashT - real);
     const hs = rt.three && rt.three.heroSpr;
-    const bm = hs && hs.userData && hs.userData.glb && hs.userData.glb.bodyMeshes;
+    const h3 = hs && hs.userData && hs.userData.hero3d;
+    const glb = (h3 && h3.glb) || (hs && hs.userData && hs.userData.glb);
+    const bm = glb && glb.bodyMeshes;
     if (bm && bm.length) {
-      const p = 1 - rt.S.heroHurtFlashT / 0.08;
-      const hex = rt.S.heroHurtFlashT <= 0 ? 0x000000 : (p < 0.375 ? 0xffffff : 0xff2a24);
-      const ei = rt.S.heroHurtFlashT <= 0 ? 0 : (p < 0.375 ? 1.4 : 0.9 * (1 - p));
+      const p = 1 - rt.S.heroHurtFlashT / 0.14;
+      const hex = rt.S.heroHurtFlashT <= 0 ? 0x000000 : (p < 0.28 ? 0xff705a : 0xff2018);
+      const ei = rt.S.heroHurtFlashT <= 0 ? 0 : (p < 0.28 ? 1.35 : 0.95 * (1 - p));
       for (let i = 0; i < bm.length; i++) {
         const m = bm[i] && bm[i].material;
         if (m && m.emissive) { m.emissive.setHex(hex); m.emissiveIntensity = ei; }
+      }
+    }
+    const om = glb && glb.outlineMeshes;
+    if (om && om.length) {
+      const oHex = rt.S.heroHurtFlashT <= 0 ? 0x100c0b : 0xff2a24;
+      for (let i = 0; i < om.length; i++) {
+        const m = om[i] && om[i].material;
+        if (m && m.color) m.color.setHex(oHex);
       }
     }
   }

@@ -1,3 +1,4 @@
+import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v698';
 import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v698';
 import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v698';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
@@ -52,12 +53,26 @@ function heroHurtForce(n, why, opts) {
   rt.S.iframe = _bIfr;
   rt.S.hitIframe = _bIfr;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
+  rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.11);
   addShake(0.8);
   addCamPunch(2.6);
   if (rt.haptic) rt.haptic([24, 18, 36]);
-  if (rt.three && rt.three.heroSpr && rt.art.kickChar) rt.art.kickChar(rt.three.heroSpr, 1);
-  const app = $('app');
-  if (app) app.classList.add('hurt');
+  const hitSrc = opts.src || (rt.S.boss && rt.S.boss.alive ? rt.S.boss : null);
+  const heavy = isBossGimmick || dmg >= 12 || n >= 15;
+  const hs = rt.three && rt.three.heroSpr;
+  const hYaw = hs && hs.rotation ? hs.rotation.y : 0;
+  const hitClip = resolveHeroHitClip(heavy, rt.S.hero, hYaw, hitSrc);
+  if (hs && rt.art.kickChar) rt.art.kickChar(hs, heavy ? 1.45 : 1, hitClip);
+  if (hitSrc && hitSrc.x != null && hitSrc.z != null && rt.S.hero) {
+    const kdx = rt.S.hero.x - hitSrc.x, kdz = rt.S.hero.z - hitSrc.z;
+    const kd = Math.hypot(kdx, kdz) || 1;
+    const kn = heavy ? (rt.CFG.hitKnock || 0.6) : 0.30;
+    rt.S.hero.x += (kdx / kd) * kn;
+    rt.S.hero.z += (kdz / kd) * kn;
+    if (rt.clipBound) rt.clipBound(rt.S.hero);
+    if (hs) hs.position.set(rt.S.hero.x, 0, rt.S.hero.z);
+  }
+  if (rt.onHeroHurtFx) rt.onHeroHurtFx(hitSrc); else { const app = $('app'); if (app) app.classList.add('hurt'); }
   if (rt.audio) rt.audio.explode();
   rt.renderHud();
   if (rt.S.hp <= 0) { if (rt.beginHeroDeath) rt.beginHeroDeath(why); else rt.endRun(false, why); }

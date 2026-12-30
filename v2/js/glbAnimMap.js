@@ -156,7 +156,7 @@ export function mapGlbActions(mixer, animations, species) {
     actions.idle = getAction(anims[0]);
   }
 
-  ['slash', 'slash2', 'slash3', 'dodge', 'block', 'slam', 'attack', 'hit', 'stagger', 'cast', 'death', 'phaseroar', 'execcollapse', 'execThrust', 'execDraw', 'staminaExhaust', 'drawCharge'].forEach(function (k) {
+  ['slash', 'slash2', 'slash3', 'dodge', 'block', 'slam', 'attack', 'hit', 'hitFront', 'hitLeft', 'hitRight', 'stagger', 'cast', 'death', 'phaseroar', 'execcollapse', 'execThrust', 'execDraw', 'staminaExhaust', 'drawCharge'].forEach(function (k) {
     if (actions[k]) {
       actions[k].setLoop(THREE.LoopOnce, 1);
       actions[k].clampWhenFinished = true;

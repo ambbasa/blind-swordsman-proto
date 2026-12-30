@@ -1,3 +1,4 @@
+import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v698';
 import { executionRealDt } from './soulslikeCombat.js?v=v698';
 import { inkToCoins } from './currencyUnify.js?v=v698';
 import { computeBossMidpointTarget, stepBossZoomPunch } from './bossCombatP1.js?v=v698';
@@ -1013,8 +1014,14 @@ function step(dt) {
         const mobIfr = z.isBoss ? ((rt.CFG.bossIframeMs || 520) / 1000) : ((rt.CFG.mobIframeMs || 380) / 1000);
         rt.S.iframe = mobIfr;
         rt.S.hitIframe = mobIfr;
-        rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.06);
+        rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.11);
         rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
+        const contactHeavy = !!(z.isBoss || clubAttack);
+        const hs = rt.three && rt.three.heroSpr;
+        const hYaw = hs && hs.rotation ? hs.rotation.y : 0;
+        const hitClip = resolveHeroHitClip(contactHeavy, rt.S.hero, hYaw, z);
+        if (hs && rt.art && rt.art.kickChar) rt.art.kickChar(hs, contactHeavy ? 1.4 : 1, hitClip);
+        addShake(contactHeavy ? 0.55 : 0.26);
         if (rt.onHeroHurtFx) rt.onHeroHurtFx(z); else { const app = $('app'); if (app) app.classList.add('hurt'); }
         const kn = z.isBoss ? (rt.CFG.hitKnock || 0.6) : 0.25;
         rt.S.hero.x += (rt.S.hero.x - z.x) / d * kn;

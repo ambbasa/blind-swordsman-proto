@@ -53,7 +53,7 @@ test('hero.glb meets Phase 1 polygon budget (<= 11,000 tris), 5 PBR material slo
   assert.equal(gltf.skins[0].joints.length, 42, 'preserve exact 42 bones');
 
   const animNames = (gltf.animations || []).map((a) => a.name).sort();
-  assert.deepEqual(animNames, ['block', 'dodge', 'drawCharge', 'execDraw', 'execThrust', 'hit', 'idle', 'slash', 'slash2', 'slash3', 'staminaExhaust', 'walk']);
+  assert.deepEqual(animNames, ['block', 'dodge', 'drawCharge', 'execDraw', 'execThrust', 'hit', 'hitFront', 'hitLeft', 'hitRight', 'idle', 'slash', 'slash2', 'slash3', 'staminaExhaust', 'walk']);
 });
 
 test('hero.glb contains hand_r plus all 5 Phase 2 cosmetic socket nodes parented under bones', () => {

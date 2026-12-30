@@ -1049,8 +1049,8 @@ export async function buildArt(THREE) {
     tickMonsterDeath: function (group, dt) {
       if (group && group.userData && group.userData.m3d) MON3D.tickDeath(group, dt);
     },
-    kickChar: function (group, k) {
-      if (group && group.userData && group.userData.hero3d) { HERO3D.kick(group, k); return; }
+    kickChar: function (group, k, clipKey) {
+      if (group && group.userData && group.userData.hero3d) { HERO3D.kick(group, k, clipKey); return; }
       if (group && group.userData && group.userData.m3d) { MON3D.kick(group, k); return; }
       rigKick(group, k);
     },

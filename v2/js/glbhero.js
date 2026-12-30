@@ -459,6 +459,10 @@ export function triggerHeroGlbBurst(G, name, shape, sync) {
     if (!G.actions.block) return;
     ts = 1.75;
     if (G.trail) flashWeaponGlint(G.trail, 0xfff0a8, 0.24);
+  } else if (name === 'hit') {
+    clipKey = (shape && G.actions[shape]) ? shape : 'hit';
+    if (!G.actions[clipKey]) return;
+    ts = (clipKey === 'hitFront' || clipKey === 'hitLeft' || clipKey === 'hitRight') ? 1.65 : 1.35;
   } else if (!G.actions[name]) {
     return;
   }
@@ -468,7 +472,7 @@ export function triggerHeroGlbBurst(G, name, shape, sync) {
     G.actions[clipKey].time = Math.min(rawDur * 0.35, sync.startTimeOffset);
   }
   const dur = rawDur / ts;
-  G.lockT = name === 'block' ? (dur + 0.02) : Math.max(0.20, dur - 0.04);
+  G.lockT = name === 'block' ? (dur + 0.02) : (name === 'hit' ? Math.max(0.24, Math.min(0.62, dur - 0.04)) : Math.max(0.20, dur - 0.04));
   if (name === 'slash' || name === 'hit') G.prevBurst = name;
 }
 

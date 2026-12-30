@@ -1,3 +1,4 @@
+import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v698';
 /* v2/js/modules/enemySpecials.js — 심안: 묵검 v444 일반·정예 원귀 특수 행동 및 영웅 피격 모듈 */
 
 export function createEnemySpecials(deps) {
@@ -214,7 +215,7 @@ function onHeroHurtFx(src) {
     app.classList.add('hurt');
   }
   if (rt.S) {
-    rt.S.heroHurtFlashT = 0.08;
+    rt.S.heroHurtFlashT = 0.14;
     rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, 1.6));
   }
   const v3 = rt.three && rt.three.vfx3d;
@@ -252,8 +253,22 @@ function heroHurt(n, why, src) {
   rt.S.iframe = rt.CFG.iframeMs / 1000;
   rt.S.hitIframe = rt.CFG.iframeMs / 1000;
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
-  rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.08);
-  if (rt.three && rt.three.heroSpr && rt.art.kickChar) rt.art.kickChar(rt.three.heroSpr, 1);
+  rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.11);
+  const heavy = dmg >= 18 || n >= 18;
+  const hs = rt.three && rt.three.heroSpr;
+  const hYaw = hs && hs.rotation ? hs.rotation.y : 0;
+  const hitClip = resolveHeroHitClip(heavy, rt.S.hero, hYaw, src);
+  if (hs && rt.art.kickChar) rt.art.kickChar(hs, heavy ? 1.35 : 1, hitClip);
+  if (src && src.x != null && src.z != null && rt.S.hero) {
+    const kdx = rt.S.hero.x - src.x, kdz = rt.S.hero.z - src.z;
+    const kd = Math.hypot(kdx, kdz) || 1;
+    const kn = heavy ? (rt.CFG.hitKnock || 0.6) : 0.30;
+    rt.S.hero.x += (kdx / kd) * kn;
+    rt.S.hero.z += (kdz / kd) * kn;
+    if (rt.clipBound) rt.clipBound(rt.S.hero);
+    if (hs) hs.position.set(rt.S.hero.x, 0, rt.S.hero.z);
+  }
+  addShake(heavy ? 0.55 : 0.28);
   onHeroHurtFx(src);
   playAudio('drum');
   rt.renderHud();

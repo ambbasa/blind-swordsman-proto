@@ -241,3 +241,21 @@ export function applyHeroCinematicBones(G) {
   }
   return true;
 }
+
+export function resolveHeroHitClip(heavy, hero, heroYaw, src) {
+  if (!heavy) return 'hit';
+  if (!hero || !src || src.x == null || src.z == null) return 'hitFront';
+  const dx = src.x - hero.x;
+  const dz = src.z - hero.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-4) return 'hitFront';
+  const yaw = heroYaw || 0;
+  const sv = Math.sin(yaw);
+  const cv = Math.cos(yaw);
+  const dotFwd = (dx * sv + dz * cv) / len;
+  const dotLeft = (dx * cv - dz * sv) / len;
+  if (Math.abs(dotLeft) > 0.55 && dotFwd < 0.7) {
+    return dotLeft > 0 ? 'hitLeft' : 'hitRight';
+  }
+  return 'hitFront';
+}

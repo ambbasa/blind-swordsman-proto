@@ -576,12 +576,12 @@ function applyCloth(H, dt, vxSpeed, vzSpeed, sp) {
    셰이더 문자열과 형상 도구를 그대로 내보낸다. 톤이 갈라지지 않게 하는 것이 이 export 의 목적이다. */
 export const INK3D = { LIGHT, FRAG, inkUniforms, outlineMat, applyThemeToInkUniforms };
 
-export function kick(group, k) {
+export function kick(group, k, clipKey) {
   const H = group && group.userData && group.userData.hero3d;
   if (!H) return;
   startBurst(H, 'hit', 0.05);
   if (H.hd2d) triggerHd2dPose(H.hd2d, 'hit', 0.22);
-  if (H.glb) triggerHeroGlbBurst(H.glb, 'hit');
+  if (H.glb) triggerHeroGlbBurst(H.glb, 'hit', clipKey);
 }
 export function slashPose(group, k, shape, sync) {
   const H = group && group.userData && group.userData.hero3d;

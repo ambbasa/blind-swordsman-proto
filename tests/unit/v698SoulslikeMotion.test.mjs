@@ -47,3 +47,38 @@ test('v698: killSlowMo는 사라지기 전에 execcollapse 끝까지 재생하�
   }
   assert.ok(root.position.y < -0.05, 'killSlowMo must stay lowered instead of resetting upright: ' + root.position.y);
 });
+
+import { resolveHeroHitClip } from '../../v2/js/modules/heroCinematicMotion.js';
+
+test('v698 Part 2: resolveHeroHitClip maps heavy hits by direction and light hits to hit', () => {
+  const hero = { x: 0, z: 0 };
+  assert.equal(resolveHeroHitClip(false, hero, 0, { x: 0, z: 2 }), 'hit');
+  assert.equal(resolveHeroHitClip(true, hero, 0, { x: 0, z: 2 }), 'hitFront');
+  assert.equal(resolveHeroHitClip(true, hero, 0, { x: 2, z: 0 }), 'hitLeft');
+  assert.equal(resolveHeroHitClip(true, hero, 0, { x: -2, z: 0 }), 'hitRight');
+});
+
+test('v698 Part 2: hero hurt paths play directional hit clip, knockback, red flash, hitstop 0.10-0.12s, and shake', () => {
+  const cfgSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/gameConfig.js'), 'utf8');
+  const m = cfgSrc.match(/hitHitstop:\s*([0-9.]+)/);
+  assert.ok(m, 'hitHitstop must exist in gameConfig.js');
+  const hitstop = Number(m[1]);
+  assert.ok(hitstop >= 0.10 && hitstop <= 0.12, 'hitHitstop must be in 0.10..0.12s, got ' + hitstop);
+
+  const esSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/enemySpecials.js'), 'utf8');
+  assert.match(esSrc, /resolveHeroHitClip\(/, 'heroHurt must resolve directional hit clip');
+  assert.match(esSrc, /kickChar\(hs,.*hitClip\)/, 'heroHurt must pass hitClip to kickChar');
+  assert.match(esSrc, /addShake\(/, 'heroHurt must add shake on normal hit');
+
+  const bprSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossPhaseRites.js'), 'utf8');
+  assert.match(bprSrc, /resolveHeroHitClip\(/, 'heroHurtForce must resolve directional hit clip');
+  assert.match(bprSrc, /kickChar\(hs,.*hitClip\)/, 'heroHurtForce must pass hitClip to kickChar');
+  assert.match(bprSrc, /rt\.S\.hitstop\s*=/, 'heroHurtForce must set hitstop');
+
+  const rlSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/runLoop.js'), 'utf8');
+  assert.match(rlSrc, /resolveHeroHitClip\(/, 'runLoop contact must resolve directional hit clip');
+  assert.match(rlSrc, /kickChar\(hs,.*hitClip\)/, 'runLoop contact must trigger kickChar');
+
+  const mlSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/mainLoop.js'), 'utf8');
+  assert.match(mlSrc, /hero3d/, 'mainLoop heroHurtFlashT must look up hero3d.glb.bodyMeshes');
+});

@@ -121,7 +121,7 @@ export const CFG = {
   jarDropWeights: { herb: 0.4, magnet: 0.3, bang: 0.3 }, herbHeal: 30, bangR: 15,
   landBounce: 0.28, landBounceT: 0.16, landRippleDur: 0.45,
   landIframe: 0.25, landShockR: 1.6, landPush: 1.2, landStun: 0.3, landPast: 1.0,
-  hitstopKill: 0.074, hitstopKillMax: 0.095, hitHitstop: 0.06, hitKnock: 0.6,
+  hitstopKill: 0.074, hitstopKillMax: 0.095, hitHitstop: 0.11, hitKnock: 0.6,
   /* v0.29 §3.1 타격감: 일반 명중에 히트스톱을 넣고, 파훼는 더 길게, 칼 튕길 때는 짧은 쇳소리. */
   hitstopHit: 0.040, hitstopHitCap: 0.095, hitstopBreak: 0.080, hitstopBounce: 0.02, killSplatScale: 1.4,
   /* v0.29 §4.1 기물 역공: 보스 예고 중 기물로 일섬하면 기물이 먹궤적이 되어 날아가 보스를 1.0초 경직시킨다. */
