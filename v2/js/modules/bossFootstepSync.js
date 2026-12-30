@@ -8,7 +8,7 @@
  *  로컬 +Z 가 (sin yaw, cos yaw) = (cos faceAng, sin faceAng) → forwardDot = (dx·cos faceAng + dz·sin faceAng) / dist.
  */
 
-import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v700';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v701';
 export const FOOTSTEP_CFG = Object.freeze({
   minScale: 0.45, maxScale: 1.85,
   backDot: -0.35, sideDot: 0.35,

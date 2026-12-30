@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>심안: 묵검 — 인게임 1:1 모션 에디터</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0a0c10;
+      --panel: #11151d;
+      --card: #161b26;
+      --border: rgba(212, 168, 83, 0.18);
+      --border-dim: rgba(255, 255, 255, 0.10);
+      --text: #efe8d8;
+      --muted: #9aa3b2;
+      --jade: #36d6a6;
+      --crimson: #e63946;
+      --gold: #d4a853;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      overflow: hidden; user-select: none;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    button, select, input, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1016; }
+    ::-webkit-scrollbar-thumb { background: #2a3242; border-radius: 3px; }
+
+    /* Layout */
+    .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+    .topbar {
+      height: 48px; flex-shrink: 0; padding: 0 12px;
+      background: #0d1017; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-icon {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: linear-gradient(135deg, rgba(54,214,166,0.25), rgba(212,168,83,0.2));
+      border: 1px solid rgba(54,214,166,0.45);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--jade); font-weight: 700; font-size: 14px;
+    }
+    .brand-title { font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .badge-sync {
+      font-size: 10px; padding: 2px 6px; border-radius: 4px;
+      background: rgba(54,214,166,0.14); color: var(--jade); border: 1px solid rgba(54,214,166,0.35);
+    }
+
+    .tabs {
+      display: flex; gap: 4px; background: #080a0f; padding: 4px;
+      border-radius: 8px; border: 1px solid var(--border-dim);
+    }
+    .tab-btn {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--text); background: rgba(54,214,166,0.15); border-color: rgba(54,214,166,0.48); }
+    .tab-btn.active-boss { color: var(--text); background: rgba(230,57,70,0.16); border-color: rgba(230,57,70,0.52); }
+    .tab-btn.active-gold { color: var(--text); background: rgba(212,168,83,0.16); border-color: rgba(212,168,83,0.52); }
+
+    .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn {
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border-dim); color: #dbe2ee;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.11); }
+    .btn-jade { background: rgba(54,214,166,0.18); border-color: rgba(54,214,166,0.5); color: #a7f3d0; font-weight: 600; }
+    .btn-jade:hover { background: rgba(54,214,166,0.28); }
+    .btn-gold { background: rgba(212,168,83,0.18); border-color: rgba(212,168,83,0.5); color: #fde68a; font-weight: 600; }
+    .btn-gold:hover { background: rgba(212,168,83,0.28); }
+
+    .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+    .sidebar {
+      width: 248px; flex-shrink: 0; background: #0d1118;
+      border-right: 1px solid var(--border-dim); display: flex; flex-direction: column; min-height: 0;
+    }
+    .sidebar-head {
+      padding: 10px 12px; border-bottom: 1px solid var(--border-dim);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .boss-bar { padding: 10px 12px; border-bottom: 1px solid var(--border-dim); background: #121722; }
+    .boss-bar label { display: block; font-size: 10px; color: #fda4af; font-weight: 600; margin-bottom: 5px; }
+    .boss-bar select {
+      width: 100%; font-size: 12px; padding: 6px 8px; border-radius: 6px;
+      background: #090b10; border: 1px solid rgba(230,57,70,0.4); color: var(--text); outline: none;
+    }
+    .preset-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .preset-item {
+      width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px;
+      background: transparent; border: 1px solid transparent; transition: all 0.12s;
+    }
+    .preset-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08); }
+    .preset-item.sel-hero { background: rgba(54,214,166,0.13); border-color: rgba(54,214,166,0.48); }
+    .preset-item.sel-boss { background: rgba(230,57,70,0.15); border-color: rgba(230,57,70,0.52); }
+    .preset-item.sel-rhythm { background: rgba(212,168,83,0.15); border-color: rgba(212,168,83,0.52); }
+    .preset-row1 { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 500; }
+    .preset-row2 { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .sidebar-foot {
+      padding: 10px 12px; border-top: 1px solid var(--border-dim); background: #0a0d13;
+      font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 4px;
+    }
+    .sidebar-foot > div { display: flex; justify-content: space-between; }
+
+    /* Center Stage */
+    .stage-col { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #080a0f; }
+    .viewport { position: relative; flex: 1; min-height: 240px; overflow: hidden; cursor: grab; }
+    .viewport:active { cursor: grabbing; }
+    .viewport.drop-active { outline: 2px dashed var(--jade); outline-offset: -6px; }
+    #threeMount { width: 100%; height: 100%; }
+    #threeMount canvas { display: block; width: 100%; height: 100%; }
+
+    .hud-tl { position: absolute; top: 12px; left: 12px; pointer-events: none; display: flex; flex-direction: column; gap: 6px; }
+    .hud-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill {
+      padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 600;
+      background: rgba(0,0,0,0.65); border: 1px solid var(--border-dim); backdrop-filter: blur(4px);
+    }
+    .pill-jade { background: rgba(54,214,166,0.2); color: #6ee7b7; border-color: rgba(54,214,166,0.45); }
+    .pill-amber { background: rgba(212,168,83,0.2); color: #fde68a; border-color: rgba(212,168,83,0.45); }
+    .pill-rose { background: rgba(230,57,70,0.22); color: #fda4af; border-color: rgba(230,57,70,0.5); }
+    .pill-cyan { background: rgba(34,211,238,0.22); color: #a5f3fc; border-color: rgba(34,211,238,0.5); }
+    .pill-indigo { background: rgba(99,102,241,0.22); color: #c7d2fe; border-color: rgba(99,102,241,0.45); }
+
+    .cam-bar {
+      position: absolute; top: 12px; right: 12px; display: flex; gap: 4px;
+      background: rgba(0,0,0,0.68); padding: 4px; border-radius: 8px; border: 1px solid var(--border-dim);
+    }
+    .cam-btn {
+      padding: 4px 8px; border-radius: 5px; border: none; background: transparent;
+      color: #cbd5e1; font-size: 11px;
+    }
+    .cam-btn:hover { background: rgba(255,255,255,0.1); }
+    .cam-btn.active { background: rgba(255,255,255,0.18); color: #fff; font-weight: 600; }
+
+    .scene-toggles {
+      position: absolute; bottom: 12px; left: 12px; display: flex; align-items: center; gap: 8px;
+      background: rgba(0,0,0,0.68); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-dim);
+      font-size: 11px; color: #cbd5e1;
+    }
+    .scene-toggles label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .bone-readout {
+      position: absolute; bottom: 12px; right: 12px; pointer-events: none;
+      background: rgba(0,0,0,0.68); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-dim);
+      font-size: 10px; color: #cbd5e1;
+    }
+    .loading-ov {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.55);
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.2s; pointer-events: none;
+    }
+    .loading-box {
+      padding: 10px 16px; border-radius: 10px; background: #121722;
+      border: 1px solid rgba(54,214,166,0.45); font-size: 12px; color: #a7f3d0;
+    }
+
+    /* Timeline & Curve Deck */
+    .deck { height: 204px; flex-shrink: 0; border-top: 1px solid var(--border-dim); background: #0e121a; display: flex; flex-direction: column; }
+    .transport {
+      height: 40px; padding: 0 12px; border-bottom: 1px solid var(--border-dim);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .transport-grp { display: flex; align-items: center; gap: 6px; }
+    .spd-btn {
+      padding: 3px 7px; border-radius: 5px; font-size: 11px;
+      background: rgba(255,255,255,0.05); border: 1px solid transparent; color: #cbd5e1;
+    }
+    .spd-btn.active { background: rgba(212,168,83,0.22); border-color: rgba(212,168,83,0.5); color: #fde68a; }
+    .curve-area { flex: 1; display: flex; flex-direction: column; padding: 8px 12px; gap: 6px; min-height: 0; }
+    .scrubber {
+      position: relative; height: 24px; border-radius: 5px; background: #080a0f;
+      border: 1px solid var(--border-dim); cursor: pointer; overflow: hidden; flex-shrink: 0;
+    }
+    .scrub-zones { position: absolute; inset: 0; display: flex; pointer-events: none; }
+    .scrub-head { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #fff; pointer-events: none; }
+    .scrub-labels {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px; font-size: 10px; color: rgba(255,255,255,0.8); pointer-events: none;
+    }
+    .curve-box { position: relative; flex: 1; min-height: 0; border-radius: 5px; background: #080a0f; border: 1px solid var(--border-dim); overflow: hidden; }
+    #curveCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .curve-hint { position: absolute; top: 4px; right: 8px; font-size: 10px; color: var(--muted); pointer-events: none; }
+
+    /* Inspector */
+    .inspector {
+      width: 306px; flex-shrink: 0; background: #0d1118;
+      border-left: 1px solid var(--border-dim); display: flex; flex-direction: column; min-height: 0;
+    }
+    .insp-head {
+      padding: 10px 12px; border-bottom: 1px solid var(--border-dim);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .insp-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .sec-card {
+      padding: 10px; border-radius: 8px; background: var(--card);
+      border: 1px solid var(--border-dim); display: flex; flex-direction: column; gap: 9px;
+    }
+    .sec-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--jade); }
+    .sec-title.boss { color: #fda4af; }
+    .sec-title.gold { color: #fde68a; }
+    .slider-row { display: flex; flex-direction: column; gap: 4px; }
+    .slider-top { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; }
+    .slider-top.warn { color: #fda4af; font-weight: 600; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+      border-radius: 999px; background: #252d3d; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 14px; height: 14px;
+      border-radius: 50%; background: var(--jade); border: 2px solid #0a0c10; cursor: pointer;
+    }
+    input[type="range"].boss-s::-webkit-slider-thumb { background: var(--crimson); }
+    input[type="range"].gold-s::-webkit-slider-thumb { background: var(--gold); }
+    .sel-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #cbd5e1; }
+    .sel-row select {
+      background: #0a0d13; border: 1px solid var(--border-dim); border-radius: 5px;
+      padding: 4px 7px; font-size: 11px; color: #a7f3d0; max-width: 145px;
+    }
+
+    /* Modal & Toast */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 660px; background: #131823; border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-card textarea {
+      width: 100%; height: 290px; padding: 10px; border-radius: 8px;
+      background: #080a0f; border: 1px solid var(--border-dim); color: #a7f3d0;
+      font-size: 11px; resize: none; outline: none;
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 70; padding: 8px 16px; border-radius: 8px;
+      background: #141a26; border: 1px solid rgba(54,214,166,0.55);
+      color: #a7f3d0; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">劍</div>
+        <span class="brand-title">심안: 묵검 모션 에디터</span>
+        <span class="badge-sync mono">인게임 1:1 엔진 직결</span>
+      </div>
+
+      <nav class="tabs">
+        <button id="tabHero" class="tab-btn active" data-tab="hero">주인공 시네마틱 (8)</button>
+        <button id="tabBoss" class="tab-btn" data-tab="boss">보스 시네마틱 (8)</button>
+        <button id="tabRhythm" class="tab-btn" data-tab="rhythm">공격 · 회피 리듬 (4)</button>
+      </nav>
+
+      <div class="actions">
+        <label class="btn" title="로컬 GLB 파일 테스트">
+          .glb 열기
+          <input id="fileGlbInput" type="file" accept=".glb,.gltf" style="display:none" />
+        </label>
+        <button id="btnClearLive" class="btn" title="브라우저 임시 오버라이드 제거 후 원본 복원">원본 복원</button>
+        <button id="btnSaveLive" class="btn btn-gold" title="현재 수치를 브라우저에 저장해 v2/index.html에서 즉시 테스트">인게임 즉시 적용</button>
+        <a href="./index.html" target="_blank" class="btn" title="새 탭에서 실제 게임 실행">게임 테스트 ↗</a>
+        <button id="btnJsonModal" class="btn">JSON</button>
+        <button id="btnCopyJs" class="btn btn-jade">JS 복사</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span id="sidebarTitle" style="color:var(--jade)">HERO_CINE_PROFILES</span>
+          <span id="liveSavedTag" class="mono" style="font-size:10px;color:#fde68a;display:none">LIVE 적용중</span>
+        </div>
+
+        <div id="bossContextBar" class="boss-bar" style="display:none">
+          <label>실제 보스 / 중간보스 GLB 선택</label>
+          <select id="bossTuningSelect">
+            <optgroup label="4대 네임드 보스 (BOSS_CINE_TUNING)">
+              <option value="dokkaebi_boss">도깨비 두목 (dokkaebi_boss)</option>
+              <option value="gumiho_boss">구미호 (gumiho_boss)</option>
+              <option value="jeoseung_boss">저승사자 (jeoseung_boss)</option>
+              <option value="imugi_king_boss">이무기 왕 (imugi_king_boss)</option>
+            </optgroup>
+            <optgroup label="중간보스 (ARCHETYPE 튜닝)">
+              <option value="abyss_warden_midboss">심연의 수호자 (abyss_warden)</option>
+              <option value="ash_gatekeeper_midboss">잿빛 문지기 (ash_gatekeeper)</option>
+              <option value="bamboo_wailer_midboss">대숲 곡귀 (bamboo_wailer)</option>
+              <option value="bell_pagoda_midboss">범종탑 수호귀 (bell_pagoda)</option>
+              <option value="bloodmoon_archer_midboss">혈월 궁수 (bloodmoon_archer)</option>
+              <option value="bloodstone_priest_midboss">혈석 사제 (bloodstone_priest)</option>
+              <option value="bone_ferryman_midboss">백골 뱃사공 (bone_ferryman)</option>
+              <option value="frost_monk_midboss">빙결 승려 (frost_monk)</option>
+              <option value="gate_wraith_midboss">성문 망령 (gate_wraith)</option>
+              <option value="gnarled_treant_midboss">고목 요괴 (gnarled_treant)</option>
+              <option value="oblivion_oar_midboss">망각의 노잡이 (oblivion_oar)</option>
+              <option value="obsidian_general_midboss">흑요석 장군 (obsidian_general)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div id="presetList" class="preset-list"></div>
+
+        <div class="sidebar-foot">
+          <div><span>재생 / 일시정지</span><span class="mono">Space</span></div>
+          <div><span>1프레임 이동</span><span class="mono">← / →</span></div>
+          <div><span>화면 맞춤</span><span class="mono">F</span></div>
+        </div>
+      </aside>
+
+      <section class="stage-col">
+        <div id="viewportWrap" class="viewport">
+          <div id="threeMount"></div>
+
+          <div class="hud-tl">
+            <div class="hud-row">
+              <span id="hudModelBadge" class="pill pill-indigo mono">GLB 로딩 중...</span>
+              <span id="hudPhaseBadge" class="pill pill-jade mono">ACTIVE</span>
+              <span id="hudTimeBadge" class="pill mono">0.00s / 0.36s</span>
+              <span id="hudTsBadge" class="pill pill-amber mono">TS 1.00x</span>
+            </div>
+            <div id="hudLimitBadge" class="pill pill-rose" style="display:none;width:fit-content">
+              관절 안전 한계(COMBAT_ANIM_LIMITS) 초과
+            </div>
+          </div>
+
+          <div class="cam-bar">
+            <button class="cam-btn active" data-cam="threeQuarter">3/4 시네</button>
+            <button class="cam-btn" data-cam="boss48">보스캠 48°</button>
+            <button class="cam-btn" data-cam="side">측면</button>
+            <button class="cam-btn" data-cam="front">정면</button>
+            <button id="btnFitCam" class="cam-btn" style="color:var(--jade)">맞춤(F)</button>
+          </div>
+
+          <div id="loadingOverlay" class="loading-ov">
+            <div id="loadingText" class="loading-box mono">실제 hero.glb + 비취 대도 로딩 중...</div>
+          </div>
+
+          <div class="scene-toggles">
+            <label><input id="chkTrail" type="checkbox" checked /> 검기 궤적</label>
+            <label><input id="chkWire" type="checkbox" /> 스켈레톤 본</label>
+          </div>
+
+          <div id="hudBoneReadout" class="bone-readout mono">Clip: - · clipDur: 0.00s</div>
+        </div>
+
+        <div class="deck">
+          <div class="transport">
+            <div class="transport-grp">
+              <button id="btnPlayPause" class="btn btn-jade" style="width:82px;justify-content:center">⏸ 일시정지</button>
+              <button id="btnRestart" class="btn">⏮</button>
+              <button id="btnStepBack" class="btn">-1F</button>
+              <button id="btnStepFwd" class="btn">+1F</button>
+              <button id="btnLoop" class="btn btn-jade">🔁 반복 ON</button>
+            </div>
+            <div class="transport-grp">
+              <span style="font-size:11px;color:var(--muted)">미리보기 배속:</span>
+              <button class="spd-btn mono" data-spd="0.25">0.25x</button>
+              <button class="spd-btn mono" data-spd="0.5">0.5x</button>
+              <button class="spd-btn mono" data-spd="0.75">0.75x</button>
+              <button class="spd-btn mono active" data-spd="1">1.0x</button>
+            </div>
+          </div>
+
+          <div class="curve-area">
+            <div id="timelineTrack" class="scrubber">
+              <div id="timelineZones" class="scrub-zones"></div>
+              <div id="timelinePlayhead" class="scrub-head" style="left:0%"></div>
+              <div id="timelineLabels" class="scrub-labels mono"></div>
+            </div>
+            <div class="curve-box">
+              <canvas id="curveCanvas"></canvas>
+              <div class="curve-hint">노드를 드래그하거나 타임라인을 클릭해 즉시 스크럽하세요 (인게임 실측 배속 곡선)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <div class="insp-head">
+          <div>
+            <div id="inspectorTitle" style="font-size:12px;font-weight:600">파라미터 인스펙터</div>
+            <div id="inspectorSubtitle" class="mono" style="font-size:10px;color:var(--muted)">heroCinematicMotion.js</div>
+          </div>
+          <span id="dirtyBadge" class="pill pill-amber" style="display:none;font-size:10px;padding:2px 6px">수정됨</span>
+        </div>
+        <div id="inspectorBody" class="insp-body"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- JSON Modal -->
+  <div id="jsonModal" class="modal-bg">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:13px;font-weight:600">JSON 내보내기 / 불러오기</div>
+          <div style="font-size:11px;color:var(--muted)">편집한 전체 모션 데이터를 백업하거나 붙여넣어 적용합니다.</div>
+        </div>
+        <button id="btnCloseJson" class="btn">✕</button>
+      </div>
+      <textarea id="jsonTextarea" class="mono" spellcheck="false"></textarea>
+      <div id="jsonStatus" style="font-size:11px;color:var(--muted);min-height:15px"></div>
+      <div style="display:flex;justify-content:space-between;gap:8px">
+        <div style="display:flex;gap:6px">
+          <button id="btnDownloadJson" class="btn">.json 저장</button>
+          <button id="btnCopyJson" class="btn btn-gold">JSON 복사</button>
+        </div>
+        <button id="btnApplyJson" class="btn btn-jade">붙여넣은 JSON 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">저장되었습니다</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+    import { MeshoptDecoder } from './vendor/addons/libs/meshopt_decoder.module.js';
+    import {
+      HERO_CINE_PROFILES,
+      startHeroCinematicMotion,
+      stepHeroCinematicMotion,
+      applyHeroCinematicBones,
+      cancelHeroCinematicMotion
+    } from './js/modules/heroCinematicMotion.js?v=v701';
+    import {
+      CINE_MOTION_PROFILES,
+      BOSS_CINE_TUNING,
+      sampleCineTimeScale
+    } from './js/modules/bossCinematicMotion.js?v=v701';
+    import {
+      COMBAT_ANIM_LIMITS,
+      ARCHETYPE_CINE_DEFAULTS,
+      HERO_ACTION_RHYTHM,
+      evalHeroActionTimeScale
+    } from './js/modules/soulslikeMotionAuto.js?v=v701';
+
+    const OVERRIDE_KEY = 'siman_motion_overrides_v1';
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const deepClone = (o) => JSON.parse(JSON.stringify(o));
+
+    const HERO_LABELS = {
+      parryDeflect: '패링 튕겨내기',
+      parryChainFinisher: '연속 패링 피니셔',
+      execThrust: '처형 찌르기',
+      execDraw: '처형 발도 베기',
+      riposteSlash: '리포스트 반격참',
+      justEvade: '저스트 회피',
+      drawCharge: '발도술 차징',
+      landBrake: '착지 급제동'
+    };
+    const BOSS_LABELS = {
+      parryRecoil: '패링 경직',
+      execApproach: '처형 진입 무력화',
+      execThrust: '처형 관통 피격',
+      execDraw: '처형 발도 반동',
+      phaseAwaken: '2페이즈 각성 포효',
+      killSlowMo: '처치 슬로우 붕괴',
+      delayedHold: '엇박자 홀드 강타',
+      punishExhaust: '대기술 후 탈진'
+    };
+    const RHYTHM_LABELS = {
+      slash: '평타 1타 (slash)',
+      slash2: '평타 2타 (slash2)',
+      slash3: '평타 3타 피니시 (slash3)',
+      dodge: '회피 구르기 (dodge)'
+    };
+
+    const state = {
+      activeTab: 'hero',
+      selectedHero: 'execThrust',
+      selectedBoss: 'delayedHold',
+      selectedBossId: 'dokkaebi_boss',
+      selectedRhythm: 'slash',
+      playing: true,
+      loop: true,
+      playbackSpeed: 1.0,
+      elapsed: 0,
+      dirty: false
+    };
+
+    try {
+      if (localStorage.getItem(OVERRIDE_KEY)) {
+        document.getElementById('liveSavedTag').style.display = 'inline';
+      }
+    } catch (_) {}
+
+    // =========================================================================
+    // 1. THREE.JS STUDIO & REAL LOCAL GLB LOADER
+    // =========================================================================
+    const threeMount = document.getElementById('threeMount');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090b10);
+    scene.fog = new THREE.FogExp2(0x090b10, 0.04);
+
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    threeMount.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xeef4ff, 0x261f1a, 0.95));
+    const keyLight = new THREE.DirectionalLight(0xfff2dc, 1.85);
+    keyLight.position.set(4.5, 8.0, 5.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const rimJade = new THREE.PointLight(0x36d6a6, 3.0, 16);
+    rimJade.position.set(-3.0, 2.5, -2.8);
+    scene.add(rimJade);
+
+    const rimCrimson = new THREE.PointLight(0xe63946, 2.2, 16);
+    rimCrimson.position.set(3.2, 2.4, -2.8);
+    scene.add(rimCrimson);
+
+    const floorMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(14, 64),
+      new THREE.MeshStandardMaterial({ color: 0x11151e, roughness: 0.85, metalness: 0.15 })
+    );
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    const gridHelper = new THREE.GridHelper(16, 16, 0x2a3548, 0x181f2c);
+    gridHelper.position.y = 0.005;
+    scene.add(gridHelper);
+
+    const TRAIL_MAX = 28;
+    const trailPositions = new Float32Array(TRAIL_MAX * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    const trailMat = new THREE.LineBasicMaterial({ color: 0x36d6a6, transparent: true, opacity: 0.9 });
+    const trailLine = new THREE.Line(trailGeo, trailMat);
+    scene.add(trailLine);
+    let trailHistory = [];
+    function resetTrail() {
+      trailHistory = [];
+      trailPositions.fill(0);
+      trailGeo.attributes.position.needsUpdate = true;
+    }
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
+    const modelCache = new Map();
+    const activeStageGroup = new THREE.Group();
+    scene.add(activeStageGroup);
+    let currentEntry = null;
+    let skeletonHelper = null;
+
+    function setLoading(show, text) {
+      const ov = document.getElementById('loadingOverlay');
+      if (text) document.getElementById('loadingText').textContent = text;
+      ov.style.opacity = show ? '1' : '0';
+      ov.style.pointerEvents = show ? 'auto' : 'none';
+    }
+
+    function buildEntry(gltf, name, targetH, isHero) {
+      const fit = new THREE.Group();
+      const inner = gltf.scene;
+      const swordMats = [];
+      let handR = null;
+
+      inner.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+          o.frustumCulled = false;
+          if (o.material && /sword|blade|weapon|dao/i.test(o.name)) swordMats.push(o.material);
+        }
+        if (o.isBone) {
+          const ln = o.name.toLowerCase();
+          if (!handR && (ln === 'hand_r' || ln.endsWith('righthand'))) handR = o;
+        }
+      });
+
+      // Normalize height using skeleton bones (immune to KHR_mesh_quantization Int16 bounds)
+      inner.updateMatrixWorld(true);
+      const wp = new THREE.Vector3();
+      let minY = Infinity, maxY = -Infinity, sumX = 0, sumZ = 0, cnt = 0, hasHeadTop = false;
+      inner.traverse((o) => {
+        if (!o.isBone) return;
+        o.getWorldPosition(wp);
+        if (!Number.isFinite(wp.y)) return;
+        const ln = o.name.toLowerCase();
+        if (ln.includes('headtop')) hasHeadTop = true;
+        if (wp.y < minY) minY = wp.y;
+        if (wp.y > maxY) maxY = wp.y;
+        if (ln.includes('hips') || ln.includes('pelvis') || ln.includes('spine') || ln.includes('head')) {
+          sumX += wp.x; sumZ += wp.z; cnt++;
+        }
+      });
+
+      let h = 1.8, cx = 0, cz = 0;
+      if (cnt > 0 && Number.isFinite(minY) && (maxY - minY) > 0.05) {
+        h = hasHeadTop ? (maxY - minY) : (maxY - minY) * 1.10;
+        cx = sumX / cnt; cz = sumZ / cnt;
+      } else {
+        const box = new THREE.Box3().setFromObject(inner);
+        const sz = box.getSize(new THREE.Vector3());
+        const ct = box.getCenter(new THREE.Vector3());
+        h = Math.max(0.05, sz.y); minY = box.min.y; cx = ct.x; cz = ct.z;
+      }
+      const scale = clamp(targetH / h, 0.0001, 20.0);
+      inner.scale.setScalar(scale);
+      inner.position.set(-cx * scale, -minY * scale, -cz * scale);
+      inner.updateMatrixWorld(true);
+      fit.add(inner);
+
+      const tipMarker = new THREE.Object3D();
+      tipMarker.position.set(0, 0, 1.0);
+      if (handR) handR.add(tipMarker); else fit.add(tipMarker);
+
+      const mixer = new THREE.AnimationMixer(inner);
+      const clipsByLower = {};
+      const clipsList = (gltf.animations || []).map((c) => {
+        clipsByLower[c.name.toLowerCase()] = c;
+        return c.name;
+      });
+
+      // Exact G-shape compatible with heroCinematicMotion.js!
+      return {
+        name, isHero, targetH,
+        fit, root: inner, mixer,
+        clipsByLower, clipsList,
+        currentClip: null,
+        handR, tipMarker, swordMats,
+        weaponAttached: false
+      };
+    }
+
+    async function attachHeroWeapon(entry) {
+      if (!entry || !entry.isHero || entry.weaponAttached || !entry.handR) return;
+      try {
+        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v701');
+        entry.root.traverse((o) => { if (o.isMesh && /hero_sword/i.test(o.name)) o.visible = false; });
+        const slot = new THREE.Group();
+        slot.position.set(-0.0477, 0.0219, 0.0183);
+        slot.rotation.set(THREE.MathUtils.degToRad(23.87), THREE.MathUtils.degToRad(-58.08), THREE.MathUtils.degToRad(88.79), 'XYZ');
+        const wRoot = wep.scene;
+        const wBox = new THREE.Box3().setFromObject(wRoot);
+        const wSize = wBox.getSize(new THREE.Vector3());
+        const wLen = Math.max(wSize.x, wSize.y, wSize.z, 0.01);
+        const bwScale = new THREE.Vector3();
+        entry.handR.getWorldScale(bwScale);
+        wRoot.scale.setScalar(clamp((1.28 / wLen) / Math.max(0.05, bwScale.y), 0.01, 5.0));
+        wRoot.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material) entry.swordMats.push(o.material); } });
+        slot.add(wRoot);
+        entry.handR.add(slot);
+        entry.tipMarker.position.set(0, 0.95, 0);
+        slot.add(entry.tipMarker);
+        entry.weaponAttached = true;
+      } catch (e) { console.warn('hero_jade_dao optional load skipped:', e); }
+    }
+
+    async function loadActiveModel() {
+      const isBoss = state.activeTab === 'boss';
+      const key = isBoss ? ('boss:' + state.selectedBossId) : 'hero';
+      if (modelCache.has(key)) { activateEntry(modelCache.get(key)); return; }
+
+      const url = isBoss ? `./assets/models/monsters/${state.selectedBossId}.glb?v=v701` : './assets/models/hero.glb?v=v701';
+      const name = isBoss ? `${state.selectedBossId}.glb` : 'hero.glb';
+      const targetH = isBoss ? (state.selectedBossId.includes('imugi') ? 2.55 : state.selectedBossId.includes('gumiho') ? 2.0 : 2.30) : 1.82;
+
+      setLoading(true, `실제 ${name} 로딩 중...`);
+      try {
+        const gltf = await gltfLoader.loadAsync(url);
+        const entry = buildEntry(gltf, name, targetH, !isBoss);
+        if (!isBoss) await attachHeroWeapon(entry);
+        modelCache.set(key, entry);
+        activateEntry(entry);
+      } catch (err) {
+        showToast(`${name} 로드 실패: ${err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function activateEntry(entry) {
+      while (activeStageGroup.children.length) activeStageGroup.remove(activeStageGroup.children[0]);
+      if (skeletonHelper) { scene.remove(skeletonHelper); skeletonHelper = null; }
+      currentEntry = entry;
+      activeStageGroup.add(entry.fit);
+      skeletonHelper = new THREE.SkeletonHelper(entry.root);
+      skeletonHelper.visible = document.getElementById('chkWire').checked;
+      scene.add(skeletonHelper);
+      fitCamera(entry.targetH);
+      document.getElementById('hudModelBadge').textContent = `실제 GLB: ${entry.name} (${entry.clipsList.length}클립)`;
+      resetTrail();
+      renderAll();
+    }
+
+    // Local .glb drag & drop
+    async function loadLocalFile(file) {
+      if (!file) return;
+      setLoading(true, `${file.name} 파싱 중...`);
+      try {
+        const gltf = await gltfLoader.parseAsync(await file.arrayBuffer(), '');
+        const isBoss = state.activeTab === 'boss';
+        const entry = buildEntry(gltf, file.name, isBoss ? 2.30 : 1.82, !isBoss);
+        modelCache.set(isBoss ? ('boss:' + state.selectedBossId) : 'hero', entry);
+        activateEntry(entry);
+        showToast(`"${file.name}" 로드 완료 (${entry.clipsList.length}클립)`);
+      } catch (e) { showToast('GLB 파싱 오류: ' + e.message); }
+      finally { setLoading(false); }
+    }
+    document.getElementById('fileGlbInput').addEventListener('change', (e) => { if (e.target.files[0]) loadLocalFile(e.target.files[0]); e.target.value = ''; });
+    const vpEl = document.getElementById('viewportWrap');
+    vpEl.addEventListener('dragover', (e) => { e.preventDefault(); vpEl.classList.add('drop-active'); });
+    vpEl.addEventListener('dragleave', () => vpEl.classList.remove('drop-active'));
+    vpEl.addEventListener('drop', (e) => { e.preventDefault(); vpEl.classList.remove('drop-active'); if (e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]); });
+    document.getElementById('chkWire').addEventListener('change', (e) => { if (skeletonHelper) skeletonHelper.visible = e.target.checked; });
+
+    // =========================================================================
+    // 2. CAMERA
+    // =========================================================================
+    const camState = { yaw: 0.56, pitch: 0.24, dist: 5.0, targetY: 0.95, dragging: false, lastX: 0, lastY: 0 };
+    function fitCamera(h) {
+      const fovRad = THREE.MathUtils.degToRad(camera.fov);
+      camState.dist = clamp((Math.max(1.2, h) * 1.48) / (2 * Math.tan(fovRad * 0.5)), 3.0, 12.0);
+      camState.targetY = Math.max(0.75, h * 0.52);
+    }
+    const CAM_PRESETS = {
+      threeQuarter: { yaw: 0.56, pitch: 0.24, dist: 5.0, targetY: 0.95 },
+      boss48: { yaw: 0.0, pitch: 0.84, dist: 6.2, targetY: 0.9 },
+      side: { yaw: 1.57, pitch: 0.14, dist: 4.8, targetY: 0.95 },
+      front: { yaw: 0.05, pitch: 0.16, dist: 4.5, targetY: 0.95 }
+    };
+    vpEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, label, input')) return;
+      camState.dragging = true; camState.lastX = e.clientX; camState.lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!camState.dragging) return;
+      camState.yaw -= (e.clientX - camState.lastX) * 0.008;
+      camState.pitch = clamp(camState.pitch + (e.clientY - camState.lastY) * 0.007, 0.05, 1.38);
+      camState.lastX = e.clientX; camState.lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { camState.dragging = false; });
+    vpEl.addEventListener('wheel', (e) => { e.preventDefault(); camState.dist = clamp(camState.dist + e.deltaY * 0.006, 1.6, 18.0); }, { passive: false });
+    document.querySelectorAll('.cam-btn[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        Object.assign(camState, CAM_PRESETS[btn.dataset.cam]);
+        document.querySelectorAll('.cam-btn[data-cam]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+    document.getElementById('btnFitCam').addEventListener('click', () => fitCamera(currentEntry ? currentEntry.targetH : 1.82));
+
+    function resizeViewport() {
+      const r = threeMount.getBoundingClientRect();
+      camera.aspect = Math.max(1, r.width) / Math.max(1, r.height);
+      camera.updateProjectionMatrix();
+      renderer.setSize(Math.max(100, r.width), Math.max(100, r.height), false);
+    }
+    window.addEventListener('resize', () => { resizeViewport(); drawCurveCanvas(); });
+
+    // =========================================================================
+    // 3. EXACT 1:1 IN-GAME DURATION & PLAYBACK ENGINE
+    // =========================================================================
+    function pickClip(entry, primary, fallback) {
+      if (!entry || !entry.clipsList.length) return null;
+      for (const n of [primary, fallback, 'idle', entry.clipsList[0]]) {
+        if (!n) continue;
+        const c = entry.clipsByLower[String(n).toLowerCase()];
+        if (c) return c;
+      }
+      return null;
+    }
+
+    function ensureClipActive(entry, clip) {
+      if (!entry || !clip) return;
+      if (entry.currentClip !== clip) {
+        entry.mixer.stopAllAction();
+        const act = entry.mixer.clipAction(clip);
+        act.reset();
+        act.setLoop(THREE.LoopOnce, 1);
+        act.clampWhenFinished = true;
+        act.play();
+        entry.currentClip = clip;
+      }
+    }
+
+    // Exact in-game duration calculation (matches glbhero.js & bossCinematicMotion.js!)
+    function getActiveDuration() {
+      if (state.activeTab === 'hero') {
+        const p = HERO_CINE_PROFILES[state.selectedHero];
+        if (p.clip && currentEntry) {
+          const clip = pickClip(currentEntry, p.clip, 'idle');
+          if (clip) {
+            const maxTs = (p.maxTs && p.maxTs > 0) ? p.maxTs : ((p.clip === 'block' || p.clip === 'dodge') ? 3.4 : 2.2);
+            const ts = Math.min(maxTs, Math.max(1, clip.duration / Math.max(0.05, p.dur)));
+            return Math.max(p.dur, clip.duration / ts);
+          }
+        }
+        return Math.max(0.08, p.dur);
+      }
+      if (state.activeTab === 'boss') {
+        const p = CINE_MOTION_PROFILES[state.selectedBoss];
+        const t = BOSS_CINE_TUNING[state.selectedBossId];
+        if (state.selectedBoss === 'phaseAwaken' && t) return Math.max(0.2, t.awakenDur);
+        if (state.selectedBoss === 'killSlowMo' && t) return Math.max(0.2, t.collapseDur);
+        return Math.max(0.12, p.dur);
+      }
+      // Rhythm tab: real integrated playback duration of actual GLB clip under evalHeroActionTimeScale!
+      const clip = currentEntry ? pickClip(currentEntry, state.selectedRhythm, 'slash') : null;
+      const clipDur = clip ? Math.max(0.1, clip.duration) : 0.9;
+      let realT = 0, clipT = 0;
+      const step = 1 / 120;
+      while (clipT < clipDur && realT < 3.0) {
+        const ts = evalHeroActionTimeScale(state.selectedRhythm, clipT / clipDur);
+        clipT += Math.max(0.05, ts) * step;
+        realT += step;
+      }
+      return Math.max(0.15, realT);
+    }
+
+    // Integrate exact clip time at real elapsed time for Rhythm tab
+    function evalRhythmAtRealTime(clipKey, clipDur, elapsed) {
+      let realT = 0, clipT = 0, ts = 1.0;
+      const step = 1 / 240;
+      while (realT < elapsed && clipT < clipDur) {
+        ts = evalHeroActionTimeScale(clipKey, clipT / clipDur);
+        clipT += Math.max(0.05, ts) * step;
+        realT += step;
+      }
+      ts = evalHeroActionTimeScale(clipKey, clamp(clipT / clipDur, 0, 1));
+      return { clipT: clamp(clipT, 0, clipDur - 0.0005), ts };
+    }
+
+    function applyPoseAtTime(elapsed) {
+      const dur = getActiveDuration();
+      const u = clamp(elapsed / dur, 0, 1);
+      let phaseLabel = 'ACTIVE', pillClass = 'pill-jade', currentTs = 1.0, limitWarn = false;
+
+      if (currentEntry) {
+        const entry = currentEntry;
+        entry.fit.position.set(0, 0, 0);
+        entry.fit.rotation.set(0, 0, 0);
+
+        if (state.activeTab === 'hero') {
+          const p = HERO_CINE_PROFILES[state.selectedHero];
+          const clip = pickClip(entry, p.clip || 'idle', 'idle');
+          let clipDur = clip ? clip.duration : p.dur;
+          if (clip) {
+            ensureClipActive(entry, clip);
+            if (p.clip) {
+              const maxTs = (p.maxTs && p.maxTs > 0) ? p.maxTs : ((p.clip === 'block' || p.clip === 'dodge') ? 3.4 : 2.2);
+              currentTs = Math.min(maxTs, Math.max(1, clipDur / Math.max(0.05, p.dur)));
+              entry.mixer.setTime(clamp(elapsed * currentTs, 0, clipDur - 0.0005));
+            } else {
+              currentTs = 1.0;
+              entry.mixer.setTime(elapsed % Math.max(0.05, clipDur));
+            }
+          }
+
+          // Drive the ACTUAL game heroCinematicMotion.js functions!
+          cancelHeroCinematicMotion(entry);
+          startHeroCinematicMotion(entry, state.selectedHero);
+          if (entry._heroCine) {
+            entry._heroCine.dirSign = 1;
+            entry._heroCine.t = Math.min(elapsed, Math.max(0, entry._heroCine.dur - 0.0001));
+          }
+          const hOut = stepHeroCinematicMotion(entry, 0);
+          applyHeroCinematicBones(entry);
+
+          const rig = p.rig;
+          if (rig) {
+            if (rig.spine && (Math.abs(rig.spine[0]) > COMBAT_ANIM_LIMITS.spinePitchMax || Math.abs(rig.spine[1]) > COMBAT_ANIM_LIMITS.spineYawMax || Math.abs(rig.spine[2]) > COMBAT_ANIM_LIMITS.spineRollMax)) limitWarn = true;
+            if (rig.head && (Math.abs(rig.head[0]) > COMBAT_ANIM_LIMITS.headPitchMax || Math.abs(rig.head[1]) > COMBAT_ANIM_LIMITS.headYawMax)) limitWarn = true;
+            if (rig.armR && Math.abs(rig.armR[2]) > COMBAT_ANIM_LIMITS.armTwistMax) limitWarn = true;
+          }
+          entry.swordMats.forEach((m) => { if (m && m.emissiveIntensity !== undefined) m.emissiveIntensity = 0.4 + (hOut.swordPulse || 0.9) * 0.6; });
+          phaseLabel = p.clip ? `CLIP ${p.clip}` : `PROCEDURAL (${p.body})`;
+          pillClass = 'pill-jade';
+          trailMat.color.setHex(0x36d6a6);
+          document.getElementById('hudBoneReadout').textContent = `Clip: ${clip ? clip.name : '-'} (원본 ${clipDur.toFixed(2)}s) · 실측배속 ${currentTs.toFixed(2)}x`;
+        } else if (state.activeTab === 'boss') {
+          const p = CINE_MOTION_PROFILES[state.selectedBoss];
+          const tObj = BOSS_CINE_TUNING[state.selectedBossId];
+          const clip = pickClip(entry, p.clip, p.fallback);
+          const clipDur = clip ? clip.duration : 1.0;
+          const freeze = p.freeze || 0;
+          const stTmp = { dur, freeze, split: p.split * dur, tsA: p.tsA, tsB: p.tsB, t: elapsed };
+          const isFreeze = freeze > 0 && elapsed < freeze;
+          currentTs = isFreeze ? 0.0 : sampleCineTimeScale(stTmp);
+
+          if (clip) {
+            ensureClipActive(entry, clip);
+            // Integrate exact sampleCineTimeScale from 0..elapsed
+            let acc = 0;
+            const N = 60, hDt = elapsed / N;
+            for (let i = 0; i < N; i++) {
+              const tm = (i + 0.5) * hDt;
+              if (freeze > 0 && tm < freeze) continue;
+              stTmp.t = tm;
+              acc += sampleCineTimeScale(stTmp) * hDt;
+            }
+            const startOff = clamp(p.from || 0, 0, 0.85) * clipDur;
+            entry.mixer.setTime(clamp(startOff + acc, 0, clipDur - 0.0005));
+          }
+
+          const tremor = (state.selectedBoss === 'phaseAwaken' && tObj) ? tObj.awakenTremor : (p.tremor || 0);
+          if (tremor > 0 && (isFreeze || u < p.split || p.body === 'awaken')) {
+            entry.fit.position.x = Math.sin(elapsed * 95) * tremor * 2.0;
+            entry.fit.position.z = Math.cos(elapsed * 112) * tremor * 2.0;
+          }
+          phaseLabel = isFreeze ? 'FREEZE / HITSTOP' : (u < p.split ? 'PHASE A' : 'PHASE B');
+          pillClass = isFreeze ? 'pill-cyan' : (u < p.split ? 'pill-amber' : 'pill-rose');
+          trailMat.color.setHex(0xe63946);
+          document.getElementById('hudBoneReadout').textContent = `Clip: ${clip ? clip.name : '-'} (원본 ${clipDur.toFixed(2)}s) · from ${Math.round((p.from || 0) * 100)}%`;
+        } else {
+          // Exact 1:1 evalHeroActionTimeScale from soulslikeMotionAuto.js!
+          const clipKey = state.selectedRhythm;
+          const clip = pickClip(entry, clipKey, 'slash');
+          const clipDur = clip ? clip.duration : 0.9;
+          const { clipT, ts } = evalRhythmAtRealTime(clipKey, clipDur, elapsed);
+          currentTs = ts;
+          if (clip) {
+            ensureClipActive(entry, clip);
+            entry.mixer.setTime(clipT);
+          }
+          const normC = clipT / Math.max(0.01, clipDur);
+          if (clipKey === 'dodge') {
+            phaseLabel = normC < 0.35 ? 'DODGE BURST' : 'DECAY BRAKE';
+            pillClass = normC < 0.35 ? 'pill-jade' : 'pill-amber';
+          } else {
+            const c = HERO_ACTION_RHYTHM[clipKey];
+            if (normC < c.windupEnd) { phaseLabel = '1. WINDUP (예비)'; pillClass = 'pill-amber'; }
+            else if (normC < c.burstEnd) { phaseLabel = '2. BURST (폭발참)'; pillClass = 'pill-jade'; }
+            else { phaseLabel = '3. FOLLOW (잔심)'; pillClass = 'pill-indigo'; }
+          }
+          trailMat.color.setHex(0xd4a853);
+          document.getElementById('hudBoneReadout').textContent = `Clip: ${clip ? clip.name : '-'} (원본 ${clipDur.toFixed(2)}s → 실측 ${dur.toFixed(2)}s) · norm ${Math.round(normC * 100)}%`;
+        }
+
+        // Weapon trail
+        entry.fit.updateMatrixWorld(true);
+        const showTrail = document.getElementById('chkTrail').checked;
+        trailLine.visible = showTrail;
+        if (showTrail && state.playing) {
+          const tip = new THREE.Vector3();
+          entry.tipMarker.getWorldPosition(tip);
+          trailHistory.unshift(tip);
+          if (trailHistory.length > TRAIL_MAX) trailHistory.pop();
+          for (let i = 0; i < TRAIL_MAX; i++) {
+            const pt = trailHistory[Math.min(i, trailHistory.length - 1)] || tip;
+            trailPositions[i * 3] = pt.x; trailPositions[i * 3 + 1] = pt.y; trailPositions[i * 3 + 2] = pt.z;
+          }
+          trailGeo.attributes.position.needsUpdate = true;
+        }
+      }
+
+      camera.position.set(
+        Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.dist,
+        Math.sin(camState.pitch) * camState.dist + camState.targetY,
+        Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.dist
+      );
+      camera.lookAt(0, camState.targetY, 0);
+
+      const pb = document.getElementById('hudPhaseBadge');
+      pb.textContent = phaseLabel;
+      pb.className = 'pill mono ' + pillClass;
+      document.getElementById('hudTimeBadge').textContent = `${elapsed.toFixed(2)}s / ${dur.toFixed(2)}s (${Math.round(u * 100)}%)`;
+      document.getElementById('hudTsBadge').textContent = `TS ${currentTs.toFixed(2)}x`;
+      document.getElementById('hudLimitBadge').style.display = limitWarn ? 'block' : 'none';
+      document.getElementById('timelinePlayhead').style.left = (u * 100).toFixed(2) + '%';
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE CURVE CANVAS & SCRUBBER
+    // =========================================================================
+    const curveCanvas = document.getElementById('curveCanvas');
+    const ctx = curveCanvas.getContext('2d');
+    let curveHandles = [], draggingHandle = null;
+
+    function drawCurveCanvas() {
+      const rect = curveCanvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(100, rect.width), h = Math.max(60, rect.height);
+      curveCanvas.width = Math.round(w * dpr); curveCanvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 36, padR = 12, padT = 12, padB = 18;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const maxY = 3.5;
+      const xOf = (u) => padL + clamp(u, 0, 1) * plotW;
+      const yOf = (val) => padT + (1 - clamp(val / maxY, 0, 1)) * plotH;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1;
+      [0, 1.0, 2.0, 3.0].forEach((val) => {
+        const y = yOf(val);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = 'rgba(154,163,178,0.75)'; ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(val.toFixed(1) + 'x', 4, y + 3);
+      });
+
+      const dur = getActiveDuration();
+      curveHandles = [];
+      const strokeHex = state.activeTab === 'hero' ? '#36d6a6' : state.activeTab === 'boss' ? '#e63946' : '#d4a853';
+
+      if (state.activeTab === 'boss') {
+        const p = CINE_MOTION_PROFILES[state.selectedBoss];
+        if (p.freeze > 0) {
+          ctx.fillStyle = 'rgba(34,211,238,0.16)';
+          ctx.fillRect(padL, padT, xOf(clamp(p.freeze / dur, 0, 1)) - padL, plotH);
+        }
+      }
+
+      ctx.strokeStyle = strokeHex;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const u = i / 120;
+        let yVal = 1.0;
+        if (state.activeTab === 'hero') {
+          const p = HERO_CINE_PROFILES[state.selectedHero];
+          const clip = currentEntry ? pickClip(currentEntry, p.clip || 'idle', 'idle') : null;
+          const clipDur = clip ? clip.duration : p.dur;
+          const maxTs = (p.maxTs && p.maxTs > 0) ? p.maxTs : ((p.clip === 'block' || p.clip === 'dodge') ? 3.4 : 2.2);
+          yVal = p.clip ? Math.min(maxTs, Math.max(1, clipDur / Math.max(0.05, p.dur))) : (1.0 + Math.sin(u * Math.PI) * 0.8);
+        } else if (state.activeTab === 'boss') {
+          const p = CINE_MOTION_PROFILES[state.selectedBoss];
+          const t = u * dur;
+          yVal = (p.freeze > 0 && t < p.freeze) ? 0 : sampleCineTimeScale({ dur, freeze: p.freeze || 0, split: p.split * dur, tsA: p.tsA, tsB: p.tsB, t });
+        } else {
+          yVal = evalHeroActionTimeScale(state.selectedRhythm, u);
+        }
+        if (i === 0) ctx.moveTo(xOf(u), yOf(yVal)); else ctx.lineTo(xOf(u), yOf(yVal));
+      }
+      ctx.stroke();
+
+      if (state.activeTab === 'boss') {
+        const p = CINE_MOTION_PROFILES[state.selectedBoss];
+        curveHandles.push({ id: 'tsA', x: xOf(p.split * 0.5), y: yOf(p.tsA), label: `tsA ${p.tsA.toFixed(2)}` });
+        curveHandles.push({ id: 'split', x: xOf(p.split), y: yOf((p.tsA + p.tsB) * 0.5), label: `split ${p.split.toFixed(2)}` });
+        curveHandles.push({ id: 'tsB', x: xOf(p.split + (1 - p.split) * 0.5), y: yOf(p.tsB), label: `tsB ${p.tsB.toFixed(2)}` });
+      } else if (state.activeTab === 'rhythm') {
+        const c = HERO_ACTION_RHYTHM[state.selectedRhythm];
+        if (state.selectedRhythm === 'dodge') {
+          curveHandles.push({ id: 'boostTs', x: xOf(0.05), y: yOf(c.baseTs + c.boostTs), label: `초속 ${(c.baseTs + c.boostTs).toFixed(2)}x` });
+          curveHandles.push({ id: 'baseTs', x: xOf(0.92), y: yOf(c.baseTs), label: `종속 ${c.baseTs.toFixed(2)}x` });
+        } else {
+          curveHandles.push({ id: 'windupEnd', x: xOf(c.windupEnd), y: yOf(c.windupEndTs), label: `예비 ${Math.round(c.windupEnd * 100)}%` });
+          curveHandles.push({ id: 'peakTs', x: xOf((c.windupEnd + c.burstEnd) * 0.5), y: yOf(c.peakTs), label: `피크 ${c.peakTs.toFixed(2)}x` });
+          curveHandles.push({ id: 'burstEnd', x: xOf(c.burstEnd), y: yOf(c.windupEndTs), label: `잔심 ${Math.round(c.burstEnd * 100)}%` });
+        }
+      }
+
+      curveHandles.forEach((hnd) => {
+        ctx.fillStyle = '#0a0c10'; ctx.strokeStyle = strokeHex; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(hnd.x, hnd.y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#efe8d8'; ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(hnd.label, Math.min(w - 66, hnd.x + 8), Math.max(12, hnd.y - 6));
+      });
+
+      const cx = xOf(clamp(state.elapsed / dur, 0, 1));
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
+    }
+
+    curveCanvas.addEventListener('pointerdown', (e) => {
+      const r = curveCanvas.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      for (const hnd of curveHandles) { if (Math.hypot(mx - hnd.x, my - hnd.y) < 12) { draggingHandle = hnd.id; return; } }
+      state.elapsed = clamp((mx - 36) / Math.max(1, r.width - 48), 0, 1) * getActiveDuration();
+      state.playing = false; syncPlayBtn(); applyPoseAtTime(state.elapsed); drawCurveCanvas();
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!draggingHandle) return;
+      const r = curveCanvas.getBoundingClientRect();
+      const u = clamp((e.clientX - r.left - 36) / Math.max(1, r.width - 48), 0.05, 0.95);
+      const val = clamp((1 - (e.clientY - r.top - 12) / Math.max(1, r.height - 30)) * 3.5, 0.05, 3.4);
+      if (state.activeTab === 'boss') {
+        const p = CINE_MOTION_PROFILES[state.selectedBoss];
+        if (draggingHandle === 'tsA') p.tsA = Number(val.toFixed(2));
+        else if (draggingHandle === 'tsB') p.tsB = Number(val.toFixed(2));
+        else if (draggingHandle === 'split') p.split = Number(u.toFixed(2));
+      } else if (state.activeTab === 'rhythm') {
+        const c = HERO_ACTION_RHYTHM[state.selectedRhythm];
+        if (draggingHandle === 'peakTs') c.peakTs = Number(val.toFixed(2));
+        else if (draggingHandle === 'windupEnd') c.windupEnd = Number(clamp(u, 0.06, c.burstEnd - 0.1).toFixed(2));
+        else if (draggingHandle === 'burstEnd') c.burstEnd = Number(clamp(u, c.windupEnd + 0.1, 0.92).toFixed(2));
+        else if (draggingHandle === 'boostTs') c.boostTs = Number(clamp(val - c.baseTs, 0.1, 2.2).toFixed(2));
+        else if (draggingHandle === 'baseTs') c.baseTs = Number(clamp(val, 0.5, 2.0).toFixed(2));
+      }
+      markDirty(); renderInspector(); renderTimelineZones(); drawCurveCanvas();
+    });
+    window.addEventListener('pointerup', () => { draggingHandle = null; });
+
+    const track = document.getElementById('timelineTrack');
+    let scrubbing = false;
+    function scrubAt(e) {
+      const r = track.getBoundingClientRect();
+      state.elapsed = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1) * getActiveDuration();
+      applyPoseAtTime(state.elapsed); drawCurveCanvas();
+    }
+    track.addEventListener('pointerdown', (e) => { scrubbing = true; state.playing = false; syncPlayBtn(); scrubAt(e); });
+    window.addEventListener('pointermove', (e) => { if (scrubbing) scrubAt(e); });
+    window.addEventListener('pointerup', () => { scrubbing = false; });
+
+    function renderTimelineZones() {
+      const zones = document.getElementById('timelineZones');
+      const labels = document.getElementById('timelineLabels');
+      const dur = getActiveDuration();
+      if (state.activeTab === 'boss') {
+        const p = CINE_MOTION_PROFILES[state.selectedBoss];
+        const fPct = clamp(((p.freeze || 0) / dur) * 100, 0, 40);
+        const sPct = clamp(p.split * 100, fPct + 5, 95);
+        zones.innerHTML = `<div style="width:${fPct}%;background:rgba(34,211,238,0.32);border-right:1px solid rgba(34,211,238,0.6)"></div><div style="width:${Math.max(0, sPct - fPct)}%;background:rgba(212,168,83,0.2);border-right:1px solid rgba(212,168,83,0.5)"></div><div style="width:${100 - sPct}%;background:rgba(230,57,70,0.24)"></div>`;
+        labels.innerHTML = `<span>${p.freeze > 0 ? 'Freeze ' + Math.round(p.freeze * 1000) + 'ms' : '0.00s'}</span><span>Split ${Math.round(p.split * 100)}%</span><span>${dur.toFixed(2)}s</span>`;
+      } else if (state.activeTab === 'rhythm' && state.selectedRhythm !== 'dodge') {
+        const c = HERO_ACTION_RHYTHM[state.selectedRhythm];
+        const w = c.windupEnd * 100, b = (c.burstEnd - c.windupEnd) * 100;
+        zones.innerHTML = `<div style="width:${w}%;background:rgba(212,168,83,0.22);border-right:1px solid rgba(212,168,83,0.5)"></div><div style="width:${b}%;background:rgba(54,214,166,0.25);border-right:1px solid rgba(54,214,166,0.5)"></div><div style="width:${100 - w - b}%;background:rgba(148,163,184,0.16)"></div>`;
+        labels.innerHTML = `<span>예비 ${Math.round(w)}%</span><span>폭발 피크 ${c.peakTs.toFixed(2)}x</span><span>실측 ${dur.toFixed(2)}s</span>`;
+      } else {
+        zones.innerHTML = `<div style="width:100%;background:rgba(54,214,166,0.16)"></div>`;
+        labels.innerHTML = `<span>0.00s</span><span>실측 재생 시간</span><span>${dur.toFixed(2)}s</span>`;
+      }
+    }
+
+    // =========================================================================
+    // 5. SIDEBAR & INSPECTOR
+    // =========================================================================
+    function markDirty() { state.dirty = true; document.getElementById('dirtyBadge').style.display = 'inline'; }
+
+    function renderSidebar() {
+      const list = document.getElementById('presetList');
+      const bossBar = document.getElementById('bossContextBar');
+      const title = document.getElementById('sidebarTitle');
+      list.innerHTML = '';
+
+      if (state.activeTab === 'hero') {
+        bossBar.style.display = 'none';
+        title.textContent = 'HERO_CINE_PROFILES (8)'; title.style.color = 'var(--jade)';
+        Object.entries(HERO_CINE_PROFILES).forEach(([k, p]) => {
+          const btn = document.createElement('button');
+          btn.className = 'preset-item' + (k === state.selectedHero ? ' sel-hero' : '');
+          btn.innerHTML = `<div class="preset-row1"><span>${HERO_LABELS[k] || k}</span><span class="mono" style="color:var(--jade)">${p.dur.toFixed(2)}s</span></div><div class="preset-row2 mono"><span>${k}</span><span>${p.clip || 'procedural'}</span></div>`;
+          btn.addEventListener('click', () => { state.selectedHero = k; state.elapsed = 0; resetTrail(); renderAll(); });
+          list.appendChild(btn);
+        });
+      } else if (state.activeTab === 'boss') {
+        bossBar.style.display = 'block';
+        title.textContent = 'CINE_MOTION_PROFILES (8)'; title.style.color = '#fda4af';
+        Object.entries(CINE_MOTION_PROFILES).forEach(([k, p]) => {
+          const btn = document.createElement('button');
+          btn.className = 'preset-item' + (k === state.selectedBoss ? ' sel-boss' : '');
+          btn.innerHTML = `<div class="preset-row1"><span>${BOSS_LABELS[k] || k}</span><span class="mono" style="color:#fda4af">${p.dur.toFixed(2)}s</span></div><div class="preset-row2 mono"><span>${k}</span><span>ts ${p.tsA.toFixed(2)}→${p.tsB.toFixed(2)}</span></div>`;
+          btn.addEventListener('click', () => { state.selectedBoss = k; state.elapsed = 0; resetTrail(); renderAll(); });
+          list.appendChild(btn);
+        });
+      } else {
+        bossBar.style.display = 'none';
+        title.textContent = 'HERO_ACTION_RHYTHM (4)'; title.style.color = '#fde68a';
+        Object.keys(HERO_ACTION_RHYTHM).forEach((k) => {
+          const c = HERO_ACTION_RHYTHM[k];
+          const btn = document.createElement('button');
+          btn.className = 'preset-item' + (k === state.selectedRhythm ? ' sel-rhythm' : '');
+          const right = k === 'dodge' ? `${(c.baseTs + c.boostTs).toFixed(2)}x` : `피크 ${c.peakTs.toFixed(2)}x`;
+          btn.innerHTML = `<div class="preset-row1"><span>${RHYTHM_LABELS[k] || k}</span><span class="mono" style="color:#fde68a">${right}</span></div><div class="preset-row2 mono"><span>${k}</span><span>실제 클립 동기</span></div>`;
+          btn.addEventListener('click', () => { state.selectedRhythm = k; state.elapsed = 0; resetTrail(); renderAll(); });
+          list.appendChild(btn);
+        });
+      }
+    }
+
+    function makeSlider(label, value, min, max, step, unit, onChange, cls, lim) {
+      const over = lim !== undefined && Math.abs(value) > lim;
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      row.innerHTML = `<div class="slider-top${over ? ' warn' : ''}"><span>${label}${over ? ' ⚠' : ''}</span><span class="mono">${Number(value).toFixed(step < 0.01 ? 3 : 2)}${unit || ''}</span></div>`;
+      const inp = document.createElement('input');
+      inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = value;
+      if (cls) inp.className = cls;
+      inp.addEventListener('input', () => {
+        const v = parseFloat(inp.value);
+        onChange(v);
+        const top = row.querySelector('.slider-top');
+        const isO = lim !== undefined && Math.abs(v) > lim;
+        top.className = 'slider-top' + (isO ? ' warn' : '');
+        top.lastElementChild.textContent = v.toFixed(step < 0.01 ? 3 : 2) + (unit || '');
+        markDirty(); renderTimelineZones(); drawCurveCanvas();
+        if (!state.playing) applyPoseAtTime(state.elapsed);
+      });
+      row.appendChild(inp);
+      return row;
+    }
+
+    function makeSec(title, cls) {
+      const s = document.createElement('div');
+      s.className = 'sec-card';
+      s.innerHTML = `<div class="sec-title ${cls || ''}">${title}</div>`;
+      return s;
+    }
+
+    function ensureRigSlot(p) {
+      if (!p.rig) p.rig = { root: [0, 0, 0, 0, 0], spine: [0, 0, 0], head: [0, 0], armR: [0, 0, 0] };
+      return p.rig;
+    }
+
+    function renderInspector() {
+      const body = document.getElementById('inspectorBody');
+      const title = document.getElementById('inspectorTitle');
+      const sub = document.getElementById('inspectorSubtitle');
+      body.innerHTML = '';
+
+      if (state.activeTab === 'hero') {
+        const p = HERO_CINE_PROFILES[state.selectedHero];
+        title.textContent = HERO_LABELS[state.selectedHero] || state.selectedHero;
+        sub.textContent = `heroCinematicMotion.js · ${state.selectedHero}`;
+
+        const s1 = makeSec('타이밍 · 클립 배속 · 이펙트');
+        s1.appendChild(makeSlider('목표 시간 (dur)', p.dur, 0.12, 1.20, 0.01, 's', (v) => { p.dur = v; }));
+        const defaultMax = (p.clip === 'block' || p.clip === 'dodge') ? 3.4 : 2.2;
+        s1.appendChild(makeSlider('최대 배속 상한 (maxTs)', p.maxTs || defaultMax, 1.0, 4.0, 0.05, 'x', (v) => { p.maxTs = v; }));
+        s1.appendChild(makeSlider('망토 휘날림 (cloakBoost)', p.cloakBoost, 0.5, 3.0, 0.05, 'x', (v) => { p.cloakBoost = v; }));
+        s1.appendChild(makeSlider('검기 발광 (swordPulse)', p.swordPulse, 0.5, 3.5, 0.05, 'x', (v) => { p.swordPulse = v; }));
+        body.appendChild(s1);
+
+        const rig = p.rig || { root: [0, 0, 0, 0, 0], spine: [0, 0, 0], head: [0, 0], armR: [0, 0, 0] };
+        const s2 = makeSec('루트 & 본 가산 보정 (0 = 순수 클립)', 'gold');
+        s2.appendChild(makeSlider('전진 오프셋 (rootZ)', rig.root[4], -0.5, 0.6, 0.02, 'm', (v) => { ensureRigSlot(p).root[4] = v; }, 'gold-s'));
+        s2.appendChild(makeSlider('무게중심 (rootY)', rig.root[3], -0.25, 0.2, 0.01, 'm', (v) => { ensureRigSlot(p).root[3] = v; }, 'gold-s'));
+        s2.appendChild(makeSlider('척추 숙임 (≤0.42)', rig.spine[0], -0.5, 0.5, 0.01, ' rad', (v) => { ensureRigSlot(p).spine[0] = v; }, 'gold-s', COMBAT_ANIM_LIMITS.spinePitchMax));
+        s2.appendChild(makeSlider('척추 비틀림 (≤0.45)', rig.spine[1], -0.55, 0.55, 0.01, ' rad', (v) => { ensureRigSlot(p).spine[1] = v; }, 'gold-s', COMBAT_ANIM_LIMITS.spineYawMax));
+        s2.appendChild(makeSlider('척추 기울기 (≤0.24)', rig.spine[2], -0.35, 0.35, 0.01, ' rad', (v) => { ensureRigSlot(p).spine[2] = v; }, 'gold-s', COMBAT_ANIM_LIMITS.spineRollMax));
+        s2.appendChild(makeSlider('머리 숙임 (≤0.34)', rig.head[0], -0.45, 0.45, 0.01, ' rad', (v) => { ensureRigSlot(p).head[0] = v; }, 'gold-s', COMBAT_ANIM_LIMITS.headPitchMax));
+        s2.appendChild(makeSlider('머리 시선 (≤0.52)', rig.head[1], -0.65, 0.65, 0.01, ' rad', (v) => { ensureRigSlot(p).head[1] = v; }, 'gold-s', COMBAT_ANIM_LIMITS.headYawMax));
+        s2.appendChild(makeSlider('오른팔 Pitch', rig.armR[0], -0.9, 0.9, 0.02, ' rad', (v) => { ensureRigSlot(p).armR[0] = v; }, 'gold-s'));
+        s2.appendChild(makeSlider('오른팔 Yaw', rig.armR[1], -0.9, 0.9, 0.02, ' rad', (v) => { ensureRigSlot(p).armR[1] = v; }, 'gold-s'));
+        s2.appendChild(makeSlider('오른팔 Twist (≤0.91)', rig.armR[2], -1.1, 1.1, 0.02, ' rad', (v) => { ensureRigSlot(p).armR[2] = v; }, 'gold-s', COMBAT_ANIM_LIMITS.armTwistMax));
+        body.appendChild(s2);
+      } else if (state.activeTab === 'boss') {
+        const p = CINE_MOTION_PROFILES[state.selectedBoss];
+        title.textContent = BOSS_LABELS[state.selectedBoss] || state.selectedBoss;
+        sub.textContent = `bossCinematicMotion.js · ${state.selectedBoss}`;
+
+        const s1 = makeSec('2단 슬로우/가속 커브 (sampleCineTimeScale)', 'boss');
+        s1.appendChild(makeSlider('전체 길이 (dur)', p.dur, 0.20, 2.20, 0.02, 's', (v) => { p.dur = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('히트스톱 경직 (freeze)', p.freeze || 0, 0.0, 0.20, 0.005, 's', (v) => { p.freeze = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('전환 분기점 (split)', p.split, 0.10, 0.90, 0.02, '', (v) => { p.split = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('전반 배속 (tsA)', p.tsA, 0.05, 2.50, 0.02, 'x', (v) => { p.tsA = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('후반 배속 (tsB)', p.tsB, 0.05, 2.60, 0.02, 'x', (v) => { p.tsB = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('시작 오프셋 (from)', p.from || 0, 0.0, 0.60, 0.02, '', (v) => { p.from = v; }, 'boss-s'));
+        s1.appendChild(makeSlider('떨림 진폭 (tremor)', p.tremor || 0, 0.0, 0.08, 0.002, '', (v) => { p.tremor = v; }, 'boss-s'));
+        body.appendChild(s1);
+
+        const t = BOSS_CINE_TUNING[state.selectedBossId];
+        if (t) {
+          const s2 = makeSec(`네임드 보스 튜닝 (${state.selectedBossId})`, 'gold');
+          s2.appendChild(makeSlider('각성 길이 (awakenDur)', t.awakenDur, 0.70, 2.00, 0.02, 's', (v) => { t.awakenDur = v; }, 'gold-s'));
+          s2.appendChild(makeSlider('각성 웅크림 (awakenHold)', t.awakenHold, 0.15, 0.90, 0.02, 's', (v) => { t.awakenHold = v; }, 'gold-s'));
+          s2.appendChild(makeSlider('각성 떨림 (awakenTremor)', t.awakenTremor, 0.0, 0.07, 0.002, '', (v) => { t.awakenTremor = v; }, 'gold-s'));
+          s2.appendChild(makeSlider('처치 붕괴 (collapseDur)', t.collapseDur, 0.80, 2.20, 0.02, 's', (v) => { t.collapseDur = v; }, 'gold-s'));
+          s2.appendChild(makeSlider('관절 증폭 (boneAmp)', t.boneAmp, 0.60, 1.60, 0.02, 'x', (v) => { t.boneAmp = v; }, 'gold-s'));
+          body.appendChild(s2);
+        }
+      } else {
+        const k = state.selectedRhythm;
+        const c = HERO_ACTION_RHYTHM[k];
+        title.textContent = RHYTHM_LABELS[k] || k;
+        sub.textContent = `soulslikeMotionAuto.js · ${k}`;
+        const s1 = makeSec(k === 'dodge' ? '회피 감쇠 커브 (dodge)' : '3단 일섬 리듬 커브 (evalHeroActionTimeScale)', 'gold');
+        if (k === 'dodge') {
+          s1.appendChild(makeSlider('착지 종속 (baseTs)', c.baseTs, 0.60, 1.60, 0.02, 'x', (v) => { c.baseTs = v; }, 'gold-s'));
+          s1.appendChild(makeSlider('초반 발진 가속 (boostTs)', c.boostTs, 0.10, 2.00, 0.05, 'x', (v) => { c.boostTs = v; }, 'gold-s'));
+          s1.appendChild(makeSlider('감쇠 지수 (decayPow)', c.decayPow, 1.5, 6.0, 0.2, '', (v) => { c.decayPow = v; }, 'gold-s'));
+        } else {
+          s1.appendChild(makeSlider('예비 끝 (windupEnd)', c.windupEnd, 0.08, 0.42, 0.01, '', (v) => { c.windupEnd = v; }, 'gold-s'));
+          s1.appendChild(makeSlider('폭발 끝 (burstEnd)', c.burstEnd, 0.35, 0.88, 0.01, '', (v) => { c.burstEnd = v; }, 'gold-s'));
+          s1.appendChild(makeSlider('예비 시작 배속', c.windupStart, 0.40, 1.40, 0.02, 'x', (v) => { c.windupStart = v; }, 'gold-s'));
+          s1.appendChild(makeSlider('예비 종료 배속', c.windupEndTs, 0.60, 1.60, 0.02, 'x', (v) => { c.windupEndTs = v; }, 'gold-s'));
+          s1.appendChild(makeSlider('폭발 피크 배속 (peakTs)', c.peakTs, 1.20, 3.20, 0.05, 'x', (v) => { c.peakTs = v; }, 'gold-s'));
+          s1.appendChild(makeSlider('잔심 종료 배속 (followEnd)', c.followEnd, 0.30, 1.20, 0.02, 'x', (v) => { c.followEnd = v; }, 'gold-s'));
+        }
+        body.appendChild(s1);
+      }
+    }
+
+    // =========================================================================
+    // 6. SAVE LIVE TO GAME / EXPORT JS / JSON / CONTROLS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function copySafe(text, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      } else fallbackCopy(text, msg);
+    }
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (_) { showToast('JSON 창에서 복사해 주세요'); }
+      document.body.removeChild(ta);
+    }
+
+    function buildOverridePayload() {
+      return {
+        heroProfiles: deepClone(HERO_CINE_PROFILES),
+        bossProfiles: deepClone(CINE_MOTION_PROFILES),
+        bossTuning: deepClone(BOSS_CINE_TUNING),
+        heroActionRhythm: deepClone(HERO_ACTION_RHYTHM)
+      };
+    }
+
+    document.getElementById('btnSaveLive').addEventListener('click', () => {
+      try {
+        localStorage.setItem(OVERRIDE_KEY, JSON.stringify(buildOverridePayload()));
+        document.getElementById('liveSavedTag').style.display = 'inline';
+        showToast('저장 완료! "게임 테스트 ↗"를 열거나 새로고침하면 인게임에 즉시 반영됩니다.');
+      } catch (e) { showToast('브라우저 저장 실패: ' + e.message); }
+    });
+
+    document.getElementById('btnClearLive').addEventListener('click', () => {
+      try { localStorage.removeItem(OVERRIDE_KEY); } catch (_) {}
+      showToast('브라우저 임시 오버라이드를 초기화합니다...');
+      setTimeout(() => location.reload(), 350);
+    });
+
+    document.getElementById('btnCopyJs').addEventListener('click', () => {
+      let code = '';
+      if (state.activeTab === 'hero') code = `export const HERO_CINE_PROFILES = ${JSON.stringify(HERO_CINE_PROFILES, null, 2)};\n`;
+      else if (state.activeTab === 'boss') code = `export const CINE_MOTION_PROFILES = ${JSON.stringify(CINE_MOTION_PROFILES, null, 2)};\n\nexport const BOSS_CINE_TUNING = ${JSON.stringify(BOSS_CINE_TUNING, null, 2)};\n`;
+      else code = `export const HERO_ACTION_RHYTHM = ${JSON.stringify(HERO_ACTION_RHYTHM, null, 2)};\n`;
+      copySafe(code, '영구 반영용 JS 코드가 클립보드에 복사되었습니다!');
+    });
+
+    const jsonModal = document.getElementById('jsonModal');
+    const jsonTa = document.getElementById('jsonTextarea');
+    const jsonStatus = document.getElementById('jsonStatus');
+    document.getElementById('btnJsonModal').addEventListener('click', () => {
+      jsonTa.value = JSON.stringify(buildOverridePayload(), null, 2);
+      jsonStatus.textContent = ''; jsonModal.classList.add('open');
+    });
+    document.getElementById('btnCloseJson').addEventListener('click', () => jsonModal.classList.remove('open'));
+    document.getElementById('btnCopyJson').addEventListener('click', () => copySafe(jsonTa.value, 'JSON이 복사되었습니다'));
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([jsonTa.value], { type: 'application/json' }));
+      a.download = 'siman_motion_overrides.json'; a.click();
+    });
+    document.getElementById('btnApplyJson').addEventListener('click', () => {
+      try {
+        const p = JSON.parse(jsonTa.value);
+        if (p.heroProfiles) Object.entries(p.heroProfiles).forEach(([k, v]) => { if (HERO_CINE_PROFILES[k]) Object.assign(HERO_CINE_PROFILES[k], v); });
+        if (p.bossProfiles) Object.entries(p.bossProfiles).forEach(([k, v]) => { if (CINE_MOTION_PROFILES[k]) Object.assign(CINE_MOTION_PROFILES[k], v); });
+        if (p.bossTuning) Object.entries(p.bossTuning).forEach(([k, v]) => { if (BOSS_CINE_TUNING[k]) Object.assign(BOSS_CINE_TUNING[k], v); });
+        if (p.heroActionRhythm) Object.entries(p.heroActionRhythm).forEach(([k, v]) => { if (HERO_ACTION_RHYTHM[k]) Object.assign(HERO_ACTION_RHYTHM[k], v); });
+        markDirty(); renderAll(); jsonModal.classList.remove('open');
+        showToast('JSON을 에디터에 적용했습니다! "인게임 즉시 적용"을 누르면 게임에도 반영됩니다.');
+      } catch (e) { jsonStatus.textContent = 'JSON 오류: ' + e.message; }
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        state.elapsed = 0;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active', 'active-boss', 'active-gold'));
+        btn.classList.add(state.activeTab === 'hero' ? 'active' : state.activeTab === 'boss' ? 'active-boss' : 'active-gold');
+        renderAll();
+        loadActiveModel();
+      });
+    });
+
+    document.getElementById('bossTuningSelect').addEventListener('change', (e) => {
+      state.selectedBossId = e.target.value;
+      state.elapsed = 0;
+      renderAll();
+      loadActiveModel();
+    });
+
+    function syncPlayBtn() { document.getElementById('btnPlayPause').textContent = state.playing ? '⏸ 일시정지' : '▶ 재생'; }
+    document.getElementById('btnPlayPause').addEventListener('click', () => { state.playing = !state.playing; syncPlayBtn(); });
+    document.getElementById('btnRestart').addEventListener('click', () => { state.elapsed = 0; resetTrail(); applyPoseAtTime(0); drawCurveCanvas(); });
+    document.getElementById('btnStepBack').addEventListener('click', () => { state.playing = false; syncPlayBtn(); state.elapsed = Math.max(0, state.elapsed - 1 / 60); applyPoseAtTime(state.elapsed); drawCurveCanvas(); });
+    document.getElementById('btnStepFwd').addEventListener('click', () => { state.playing = false; syncPlayBtn(); state.elapsed = Math.min(getActiveDuration(), state.elapsed + 1 / 60); applyPoseAtTime(state.elapsed); drawCurveCanvas(); });
+    document.getElementById('btnLoop').addEventListener('click', (e) => {
+      state.loop = !state.loop;
+      e.target.textContent = state.loop ? '🔁 반복 ON' : '🔁 반복 OFF';
+      e.target.className = state.loop ? 'btn btn-jade' : 'btn';
+    });
+    document.querySelectorAll('.spd-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.playbackSpeed = parseFloat(btn.dataset.spd);
+        document.querySelectorAll('.spd-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') { e.preventDefault(); state.playing = !state.playing; syncPlayBtn(); }
+      else if (e.code === 'KeyF') fitCamera(currentEntry ? currentEntry.targetH : 1.82);
+      else if (e.code === 'ArrowRight') { e.preventDefault(); state.playing = false; syncPlayBtn(); state.elapsed = Math.min(getActiveDuration(), state.elapsed + 1 / 60); applyPoseAtTime(state.elapsed); drawCurveCanvas(); }
+      else if (e.code === 'ArrowLeft') { e.preventDefault(); state.playing = false; syncPlayBtn(); state.elapsed = Math.max(0, state.elapsed - 1 / 60); applyPoseAtTime(state.elapsed); drawCurveCanvas(); }
+    });
+
+    function renderAll() {
+      renderSidebar();
+      renderInspector();
+      renderTimelineZones();
+      applyPoseAtTime(state.elapsed);
+      drawCurveCanvas();
+    }
+
+    let prevNow = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prevNow) / 1000);
+      prevNow = now;
+      const dur = getActiveDuration();
+      if (state.playing) {
+        state.elapsed += dt * state.playbackSpeed;
+        if (state.elapsed >= dur) {
+          if (state.loop) { state.elapsed = state.elapsed % dur; resetTrail(); }
+          else { state.elapsed = dur; state.playing = false; syncPlayBtn(); }
+        }
+        applyPoseAtTime(state.elapsed);
+        drawCurveCanvas();
+      }
+      renderer.render(scene, camera);
+    }
+
+    resizeViewport();
+    renderAll();
+    loadActiveModel();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

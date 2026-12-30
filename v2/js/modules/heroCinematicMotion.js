@@ -13,6 +13,20 @@ export const HERO_CINE_PROFILES = {
   landBrake:          { dur: 0.24, body: 'brake',    cloakBoost: 1.15, swordPulse: 0.96 }
 };
 
+try {
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem('siman_motion_overrides_v1');
+    const ov = raw ? JSON.parse(raw) : null;
+    if (ov && ov.heroProfiles) {
+      for (const k of Object.keys(ov.heroProfiles)) {
+        if (HERO_CINE_PROFILES[k] && ov.heroProfiles[k]) {
+          Object.assign(HERO_CINE_PROFILES[k], ov.heroProfiles[k]);
+        }
+      }
+    }
+  }
+} catch (_) { /* non-fatal */ }
+
 /** 영웅 GLB 리그에서 척추(spine)·머리(head)·오른팔(armR) 본을 1회만 캐싱한다 (Zero-GC). */
 export function cacheHeroExpressiveBones(G) {
   if (!G || !G.root) return null;
@@ -82,6 +96,8 @@ export function startHeroCinematicMotion(G, reqName) {
   st.t = 0;
   st.dur = prof.dur;
   st.clip = prof.clip || '';
+  st.maxTs = prof.maxTs || 0;
+  st.rig = prof.rig || null;
   st.dirSign = (st.dirSign || 1) * -1;
   st.cloakBoost = prof.cloakBoost;
   st.swordPulse = prof.swordPulse;
@@ -110,6 +126,20 @@ export function stepHeroCinematicMotion(G, dt) {
   }
   const u = Math.max(0, Math.min(1, st.t / Math.max(0.01, st.dur)));
   if (st.clip) {
+    const rigRoot = st.rig && st.rig.root;
+    if (rigRoot && rigRoot.length >= 5) {
+      const envR = Math.sin(u * Math.PI);
+      const tgtR = getHeroTarget(G);
+      if (tgtR && tgtR.rotation) {
+        tgtR.rotation.x = st.baseRx + (rigRoot[0] || 0) * envR;
+        tgtR.rotation.y = st.baseRy + (rigRoot[1] || 0) * envR;
+        tgtR.rotation.z = st.baseRz + (rigRoot[2] || 0) * envR;
+      }
+      if (tgtR && tgtR.position) {
+        tgtR.position.y = st.baseY + (rigRoot[3] || 0) * envR;
+        tgtR.position.z = st.baseZ + (rigRoot[4] || 0) * envR;
+      }
+    }
     out.active = true;
     out.cloakBoost = st.cloakBoost;
     out.swordPulse = st.swordPulse;
@@ -205,8 +235,17 @@ function addHeroBoneRot(bone, rx, ry, rz) {
 export function applyHeroCinematicBones(G) {
   const st = G && G._heroCine;
   if (!st || !st.active || st.dur <= 0) return false;
-  if (st.clip) return false;
   const bones = cacheHeroExpressiveBones(G);
+  if (st.clip) {
+    const rig = st.rig;
+    if (!rig || !bones || (!bones.spine && !bones.head && !bones.armR)) return false;
+    const uR = Math.max(0, Math.min(1, st.t / st.dur));
+    const envR = Math.sin(uR * Math.PI);
+    if (rig.spine) addHeroBoneRot(bones.spine, (rig.spine[0] || 0) * envR, (rig.spine[1] || 0) * envR, (rig.spine[2] || 0) * envR);
+    if (rig.head) addHeroBoneRot(bones.head, (rig.head[0] || 0) * envR, (rig.head[1] || 0) * envR, 0);
+    if (rig.armR) addHeroBoneRot(bones.armR, (rig.armR[0] || 0) * envR, (rig.armR[1] || 0) * envR, (rig.armR[2] || 0) * envR);
+    return true;
+  }
   if (!bones || (!bones.spine && !bones.head && !bones.armR)) return false;
   const u = Math.max(0, Math.min(1, st.t / st.dur));
   const env = Math.sin(u * Math.PI);

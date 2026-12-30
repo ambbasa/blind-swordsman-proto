@@ -36,6 +36,28 @@ export function stepBoneSpring(slot, tx, ty, tz, rate, dt) {
   return slot;
 }
 
+/** 주인공 일섬·회피 3단 가감속 데이터 테이블 (v701: 모션 에디터 1:1 공유) */
+export const HERO_ACTION_RHYTHM = {
+  dodge:  { baseTs: 1.05, boostTs: 0.90, decayPow: 4 },
+  slash:  { windupEnd: 0.20, burstEnd: 0.55, windupStart: 0.85, windupEndTs: 1.15, peakTs: 2.25, followEnd: 0.62 },
+  slash2: { windupEnd: 0.20, burstEnd: 0.55, windupStart: 0.85, windupEndTs: 1.15, peakTs: 2.45, followEnd: 0.62 },
+  slash3: { windupEnd: 0.20, burstEnd: 0.55, windupStart: 0.85, windupEndTs: 1.15, peakTs: 2.35, followEnd: 0.62 }
+};
+
+try {
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem('siman_motion_overrides_v1');
+    const ov = raw ? JSON.parse(raw) : null;
+    if (ov && ov.heroActionRhythm) {
+      for (const k of Object.keys(ov.heroActionRhythm)) {
+        if (HERO_ACTION_RHYTHM[k] && ov.heroActionRhythm[k]) {
+          Object.assign(HERO_ACTION_RHYTHM[k], ov.heroActionRhythm[k]);
+        }
+      }
+    }
+  }
+} catch (_) { /* non-fatal in headless/test */ }
+
 /**
  * 주인공 일섬·회피 3단 비선형 가감속(Anticipation → Burst → Living Follow-Through).
  *  - 기존 과속 선형 재생(dodge 3.1x, slash2 1.95x)의 가벼움·텔레포트감을 무게감 있는 발도 리듬으로 전환한다.
@@ -43,26 +65,26 @@ export function stepBoneSpring(slot, tx, ty, tz, rate, dt) {
 export function evalHeroActionTimeScale(clipKey, normT) {
   const u = clampLim(Number(normT) || 0, 0, 1);
   if (clipKey === 'dodge') {
-    /* easeOutQuart 감속: 초반 1.95x 빠른 발진 → 착지 직전 1.05x 제동 */
+    const d = HERO_ACTION_RHYTHM.dodge;
     const inv = 1 - u;
-    return 1.05 + 0.90 * (inv * inv * inv * inv);
+    const pow = d.decayPow === 4 ? (inv * inv * inv * inv) : Math.pow(inv, Math.max(0.5, d.decayPow || 4));
+    return d.baseTs + d.boostTs * pow;
   }
-  if (clipKey === 'slash' || clipKey === 'slash2' || clipKey === 'slash3') {
-    const peak = clipKey === 'slash2' ? 2.45 : (clipKey === 'slash3' ? 2.35 : 2.25);
-    if (u < 0.20) {
-      /* 예비동작 ease-in (0.85x → 1.15x) */
-      const p = u / 0.20;
-      return 0.85 + 0.30 * (p * p);
+  const c = HERO_ACTION_RHYTHM[clipKey];
+  if (c && c.peakTs != null) {
+    const wEnd = clampLim(c.windupEnd, 0.05, 0.45);
+    const bEnd = clampLim(c.burstEnd, wEnd + 0.05, 0.92);
+    if (u < wEnd) {
+      const p = u / wEnd;
+      return c.windupStart + (c.windupEndTs - c.windupStart) * (p * p);
     }
-    if (u < 0.55) {
-      /* 타격 폭발 구간 */
-      const p = (u - 0.20) / 0.35;
-      return 1.15 + (peak - 1.15) * Math.sin(p * Math.PI);
+    if (u < bEnd) {
+      const p = (u - wEnd) / (bEnd - wEnd);
+      return c.windupEndTs + (c.peakTs - c.windupEndTs) * Math.sin(p * Math.PI);
     }
-    /* 살아있는 팔로우 스루 (ease-out 1.15x → 0.62x) */
-    const p = (u - 0.55) / 0.45;
+    const p = (u - bEnd) / Math.max(1e-4, 1 - bEnd);
     const easeOut = 1 - (1 - p) * (1 - p);
-    return 1.15 - 0.53 * easeOut;
+    return c.windupEndTs - (c.windupEndTs - c.followEnd) * easeOut;
   }
   return 1.0;
 }

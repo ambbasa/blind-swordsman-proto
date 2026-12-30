@@ -3,8 +3,8 @@
  * - v675: 본(Bone) 단위 상체/머리 조준 추적(Look-At), 비경직 피격 가산 플린치(Additive Hit-Flinch), 시네마틱 본 증폭 레이어 추가
  * - Zero-GC(보스당 단일 _cineMot/_expBones/_boneFx 슬롯 재사용), 셰이더 재링크 없음 */
 
-import { ARCHETYPE_CINE_DEFAULTS } from './soulslikeMotionAuto.js?v=v700';
-import { BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v700';
+import { ARCHETYPE_CINE_DEFAULTS } from './soulslikeMotionAuto.js?v=v701';
+import { BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v701';
 
 const GIANT_SET = {
   boss: 1, dokkaebi_boss: 1, dungeon_furnace: 1, dungeon_vault: 1,
@@ -41,6 +41,23 @@ export const CINE_MOTION_PROFILES = {
   delayedHold:   { clip: 'slam',    fallback: 'attack',  from: 0.22, fade: 0.08, freeze: 0.0,   split: 0.44, tsA: 0.14, tsB: 2.15, dur: 0.72, body: 'hold', tremor: 0.032 },
   punishExhaust: { clip: 'stagger', fallback: 'idle',    from: 0.28, fade: 0.10, freeze: 0.0,   split: 0.50, tsA: 0.26, tsB: 0.42, dur: 0.88, body: 'exhaust' }
 };
+
+try {
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem('siman_motion_overrides_v1');
+    const ov = raw ? JSON.parse(raw) : null;
+    if (ov && ov.bossProfiles) {
+      for (const k of Object.keys(ov.bossProfiles)) {
+        if (CINE_MOTION_PROFILES[k] && ov.bossProfiles[k]) Object.assign(CINE_MOTION_PROFILES[k], ov.bossProfiles[k]);
+      }
+    }
+    if (ov && ov.bossTuning) {
+      for (const k of Object.keys(ov.bossTuning)) {
+        if (BOSS_CINE_TUNING[k] && ov.bossTuning[k]) Object.assign(BOSS_CINE_TUNING[k], ov.bossTuning[k]);
+      }
+    }
+  }
+} catch (_) { /* non-fatal */ }
 
 const PROFILE_ALIAS = {
   phaseRoar: 'phaseAwaken'

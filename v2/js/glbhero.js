@@ -1,16 +1,16 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v700';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v700';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v701';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v701';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v700';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v700';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v700';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v700';
-import { startHeroCinematicMotion, cancelHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v700';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v700';
+import { makeRig, tickPose } from './glbpose.js?v=v701';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v701';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v701';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v701';
+import { startHeroCinematicMotion, cancelHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v701';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v701';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v700', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v701', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -46,7 +46,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v700', e);
+    console.warn('[심안] hero.glb?v=v701', e);
     pending = null;
     return null;
   });
@@ -396,11 +396,11 @@ function playOnly(G, name, fade, timeScale) {
 }
 
 
-function playHeroCineClip(G, clip, dur) {
+function playHeroCineClip(G, clip, dur, maxTsOverride) {
   const act = G.actions[clip];
   if (!act) return false;
   const clipDur = act.getClip().duration || dur;
-  const maxTs = (clip === 'block' || clip === 'dodge') ? 3.4 : 2.2;
+  const maxTs = (maxTsOverride && maxTsOverride > 0) ? maxTsOverride : ((clip === 'block' || clip === 'dodge') ? 3.4 : 2.2);
   const ts = Math.min(maxTs, Math.max(1, clipDur / Math.max(0.05, dur)));
   playOnly(G, clip, 0.05, ts);
   act.setLoop(THREE.LoopOnce, 1);
@@ -544,7 +544,7 @@ export function tickHeroGlb(G, H, dt) {
   if (H.heroCineReq) {
     startHeroCinematicMotion(G, H.heroCineReq);
     const cineProf = G._heroCine;
-    if (cineProf && cineProf.clip) playHeroCineClip(G, cineProf.clip, cineProf.dur);
+    if (cineProf && cineProf.clip) playHeroCineClip(G, cineProf.clip, cineProf.dur, cineProf.maxTs);
   }
   const _hCine = stepHeroCinematicMotion(G, dt);
   G.mixer.update(dt);
