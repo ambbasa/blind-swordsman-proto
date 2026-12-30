@@ -77,6 +77,7 @@ export function makeHeroGlb(height, opts) {
         side: THREE.FrontSide,
         depthWrite: true
       });
+      o.material.userData.baseOutlineColor = o.material.color.clone();
       o.visible = showOutline;
       outlineMeshes.push(o);
     } else {
@@ -168,6 +169,9 @@ export function makeHeroGlb(height, opts) {
         mat.userData.uCloakTint = { value: new THREE.Color(0xffffff) };
         mat.userData.uCloakMix = { value: 0.0 };
         mat.userData.uRimAmt = { value: isPreview ? 0.0 : 0.11 };
+        mat.userData.uRimColor = { value: new THREE.Color(0.78, 0.84, 0.92) };
+        mat.userData.baseRimAmt = isPreview ? 0.0 : 0.11;
+        mat.userData.baseRimColor = new THREE.Color(0.78, 0.84, 0.92);
         mat.userData.uSwayTime = { value: 0.0 };
         mat.userData.uDashBoost = { value: 0.0 };
         const needsSway = isClothSlot || isHairSlot;
@@ -228,6 +232,7 @@ export function makeHeroGlb(height, opts) {
           shader.uniforms.uCloakTint = mat.userData.uCloakTint;
           shader.uniforms.uCloakMix = mat.userData.uCloakMix;
           shader.uniforms.uRimAmt = mat.userData.uRimAmt;
+          shader.uniforms.uRimColor = mat.userData.uRimColor;
           if (needsSway) {
             shader.uniforms.uSwayTime = mat.userData.uSwayTime;
             shader.uniforms.uDashBoost = mat.userData.uDashBoost;
@@ -237,7 +242,7 @@ export function makeHeroGlb(height, opts) {
               "#include <begin_vertex>\nif (aSwayMask > 0.001) {\n  float swayAmp = (0.016 + uDashBoost * 0.038) * aSwayMask;\n  float swayPh = uSwayTime * (2.2 + uDashBoost * 3.2) + position.y * 5.0 + position.x * 3.1;\n  transformed.x += sin(swayPh) * swayAmp;\n  transformed.z += (cos(swayPh * 0.85) * 0.72 - uDashBoost * 0.58) * swayAmp;\n}"
             );
           }
-          shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nuniform float uRimAmt;\n" + shader.fragmentShader;
+          shader.fragmentShader = "uniform vec3 uCloakTint;\nuniform float uCloakMix;\nuniform float uRimAmt;\nuniform vec3 uRimColor;\n" + shader.fragmentShader;
           if (isClothSlot) {
             shader.fragmentShader = shader.fragmentShader.replace(
               "#include <map_fragment>",
@@ -255,15 +260,20 @@ export function makeHeroGlb(height, opts) {
               "#include <emissivemap_fragment>",
               "#include <emissivemap_fragment>\n" +
               "float sssRim = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 2.8);\n" +
-              "totalEmissiveRadiance += diffuseColor.rgb * vec3(0.16, 0.06, 0.04) * (0.35 + sssRim * 0.65);"
+              "totalEmissiveRadiance += diffuseColor.rgb * vec3(0.16, 0.06, 0.04) * (0.35 + sssRim * 0.65);\n" +
+              "if (uRimAmt > 0.12) {\n" +
+              "  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 3.4);\n" +
+              "  totalEmissiveRadiance += uRimColor * hRimF * (uRimAmt - 0.11);\n" +
+              "}"
             );
           } else {
             shader.fragmentShader = shader.fragmentShader.replace(
               "#include <emissivemap_fragment>",
               "#include <emissivemap_fragment>\n" +
               "if (uRimAmt > 0.001) {\n" +
-              "  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 4.0);\n" +
-              "  totalEmissiveRadiance += vec3(0.78, 0.84, 0.92) * hRimF * uRimAmt;\n" +
+              "  float hRimPow = uRimAmt > 0.12 ? 3.4 : 4.0;\n" +
+              "  float hRimF = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), hRimPow);\n" +
+              "  totalEmissiveRadiance += uRimColor * hRimF * uRimAmt;\n" +
               "}"
             );
           }

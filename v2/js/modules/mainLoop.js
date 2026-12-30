@@ -4,6 +4,7 @@ import { stepBossPoiseRegen } from './bossPoiseDuel.js?v=v698';
 import { stepExecutionCinematic } from './soulslikeCombat.js?v=v698';
 import { computeVisionRadius } from './bossVision.js?v=v698';
 import { tickChainedSlash } from './bossPathGimmicks.js?v=v698';
+import { applyHeroHurtRimFlash } from './heroCinematicMotion.js?v=v698';
 /* v2/js/modules/mainLoop.js — 심안: 묵검 v1.26 카메라 렌즈·안개·메인 프레임 루프 */
 
 export function createMainLoop(rt) {
@@ -287,24 +288,7 @@ function stepHeroHurtFlash(rt, real) {
   const hs = rt.three && rt.three.heroSpr;
   const h3 = hs && hs.userData && hs.userData.hero3d;
   const glb = (h3 && h3.glb) || (hs && hs.userData && hs.userData.glb);
-  const bm = glb && glb.bodyMeshes;
-  if (bm && bm.length) {
-    const pv = 1 - rt.S.heroHurtFlashT / 0.14;
-    const hex = rt.S.heroHurtFlashT <= 0 ? 0x000000 : (pv < 0.28 ? 0xff705a : 0xff2018);
-    const ei = rt.S.heroHurtFlashT <= 0 ? 0 : (pv < 0.28 ? 1.35 : 0.95 * (1 - pv));
-    for (let i = 0; i < bm.length; i++) {
-      const m = bm[i] && bm[i].material;
-      if (m && m.emissive) { m.emissive.setHex(hex); m.emissiveIntensity = ei; }
-    }
-  }
-  const om = glb && glb.outlineMeshes;
-  if (om && om.length) {
-    const oHex = rt.S.heroHurtFlashT <= 0 ? 0x100c0b : 0xff2a24;
-    for (let i = 0; i < om.length; i++) {
-      const m = om[i] && om[i].material;
-      if (m && m.color) m.color.setHex(oHex);
-    }
-  }
+  applyHeroHurtRimFlash(glb, rt.S.heroHurtFlashT, 0.14);
 }
 
 function loop(ts) {

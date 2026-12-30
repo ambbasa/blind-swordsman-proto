@@ -116,3 +116,51 @@ test('v698 Part 4: boss windup curve is slow-in, aligns exactly to windEnd at te
   assert.ok(evalBossCastTimeScale(0.1) < evalBossCastTimeScale(0.4), 'cast windup must be slower than peak roar');
   assert.ok(evalBossCastTimeScale(0.9) < evalBossCastTimeScale(0.4), 'cast recovery must decelerate');
 });
+
+import { applyHeroHurtRimFlash } from '../../v2/js/modules/heroCinematicMotion.js';
+
+test('v698 검수2: 피격 번쩍임은 body emissive/color를 덮어쓰지 않고 림·아웃라인만 붉게 번쩍인 뒤 원래 머티리얼 값으로 정확히 복원한다', () => {
+  const baseRimCol = new THREE.Color(0.78, 0.84, 0.92);
+  const baseBodyEmissive = new THREE.Color(0x000000);
+  const baseBodyCol = new THREE.Color(0xffffff);
+  const bodyMat = {
+    color: baseBodyCol.clone(),
+    emissive: baseBodyEmissive.clone(),
+    emissiveIntensity: 0,
+    userData: {
+      uRimAmt: { value: 0.11 },
+      uRimColor: { value: baseRimCol.clone() },
+      baseRimAmt: 0.11,
+      baseRimColor: baseRimCol.clone(),
+    },
+  };
+  const outlineMat = {
+    color: new THREE.Color(0x050709),
+    userData: { baseOutlineColor: new THREE.Color(0x050709) },
+  };
+  const glb = {
+    bodyMeshes: [{ material: bodyMat }],
+    outlineMeshes: [{ material: outlineMat }],
+  };
+
+  applyHeroHurtRimFlash(glb, 0.13, 0.14);
+  assert.equal(bodyMat.emissive.getHex(), 0x000000, 'body emissive must not be overwritten during flash');
+  assert.equal(bodyMat.emissiveIntensity, 0, 'body emissiveIntensity must stay 0 during flash');
+  assert.equal(bodyMat.color.getHex(), 0xffffff, 'body albedo color must not be overwritten during flash');
+  assert.equal(bodyMat.userData.uRimColor.value.getHex(), 0xff2218, 'rim color must flash crimson red');
+  assert.ok(bodyMat.userData.uRimAmt.value > 2.0, 'rim amount must boost during peak hit flash');
+  assert.equal(outlineMat.color.getHex(), 0xff2218, 'outline mesh color must flash crimson red');
+
+  applyHeroHurtRimFlash(glb, 0.05, 0.14);
+  assert.ok(bodyMat.userData.uRimAmt.value > 0.11 && bodyMat.userData.uRimAmt.value < 2.0, 'rim flash must decay smoothly');
+
+  applyHeroHurtRimFlash(glb, 0, 0.14);
+  assert.equal(bodyMat.emissive.getHex(), 0x000000);
+  assert.equal(bodyMat.emissiveIntensity, 0);
+  assert.equal(bodyMat.color.getHex(), 0xffffff);
+  assert.equal(bodyMat.userData.uRimAmt.value, 0.11, 'uRimAmt must restore to exact baseRimAmt');
+  assert.ok(Math.abs(bodyMat.userData.uRimColor.value.r - baseRimCol.r) < 1e-6);
+  assert.ok(Math.abs(bodyMat.userData.uRimColor.value.g - baseRimCol.g) < 1e-6);
+  assert.ok(Math.abs(bodyMat.userData.uRimColor.value.b - baseRimCol.b) < 1e-6);
+  assert.equal(outlineMat.color.getHex(), 0x050709, 'outline color must restore to exact baseOutlineColor');
+});
