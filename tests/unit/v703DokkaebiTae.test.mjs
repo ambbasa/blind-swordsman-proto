@@ -71,7 +71,7 @@ test('v703: 금쇄봉 hilt→tip 4단 스윕 히트박스가 스쳐 지나간 �
 test('v703: bossEngine 및 motion-editor.html이 도깨비 TAE와 실제 금쇄봉 소켓을 참조한다', () => {
   const engineSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8');
   assert.match(engineSrc, /dokkaebiAttackTae\.js/);
-  assert.match(engineSrc, /sweepKanaboHitbox/);
+  assert.match(engineSrc, /stepDokkaebiMeleeTae/);
 
   const editorSrc = fs.readFileSync(path.join(ROOT, 'v2/motion-editor.html'), 'utf8');
   assert.match(editorSrc, /dokkaebi_kanabo\.glb/);
