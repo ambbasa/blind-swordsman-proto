@@ -5,8 +5,8 @@
  *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
  *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
  */
-import { bossTurnKey } from './bossTurnRate.js?v=v706';
-import { clamp01 } from './mathUtil.js?v=v706';
+import { bossTurnKey } from './bossTurnRate.js?v=v707';
+import { clamp01 } from './mathUtil.js?v=v707';
 
 export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
   hiltY: 0.45,
@@ -199,6 +199,84 @@ export const DOKKAEBI_TAE_MOVES = {
     hitstopSec: 0.064,
     dmgMul: 1.18,
     poiseDmg: 2.0
+  },
+  kanabo_meteor_leap: {
+    label: '유성 도약 내려찍기 (공중 강타)',
+    clip: 'attackleapslam',
+    clipDur: 2.200,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.440,
+    hitPeak: 0.620,
+    trackEnd: 0.240,
+    holdStart: 0.340,
+    holdEnd: 0.470,
+    hitStart: 0.560,
+    hitEnd: 0.700,
+    parryStart: 0.520,
+    parryEnd: 0.635,
+    comboStart: 0.760,
+    comboEnd: 0.930,
+    rateTrack: 0.96,
+    rateHold: 0.42,
+    rateBurst: 2.15,
+    rateRecover: 0.76,
+    lungeMaxM: 3.40,
+    hitstopSec: 0.090,
+    dmgMul: 1.32,
+    poiseDmg: 2.3
+  },
+  kanabo_hurricane_spin: {
+    label: '선풍 360° 회전 강타 (광역 회오리)',
+    clip: 'attackwhirlwind',
+    clipDur: 2.200,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.260,
+    hitPeak: 0.520,
+    trackEnd: 0.210,
+    holdStart: 0.190,
+    holdEnd: 0.280,
+    hitStart: 0.320,
+    hitEnd: 0.690,
+    parryStart: 0.300,
+    parryEnd: 0.640,
+    comboStart: 0.760,
+    comboEnd: 0.930,
+    rateTrack: 0.95,
+    rateHold: 0.36,
+    rateBurst: 2.05,
+    rateRecover: 0.80,
+    lungeMaxM: 2.40,
+    hitstopSec: 0.072,
+    dmgMul: 1.16,
+    poiseDmg: 1.95
+  },
+  kanabo_berserk_rampage3: {
+    label: '광폭 3연격 도약 피니셔 (난무)',
+    clip: 'attackrampage3',
+    clipDur: 3.000,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.160,
+    hitPeak: 0.690,
+    trackEnd: 0.130,
+    holdStart: 0.530,
+    holdEnd: 0.605,
+    hitStart: 0.200,
+    hitEnd: 0.745,
+    parryStart: 0.180,
+    parryEnd: 0.715,
+    comboStart: 0.810,
+    comboEnd: 0.950,
+    rateTrack: 1.02,
+    rateHold: 0.44,
+    rateBurst: 1.92,
+    rateRecover: 0.76,
+    lungeMaxM: 3.10,
+    hitstopSec: 0.084,
+    dmgMul: 1.38,
+    poiseDmg: 2.4
   }
 };
 
@@ -227,6 +305,9 @@ export function resolveDokkaebiMoveKey(m) {
   if (m && m.branchKind === 'uppercut') return 'kanabo_earth_uppercut';
   if (m && m.branchKind === 'thrust') return 'kanabo_ram_thrust';
   if (m && m.branchKind === 'double_cleave') return 'kanabo_double_cleave';
+  if (m && m.branchKind === 'leap_slam') return 'kanabo_meteor_leap';
+  if (m && m.branchKind === 'whirlwind') return 'kanabo_hurricane_spin';
+  if (m && m.branchKind === 'rampage3') return 'kanabo_berserk_rampage3';
   return 'kanabo_heavy_cleave';
 }
 

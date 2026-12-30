@@ -8,7 +8,7 @@ const GLBBOSS_PATH = path.join(ROOT, 'v2', 'js', 'glbboss.js');
 const MONSTERS_DIR = path.join(ROOT, 'v2', 'assets', 'models', 'monsters');
 
 const REQUIRED_CLIPS = ['Idle', 'Walk', 'Attack', 'Slam', 'Cast', 'Stagger', 'Hit', 'Die'];
-const OPTIONAL_CINE_CLIPS = ['PhaseRoar', 'ExecCollapse', 'AttackBackhand', 'AttackUppercut', 'AttackThrust', 'AttackCombo2'];
+const OPTIONAL_CINE_CLIPS = ['PhaseRoar', 'ExecCollapse', 'AttackBackhand', 'AttackUppercut', 'AttackThrust', 'AttackCombo2', 'AttackLeapSlam', 'AttackWhirlwind', 'AttackRampage3'];
 const REQUIRED_BONE_GROUPS = [['pelvis', 'mixamorig:Hips'], ['hand_r'], ['hand_l']];
 const MIN_ACTIVE_ROT_CHANNELS = 6;
 const MIN_CLIP_DURATION_SEC = 0.15;

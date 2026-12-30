@@ -5,18 +5,18 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v706';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v706';
-import { clamp01 } from './mathUtil.js?v=v706';
-import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v706';
-import { sampleDokkaebiTaeState } from './dokkaebiAttackTae.js?v=v706';
+import { SOUL_A } from './bossSoulslikeA.js?v=v707';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v707';
+import { clamp01 } from './mathUtil.js?v=v707';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v707';
+import { sampleDokkaebiTaeState } from './dokkaebiAttackTae.js?v=v707';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
 /* 저장소 현재 GLB 24종 실측(240Hz 샘플링). windEnd = 준비 정점(공격: 타격 직전 마지막 속도 저점, 내려찍기: 타격 전 무기 손 최고점),
  * hit = 무기 손 속도 피크(궁수는 전신 속도). 값은 클립 길이 대비 비율. */
 export const BOSS_CLIP_MARKS = Object.freeze({
-  dokkaebi_boss: { attack: { windEnd: 0.370, hit: 0.535 }, slam: { windEnd: 0.380, hit: 0.570 }, attackbackhand: { windEnd: 0.370, hit: 0.540 }, attackuppercut: { windEnd: 0.380, hit: 0.550 }, attackthrust: { windEnd: 0.370, hit: 0.540 }, attackcombo2: { windEnd: 0.240, hit: 0.380 } },
+  dokkaebi_boss: { attack: { windEnd: 0.370, hit: 0.535 }, slam: { windEnd: 0.380, hit: 0.570 }, attackbackhand: { windEnd: 0.370, hit: 0.540 }, attackuppercut: { windEnd: 0.380, hit: 0.550 }, attackthrust: { windEnd: 0.370, hit: 0.540 }, attackcombo2: { windEnd: 0.240, hit: 0.380 }, attackleapslam: { windEnd: 0.440, hit: 0.620 }, attackwhirlwind: { windEnd: 0.260, hit: 0.520 }, attackrampage3: { windEnd: 0.160, hit: 0.690 } },
   gumiho_boss: { attack: { windEnd: 0.42, hit: 0.467 }, slam: { windEnd: 0.269, hit: 0.317 } },
   jeoseung_boss: { attack: { windEnd: 0.150, hit: 0.220 }, slam: { windEnd: 0.140, hit: 0.220 } },
   imugi_king_boss: { attack: { windEnd: 0.213, hit: 0.303 }, slam: { windEnd: 0.447, hit: 0.529 } },
@@ -193,13 +193,14 @@ export function resolveBossAnim(z, moved) {
 
   if (SWEEP_LIKE[st]) {
     const tele = (z.sweep && z.sweep.tele) || 0.92;
-    const dkSwClip = (z.bossGlbKey === 'dokkaebi_boss') ? (rev ? 'attackbackhand' : (beat === 1 ? 'attackuppercut' : (beat >= 2 ? 'attackcombo2' : 'attack'))) : (rev ? 'slam' : 'attack');
+    const dkSwClip = (z.bossGlbKey === 'dokkaebi_boss') ? (rev ? 'attackbackhand' : (beat === 1 ? 'attackwhirlwind' : (beat >= 2 ? 'attackrampage3' : ((z.phase || 1) >= 2 ? 'attackcombo2' : 'attack')))) : (rev ? 'slam' : 'attack');
     return Object.assign(windPlan('sweepWind', dkSwClip, z.stateT, tele, z.soulHold), { beat: beat, rev: rev });
   }
   if (st === 'slamTele') {
-    if ((z.leapY || 0) > 0.1) return { state: 'slam', mode: 'swing', clip: 'slam', phase: 'strike', u: 1, beat: beat };
+    const dkSlClip = (z.bossGlbKey === 'dokkaebi_boss' && ((z.leapY || 0) > 0.1 || (z.slam && z.slam.leap) || (z.phase || 1) >= 2)) ? 'attackleapslam' : 'slam';
+    if ((z.leapY || 0) > 0.1) return { state: 'slam', mode: 'swing', clip: dkSlClip, phase: 'strike', u: 1, beat: beat };
     const tele = (z.slam && z.slam.tele) || 1.0;
-    return Object.assign(windPlan('slamWind', 'slam', z.stateT, tele, z.soulHold), { beat: beat });
+    return Object.assign(windPlan('slamWind', dkSlClip, z.stateT, tele, z.soulHold), { beat: beat });
   }
   if (st === 'telegraph') {
     const tele = (z.soulCharge && z.soulCharge.tele) || z.teleDur || 0.9;
@@ -326,7 +327,7 @@ export function driveBossGlbMotion(G, H, dt) {
       const prog = clamp01((Math.max(act.time, hitT) - hitT) / Math.max(0.05, endT - hitT));
       let followRate = 1.15 - 0.65 * prog;
       if (G.species === 'dokkaebi_boss') {
-        const _dkMap = { slam: 'kanabo_overhead_slam', attackbackhand: 'kanabo_backhand_sweep', attackuppercut: 'kanabo_earth_uppercut', attackthrust: 'kanabo_ram_thrust', attackcombo2: 'kanabo_double_cleave' };
+        const _dkMap = { slam: 'kanabo_overhead_slam', attackbackhand: 'kanabo_backhand_sweep', attackuppercut: 'kanabo_earth_uppercut', attackthrust: 'kanabo_ram_thrust', attackcombo2: 'kanabo_double_cleave', attackleapslam: 'kanabo_meteor_leap', attackwhirlwind: 'kanabo_hurricane_spin', attackrampage3: 'kanabo_berserk_rampage3' };
         const tae = sampleDokkaebiTaeState(_dkMap[clip] || 'kanabo_heavy_cleave', act.time / d);
         followRate = Math.max(0.18, Math.min(2.25, tae.playRate));
       }
