@@ -355,6 +355,8 @@ export function createBossCinematic(rt) {
     const nextVal = _cineBarKinds[kind] ? kind : '';
     if (nextVal === _lastCineBarVal) return;
     _lastCineBarVal = nextVal;
+    const hud = document.getElementById('hud');
+    if (hud && hud.classList) hud.classList.toggle('cine-hud-dim', !!nextVal);
     const el = document.getElementById('cineBars');
     if (!el) return;
     if (nextVal) {

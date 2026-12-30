@@ -1065,7 +1065,6 @@ function killZombie(z, rec, cause) {
     rt.S.vulnStacks = 0; rt.S.vulnT = 0; rt.renderVulnBadge();
     rt.codexBoss(rt.S.stage);
     if (rt.audio && rt.audio.setBossMode) rt.audio.setBossMode(false);
-    rt.bossFx.triggerGroggyBreak(z.x, z.z);
     rt.haptic([30, 40, 65]);
     /* v283 [F4]: 보스 격파 Hades 시그니처 피니시 컷 (0.85s 게이트 + 0.09s 히트스톱 + 0.16x 슬로우 + 8.5도 줌 + VFX.LAB) */
     const finishDur = ((rt.qa && rt.qa.noDelay) || (rt.reducedMotion && rt.reducedMotion())) ? 0 : ((rt.CFG && rt.CFG.bossFinishDur) || 2.5);
@@ -1083,8 +1082,12 @@ function killZombie(z, rec, cause) {
     if (rt.audio && rt.audio.setBgmDuck) rt.audio.setBgmDuck(0.35);
     if (rt.audio && rt.audio.bossFinish) rt.audio.bossFinish();
     if (rt.three && rt.three.vfx3d) {
-      rt.three.vfx3d.spawnLightning({ x: z.x, y: 8.5, z: z.z }, { x: z.x, y: 0.2, z: z.z }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 24 });
-      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 4.6, colorHex: 0xff8a2c, coreHex: 0xfff4d0, ring: true, crater: true, sparkCount: 28, debrisCount: 22, smokeTint: 'soot', smokeCount: 10 });
+      const cam = rt.three.camera;
+      let bx = cam ? z.x - cam.position.x : 0, bz = cam ? z.z - cam.position.z : -1;
+      const bl = Math.hypot(bx, bz) || 1;
+      bx = z.x + bx / bl * 2.2; bz = z.z + bz / bl * 2.2;
+      rt.three.vfx3d.spawnLightning({ x: bx, y: 8.5, z: bz }, { x: bx, y: 0.2, z: bz }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 10, widthMul: 0.7, haloR: 1.6 });
+      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.4, colorHex: 0xff8a2c, coreHex: 0xfff4d0, ring: true, crater: true, flash: false, sparkCount: 12, debrisCount: 10, smokeTint: 'soot', smokeCount: 4 });
       triggerGroundCrackHeat(z.x, z.z, 5.8, 0xffd26a);
     }
   } else rt.codexMon(z.type);

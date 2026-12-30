@@ -1473,10 +1473,11 @@ function drawBossFinishBanner(ctx) {
   if (!rt.S || !((rt.S.bossFinishT || 0) > 0)) return;
   const maxT = Math.max(0.1, rt.S.bossFinishMax || 0.85);
   const prog = 1 - Math.max(0, Math.min(1, rt.S.bossFinishT / maxT));
+  if (prog < 0.5) return;
   const w = ctx.canvas.width / (window.devicePixelRatio || 1);
   const h = ctx.canvas.height / (window.devicePixelRatio || 1);
   const cy = h * 0.42;
-  const inK = Math.min(1, prog / 0.18);
+  const inK = Math.min(1, (prog - 0.5) / 0.1);
   const outK = prog > 0.78 ? Math.max(0, 1 - (prog - 0.78) / 0.22) : 1;
   const alpha = inK * outK;
   if (alpha <= 0.01) return;

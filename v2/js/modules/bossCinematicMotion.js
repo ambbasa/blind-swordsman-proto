@@ -34,7 +34,7 @@ export function bossArchetypeWeight(species) {
 export const CINE_MOTION_PROFILES = {
   parryRecoil:   { clip: 'stagger', fallback: 'hit',     from: 0.12, fade: 0.06, freeze: 0.055, split: 0.24, tsA: 0.35, tsB: 0.88, dur: 0.44, body: 'recoil' },
   execApproach:  { clip: 'stagger', fallback: 'hit',     from: 0.04, fade: 0.08, freeze: 0.0,   split: 0.38, tsA: 0.22, tsB: 0.22, dur: 0.42, body: 'exhaust' },
-  execThrust:    { clip: 'hit',     fallback: 'stagger', from: 0.0,  fade: 0.05, freeze: 0.060, split: 0.28, tsA: 0.28, tsB: 0.45, dur: 0.38, body: 'thrust', tremor: 0.026 },
+  execThrust:    { clip: 'hit',     fallback: 'stagger', from: 0.0,  fade: 0.05, freeze: 0.060, split: 0.28, tsA: 1.7,  tsB: 2.1,  dur: 0.38, body: 'thrust', tremor: 0.026 },
   execDraw:      { clip: 'stagger', fallback: 'hit',     from: 0.18, fade: 0.06, freeze: 0.045, split: 0.30, tsA: 0.42, tsB: 0.72, dur: 0.48, body: 'recoil' },
   phaseAwaken:   { clip: 'phaseroar',    fallback: 'cast',  from: 0.0,  fade: 0.10, freeze: 0.0,   split: 0.58, tsA: 0.30, tsB: 1.45, dur: 1.18, body: 'awaken', tremor: 0.022 },
   killSlowMo:    { clip: 'execcollapse', fallback: 'death', from: 0.0,  fade: 0.08, freeze: 0.085, split: 0.82, tsA: 0.20, tsB: 0.68, dur: 1.38, body: 'collapse' },

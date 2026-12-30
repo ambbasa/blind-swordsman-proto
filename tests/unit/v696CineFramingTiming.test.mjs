@@ -67,15 +67,15 @@ test('v696: 인살 단계 전환(execution->execThrust->execDraw)에서 구도�
   assert.equal(ended.zoomDist, 1);
 });
 
-test('v696: 처치 피니시 중에도 검객과 보스 중앙을 초점으로 유지한다', () => {
+test('v696: 처치 피니시 중에도 검객과 보스가 함께 보이도록 보스 쪽으로 초점을 둔다', () => {
   const hero = { x: 0, z: 0 };
   const deadBoss = { x: 6, z: -4, alive: false, hidden: false };
   const normal = computeBossMidpointTarget(hero, deadBoss, true);
   assert.equal(normal.active, false);
   const killMid = computeBossMidpointTarget(hero, deadBoss, true, null, true);
   assert.equal(killMid.active, true);
-  assert.equal(killMid.x, 3);
-  assert.equal(killMid.z, -2);
+  assert.ok(Math.abs(killMid.x - 4.2) < 1e-9);
+  assert.ok(Math.abs(killMid.z - (-2.8)) < 1e-9);
   const run = read('v2/js/modules/runLoop.js');
   assert.match(run, /const _inKillFinish = !!\(\(rt\.S\.bossFinishT \|\| 0\) > 0 && b && !b\.hidden\)/);
   assert.match(run, /const _arenaOn = !!\(\(rt\.arenaActive && rt\.arenaActive\(\)\) \|\| _inKillFinish\);/);
@@ -134,11 +134,50 @@ test('v696: 히트스톱 동안 인살 밖의 동적 카메라는 실시간으�
   assert.match(run, /sampleBossDynamicCam\(_cineDt\)/);
 });
 
-test('v696: 시네마틱 띠는 HUD 바깥에 있고 인살 중 하단 안내를 숨긴다', () => {
+test('v696: 시네마틱 띠는 화면 맨 위와 맨 아래에 붙고 인살 중 하단 안내를 숨긴다', () => {
   const css = read('v2/css/ui-v4.css');
-  assert.match(css, /\.cine-bars::before \{ top: calc\(118px/);
-  assert.match(css, /bottom: calc\(228px/);
+  assert.match(css, /\.cine-bars::before \{ top: 0; \}/);
+  assert.match(css, /\.cine-bars::after \{\s*bottom: 0;/);
+  assert.doesNotMatch(css, /\.cine-bars::before \{ top: calc\(118px/);
+  assert.doesNotMatch(css, /bottom: calc\(228px/);
   assert.match(css, /#guide\.cine-guide-hidden/);
+  assert.match(css, /#hud\.cine-hud-dim \{ opacity: 0\.22;/);
   const src = read('v2/js/modules/bossCinematic.js');
   assert.match(src, /cine-guide-hidden/);
+  assert.match(src, /hud\.classList\.toggle\('cine-hud-dim', !!nextVal\)/);
+});
+
+test('v696: 처치 번개와 섬광은 보스를 덮지 않게 줄이고 격파 배너는 쓰러진 뒤에 뜬다', () => {
+  const combat = read('v2/js/modules/combatEngine.js');
+  const killBlock = combat.slice(combat.indexOf('rt.codexBoss(rt.S.stage);'), combat.indexOf('} else rt.codexMon(z.type);'));
+  assert.doesNotMatch(killBlock, /triggerGroggyBreak\(z\.x, z\.z\)/);
+  assert.match(killBlock, /bx = z\.x \+ bx \/ bl \* 2\.2/);
+  assert.match(killBlock, /spawnLightning\(\{ x: bx, y: 8\.5, z: bz \}/);
+  assert.match(killBlock, /spawnImpactBurst\(z\.x, z\.z, \{ radius: 2\.4,[^}]*flash: false/);
+  const overlay = read('v2/js/modules/overlay2d.js');
+  const banner = overlay.slice(overlay.indexOf('function drawBossFinishBanner'), overlay.indexOf('function drawBossFinishBanner') + 900);
+  assert.match(banner, /if \(prog < 0\.5\) return;/);
+  assert.match(banner, /const inK = Math\.min\(1, \(prog - 0\.5\) \/ 0\.1\);/);
+});
+
+test('v696: 인살 찌르기 구간에서 보스 hit 클립이 눈에 보이게 진행된다', async () => {
+  const { CINE_MOTION_PROFILES, sampleCineTimeScale } = await import('../../v2/js/modules/bossCinematicMotion.js');
+  const prof = CINE_MOTION_PROFILES.execThrust;
+  assert.equal(prof.clip, 'hit');
+  assert.equal(prof.dur, 0.38);
+  const st = { dur: prof.dur, freeze: prof.freeze, split: prof.split, tsA: prof.tsA, tsB: prof.tsB, t: 0 };
+  let clipT = prof.from;
+  const dt = 1 / 60;
+  while (st.t < prof.dur) {
+    st.t += Math.min(0.05, dt);
+    if (st.t >= prof.dur) break;
+    if (st.t < st.freeze) continue;
+    clipT += sampleCineTimeScale(st) * dt;
+  }
+  assert.ok(clipT > 0.35, 'hit clip progress ' + clipT);
+  assert.ok(clipT < 0.967, 'hit clip stays inside 0.967s, got ' + clipT);
+  const combat = read('v2/js/modules/soulslikeCombat.js');
+  assert.match(combat, /cineDur: 1\.1/);
+  assert.match(combat, /hpPct: 0\.21/);
+  assert.match(combat, /healPct: 0\.05/);
 });

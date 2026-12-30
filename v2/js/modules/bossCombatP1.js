@@ -74,8 +74,8 @@ export function computeBossMidpointTarget(hero, boss, arenaActive, out, includeD
   const hx = hero ? (hero.x || 0) : 0;
   const hz = hero ? (hero.z || 0) : 0;
   if (boss && (boss.alive || includeDead) && !boss.hidden && arenaActive) {
-    const hw = includeDead ? 0.5 : BOSS_COMBAT_P1.camHeroWeight;
-    const bw = includeDead ? 0.5 : BOSS_COMBAT_P1.camBossWeight;
+    const hw = includeDead ? 0.3 : BOSS_COMBAT_P1.camHeroWeight;
+    const bw = includeDead ? 0.7 : BOSS_COMBAT_P1.camBossWeight;
     res.x = hx * hw + (boss.x || 0) * bw;
     res.z = hz * hw + (boss.z || 0) * bw;
     res.active = true;
