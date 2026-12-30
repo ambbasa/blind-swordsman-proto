@@ -560,7 +560,7 @@ function loop(ts) {
     if (rt.three.paper) rt.three.paper.update(dt);
     if (rt.three.traces) rt.three.traces.update(dt);
     if (rt.three.lights) rt.three.lights.update(dt);
-    const _vfxDt = (rt.S && rt.S.paused === 'bossIntro') ? real : dt;
+    const _vfxDt = (rt.S && rt.S.paused === 'bossIntro') ? real : ((rt.S && (rt.S.bossFinishT || 0) > 0) ? Math.max(dt, real * 0.5) : dt);
     if (rt.three.vfx3d) {
       const wardActive = !!(rt.S && rt.S.playing && (((rt.S.wardHp || 0) > 0) || (rt.relicOn(rt.save, 'mirror') && !rt.S.mirrorUsed)));
       if (rt.S && rt.S.hero) {

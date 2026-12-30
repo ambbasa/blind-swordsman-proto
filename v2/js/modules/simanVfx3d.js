@@ -484,7 +484,9 @@ export class SimanVfx3D {
   }
     spawnImpactBurst(x, z, opts = {}) {
     if (this.quality === 'off') return;
-    spawnCoreGlowPool(this, x, 1.05, z, opts.colorHex != null ? opts.colorHex : 0xffd26a, Math.min(3.2, (opts.radius || 2.2) * 1.10), 0.22, 0.28);
+    if (opts.flash !== false) {
+      spawnCoreGlowPool(this, x, 1.05, z, opts.colorHex != null ? opts.colorHex : 0xffd26a, Math.min(3.2, (opts.radius || 2.2) * 1.10), 0.22, 0.28);
+    }
     const radius = opts.radius != null ? opts.radius : 1.8;
     const colorHex = opts.colorHex != null ? opts.colorHex : 0xff8a38;
     const coreHex = opts.coreHex != null ? opts.coreHex : 0xfff0d0;

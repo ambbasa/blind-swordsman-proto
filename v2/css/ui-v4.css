@@ -3953,7 +3953,7 @@
 .cine-bars[data-cine="execThrust"]::after,
 .cine-bars[data-cine="execDraw"]::before,
 .cine-bars[data-cine="execDraw"]::after {
-  height: 16px;
+  height: min(10vh, 72px);
   background: rgba(4, 5, 8, 0.96);
 }
 .cine-bars[data-cine="execution"]::before,
@@ -3978,7 +3978,7 @@
 }
 .cine-bars[data-cine="kill"]::before,
 .cine-bars[data-cine="kill"]::after {
-  height: 18px;
+  height: min(11vh, 80px);
   background: rgba(4, 5, 8, 0.96);
 }
 .cine-bars[data-cine="kill"]::before {
@@ -3992,7 +3992,7 @@
 }
 
 #guide.cine-guide-hidden { opacity: 0 !important; }
-#hud.cine-hud-dim { opacity: 0.22; transition: opacity 0.18s ease-out; }
+#hud.cine-hud-dim { opacity: 0.14; transition: opacity 0.18s ease-out; }
 
 /* v691: 로비 풀블리드 뷰포트에서 우측 스크롤바 숨김 */
 #ov-title.lobby-ov {

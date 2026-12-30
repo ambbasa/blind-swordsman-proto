@@ -1019,7 +1019,7 @@ function killZombie(z, rec, cause) {
   } else if (_wasPoisonKill && rt.three && rt.three.vfx3d) {
     rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: z.isBoss ? 3.0 : 1.4, colorHex: 0x4ea860, coreHex: 0xc2ffbe, ring: _isMajorKill, sparkCount: z.isBoss ? 12 : 4, debrisCount: z.isBoss ? 6 : 2, debrisColor: 0x2f4232, smokeTint: 'poison', smokeCount: z.isBoss ? 7 : 3 });
   } else if (rt.three && rt.three.vfx3d) {
-    rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: z.isBoss ? 3.4 : 1.2, colorHex: 0x441a1e, flash: _isMajorKill, markMode: 'stain', sparkCount: z.isBoss ? 16 : 4, debrisCount: z.isBoss ? 12 : 3, debrisColor: 0x4b4642, smokeTint: z.isBoss ? 'soot' : 'dust', smokeCount: z.isBoss ? 6 : 2 });
+    rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: z.isBoss ? 2.2 : 1.2, colorHex: 0x441a1e, flash: !z.isBoss && _isMajorKill, markMode: 'stain', sparkCount: z.isBoss ? 10 : 4, debrisCount: z.isBoss ? 10 : 3, debrisColor: 0x4b4642, smokeTint: z.isBoss ? 'soot' : 'dust', smokeCount: z.isBoss ? 4 : 2 });
   }
   applyKillSlowMo(rt.S, !!(rt.reducedMotion && rt.reducedMotion()));
   if (rt.audio && rt.audio.killInk) rt.audio.killInk(!!z.isBoss, rt.S ? (rt.S.combo || 0) : 0);
@@ -1083,11 +1083,13 @@ function killZombie(z, rec, cause) {
     if (rt.audio && rt.audio.bossFinish) rt.audio.bossFinish();
     if (rt.three && rt.three.vfx3d) {
       const cam = rt.three.camera;
-      let bx = cam ? z.x - cam.position.x : 0, bz = cam ? z.z - cam.position.z : -1;
-      const bl = Math.hypot(bx, bz) || 1;
-      bx = z.x + bx / bl * 2.2; bz = z.z + bz / bl * 2.2;
-      rt.three.vfx3d.spawnLightning({ x: bx, y: 8.5, z: bz }, { x: bx, y: 0.2, z: bz }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.18, fade: 0.24, sparks: 10, widthMul: 0.7, haloR: 1.6 });
-      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.4, colorHex: 0xff8a2c, coreHex: 0xfff4d0, ring: true, crater: true, flash: false, sparkCount: 12, debrisCount: 10, smokeTint: 'soot', smokeCount: 4 });
+      const fx = cam ? z.x - cam.position.x : 0, fz = cam ? z.z - cam.position.z : -1;
+      const fl = Math.hypot(fx, fz) || 1;
+      const ux = fx / fl, uz = fz / fl;
+      const rx = -uz, rz = ux;
+      const bx = z.x + ux * 2.4 - rx * 2.8, bz = z.z + uz * 2.4 - rz * 2.8;
+      rt.three.vfx3d.spawnLightning({ x: bx, y: 8.5, z: bz }, { x: bx, y: 0.2, z: bz }, { color: 0xffd26a, core: 0xfffdf2, hold: 0.08, fade: 0.12, sparks: 8, widthMul: 0.55, haloR: 1.0 });
+      rt.three.vfx3d.spawnImpactBurst(z.x, z.z, { radius: 2.0, colorHex: 0xff8a2c, coreHex: 0xfff4d0, ring: true, crater: true, flash: false, sparkCount: 10, debrisCount: 8, smokeTint: 'soot', smokeCount: 4 });
       triggerGroundCrackHeat(z.x, z.z, 5.8, 0xffd26a);
     }
   } else rt.codexMon(z.type);

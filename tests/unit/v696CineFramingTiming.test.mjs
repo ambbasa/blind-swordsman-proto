@@ -134,26 +134,38 @@ test('v696: 히트스톱 동안 인살 밖의 동적 카메라는 실시간으�
   assert.match(run, /sampleBossDynamicCam\(_cineDt\)/);
 });
 
-test('v696: 시네마틱 띠는 화면 맨 위와 맨 아래에 붙고 인살 중 하단 안내를 숨긴다', () => {
+test('v696: 시네마틱 띠는 화면 끝 레터박스 두께를 갖고 HUD를 흐리며 건너뛰기·안내는 HUD 밖에 있다', () => {
   const css = read('v2/css/ui-v4.css');
   assert.match(css, /\.cine-bars::before \{ top: 0; \}/);
   assert.match(css, /\.cine-bars::after \{\s*bottom: 0;/);
   assert.doesNotMatch(css, /\.cine-bars::before \{ top: calc\(118px/);
   assert.doesNotMatch(css, /bottom: calc\(228px/);
+  assert.match(css, /\.cine-bars\[data-cine="execDraw"\]::after \{\s*height: min\(10vh, 72px\);/);
+  assert.match(css, /\.cine-bars\[data-cine="kill"\]::after \{\s*height: min\(11vh, 80px\);/);
   assert.match(css, /#guide\.cine-guide-hidden/);
-  assert.match(css, /#hud\.cine-hud-dim \{ opacity: 0\.22;/);
+  assert.match(css, /#hud\.cine-hud-dim \{ opacity: 0\.14;/);
   const src = read('v2/js/modules/bossCinematic.js');
   assert.match(src, /cine-guide-hidden/);
   assert.match(src, /hud\.classList\.toggle\('cine-hud-dim', !!nextVal\)/);
+  const html = read('v2/index.html');
+  const hudEnd = html.indexOf('</header>');
+  assert.ok(hudEnd > 0);
+  assert.ok(html.indexOf('id="guide"') > hudEnd, '#guide must be outside #hud');
+  assert.ok(html.indexOf('id="btnSkip"') > hudEnd, '#btnSkip must be outside #hud');
 });
 
-test('v696: 처치 번개와 섬광은 보스를 덮지 않게 줄이고 격파 배너는 쓰러진 뒤에 뜬다', () => {
+test('v696: 처치 번개와 섬광은 보스를 덮지 않고 슬로모션에 묶이지 않으며 격파 배너는 쓰러진 뒤에 뜬다', () => {
   const combat = read('v2/js/modules/combatEngine.js');
+  assert.match(combat, /flash: !z\.isBoss && _isMajorKill, markMode: 'stain'/);
   const killBlock = combat.slice(combat.indexOf('rt.codexBoss(rt.S.stage);'), combat.indexOf('} else rt.codexMon(z.type);'));
   assert.doesNotMatch(killBlock, /triggerGroggyBreak\(z\.x, z\.z\)/);
-  assert.match(killBlock, /bx = z\.x \+ bx \/ bl \* 2\.2/);
-  assert.match(killBlock, /spawnLightning\(\{ x: bx, y: 8\.5, z: bz \}/);
-  assert.match(killBlock, /spawnImpactBurst\(z\.x, z\.z, \{ radius: 2\.4,[^}]*flash: false/);
+  assert.match(killBlock, /const rx = -uz, rz = ux;/);
+  assert.match(killBlock, /spawnLightning\(\{ x: bx, y: 8\.5, z: bz \}, \{ x: bx, y: 0\.2, z: bz \}, \{[^}]*hold: 0\.08, fade: 0\.12/);
+  assert.match(killBlock, /spawnImpactBurst\(z\.x, z\.z, \{ radius: 2\.0,[^}]*flash: false/);
+  const vfx = read('v2/js/modules/simanVfx3d.js');
+  assert.match(vfx, /if \(opts\.flash !== false\) \{\s*spawnCoreGlowPool\(/);
+  const main = read('v2/js/modules/mainLoop.js');
+  assert.match(main, /bossFinishT \|\| 0\) > 0\) \? Math\.max\(dt, real \* 0\.5\) : dt/);
   const overlay = read('v2/js/modules/overlay2d.js');
   const banner = overlay.slice(overlay.indexOf('function drawBossFinishBanner'), overlay.indexOf('function drawBossFinishBanner') + 900);
   assert.match(banner, /if \(prog < 0\.5\) return;/);
