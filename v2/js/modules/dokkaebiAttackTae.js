@@ -5,8 +5,8 @@
  *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
  *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
  */
-import { bossTurnKey } from './bossTurnRate.js?v=v707';
-import { clamp01 } from './mathUtil.js?v=v707';
+import { bossTurnKey } from './bossTurnRate.js?v=v708';
+import { clamp01 } from './mathUtil.js?v=v708';
 
 export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
   hiltY: 0.45,
@@ -277,6 +277,32 @@ export const DOKKAEBI_TAE_MOVES = {
     hitstopSec: 0.084,
     dmgMul: 1.38,
     poiseDmg: 2.4
+  },
+  kanabo_antler_rush: {
+    label: '도깨비 뿔 박치기 돌진 (3점 스타트)',
+    clip: 'attackantlerrush',
+    clipDur: 2.500,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.280,
+    hitPeak: 0.710,
+    trackEnd: 0.220,
+    holdStart: 0.190,
+    holdEnd: 0.290,
+    hitStart: 0.340,
+    hitEnd: 0.745,
+    parryStart: 0.320,
+    parryEnd: 0.720,
+    comboStart: 0.800,
+    comboEnd: 0.940,
+    rateTrack: 0.94,
+    rateHold: 0.34,
+    rateBurst: 1.88,
+    rateRecover: 0.82,
+    lungeMaxM: 4.20,
+    hitstopSec: 0.082,
+    dmgMul: 1.24,
+    poiseDmg: 2.2
   }
 };
 
@@ -308,6 +334,7 @@ export function resolveDokkaebiMoveKey(m) {
   if (m && m.branchKind === 'leap_slam') return 'kanabo_meteor_leap';
   if (m && m.branchKind === 'whirlwind') return 'kanabo_hurricane_spin';
   if (m && m.branchKind === 'rampage3') return 'kanabo_berserk_rampage3';
+  if (m && m.branchKind === 'antler_rush') return 'kanabo_antler_rush';
   return 'kanabo_heavy_cleave';
 }
 

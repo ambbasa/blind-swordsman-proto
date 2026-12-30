@@ -108,7 +108,7 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
   const crestHtml =
     '<div class="st5-crest" style="--sc-col:' + (viewSc.accent || '#5be8d2') + '">' +
       '<div class="st5-crest-left">' +
-        '<span class="st5-crest-orb"><img src="assets/ui/' + viewEd.ico + '?v=v707" alt="" width="24" height="24"></span>' +
+        '<span class="st5-crest-orb"><img src="assets/ui/' + viewEd.ico + '?v=v708" alt="" width="24" height="24"></span>' +
         '<div><b class="st5-crest-name">' + viewSc.name + '</b><span class="st5-crest-sub">엽전으로 연마</span></div>' +
       '</div>' +
       '<span class="st5-crest-lv">수련도 <b>' + viewLv + '</b>/15</span>' +
@@ -152,7 +152,7 @@ export function renderCodexSkillTreeHtml(save, activeSchoolId, selectedNodeId) {
     return conn +
       '<button type="button" class="' + cls + '" data-act="select-codex" data-id="' + n.id + '" aria-pressed="' + (isSel ? 'true' : 'false') + '" style="--sc-col:' + (viewSc.accent || '#5be8d2') + '">' +
         '<div class="st5-node-sigil">' +
-          '<img src="assets/ui/' + viewEd.ico + '?v=v707" alt="" width="24" height="24">' +
+          '<img src="assets/ui/' + viewEd.ico + '?v=v708" alt="" width="24" height="24">' +
           '<span class="st5-sigil-tier">' + tierLbl + '</span>' +
         '</div>' +
         '<div class="st5-node-main">' +

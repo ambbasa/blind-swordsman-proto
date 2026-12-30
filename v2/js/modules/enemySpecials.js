@@ -1,4 +1,4 @@
-import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v707';
+import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v708';
 /* v2/js/modules/enemySpecials.js — 심안: 묵검 v444 일반·정예 원귀 특수 행동 및 영웅 피격 모듈 */
 
 export function createEnemySpecials(deps) {
