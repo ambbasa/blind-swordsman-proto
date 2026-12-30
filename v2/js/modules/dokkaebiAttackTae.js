@@ -5,8 +5,8 @@
  *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
  *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
  */
-import { bossTurnKey } from './bossTurnRate.js?v=v705';
-import { clamp01 } from './mathUtil.js?v=v705';
+import { bossTurnKey } from './bossTurnRate.js?v=v706';
+import { clamp01 } from './mathUtil.js?v=v706';
 
 export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
   hiltY: 0.45,
@@ -95,6 +95,110 @@ export const DOKKAEBI_TAE_MOVES = {
     hitstopSec: 0.078,
     dmgMul: 1.05,
     poiseDmg: 1.7
+  },
+  kanabo_backhand_sweep: {
+    label: '역수 횡파 (좌→우 반격 베기)',
+    clip: 'attackbackhand',
+    clipDur: 1.900,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.370,
+    hitPeak: 0.540,
+    trackEnd: 0.250,
+    holdStart: 0.250,
+    holdEnd: 0.370,
+    hitStart: 0.450,
+    hitEnd: 0.620,
+    parryStart: 0.415,
+    parryEnd: 0.550,
+    comboStart: 0.690,
+    comboEnd: 0.900,
+    rateTrack: 0.98,
+    rateHold: 0.34,
+    rateBurst: 1.98,
+    rateRecover: 0.84,
+    lungeMaxM: 1.85,
+    hitstopSec: 0.066,
+    dmgMul: 0.90,
+    poiseDmg: 1.45
+  },
+  kanabo_earth_uppercut: {
+    label: '지축 올려치기 (저공 띄우기)',
+    clip: 'attackuppercut',
+    clipDur: 2.000,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.380,
+    hitPeak: 0.550,
+    trackEnd: 0.255,
+    holdStart: 0.255,
+    holdEnd: 0.380,
+    hitStart: 0.460,
+    hitEnd: 0.625,
+    parryStart: 0.420,
+    parryEnd: 0.555,
+    comboStart: 0.700,
+    comboEnd: 0.900,
+    rateTrack: 0.90,
+    rateHold: 0.28,
+    rateBurst: 2.05,
+    rateRecover: 0.78,
+    lungeMaxM: 2.00,
+    hitstopSec: 0.078,
+    dmgMul: 1.08,
+    poiseDmg: 1.8
+  },
+  kanabo_ram_thrust: {
+    label: '파성 돌진 찌르기 (원거리 견제)',
+    clip: 'attackthrust',
+    clipDur: 1.850,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.370,
+    hitPeak: 0.540,
+    trackEnd: 0.250,
+    holdStart: 0.250,
+    holdEnd: 0.375,
+    hitStart: 0.465,
+    hitEnd: 0.620,
+    parryStart: 0.425,
+    parryEnd: 0.550,
+    comboStart: 0.695,
+    comboEnd: 0.900,
+    rateTrack: 0.95,
+    rateHold: 0.30,
+    rateBurst: 2.15,
+    rateRecover: 0.80,
+    lungeMaxM: 2.75,
+    hitstopSec: 0.072,
+    dmgMul: 0.96,
+    poiseDmg: 1.55
+  },
+  kanabo_double_cleave: {
+    label: '쌍격 연참 (우→좌→우 2연타)',
+    clip: 'attackcombo2',
+    clipDur: 2.600,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.240,
+    hitPeak: 0.380,
+    trackEnd: 0.190,
+    holdStart: 0.190,
+    holdEnd: 0.265,
+    hitStart: 0.320,
+    hitEnd: 0.745,
+    parryStart: 0.290,
+    parryEnd: 0.720,
+    comboStart: 0.790,
+    comboEnd: 0.930,
+    rateTrack: 0.96,
+    rateHold: 0.38,
+    rateBurst: 1.78,
+    rateRecover: 0.80,
+    lungeMaxM: 2.35,
+    hitstopSec: 0.064,
+    dmgMul: 1.18,
+    poiseDmg: 2.0
   }
 };
 
@@ -119,6 +223,10 @@ export function isDokkaebiBoss(z) {
 export function resolveDokkaebiMoveKey(m) {
   if (m && m.taeMove && DOKKAEBI_TAE_MOVES[m.taeMove]) return m.taeMove;
   if (m && m.branchKind === 'delayed_cleave') return 'kanabo_delayed_crush';
+  if (m && m.branchKind === 'backhand') return 'kanabo_backhand_sweep';
+  if (m && m.branchKind === 'uppercut') return 'kanabo_earth_uppercut';
+  if (m && m.branchKind === 'thrust') return 'kanabo_ram_thrust';
+  if (m && m.branchKind === 'double_cleave') return 'kanabo_double_cleave';
   return 'kanabo_heavy_cleave';
 }
 
