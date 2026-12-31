@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isModalOverlayOpen } from '../../v2/js/modules/strokeInput.js';
 import { createHudDiffCache } from '../../v2/js/modules/saveHud.js';
 import { extractCoreStat, tierOfUpgrade, medallionUrl } from '../../v2/js/modules/levelUpUi.js';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const html = fs.readFileSync(path.join(ROOT, 'v2/index.html'), 'utf8');
 const uiV3Css = fs.readFileSync(path.join(ROOT, 'v2/css/ui-v3.css'), 'utf8');
 const strokeSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/strokeInput.js'), 'utf8');
@@ -31,7 +32,7 @@ test('v3 Sword Awakening (#ov-level): confirm button removed, 1-tap engrave help
   assert.equal(tierOfUpgrade({ id: 'dmg' }, 0, false, false), 'legend');
   assert.equal(tierOfUpgrade({ id: 'dash' }, 1, false, false), 'rare');
   assert.equal(tierOfUpgrade({ id: 'heal' }, 2, false, false), 'common');
-  assert.equal(medallionUrl('dmg'), 'assets/medallions/med_dmg.webp?v=v713');
+  assert.equal(medallionUrl('dmg'), 'assets/medallions/med_dmg.webp?v=v714');
 });
 
 test('v3 HUD dirty-check updater avoids redundant DOM writes on unchanged frames', () => {

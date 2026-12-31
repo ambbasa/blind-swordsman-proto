@@ -11,7 +11,7 @@ import {
 } from '../../v2/js/modules/heroCinematicMotion.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 test('v686: #cineBars sits below #hud (z-index: 6) and lobby hides scrollbar cleanly', () => {
   const css = read('v2/css/ui-v4.css');

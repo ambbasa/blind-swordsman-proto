@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { stepBossStrafeMove } from '../../v2/js/modules/soulslikeCombat.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 
 test('v639 #1 bloodstone GLB gets cloned red emissive material and keeps halo', () => {
   const src = read('v2/js/bossFx.js');
@@ -94,5 +94,5 @@ test('v639 #7 tutorial skip chip moved off pause/combo and badge hidden during b
 });
 
 test('v639 cache version applied', () => {
-  assert.match(read('v2/sw.js'), /siman-v713/);
+  assert.match(read('v2/sw.js'), /siman-v714/);
 });

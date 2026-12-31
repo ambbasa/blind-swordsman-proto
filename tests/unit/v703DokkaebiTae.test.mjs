@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   DOKKAEBI_KANABO_LOCAL,
   DOKKAEBI_TAE_MOVES,
@@ -12,7 +13,7 @@ import {
   sweepKanaboHitbox
 } from '../../v2/js/modules/dokkaebiAttackTae.js';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 test('v703: DOKKAEBI_TAE_MOVES가 추적→회전잠금→엇박홀드→폭발스윙→히트박스→콤보→회복 순서를 지킨다', () => {
   for (const [key, mv] of Object.entries(DOKKAEBI_TAE_MOVES)) {

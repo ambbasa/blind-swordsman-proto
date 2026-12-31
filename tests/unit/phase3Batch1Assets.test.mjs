@@ -61,7 +61,7 @@ test('glbboss keeps embedded emissive and hit-flash uniforms on monster PBR mate
 });
 
 test('monster PBR has no fresnel rim coating, low env reflection and no default emissive wash', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(src.includes('mRimF'), false, 'mob fresnel rim coating must be removed');
   assert.equal(src.includes('0x2b3946'), false, 'default mob emissive wash must be removed');
   const env = src.match(/pbrMat\.envMapIntensity = bossSp \? ([\d.]+) : ([\d.]+);/);
