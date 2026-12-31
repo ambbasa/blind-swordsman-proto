@@ -15,7 +15,7 @@ import {
   triggerBossTaeHitFx,
   applyBossTwoHandGripIk
 } from '../../v2/js/modules/bossTaeEngine.js';
-import { bossTurnBand, bossTurnRateDeg } from '../../v2/js/modules/bossTurnRate.js';
+import { BOSS_TURN_ARCHETYPE, bossTurnBand, bossTurnRateDeg } from '../../v2/js/modules/bossTurnRate.js';
 import { bossAttackStepDist } from '../../v2/js/modules/bossAttackStep.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -180,4 +180,57 @@ test('Phase 3: runtime wiring parity (?v=v713) & zero CJK in bossTaeEngine.js', 
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v713/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v713/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v713/);
+});
+
+test('Phase 4: all 24 BOSS_TURN_ARCHETYPE bosses resolve valid TAE specs, weapons, and 2H grip rules', () => {
+  const allKeys = Object.keys(BOSS_TURN_ARCHETYPE);
+  assert.equal(allKeys.length, 24);
+  assert.equal(Object.keys(BOSS_TAE_SPECS).length, 24);
+
+  for (const key of allKeys) {
+    const spec = BOSS_TAE_SPECS[key];
+    assert.ok(spec, `missing TAE spec for ${key}`);
+    assert.equal(spec.archetype, BOSS_TURN_ARCHETYPE[key], `${key}: archetype parity mismatch`);
+    for (const [mvKey, mv] of Object.entries(spec.moves)) {
+      assert.ok(mv.trackEnd <= mv.hitStart, `${key}.${mvKey}: trackEnd <= hitStart`);
+      assert.ok(mv.holdStart < mv.holdEnd, `${key}.${mvKey}: holdStart < holdEnd`);
+      assert.ok(mv.hitStart < mv.hitEnd, `${key}.${mvKey}: hitStart < hitEnd`);
+      assert.ok(mv.parryStart < mv.parryEnd, `${key}.${mvKey}: parryStart < parryEnd`);
+      assert.ok(mv.rateHold < mv.rateTrack, `${key}.${mvKey}: rateHold < rateTrack`);
+      assert.ok(mv.rateBurst >= mv.rateTrack * 1.5, `${key}.${mvKey}: rateBurst >= 1.5x rateTrack`);
+      assert.ok(mv.lungeMaxM > 0 && mv.hitstopSec >= 0.05, `${key}.${mvKey}: lunge & hitstop valid`);
+      if (key !== 'dokkaebi_boss') {
+        const metaDur = MOTION_META.bossClipMarks[key][mv.clip].dur;
+        assert.equal(mv.clipDur, metaDur, `${key}.${mvKey}: clipDur must match MOTION_META`);
+      }
+      if (mv.hitWindows) {
+        assert.ok(mv.hitWindows.length >= 2, `${key}.${mvKey}: multi-hit expects >= 2 windows`);
+        for (let i = 0; i < mv.hitWindows.length; i++) {
+          assert.ok(mv.hitWindows[i][0] < mv.hitWindows[i][1], `${key}.${mvKey}: window ${i} ordered`);
+          if (i > 0) assert.ok(mv.hitWindows[i - 1][1] < mv.hitWindows[i][0], `${key}.${mvKey}: windows separated`);
+        }
+      }
+    }
+  }
+
+  // Curved scythe tipZ parity
+  assert.equal(BOSS_TAE_SPECS.dungeon_trial_frost.weapon.tipZ, 0.74);
+  assert.equal(BOSS_TAE_SPECS.dungeon_trial_poison.weapon.tipZ, 0.62);
+
+  // Dual-slot & off-hand/bow bosses must NOT engage left-arm 2H grip IK
+  for (const dualKey of ['bamboo_wailer_midboss', 'dungeon_trial_flash', 'dungeon_trial_flame', 'dungeon_trial_shadow']) {
+    assert.equal(BOSS_TAE_SPECS[dualKey].weapon.dualSlot, true, `${dualKey} dualSlot`);
+    assert.equal(BOSS_TAE_SPECS[dualKey].twoHandGrip, null, `${dualKey} no 2H grip`);
+  }
+  for (const offKey of ['bloodmoon_archer_midboss', 'dungeon_archive', 'dungeon_trial_frost']) {
+    assert.equal(BOSS_TAE_SPECS[offKey].twoHandGrip, null, `${offKey} off-hand/bow no 2H grip`);
+    assert.equal(applyBossTwoHandGripIk(makeMockBossRig(offKey, [0.15, 0.85, 0.30], 'attack').G, {}, 0.05), false);
+  }
+
+  // Representative single-hand heavy/polearm bosses engage 2H grip IK
+  for (const gripKey of ['dungeon_furnace', 'obsidian_general_midboss', 'dungeon_trial_poison']) {
+    assert.ok(BOSS_TAE_SPECS[gripKey].twoHandGrip, `${gripKey} has 2H grip`);
+    const rig = makeMockBossRig(gripKey, [0.15, 0.82, 0.30], 'attack');
+    assert.equal(applyBossTwoHandGripIk(rig.G, { st: 'boss:meleeSwing' }, 0.05), true, `${gripKey} IK engages`);
+  }
 });

@@ -161,9 +161,142 @@ const IMUGI_MOVES = _hydrateMoves('imugi_king_boss', {
   }
 });
 
-export const BOSS_TAE_SPECS = Object.freeze({
+const SHARED_2H_CLIPS = Object.freeze({ attack: 1, slam: 1, idle: 1, walk: 1 });
+const ARCHETYPE_TAE_CADENCE = Object.freeze({
+  heavy: Object.freeze({
+    rateTrack: 0.92, rateHold: 0.24, rateBurst: 2.02, rateRecover: 0.76,
+    lungeMaxM: 1.95, hitstopSec: 0.078, dmgMul: 1.00, poiseDmg: 1.70,
+    holdExtra: 0.03, activeSpan: 0.18, dualSweep: false
+  }),
+  duelist: Object.freeze({
+    rateTrack: 1.04, rateHold: 0.30, rateBurst: 2.22, rateRecover: 0.86,
+    lungeMaxM: 1.95, hitstopSec: 0.066, dmgMul: 0.90, poiseDmg: 1.35,
+    holdExtra: 0.01, activeSpan: 0.17, dualSweep: true
+  }),
+  caster: Object.freeze({
+    rateTrack: 1.00, rateHold: 0.30, rateBurst: 2.08, rateRecover: 0.84,
+    lungeMaxM: 1.60, hitstopSec: 0.060, dmgMul: 0.86, poiseDmg: 1.20,
+    holdExtra: 0.02, activeSpan: 0.18, dualSweep: false
+  }),
+  beast: Object.freeze({
+    rateTrack: 0.96, rateHold: 0.26, rateBurst: 2.10, rateRecover: 0.80,
+    lungeMaxM: 2.25, hitstopSec: 0.074, dmgMul: 0.96, poiseDmg: 1.60,
+    holdExtra: 0.02, activeSpan: 0.19, dualSweep: true
+  })
+});
+
+const TIER23_BOSS_META = Object.freeze({
+  ash_gatekeeper_midboss: { arch: 'heavy', hiltY: 0.45, tipY: 1.75, tipZ: 0, bladeRadius: 0.62, sparkColor: 0xff4e24, dualSlot: false, gripY: 0.28 },
+  gate_wraith_midboss: { arch: 'heavy', hiltY: 0.38, tipY: 1.82, tipZ: 0, bladeRadius: 0.64, sparkColor: 0xb266ff, dualSlot: false, gripY: 0.26 },
+  bell_pagoda_midboss: { arch: 'heavy', hiltY: 0.50, tipY: 1.85, tipZ: 0, bladeRadius: 0.66, sparkColor: 0x52e8c8, dualSlot: false, gripY: 0.30 },
+  obsidian_general_midboss: { arch: 'heavy', hiltY: 0.95, tipY: 2.25, tipZ: 0, bladeRadius: 0.66, sparkColor: 0x52ecd0, dualSlot: false, gripY: 0.42 },
+  dungeon_vault: { arch: 'heavy', hiltY: 0.55, tipY: 1.85, tipZ: 0, bladeRadius: 0.66, sparkColor: 0xffd24a, dualSlot: false, gripY: 0.30 },
+  dungeon_furnace: { arch: 'heavy', hiltY: 0.60, tipY: 1.78, tipZ: 0, bladeRadius: 0.68, sparkColor: 0xff5a24, dualSlot: false, gripY: 0.32 },
+  bamboo_wailer_midboss: { arch: 'duelist', hiltY: 0.35, tipY: 1.24, tipZ: 0, bladeRadius: 0.56, sparkColor: 0x52e8c8, dualSlot: true, gripY: null },
+  bloodstone_priest_midboss: { arch: 'duelist', hiltY: 1.05, tipY: 2.25, tipZ: 0, bladeRadius: 0.60, sparkColor: 0xff3a24, dualSlot: false, gripY: 0.42 },
+  abyss_warden_midboss: { arch: 'duelist', hiltY: 0.50, tipY: 1.85, tipZ: 0, bladeRadius: 0.62, sparkColor: 0xb45cff, dualSlot: false, gripY: 0.28 },
+  dungeon_trial_flash: { arch: 'duelist', hiltY: 0.30, tipY: 1.42, tipZ: 0, bladeRadius: 0.56, sparkColor: 0x8ce4ff, dualSlot: true, gripY: null },
+  dungeon_trial_shadow: { arch: 'duelist', hiltY: 0.16, tipY: 0.72, tipZ: 0, bladeRadius: 0.52, sparkColor: 0xb266ff, dualSlot: true, gripY: null },
+  frost_monk_midboss: { arch: 'caster', hiltY: 0.95, tipY: 2.15, tipZ: 0, bladeRadius: 0.60, sparkColor: 0x7ce0ff, dualSlot: false, gripY: 0.40 },
+  bloodmoon_archer_midboss: { arch: 'caster', hiltY: 0.25, tipY: 1.55, tipZ: 0, bladeRadius: 0.54, sparkColor: 0xff3a2e, dualSlot: false, gripY: null },
+  oblivion_oar_midboss: { arch: 'caster', hiltY: 1.05, tipY: 2.30, tipZ: 0, bladeRadius: 0.60, sparkColor: 0xa858ff, dualSlot: false, gripY: 0.40 },
+  dungeon_archive: { arch: 'caster', hiltY: 1.15, tipY: 2.35, tipZ: 0, bladeRadius: 0.62, sparkColor: 0x52e8c8, dualSlot: false, gripY: null },
+  dungeon_trial_flame: { arch: 'caster', hiltY: 0.14, tipY: 0.72, tipZ: 0, bladeRadius: 0.54, sparkColor: 0xff4e24, dualSlot: true, gripY: null },
+  dungeon_trial_frost: { arch: 'caster', hiltY: 1.10, tipY: 1.62, tipZ: 0.74, bladeRadius: 0.62, sparkColor: 0x7ce0ff, dualSlot: false, gripY: null },
+  gnarled_treant_midboss: { arch: 'beast', hiltY: 0.90, tipY: 2.15, tipZ: 0, bladeRadius: 0.64, sparkColor: 0xb266ff, dualSlot: false, gripY: 0.38 },
+  bone_ferryman_midboss: { arch: 'beast', hiltY: 0.85, tipY: 2.20, tipZ: 0, bladeRadius: 0.64, sparkColor: 0xff4e24, dualSlot: false, gripY: 0.38 },
+  dungeon_trial_poison: { arch: 'beast', hiltY: 0.95, tipY: 1.54, tipZ: 0.62, bladeRadius: 0.64, sparkColor: 0x62f042, dualSlot: false, gripY: 0.36 }
+});
+
+function _r3(v) { return Math.round(v * 1000) / 1000; }
+
+function _buildArchetypeMove(bossKey, clip, label, branchKind, base, opt) {
+  const mk = (MOTION_META && MOTION_META.bossClipMarks && MOTION_META.bossClipMarks[bossKey] && MOTION_META.bossClipMarks[bossKey][clip]) || null;
+  const hitRaw = (mk && Number.isFinite(mk.hit)) ? mk.hit : 0.48;
+  const windRaw = (mk && Number.isFinite(mk.windEnd)) ? mk.windEnd : hitRaw - 0.16;
+  const span = opt.activeSpan || base.activeSpan;
+  const hitStart = _r3(Math.max(0.24, Math.min(0.68, hitRaw - span * 0.42)));
+  const hitEnd = _r3(Math.max(hitStart + 0.10, Math.min(0.86, hitStart + span)));
+  const holdEnd = _r3(Math.max(0.16, Math.min(hitStart - 0.03, windRaw + 0.05)));
+  const holdStart = _r3(Math.max(0.06, Math.min(holdEnd - 0.06, holdEnd - (0.09 + base.holdExtra + (opt.holdAdd || 0)))));
+  const parryStart = _r3(Math.max(holdStart + 0.02, hitStart - 0.05));
+  const parryEnd = _r3(Math.min(hitEnd - 0.01, hitStart + Math.max(0.08, (hitEnd - hitStart) * 0.55)));
+  const comboStart = _r3(Math.min(0.90, hitEnd + 0.04));
+  const comboEnd = _r3(Math.min(0.96, Math.max(comboStart + 0.05, 0.90)));
+  const realSpan = hitEnd - hitStart;
+  const hitWindows = opt.twoHit
+    ? Object.freeze([
+        Object.freeze([hitStart, _r3(hitStart + realSpan * 0.42)]),
+        Object.freeze([_r3(hitStart + realSpan * 0.62), hitEnd])
+      ])
+    : null;
+  const mv = {
+    label, clip, clipDur: (mk && Number.isFinite(mk.dur) && mk.dur > 0) ? mk.dur : 2.0,
+    trackEnd: holdStart, holdStart, holdEnd, hitStart, hitEnd, hitWindows,
+    parryStart, parryEnd, comboStart, comboEnd,
+    rateTrack: _r3(base.rateTrack + (opt.trackAdd || 0)),
+    rateHold: _r3(base.rateHold + (opt.holdRateAdd || 0)),
+    rateBurst: _r3(base.rateBurst + (opt.burstAdd || 0)),
+    rateRecover: _r3(base.rateRecover + (opt.recoverAdd || 0)),
+    lungeMaxM: _r3(base.lungeMaxM + (opt.lungeAdd || 0)),
+    hitstopSec: _r3(base.hitstopSec + (opt.hitstopAdd || 0)),
+    dmgMul: _r3(base.dmgMul + (opt.dmgAdd || 0)),
+    poiseDmg: _r3(base.poiseDmg + (opt.poiseAdd || 0))
+  };
+  if (branchKind) mv.branchKind = branchKind;
+  return Object.freeze(mv);
+}
+
+function _buildTier23Specs() {
+  const out = {};
+  const keys = Object.keys(TIER23_BOSS_META);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const cfg = TIER23_BOSS_META[k];
+    const base = ARCHETYPE_TAE_CADENCE[cfg.arch];
+    const defKey = k + '_attack';
+    const slamKey = k + '_slam';
+    const moves = {};
+    moves[defKey] = _buildArchetypeMove(k, 'attack', cfg.arch + ' strike', null, base, {});
+    moves[k + '_delayed'] = _buildArchetypeMove(k, 'attack', cfg.arch + ' delayed cleave', 'delayed_cleave', base, {
+      holdAdd: 0.04, trackAdd: -0.04, holdRateAdd: -0.05, burstAdd: 0.16, recoverAdd: -0.04,
+      lungeAdd: 0.20, hitstopAdd: 0.008, dmgAdd: 0.14, poiseAdd: 0.25
+    });
+    moves[k + '_spin'] = _buildArchetypeMove(k, 'attack', cfg.arch + ' spin sweep', 'spin_sweep', base, {
+      activeSpan: base.dualSweep ? 0.28 : 0.26, twoHit: base.dualSweep,
+      burstAdd: -0.06, lungeAdd: -0.10, hitstopAdd: -0.004, dmgAdd: -0.02, poiseAdd: -0.05
+    });
+    moves[k + '_lunge'] = _buildArchetypeMove(k, 'attack', cfg.arch + ' lunge thrust', 'lunge_thrust', base, {
+      trackAdd: 0.02, burstAdd: 0.10, lungeAdd: 0.50, dmgAdd: 0.06, poiseAdd: 0.10
+    });
+    moves[slamKey] = _buildArchetypeMove(k, 'slam', cfg.arch + ' slam', null, base, {
+      activeSpan: Math.max(base.activeSpan, 0.19),
+      trackAdd: -0.04, holdRateAdd: -0.02, burstAdd: 0.04, recoverAdd: -0.04,
+      lungeAdd: 0.15, hitstopAdd: 0.012, dmgAdd: 0.22, poiseAdd: 0.40
+    });
+    out[k] = Object.freeze({
+      key: k,
+      archetype: cfg.arch,
+      weapon: Object.freeze({
+        hiltY: cfg.hiltY, tipY: cfg.tipY, tipZ: cfg.tipZ,
+        bladeRadius: cfg.bladeRadius, sparkColor: cfg.sparkColor, dualSlot: cfg.dualSlot
+      }),
+      twoHandGrip: cfg.gripY != null
+        ? Object.freeze({ gripLocal: Object.freeze([0, cfg.gripY, 0]), weight: 0.74, activeClips: SHARED_2H_CLIPS })
+        : null,
+      moves: Object.freeze(moves),
+      multiHitWindows: null,
+      defaultMove: defKey,
+      slamMove: slamKey
+    });
+  }
+  return out;
+}
+
+export const BOSS_TAE_SPECS = Object.freeze(Object.assign({
   dokkaebi_boss: Object.freeze({
     key: 'dokkaebi_boss',
+    archetype: 'heavy',
     weapon: Object.freeze({
       hiltY: DOKKAEBI_KANABO_LOCAL.hiltY,
       tipY: DOKKAEBI_KANABO_LOCAL.tipY,
@@ -191,6 +324,7 @@ export const BOSS_TAE_SPECS = Object.freeze({
   }),
   gumiho_boss: Object.freeze({
     key: 'gumiho_boss',
+    archetype: 'caster',
     weapon: Object.freeze({ hiltY: 0.14, tipY: 0.78, tipZ: 0, bladeRadius: 0.56, sparkColor: 0xff7838, dualSlot: true }),
     twoHandGrip: null,
     moves: GUMIHO_MOVES,
@@ -200,6 +334,7 @@ export const BOSS_TAE_SPECS = Object.freeze({
   }),
   jeoseung_boss: Object.freeze({
     key: 'jeoseung_boss',
+    archetype: 'duelist',
     weapon: Object.freeze({ hiltY: 0.95, tipY: 1.58, tipZ: 0.82, bladeRadius: 0.64, sparkColor: 0xb266ff, dualSlot: false }),
     twoHandGrip: Object.freeze({
       gripLocal: Object.freeze([0, 0.42, 0]),
@@ -213,6 +348,7 @@ export const BOSS_TAE_SPECS = Object.freeze({
   }),
   imugi_king_boss: Object.freeze({
     key: 'imugi_king_boss',
+    archetype: 'beast',
     weapon: Object.freeze({ hiltY: 0.55, tipY: 1.48, tipZ: 0, bladeRadius: 0.66, sparkColor: 0x62ffe4, dualSlot: false }),
     twoHandGrip: Object.freeze({
       gripLocal: Object.freeze([0, 0.26, 0]),
@@ -224,7 +360,7 @@ export const BOSS_TAE_SPECS = Object.freeze({
     defaultMove: 'imugi_tidal_trident_cleave',
     slamMove: 'imugi_heaven_split_slam'
   })
-});
+}, _buildTier23Specs()));
 
 const ALIAS_KEY = Object.freeze({
   boss: 'dokkaebi_boss',
