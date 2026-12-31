@@ -327,7 +327,7 @@ export function driveBossGlbMotion(G, H, dt) {
       const prog = clamp01((Math.max(act.time, hitT) - hitT) / Math.max(0.05, endT - hitT));
       let followRate = 1.15 - 0.65 * prog;
       if (G.species === 'dokkaebi_boss') {
-        const _dkMap = { slam: 'kanabo_overhead_slam', attackbackhand: 'kanabo_backhand_sweep', attackuppercut: 'kanabo_earth_uppercut', attackthrust: 'kanabo_ram_thrust', attackcombo2: 'kanabo_double_cleave', attackleapslam: 'kanabo_meteor_leap', attackwhirlwind: 'kanabo_hurricane_spin', attackrampage3: 'kanabo_berserk_rampage3', attackantlerrush: 'kanabo_antler_rush' };
+        const _dkMap = { slam: 'kanabo_overhead_slam', attackbackhand: 'kanabo_backhand_sweep', attackuppercut: 'kanabo_earth_uppercut', attackthrust: 'kanabo_ram_thrust', attackcombo2: 'kanabo_double_cleave', attackleapslam: 'kanabo_meteor_leap', attackwhirlwind: 'kanabo_hurricane_spin', attackrampage3: 'kanabo_berserk_rampage3', attackantlerrush: 'kanabo_antler_rush', attackoverheadslam: 'kanabo_mocap_overhead_slam' };
         const tae = sampleDokkaebiTaeState(_dkMap[clip] || 'kanabo_heavy_cleave', act.time / d);
         followRate = Math.max(0.18, Math.min(2.25, tae.playRate));
       }

@@ -303,6 +303,32 @@ export const DOKKAEBI_TAE_MOVES = {
     hitstopSec: 0.082,
     dmgMul: 1.24,
     poiseDmg: 2.2
+  },
+  kanabo_mocap_overhead_slam: {
+    label: '양손 대내려찍기 (AttackOverheadSlam · IK 모캡)',
+    clip: 'attackoverheadslam',
+    clipDur: 7.667,
+    startU: 0.00,
+    endU: 0.98,
+    windEnd: 0.400,
+    hitPeak: 0.505,
+    trackEnd: 0.340,
+    holdStart: 0.270,
+    holdEnd: 0.400,
+    hitStart: 0.415,
+    hitEnd: 0.560,
+    parryStart: 0.390,
+    parryEnd: 0.530,
+    comboStart: 0.720,
+    comboEnd: 0.900,
+    rateTrack: 1.85,
+    rateHold: 1.15,
+    rateBurst: 3.10,
+    rateRecover: 2.00,
+    lungeMaxM: 2.40,
+    hitstopSec: 0.095,
+    dmgMul: 1.48,
+    poiseDmg: 2.8
   }
 };
 
@@ -335,6 +361,7 @@ export function resolveDokkaebiMoveKey(m) {
   if (m && m.branchKind === 'whirlwind') return 'kanabo_hurricane_spin';
   if (m && m.branchKind === 'rampage3') return 'kanabo_berserk_rampage3';
   if (m && m.branchKind === 'antler_rush') return 'kanabo_antler_rush';
+  if (m && m.branchKind === 'mocap_overhead_slam') return 'kanabo_mocap_overhead_slam';
   return 'kanabo_heavy_cleave';
 }
 
