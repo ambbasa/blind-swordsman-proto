@@ -9,6 +9,7 @@
  */
 
 import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v713';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v713';
 export const FOOTSTEP_CFG = Object.freeze({
   minScale: 0.45, maxScale: 1.85,
   backDot: -0.35, sideDot: 0.35,
@@ -19,18 +20,8 @@ export const FOOTSTEP_CFG = Object.freeze({
   fallbackRef: 2.2
 });
 
-/* Walk 클립 디딤(stance) 구간 발 속도 실측 — GLB 원본 단위/초, 좌·우 발 평균 (240Hz 샘플링).
- * 월드 기준 보폭 속도 = 이 값 × G.root 월드 스케일 × G.fitScale (씬 스케일). */
-export const WALK_STANCE_LOCAL = Object.freeze({
-  abyss_warden_midboss: 0.973, ash_gatekeeper_midboss: 1.010, bamboo_wailer_midboss: 4.287,
-  bell_pagoda_midboss: 1.353, bloodmoon_archer_midboss: 3.360, bloodstone_priest_midboss: 1.251,
-  bone_ferryman_midboss: 0.452, dokkaebi_boss: 3.129, dungeon_archive: 1.354,
-  dungeon_furnace: 1.677, dungeon_trial_flame: 1.170, dungeon_trial_flash: 1.998,
-  dungeon_trial_frost: 1.335, dungeon_trial_poison: 1.694, dungeon_trial_shadow: 6.521,
-  dungeon_vault: 2.321, frost_monk_midboss: 1.204, gate_wraith_midboss: 1.510,
-  gnarled_treant_midboss: 1.994, gumiho_boss: 1.204, imugi_king_boss: 0.995,
-  jeoseung_boss: 0.531, oblivion_oar_midboss: 0.200, obsidian_general_midboss: 1.035
-});
+/* Walk 클립 디딤(stance) 구간 발 속도 실측 SSOT (scripts/blender/export_motion_meta.py -> v2/js/data/motionMeta.generated.js). */
+export const WALK_STANCE_LOCAL = MOTION_META.walkStanceLocal;
 const ALIAS = Object.freeze({ boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' });
 const LOOP_REPEAT = 2201;
 

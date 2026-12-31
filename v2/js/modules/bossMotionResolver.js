@@ -10,37 +10,12 @@ import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v713';
 import { clamp01 } from './mathUtil.js?v=v713';
 import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v713';
 import { sampleDokkaebiTaeState } from './dokkaebiAttackTae.js?v=v713';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v713';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
-/* 저장소 현재 GLB 24종 실측(240Hz 샘플링). windEnd = 준비 정점(공격: 타격 직전 마지막 속도 저점, 내려찍기: 타격 전 무기 손 최고점),
- * hit = 무기 손 속도 피크(궁수는 전신 속도). 값은 클립 길이 대비 비율. */
-export const BOSS_CLIP_MARKS = Object.freeze({
-  dokkaebi_boss: { attack: { windEnd: 0.370, hit: 0.535 }, slam: { windEnd: 0.380, hit: 0.570 }, attackbackhand: { windEnd: 0.370, hit: 0.540 }, attackuppercut: { windEnd: 0.380, hit: 0.550 }, attackthrust: { windEnd: 0.370, hit: 0.540 }, attackcombo2: { windEnd: 0.240, hit: 0.380 }, attackleapslam: { windEnd: 0.440, hit: 0.620 }, attackwhirlwind: { windEnd: 0.260, hit: 0.520 }, attackrampage3: { windEnd: 0.160, hit: 0.690 }, attackantlerrush: { windEnd: 0.280, hit: 0.710 } },
-  gumiho_boss: { attack: { windEnd: 0.42, hit: 0.467 }, slam: { windEnd: 0.269, hit: 0.317 } },
-  jeoseung_boss: { attack: { windEnd: 0.150, hit: 0.220 }, slam: { windEnd: 0.140, hit: 0.220 } },
-  imugi_king_boss: { attack: { windEnd: 0.213, hit: 0.303 }, slam: { windEnd: 0.447, hit: 0.529 } },
-  dungeon_vault: { attack: { windEnd: 0.204, hit: 0.303 }, slam: { windEnd: 0.371, hit: 0.493 } },
-  dungeon_furnace: { attack: { windEnd: 0.325, hit: 0.373 }, slam: { windEnd: 0.557, hit: 0.611 } },
-  dungeon_archive: { attack: { windEnd: 0.247, hit: 0.392 }, slam: { windEnd: 0.176, hit: 0.243 } },
-  dungeon_trial_flash: { attack: { windEnd: 0.082, hit: 0.139 }, slam: { windEnd: 0.266, hit: 0.318 } },
-  dungeon_trial_flame: { attack: { windEnd: 0.42, hit: 0.445 }, slam: { windEnd: 0.266, hit: 0.317 } },
-  dungeon_trial_frost: { attack: { windEnd: 0.207, hit: 0.34 }, slam: { windEnd: 0.255, hit: 0.44 } },
-  dungeon_trial_poison: { attack: { windEnd: 0.097, hit: 0.176 }, slam: { windEnd: 0.435, hit: 0.533 } },
-  dungeon_trial_shadow: { attack: { windEnd: 0.31, hit: 0.407 }, slam: { windEnd: 0.266, hit: 0.318 } },
-  ash_gatekeeper_midboss: { attack: { windEnd: 0.38, hit: 0.482 }, slam: { windEnd: 0.555, hit: 0.611 } },
-  gate_wraith_midboss: { attack: { windEnd: 0.324, hit: 0.373 }, slam: { windEnd: 0.594, hit: 0.806 } },
-  bamboo_wailer_midboss: { attack: { windEnd: 0.234, hit: 0.289 }, slam: { windEnd: 0.254, hit: 0.399 } },
-  bell_pagoda_midboss: { attack: { windEnd: 0.285, hit: 0.356 }, slam: { windEnd: 0.369, hit: 0.483 } },
-  frost_monk_midboss: { attack: { windEnd: 0.202, hit: 0.303 }, slam: { windEnd: 0.582, hit: 0.616 } },
-  gnarled_treant_midboss: { attack: { windEnd: 0.258, hit: 0.321 }, slam: { windEnd: 0.336, hit: 0.459 } },
-  bloodstone_priest_midboss: { attack: { windEnd: 0.082, hit: 0.108 }, slam: { windEnd: 0.188, hit: 0.269 } },
-  bone_ferryman_midboss: { attack: { windEnd: 0.206, hit: 0.301 }, slam: { windEnd: 0.581, hit: 0.616 } },
-  bloodmoon_archer_midboss: { attack: { windEnd: 0.457, hit: 0.757 }, slam: { windEnd: 0.2, hit: 0.316 } },
-  abyss_warden_midboss: { attack: { windEnd: 0.285, hit: 0.356 }, slam: { windEnd: 0.369, hit: 0.477 } },
-  oblivion_oar_midboss: { attack: { windEnd: 0.213, hit: 0.301 }, slam: { windEnd: 0.581, hit: 0.631 } },
-  obsidian_general_midboss: { attack: { windEnd: 0.120, hit: 0.220 }, slam: { windEnd: 0.270, hit: 0.340 } },
-});
+/* Blender 5.3 GLB SSOT (scripts/blender/export_motion_meta.py -> v2/js/data/motionMeta.generated.js). */
+export const BOSS_CLIP_MARKS = MOTION_META.bossClipMarks;
 const DEFAULT_MARKS = Object.freeze({ attack: { windEnd: 0.26, hit: 0.36 }, slam: { windEnd: 0.30, hit: 0.42 } });
 
 export function evalBossWindupNorm(phase, u, mk) {
