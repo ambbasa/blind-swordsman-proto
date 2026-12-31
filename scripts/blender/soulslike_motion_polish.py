@@ -30,6 +30,8 @@ import soulslike_motion_qa as smq
 import soulslike_rig_weights as srw
 
 TWIST_CLAMP_DEG = 46.0
+FOREARM_TWIST_CLAMP_DEG = 22.0
+HAND_TWIST_CLAMP_DEG = 10.5
 WRIST_R_CLAMP_DEG = 40.0
 WRIST_L_CLAMP_DEG = 50.0
 SPIKE_DEG = 26.0
@@ -402,23 +404,32 @@ def _polish_action_tracks(
             write_loc_bones.add(bname)
 
     # 1) Swing-twist anatomical clamping (eliminates candy-wrapper wringing without losing aim)
+    upper_twist = {bmap.get(k) for k in ("upper_l", "upper_r") if bmap.get(k)}
+    fore_twist = {bmap.get(k) for k in ("fore_l", "fore_r") if bmap.get(k)}
     clamped = 0
-    for bname in twist_bones:
+    for bname in upper_twist:
         qs = rots[bname]
         for i in range(n):
             nq = _clamp_swing_twist(qs[i], TWIST_CLAMP_DEG, None)
             if abs(qs[i].rotation_difference(nq).angle) > 1e-3:
                 qs[i] = nq
                 clamped += 1
+    for bname in fore_twist:
+        qs = rots[bname]
+        for i in range(n):
+            nq = _clamp_swing_twist(qs[i], FOREARM_TWIST_CLAMP_DEG, None)
+            if abs(qs[i].rotation_difference(nq).angle) > 1e-3:
+                qs[i] = nq
+                clamped += 1
     if hand_r:
         for i in range(n):
-            nq = _clamp_swing_twist(rots[hand_r][i], 42.0, WRIST_R_CLAMP_DEG)
+            nq = _clamp_swing_twist(rots[hand_r][i], HAND_TWIST_CLAMP_DEG, WRIST_R_CLAMP_DEG)
             if abs(rots[hand_r][i].rotation_difference(nq).angle) > 1e-3:
                 rots[hand_r][i] = nq
                 clamped += 1
     if hand_l:
         for i in range(n):
-            nq = _clamp_swing_twist(rots[hand_l][i], 42.0, WRIST_L_CLAMP_DEG)
+            nq = _clamp_swing_twist(rots[hand_l][i], HAND_TWIST_CLAMP_DEG, WRIST_L_CLAMP_DEG)
             if abs(rots[hand_l][i].rotation_difference(nq).angle) > 1e-3:
                 rots[hand_l][i] = nq
                 clamped += 1

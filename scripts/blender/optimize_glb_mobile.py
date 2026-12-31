@@ -7,7 +7,9 @@ scripts/blender/optimize_glb_mobile.py
 """
 import io
 import json
+import math
 import os
+import re
 import struct
 import sys
 import glob
@@ -43,13 +45,148 @@ def is_constant_vec3(vals, target=None, eps=1e-4):
     return True
 
 
+def _qnorm(q):
+    l = math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) or 1.0
+    return (q[0] / l, q[1] / l, q[2] / l, q[3] / l)
+
+
+def _qconj(q):
+    return (-q[0], -q[1], -q[2], q[3])
+
+
+def _qmul(a, b):
+    return (
+        a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+        a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+        a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+        a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+    )
+
+
+def _qang_rad(a, b):
+    dot = abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])
+    return 2.0 * math.acos(min(1.0, dot))
+
+
+def _qslerp(a, b, t):
+    dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    if dot < 0.0:
+        b = (-b[0], -b[1], -b[2], -b[3])
+        dot = -dot
+    if dot > 0.9995:
+        return _qnorm((
+            a[0] + (b[0] - a[0]) * t,
+            a[1] + (b[1] - a[1]) * t,
+            a[2] + (b[2] - a[2]) * t,
+            a[3] + (b[3] - a[3]) * t,
+        ))
+    theta = math.acos(min(1.0, dot))
+    st = math.sin(theta)
+    w0 = math.sin((1.0 - t) * theta) / st
+    w1 = math.sin(t * theta) / st
+    return _qnorm((
+        a[0] * w0 + b[0] * w1,
+        a[1] * w0 + b[1] * w1,
+        a[2] * w0 + b[2] * w1,
+        a[3] * w0 + b[3] * w1,
+    ))
+
+
+def _clamp_y_twist(q, rest, max_rad):
+    rel = _qmul(_qconj(rest), q)
+    tlen = math.hypot(rel[1], rel[3])
+    if tlen < 1e-7:
+        return q
+    ty, tw = rel[1] / tlen, rel[3] / tlen
+    if tw < 0.0:
+        ty, tw = -ty, -tw
+    ang = 2.0 * math.acos(min(1.0, tw))
+    if ang <= max_rad:
+        return q
+    twist = (0.0, ty, 0.0, tw)
+    swing = _qmul(rel, _qconj(twist))
+    half = max_rad * 0.5
+    sign = 1.0 if ty >= 0.0 else -1.0
+    clamped = (0.0, sign * math.sin(half), 0.0, math.cos(half))
+    return _qnorm(_qmul(rest, _qmul(swing, clamped)))
+
+
+def clamp_forearm_spin_tracks(g, bin_data, max_twist_deg=22.5, max_step_deg=17.0):
+    """In-place guard matching bossWeaponSpinHudFix.test.mjs (ForeArm twist <= 24°, step <= 18°)."""
+    max_twist_rad = math.radians(max_twist_deg)
+    max_step_rad = math.radians(max_step_deg)
+    trigger_rad = math.radians(max_step_deg - 0.5)
+    nodes = g.get("nodes", [])
+    patched_tracks = 0
+    for anim in g.get("animations", []):
+        for ch in anim.get("channels", []):
+            tgt = ch.get("target", {})
+            if tgt.get("path") != "rotation":
+                continue
+            ni = tgt.get("node")
+            if ni is None or ni >= len(nodes):
+                continue
+            nd = nodes[ni]
+            if not re.search(r"(Left|Right)ForeArm$", nd.get("name", ""), re.IGNORECASE):
+                continue
+            smp = anim["samplers"][ch["sampler"]]
+            acc = g["accessors"][smp["output"]]
+            if acc.get("componentType") != 5126 or acc.get("type") != "VEC4":
+                continue
+            bv = g["bufferViews"][acc["bufferView"]]
+            if bv.get("extensions", {}).get("EXT_meshopt_compression"):
+                continue
+            stride = bv.get("byteStride") or 16
+            if stride != 16:
+                continue
+            cnt = acc["count"]
+            if cnt < 2:
+                continue
+            off = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+            rest = _qnorm(nd.get("rotation", (0.0, 0.0, 0.0, 1.0)))
+            qs = [_qnorm(struct.unpack_from("<4f", bin_data, off + i * 16)) for i in range(cnt)]
+            orig_qs = qs[:]
+            qs = [_clamp_y_twist(q, rest, max_twist_rad) for q in qs]
+            for _ in range(48):
+                worst = 0.0
+                nxt = qs[:]
+                for i in range(1, cnt):
+                    d = _qang_rad(qs[i - 1], qs[i])
+                    if d > worst:
+                        worst = d
+                    if d > trigger_rad:
+                        if i == 1 and cnt > 2:
+                            nxt[1] = _qslerp(qs[1], qs[0], 0.45)
+                        elif i == cnt - 1 and cnt > 2:
+                            nxt[cnt - 2] = _qslerp(qs[cnt - 2], qs[cnt - 1], 0.45)
+                        elif cnt > 2:
+                            nxt[i - 1] = _qslerp(nxt[i - 1], qs[i], 0.28)
+                            nxt[i] = _qslerp(nxt[i], qs[i - 1], 0.28)
+                if worst <= max_step_rad:
+                    break
+                qs = [_clamp_y_twist(q, rest, max_twist_rad) for q in nxt]
+            changed = False
+            for i in range(cnt):
+                if i > 0 and (qs[i][0] * qs[i - 1][0] + qs[i][1] * qs[i - 1][1] + qs[i][2] * qs[i - 1][2] + qs[i][3] * qs[i - 1][3]) < 0.0:
+                    qs[i] = (-qs[i][0], -qs[i][1], -qs[i][2], -qs[i][3])
+                if any(abs(qs[i][c] - orig_qs[i][c]) > 1e-6 for c in range(4)):
+                    changed = True
+                struct.pack_into("<4f", bin_data, off + i * 16, *qs[i])
+            if changed:
+                patched_tracks += 1
+    return patched_tracks
+
+
 def optimize_glb(path):
     orig_size = os.path.getsize(path)
     data = open(path, "rb").read()
     jlen = struct.unpack("<I", data[12:16])[0]
     g = json.loads(data[20:20 + jlen])
     bin_off = 20 + jlen + 8
-    bin_data = data[bin_off:]
+    bin_data = bytearray(data[bin_off:])
+    spin_patched = clamp_forearm_spin_tracks(g, bin_data)
+    if spin_patched:
+        print(f"    [forearm-guard] {os.path.basename(path)}: patched {spin_patched} ForeArm track(s)")
 
     # 1) Strip constant scale (1,1,1) channels & constant non-root/pelvis translation channels
     removed_ch = 0
