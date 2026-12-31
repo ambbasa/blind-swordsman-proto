@@ -21,11 +21,11 @@ import {
   forgeCostOf
 } from './economy.js';
 import { getSwordSvg, getRelicSvg } from './itemArt.js';
-import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v708';
-import { getInkShopOffer } from './samsaraSink.js?v=v708';
-import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v708';
-import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v708';
-import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v708';
+import { syncEnergy, getEnergyShopOffer, nextEnergyRegenMs, formatRegenTimer, energyMaxFor } from './energySystem.js?v=v709';
+import { getInkShopOffer } from './samsaraSink.js?v=v709';
+import { relicEngraveLv, relicEngraveCost, RELIC_ENGRAVE_MAX } from './dailyDungeon.js?v=v709';
+import { renderCodexSkillTreeHtml, canUpgradeCodexNode } from './codexSkillTree.js?v=v709';
+import { renderGearSheetHtml, bindGearSheetEvents } from './gearSheetView.js?v=v709';
 
 let _codexSchoolId = 'flash';
 let _codexNodeId = 'flash_atk';
@@ -212,7 +212,7 @@ export function renderShopTabView(opts) {
       const ed = CODEX_ESSENCE_DEFS[_codexSchoolId] || CODEX_ESSENCE_DEFS.flash;
       const essMap = ensureCodexEssence(save);
       if (essPill) essPill.hidden = false;
-      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v708';
+      if (essIco) essIco.src = 'assets/ui/' + ed.ico + '?v=v709';
       if (essVal) essVal.textContent = String(essMap[_codexSchoolId] || 0);
     } else if (essPill) {
       essPill.hidden = true;

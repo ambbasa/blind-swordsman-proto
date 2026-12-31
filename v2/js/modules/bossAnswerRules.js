@@ -4,7 +4,7 @@
  *  - 붉은색 answer 'evade': 패링 불가(가드 브레이크), 저스트 회피(0.22초)·일섬 이탈
  *  - 옥빛 answer 'gimmick': 탭 파훼 불가, 소품 파괴·위치 이동으로만 해결
  */
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v708';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v709';
 
 export const ANSWER_RULES = Object.freeze({
   goldParryWin: 0.30,
