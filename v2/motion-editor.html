@@ -217,7 +217,21 @@
     .sec-title.boss { color: #fda4af; }
     .sec-title.gold { color: #fde68a; }
     .slider-row { display: flex; flex-direction: column; gap: 4px; }
-    .slider-top { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; }
+    .slider-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: #cbd5e1; }
+    .wep-num {
+      width: 68px; padding: 2px 5px; border-radius: 4px;
+      background: #080a0f; border: 1px solid var(--border-dim); color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; text-align: right;
+    }
+    .wep-num:focus { outline: none; border-color: var(--jade); }
+    .wep-btn-row { display: flex; gap: 6px; margin-top: 2px; }
+    .wep-btn {
+      flex: 1; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border-dim); color: #e2e8f0; cursor: pointer;
+    }
+    .wep-btn:hover { background: rgba(255,255,255,0.12); }
+    .wep-btn.accent { background: rgba(54,214,166,0.16); border-color: rgba(54,214,166,0.45); color: #a7f3d0; }
+    .wep-btn.accent:hover { background: rgba(54,214,166,0.26); }
     .slider-top.warn { color: #fda4af; font-weight: 600; }
     input[type="range"] {
       -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
@@ -467,6 +481,47 @@
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const deepClone = (o) => JSON.parse(JSON.stringify(o));
 
+    const DEFAULT_WEAPON_TRANSFORMS = {
+      dokkaebi: {
+        label: '금쇄봉 (dokkaebi_kanabo)',
+        slotPos: [0.0356, 0.0199, -0.0929],
+        slotRotDeg: [-152.35, 51.84, 92.12],
+        scaleMul: 1.168,
+        tipY: 1.72
+      },
+      hero: {
+        label: '비취 대도 (hero_jade_dao)',
+        slotPos: [-0.0477, 0.0219, 0.0183],
+        slotRotDeg: [23.87, -58.08, 88.79],
+        scaleMul: 1.0,
+        tipY: 0.95
+      }
+    };
+    const weaponTransforms = deepClone(DEFAULT_WEAPON_TRANSFORMS);
+    try {
+      const savedRaw = localStorage.getItem(OVERRIDE_KEY);
+      const savedOv = savedRaw ? JSON.parse(savedRaw) : null;
+      if (savedOv && savedOv.weaponTransforms) {
+        for (const k of ['dokkaebi', 'hero']) {
+          const src = savedOv.weaponTransforms[k];
+          if (!src) continue;
+          if (Array.isArray(src.slotPos) && src.slotPos.length === 3) weaponTransforms[k].slotPos = src.slotPos.map(Number);
+          if (Array.isArray(src.slotRotDeg) && src.slotRotDeg.length === 3) weaponTransforms[k].slotRotDeg = src.slotRotDeg.map(Number);
+          if (Number.isFinite(src.scaleMul)) weaponTransforms[k].scaleMul = Number(src.scaleMul);
+          if (Number.isFinite(src.tipY)) weaponTransforms[k].tipY = Number(src.tipY);
+        }
+      }
+    } catch (_) {}
+
+    function syncDokkaebiKanaboLocal() {
+      const d = weaponTransforms.dokkaebi;
+      DOKKAEBI_KANABO_LOCAL.slotPos = d.slotPos.slice();
+      DOKKAEBI_KANABO_LOCAL.slotRotDeg = d.slotRotDeg.slice();
+      DOKKAEBI_KANABO_LOCAL.scaleMul = d.scaleMul;
+      DOKKAEBI_KANABO_LOCAL.tipY = d.tipY;
+    }
+    syncDokkaebiKanaboLocal();
+
     const HERO_LABELS = {
       parryDeflect: '패링 튕겨내기',
       parryChainFinisher: '연속 패링 피니셔',
@@ -662,27 +717,51 @@
       };
     }
 
+    function applyWeaponTransform(entry) {
+      if (!entry || !entry.weaponSlot || !entry.weaponKey) return;
+      const tf = weaponTransforms[entry.weaponKey];
+      if (!tf) return;
+      if (entry.weaponKey === 'dokkaebi') syncDokkaebiKanaboLocal();
+      entry.weaponSlot.position.set(tf.slotPos[0], tf.slotPos[1], tf.slotPos[2]);
+      entry.weaponSlot.rotation.set(
+        THREE.MathUtils.degToRad(tf.slotRotDeg[0]),
+        THREE.MathUtils.degToRad(tf.slotRotDeg[1]),
+        THREE.MathUtils.degToRad(tf.slotRotDeg[2]),
+        'XYZ'
+      );
+      if (entry.weaponRoot && entry.weaponUnitScale) {
+        entry.weaponRoot.scale.setScalar(clamp(entry.weaponUnitScale * tf.scaleMul, 0.01, 6.0));
+      }
+      if (entry.tipMarker) {
+        entry.tipMarker.position.set(0, tf.tipY, 0);
+      }
+    }
+
+    function applyWeaponTransformAll() {
+      modelCache.forEach((entry) => applyWeaponTransform(entry));
+      if (currentEntry) applyWeaponTransform(currentEntry);
+    }
+
     async function attachDokkaebiWeapon(entry) {
       if (!entry || entry.isHero || entry.weaponAttached || !entry.handR) return;
       try {
         const wep = await gltfLoader.loadAsync('./assets/models/weapons/dokkaebi_kanabo.glb?v=v713');
         const slot = new THREE.Group();
-        const sp = DOKKAEBI_KANABO_LOCAL.slotPos;
-        const sr = DOKKAEBI_KANABO_LOCAL.slotRotDeg;
-        slot.position.set(sp[0], sp[1], sp[2]);
-        slot.rotation.set(THREE.MathUtils.degToRad(sr[0]), THREE.MathUtils.degToRad(sr[1]), THREE.MathUtils.degToRad(sr[2]), 'XYZ');
         const wRoot = wep.scene;
         const bwScale = new THREE.Vector3();
         entry.handR.getWorldScale(bwScale);
         const wBox = new THREE.Box3().setFromObject(wRoot);
         const wLen = Math.max(wBox.getSize(new THREE.Vector3()).y, 0.01);
-        wRoot.scale.setScalar(clamp((1.92 * DOKKAEBI_KANABO_LOCAL.scaleMul / wLen) / Math.max(0.05, bwScale.y), 0.01, 6.0));
+        entry.weaponUnitScale = (1.92 / wLen) / Math.max(0.05, bwScale.y);
+        entry.weaponSlot = slot;
+        entry.weaponRoot = wRoot;
+        entry.weaponKey = 'dokkaebi';
         wRoot.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material) entry.swordMats.push(o.material); } });
         slot.add(wRoot);
         entry.handR.add(slot);
-        entry.tipMarker.position.set(0, DOKKAEBI_KANABO_LOCAL.tipY, 0);
         slot.add(entry.tipMarker);
         entry.weaponAttached = true;
+        applyWeaponTransform(entry);
       } catch (e) { console.warn('dokkaebi_kanabo load skipped:', e); }
     }
 
@@ -692,21 +771,22 @@
         const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v713');
         entry.root.traverse((o) => { if (o.isMesh && /hero_sword/i.test(o.name)) o.visible = false; });
         const slot = new THREE.Group();
-        slot.position.set(-0.0477, 0.0219, 0.0183);
-        slot.rotation.set(THREE.MathUtils.degToRad(23.87), THREE.MathUtils.degToRad(-58.08), THREE.MathUtils.degToRad(88.79), 'XYZ');
         const wRoot = wep.scene;
         const wBox = new THREE.Box3().setFromObject(wRoot);
         const wSize = wBox.getSize(new THREE.Vector3());
         const wLen = Math.max(wSize.x, wSize.y, wSize.z, 0.01);
         const bwScale = new THREE.Vector3();
         entry.handR.getWorldScale(bwScale);
-        wRoot.scale.setScalar(clamp((1.28 / wLen) / Math.max(0.05, bwScale.y), 0.01, 5.0));
+        entry.weaponUnitScale = (1.28 / wLen) / Math.max(0.05, bwScale.y);
+        entry.weaponSlot = slot;
+        entry.weaponRoot = wRoot;
+        entry.weaponKey = 'hero';
         wRoot.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material) entry.swordMats.push(o.material); } });
         slot.add(wRoot);
         entry.handR.add(slot);
-        entry.tipMarker.position.set(0, 0.95, 0);
         slot.add(entry.tipMarker);
         entry.weaponAttached = true;
+        applyWeaponTransform(entry);
       } catch (e) { console.warn('hero_jade_dao optional load skipped:', e); }
     }
 
@@ -1257,7 +1337,7 @@
         });
       } else if (state.activeTab === 'tae') {
         bossBar.style.display = 'none';
-        title.textContent = 'DOKKAEBI_TAE_MOVES (3)'; title.style.color = '#ffb84a';
+        title.textContent = `DOKKAEBI_TAE_MOVES (${Object.keys(DOKKAEBI_TAE_MOVES).length})`; title.style.color = '#ffb84a';
         Object.keys(DOKKAEBI_TAE_MOVES).forEach((k) => {
           const mv = DOKKAEBI_TAE_MOVES[k];
           const btn = document.createElement('button');
@@ -1409,6 +1489,113 @@
         }
         body.appendChild(s1);
       }
+      renderWeaponInspector(body);
+    }
+
+    function getActiveWeaponKey() {
+      if (state.activeTab === 'hero' || state.activeTab === 'rhythm') return 'hero';
+      if (state.activeTab === 'tae' || state.selectedBossId === 'dokkaebi_boss') return 'dokkaebi';
+      return null;
+    }
+
+    function makeWeaponControl(label, value, min, max, step, unit, onChange, cls) {
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      const top = document.createElement('div');
+      top.className = 'slider-top';
+      const lbl = document.createElement('span');
+      lbl.textContent = label + (unit ? ` (${unit})` : '');
+      const num = document.createElement('input');
+      num.type = 'number';
+      num.className = 'wep-num';
+      num.min = min; num.max = max; num.step = step;
+      const decimals = step < 0.01 ? 4 : (step < 0.1 ? 2 : 1);
+      num.value = Number(value).toFixed(decimals);
+      top.appendChild(lbl);
+      top.appendChild(num);
+
+      const rng = document.createElement('input');
+      rng.type = 'range'; rng.min = min; rng.max = max; rng.step = step; rng.value = value;
+      if (cls) rng.className = cls;
+
+      const commit = (v) => {
+        if (!Number.isFinite(v)) return;
+        const clamped = clamp(v, min, max);
+        onChange(clamped);
+        applyWeaponTransformAll();
+        markDirty();
+        if (!state.playing) applyPoseAtTime(state.elapsed);
+      };
+
+      rng.addEventListener('input', () => {
+        const v = parseFloat(rng.value);
+        num.value = v.toFixed(decimals);
+        commit(v);
+      });
+      num.addEventListener('change', () => {
+        const v = parseFloat(num.value);
+        if (!Number.isFinite(v)) { num.value = parseFloat(rng.value).toFixed(decimals); return; }
+        const clamped = clamp(v, min, max);
+        num.value = clamped.toFixed(decimals);
+        rng.value = clamped;
+        commit(clamped);
+      });
+
+      row.appendChild(top);
+      row.appendChild(rng);
+      return row;
+    }
+
+    function renderWeaponInspector(body) {
+      const wKey = getActiveWeaponKey();
+      if (!wKey) return;
+      const tf = weaponTransforms[wKey];
+      const cls = wKey === 'dokkaebi' ? 'boss-s' : 'gold-s';
+      const titleCls = wKey === 'dokkaebi' ? 'boss' : 'gold';
+      const sec = makeSec(`무기 위치 · 각도 · 크기 (${tf.label})`, titleCls);
+      sec.id = 'weaponTransformSection';
+
+      sec.appendChild(makeWeaponControl('위치 X (Pos X)', tf.slotPos[0], -0.80, 0.80, 0.005, 'm', (v) => { tf.slotPos[0] = v; }, cls));
+      sec.appendChild(makeWeaponControl('위치 Y (Pos Y)', tf.slotPos[1], -0.80, 0.80, 0.005, 'm', (v) => { tf.slotPos[1] = v; }, cls));
+      sec.appendChild(makeWeaponControl('위치 Z (Pos Z)', tf.slotPos[2], -0.80, 0.80, 0.005, 'm', (v) => { tf.slotPos[2] = v; }, cls));
+      sec.appendChild(makeWeaponControl('각도 X (Rot X)', tf.slotRotDeg[0], -180, 180, 0.5, '°', (v) => { tf.slotRotDeg[0] = v; }, cls));
+      sec.appendChild(makeWeaponControl('각도 Y (Rot Y)', tf.slotRotDeg[1], -180, 180, 0.5, '°', (v) => { tf.slotRotDeg[1] = v; }, cls));
+      sec.appendChild(makeWeaponControl('각도 Z (Rot Z)', tf.slotRotDeg[2], -180, 180, 0.5, '°', (v) => { tf.slotRotDeg[2] = v; }, cls));
+      sec.appendChild(makeWeaponControl('크기 배율 (Scale)', tf.scaleMul, 0.20, 2.50, 0.01, 'x', (v) => { tf.scaleMul = v; }, cls));
+      sec.appendChild(makeWeaponControl('끝단 마커 (Tip Y)', tf.tipY, 0.20, 3.00, 0.02, 'm', (v) => { tf.tipY = v; }, cls));
+
+      const btnRow = document.createElement('div');
+      btnRow.className = 'wep-btn-row';
+      const btnReset = document.createElement('button');
+      btnReset.type = 'button';
+      btnReset.className = 'wep-btn';
+      btnReset.id = 'btnResetWeapon';
+      btnReset.textContent = '무기 초기화';
+      btnReset.addEventListener('click', () => {
+        weaponTransforms[wKey] = deepClone(DEFAULT_WEAPON_TRANSFORMS[wKey]);
+        applyWeaponTransformAll();
+        markDirty();
+        renderInspector();
+        showToast(`${tf.label} 위치·각도를 기본값으로 초기화했습니다.`);
+      });
+
+      const btnCopy = document.createElement('button');
+      btnCopy.type = 'button';
+      btnCopy.className = 'wep-btn accent';
+      btnCopy.id = 'btnCopyWeapon';
+      btnCopy.textContent = '무기 좌표 복사';
+      btnCopy.addEventListener('click', () => {
+        const cur = weaponTransforms[wKey];
+        const p = cur.slotPos.map((n) => Number(n.toFixed(4)));
+        const r = cur.slotRotDeg.map((n) => Number(n.toFixed(2)));
+        const snippet = `slotPos: [${p.join(', ')}], slotRotDeg: [${r.join(', ')}], scaleMul: ${Number(cur.scaleMul.toFixed(3))}, tipY: ${Number(cur.tipY.toFixed(2))}`;
+        copySafe(snippet, `${cur.label} 좌표가 클립보드에 복사되었습니다!`);
+      });
+
+      btnRow.appendChild(btnReset);
+      btnRow.appendChild(btnCopy);
+      sec.appendChild(btnRow);
+      body.appendChild(sec);
     }
 
     // =========================================================================
@@ -1441,7 +1628,8 @@
         bossProfiles: deepClone(CINE_MOTION_PROFILES),
         bossTuning: deepClone(BOSS_CINE_TUNING),
         heroActionRhythm: deepClone(HERO_ACTION_RHYTHM),
-        dokkaebiTae: deepClone(DOKKAEBI_TAE_MOVES)
+        dokkaebiTae: deepClone(DOKKAEBI_TAE_MOVES),
+        weaponTransforms: deepClone(weaponTransforms)
       };
     }
 
@@ -1461,8 +1649,9 @@
 
     document.getElementById('btnCopyJs').addEventListener('click', () => {
       let code = '';
-      if (state.activeTab === 'hero') code = `export const HERO_CINE_PROFILES = ${JSON.stringify(HERO_CINE_PROFILES, null, 2)};\n`;
+      if (state.activeTab === 'hero') code = `export const HERO_CINE_PROFILES = ${JSON.stringify(HERO_CINE_PROFILES, null, 2)};\n\n// hero_jade_dao transform\nexport const HERO_WEAPON_LOCAL = ${JSON.stringify(weaponTransforms.hero, null, 2)};\n`;
       else if (state.activeTab === 'boss') code = `export const CINE_MOTION_PROFILES = ${JSON.stringify(CINE_MOTION_PROFILES, null, 2)};\n\nexport const BOSS_CINE_TUNING = ${JSON.stringify(BOSS_CINE_TUNING, null, 2)};\n`;
+      else if (state.activeTab === 'tae') code = `export const DOKKAEBI_KANABO_LOCAL = ${JSON.stringify(DOKKAEBI_KANABO_LOCAL, null, 2)};\n\nexport const DOKKAEBI_TAE_MOVES = ${JSON.stringify(DOKKAEBI_TAE_MOVES, null, 2)};\n`;
       else code = `export const HERO_ACTION_RHYTHM = ${JSON.stringify(HERO_ACTION_RHYTHM, null, 2)};\n`;
       copySafe(code, '영구 반영용 JS 코드가 클립보드에 복사되었습니다!');
     });
@@ -1488,6 +1677,18 @@
         if (p.bossProfiles) Object.entries(p.bossProfiles).forEach(([k, v]) => { if (CINE_MOTION_PROFILES[k]) Object.assign(CINE_MOTION_PROFILES[k], v); });
         if (p.bossTuning) Object.entries(p.bossTuning).forEach(([k, v]) => { if (BOSS_CINE_TUNING[k]) Object.assign(BOSS_CINE_TUNING[k], v); });
         if (p.heroActionRhythm) Object.entries(p.heroActionRhythm).forEach(([k, v]) => { if (HERO_ACTION_RHYTHM[k]) Object.assign(HERO_ACTION_RHYTHM[k], v); });
+        if (p.dokkaebiTae) Object.entries(p.dokkaebiTae).forEach(([k, v]) => { if (DOKKAEBI_TAE_MOVES[k]) Object.assign(DOKKAEBI_TAE_MOVES[k], v); });
+        if (p.weaponTransforms) {
+          for (const k of ['dokkaebi', 'hero']) {
+            const src = p.weaponTransforms[k];
+            if (!src) continue;
+            if (Array.isArray(src.slotPos) && src.slotPos.length === 3) weaponTransforms[k].slotPos = src.slotPos.map(Number);
+            if (Array.isArray(src.slotRotDeg) && src.slotRotDeg.length === 3) weaponTransforms[k].slotRotDeg = src.slotRotDeg.map(Number);
+            if (Number.isFinite(src.scaleMul)) weaponTransforms[k].scaleMul = Number(src.scaleMul);
+            if (Number.isFinite(src.tipY)) weaponTransforms[k].tipY = Number(src.tipY);
+          }
+          applyWeaponTransformAll();
+        }
         markDirty(); renderAll(); jsonModal.classList.remove('open');
         showToast('JSON을 에디터에 적용했습니다! "인게임 즉시 적용"을 누르면 게임에도 반영됩니다.');
       } catch (e) { jsonStatus.textContent = 'JSON 오류: ' + e.message; }

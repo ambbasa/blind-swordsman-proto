@@ -8,14 +8,14 @@
 import { bossTurnKey } from './bossTurnRate.js?v=v713';
 import { clamp01 } from './mathUtil.js?v=v713';
 
-export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
+export const DOKKAEBI_KANABO_LOCAL = {
   hiltY: 0.45,
   tipY: 1.72,
   bladeRadius: 0.62,
-  slotPos: Object.freeze([0.0356, 0.0199, -0.0929]),
-  slotRotDeg: Object.freeze([-152.35, 51.84, 92.12]),
+  slotPos: [0.0356, 0.0199, -0.0929],
+  slotRotDeg: [-152.35, 51.84, 92.12],
   scaleMul: 1.168
-});
+};
 
 export const DOKKAEBI_TAE_MOVES = {
   kanabo_heavy_cleave: {
@@ -342,6 +342,13 @@ try {
           Object.assign(DOKKAEBI_TAE_MOVES[k], ov.dokkaebiTae[k]);
         }
       }
+    }
+    if (ov && ov.weaponTransforms && ov.weaponTransforms.dokkaebi) {
+      const wt = ov.weaponTransforms.dokkaebi;
+      if (Array.isArray(wt.slotPos) && wt.slotPos.length === 3) DOKKAEBI_KANABO_LOCAL.slotPos = wt.slotPos.map(Number);
+      if (Array.isArray(wt.slotRotDeg) && wt.slotRotDeg.length === 3) DOKKAEBI_KANABO_LOCAL.slotRotDeg = wt.slotRotDeg.map(Number);
+      if (Number.isFinite(wt.scaleMul)) DOKKAEBI_KANABO_LOCAL.scaleMul = Number(wt.scaleMul);
+      if (Number.isFinite(wt.tipY)) DOKKAEBI_KANABO_LOCAL.tipY = Number(wt.tipY);
     }
   }
 } catch (_) { /* non-fatal */ }
