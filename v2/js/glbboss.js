@@ -262,7 +262,7 @@ export function makeBossGlb(height, species) {
           pbrMat.userData.uBossRimColor = { value: new THREE.Color(BOSS_COMBAT_P1.bossRimColorHex) };
           pbrMat.userData.uBossRimIntensity = { value: BOSS_COMBAT_P1.bossRimIntensity };
         }
-        pbrMat.customProgramCacheKey = function () { return bossSp ? 'monster-pbr-clean-v713-wear-bossrim' : 'monster-pbr-clean-v713-wear'; };
+        pbrMat.customProgramCacheKey = function () { return bossSp ? 'monster-pbr-clean-v592-bossrim' : 'monster-pbr-clean-v592'; };
         pbrMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
           shader.uniforms.uHitFlash = pbrMat.userData.uHitFlash;
