@@ -5,8 +5,8 @@
  *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
  *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
  */
-import { bossTurnKey } from './bossTurnRate.js?v=v710';
-import { clamp01 } from './mathUtil.js?v=v710';
+import { bossTurnKey } from './bossTurnRate.js?v=v711';
+import { clamp01 } from './mathUtil.js?v=v711';
 
 export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
   hiltY: 0.45,
@@ -279,26 +279,26 @@ export const DOKKAEBI_TAE_MOVES = {
     poiseDmg: 2.4
   },
   kanabo_antler_rush: {
-    label: '도깨비 뿔 박치기 돌진 (실측 3D 모캡)',
+    label: '도깨비 뿔 박치기 돌진 (실측 하이브리드 모캡)',
     clip: 'attackantlerrush',
-    clipDur: 2.800,
+    clipDur: 4.200,
     startU: 0.00,
     endU: 0.98,
-    windEnd: 0.280,
-    hitPeak: 0.710,
-    trackEnd: 0.220,
-    holdStart: 0.190,
-    holdEnd: 0.290,
-    hitStart: 0.340,
-    hitEnd: 0.745,
-    parryStart: 0.320,
-    parryEnd: 0.720,
-    comboStart: 0.800,
-    comboEnd: 0.940,
-    rateTrack: 0.94,
-    rateHold: 0.34,
-    rateBurst: 1.88,
-    rateRecover: 0.82,
+    windEnd: 0.240,
+    hitPeak: 0.780,
+    trackEnd: 0.200,
+    holdStart: 0.140,
+    holdEnd: 0.250,
+    hitStart: 0.300,
+    hitEnd: 0.810,
+    parryStart: 0.280,
+    parryEnd: 0.790,
+    comboStart: 0.840,
+    comboEnd: 0.950,
+    rateTrack: 0.72,
+    rateHold: 0.50,
+    rateBurst: 1.15,
+    rateRecover: 0.85,
     lungeMaxM: 4.20,
     hitstopSec: 0.082,
     dmgMul: 1.24,

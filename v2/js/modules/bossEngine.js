@@ -1,21 +1,21 @@
-import { createCombatJuice } from './combatJuice.js?v=v710';
-import { advanceTrial } from './actTrials.js?v=v710';
-import { tickSignature } from './signatureRites.js?v=v710';
-import { createBossGimmickStep } from './bossGimmickStep.js?v=v710';
-import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v710';
-import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v710';
-import { rewardStamina } from './soulslikeCombat.js?v=v710';
-import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v710';
-import { stepBossGlide } from './bossMotionFix.js?v=v710'; import { stepBossAttackStep } from './bossAttackStep.js?v=v710';
-import { createBossOverlay } from './bossOverlay.js?v=v710';
-import { createBossProjectiles } from './bossProjectiles.js?v=v710';
-import { createBossMetaHelper } from './bossMetaHelper.js?v=v710';
-import { createEnemySpecials } from './enemySpecials.js?v=v710';
-import { createBossTotemReflect } from './bossTotemReflect.js?v=v710';
-import { createBossPhaseRites } from './bossPhaseRites.js?v=v710';
-import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v710';
-import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v710';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v710'; import { resolveParryChainState, triggerBossPunishWindow, maybeHintFirstBossParry } from './bossPoiseDuel.js?v=v710'; import { stepElixirPunish } from './bossElixirPunish.js?v=v710'; import { emitMeleeWeaponGlint, emitMeleeWeaponSlash, tryBranchMeleeFollowup, stepBossBladeTrail, emitParryClashAtBlade } from './bossComboBranch.js?v=v710'; import { stepDokkaebiMeleeTae, triggerDokkaebiTaeHitFx } from './dokkaebiAttackTae.js?v=v710';
+import { createCombatJuice } from './combatJuice.js?v=v711';
+import { advanceTrial } from './actTrials.js?v=v711';
+import { tickSignature } from './signatureRites.js?v=v711';
+import { createBossGimmickStep } from './bossGimmickStep.js?v=v711';
+import { isDungeonGimmickId, getDungeonBossPatList, startDungeonGimmick, stepDungeonGimmick, breakDungeonGimmick } from './dungeonBossGimmicks.js?v=v711';
+import { resolveSignatureTap, resolveSignatureDash } from './bossAnswerRules.js?v=v711';
+import { rewardStamina } from './soulslikeCombat.js?v=v711';
+import { isPhase3UltId, startPhase3Ult, stepPhase3Ult } from './bossPhase3Patterns.js?v=v711';
+import { stepBossGlide } from './bossMotionFix.js?v=v711'; import { stepBossAttackStep } from './bossAttackStep.js?v=v711';
+import { createBossOverlay } from './bossOverlay.js?v=v711';
+import { createBossProjectiles } from './bossProjectiles.js?v=v711';
+import { createBossMetaHelper } from './bossMetaHelper.js?v=v711';
+import { createEnemySpecials } from './enemySpecials.js?v=v711';
+import { createBossTotemReflect } from './bossTotemReflect.js?v=v711';
+import { createBossPhaseRites } from './bossPhaseRites.js?v=v711';
+import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v711';
+import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v711';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v711'; import { resolveParryChainState, triggerBossPunishWindow, maybeHintFirstBossParry } from './bossPoiseDuel.js?v=v711'; import { stepElixirPunish } from './bossElixirPunish.js?v=v711'; import { emitMeleeWeaponGlint, emitMeleeWeaponSlash, tryBranchMeleeFollowup, stepBossBladeTrail, emitParryClashAtBlade } from './bossComboBranch.js?v=v711'; import { stepDokkaebiMeleeTae, triggerDokkaebiTaeHitFx } from './dokkaebiAttackTae.js?v=v711';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
