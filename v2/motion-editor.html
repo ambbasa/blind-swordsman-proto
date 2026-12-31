@@ -484,15 +484,15 @@
     const DEFAULT_WEAPON_TRANSFORMS = {
       dokkaebi: {
         label: '금쇄봉 (dokkaebi_kanabo)',
-        slotPos: [0.115, 0.27, -0.09],
-        slotRotDeg: [-152.35, 112, 119.5],
+        slotPos: [-0.0329, 0.0859, -0.2284],
+        slotRotDeg: [155.45, 59.89, 135.23],
         scaleMul: 1.168,
         tipY: 1.72
       },
       hero: {
         label: '비취 대도 (hero_jade_dao)',
-        slotPos: [0.09, 0.04, -0.005],
-        slotRotDeg: [-42, 65.5, -2],
+        slotPos: [-0.0509, -0.0009, 0.0845],
+        slotRotDeg: [2.28, -53.01, -61.88],
         scaleMul: 1.0,
         tipY: 0.95
       }
@@ -658,7 +658,8 @@
         }
         if (o.isBone) {
           const ln = o.name.toLowerCase();
-          if (!handR && (ln === 'hand_r' || ln.endsWith('righthand'))) handR = o;
+          if (ln === 'hand_r') handR = o;
+          else if (!handR && ln.endsWith('righthand')) handR = o;
         }
       });
 

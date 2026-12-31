@@ -195,7 +195,7 @@ const MONSTER_WEAPON_SPECS = {
   dokkaebi_boss: [
     {
       weaponId: 'dokkaebi_kanabo', hand: 'hand_r',
-      slotPos: [0.115, 0.27, -0.09], slotRotDeg: [-152.35, 112, 119.5], scaleMul: 1.168,
+      slotPos: [-0.0329, 0.0859, -0.2284], slotRotDeg: [155.45, 59.89, 135.23], scaleMul: 1.168,
       trail: { baseY: 0.45, tipY: 1.72, col: 0xffd680, tail: 0xe0301c, glint: 0xff6238, scale: 1.55 }
     }
   ],
@@ -544,8 +544,8 @@ function cloneWeaponInstance(weaponId, castShadow) {
 /* ============================================================================
    1. 주인공 2D 일러스트 고증 3D 비취 대도 (hero_jade_dao.glb)
    ============================================================================ */
-const HERO_GRIP_LOCAL = new THREE.Vector3(0.09, 0.04, -0.005);
-const HERO_SLOT_ROT_DEG = [-42, 65.5, -2];
+const HERO_GRIP_LOCAL = new THREE.Vector3(-0.0509, -0.0009, 0.0845);
+const HERO_SLOT_ROT_DEG = [2.28, -53.01, -61.88];
 
 export function attachHeroGreatDao3D(scene, swordMeshes, allMeshes) {
   let handR = null;

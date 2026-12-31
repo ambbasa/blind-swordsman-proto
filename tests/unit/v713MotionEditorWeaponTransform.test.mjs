@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 test('motion-editor.html exposes live weapon position, rotation, scale, reset & copy controls', () => {
   const html = fs.readFileSync(path.join(root, 'v2', 'motion-editor.html'), 'utf8');
   assert.match(html, /DEFAULT_WEAPON_TRANSFORMS/);
+  assert.match(html, /if \(ln === 'hand_r'\) handR = o;/);
   assert.match(html, /function applyWeaponTransform\(/);
   assert.match(html, /function renderWeaponInspector\(/);
   assert.match(html, /weaponTransformSection/);
