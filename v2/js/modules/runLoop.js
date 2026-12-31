@@ -2,7 +2,7 @@ import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v713';
 import { executionRealDt } from './soulslikeCombat.js?v=v713';
 import { inkToCoins } from './currencyUnify.js?v=v713';
 import { computeBossMidpointTarget, stepBossZoomPunch, resolveBossCamPreset } from './bossCombatP1.js?v=v713';
-import { separateHeroFromBoss } from './bossMotionFix.js?v=v713'; import { attachBossMotion } from './bossMotionResolver.js?v=v713'; import { stepBossFacing } from './bossTurnRate.js?v=v713';
+import { separateHeroFromBoss } from './bossMotionFix.js?v=v713'; import { attachBossMotion } from './bossMotionResolver.js?v=v713'; import { stepBossFacing } from './bossTurnRate.js?v=v713'; import { stepHeroDashTae } from './heroCombatTae.js?v=v713';
 import { eliteSoulWindup, tickEliteSoul, ELITE_SOUL } from './bossSoulslikeA.js?v=v713';
 import { applyMobFlankSteering } from './yukaSteering.js?v=v713';
 import { animateResultOverlay } from './uiMotion.js?v=v713';
@@ -1266,7 +1266,7 @@ function stepDash(dt) {
   syncHeroSpr(liftY);
   if (u >= 0.85) rt.resolveDash(d);
   /* v0.49.2 테일 캔슬: 판정이 끝난 뒤(u>=0.88) 예약된 후속 획이 대기 중이면 잔여 프레임을 생략하고 즉시 다음 일섬으로 연결 */
-  const tailCancel = u >= 0.88 && d.judged && !(rt.S.dashQueue && rt.S.dashQueue.length) && rt.S.inputQueue && rt.S.inputQueue.size() > 0;
+  const tailCancel = stepHeroDashTae(rt, d, u);
   if (u >= 1 || tailCancel) {
     if (tailCancel) {
       d.tailCanceled = true;

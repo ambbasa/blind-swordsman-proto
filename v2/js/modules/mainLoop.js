@@ -523,6 +523,12 @@ function loop(ts) {
       if (rt.S && rt.S.dash) { hvx = rt.S.dash.to.x - rt.S.dash.from.x; hvz = rt.S.dash.to.z - rt.S.dash.from.z; }
       const inExec = !!(rt.S && rt.S._execCine && !rt.S._execCine.done);
       const heroDt = (rt.S && rt.S.playing) ? (inExec ? raw : (rt.S.hitstop > 0 ? 0 : dt)) : raw;
+      const hudUd = rt.three.heroSpr.userData;
+      if (hudUd) {
+        hudUd._heroLockTarget = (rt.S && rt.S.boss && rt.S.boss.alive && !rt.S.boss.hidden) ? rt.S.boss : null;
+        hudUd._heroFlaskT = (rt.S && rt.S.flaskDrinkT) || 0;
+        hudUd._heroFlaskTotal = (rt.S && rt.S.flaskDrinkTotal) || 0;
+      }
       rt.art.tickChar(rt.three.heroSpr, 'hero', st, heroDt, hvx, hvz);
       const spr = rt.three.heroSpr.userData && rt.three.heroSpr.userData.sprite;
       if (spr) {

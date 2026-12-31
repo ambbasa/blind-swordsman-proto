@@ -608,6 +608,9 @@ def _export_glb_webp(arm: bpy.types.Object, body: bpy.types.Object, out_path: st
     bpy.ops.object.select_all(action="DESELECT")
     body.select_set(True)
     arm.select_set(True)
+    for o in bpy.data.objects:
+        if o.type == "EMPTY" and o.parent == arm:
+            o.select_set(True)
     bpy.context.view_layer.objects.active = arm
 
     props = set(bpy.ops.export_scene.gltf.get_rna_type().properties.keys())

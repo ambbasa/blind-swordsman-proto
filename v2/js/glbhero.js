@@ -9,6 +9,7 @@ import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail }
 import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v713';
 import { startHeroCinematicMotion, cancelHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v713';
 import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v713';
+import { HERO_TAE_MOVES, sampleHeroTaeState, buildHeroUpperBodyClips, triggerHeroUpperBodyClip, applyHeroUpperBodyOverlay, evalHeroLocomotion4Way, applyHeroLocomotion4WayBones } from './modules/heroCombatTae.js?v=v713';
 
 const URL_GLB = new URL('../assets/models/hero.glb?v=v713', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
@@ -316,6 +317,7 @@ export function makeHeroGlb(height, opts) {
 
   const mixer = new THREE.AnimationMixer(scene);
   const actions = mapGlbActions(mixer, source.animations, 'hero');
+  const upperActions = buildHeroUpperBodyClips(THREE, mixer, actions);
   if (actions.idle) {
     actions.idle.play();
     actions.idle.setEffectiveWeight(1);
@@ -357,6 +359,10 @@ export function makeHeroGlb(height, opts) {
     trail: trail,
     mixer: mixer,
     actions: actions,
+    upperActions: upperActions,
+    heroDao: heroDao,
+    _taeState: null,
+    _loco4: null,
     rig: rig,
     bodyMeshes: bodyMeshes,
     sockets: sockets,
@@ -418,6 +424,19 @@ function stopHeroCineClip(G) {
 
 export function triggerHeroGlbBurst(G, name, shape, sync) {
   if (!G) return;
+  if ((name === 'block' || (name === 'hit' && (!shape || shape === 'hit'))) && G.cur === 'walk' && G.upperActions && G.upperActions[name]) {
+    triggerHeroUpperBodyClip(G, name, name === 'block' ? 2.4 : 1.4);
+    if (name === 'block' && G.trail) flashWeaponGlint(G.trail, 0xfff0a8, 0.24);
+    if (name === 'hit') G.prevBurst = name;
+    if (HERO_TAE_MOVES[name]) G._taeState = sampleHeroTaeState(name, 0, G._taeState);
+    return;
+  }
+  if (G._upperLayer && G._upperLayer.active && G.upperActions && G.upperActions[G._upperLayer.key]) {
+    const _ua = G.upperActions[G._upperLayer.key];
+    if (_ua && _ua.fadeOut) _ua.fadeOut(0.06);
+    G._upperLayer.active = false;
+    G._upperLayer.fading = false;
+  }
   stopHeroCineClip(G);
   let clipKey = name;
   let ts = 1.25;
@@ -485,6 +504,7 @@ export function triggerHeroGlbBurst(G, name, shape, sync) {
   const dur = rawDur / ts;
   G.lockT = name === 'block' ? (dur + 0.02) : Math.max(0.20, dur - 0.04);
   if (name === 'hit') G.lockT = Math.max(0.24, Math.min(0.62, G.lockT));
+  if (HERO_TAE_MOVES[clipKey]) G._taeState = sampleHeroTaeState(clipKey, 0, G._taeState);
   if (name === 'slash' || name === 'hit') G.prevBurst = name;
 }
 
@@ -523,16 +543,28 @@ export function tickHeroGlb(G, H, dt) {
       playOnly(G, want, 0.14, 1);
     }
   }
-  if (G.actions.walk && G.cur === 'walk') {
-    const spd = Math.max(0.75, Math.min(2.3, (H.speed || 1.7) / 1.7));
-    G.actions.walk.setEffectiveTimeScale(spd);
+  const loco = evalHeroLocomotion4Way(H, dt, H.lockTarget, G._loco4);
+  G._loco4 = loco;
+  if (G.actions.walk) {
+    if (G.cur === 'walk') {
+      G.actions.walk.setEffectiveTimeScale(loco.walkTimeScale);
+      if (loco.walkTimeScale < 0 && G.actions.walk.time <= 1e-4) {
+        G.actions.walk.time = (G.actions.walk.getClip().duration || 1) - 1e-3;
+      }
+    } else if (G.actions.walk.getEffectiveTimeScale() < 0) {
+      G.actions.walk.setEffectiveTimeScale(1);
+    }
   }
 
   const _curAct = G.actions[G.cur];
-  if (_curAct && (G.cur === 'dodge' || G.cur === 'slash' || G.cur === 'slash2' || G.cur === 'slash3')) {
+  if (_curAct) {
     const _clip = _curAct.getClip && _curAct.getClip();
     const _dur = (_clip && _clip.duration > 0.05) ? _clip.duration : 0.55;
-    _curAct.setEffectiveTimeScale(evalHeroActionTimeScale(G.cur, _curAct.time / _dur));
+    const _normT = _curAct.time / _dur;
+    if (G.cur === 'dodge' || G.cur === 'slash' || G.cur === 'slash2' || G.cur === 'slash3') {
+      _curAct.setEffectiveTimeScale(evalHeroActionTimeScale(G.cur, _normT));
+    }
+    if (HERO_TAE_MOVES[G.cur]) G._taeState = sampleHeroTaeState(G.cur, _normT, G._taeState);
   }
   const sqY = Math.max(0.97, Math.min(1.03, 1 + (H.squash || 0) * 0.25));
   const sqXZ = 1 / Math.sqrt(sqY);
@@ -549,6 +581,8 @@ export function tickHeroGlb(G, H, dt) {
   const _hCine = stepHeroCinematicMotion(G, dt);
   G.mixer.update(dt);
   applyHeroCinematicBones(G);
+  applyHeroLocomotion4WayBones(G, loco, dt);
+  applyHeroUpperBodyOverlay(G, H, dt);
   tickHeroGlbSway(G, dt, isDash || H.burst === 'slash' || _hCine.cloakBoost > 0.15, _hCine.cloakBoost);
   G._wepFlowT = (G._wepFlowT || 0) + dt;
   const _wepMeshes = G.swordMeshes;

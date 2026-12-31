@@ -557,6 +557,11 @@ export function tick(group, kind, state, dt, vx, vz) {
   H.t += dt;
   if (H.hd2d) tickHd2d(H.hd2d, group, HERO_CAM, { vx: dx / Math.max(dt, 1e-4), speed: sp, walking: H.base === 'walk', squash: H.squash }, dt);
   if (H.glb) {
+    H.vx = dx / Math.max(dt, 1e-4);
+    H.vz = dz / Math.max(dt, 1e-4);
+    H.lockTarget = (group.userData && group.userData._heroLockTarget) || null;
+    H.flaskDrinkT = (group.userData && group.userData._heroFlaskT) || 0;
+    H.flaskDrinkTotal = (group.userData && group.userData._heroFlaskTotal) || 0;
     if (group.userData && group.userData._heroCineReq) { H.heroCineReq = group.userData._heroCineReq; group.userData._heroCineReq = null; }
     tickHeroGlb(H.glb, H, dt);
     H.heroCineReq = null;
