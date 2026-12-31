@@ -5,8 +5,8 @@
  *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
  *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
  */
-import { bossTurnKey } from './bossTurnRate.js?v=v712';
-import { clamp01 } from './mathUtil.js?v=v712';
+import { bossTurnKey } from './bossTurnRate.js?v=v713';
+import { clamp01 } from './mathUtil.js?v=v713';
 
 export const DOKKAEBI_KANABO_LOCAL = Object.freeze({
   hiltY: 0.45,

@@ -1,10 +1,10 @@
 /* v2/js/modules/dashController.js — 일섬 돌진·아레나 경계·기물 충돌·콤보/선입력 컨트롤러 */
 
-import { checkForbiddenHit } from './freeSlash.js?v=v712';
-import { createCombatJuice } from './combatJuice.js?v=v712';
-import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v712';
-import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v712';
-import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v712';
+import { checkForbiddenHit } from './freeSlash.js?v=v713';
+import { createCombatJuice } from './combatJuice.js?v=v713';
+import { BOSS_COMBAT_P1, evaluateBossJustDash, openLethalCounter } from './bossCombatP1.js?v=v713';
+import { consumeDashStamina, rewardStamina } from './soulslikeCombat.js?v=v713';
+import { notePathSegment, notePathLand, finishPathStroke, dashRecoveryActive } from './bossPathGimmicks.js?v=v713';
 
 export function createDashController(rt, deps) {
   const $ = rt.$;
