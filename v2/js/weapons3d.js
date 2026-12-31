@@ -657,7 +657,7 @@ export function attachMonsterWeapon3D(scene, species, targetH, fitScale) {
   });
   scene.updateMatrixWorld(true);
 
-  const weaponMeshes = [];
+  const weaponMeshes = [], weaponSlots = [];
   const animList = [];
   let primaryTrail = null;
   let cleanAlphaVal = 1.0;
@@ -669,7 +669,7 @@ export function attachMonsterWeapon3D(scene, species, targetH, fitScale) {
     if (!bone) continue;
     const slot = new THREE.Group();
     slot.name = 'WeaponSlot_' + sp.weaponId;
-    mountSlotOnHand(bone, slot, targetH, fitScale, sp);
+    mountSlotOnHand(bone, slot, targetH, fitScale, sp); weaponSlots.push(slot);
 
     const mountMesh = (function (wid, targetSlot, animType) {
       return function () {
@@ -709,7 +709,7 @@ export function attachMonsterWeapon3D(scene, species, targetH, fitScale) {
   return {
     weaponMeshes: weaponMeshes,
     animList: animList,
-    primaryTrail: primaryTrail,
+    primaryTrail: primaryTrail, weaponSlots: weaponSlots,
     setCleanAlpha: function (v) {
       cleanAlphaVal = v;
       for (let j = 0; j < weaponMeshes.length; j++) {

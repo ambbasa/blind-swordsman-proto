@@ -23,6 +23,7 @@ export function easeOutStep(u) {
 }
 
 export function bossAttackStepDist(z) {
+  if (z && z.melee && z.melee._taeLungeMaxM > 0) return z.melee._taeLungeMaxM;
   const a = bossTurnArchetype(z);
   return (BOSS_ATTACK_STEP[a] || BOSS_ATTACK_STEP.heavy).dist;
 }

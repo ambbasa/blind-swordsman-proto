@@ -9,7 +9,7 @@ import { SOUL_A } from './bossSoulslikeA.js?v=v713';
 import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v713';
 import { clamp01 } from './mathUtil.js?v=v713';
 import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v713';
-import { sampleDokkaebiTaeState } from './dokkaebiAttackTae.js?v=v713';
+import { getBossTaeSpec, resolveBossTaeMoveKey, sampleBossTaeState } from './bossTaeEngine.js?v=v713';
 import { MOTION_META } from '../data/motionMeta.generated.js?v=v713';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
@@ -301,9 +301,8 @@ export function driveBossGlbMotion(G, H, dt) {
       const endT = Math.min(0.98, mk.hit + 0.42) * d;
       const prog = clamp01((Math.max(act.time, hitT) - hitT) / Math.max(0.05, endT - hitT));
       let followRate = 1.15 - 0.65 * prog;
-      if (G.species === 'dokkaebi_boss') {
-        const _dkMap = { slam: 'kanabo_overhead_slam', attackbackhand: 'kanabo_backhand_sweep', attackuppercut: 'kanabo_earth_uppercut', attackthrust: 'kanabo_ram_thrust', attackcombo2: 'kanabo_double_cleave', attackleapslam: 'kanabo_meteor_leap', attackwhirlwind: 'kanabo_hurricane_spin', attackrampage3: 'kanabo_berserk_rampage3', attackantlerrush: 'kanabo_antler_rush', attackoverheadslam: 'kanabo_mocap_overhead_slam' };
-        const tae = sampleDokkaebiTaeState(_dkMap[clip] || 'kanabo_heavy_cleave', act.time / d);
+      if (getBossTaeSpec(G.species)) {
+        const tae = sampleBossTaeState(G.species, resolveBossTaeMoveKey(G.species, clip), act.time / d);
         followRate = Math.max(0.18, Math.min(2.25, tae.playRate));
       }
       act.time = Math.min(endT, Math.max(act.time, hitT) + dt * followRate);

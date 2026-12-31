@@ -60,6 +60,7 @@ export function bossTurnBand(z) {
   if (st === 'recover') return 'recover';
   if (st === 'charge' || st === 'mimicCharge') return 'strike';
   if (st === 'walk') return 'walk';
+  if (st === 'melee' && z.melee && z.melee._taeRotLocked) return 'strike';
   const plan = resolveBossAnim(z, true) || {};
   const g = z.dg;
   if (g && g.sweetOpen && plan.phase !== 'strike' && plan.phase !== 'follow') return 'strike';

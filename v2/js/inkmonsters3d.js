@@ -324,6 +324,8 @@ export function build(species, opt) {
     H.body = G.root;
     H.hull = null;
     H.glb = G;
+    group.userData.glb = G;
+    group.userData.weaponRoots = G.weaponRoots || [];
     group.userData.poseSource = 'glb_' + glbSpecies;
     return true;
   };

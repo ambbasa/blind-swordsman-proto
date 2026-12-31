@@ -13,6 +13,7 @@ import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v713';
 import { bossArchetypeWeight, startBossCinematicMotion, stepBossCinematicMotion, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossCinematicMotion.js?v=v713';
 import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v713';
 import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v713';
+import { applyBossTwoHandGripIk } from './modules/bossTaeEngine.js?v=v713';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -417,11 +418,14 @@ export function makeBossGlb(height, species) {
     for (let wi = 0; wi < weaponFx.weaponMeshes.length; wi++) allWeaponMeshes.push(weaponFx.weaponMeshes[wi]);
   }
 
+  const weaponRoots = (weaponFx && weaponFx.weaponSlots && weaponFx.weaponSlots.length) ? weaponFx.weaponSlots : (weaponFx && weaponFx.primaryTrail && weaponFx.primaryTrail.anchor ? [weaponFx.primaryTrail.anchor] : (handR ? [handR] : []));
   return {
     species: sp,
     root: holder,
     trail: trail,
     weaponFx: weaponFx,
+    weaponRoot: weaponRoots[0] || null,
+    weaponRoots: weaponRoots,
     impactFired: false,
     atkElapsed: 0,
     phase: 1,
@@ -719,6 +723,7 @@ export function tickBossGlb(G, H, dt) {
   G.mixer.update(dt);
   if (_bmDriven) applyBossMotionBones(G);
   if (isBoss) applyBossBoneExpression(G, H, dt);
+  if (isBoss) applyBossTwoHandGripIk(G, H, dt);
   if (isBoss && typeof window !== 'undefined' && window.__simanBossMotionLog) window.__simanBossMotionLog(G.species, H.st, H.bossMotion || null, bossMotionSample(G));
   if (isBoss || (soul && soul.recover)) {
     if (!G._soulBones) {

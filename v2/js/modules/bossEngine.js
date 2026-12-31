@@ -15,7 +15,7 @@ import { createBossTotemReflect } from './bossTotemReflect.js?v=v713';
 import { createBossPhaseRites } from './bossPhaseRites.js?v=v713';
 import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v713';
 import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v713';
-import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v713'; import { resolveParryChainState, triggerBossPunishWindow, maybeHintFirstBossParry } from './bossPoiseDuel.js?v=v713'; import { stepElixirPunish } from './bossElixirPunish.js?v=v713'; import { emitMeleeWeaponGlint, emitMeleeWeaponSlash, tryBranchMeleeFollowup, stepBossBladeTrail, emitParryClashAtBlade } from './bossComboBranch.js?v=v713'; import { stepDokkaebiMeleeTae, triggerDokkaebiTaeHitFx } from './dokkaebiAttackTae.js?v=v713';
+import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v713'; import { resolveParryChainState, triggerBossPunishWindow, maybeHintFirstBossParry } from './bossPoiseDuel.js?v=v713'; import { stepElixirPunish } from './bossElixirPunish.js?v=v713'; import { emitMeleeWeaponGlint, emitMeleeWeaponSlash, tryBranchMeleeFollowup, stepBossBladeTrail, emitParryClashAtBlade } from './bossComboBranch.js?v=v713'; import { stepDokkaebiMeleeTae, triggerDokkaebiTaeHitFx } from './dokkaebiAttackTae.js?v=v713'; import { stepBossMeleeTae, triggerBossTaeHitFx } from './bossTaeEngine.js?v=v713';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
@@ -266,7 +266,7 @@ function stepBoss(z, dt) {
       emitMeleeWeaponGlint(rt, z, m);
     }
     if (m._glintFired) stepBossBladeTrail(rt, z, m);
-    stepDokkaebiMeleeTae(rt, z, m);
+    if (!stepDokkaebiMeleeTae(rt, z, m)) stepBossMeleeTae(rt, z, m);
     if (!m.hit && z.stateT >= m.tell) {
       m.hit = true;
       const sx = z.x + Math.cos(m.aimA) * 1.5;
@@ -307,7 +307,7 @@ function stepBoss(z, dt) {
             const hurtOk = heroHurtForce(m.dmg, '보스의 일반 공격에 맞았습니다.', { vuln: true });
             outcome = hurtOk ? 'hit' : ('blocked(hitIf=' + (rt.S.hitIframe || 0).toFixed(2) + ')');
             if (hurtOk) {
-              triggerDokkaebiTaeHitFx(rt, m);
+              triggerDokkaebiTaeHitFx(rt, m); triggerBossTaeHitFx(rt, z, m);
               const kb = rt.clipBound({ x: rt.S.hero.x + Math.cos(m.aimA) * 0.7, z: rt.S.hero.z + Math.sin(m.aimA) * 0.7 });
               rt.S.hero.x = kb.x; rt.S.hero.z = kb.z;
               if (rt.three && rt.three.heroSpr) rt.placeGroup(rt.three.heroSpr, rt.S.hero.x, rt.S.hero.z);

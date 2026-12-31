@@ -503,12 +503,13 @@ export function sweepKanaboHitbox(prevHilt, prevTip, curHilt, curTip, heroX, her
 
 /** bossEngine.js stepBoss() 1줄 호출용: 도깨비 근접 평타 TAE 상태·회전 잠금·금쇄봉 스윕 판정을 일괄 수행한다. */
 export function stepDokkaebiMeleeTae(rt, z, m) {
-  if (!rt || !z || !m || m.ranged || !isDokkaebiBoss(z)) return;
+  if (!rt || !z || !m || m.ranged || !isDokkaebiBoss(z)) return false;
   const taeKey = resolveDokkaebiMoveKey(m);
   const taeU = Math.max(0, Math.min(1, (z.stateT || 0) / Math.max(0.15, m.dur || 0.86)));
   const taeSt = sampleDokkaebiTaeState(taeKey, 0.14 + taeU * 0.42);
   m.taePhase = taeSt.phase;
   m._taeRotLocked = taeSt.rotLocked;
+  m._taeLungeMaxM = (DOKKAEBI_TAE_MOVES[taeKey] || DOKKAEBI_TAE_MOVES.kanabo_heavy_cleave).lungeMaxM;
   if (taeSt.hitboxActive) {
     const curSeg = resolveDokkaebiKanaboSegment(z, m.aimA);
     if (m._prevHilt && m._prevTip && !m.hit && rt.S && rt.S.hero) {
@@ -524,11 +525,13 @@ export function stepDokkaebiMeleeTae(rt, z, m) {
     m._prevHilt = null;
     m._prevTip = null;
   }
+  return true;
 }
 
 /** 타격 적중 시 도깨비 TAE 히트스톱·접촉 스파크 피드백을 실행한다. */
 export function triggerDokkaebiTaeHitFx(rt, m) {
-  if (!rt || !m || !m._taeContact) return;
+  if (!rt || !m || !m._taeContact || m._taeFxFired) return;
+  m._taeFxFired = true;
   if (rt.addHitstop) rt.addHitstop(0.068);
   if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnSparks) {
     rt.three.vfx3d.spawnSparks(m._taeContact.contactX, m._taeContact.contactZ, 16, { y: m._taeContact.contactY, color: 0xffb84a, speed: 5.2 });
