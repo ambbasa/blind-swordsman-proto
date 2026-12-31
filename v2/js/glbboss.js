@@ -262,7 +262,7 @@ export function makeBossGlb(height, species) {
           pbrMat.userData.uBossRimColor = { value: new THREE.Color(BOSS_COMBAT_P1.bossRimColorHex) };
           pbrMat.userData.uBossRimIntensity = { value: BOSS_COMBAT_P1.bossRimIntensity };
         }
-        pbrMat.customProgramCacheKey = function () { return bossSp ? 'monster-pbr-clean-v592-bossrim' : 'monster-pbr-clean-v592'; };
+        pbrMat.customProgramCacheKey = function () { return bossSp ? 'monster-pbr-clean-v713-wear-bossrim' : 'monster-pbr-clean-v713-wear'; };
         pbrMat.onBeforeCompile = function (shader) {
           shader.uniforms.uCleanAlpha = pbrMat.userData.uCleanAlpha;
           shader.uniforms.uHitFlash = pbrMat.userData.uHitFlash;
@@ -270,8 +270,28 @@ export function makeBossGlb(height, species) {
             shader.uniforms.uBossRimColor = pbrMat.userData.uBossRimColor;
             shader.uniforms.uBossRimIntensity = pbrMat.userData.uBossRimIntensity;
           }
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vPbrLocal;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbrLocal = position;');
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uHitFlash;' + (bossSp ? '\nuniform vec3 uBossRimColor;\nuniform float uBossRimIntensity;' : ''));
+            .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uHitFlash;\nvarying vec3 vPbrLocal;' + (bossSp ? '\nuniform vec3 uBossRimColor;\nuniform float uBossRimIntensity;' : ''));
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            '#include <map_fragment>\n' +
+            'float pbrMacroW = 0.5 + 0.5 * sin(vPbrLocal.x * 9.3 + cos(vPbrLocal.z * 8.7)) * cos(vPbrLocal.y * 7.9 + sin(vPbrLocal.x * 6.1));\n' +
+            'float pbrFootGrime = 1.0 - smoothstep(0.02, 0.42, vPbrLocal.y);\n' +
+            'float pbrViewEdge = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 2.3);\n' +
+            'float pbrEdgeWear = clamp(pbrViewEdge * (0.50 + 0.50 * pbrMacroW), 0.0, 1.0);\n' +
+            'float pbrCavityAO = clamp(0.84 + 0.16 * smoothstep(-0.60, 0.45, vNormal.y) - pbrFootGrime * 0.15, 0.66, 1.0);\n' +
+            'diffuseColor.rgb *= pbrCavityAO;\n' +
+            'diffuseColor.rgb += vec3(0.065, 0.060, 0.055) * pbrEdgeWear * (1.0 - pbrFootGrime);'
+          );
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <roughnessmap_fragment>',
+            '#include <roughnessmap_fragment>\n' +
+            'float pbrMicroR = 0.5 + 0.5 * sin(vPbrLocal.x * 34.0 + vPbrLocal.y * 29.0) * cos(vPbrLocal.z * 31.0 - vPbrLocal.x * 23.0);\n' +
+            'roughnessFactor = clamp(roughnessFactor + (pbrMacroW - 0.5) * 0.22 + (pbrMicroR - 0.5) * 0.09 + pbrFootGrime * 0.16 - pbrEdgeWear * 0.18, 0.14, 0.96);'
+          );
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <emissivemap_fragment>',
             '#include <emissivemap_fragment>\n' +

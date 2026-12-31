@@ -493,6 +493,8 @@ export function styleWeaponMaterial(srcMat, weaponId) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWepLocal = position;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uCleanAlpha;\nuniform float uTime;\nuniform vec3 uFlowCol;\nuniform float uFlowStrength;\nvarying vec3 vWepLocal;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat wepGrain=0.5+0.5*sin(vWepLocal.y*42.0+sin(vWepLocal.x*19.0+vWepLocal.z*23.0)*2.4);float wepPatina=0.5+0.5*sin(vWepLocal.x*11.0-vWepLocal.z*13.0)*cos(vWepLocal.y*8.5);float wepEdgeF=pow(1.0-max(dot(normalize(vNormal),normalize(vViewPosition)),0.0),2.1);float wepBladeZone=smoothstep(0.10,0.45,vWepLocal.y);roughnessFactor=clamp(roughnessFactor+(wepPatina-0.5)*0.24+(wepGrain-0.5)*0.10-wepEdgeF*0.16*wepBladeZone,0.12,0.92);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=clamp(metalnessFactor+wepEdgeF*0.12*wepBladeZone-(1.0-wepBladeZone)*0.08*wepPatina,0.0,1.0);')
       .replace(
         '#include <emissivemap_fragment>',
       '#include <emissivemap_fragment>\n' +
