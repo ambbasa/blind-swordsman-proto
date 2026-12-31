@@ -12,8 +12,8 @@ export const DOKKAEBI_KANABO_LOCAL = {
   hiltY: 0.45,
   tipY: 1.72,
   bladeRadius: 0.62,
-  slotPos: [0.0356, 0.0199, -0.0929],
-  slotRotDeg: [-152.35, 51.84, 92.12],
+  slotPos: [0.115, 0.27, -0.09],
+  slotRotDeg: [-152.35, 112, 119.5],
   scaleMul: 1.168
 };
 
