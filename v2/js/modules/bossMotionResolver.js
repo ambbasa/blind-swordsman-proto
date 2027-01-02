@@ -5,12 +5,12 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v718';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v718';
-import { clamp01 } from './mathUtil.js?v=v718';
-import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v718';
-import { getBossTaeSpec, resolveBossTaeMoveKey, sampleBossTaeState } from './bossTaeEngine.js?v=v718';
-import { MOTION_META } from '../data/motionMeta.generated.js?v=v718';
+import { SOUL_A } from './bossSoulslikeA.js?v=v719';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v719';
+import { clamp01 } from './mathUtil.js?v=v719';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v719';
+import { getBossTaeSpec, resolveBossTaeMoveKey, sampleBossTaeState } from './bossTaeEngine.js?v=v719';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v719';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
@@ -218,7 +218,7 @@ export function resolveBossAnim(z, moved) {
     const roarClip = (st === 'phase3Ult') ? 'phaseroar' : 'cast';
     return { state: 'cast', mode: 'cast', clip: roarClip, phase: 'cast', u: 0, src: st };
   }
-  /* v647/v718: 인살 연출 — 접근: 무릎 꿇은 경직, 찌르기: Hit, 뽑아 베기/붕괴: ExecCollapse(폴백 Stagger) */
+  /* v647/v719: 인살 연출 — 접근: 무릎 꿇은 경직, 찌르기: Hit, 뽑아 베기/붕괴: ExecCollapse(폴백 Stagger) */
   if (st === 'execution') {
     if (z._execPhase === 'thrust') return { state: 'stun', mode: 'base', clip: 'hit', phase: 'execution', u: 0 };
     if (z._execPhase === 'draw' || z._execPhase === 'collapse') return { state: 'groggy', mode: 'kneel', clip: 'execcollapse', phase: 'execution', u: 0 };

@@ -171,18 +171,18 @@ test('Phase 3: applyBossTwoHandGripIk engages 2H bosses, skips dual-fan gumiho a
   assert.equal(far.foreL.quaternion.w, 1);
 });
 
-test('Phase 3: runtime wiring parity (?v=v718) & zero CJK in bossTaeEngine.js', () => {
+test('Phase 3: runtime wiring parity (?v=v719) & zero CJK in bossTaeEngine.js', () => {
   const taeSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossTaeEngine.js'), 'utf8');
   assert.equal(/[\u4E00-\u9FFF]/.test(taeSrc), false, 'zero CJK in bossTaeEngine.js');
   assert.doesNotMatch(taeSrc, /from\s+['"]three['"]/, 'bossTaeEngine.js must stay Node-testable without bare three');
 
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/weapons3d.js'), 'utf8'), /weaponSlots/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /bossTaeEngine\.js\?v=v718/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /bossTaeEngine\.js\?v=v719/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /applyBossTwoHandGripIk/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/inkmonsters3d.js'), 'utf8'), /group\.userData\.weaponRoots\s*=/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v718/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v718/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v718/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v719/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v719/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v719/);
 });
 
 test('Phase 4: all 24 BOSS_TURN_ARCHETYPE bosses resolve valid TAE specs, weapons, and 2H grip rules', () => {
@@ -275,4 +275,42 @@ test('Phase 6: Dokkaebi uses live GLB clips only, PhaseRoar/ExecCollapse wired, 
   assert.match(glbSrc, /function isBossAttackClip\(/);
   assert.match(glbSrc, /isBossAttackClip\(G\.cur\)/);
   assert.match(glbSrc, /execcollapse/);
+});
+
+test('Phase 7: all 24 boss GLBs have zero dead TAE clip refs, complete 15/13 clip rosters, and full MOTION_META parity', () => {
+  const glbMap = new Map();
+  function walk(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.glb')) glbMap.set(e.name.replace(/\.glb$/, ''), p);
+    }
+  }
+  walk(path.join(ROOT, 'v2/assets/models'));
+  const finale = new Set(['dokkaebi_boss', 'gumiho_boss', 'jeoseung_boss', 'imugi_king_boss']);
+  const reqMeta = ['attack', 'slam', 'cast', 'attackbackhand', 'attackcombo2', 'attackleapslam', 'attackthrust', 'attackwhirlwind'];
+
+  for (const [key, spec] of Object.entries(BOSS_TAE_SPECS)) {
+    const p = glbMap.get(key);
+    assert.ok(p, `${key}: GLB exists`);
+    const buf = fs.readFileSync(p);
+    const jlen = buf.readUInt32LE(12);
+    const g = JSON.parse(buf.subarray(20, 20 + jlen).toString('utf8'));
+    const clips = (g.animations || []).map((a) => a.name.toLowerCase());
+    const clipSet = new Set(clips);
+
+    assert.ok(clips.length >= (finale.has(key) ? 15 : 13), `${key}: expected ${finale.has(key) ? 15 : 13}+ clips, got ${clips.length}`);
+    if (finale.has(key)) {
+      assert.ok(clipSet.has('attackwhirlwind'), `${key}: has AttackWhirlwind`);
+      assert.ok(clipSet.has('phaseroar'), `${key}: has PhaseRoar`);
+      assert.ok(clipSet.has('execcollapse'), `${key}: has ExecCollapse`);
+    }
+    for (const [mvKey, mv] of Object.entries(spec.moves)) {
+      assert.ok(clipSet.has(mv.clip.toLowerCase()), `${key}.${mvKey}: clip '${mv.clip}' must exist in GLB`);
+    }
+    const meta = MOTION_META.bossClipMarks[key];
+    for (const c of reqMeta) {
+      assert.ok(meta && meta[c] && Number.isFinite(meta[c].dur) && meta[c].dur > 0, `${key}: MOTION_META has valid '${c}'`);
+    }
+  }
 });

@@ -22,7 +22,7 @@ test('v667: bossComboBranch가 3종 거리·각도 반응형 분기와 무기 �
 
 test('v667: bossEngine이 근접 섬광·리본·콤보 브랜칭을 v667로 연결한다', () => {
   const eng = read('v2/js/modules/bossEngine.js');
-  assert.match(eng, /from '\.\/bossComboBranch\.js\?v=v718'/);
+  assert.match(eng, /from '\.\/bossComboBranch\.js\?v=v719'/);
   assert.match(eng, /emitMeleeWeaponGlint\(rt, z, m\)/);
   assert.match(eng, /emitMeleeWeaponSlash\(rt, z, m\)/);
   assert.match(eng, /tryBranchMeleeFollowup\(rt, z, m/);

@@ -2,10 +2,10 @@
  * Pure scalar/quaternion math (Zero-GC, Node-testable without bare 'three' import).
  * Covers: dokkaebi_boss, gumiho_boss, jeoseung_boss, imugi_king_boss.
  */
-import { MOTION_META } from '../data/motionMeta.generated.js?v=v718';
-import { bossTurnKey } from './bossTurnRate.js?v=v718';
-import { clamp01 } from './mathUtil.js?v=v718';
-import { DOKKAEBI_KANABO_LOCAL, DOKKAEBI_TAE_MOVES, resolveDokkaebiMoveKey } from './dokkaebiAttackTae.js?v=v718';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v719';
+import { bossTurnKey } from './bossTurnRate.js?v=v719';
+import { clamp01 } from './mathUtil.js?v=v719';
+import { DOKKAEBI_KANABO_LOCAL, DOKKAEBI_TAE_MOVES, resolveDokkaebiMoveKey } from './dokkaebiAttackTae.js?v=v719';
 
 const MIN_ELBOW_BEND_RAD = 14 * Math.PI / 180;
 const MAX_ARM_IK_STEP_RAD = 38 * Math.PI / 180;
@@ -13,14 +13,10 @@ const MAX_FORE_IK_STEP_RAD = 42 * Math.PI / 180;
 const DOKKAEBI_CLIP_TO_MOVE = Object.freeze({
   slam: 'kanabo_overhead_slam',
   attackbackhand: 'kanabo_backhand_sweep',
-  attackuppercut: 'kanabo_earth_uppercut',
   attackthrust: 'kanabo_ram_thrust',
   attackcombo2: 'kanabo_double_cleave',
   attackleapslam: 'kanabo_meteor_leap',
   attackwhirlwind: 'kanabo_hurricane_spin',
-  attackrampage3: 'kanabo_berserk_rampage3',
-  attackantlerrush: 'kanabo_antler_rush',
-  attackoverheadslam: 'kanabo_mocap_overhead_slam',
   cast: 'kanabo_spell_cast'
 });
 
@@ -61,7 +57,7 @@ const GUMIHO_MOVES = _hydrateMoves('gumiho_boss', {
     lungeMaxM: 2.05, hitstopSec: 0.080, dmgMul: 1.05, poiseDmg: 1.65
   },
   gumiho_whirl_fan_sweep: {
-    label: 'whirl fan sweep', branchKind: 'spin_sweep', clip: 'attack', clipDur: 2.667,
+    label: 'whirl fan sweep', branchKind: 'spin_sweep', clip: 'attackwhirlwind', clipDur: 1.792,
     trackEnd: 0.22, holdStart: 0.22, holdEnd: 0.34, hitStart: 0.36, hitEnd: 0.68,
     hitWindows: [[0.36, 0.48], [0.55, 0.68]],
     parryStart: 0.33, parryEnd: 0.490, comboStart: 0.73, comboEnd: 0.91,
@@ -100,7 +96,7 @@ const JEOSEUNG_MOVES = _hydrateMoves('jeoseung_boss', {
     lungeMaxM: 2.35, hitstopSec: 0.098, dmgMul: 1.12, poiseDmg: 2.05
   },
   jeoseung_wraith_spin_reap: {
-    label: 'wraith spin reap', branchKind: 'spin_sweep', clip: 'attack', clipDur: 3.167,
+    label: 'wraith spin reap', branchKind: 'spin_sweep', clip: 'attackwhirlwind', clipDur: 1.792,
     trackEnd: 0.22, holdStart: 0.22, holdEnd: 0.34, hitStart: 0.38, hitEnd: 0.69,
     hitWindows: [[0.38, 0.50], [0.58, 0.69]],
     parryStart: 0.34, parryEnd: 0.500, comboStart: 0.74, comboEnd: 0.91,
@@ -139,7 +135,7 @@ const IMUGI_MOVES = _hydrateMoves('imugi_king_boss', {
     lungeMaxM: 2.85, hitstopSec: 0.102, dmgMul: 1.15, poiseDmg: 2.15
   },
   imugi_maelstrom_tail_sweep: {
-    label: 'maelstrom tail sweep', branchKind: 'spin_sweep', clip: 'attack', clipDur: 2.250,
+    label: 'maelstrom tail sweep', branchKind: 'spin_sweep', clip: 'attackwhirlwind', clipDur: 1.792,
     trackEnd: 0.22, holdStart: 0.22, holdEnd: 0.33, hitStart: 0.35, hitEnd: 0.68,
     hitWindows: [[0.35, 0.47], [0.56, 0.68]],
     parryStart: 0.32, parryEnd: 0.480, comboStart: 0.73, comboEnd: 0.91,
@@ -348,9 +344,9 @@ export const BOSS_TAE_SPECS = Object.freeze(Object.assign({
       gripLocal: Object.freeze([0, 0.28, 0]),
       weight: 0.72,
       activeClips: Object.freeze({
-        attack: 1, slam: 1, attackbackhand: 1, attackuppercut: 1,
-        attackcombo2: 1, attackleapslam: 1, attackrampage3: 1,
-        attackoverheadslam: 1, idle: 1, walk: 1
+        attack: 1, slam: 1, attackbackhand: 1, attackcombo2: 1,
+        attackleapslam: 1, attackthrust: 1, attackwhirlwind: 1,
+        idle: 1, walk: 1
       })
     }),
     moves: DOKKAEBI_TAE_MOVES,

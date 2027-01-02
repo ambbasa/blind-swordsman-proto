@@ -5,8 +5,8 @@
  *   3) 무기 소켓 스윕 히트박스(Hilt → Tip): 도깨비 금쇄봉(dokkaebi_kanabo) 실제 본 행렬의 손잡이~끝단 선분을 4단 서브스텝 보간 충돌 검사
  *   4) 모션 워핑 전진 스텝 & 히트스톱(0.068s): 타격 접촉 순간 정확한 월드 좌표에서 스파크·경직 동기화
  */
-import { bossTurnKey } from './bossTurnRate.js?v=v718';
-import { clamp01 } from './mathUtil.js?v=v718';
+import { bossTurnKey } from './bossTurnRate.js?v=v719';
+import { clamp01 } from './mathUtil.js?v=v719';
 
 export const DOKKAEBI_KANABO_LOCAL = {
   hiltY: 0.45,
@@ -124,8 +124,8 @@ export const DOKKAEBI_TAE_MOVES = {
   },
   kanabo_earth_uppercut: {
     label: '지축 올려치기 (저공 띄우기)',
-    clip: 'attackuppercut',
-    clipDur: 2.000,
+    clip: 'attackwhirlwind',
+    clipDur: 1.792,
     startU: 0.00,
     endU: 0.98,
     windEnd: 0.380,
@@ -254,8 +254,8 @@ export const DOKKAEBI_TAE_MOVES = {
   },
   kanabo_berserk_rampage3: {
     label: '광폭 3연격 도약 피니셔 (난무)',
-    clip: 'attackrampage3',
-    clipDur: 3.000,
+    clip: 'attackcombo2',
+    clipDur: 4.333,
     startU: 0.00,
     endU: 0.98,
     windEnd: 0.160,
@@ -280,8 +280,8 @@ export const DOKKAEBI_TAE_MOVES = {
   },
   kanabo_antler_rush: {
     label: '도깨비 뿔 박치기 돌진 (실측 하이브리드 모캡)',
-    clip: 'attackantlerrush',
-    clipDur: 4.200,
+    clip: 'attackthrust',
+    clipDur: 1.750,
     startU: 0.00,
     endU: 0.98,
     windEnd: 0.240,
@@ -306,8 +306,8 @@ export const DOKKAEBI_TAE_MOVES = {
   },
   kanabo_mocap_overhead_slam: {
     label: '양손 대내려찍기 (AttackOverheadSlam · IK 모캡)',
-    clip: 'attackoverheadslam',
-    clipDur: 7.667,
+    clip: 'attackleapslam',
+    clipDur: 2.667,
     startU: 0.00,
     endU: 0.98,
     windEnd: 0.400,

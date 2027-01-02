@@ -1,11 +1,11 @@
 /* v2/js/lobbyPreview3d.js — v341 상용 스튜디오 3D 로비 쇼케이스 (PMREM HDR 반사 · 석조 좌대 · GLSL 후광 안개 · 3D 곡면 낙엽) */
 import * as THREE from 'three';
-import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v718';
-import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v718';
-import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v718';
-import { tickWeaponFx3D } from './weapons3d.js?v=v718';
+import { preloadHeroGlb, makeHeroGlb, applyHeroGlbCloak, applyHeroGlbSwordTrail, tickHeroGlbSway } from './glbhero.js?v=v719';
+import { buildHeroCosmeticRig, tickHeroCosmeticRig } from './inkhero3d.js?v=v719';
+import { preloadMonsterGlb, makeBossGlb } from './glbboss.js?v=v719';
+import { tickWeaponFx3D } from './weapons3d.js?v=v719';
 import { getMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { fadeOutOtherActions } from './modules/soulslikeMotionAuto.js?v=v718';
+import { fadeOutOtherActions } from './modules/soulslikeMotionAuto.js?v=v719';
 
 let renderer = null;
 let currentCanvas = null;
