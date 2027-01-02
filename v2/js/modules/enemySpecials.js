@@ -1,4 +1,5 @@
-import { resolveHeroHitClip } from './heroHitFeedback.js?v=v715';
+import { resolveHeroHitClip } from './heroHitFeedback.js?v=v716';
+import { tryApplyMercyFrame } from './combatCore4.js?v=v716';
 /* v2/js/modules/enemySpecials.js — 심안: 묵검 v444 일반·정예 원귀 특수 행동 및 영웅 피격 모듈 */
 
 export function createEnemySpecials(deps) {
@@ -241,17 +242,19 @@ function beginHeroDeath(why) {
 }
 function heroHurt(n, why, src) {
   if (!rt.S || !rt.S.playing || rt.S.heroDying) return;
-  if ((rt.S.iframe || 0) > 0 || rt.S.dash) return;
+  if ((rt.S.iframe || 0) > 0 || (rt.S.mercyInvulnT || 0) > 0 || rt.S.dash) return;
   if (mirrorSave(why)) return;
   noteHit();
   const dmg = rt.absorbWardDamage ? rt.absorbWardDamage(calcHeroDamage(n)) : calcHeroDamage(n);
   if (dmg <= 0) { rt.S.iframe = 0.28; rt.renderHud(); return; }
+  const hpBefore = rt.S.hp;
   rt.S.hp -= dmg;
+  const mercy = tryApplyMercyFrame(rt, hpBefore, dmg);
   if (rt.S.styleLive > 0) rt.S.styleLive = Math.max(0, rt.S.styleLive * 0.65);
-  if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
+  if (rt.spawnFloater && rt.S.hero && !mercy.triggered) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why || '귀물에게 닿았습니다.';
-  rt.S.iframe = rt.CFG.iframeMs / 1000;
-  rt.S.hitIframe = rt.CFG.iframeMs / 1000;
+  rt.S.iframe = Math.max(rt.S.iframe || 0, rt.CFG.iframeMs / 1000);
+  rt.S.hitIframe = Math.max(rt.S.hitIframe || 0, rt.CFG.iframeMs / 1000);
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.11);
   const heavy = dmg >= 18 || n >= 18;

@@ -466,12 +466,12 @@
       ARCHETYPE_CINE_DEFAULTS,
       HERO_ACTION_RHYTHM,
       evalHeroActionTimeScale
-    } from './js/modules/soulslikeMotionAuto.js?v=v715';
+    } from './js/modules/soulslikeMotionAuto.js?v=v716';
     import {
       DOKKAEBI_KANABO_LOCAL,
       DOKKAEBI_TAE_MOVES,
       sampleDokkaebiTaeState
-    } from './js/modules/dokkaebiAttackTae.js?v=v715';
+    } from './js/modules/dokkaebiAttackTae.js?v=v716';
 
     const OVERRIDE_KEY = 'siman_motion_overrides_v1';
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -742,7 +742,7 @@
     async function attachDokkaebiWeapon(entry) {
       if (!entry || entry.isHero || entry.weaponAttached || !entry.handR) return;
       try {
-        const wep = await gltfLoader.loadAsync('./assets/models/weapons/dokkaebi_kanabo.glb?v=v715');
+        const wep = await gltfLoader.loadAsync('./assets/models/weapons/dokkaebi_kanabo.glb?v=v716');
         const slot = new THREE.Group();
         const wRoot = wep.scene;
         const bwScale = new THREE.Vector3();
@@ -765,7 +765,7 @@
     async function attachHeroWeapon(entry) {
       if (!entry || !entry.isHero || entry.weaponAttached || !entry.handR) return;
       try {
-        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v715');
+        const wep = await gltfLoader.loadAsync('./assets/models/weapons/hero_jade_dao.glb?v=v716');
         entry.root.traverse((o) => { if (o.isMesh && /hero_sword/i.test(o.name)) o.visible = false; });
         const slot = new THREE.Group();
         const wRoot = wep.scene;
@@ -794,7 +794,7 @@
       if (modelCache.has(key)) { activateEntry(modelCache.get(key)); return; }
 
       const bossId = state.activeTab === 'tae' ? 'dokkaebi_boss' : state.selectedBossId;
-      const url = isBoss ? `./assets/models/monsters/${bossId}.glb?v=v715` : './assets/models/hero.glb?v=v715';
+      const url = isBoss ? `./assets/models/monsters/${bossId}.glb?v=v716` : './assets/models/hero.glb?v=v716';
       const name = isBoss ? `${state.selectedBossId}.glb` : 'hero.glb';
       const targetH = isBoss ? (state.selectedBossId.includes('imugi') ? 2.55 : state.selectedBossId.includes('gumiho') ? 2.0 : 2.30) : 1.82;
 

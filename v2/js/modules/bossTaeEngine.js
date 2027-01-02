@@ -2,10 +2,10 @@
  * Pure scalar/quaternion math (Zero-GC, Node-testable without bare 'three' import).
  * Covers: dokkaebi_boss, gumiho_boss, jeoseung_boss, imugi_king_boss.
  */
-import { MOTION_META } from '../data/motionMeta.generated.js?v=v715';
-import { bossTurnKey } from './bossTurnRate.js?v=v715';
-import { clamp01 } from './mathUtil.js?v=v715';
-import { DOKKAEBI_KANABO_LOCAL, DOKKAEBI_TAE_MOVES, resolveDokkaebiMoveKey } from './dokkaebiAttackTae.js?v=v715';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v716';
+import { bossTurnKey } from './bossTurnRate.js?v=v716';
+import { clamp01 } from './mathUtil.js?v=v716';
+import { DOKKAEBI_KANABO_LOCAL, DOKKAEBI_TAE_MOVES, resolveDokkaebiMoveKey } from './dokkaebiAttackTae.js?v=v716';
 
 const MIN_ELBOW_BEND_RAD = 14 * Math.PI / 180;
 const MAX_ARM_IK_STEP_RAD = 38 * Math.PI / 180;
@@ -20,7 +20,8 @@ const DOKKAEBI_CLIP_TO_MOVE = Object.freeze({
   attackwhirlwind: 'kanabo_hurricane_spin',
   attackrampage3: 'kanabo_berserk_rampage3',
   attackantlerrush: 'kanabo_antler_rush',
-  attackoverheadslam: 'kanabo_mocap_overhead_slam'
+  attackoverheadslam: 'kanabo_mocap_overhead_slam',
+  cast: 'kanabo_spell_cast'
 });
 
 function _metaDur(bossKey, clip, fallback) {
@@ -48,38 +49,38 @@ const GUMIHO_MOVES = _hydrateMoves('gumiho_boss', {
     label: 'twin fan slash', clip: 'attack', clipDur: 2.667,
     trackEnd: 0.24, holdStart: 0.24, holdEnd: 0.36, hitStart: 0.40, hitEnd: 0.67,
     hitWindows: [[0.40, 0.51], [0.56, 0.67]],
-    parryStart: 0.35, parryEnd: 0.50, comboStart: 0.72, comboEnd: 0.91,
-    rateTrack: 1.04, rateHold: 0.36, rateBurst: 2.05, rateRecover: 0.88,
-    lungeMaxM: 1.55, hitstopSec: 0.056, dmgMul: 0.82, poiseDmg: 1.15
+    parryStart: 0.35, parryEnd: 0.520, comboStart: 0.72, comboEnd: 0.91,
+    rateTrack: 1.02, rateHold: 0.24, rateBurst: 2.32, rateRecover: 0.80,
+    lungeMaxM: 1.75, hitstopSec: 0.068, dmgMul: 0.82, poiseDmg: 1.30
   },
   gumiho_delayed_fox_cleave: {
     label: 'delayed fox cleave', branchKind: 'delayed_cleave', clip: 'attack', clipDur: 2.667,
     trackEnd: 0.23, holdStart: 0.23, holdEnd: 0.40, hitStart: 0.44, hitEnd: 0.61,
-    parryStart: 0.39, parryEnd: 0.52, comboStart: 0.70, comboEnd: 0.90,
-    rateTrack: 0.96, rateHold: 0.24, rateBurst: 2.18, rateRecover: 0.84,
-    lungeMaxM: 1.85, hitstopSec: 0.066, dmgMul: 1.05, poiseDmg: 1.45
+    parryStart: 0.39, parryEnd: 0.540, comboStart: 0.70, comboEnd: 0.90,
+    rateTrack: 0.94, rateHold: 0.16, rateBurst: 2.46, rateRecover: 0.76,
+    lungeMaxM: 2.05, hitstopSec: 0.080, dmgMul: 1.05, poiseDmg: 1.65
   },
   gumiho_whirl_fan_sweep: {
     label: 'whirl fan sweep', branchKind: 'spin_sweep', clip: 'attack', clipDur: 2.667,
     trackEnd: 0.22, holdStart: 0.22, holdEnd: 0.34, hitStart: 0.36, hitEnd: 0.68,
     hitWindows: [[0.36, 0.48], [0.55, 0.68]],
-    parryStart: 0.33, parryEnd: 0.47, comboStart: 0.73, comboEnd: 0.91,
-    rateTrack: 1.02, rateHold: 0.34, rateBurst: 2.00, rateRecover: 0.86,
-    lungeMaxM: 1.65, hitstopSec: 0.060, dmgMul: 0.92, poiseDmg: 1.25
+    parryStart: 0.33, parryEnd: 0.490, comboStart: 0.73, comboEnd: 0.91,
+    rateTrack: 1.00, rateHold: 0.23, rateBurst: 2.28, rateRecover: 0.78,
+    lungeMaxM: 1.85, hitstopSec: 0.072, dmgMul: 0.92, poiseDmg: 1.40
   },
   gumiho_fox_lunge_feint: {
     label: 'fox lunge feint', branchKind: 'lunge_thrust', clip: 'attack', clipDur: 2.667,
     trackEnd: 0.22, holdStart: 0.22, holdEnd: 0.34, hitStart: 0.39, hitEnd: 0.56,
-    parryStart: 0.34, parryEnd: 0.48, comboStart: 0.68, comboEnd: 0.88,
-    rateTrack: 1.06, rateHold: 0.32, rateBurst: 2.15, rateRecover: 0.88,
-    lungeMaxM: 2.15, hitstopSec: 0.062, dmgMul: 0.98, poiseDmg: 1.35
+    parryStart: 0.34, parryEnd: 0.500, comboStart: 0.68, comboEnd: 0.88,
+    rateTrack: 1.04, rateHold: 0.22, rateBurst: 2.42, rateRecover: 0.80,
+    lungeMaxM: 2.40, hitstopSec: 0.074, dmgMul: 0.98, poiseDmg: 1.50
   },
   gumiho_nine_tail_slam: {
     label: 'nine tail slam', clip: 'slam', clipDur: 3.625,
     trackEnd: 0.18, holdStart: 0.18, holdEnd: 0.26, hitStart: 0.27, hitEnd: 0.44,
-    parryStart: 0.24, parryEnd: 0.36, comboStart: 0.64, comboEnd: 0.88,
-    rateTrack: 0.94, rateHold: 0.28, rateBurst: 1.95, rateRecover: 0.80,
-    lungeMaxM: 1.75, hitstopSec: 0.074, dmgMul: 1.12, poiseDmg: 1.65
+    parryStart: 0.24, parryEnd: 0.380, comboStart: 0.64, comboEnd: 0.88,
+    rateTrack: 0.92, rateHold: 0.18, rateBurst: 2.24, rateRecover: 0.72,
+    lungeMaxM: 1.95, hitstopSec: 0.088, dmgMul: 1.12, poiseDmg: 1.85
   }
 });
 
@@ -87,38 +88,38 @@ const JEOSEUNG_MOVES = _hydrateMoves('jeoseung_boss', {
   jeoseung_reaper_harvest: {
     label: 'reaper harvest', clip: 'attack', clipDur: 3.167,
     trackEnd: 0.22, holdStart: 0.22, holdEnd: 0.35, hitStart: 0.41, hitEnd: 0.59,
-    parryStart: 0.36, parryEnd: 0.50, comboStart: 0.69, comboEnd: 0.90,
-    rateTrack: 0.98, rateHold: 0.28, rateBurst: 2.15, rateRecover: 0.84,
-    lungeMaxM: 1.90, hitstopSec: 0.072, dmgMul: 0.92, poiseDmg: 1.50
+    parryStart: 0.36, parryEnd: 0.520, comboStart: 0.69, comboEnd: 0.90,
+    rateTrack: 0.96, rateHold: 0.19, rateBurst: 2.42, rateRecover: 0.76,
+    lungeMaxM: 2.15, hitstopSec: 0.086, dmgMul: 0.92, poiseDmg: 1.70
   },
   jeoseung_delayed_behead: {
     label: 'delayed behead', branchKind: 'delayed_cleave', clip: 'attack', clipDur: 3.167,
     trackEnd: 0.21, holdStart: 0.21, holdEnd: 0.39, hitStart: 0.43, hitEnd: 0.60,
-    parryStart: 0.38, parryEnd: 0.52, comboStart: 0.70, comboEnd: 0.90,
-    rateTrack: 0.94, rateHold: 0.20, rateBurst: 2.25, rateRecover: 0.78,
-    lungeMaxM: 2.10, hitstopSec: 0.082, dmgMul: 1.12, poiseDmg: 1.80
+    parryStart: 0.38, parryEnd: 0.540, comboStart: 0.70, comboEnd: 0.90,
+    rateTrack: 0.92, rateHold: 0.13, rateBurst: 2.55, rateRecover: 0.70,
+    lungeMaxM: 2.35, hitstopSec: 0.098, dmgMul: 1.12, poiseDmg: 2.05
   },
   jeoseung_wraith_spin_reap: {
     label: 'wraith spin reap', branchKind: 'spin_sweep', clip: 'attack', clipDur: 3.167,
     trackEnd: 0.22, holdStart: 0.22, holdEnd: 0.34, hitStart: 0.38, hitEnd: 0.69,
     hitWindows: [[0.38, 0.50], [0.58, 0.69]],
-    parryStart: 0.34, parryEnd: 0.48, comboStart: 0.74, comboEnd: 0.91,
-    rateTrack: 1.00, rateHold: 0.30, rateBurst: 2.08, rateRecover: 0.82,
-    lungeMaxM: 1.80, hitstopSec: 0.068, dmgMul: 0.96, poiseDmg: 1.55
+    parryStart: 0.34, parryEnd: 0.500, comboStart: 0.74, comboEnd: 0.91,
+    rateTrack: 0.98, rateHold: 0.20, rateBurst: 2.36, rateRecover: 0.74,
+    lungeMaxM: 2.05, hitstopSec: 0.082, dmgMul: 0.96, poiseDmg: 1.75
   },
   jeoseung_soul_hook_lunge: {
     label: 'soul hook lunge', branchKind: 'lunge_thrust', clip: 'attack', clipDur: 3.167,
     trackEnd: 0.20, holdStart: 0.20, holdEnd: 0.32, hitStart: 0.37, hitEnd: 0.55,
-    parryStart: 0.32, parryEnd: 0.46, comboStart: 0.68, comboEnd: 0.89,
-    rateTrack: 1.04, rateHold: 0.28, rateBurst: 2.20, rateRecover: 0.86,
-    lungeMaxM: 2.35, hitstopSec: 0.070, dmgMul: 1.04, poiseDmg: 1.65
+    parryStart: 0.32, parryEnd: 0.480, comboStart: 0.68, comboEnd: 0.89,
+    rateTrack: 1.02, rateHold: 0.19, rateBurst: 2.48, rateRecover: 0.78,
+    lungeMaxM: 2.65, hitstopSec: 0.084, dmgMul: 1.04, poiseDmg: 1.85
   },
   jeoseung_judgment_guillotine: {
     label: 'judgment guillotine', clip: 'slam', clipDur: 2.167,
     trackEnd: 0.20, holdStart: 0.20, holdEnd: 0.34, hitStart: 0.38, hitEnd: 0.56,
-    parryStart: 0.33, parryEnd: 0.47, comboStart: 0.68, comboEnd: 0.90,
-    rateTrack: 0.92, rateHold: 0.24, rateBurst: 2.10, rateRecover: 0.76,
-    lungeMaxM: 2.00, hitstopSec: 0.086, dmgMul: 1.20, poiseDmg: 1.95
+    parryStart: 0.33, parryEnd: 0.490, comboStart: 0.68, comboEnd: 0.90,
+    rateTrack: 0.90, rateHold: 0.16, rateBurst: 2.40, rateRecover: 0.68,
+    lungeMaxM: 2.25, hitstopSec: 0.104, dmgMul: 1.20, poiseDmg: 2.20
   }
 });
 
@@ -126,62 +127,62 @@ const IMUGI_MOVES = _hydrateMoves('imugi_king_boss', {
   imugi_tidal_trident_cleave: {
     label: 'tidal trident cleave', clip: 'attack', clipDur: 2.250,
     trackEnd: 0.21, holdStart: 0.21, holdEnd: 0.34, hitStart: 0.39, hitEnd: 0.57,
-    parryStart: 0.34, parryEnd: 0.48, comboStart: 0.69, comboEnd: 0.90,
-    rateTrack: 0.94, rateHold: 0.26, rateBurst: 2.02, rateRecover: 0.78,
-    lungeMaxM: 2.25, hitstopSec: 0.076, dmgMul: 0.96, poiseDmg: 1.65
+    parryStart: 0.34, parryEnd: 0.500, comboStart: 0.69, comboEnd: 0.90,
+    rateTrack: 0.92, rateHold: 0.17, rateBurst: 2.32, rateRecover: 0.70,
+    lungeMaxM: 2.50, hitstopSec: 0.092, dmgMul: 0.96, poiseDmg: 1.90
   },
   imugi_delayed_dragon_impale: {
     label: 'delayed dragon impale', branchKind: 'delayed_cleave', clip: 'attack', clipDur: 2.250,
     trackEnd: 0.21, holdStart: 0.21, holdEnd: 0.38, hitStart: 0.42, hitEnd: 0.60,
-    parryStart: 0.37, parryEnd: 0.51, comboStart: 0.70, comboEnd: 0.90,
-    rateTrack: 0.90, rateHold: 0.20, rateBurst: 2.22, rateRecover: 0.74,
-    lungeMaxM: 2.55, hitstopSec: 0.084, dmgMul: 1.15, poiseDmg: 1.90
+    parryStart: 0.37, parryEnd: 0.530, comboStart: 0.70, comboEnd: 0.90,
+    rateTrack: 0.88, rateHold: 0.13, rateBurst: 2.52, rateRecover: 0.66,
+    lungeMaxM: 2.85, hitstopSec: 0.102, dmgMul: 1.15, poiseDmg: 2.15
   },
   imugi_maelstrom_tail_sweep: {
     label: 'maelstrom tail sweep', branchKind: 'spin_sweep', clip: 'attack', clipDur: 2.250,
     trackEnd: 0.22, holdStart: 0.22, holdEnd: 0.33, hitStart: 0.35, hitEnd: 0.68,
     hitWindows: [[0.35, 0.47], [0.56, 0.68]],
-    parryStart: 0.32, parryEnd: 0.46, comboStart: 0.73, comboEnd: 0.91,
-    rateTrack: 0.96, rateHold: 0.28, rateBurst: 2.05, rateRecover: 0.80,
-    lungeMaxM: 2.15, hitstopSec: 0.072, dmgMul: 1.00, poiseDmg: 1.70
+    parryStart: 0.32, parryEnd: 0.480, comboStart: 0.73, comboEnd: 0.91,
+    rateTrack: 0.94, rateHold: 0.19, rateBurst: 2.35, rateRecover: 0.72,
+    lungeMaxM: 2.40, hitstopSec: 0.086, dmgMul: 1.00, poiseDmg: 1.95
   },
   imugi_abyssal_surge_thrust: {
     label: 'abyssal surge thrust', branchKind: 'lunge_thrust', clip: 'attack', clipDur: 2.250,
     trackEnd: 0.19, holdStart: 0.19, holdEnd: 0.31, hitStart: 0.36, hitEnd: 0.54,
-    parryStart: 0.31, parryEnd: 0.45, comboStart: 0.67, comboEnd: 0.88,
-    rateTrack: 0.98, rateHold: 0.26, rateBurst: 2.18, rateRecover: 0.80,
-    lungeMaxM: 2.75, hitstopSec: 0.078, dmgMul: 1.08, poiseDmg: 1.80
+    parryStart: 0.31, parryEnd: 0.470, comboStart: 0.67, comboEnd: 0.88,
+    rateTrack: 0.96, rateHold: 0.17, rateBurst: 2.46, rateRecover: 0.72,
+    lungeMaxM: 3.05, hitstopSec: 0.094, dmgMul: 1.08, poiseDmg: 2.05
   },
   imugi_heaven_split_slam: {
     label: 'heaven split slam', clip: 'slam', clipDur: 2.417,
     trackEnd: 0.32, holdStart: 0.32, holdEnd: 0.46, hitStart: 0.50, hitEnd: 0.66,
-    parryStart: 0.45, parryEnd: 0.57, comboStart: 0.72, comboEnd: 0.92,
-    rateTrack: 0.88, rateHold: 0.24, rateBurst: 2.08, rateRecover: 0.72,
-    lungeMaxM: 2.40, hitstopSec: 0.090, dmgMul: 1.24, poiseDmg: 2.10
+    parryStart: 0.45, parryEnd: 0.590, comboStart: 0.72, comboEnd: 0.92,
+    rateTrack: 0.86, rateHold: 0.15, rateBurst: 2.40, rateRecover: 0.64,
+    lungeMaxM: 2.70, hitstopSec: 0.110, dmgMul: 1.24, poiseDmg: 2.40
   }
 });
 
 const SHARED_2H_CLIPS = Object.freeze({ attack: 1, slam: 1, idle: 1, walk: 1 });
 const ARCHETYPE_TAE_CADENCE = Object.freeze({
   heavy: Object.freeze({
-    rateTrack: 0.92, rateHold: 0.24, rateBurst: 2.02, rateRecover: 0.76,
-    lungeMaxM: 1.95, hitstopSec: 0.078, dmgMul: 1.00, poiseDmg: 1.70,
-    holdExtra: 0.03, activeSpan: 0.18, dualSweep: false
+    rateTrack: 0.90, rateHold: 0.16, rateBurst: 2.32, rateRecover: 0.68,
+    lungeMaxM: 2.20, hitstopSec: 0.094, dmgMul: 1.00, poiseDmg: 1.95,
+    holdExtra: 0.05, activeSpan: 0.18, dualSweep: false
   }),
   duelist: Object.freeze({
-    rateTrack: 1.04, rateHold: 0.30, rateBurst: 2.22, rateRecover: 0.86,
-    lungeMaxM: 1.95, hitstopSec: 0.066, dmgMul: 0.90, poiseDmg: 1.35,
-    holdExtra: 0.01, activeSpan: 0.17, dualSweep: true
+    rateTrack: 1.02, rateHold: 0.21, rateBurst: 2.50, rateRecover: 0.78,
+    lungeMaxM: 2.15, hitstopSec: 0.078, dmgMul: 0.90, poiseDmg: 1.50,
+    holdExtra: 0.02, activeSpan: 0.17, dualSweep: true
   }),
   caster: Object.freeze({
-    rateTrack: 1.00, rateHold: 0.30, rateBurst: 2.08, rateRecover: 0.84,
-    lungeMaxM: 1.60, hitstopSec: 0.060, dmgMul: 0.86, poiseDmg: 1.20,
-    holdExtra: 0.02, activeSpan: 0.18, dualSweep: false
+    rateTrack: 0.98, rateHold: 0.21, rateBurst: 2.34, rateRecover: 0.76,
+    lungeMaxM: 1.80, hitstopSec: 0.072, dmgMul: 0.86, poiseDmg: 1.35,
+    holdExtra: 0.03, activeSpan: 0.18, dualSweep: false
   }),
   beast: Object.freeze({
-    rateTrack: 0.96, rateHold: 0.26, rateBurst: 2.10, rateRecover: 0.80,
-    lungeMaxM: 2.25, hitstopSec: 0.074, dmgMul: 0.96, poiseDmg: 1.60,
-    holdExtra: 0.02, activeSpan: 0.19, dualSweep: true
+    rateTrack: 0.94, rateHold: 0.17, rateBurst: 2.40, rateRecover: 0.72,
+    lungeMaxM: 2.55, hitstopSec: 0.090, dmgMul: 0.96, poiseDmg: 1.85,
+    holdExtra: 0.04, activeSpan: 0.19, dualSweep: true
   })
 });
 
@@ -316,7 +317,8 @@ export const BOSS_TAE_SPECS = Object.freeze(Object.assign({
     }),
     moves: DOKKAEBI_TAE_MOVES,
     multiHitWindows: Object.freeze({
-      kanabo_double_cleave: Object.freeze([Object.freeze([0.23, 0.34]), Object.freeze([0.54, 0.68])]),
+      kanabo_double_cleave: Object.freeze([Object.freeze([0.087, 0.13]), Object.freeze([0.231, 0.292]), Object.freeze([0.385, 0.445]), Object.freeze([0.582, 0.625])]),
+      kanabo_spell_cast: Object.freeze([Object.freeze([0.365, 0.44]), Object.freeze([0.555, 0.635])]),
       kanabo_berserk_rampage3: Object.freeze([Object.freeze([0.18, 0.28]), Object.freeze([0.43, 0.54]), Object.freeze([0.68, 0.80])])
     }),
     defaultMove: 'kanabo_heavy_cleave',
@@ -622,12 +624,23 @@ export function triggerBossTaeHitFx(rt, z, m) {
   if (!rt || !m || !m._taeContact || m._taeFxFired) return false;
   m._taeFxFired = true;
   const spec = getBossTaeSpec(z);
-  const hitstop = m._taeHitstopSec || (spec ? spec.moves[spec.defaultMove].hitstopSec : 0.068);
+  const hitstop = m._taeHitstopSec || (spec ? spec.moves[spec.defaultMove].hitstopSec : 0.082);
   const color = m._taeSparkColor != null ? m._taeSparkColor : (spec ? spec.weapon.sparkColor : 0xffb84a);
   if (rt.addHitstop) rt.addHitstop(hitstop);
+  if (rt.S) {
+    const w = clamp01((hitstop - 0.060) / 0.050);
+    const camPunch = Math.round((1.8 + w * 1.8) * 100) / 100;
+    const shake = Math.round((0.26 + w * 0.26) * 100) / 100;
+    const reduced = !!(rt.a11yShake && rt.a11yShake()) || !!(rt.reducedMotion && rt.reducedMotion());
+    if (!reduced) rt.S.shake = Math.min(1.0, Math.max(rt.S.shake || 0, shake));
+    rt.S.camPunch = Math.min(5.5, Math.max(rt.S.camPunch || 0, camPunch));
+    if (camPunch >= 2.2 && rt.three && rt.three.bloom && rt.three.bloom.pulseChromatic) {
+      rt.three.bloom.pulseChromatic(Math.min(1.0, camPunch / 4.2));
+    }
+  }
   if (rt.three && rt.three.vfx3d && rt.three.vfx3d.spawnSparks) {
-    rt.three.vfx3d.spawnSparks(m._taeContact.contactX, m._taeContact.contactZ, 16, {
-      y: m._taeContact.contactY, color, speed: 5.4
+    rt.three.vfx3d.spawnSparks(m._taeContact.contactX, m._taeContact.contactZ, 18, {
+      y: m._taeContact.contactY, color, speed: 5.8
     });
   }
   return true;

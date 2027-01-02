@@ -1,13 +1,14 @@
-import { resolveHeroHitClip } from './heroHitFeedback.js?v=v715';
-import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v715';
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v715';
+import { resolveHeroHitClip } from './heroHitFeedback.js?v=v716';
+import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v716';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v716';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v715';
-import { newSignature } from './signatureRites.js?v=v715';
-import { createTrial } from './actTrials.js?v=v715';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v715';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v715';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v715';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v716';
+import { newSignature } from './signatureRites.js?v=v716';
+import { createTrial } from './actTrials.js?v=v716';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v716';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v716';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v716';
+import { tryApplyMercyFrame, syncBossVisualDamageState } from './combatCore4.js?v=v716';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -21,6 +22,7 @@ export function createBossPhaseRites(deps) {
 
 function heroHurtForce(n, why, opts) {
   if (!rt.S || !rt.S.playing) return false;
+  if ((rt.S.mercyInvulnT || 0) > 0) return false;
   opts = opts || {};
   /* v280: 피격 무적(hitIframe)만 체크 — 일섬 연타(dash iframe)로는 보스 기믹·시련을 절대 씹을 수 없음 */
   if ((rt.S.hitIframe || 0) > 0.05) { if (opts.note) return false; }
@@ -46,12 +48,14 @@ function heroHurtForce(n, why, opts) {
   if ((isBossGimmick || opts.pierceWard) && rawCalc > 0) dmg = Math.max(dmg, 1, Math.round(rawCalc * 0.25));
   if (dmg <= 0) { rt.S.iframe = 0.28; rt.S.hitIframe = 0.28; rt.renderHud(); return true; }
   noteHit();
+  const hpBefore = rt.S.hp;
   rt.S.hp -= dmg;
-  if (rt.spawnFloater && rt.S.hero) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
+  const mercy = tryApplyMercyFrame(rt, hpBefore, dmg);
+  if (rt.spawnFloater && rt.S.hero && !mercy.triggered) rt.spawnFloater(rt.S.hero.x, rt.S.hero.z, '-' + dmg, 'warn');
   if (rt.S.hp <= 0) rt.S.deathWhy = why;
   const _bIfr = (isBossGimmick ? (rt.CFG.bossIframeMs || 520) : (rt.CFG.iframeMs || 850)) / 1000;
-  rt.S.iframe = _bIfr;
-  rt.S.hitIframe = _bIfr;
+  rt.S.iframe = Math.max(rt.S.iframe || 0, _bIfr);
+  rt.S.hitIframe = Math.max(rt.S.hitIframe || 0, _bIfr);
   rt.S.hurtFlash = rt.CFG.hurtVignette || 0.3;
   rt.S.hitstop = Math.max(rt.S.hitstop || 0, rt.CFG.hitHitstop || 0.11);
   addShake(0.8);
@@ -414,7 +418,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v715').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v716').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;
@@ -730,6 +734,7 @@ function stepInkRite(z) {
   return true;
 }
 function bossPhaseCheck(z) {
+  syncBossVisualDamageState(rt, z);
   const B = bossCfg();
   const ratio = z.hp / Math.max(1, z.maxHp);
   const hasP3 = !!(B.phase3 || (rt.S && rt.S.dailyDungeon));
