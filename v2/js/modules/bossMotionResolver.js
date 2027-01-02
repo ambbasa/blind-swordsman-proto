@@ -215,7 +215,7 @@ export function resolveBossAnim(z, moved) {
     return { state: 'recover', mode: 'recover', clip: 'stagger', phase: 'recover', u: clamp01((z.stateT || 0) / Math.max(0.1, z.recoverDur || SOUL_A.recover2)), beat: beat };
   }
   if (CAST_STATES[st]) {
-    const roarClip = (st === 'kiai' || st === 'phase3Ult') ? 'phaseroar' : 'cast';
+    const roarClip = (st === 'phase3Ult') ? 'phaseroar' : 'cast';
     return { state: 'cast', mode: 'cast', clip: roarClip, phase: 'cast', u: 0, src: st };
   }
   /* v647/v718: 인살 연출 — 접근: 무릎 꿇은 경직, 찌르기: Hit, 뽑아 베기/붕괴: ExecCollapse(폴백 Stagger) */

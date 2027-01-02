@@ -18,6 +18,19 @@ import { getBossRangedProfile, stepBossKite } from './yukaSteering.js?v=v718';
 import { isHunterPilot, applyHunterWindup, startHunterCombo, hunterAttackEnded, stepHunterSoul, hunterChargeTelegraphDur, syncHunterSoulAnim, stepHunterPresence, spawnHunterSlamCrack, HUNTER_COMBOS } from './bossSoulslikeA.js?v=v718';
 import { selectSoulslikeBossPattern, stepExecutionMarker, clearExecutionMarker, triggerBossBackstep, stepExecutionCinematic, executionRealDt } from './soulslikeCombat.js?v=v718'; import { resolveParryChainState, triggerBossPunishWindow, maybeHintFirstBossParry } from './bossPoiseDuel.js?v=v718'; import { stepElixirPunish } from './bossElixirPunish.js?v=v718'; import { emitMeleeWeaponGlint, emitMeleeWeaponSlash, tryBranchMeleeFollowup, stepBossBladeTrail, emitParryClashAtBlade } from './bossComboBranch.js?v=v718'; import { stepDokkaebiMeleeTae, triggerDokkaebiTaeHitFx } from './dokkaebiAttackTae.js?v=v718'; import { stepBossMeleeTae, triggerBossTaeHitFx } from './bossTaeEngine.js?v=v718';
 /* v2/js/modules/bossEngine.js — 심안: 묵검 v1.26 보스 AI · 19종 패턴/기믹 엔진 */
+function buildBossMeleeState(z, aimA, hdAtk, atkRange, rProf, bossDmg) {
+  const b2 = (!rProf && z._meleeStreak >= 2)
+    ? (hdAtk > 4.2 ? 'lunge_thrust' : ((z.phase || 1) >= 2 ? 'double_cleave' : 'backhand'))
+    : null;
+  const tell = rProf ? rProf.tell : (b2 === 'double_cleave' ? 0.48 : (b2 === 'backhand' ? 0.40 : 0.42));
+  const dur = rProf ? rProf.dur : (b2 === 'double_cleave' ? 0.98 : (b2 === 'lunge_thrust' ? 0.90 : 0.86));
+  return {
+    aimA, branchKind: b2, tell, dur, hit: false, ranged: rProf || null,
+    range: Math.max(5.8, atkRange + 1.6), halfArc: 1.45,
+    dmg: Math.round(bossDmg * (rProf ? 0.65 : 0.72))
+  };
+}
+
 export function createBossEngine(rt) {
 function endGroggyTimeout(z) {
   clearExecutionMarker(rt, z); z.state = 'walk'; z.stateT = 0; z.groggyDur = 0;
@@ -223,22 +236,7 @@ function stepBoss(z, dt) {
       z.stateT = 0;
       z._strikeFxT = 0;
       z._strikeAnim = 'wind';
-      const _m2Branch = (!_rProf && z._meleeStreak >= 2)
-        ? (_hdAtk > 4.2 ? 'lunge_thrust' : ((z.phase || 1) >= 2 ? 'double_cleave' : 'backhand'))
-        : null;
-      const _mTell = _rProf ? _rProf.tell : (_m2Branch === 'double_cleave' ? 0.48 : (_m2Branch === 'backhand' ? 0.40 : 0.42));
-      const _mDur = _rProf ? _rProf.dur : (_m2Branch === 'double_cleave' ? 0.98 : (_m2Branch === 'lunge_thrust' ? 0.90 : 0.86));
-      z.melee = {
-        aimA: aimA,
-        branchKind: _m2Branch,
-        tell: _mTell,
-        dur: _mDur,
-        hit: false,
-        ranged: _rProf || null,
-        range: Math.max(5.8, _atkRange + 1.6),
-        halfArc: 1.45,
-        dmg: Math.round((rt.CFG.bossDmg || 25) * (_rProf ? 0.65 : 0.72))
-      };
+      z.melee = buildBossMeleeState(z, aimA, _hdAtk, _atkRange, _rProf, rt.CFG.bossDmg || 25);
       triggerAudioLeadTelegraph(rt, z, 'melee', 'melee');
       return true;
     }
