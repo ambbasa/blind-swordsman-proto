@@ -6,8 +6,8 @@
  * - Safe macro-silhouette bones only (Hips/Spine/Chest/Head/Arm/UpLeg) — never twists ForeArm/Hand.
  * - Fast release on action start, smooth blend-in during recovery; yields to active death/stagger states.
  */
-import { BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v716';
-import { clamp } from './mathUtil.js?v=v716';
+import { BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v717';
+import { clamp } from './mathUtil.js?v=v717';
 
 export const ISO_PROC_SWITCHES = {
   enabled: true,

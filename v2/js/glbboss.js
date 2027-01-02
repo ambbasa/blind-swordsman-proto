@@ -1,20 +1,20 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v716';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v717';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v716';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v716';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v716';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v716';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v716';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v716';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v716';
-import { canDriveBossGlbMotion, driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v716';
-import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v716';
-import { bossArchetypeWeight, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossBoneExpression.js?v=v716';
-import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v716';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v716';
-import { applyBossTwoHandGripIk } from './modules/bossTaeEngine.js?v=v716';
-import { applyBossIsoProcLayer } from './modules/isoProcMotionLayer.js?v=v716';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v717';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v717';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v717';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v717';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v717';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v717';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v717';
+import { canDriveBossGlbMotion, driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v717';
+import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v717';
+import { bossArchetypeWeight, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossBoneExpression.js?v=v717';
+import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v717';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v717';
+import { applyBossTwoHandGripIk } from './modules/bossTaeEngine.js?v=v717';
+import { applyBossIsoProcLayer } from './modules/isoProcMotionLayer.js?v=v717';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -40,7 +40,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v716', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v717', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};

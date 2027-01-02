@@ -2,10 +2,10 @@
  * Pure scalar/quaternion math (Zero-GC, Node-testable without bare 'three' import).
  * Covers: dokkaebi_boss, gumiho_boss, jeoseung_boss, imugi_king_boss.
  */
-import { MOTION_META } from '../data/motionMeta.generated.js?v=v716';
-import { bossTurnKey } from './bossTurnRate.js?v=v716';
-import { clamp01 } from './mathUtil.js?v=v716';
-import { DOKKAEBI_KANABO_LOCAL, DOKKAEBI_TAE_MOVES, resolveDokkaebiMoveKey } from './dokkaebiAttackTae.js?v=v716';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v717';
+import { bossTurnKey } from './bossTurnRate.js?v=v717';
+import { clamp01 } from './mathUtil.js?v=v717';
+import { DOKKAEBI_KANABO_LOCAL, DOKKAEBI_TAE_MOVES, resolveDokkaebiMoveKey } from './dokkaebiAttackTae.js?v=v717';
 
 const MIN_ELBOW_BEND_RAD = 14 * Math.PI / 180;
 const MAX_ARM_IK_STEP_RAD = 38 * Math.PI / 180;
@@ -162,7 +162,10 @@ const IMUGI_MOVES = _hydrateMoves('imugi_king_boss', {
   }
 });
 
-const SHARED_2H_CLIPS = Object.freeze({ attack: 1, slam: 1, idle: 1, walk: 1 });
+const SHARED_2H_CLIPS = Object.freeze({
+  attack: 1, slam: 1, attackbackhand: 1, attackcombo2: 1,
+  attackleapslam: 1, attackthrust: 1, attackwhirlwind: 1, idle: 1, walk: 1
+});
 const ARCHETYPE_TAE_CADENCE = Object.freeze({
   heavy: Object.freeze({
     rateTrack: 0.90, rateHold: 0.16, rateBurst: 2.32, rateRecover: 0.68,
@@ -248,6 +251,25 @@ function _buildArchetypeMove(bossKey, clip, label, branchKind, base, opt) {
   return Object.freeze(mv);
 }
 
+function _attachFinaleMocapMoves(bossKey, arch, baseMoves) {
+  const base = ARCHETYPE_TAE_CADENCE[arch];
+  const out = Object.assign({}, baseMoves);
+  out[bossKey + '_backhand'] = _buildArchetypeMove(bossKey, 'attackbackhand', arch + ' backhand sweep', 'backhand', base, {
+    holdAdd: -0.01, burstAdd: 0.06, lungeAdd: -0.10, hitstopAdd: -0.004, dmgAdd: -0.04, poiseAdd: -0.10
+  });
+  out[bossKey + '_combo2'] = _buildArchetypeMove(bossKey, 'attackcombo2', arch + ' twin combo', 'double_cleave', base, {
+    activeSpan: 0.28, twoHit: true, holdAdd: 0.01, burstAdd: 0.04, lungeAdd: 0.15, hitstopAdd: 0.006, dmgAdd: 0.14, poiseAdd: 0.28
+  });
+  out[bossKey + '_leap_slam'] = _buildArchetypeMove(bossKey, 'attackleapslam', arch + ' leap slam', 'leap_slam', base, {
+    activeSpan: Math.max(base.activeSpan, 0.20), holdAdd: 0.03, trackAdd: -0.04, holdRateAdd: -0.03, burstAdd: 0.12, recoverAdd: -0.06,
+    lungeAdd: 0.65, hitstopAdd: 0.016, dmgAdd: 0.26, poiseAdd: 0.45
+  });
+  out[bossKey + '_thrust'] = _buildArchetypeMove(bossKey, 'attackthrust', arch + ' piercing thrust', 'thrust', base, {
+    trackAdd: 0.02, burstAdd: 0.14, lungeAdd: 0.55, hitstopAdd: 0.004, dmgAdd: 0.08, poiseAdd: 0.18
+  });
+  return Object.freeze(out);
+}
+
 function _buildTier23Specs() {
   const out = {};
   const keys = Object.keys(TIER23_BOSS_META);
@@ -274,6 +296,22 @@ function _buildTier23Specs() {
       activeSpan: Math.max(base.activeSpan, 0.19),
       trackAdd: -0.04, holdRateAdd: -0.02, burstAdd: 0.04, recoverAdd: -0.04,
       lungeAdd: 0.15, hitstopAdd: 0.012, dmgAdd: 0.22, poiseAdd: 0.40
+    });
+    moves[k + '_backhand'] = _buildArchetypeMove(k, 'attackbackhand', cfg.arch + ' backhand sweep', 'backhand', base, {
+      holdAdd: -0.01, burstAdd: 0.06, lungeAdd: -0.10, hitstopAdd: -0.004, dmgAdd: -0.04, poiseAdd: -0.10
+    });
+    moves[k + '_combo2'] = _buildArchetypeMove(k, 'attackcombo2', cfg.arch + ' twin combo', 'double_cleave', base, {
+      activeSpan: 0.28, twoHit: true, holdAdd: 0.01, burstAdd: 0.04, lungeAdd: 0.15, hitstopAdd: 0.006, dmgAdd: 0.14, poiseAdd: 0.28
+    });
+    moves[k + '_leap_slam'] = _buildArchetypeMove(k, 'attackleapslam', cfg.arch + ' leap slam', 'leap_slam', base, {
+      activeSpan: Math.max(base.activeSpan, 0.20), holdAdd: 0.03, trackAdd: -0.04, holdRateAdd: -0.03, burstAdd: 0.12, recoverAdd: -0.06,
+      lungeAdd: 0.65, hitstopAdd: 0.016, dmgAdd: 0.26, poiseAdd: 0.45
+    });
+    moves[k + '_thrust'] = _buildArchetypeMove(k, 'attackthrust', cfg.arch + ' piercing thrust', 'thrust', base, {
+      trackAdd: 0.02, burstAdd: 0.14, lungeAdd: 0.55, hitstopAdd: 0.004, dmgAdd: 0.08, poiseAdd: 0.18
+    });
+    moves[k + '_whirlwind'] = _buildArchetypeMove(k, 'attackwhirlwind', cfg.arch + ' whirlwind sweep', 'whirlwind', base, {
+      activeSpan: 0.26, twoHit: base.dualSweep, holdAdd: 0.01, burstAdd: 0.02, lungeAdd: 0.25, hitstopAdd: 0.006, dmgAdd: 0.10, poiseAdd: 0.20
     });
     out[k] = Object.freeze({
       key: k,
@@ -329,7 +367,7 @@ export const BOSS_TAE_SPECS = Object.freeze(Object.assign({
     archetype: 'caster',
     weapon: Object.freeze({ hiltY: 0.14, tipY: 0.78, tipZ: 0, bladeRadius: 0.56, sparkColor: 0xff7838, dualSlot: true }),
     twoHandGrip: null,
-    moves: GUMIHO_MOVES,
+    moves: _attachFinaleMocapMoves('gumiho_boss', 'caster', GUMIHO_MOVES),
     multiHitWindows: null,
     defaultMove: 'gumiho_fan_twin_slash',
     slamMove: 'gumiho_nine_tail_slam'
@@ -341,9 +379,9 @@ export const BOSS_TAE_SPECS = Object.freeze(Object.assign({
     twoHandGrip: Object.freeze({
       gripLocal: Object.freeze([0, 0.42, 0]),
       weight: 0.78,
-      activeClips: Object.freeze({ attack: 1, slam: 1, idle: 1, walk: 1 })
+      activeClips: SHARED_2H_CLIPS
     }),
-    moves: JEOSEUNG_MOVES,
+    moves: _attachFinaleMocapMoves('jeoseung_boss', 'duelist', JEOSEUNG_MOVES),
     multiHitWindows: null,
     defaultMove: 'jeoseung_reaper_harvest',
     slamMove: 'jeoseung_judgment_guillotine'
@@ -355,9 +393,9 @@ export const BOSS_TAE_SPECS = Object.freeze(Object.assign({
     twoHandGrip: Object.freeze({
       gripLocal: Object.freeze([0, 0.26, 0]),
       weight: 0.76,
-      activeClips: Object.freeze({ attack: 1, slam: 1, idle: 1, walk: 1 })
+      activeClips: SHARED_2H_CLIPS
     }),
-    moves: IMUGI_MOVES,
+    moves: _attachFinaleMocapMoves('imugi_king_boss', 'beast', IMUGI_MOVES),
     multiHitWindows: null,
     defaultMove: 'imugi_tidal_trident_cleave',
     slamMove: 'imugi_heaven_split_slam'
@@ -389,7 +427,15 @@ export function resolveBossTaeMoveKey(zOrSpecies, mOrClip) {
     if (typeof mOrClip === 'string') return DOKKAEBI_CLIP_TO_MOVE[mOrClip] || 'kanabo_heavy_cleave';
     return resolveDokkaebiMoveKey(mOrClip);
   }
-  if (typeof mOrClip === 'string') return mOrClip === 'slam' ? spec.slamMove : spec.defaultMove;
+  if (typeof mOrClip === 'string') {
+    if (mOrClip === 'slam') return spec.slamMove;
+    if (mOrClip === 'attack') return spec.defaultMove;
+    const cKeys = Object.keys(spec.moves);
+    for (let i = 0; i < cKeys.length; i++) {
+      if (spec.moves[cKeys[i]].clip === mOrClip) return cKeys[i];
+    }
+    return spec.defaultMove;
+  }
   if (mOrClip && mOrClip.taeMove && spec.moves[mOrClip.taeMove]) return mOrClip.taeMove;
   if (mOrClip && mOrClip.branchKind) {
     const mKeys = Object.keys(spec.moves);

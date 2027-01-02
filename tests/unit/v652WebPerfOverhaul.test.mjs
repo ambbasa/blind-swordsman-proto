@@ -79,5 +79,5 @@ test('v652 repeated static props are instanced and keep brazier flames/lights', 
 });
 
 test('v652 cache version is bumped everywhere', () => {
-  assert.match(read('v2/sw.js'), /siman-v716/);
+  assert.match(read('v2/sw.js'), /siman-v717/);
 });

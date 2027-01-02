@@ -5,12 +5,12 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v716';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v716';
-import { clamp01 } from './mathUtil.js?v=v716';
-import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v716';
-import { getBossTaeSpec, resolveBossTaeMoveKey, sampleBossTaeState } from './bossTaeEngine.js?v=v716';
-import { MOTION_META } from '../data/motionMeta.generated.js?v=v716';
+import { SOUL_A } from './bossSoulslikeA.js?v=v717';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v717';
+import { clamp01 } from './mathUtil.js?v=v717';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v717';
+import { getBossTaeSpec, resolveBossTaeMoveKey, sampleBossTaeState } from './bossTaeEngine.js?v=v717';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v717';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
@@ -153,7 +153,15 @@ export function resolveBossAnim(z, moved) {
     const tell = m.tell || 0.42;
     const t = z.stateT || 0;
     const ranged = !!m.ranged;
-    const clip = ranged ? 'cast' : 'attack';
+    const mkMap = (z.bossGlbKey && BOSS_CLIP_MARKS[z.bossGlbKey]) || null;
+    let clip = ranged ? 'cast' : 'attack';
+    if (!ranged && mkMap && m.branchKind) {
+      if (m.branchKind === 'backhand' && mkMap.attackbackhand) clip = 'attackbackhand';
+      else if ((m.branchKind === 'spin_sweep' || m.branchKind === 'whirlwind') && (mkMap.attackwhirlwind || mkMap.attackcombo2)) clip = mkMap.attackwhirlwind ? 'attackwhirlwind' : 'attackcombo2';
+      else if ((m.branchKind === 'lunge_thrust' || m.branchKind === 'thrust') && mkMap.attackthrust) clip = 'attackthrust';
+      else if (m.branchKind === 'double_cleave' && mkMap.attackcombo2) clip = 'attackcombo2';
+      else if (m.branchKind === 'leap_slam' && mkMap.attackleapslam) clip = 'attackleapslam';
+    }
     if (!m.hit && t < tell) {
       const swingAt = Math.max(0.05, tell - 0.22);
       if (t < swingAt) {
@@ -166,21 +174,37 @@ export function resolveBossAnim(z, moved) {
     return { state: 'meleeFollow', mode: ranged ? 'cast' : 'swing', clip: clip, phase: 'follow', u: clamp01((t - tell) / Math.max(0.1, (m.dur || 0.86) - tell)), follow: true, beat: beat };
   }
 
+  const _bm = (z.bossGlbKey && BOSS_CLIP_MARKS[z.bossGlbKey]) || null;
   if (SWEEP_LIKE[st]) {
     const tele = (z.sweep && z.sweep.tele) || 0.92;
-    const dkSwClip = (z.bossGlbKey === 'dokkaebi_boss') ? (rev ? 'attackbackhand' : (beat === 1 ? 'attackwhirlwind' : (beat >= 2 ? 'attackrampage3' : ((z.phase || 1) >= 2 ? 'attackcombo2' : 'attack')))) : (rev ? 'slam' : 'attack');
-    return Object.assign(windPlan('sweepWind', dkSwClip, z.stateT, tele, z.soulHold), { beat: beat, rev: rev });
+    let swClip = rev ? 'slam' : 'attack';
+    if (z.bossGlbKey === 'dokkaebi_boss') {
+      swClip = rev ? 'attackbackhand' : (beat === 1 ? 'attackwhirlwind' : (beat >= 2 ? 'attackrampage3' : ((z.phase || 1) >= 2 ? 'attackcombo2' : 'attack')));
+    } else if (_bm) {
+      swClip = rev
+        ? (_bm.attackbackhand ? 'attackbackhand' : 'slam')
+        : (beat === 1
+            ? (_bm.attackwhirlwind ? 'attackwhirlwind' : (_bm.attackcombo2 ? 'attackcombo2' : 'attack'))
+            : ((z.phase || 1) >= 2 && _bm.attackcombo2 ? 'attackcombo2' : 'attack'));
+    }
+    return Object.assign(windPlan('sweepWind', swClip, z.stateT, tele, z.soulHold), { beat: beat, rev: rev });
   }
   if (st === 'slamTele') {
-    const dkSlClip = (z.bossGlbKey === 'dokkaebi_boss' && ((z.leapY || 0) > 0.1 || (z.slam && z.slam.leap) || (z.phase || 1) >= 2)) ? 'attackleapslam' : 'slam';
-    if ((z.leapY || 0) > 0.1) return { state: 'slam', mode: 'swing', clip: dkSlClip, phase: 'strike', u: 1, beat: beat };
+    const wantLeap = (z.leapY || 0) > 0.1 || (z.slam && z.slam.leap) || (z.phase || 1) >= 2;
+    const slClip = (wantLeap && _bm && _bm.attackleapslam) ? 'attackleapslam' : 'slam';
+    if ((z.leapY || 0) > 0.1) return { state: 'slam', mode: 'swing', clip: slClip, phase: 'strike', u: 1, beat: beat };
     const tele = (z.slam && z.slam.tele) || 1.0;
-    return Object.assign(windPlan('slamWind', dkSlClip, z.stateT, tele, z.soulHold), { beat: beat });
+    return Object.assign(windPlan('slamWind', slClip, z.stateT, tele, z.soulHold), { beat: beat });
   }
   if (st === 'telegraph') {
     const tele = (z.soulCharge && z.soulCharge.tele) || z.teleDur || 0.9;
-    const dkChClip = (z.bossGlbKey === 'dokkaebi_boss') ? (((z.phase || 1) >= 2 || (beat & 1) === 1) ? 'attackantlerrush' : 'attackthrust') : 'attack';
-    return Object.assign(windPlan('chargeWind', dkChClip, z.stateT, tele, z.soulHold), { beat: beat });
+    let chClip = 'attack';
+    if (z.bossGlbKey === 'dokkaebi_boss') {
+      chClip = ((z.phase || 1) >= 2 || (beat & 1) === 1) ? 'attackantlerrush' : 'attackthrust';
+    } else if (_bm && _bm.attackthrust) {
+      chClip = 'attackthrust';
+    }
+    return Object.assign(windPlan('chargeWind', chClip, z.stateT, tele, z.soulHold), { beat: beat });
   }
   if (st === 'comboGap') {
     const prevRev = z.soulCombo === 'hunterCombo3' && (z.soulBeat | 0) === 2;
@@ -303,7 +327,7 @@ export function driveBossGlbMotion(G, H, dt) {
       let followRate = 1.15 - 0.65 * prog;
       if (getBossTaeSpec(G.species)) {
         const tae = sampleBossTaeState(G.species, resolveBossTaeMoveKey(G.species, clip), act.time / d);
-        followRate = Math.max(0.18, Math.min(2.25, tae.playRate));
+        followRate = Math.max(0.14, Math.min(2.65, tae.playRate));
       }
       act.time = Math.min(endT, Math.max(act.time, hitT) + dt * followRate);
     }

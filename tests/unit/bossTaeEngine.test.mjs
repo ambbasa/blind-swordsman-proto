@@ -17,6 +17,7 @@ import {
 } from '../../v2/js/modules/bossTaeEngine.js';
 import { BOSS_TURN_ARCHETYPE, bossTurnBand, bossTurnRateDeg } from '../../v2/js/modules/bossTurnRate.js';
 import { bossAttackStepDist } from '../../v2/js/modules/bossAttackStep.js';
+import { resolveBossAnim } from '../../v2/js/modules/bossMotionResolver.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -170,18 +171,18 @@ test('Phase 3: applyBossTwoHandGripIk engages 2H bosses, skips dual-fan gumiho a
   assert.equal(far.foreL.quaternion.w, 1);
 });
 
-test('Phase 3: runtime wiring parity (?v=v716) & zero CJK in bossTaeEngine.js', () => {
+test('Phase 3: runtime wiring parity (?v=v717) & zero CJK in bossTaeEngine.js', () => {
   const taeSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossTaeEngine.js'), 'utf8');
   assert.equal(/[\u4E00-\u9FFF]/.test(taeSrc), false, 'zero CJK in bossTaeEngine.js');
   assert.doesNotMatch(taeSrc, /from\s+['"]three['"]/, 'bossTaeEngine.js must stay Node-testable without bare three');
 
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/weapons3d.js'), 'utf8'), /weaponSlots/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /bossTaeEngine\.js\?v=v716/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /bossTaeEngine\.js\?v=v717/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /applyBossTwoHandGripIk/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/inkmonsters3d.js'), 'utf8'), /group\.userData\.weaponRoots\s*=/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v716/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v716/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v716/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v717/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v717/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v717/);
 });
 
 test('Phase 4: all 24 BOSS_TURN_ARCHETYPE bosses resolve valid TAE specs, weapons, and 2H grip rules', () => {
@@ -234,5 +235,27 @@ test('Phase 4: all 24 BOSS_TURN_ARCHETYPE bosses resolve valid TAE specs, weapon
     assert.ok(BOSS_TAE_SPECS[gripKey].twoHandGrip, `${gripKey} has 2H grip`);
     const rig = makeMockBossRig(gripKey, [0.15, 0.82, 0.30], 'attack');
     assert.equal(applyBossTwoHandGripIk(rig.G, { st: 'boss:meleeSwing' }, 0.05), true, `${gripKey} IK engages`);
+  }
+});
+
+test('Phase 5: all 24 bosses wire baked mocap clips (backhand/combo2/leapslam/thrust/whirlwind) into TAE, 2H IK & bossMotionResolver', () => {
+  for (const key of Object.keys(BOSS_TURN_ARCHETYPE)) {
+    const spec = BOSS_TAE_SPECS[key];
+    for (const clip of ['attackbackhand', 'attackcombo2', 'attackleapslam', 'attackthrust']) {
+      const mk = resolveBossTaeMoveKey(key, clip);
+      assert.equal(spec.moves[mk].clip, clip, `${key} clip ${clip} should resolve to dedicated move`);
+    }
+    const swRev = resolveBossAnim({ bossGlbKey: key, state: 'sweepTele', stateT: 0.2, sweep: { tele: 0.9 }, soulCombo: 'hunterCombo3', soulBeat: 1 }, false);
+    assert.equal(swRev.clip, 'attackbackhand', `${key} sweepTele rev -> attackbackhand`);
+    const slP2 = resolveBossAnim({ bossGlbKey: key, state: 'slamTele', stateT: 0.2, phase: 2, slam: { tele: 1.0 } }, false);
+    assert.equal(slP2.clip, 'attackleapslam', `${key} slamTele p2 -> attackleapslam`);
+    const ch = resolveBossAnim({ bossGlbKey: key, state: 'telegraph', stateT: 0.2, teleDur: 0.9 }, false);
+    assert.ok(ch.clip === 'attackthrust' || ch.clip === 'attackantlerrush', `${key} telegraph -> thrust/antlerrush`);
+  }
+  for (const gripKey of ['jeoseung_boss', 'imugi_king_boss', 'obsidian_general_midboss']) {
+    for (const clip of ['attackbackhand', 'attackleapslam']) {
+      const rig = makeMockBossRig(gripKey, [0.15, 0.82, 0.30], clip);
+      assert.equal(applyBossTwoHandGripIk(rig.G, { st: 'boss:meleeSwing' }, 0.05), true, `${gripKey}.${clip} 2H IK`);
+    }
   }
 });
