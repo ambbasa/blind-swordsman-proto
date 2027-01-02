@@ -519,7 +519,7 @@ export function tickBossGlb(G, H, dt) {
     /* v654: 걷기·이동 중 일반 일섬 피격은 Walk 를 끊지 않는다(섬광만). 경직(stun)·그로기·recover 는 기존대로 Hit/Stagger */
     G.hitFlashT = 0.080;
     /* 보스·중갑·석상은 공격/시전 중 슈퍼아머로 캔슬되지 않고, 평타 피격 시에도 넘어지지 않고 짧은 상체 움찔만 재생 */
-    const busyArmor = isHeavyArmor && G.lockT > 0.06 && (isBossAttackClip(G.cur) || G.cur === 'cast' || G.cur === 'phaseroar' || G.cur === 'stagger' || G.cur === 'execcollapse');
+    const busyArmor = isHeavyArmor && G.lockT > 0.06 && (G.cur === 'attack' || G.cur === 'slam' || isBossAttackClip(G.cur) || G.cur === 'cast' || G.cur === 'phaseroar' || G.cur === 'stagger' || G.cur === 'execcollapse');
     if (!busyArmor && G.cur !== 'death') {
       if (isBoss) once(G, 'hit', 0, 1.65, 0.18);
       else if (isHeavyArmor) once(G, 'hit', 0, 1.40, 0.22);
