@@ -168,18 +168,18 @@ test('Phase 3: applyBossTwoHandGripIk engages 2H bosses, skips dual-fan gumiho a
   assert.equal(far.foreL.quaternion.w, 1);
 });
 
-test('Phase 3: runtime wiring parity (?v=v714) & zero CJK in bossTaeEngine.js', () => {
+test('Phase 3: runtime wiring parity (?v=v715) & zero CJK in bossTaeEngine.js', () => {
   const taeSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossTaeEngine.js'), 'utf8');
   assert.equal(/[\u4E00-\u9FFF]/.test(taeSrc), false, 'zero CJK in bossTaeEngine.js');
   assert.doesNotMatch(taeSrc, /from\s+['"]three['"]/, 'bossTaeEngine.js must stay Node-testable without bare three');
 
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/weapons3d.js'), 'utf8'), /weaponSlots/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /bossTaeEngine\.js\?v=v714/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /bossTaeEngine\.js\?v=v715/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /applyBossTwoHandGripIk/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/inkmonsters3d.js'), 'utf8'), /group\.userData\.weaponRoots\s*=/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v714/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v714/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v714/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v715/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v715/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v715/);
 });
 
 test('Phase 4: all 24 BOSS_TURN_ARCHETYPE bosses resolve valid TAE specs, weapons, and 2H grip rules', () => {
