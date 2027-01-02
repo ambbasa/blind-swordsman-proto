@@ -193,7 +193,7 @@ export function tryApplyMercyFrame(rt, hpBefore, dmg) {
   S.slowT = Math.max(S.slowT || 0, MERCY_FRAME_CFG.slowT);
 
   if (rt.spawnFloater && S.hero) rt.spawnFloater(S.hero.x, S.hero.z, '생사일발!', 'gold');
-  if (rt.showJudge) rt.showJudge('1HP 생존!');
+  if (rt.showJudge) rt.showJudge('회피!');
   if (rt.audio && rt.audio.bell) rt.audio.bell(0, 'bolt');
   const vfx = rt.three && rt.three.vfx3d;
   if (vfx && vfx.spawnShockRing && S.hero) {
@@ -344,7 +344,7 @@ export function tryStartDesperationFinisher(rt, z) {
   triggerAudioLeadTelegraph(rt, z, 'desperation', 'desperation');
   rt.S.slowT = Math.max(rt.S.slowT || 0, 0.28);
   rt.S.shake = Math.max(rt.S.shake || 0, 0.45);
-  if (rt.showJudge) rt.showJudge('최후의 발악!');
+  if (rt.showJudge) rt.showJudge('간파!');
   const vfx = rt.three && rt.three.vfx3d;
   if (vfx && vfx.spawnSwirl) {
     vfx.spawnSwirl(z.x || 0, z.z || 0, { r0: 6.2, r1: 0.9, accentHex: 0xff2848, dur: DESPERATION_CFG.telegraphDurSec });
@@ -433,7 +433,7 @@ export function stepDesperationFinisher(rt, z, dt, helpers) {
         if (h.triggerBossPunishWindow) h.triggerBossPunishWindow(rt, z, DESPERATION_CFG.postPunishSec);
         if (clean && rt.addCharge) rt.addCharge(20);
         if (rt.audio && rt.audio.gong) rt.audio.gong();
-        if (rt.showJudge) rt.showJudge(clean ? '발악 파훼! 처형 기회!' : '보스 탈진!');
+        if (rt.showJudge) { if (clean) rt.showJudge('파훼!'); else rt.showJudge('빈틈!'); }
         if (rt.telemetry && rt.telemetry.event) {
           rt.telemetry.event('boss_desperation_end', { stage: rt.S.stageNo || 1, clean: clean, hits: d.hitCount });
         }

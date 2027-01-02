@@ -110,7 +110,7 @@ test('2) Mercy Frame clamps lethal blow from HP>=2 to 1HP, grants invuln, and re
   assert.ok(rt.S.iframe >= MERCY_FRAME_CFG.invulnSec);
   assert.ok(rt.S.hitIframe >= MERCY_FRAME_CFG.invulnSec);
   assert.equal(rt.S.mercyCount, 1);
-  assert.equal(judges[0], '1HP 생존!');
+  assert.equal(judges[0], '회피!');
   assert.equal(events[0].name, 'mercy_frame');
 
   // Cannot trigger again while on cooldown
@@ -229,7 +229,7 @@ test('4) HP 15% Desperation Finisher triggers once, runs 2 waves, and opens 3s g
   assert.equal(z.state, 'desperation');
   assert.equal(z.desperationTriggered, true);
   assert.equal(z.telegraphHold.color, 'desperation');
-  assert.equal(judges[0], '최후의 발악!');
+  assert.equal(judges[0], '간파!');
 
   // Cannot re-trigger
   assert.equal(tryStartDesperationFinisher(rt, z), false);
@@ -253,7 +253,7 @@ test('4) HP 15% Desperation Finisher triggers once, runs 2 waves, and opens 3s g
   assert.equal(z.groggyDur, DESPERATION_CFG.postPunishSec);
   assert.equal(punishDur, DESPERATION_CFG.postPunishSec);
   assert.equal(addedCharge, 20, 'clean survival grants charge bonus');
-  assert.ok(judges.includes('발악 파훼! 처형 기회!'));
+  assert.ok(judges.includes('파훼!'));
 });
 
 test('Wiring check: runtime modules import combatCore4 with v716 cache query', () => {
