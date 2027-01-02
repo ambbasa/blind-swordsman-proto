@@ -172,24 +172,3 @@ test('v696: 처치 번개와 섬광은 보스를 덮지 않고 슬로모션에 �
   assert.match(banner, /const inK = Math\.min\(1, \(prog - 0\.5\) \/ 0\.1\);/);
 });
 
-test('v696: 인살 찌르기 구간에서 보스 hit 클립이 눈에 보이게 진행된다', async () => {
-  const { CINE_MOTION_PROFILES, sampleCineTimeScale } = await import('../../v2/js/modules/bossCinematicMotion.js');
-  const prof = CINE_MOTION_PROFILES.execThrust;
-  assert.equal(prof.clip, 'hit');
-  assert.equal(prof.dur, 0.38);
-  const st = { dur: prof.dur, freeze: prof.freeze, split: prof.split, tsA: prof.tsA, tsB: prof.tsB, t: 0 };
-  let clipT = prof.from;
-  const dt = 1 / 60;
-  while (st.t < prof.dur) {
-    st.t += Math.min(0.05, dt);
-    if (st.t >= prof.dur) break;
-    if (st.t < st.freeze) continue;
-    clipT += sampleCineTimeScale(st) * dt;
-  }
-  assert.ok(clipT > 0.35, 'hit clip progress ' + clipT);
-  assert.ok(clipT < 0.967, 'hit clip stays inside 0.967s, got ' + clipT);
-  const combat = read('v2/js/modules/soulslikeCombat.js');
-  assert.match(combat, /cineDur: 1\.1/);
-  assert.match(combat, /hpPct: 0\.21/);
-  assert.match(combat, /healPct: 0\.05/);
-});

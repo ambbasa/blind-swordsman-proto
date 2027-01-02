@@ -1,7 +1,7 @@
-import { signatureInput } from './signatureRites.js?v=v714';
-import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v714';
-import { dashRecoveryActive } from './bossPathGimmicks.js?v=v714';
-import { DASH_CHARGE_CFG, evalDashCharge, stepDashChargeStamina } from './dashCharge.js?v=v714';
+import { signatureInput } from './signatureRites.js?v=v715';
+import { buildHeroSlashPlan, checkForbiddenHit } from './freeSlash.js?v=v715';
+import { dashRecoveryActive } from './bossPathGimmicks.js?v=v715';
+import { DASH_CHARGE_CFG, evalDashCharge, stepDashChargeStamina } from './dashCharge.js?v=v715';
 /* v2/js/modules/strokeInput.js — 심안: 묵검 v1.26 잉크 드로잉·제스처 인식·선입력 버퍼 */
 
 export function isModalOverlayOpen(doc) {
@@ -244,7 +244,6 @@ function tickDashCharge() {
     rt.pointers._chargeTier = ch.tier;
     if (ch.tier === 1 || ch.tier === 2) {
       const _hDr = rt.three && (rt.three.heroSpr || rt.three.hero);
-      if (_hDr && _hDr.userData) _hDr.userData._heroCineReq = 'drawCharge';
     }
     if (ch.tier === 1 && rt.haptic) rt.haptic(12);
     else if (ch.tier === 2 && rt.haptic) rt.haptic([16, 12, 22]);
@@ -545,10 +544,10 @@ function syncLobbyStatus() {
   }
 }
 const LOBBY_HERO_ART = {
-  ink: 'assets/hero/lobby_hero_latest.webp?v=v714',
-  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v714',
-  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v714',
-  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v714'
+  ink: 'assets/hero/lobby_hero_latest.webp?v=v715',
+  snow_sage: 'assets/hero/lobby_hero_latest.webp?v=v715',
+  crimson_guard: 'assets/hero/lobby_hero_latest.webp?v=v715',
+  gilded_eclipse: 'assets/hero/lobby_hero_latest.webp?v=v715'
 };
 function syncLobbyHeroVisual() {
   const cloak = rt.cloakOf(rt.save);

@@ -9,7 +9,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, n) { if (s === 'three') return { url: '" + pathToFileURL(path.join(ROOT, 'v2/vendor/three.module.min.js')).href + "', shortCircuit: true }; return n(s, c); }"));
 const THREE = await import('three');
 const { triggerHeroGlbBurst, tickHeroGlb } = await import('../../v2/js/glbhero.js');
-const { HERO_CINE_PROFILES } = await import('../../v2/js/modules/heroCinematicMotion.js');
 const { resolveSlashSyncProfile } = await import('../../v2/js/modules/slashHitfeel.js');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
@@ -36,37 +35,7 @@ function heroRig() {
   };
 }
 
-test('v697: 검객 연출 프로필은 패링·반격·회피·인살·차지에 전신 클립을 연결한다', () => {
-  const want = {
-    parryDeflect: 'block',
-    parryChainFinisher: 'block',
-    riposteSlash: 'slash',
-    justEvade: 'dodge',
-    execThrust: 'execThrust',
-    execDraw: 'execDraw',
-    drawCharge: 'drawCharge'
-  };
-  for (const [name, clip] of Object.entries(want)) {
-    assert.equal(HERO_CINE_PROFILES[name].clip, clip, name);
-  }
-  assert.equal(HERO_CINE_PROFILES.landBrake.clip, undefined);
-  assert.equal(HERO_CINE_PROFILES.staminaExhaust, undefined);
-  const glb = readGlb('v2/assets/models/hero.glb');
-  const clips = glb.animations.map((a) => a.name);
-  for (const clip of ['execThrust', 'execDraw', 'staminaExhaust', 'drawCharge', 'block', 'dodge', 'slash']) {
-    assert.ok(clips.includes(clip), clip);
-  }
-});
 
-test('v697: 연출 클립이 재생되고 새 베기 입력이 연출을 끊는다', () => {
-  const G = heroRig();
-  tickHeroGlb(G, { heroCineReq: 'execThrust', burst: null, base: 'idle' }, 0.016);
-  assert.equal(G.cur, 'execThrust');
-  assert.equal(G._heroCineClip, 'execThrust');
-  tickHeroGlb(G, { burst: 'slash', base: 'idle' }, 0.016);
-  assert.equal(G._heroCineClip, null);
-  assert.ok(G.cur === 'slash' || G.cur === 'slash2' || G.cur === 'slash3', G.cur);
-});
 
 test('v697: 3연타 세 번째 베기는 slash3이고 lastComboStep이 3이 된다', () => {
   assert.equal(resolveSlashSyncProfile('hline', 3, 4).clipKey, 'slash3');
@@ -131,19 +100,3 @@ test('v697: flash false의 중심 광원 억제는 보스 처치에만 적용한
   assert.match(combat, /flash: false, bossKill: true/);
 });
 
-test('v697: 처치 뒤 dying tick이 killSlowMo를 받아 execcollapse를 재생한다', async () => {
-  const { tickDeath } = await import('../../v2/js/inkmonsters3d.js');
-  const root = new THREE.Object3D();
-  const mixer = new THREE.AnimationMixer(root);
-  const actions = {};
-  for (const n of ['idle', 'death', 'execcollapse', 'stagger']) actions[n] = clipAction(mixer, n);
-  actions.death.play();
-  const G = { actions, mixer, cur: 'death', species: 'dokkaebi_boss', root, fit: root };
-  const group = new THREE.Object3D();
-  group.userData.m3d = { glb: G };
-  group.userData._cineMotReq = 'killSlowMo';
-  tickDeath(group, 1 / 30);
-  assert.equal(G.cur, 'execcollapse');
-  assert.equal(G._cineMot.name, 'killSlowMo');
-  assert.equal(group.userData._cineMotReq, null);
-});

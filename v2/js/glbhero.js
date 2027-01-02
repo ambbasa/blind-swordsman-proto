@@ -1,17 +1,17 @@
 /* v2/js/glbhero.js — v0.83 시안 B(하데스풍 주홍 먹선 검객) 3D GLB 로더·3연타 검술 콤보·회피·피격 상태 머신 */
 import * as THREE from 'three';
-import { createSoftGlowSprite } from './modules/softGlow.js?v=v714';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v714';
+import { createSoftGlowSprite } from './modules/softGlow.js?v=v715';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v715';
 import { applyForgedMetal } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose } from './glbpose.js?v=v714';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v714';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v714';
-import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v714';
-import { startHeroCinematicMotion, cancelHeroCinematicMotion, stepHeroCinematicMotion, applyHeroCinematicBones } from './modules/heroCinematicMotion.js?v=v714';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v714';
-import { HERO_TAE_MOVES, sampleHeroTaeState, buildHeroUpperBodyClips, triggerHeroUpperBodyClip, applyHeroUpperBodyOverlay, evalHeroLocomotion4Way, applyHeroLocomotion4WayBones } from './modules/heroCombatTae.js?v=v714';
+import { makeRig, tickPose } from './glbpose.js?v=v715';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v715';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail } from './weaponTrail.js?v=v715';
+import { attachHeroGreatDao3D, preloadWeaponGlb } from './weapons3d.js?v=v715';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalHeroActionTimeScale, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v715';
+import { HERO_TAE_MOVES, sampleHeroTaeState, buildHeroUpperBodyClips, triggerHeroUpperBodyClip, applyHeroUpperBodyOverlay, evalHeroLocomotion4Way, applyHeroLocomotion4WayBones } from './modules/heroCombatTae.js?v=v715';
+import { applyHeroIsoProcLayer } from './modules/isoProcMotionLayer.js?v=v715';
 
-const URL_GLB = new URL('../assets/models/hero.glb?v=v714', import.meta.url).href;
+const URL_GLB = new URL('../assets/models/hero.glb?v=v715', import.meta.url).href;
 const _tmpHeroGlowCol = new THREE.Color();
 let pending = null;
 let source = null;
@@ -47,7 +47,7 @@ export function preloadHeroGlb() {
       return res[0];
     });
   }).catch(function (e) {
-    console.warn('[심안] hero.glb?v=v714', e);
+    console.warn('[심안] hero.glb?v=v715', e);
     pending = null;
     return null;
   });
@@ -402,26 +402,6 @@ function playOnly(G, name, fade, timeScale) {
 }
 
 
-function playHeroCineClip(G, clip, dur, maxTsOverride) {
-  const act = G.actions[clip];
-  if (!act) return false;
-  const clipDur = act.getClip().duration || dur;
-  const maxTs = (maxTsOverride && maxTsOverride > 0) ? maxTsOverride : ((clip === 'block' || clip === 'dodge') ? 3.4 : 2.2);
-  const ts = Math.min(maxTs, Math.max(1, clipDur / Math.max(0.05, dur)));
-  playOnly(G, clip, 0.05, ts);
-  act.setLoop(THREE.LoopOnce, 1);
-  act.clampWhenFinished = true;
-  G._heroCineClip = clip;
-  G.lockT = Math.max(G.lockT || 0, clipDur / ts);
-  return true;
-}
-
-function stopHeroCineClip(G) {
-  if (G._heroCineClip) G._heroCineClip = null;
-  cancelHeroCinematicMotion(G);
-  G.lockT = 0;
-}
-
 export function triggerHeroGlbBurst(G, name, shape, sync) {
   if (!G) return;
   if ((name === 'block' || (name === 'hit' && (!shape || shape === 'hit'))) && G.cur === 'walk' && G.upperActions && G.upperActions[name]) {
@@ -437,7 +417,6 @@ export function triggerHeroGlbBurst(G, name, shape, sync) {
     G._upperLayer.active = false;
     G._upperLayer.fading = false;
   }
-  stopHeroCineClip(G);
   let clipKey = name;
   let ts = 1.25;
   if (name === 'slash') {
@@ -514,9 +493,6 @@ export function tickHeroGlb(G, H, dt) {
   G.comboTimer = Math.max(0, (G.comboTimer || 0) - dt);
 
   const isDash = !!H.wasDash;
-  const burstEdge = (H.burst === 'slash' && G.prevBurst !== 'slash') || (H.burst === 'hit' && G.prevBurst !== 'hit');
-  const dashEdge = isDash && !G.prevDash;
-  if ((burstEdge || dashEdge) && !H.heroCineReq) stopHeroCineClip(G);
   if (H.burst === 'slash' && G.prevBurst !== 'slash') {
     triggerHeroGlbBurst(G, 'slash');
   } else if (H.burst === 'hit' && G.prevBurst !== 'hit') {
@@ -524,20 +500,10 @@ export function tickHeroGlb(G, H, dt) {
   } else if (isDash && !G.prevDash && G.actions.dodge) {
     triggerHeroGlbBurst(G, 'dodge');
   }
-  if (G.prevDash && !isDash && !(G._heroCine && G._heroCine.active)) {
-    startHeroCinematicMotion(G, 'landBrake');
-  }
   G.prevBurst = H.burst;
   G.prevDash = isDash;
 
-  if (G._heroCineClip && G.cur === G._heroCineClip) {
-    const cineAct = G.actions[G._heroCineClip];
-    const cineDur = cineAct && cineAct.getClip ? cineAct.getClip().duration : 0;
-    if (!cineAct || cineAct.time >= cineDur - 0.001) G._heroCineClip = null;
-  } else if (G._heroCineClip && G.cur !== G._heroCineClip) {
-    G._heroCineClip = null;
-  }
-  if (G.lockT <= 0 && !H.burst && !G._heroCineClip) {
+  if (G.lockT <= 0 && !H.burst) {
     const want = H.base === 'walk' ? 'walk' : 'idle';
     if (want !== G.cur && G.actions[want]) {
       playOnly(G, want, 0.14, 1);
@@ -571,23 +537,17 @@ export function tickHeroGlb(G, H, dt) {
   G.fit.scale.set(sqXZ, sqY, sqXZ);
   const _tgtRoll = Math.max(-COMBAT_ANIM_LIMITS.spineRollMax, Math.min(COMBAT_ANIM_LIMITS.spineRollMax, -(H.yawRate || 0) * 0.045));
   const _leanSp = stepBoneSpring(G._heroLeanSp || (G._heroLeanSp = { x: 0, y: 0, z: 0 }), 0, 0, _tgtRoll, 12, dt);
-  if (G.fit && G.fit.rotation && !(G._heroCine && G._heroCine.active)) G.fit.rotation.z = _leanSp.z;
+  if (G.fit && G.fit.rotation) G.fit.rotation.z = _leanSp.z;
 
-  if (H.heroCineReq) {
-    startHeroCinematicMotion(G, H.heroCineReq);
-    const cineProf = G._heroCine;
-    if (cineProf && cineProf.clip) playHeroCineClip(G, cineProf.clip, cineProf.dur, cineProf.maxTs);
-  }
-  const _hCine = stepHeroCinematicMotion(G, dt);
   G.mixer.update(dt);
-  applyHeroCinematicBones(G);
   applyHeroLocomotion4WayBones(G, loco, dt);
   applyHeroUpperBodyOverlay(G, H, dt);
-  tickHeroGlbSway(G, dt, isDash || H.burst === 'slash' || _hCine.cloakBoost > 0.15, _hCine.cloakBoost);
+  applyHeroIsoProcLayer(G, H, dt);
+  tickHeroGlbSway(G, dt, isDash || H.burst === 'slash', 0);
   G._wepFlowT = (G._wepFlowT || 0) + dt;
   const _wepMeshes = G.swordMeshes;
   if (_wepMeshes && _wepMeshes.length) {
-    const _flowPulse = Math.max(G.lockT > 0.03 ? 1.38 : 0.92, _hCine.swordPulse || 0);
+    const _flowPulse = G.lockT > 0.03 ? 1.38 : 0.92;
     for (let wi = 0; wi < _wepMeshes.length; wi++) {
       const wm = _wepMeshes[wi] && _wepMeshes[wi].material;
       if (!wm || !wm.userData) continue;

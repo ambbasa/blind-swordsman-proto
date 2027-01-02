@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CINE_MOTION_PROFILES, startBossCinematicMotion } from '../../v2/js/modules/bossCinematicMotion.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -33,29 +32,6 @@ test('v677: all 4 Act Boss GLBs contain custom PhaseRoar and ExecCollapse clips 
   }
 });
 
-test('v677: bossCinematicMotion & glbAnimMap wire phaseroar/execcollapse with graceful fallback for non-act bosses', () => {
-  assert.equal(CINE_MOTION_PROFILES.phaseAwaken.clip, 'phaseroar');
-  assert.equal(CINE_MOTION_PROFILES.phaseAwaken.fallback, 'cast');
-  assert.equal(CINE_MOTION_PROFILES.killSlowMo.clip, 'execcollapse');
-  assert.equal(CINE_MOTION_PROFILES.killSlowMo.fallback, 'death');
-
-  const mkAct = () => ({ paused: false, setEffectiveTimeScale() {} });
-  const G_act = { species: 'dokkaebi_boss', actions: { phaseroar: mkAct(), execcollapse: mkAct(), cast: mkAct(), death: mkAct() }, root: { rotation: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: 0 } } };
-  let played = '';
-  assert.equal(startBossCinematicMotion(G_act, 'phaseAwaken', (_g, c) => { played = c; return true; }), true);
-  assert.equal(played, 'phaseroar');
-  assert.equal(startBossCinematicMotion(G_act, 'killSlowMo', (_g, c) => { played = c; return true; }), true);
-  assert.equal(played, 'execcollapse');
-
-  const G_mid = { species: 'ash_gatekeeper_midboss', actions: { cast: mkAct(), death: mkAct() }, root: { rotation: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: 0 } } };
-  assert.equal(startBossCinematicMotion(G_mid, 'phaseAwaken', (_g, c) => { played = c; return true; }), true);
-  assert.equal(played, 'cast');
-  assert.equal(startBossCinematicMotion(G_mid, 'killSlowMo', (_g, c) => { played = c; return true; }), true);
-  assert.equal(played, 'death');
-
-  const mapSrc = read('v2/js/glbAnimMap.js');
-  assert.ok(mapSrc.includes("'phaseroar'") && mapSrc.includes("'execcollapse'"));
-});
 
 test('v677: live playtest audit fix resolves rt.three.heroSpr || rt.three.hero for parry block and hero cinematic motion', () => {
   const be = read('v2/js/modules/bossEngine.js');

@@ -30,20 +30,12 @@ test('v679 audit gate: no bare rt.three.hero reference bypasses rt.three.heroSpr
 });
 
 test('v679 audit gate: all _cineMotReq, _heroCineReq, and triggerBossDynamicCam names map to valid profiles', () => {
-  const bossCine = fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossCinematicMotion.js'), 'utf8');
-  const heroCine = fs.readFileSync(path.join(ROOT, 'v2/js/modules/heroCinematicMotion.js'), 'utf8');
   const dynCam = fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossCinematic.js'), 'utf8');
 
   const files = walkJs(path.join(ROOT, 'v2/js'));
   const unknown = [];
   for (const f of files) {
     const src = fs.readFileSync(f, 'utf8');
-    for (const m of src.matchAll(/_cineMotReq\s*=\s*['"]([^'"]+)['"]/g)) {
-      if (!bossCine.includes(`${m[1]}:`)) unknown.push(`_cineMotReq:${m[1]} in ${path.relative(ROOT, f)}`);
-    }
-    for (const m of src.matchAll(/_heroCineReq\s*=\s*[^;'"]*['"]([^'"]+)['"]/g)) {
-      if (!heroCine.includes(`${m[1]}:`)) unknown.push(`_heroCineReq:${m[1]} in ${path.relative(ROOT, f)}`);
-    }
     for (const m of src.matchAll(/triggerBossDynamicCam\(['"]([^'"]+)['"]\)/g)) {
       if (!dynCam.includes(`${m[1]}:`)) unknown.push(`dynCam:${m[1]} in ${path.relative(ROOT, f)}`);
     }

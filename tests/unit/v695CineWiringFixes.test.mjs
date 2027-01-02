@@ -12,7 +12,6 @@ const { tickBossGlb } = await import('../../v2/js/glbboss.js');
 const { canDriveBossGlbMotion, driveBossGlbMotion } = await import('../../v2/js/modules/bossMotionResolver.js');
 const { tick, block, comboStep, applySwordTrail } = await import('../../v2/js/inkhero3d.js');
 const { triggerHeroGlbBurst } = await import('../../v2/js/glbhero.js');
-const { startBossCinematicMotion } = await import('../../v2/js/modules/bossCinematicMotion.js');
 const { createCombatParryCleave } = await import('../../v2/js/modules/combatParryCleave.js');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
@@ -120,36 +119,6 @@ test('v695: h3d 오타 수정으로 block·comboStep·검 궤적이 hero3d 상�
   assert.equal(read('v2/js/art.js').includes('userData.h3d'), false);
 });
 
-test('v695: 보스 패링 성공은 parryRecoil을 요청하고, 그로기면 요청하지 않는다', () => {
-  const noop = () => {};
-  const mk = (state) => {
-    const boss = { alive: true, isBoss: true, state, x: 0, z: 1, obj: { userData: {} } };
-    const rt = {
-      S: { elapsed: 1, hero: { x: 0, z: 0 }, evo: {}, hp: 100 },
-      CFG: {},
-      bossPoise: noop,
-      relicOn: () => false,
-      addSlow: noop,
-      haptic: noop,
-      telemetry: { event: noop },
-      showJudge: noop,
-      triggerSightWave: noop,
-      three: null
-    };
-    const api = createCombatParryCleave({
-      rt, upLv: () => 0, codexB: () => ({}), bumpLiveStyle: noop, addShake: noop, addCamPunch: noop, addHitstop: noop, addCharge: noop,
-      triggerSafeImpactFrame: noop, triggerHeroBlockPose: noop, triggerGroundCrackHeat: noop,
-      hurtZombie: noop, applyElement: noop, makeSlash: noop, spawnArtFx: noop, schoolFreezeMul: () => 1,
-      frostNovaAt: noop, manpoBurst: noop, checkEvolutions: noop, blocksBossStatus: noop,
-      bossTiming: noop, addGoldEdge: noop, addDirRecoil: noop, findNearestZombie: noop, isRegularMob: () => true, signatureInput: noop,
-      tintZombie: noop, spreadElement: noop, shatterZombie: noop, explodeZombie: noop
-    });
-    api.preciseParry({ kind: 'boss-melee', z: boss, t: 0.3 }, {});
-    return boss.obj.userData._cineMotReq;
-  };
-  assert.equal(mk('stun'), 'parryRecoil');
-  assert.equal(mk('groggy'), undefined);
-});
 
 test('v695: 음수 동적 FOV는 적용되고 값이 없으면 NaN이 되지 않는다', () => {
   const src = read('v2/js/modules/mainLoop.js');
@@ -191,14 +160,6 @@ test('v695: 보스 제자리 회전이 끝나면 idle·walk 가중치가 원래�
   assert.ok(G.actions.walk.getEffectiveWeight() < 0.01, 'walk ' + G.actions.walk.getEffectiveWeight());
 });
 
-test('v695: 시네마틱 lockT는 effDur를 따른다', () => {
-  const root = new THREE.Object3D();
-  const mixer = new THREE.AnimationMixer(root);
-  const G = { species: 'dokkaebi_boss', root, mixer, actions: { idle: clipAction(mixer, 'idle'), stagger: clipAction(mixer, 'stagger'), hit: clipAction(mixer, 'hit'), cast: clipAction(mixer, 'cast') }, cur: 'idle', lockT: 0 };
-  assert.equal(startBossCinematicMotion(G, 'phaseAwaken', () => true), true);
-  assert.equal(G.lockT, G._cineMot.dur);
-  assert.notEqual(G._cineMot.dur, 1.18);
-});
 
 test('v695: 같은 프레임에 idle→walk→idle 복귀 시 가중치 합이 1로 유지된다', () => {
   const root = new THREE.Object3D();

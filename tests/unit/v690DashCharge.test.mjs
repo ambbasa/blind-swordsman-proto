@@ -56,6 +56,5 @@ test('v690 strokeInput / dashController 연결 및 동적 캐시 핀 검증', ()
   const dc = read('v2/js/modules/dashController.js');
   assert.match(dc, /opts\.chargeMul \|\| 1\.0/);
   assert.match(dc, /opts\.chargeTier === 2/);
-  assert.match(dc, /_heroCineReq = 'riposteSlash'/);
   assert.match(read('v2/sw.js'), /siman-v\d+/);
 });

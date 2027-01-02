@@ -94,7 +94,6 @@ export function emitPhaseAwakeningVfx(rt, boss, nextPhase, auraHex) {
   const col = auraHex || (nextPhase >= 3 ? 0xff2838 : 0xe05832);
   const core = nextPhase >= 3 ? 0xffd28c : 0xffe4b4;
   if (boss.obj && boss.obj.userData) {
-    boss.obj.userData._cineMotReq = 'phaseAwaken';
   }
   const v3 = rt.three && rt.three.vfx3d;
   if (v3) {
@@ -119,7 +118,6 @@ export function emitPhaseAwakeningVfx(rt, boss, nextPhase, auraHex) {
 export function triggerBossPunishWindow(rt, boss, dur) {
   if (!rt || !boss || !boss.alive) return false;
   if (boss.obj && boss.obj.userData) {
-    boss.obj.userData._cineMotReq = 'punishExhaust';
   }
   if (rt && rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('punish');
   const v3 = rt.three && rt.three.vfx3d;

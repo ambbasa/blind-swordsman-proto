@@ -1,19 +1,20 @@
 import * as THREE from 'three';
-import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v714';
+import { PBR_MAP_TABLE, bindPbrMapsToMaterial } from './pbrMaps.js?v=v715';
 import { getCachedMetalStudioEnv } from './modules/metalStudioEnv.js';
-import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v714';
-import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v714';
-import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v714';
-import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v714';
-import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v714';
-import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v714';
-import { SOUL_A } from './modules/bossSoulslikeA.js?v=v714';
-import { canDriveBossGlbMotion, driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v714';
-import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v714';
-import { bossArchetypeWeight, startBossCinematicMotion, stepBossCinematicMotion, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossCinematicMotion.js?v=v714';
-import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v714';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v714';
-import { applyBossTwoHandGripIk } from './modules/bossTaeEngine.js?v=v714';
+import { makeRig, tickPose, applyCastOverlay } from './glbpose.js?v=v715';
+import { isExternalAnimGlb, mapGlbActions } from './glbAnimMap.js?v=v715';
+import { normalizeQuaternionHemisphere, sanitizeBossWristTracks } from './modules/bossAnimQuat.js?v=v715';
+import { createWeaponTrail, setTrailStyle, flashWeaponGlint, updateWeaponTrail, disposeWeaponTrail } from './weaponTrail.js?v=v715';
+import { attachMonsterWeapon3D, tickWeaponFx3D, preloadWeaponsForSpecies } from './weapons3d.js?v=v715';
+import { BOSS_COMBAT_P1, startBossWindupHold, stepBossWindupHold } from './modules/bossCombatP1.js?v=v715';
+import { SOUL_A } from './modules/bossSoulslikeA.js?v=v715';
+import { canDriveBossGlbMotion, driveBossGlbMotion, applyBossMotionBones, bossMotionSample } from './modules/bossMotionResolver.js?v=v715';
+import { applyBossFootstepSync } from './modules/bossFootstepSync.js?v=v715';
+import { bossArchetypeWeight, triggerBossHitFlinch, applyBossBoneExpression } from './modules/bossBoneExpression.js?v=v715';
+import { BOSS_TURN_ARCHETYPE } from './modules/bossTurnRate.js?v=v715';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring, evalBossLocomotionAuto, detectFootstepPhase, currentActionWeight, fadeOutOtherActions, fadeInAction } from './modules/soulslikeMotionAuto.js?v=v715';
+import { applyBossTwoHandGripIk } from './modules/bossTaeEngine.js?v=v715';
+import { applyBossIsoProcLayer } from './modules/isoProcMotionLayer.js?v=v715';
 
 const EASTERN_ALIAS = {
   boss:      'dokkaebi_boss',
@@ -39,7 +40,7 @@ const EASTERN_KEYS = [
 const EASTERN_URLS = {};
 for (let i = 0; i < EASTERN_KEYS.length; i++) {
   const k = EASTERN_KEYS[i];
-  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v714', import.meta.url).href;
+  EASTERN_URLS[k] = new URL('../assets/models/monsters/' + k + '.glb?v=v715', import.meta.url).href;
 }
 /* v292 Phase C: 중복 루트 GLB 7종 단일화 — 별칭(boss/minion 등)은 monsters/<canonical>.glb 캐시를 직접 공유 */
 const MODEL_URLS = {};
@@ -500,8 +501,7 @@ export function tickBossGlb(G, H, dt) {
   const enter = function (b) { return H.burst === b && G.prevBurst !== b; };
   const isBoss = isBossSp(G.species);
   const isHeavyArmor = (isBoss || G.species === 'heavy' || G.species === 'stone');
-  const cineActive = isBoss && (!!H.cineMotReq || !!(G._cineMot && G._cineMot.active));
-  const bmDrives = isBoss && !cineActive && canDriveBossGlbMotion(G, H);
+  const bmDrives = isBoss && canDriveBossGlbMotion(G, H);
 
   if ((H.st === 'boss:sealing' || H.st === 'dead') && G.actions.death) {
     if (G.cur !== 'death') once(G, 'death');
@@ -670,11 +670,9 @@ export function tickBossGlb(G, H, dt) {
     if (_wScale != null && G.actions[G.cur]) G.actions[G.cur].setEffectiveTimeScale(_wScale);
   }
   if (G.actions.walk && H.actions.walk) G.actions.walk.setEffectiveTimeScale(H.actions.walk.getEffectiveTimeScale());
-  if (isBoss && H.cineMotReq) startBossCinematicMotion(G, H.cineMotReq, playOnly);
-  const _cineDriven = isBoss ? stepBossCinematicMotion(G, dt) : false;
-  const _bmDriven = (!_cineDriven && isBoss && H.bossMotion) ? driveBossGlbMotion(G, H, dt) : false;
-  if (isBoss && !_cineDriven) applyBossFootstepSync(G, H, dt); /* v658 Atom 4: Walk 재생 속도·방향 동기화, 비공격 정지 시 Idle */
-  if (isBoss && !_cineDriven && G._footSync) {
+  const _bmDriven = (isBoss && H.bossMotion) ? driveBossGlbMotion(G, H, dt) : false;
+  if (isBoss) applyBossFootstepSync(G, H, dt); /* v658 Atom 4: Walk 재생 속도·방향 동기화, 비공격 정지 시 Idle */
+  if (isBoss && G._footSync) {
     const _curYaw = (H && typeof H.yaw === 'number') ? H.yaw : (G.root && G.root.rotation ? G.root.rotation.y : 0);
     const _dy = G._prevAutoYaw == null ? 0 : Math.atan2(Math.sin(_curYaw - G._prevAutoYaw), Math.cos(_curYaw - G._prevAutoYaw));
     G._prevAutoYaw = _curYaw;
@@ -723,6 +721,7 @@ export function tickBossGlb(G, H, dt) {
   G.mixer.update(dt);
   if (_bmDriven) applyBossMotionBones(G);
   if (isBoss) applyBossBoneExpression(G, H, dt);
+  if (isBoss) applyBossIsoProcLayer(G, H, dt);
   if (isBoss) applyBossTwoHandGripIk(G, H, dt);
   if (isBoss && typeof window !== 'undefined' && window.__simanBossMotionLog) window.__simanBossMotionLog(G.species, H.st, H.bossMotion || null, bossMotionSample(G));
   if (isBoss || (soul && soul.recover)) {
@@ -833,12 +832,6 @@ export function triggerMonsterDeathGlb(G) {
   if (!G || !G.actions || !G.actions.death) return false;
   if (G.cur !== 'death') once(G, 'death', 0, 1.35);
   return true;
-}
-
-export function tickBossDeathCinematic(G, req, dt) {
-  if (!G) return false;
-  if (req) startBossCinematicMotion(G, req, playOnly);
-  return stepBossCinematicMotion(G, dt);
 }
 
 export function setBossPhaseGlb(G, phase, auraHex) {

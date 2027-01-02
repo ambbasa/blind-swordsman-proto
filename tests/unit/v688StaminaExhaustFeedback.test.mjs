@@ -4,11 +4,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  HERO_CINE_PROFILES,
-  startHeroCinematicMotion,
-  stepHeroCinematicMotion
-} from '../../v2/js/modules/heroCinematicMotion.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -37,19 +32,6 @@ function mockHero() {
   return { fit, root, spine, head, armR };
 }
 
-test('v688 기력 고갈 전용 검객 모션은 제거되고 기존 반격 연출 포즈는 복귀한다', () => {
-  assert.equal(HERO_CINE_PROFILES.staminaExhaust, undefined);
-  const G = mockHero();
-  assert.equal(startHeroCinematicMotion(G, 'staminaExhaust'), false);
-  assert.equal(startHeroCinematicMotion(G, 'riposteSlash'), true);
-  const out = stepHeroCinematicMotion(G, 0.12);
-  assert.equal(out.active, true);
-  assert.equal(G._heroCine.clip, 'slash');
-
-  for (let i = 0; i < 10; i++) stepHeroCinematicMotion(G, 0.05);
-  assert.equal(G.fit.rotation.x, 0);
-  assert.equal(G.fit.position.y, 0);
-});
 
 test('v688 dashController, saveHud, ui-v4.css 연결 및 reduced-motion 준수', () => {
   const dash = read('v2/js/modules/dashController.js');

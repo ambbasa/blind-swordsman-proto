@@ -30,7 +30,7 @@ test('v666: soulslikeCombat가 단순 기하 도형 대신 4레이어 수묵·�
 
 test('v666: 체급별(L/M/S+) 전용 인살 처형 연출 3종 분화가 soulslikeCombat에 연결돼 있다', () => {
   const src = read('v2/js/modules/soulslikeCombat.js');
-  assert.match(src, /import \{ bossArchetypeWeight \} from '\.\/bossCinematicMotion\.js\?v=v714'/);
+  assert.match(src, /import \{ bossArchetypeWeight \} from '\.\/bossBoneExpression\.js\?v=v714'/);
   assert.match(src, /const archTier = bossArchetypeWeight\(z\.type\)\.tier/);
   assert.match(src, /cine\.tier === 'L'/);
   assert.match(src, /cine\.tier === 'S\+'/);

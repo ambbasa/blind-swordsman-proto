@@ -1,13 +1,13 @@
-import { resolveHeroHitClip } from './heroCinematicMotion.js?v=v714';
-import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v714';
-import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v714';
+import { resolveHeroHitClip } from './heroHitFeedback.js?v=v715';
+import { claimPhaseTransitionOnce, emitPhaseAwakeningVfx } from './bossPoiseDuel.js?v=v715';
+import { markMidbossPhase2 } from './bossMidbossVariety.js?v=v715';
 /* v2/js/modules/bossPhaseRites.js — 심안: 묵검 v445 보스 자세붕괴·국면전환·기합·분신·은신·결계·봉인의식 모듈 */
-import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v714';
-import { newSignature } from './signatureRites.js?v=v714';
-import { createTrial } from './actTrials.js?v=v714';
-import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v714';
-import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v714';
-import { ensureExecutionMarker } from './soulslikeCombat.js?v=v714';
+import { GLOW_SHELL_VERT, GLOW_SHELL_FRAG } from './simanVfxShaders.js?v=v715';
+import { newSignature } from './signatureRites.js?v=v715';
+import { createTrial } from './actTrials.js?v=v715';
+import { BOSS_COMBAT_P1, applyPoiseBreakSlowMo, cancelBossAttacksOnPoiseBreak, startFlurryTime, triggerBleedLifestealFx } from './bossCombatP1.js?v=v715';
+import { hunterRecoverPoise } from './bossSoulslikeA.js?v=v715';
+import { ensureExecutionMarker } from './soulslikeCombat.js?v=v715';
 
 export function createBossPhaseRites(deps) {
   const {
@@ -414,7 +414,7 @@ let _pillarGlbCloneFn = null;
 let _pillarGlbPromise = null;
 function ensurePillarGlb() {
   if (_pillarGlbPromise) return _pillarGlbPromise;
-  _pillarGlbPromise = import('../glbprops.js?v=v714').then(async function (mod) {
+  _pillarGlbPromise = import('../glbprops.js?v=v715').then(async function (mod) {
     _pillarGlbCloneFn = mod.clonePropModel;
     const tpl = await mod.loadPropModel('forma_shrink_pillar.glb');
     if (tpl) _pillarGlbTpl = tpl;
@@ -625,7 +625,6 @@ function triggerPhaseCut(z, nextPhase, invulnDur, title, msg) {
   triggerSafeImpactFrame(0.075);
   const _bqPhase = rt.BOSS_QUOTES && rt.BOSS_QUOTES[act];
   const _phaseLine = (nextPhase === 2 && _bqPhase && _bqPhase.phase2) ? _bqPhase.phase2 : cutMsg;
-  if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'phaseAwaken';
   if (rt.triggerBossDynamicCam) rt.triggerBossDynamicCam('phase');
   const _didPhaseCinema = rt.startPhaseCut ? rt.startPhaseCut(z, nextPhase, cutTitle, _phaseLine) : false;
   if (!_didPhaseCinema) {

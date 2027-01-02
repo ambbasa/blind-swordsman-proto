@@ -4,12 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  cacheBossExpressiveBones,
   triggerBossHitFlinch,
-  applyBossBoneExpression,
-  startBossCinematicMotion,
-  stepBossCinematicMotion
-} from '../../v2/js/modules/bossCinematicMotion.js';
+  applyBossBoneExpression
+} from '../../v2/js/modules/bossBoneExpression.js';
 import { createBossCinematic } from '../../v2/js/modules/bossCinematic.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -48,10 +45,6 @@ function makeRigWithBones(species = 'dokkaebi_boss') {
 
 test('v675: cacheBossExpressiveBones & non-stagger additive hit-flinch rotate spine/head without interrupting attack clip', () => {
   const G = makeRigWithBones('ash_gatekeeper_midboss');
-  const bones = cacheBossExpressiveBones(G);
-  assert.equal(bones.spine, G.spine);
-  assert.equal(bones.head, G.head);
-  assert.equal(cacheBossExpressiveBones(G), bones, 'cached object must be reused (Zero-GC)');
 
   assert.equal(triggerBossHitFlinch(G, 1, 1.0), true);
   assert.equal(applyBossBoneExpression(G, { lookYawDelta: 0 }, 0.04), true);
@@ -79,17 +72,6 @@ test('v675: upper-body/head Look-At smoothly tracks player within anatomical cla
   assert.ok(G.spine.ry > 0.10 && G.spine.ry <= 0.38 * 0.35 + 1e-4, 'spine yaw stays within anatomical clamp');
   assert.ok(G.head.ry > 0.20 && G.head.ry <= 0.38 * 0.65 + 1e-4, 'head yaw stays within anatomical clamp');
 
-  // Cinematic bone amplification on phaseAwaken crouch -> roar
-  assert.equal(startBossCinematicMotion(G, 'phaseAwaken', () => true), true);
-  for (let i = 0; i < 4; i++) stepBossCinematicMotion(G, 0.05);
-  G.spine.reset(); G.head.reset();
-  applyBossBoneExpression(G, { lookYawDelta: 0 }, 0.04);
-  assert.ok(G.spine.rx > 0.05, 'awaken crouch bends spine forward');
-
-  for (let i = 0; i < 12; i++) stepBossCinematicMotion(G, 0.05);
-  G.spine.reset(); G.head.reset();
-  applyBossBoneExpression(G, { lookYawDelta: 0 }, 0.04);
-  assert.ok(G.head.rx < -0.05, 'awaken roar throws head back');
 });
 
 test('v675: dynamic cinematic camera supports execDraw & punish profiles with Zero-GC output buffer and engine wiring', () => {

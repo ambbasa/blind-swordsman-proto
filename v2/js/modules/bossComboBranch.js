@@ -180,7 +180,6 @@ export function tryBranchMeleeFollowup(rt, z, m, nowT) {
   z.faceAng = next.aimA;
   z._strikeAnim = next.branchKind === 'delayed_cleave' ? 'heavy' : 'strike';
   if (next.branchKind === 'delayed_cleave') {
-    if (z.obj && z.obj.userData) z.obj.userData._cineMotReq = 'delayedHold';
     if (rt && rt.audio && rt.audio.bossSwingWind) { try { rt.audio.bossSwingWind(); } catch (e) { /* non-fatal */ } }
   }
   return true;

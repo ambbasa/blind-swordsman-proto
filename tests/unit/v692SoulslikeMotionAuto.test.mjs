@@ -19,14 +19,6 @@ import {
   evalBossLocomotionAuto,
   detectFootstepPhase
 } from '../../v2/js/modules/soulslikeMotionAuto.js';
-import { BOSS_TURN_ARCHETYPE } from '../../v2/js/modules/bossTurnRate.js';
-import { startBossCinematicMotion } from '../../v2/js/modules/bossCinematicMotion.js';
-import {
-  HERO_CINE_PROFILES,
-  startHeroCinematicMotion,
-  stepHeroCinematicMotion,
-  applyHeroCinematicBones
-} from '../../v2/js/modules/heroCinematicMotion.js';
 
 test('v692: COMBAT_ANIM_LIMITS는 해부학적 안전 상한(라디안)을 유지한다', () => {
   assert.ok(COMBAT_ANIM_LIMITS.spinePitchMax > 0.35 && COMBAT_ANIM_LIMITS.spinePitchMax <= 0.45);
@@ -96,64 +88,4 @@ test('v692: detectFootstepPhase는 0.25(왼발)·0.75(오른발) 교차를 감�
   assert.equal(evt.trauma, 0);
 });
 
-test('v692: 24종 보스 전체가 BOSS_CINE_TUNING 또는 ARCHETYPE_CINE_DEFAULTS로 시네마틱 튜닝을 해석한다', () => {
-  const speciesList = Object.keys(BOSS_TURN_ARCHETYPE);
-  assert.ok(speciesList.length >= 24, '24종 보스 등록 확인');
-  for (const sp of speciesList) {
-    const arch = BOSS_TURN_ARCHETYPE[sp];
-    assert.ok(ARCHETYPE_CINE_DEFAULTS[arch], `${sp} 아키타입(${arch}) 기본값 존재`);
-    const fakeAct = { paused: false };
-    const G = {
-      species: sp,
-      actions: { phaseroar: fakeAct },
-      root: { rotation: { x: 0, y: 0, z: 0 }, position: { y: 0 } }
-    };
-    const ok = startBossCinematicMotion(G, 'phaseAwaken', () => true);
-    assert.equal(ok, true, `${sp} phaseAwaken 시작 성공`);
-    assert.ok(G._cineMot.dur >= 1.05 && G._cineMot.dur <= 1.40, `${sp} awakenDur 유효 범위`);
-  }
-});
 
-test('v692: 주인공 drawCharge·landBrake 시네마틱 포즈 및 glbboss/glbhero 소스 배선이 완료되었다', () => {
-  assert.ok(HERO_CINE_PROFILES.drawCharge, 'drawCharge 프로필 존재');
-  assert.ok(HERO_CINE_PROFILES.landBrake, 'landBrake 프로필 존재');
-
-  const mkBone = (name) => ({
-    isBone: true,
-    name,
-    rx: 0, ry: 0, rz: 0,
-    rotateX(v) { this.rx += v; },
-    rotateY(v) { this.ry += v; },
-    rotateZ(v) { this.rz += v; }
-  });
-  const spine = mkBone('mixamorigSpine2');
-  const head = mkBone('mixamorigHead');
-  const armR = mkBone('mixamorigRightArm');
-  const G = {
-    fit: { rotation: { x: 0, y: 0, z: 0 }, position: { y: 0, z: 0 } },
-    root: { traverse(fn) { fn(spine); fn(head); fn(armR); } }
-  };
-
-  assert.equal(startHeroCinematicMotion(G, 'drawCharge'), true);
-  stepHeroCinematicMotion(G, 0.05); stepHeroCinematicMotion(G, 0.05); const outCharge = stepHeroCinematicMotion(G, 0.05);
-  assert.equal(outCharge.active, true);
-  assert.equal(HERO_CINE_PROFILES.drawCharge.clip, 'drawCharge');
-  assert.equal(applyHeroCinematicBones(G), false);
-  assert.equal(G._heroCine.clip, 'drawCharge');
-
-  assert.equal(startHeroCinematicMotion(G, 'landBrake'), true);
-  const outBrake = stepHeroCinematicMotion(G, 0.08);
-  assert.equal(outBrake.active, true);
-  assert.ok(G.fit.rotation.x > 0.05, '대시 착지 제동 시 상체 관성 숙임');
-
-  const bossSrc = fs.readFileSync(path.resolve('v2/js/glbboss.js'), 'utf8');
-  assert.ok(bossSrc.includes('stepBoneSpring'), 'glbboss.js에 stepBoneSpring 배선됨');
-  assert.ok(bossSrc.includes('evalBossLocomotionAuto'), 'glbboss.js에 evalBossLocomotionAuto 배선됨');
-  assert.ok(bossSrc.includes('detectFootstepPhase'), 'glbboss.js에 detectFootstepPhase 배선됨');
-  assert.ok(!bossSrc.includes('mixamorigSpine1.rotateX(0.5)'), '기존 0.5 rad 이진 스냅 제거됨');
-
-  const heroSrc = fs.readFileSync(path.resolve('v2/js/glbhero.js'), 'utf8');
-  assert.ok(heroSrc.includes('evalHeroActionTimeScale'), 'glbhero.js에 evalHeroActionTimeScale 배선됨');
-  assert.ok(heroSrc.includes("startHeroCinematicMotion(G, 'landBrake')"), 'glbhero.js에 landBrake 착지 제동 배선됨');
-  assert.ok(!heroSrc.includes('ts = 3.1;'), '기존 dodge 3.1x 과속 상수 제거됨');
-});

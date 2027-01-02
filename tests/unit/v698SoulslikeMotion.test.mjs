@@ -17,38 +17,8 @@ test('v698: 보스 처치 장면에서는 번개를 생성하지 않는다', () 
   assert.ok(combat.includes('startDying(z.obj, z.isBoss)'));
 });
 
-test('v698: killSlowMo는 사라지기 전에 execcollapse 끝까지 재생하고 선 자세로 되돌리지 않는다', async () => {
-  const { startBossCinematicMotion, stepBossCinematicMotion } = await import('../../v2/js/modules/bossCinematicMotion.js');
-  const root = new THREE.Object3D();
-  const mixer = new THREE.AnimationMixer(root);
-  const clip = new THREE.AnimationClip('ExecCollapse', 0.62, [new THREE.NumberKeyframeTrack('.position[y]', [0, 0.62], [0, -1])]);
-  const act = mixer.clipAction(clip);
-  act.setLoop(THREE.LoopOnce, 1);
-  act.clampWhenFinished = true;
-  const G = { species: 'dokkaebi_boss', root, actions: { execcollapse: act }, mixer, cur: 'death', lockT: 0 };
-  const playOnly = (_G, name, _fade, from, ts) => {
-    const to = _G.actions[name];
-    to.reset();
-    to.setEffectiveTimeScale(ts || 1);
-    to.play();
-    if (from) to.time = from;
-    _G.cur = name;
-    return true;
-  };
-  assert.equal(startBossCinematicMotion(G, 'killSlowMo', playOnly), true);
-  for (let i = 0; i < 30; i++) {
-    stepBossCinematicMotion(G, 1 / 30);
-    mixer.update(1 / 30);
-  }
-  assert.ok(act.time >= 0.619, 'execcollapse must reach full collapsed pose before fade: ' + act.time);
-  for (let i = 0; i < 20; i++) {
-    stepBossCinematicMotion(G, 1 / 30);
-    mixer.update(1 / 30);
-  }
-  assert.ok(root.position.y < -0.05, 'killSlowMo must stay lowered instead of resetting upright: ' + root.position.y);
-});
 
-import { resolveHeroHitClip } from '../../v2/js/modules/heroCinematicMotion.js';
+import { resolveHeroHitClip } from '../../v2/js/modules/heroHitFeedback.js';
 
 test('v698 Part 2: resolveHeroHitClip maps heavy hits by direction and light hits to hit', () => {
   const hero = { x: 0, z: 0 };
@@ -83,24 +53,12 @@ test('v698 Part 2: hero hurt paths play directional hit clip, knockback, red fla
   assert.match(mlSrc, /hero3d/, 'mainLoop heroHurtFlashT must look up hero3d.glb.bodyMeshes');
 });
 
-import { startHeroCinematicMotion, cancelHeroCinematicMotion } from '../../v2/js/modules/heroCinematicMotion.js';
 
-test('v698 Part 3: cancelHeroCinematicMotion interrupts active cine pose immediately on new input', () => {
-  const fit = { rotation: { x: 0.1, y: 0.2, z: 0 }, position: { x: 0, y: 0, z: 0 } };
-  const G = { fit };
-  assert.equal(startHeroCinematicMotion(G, 'parryDeflect'), true);
-  assert.equal(G._heroCine.active, true);
-  fit.rotation.x = 0.8;
-  assert.equal(cancelHeroCinematicMotion(G), true);
-  assert.equal(G._heroCine.active, false);
-  assert.equal(fit.rotation.x, 0.1, 'pose must reset cleanly when interrupted');
-});
 
 test('v698 Part 3: parry adds short camera zoom/punch and glbhero cancels cine on new input', () => {
   const cpcSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/combatParryCleave.js'), 'utf8');
   assert.match(cpcSrc, /camZoomAmt/, 'parry must apply short camera zoom');
   const glbSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbhero.js'), 'utf8');
-  assert.match(glbSrc, /cancelHeroCinematicMotion\(G\)/, 'stopHeroCineClip must cancel active hero cine motion');
 });
 
 import { evalBossWindupNorm, evalBossCastTimeScale, bossClipMarks } from '../../v2/js/modules/bossMotionResolver.js';
@@ -117,7 +75,7 @@ test('v698 Part 4: boss windup curve is slow-in, aligns exactly to windEnd at te
   assert.ok(evalBossCastTimeScale(0.9) < evalBossCastTimeScale(0.4), 'cast recovery must decelerate');
 });
 
-import { applyHeroHurtRimFlash } from '../../v2/js/modules/heroCinematicMotion.js';
+import { applyHeroHurtRimFlash } from '../../v2/js/modules/heroHitFeedback.js';
 
 test('v698 검수2: 피격 번쩍임은 body emissive/color를 덮어쓰지 않고 림·아웃라인만 붉게 번쩍인 뒤 원래 머티리얼 값으로 정확히 복원한다', () => {
   const baseRimCol = new THREE.Color(0.78, 0.84, 0.92);

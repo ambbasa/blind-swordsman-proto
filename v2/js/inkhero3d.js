@@ -28,11 +28,11 @@ import * as TEX from './inktex3d.js';
 import {
   heroGlbEnabled, preloadHeroGlb, makeHeroGlb,
   tickHeroGlb, triggerHeroGlbBurst, setHeroGlbOpacity, setHeroGlbTint, applyHeroGlbCloak, applyHeroGlbSwordTrail
-} from './glbhero.js?v=v714';
+} from './glbhero.js?v=v715';
 import {
   hd2dEnabled, preloadHd2dAll, makeHd2dHero, tickHd2d,
   triggerHd2dPose, setHd2dOpacity, setHd2dTint, applyHd2dCloak, makeHd2dGhost
-} from './hd2dSprite.js?v=v714';
+} from './hd2dSprite.js?v=v715';
 let HERO_CAM = null;
 
 export const HERO_H = 2.45;          /* 기존 주인공(파츠 리그 m=2.45)과 같은 키 — 그림자·HUD 기준이 맞는다 */
@@ -562,9 +562,7 @@ export function tick(group, kind, state, dt, vx, vz) {
     H.lockTarget = (group.userData && group.userData._heroLockTarget) || null;
     H.flaskDrinkT = (group.userData && group.userData._heroFlaskT) || 0;
     H.flaskDrinkTotal = (group.userData && group.userData._heroFlaskTotal) || 0;
-    if (group.userData && group.userData._heroCineReq) { H.heroCineReq = group.userData._heroCineReq; group.userData._heroCineReq = null; }
     tickHeroGlb(H.glb, H, dt);
-    H.heroCineReq = null;
   }
   applyCloth(H, dt, dx / Math.max(dt, 1e-4), dz / Math.max(dt, 1e-4), sp);
   tickHeroCosmeticRig(group, H.t);

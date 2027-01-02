@@ -2,10 +2,10 @@
  * Pure scalar/quaternion math (Zero-GC, Node-testable without bare 'three' import).
  * Covers: dokkaebi_boss, gumiho_boss, jeoseung_boss, imugi_king_boss.
  */
-import { MOTION_META } from '../data/motionMeta.generated.js?v=v714';
-import { bossTurnKey } from './bossTurnRate.js?v=v714';
-import { clamp01 } from './mathUtil.js?v=v714';
-import { DOKKAEBI_KANABO_LOCAL, DOKKAEBI_TAE_MOVES, resolveDokkaebiMoveKey } from './dokkaebiAttackTae.js?v=v714';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v715';
+import { bossTurnKey } from './bossTurnRate.js?v=v715';
+import { clamp01 } from './mathUtil.js?v=v715';
+import { DOKKAEBI_KANABO_LOCAL, DOKKAEBI_TAE_MOVES, resolveDokkaebiMoveKey } from './dokkaebiAttackTae.js?v=v715';
 
 const MIN_ELBOW_BEND_RAD = 14 * Math.PI / 180;
 const MAX_ARM_IK_STEP_RAD = 38 * Math.PI / 180;

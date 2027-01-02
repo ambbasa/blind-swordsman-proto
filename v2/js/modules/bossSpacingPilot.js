@@ -8,7 +8,7 @@
  *          retreat(근접 하한 미만 후퇴) / hold(막혔거나 아주 가까우면 제자리 숨 고르기)
  *  - 적용 대상: bossTurnRate 매핑에 명시된 4대 아키타입 보스만. 미지정 보스는 기존 로직 그대로 유지.
  */
-import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v714';
+import { bossTurnKey, BOSS_TURN_ARCHETYPE } from './bossTurnRate.js?v=v715';
 
 export const HEAVY_SPACING_CFG = Object.freeze({
   bandMin: 4.5, bandMax: 6.5,
