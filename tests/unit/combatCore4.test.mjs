@@ -256,7 +256,7 @@ test('4) HP 15% Desperation Finisher triggers once, runs 2 waves, and opens 3s g
   assert.ok(judges.includes('파훼!'));
 });
 
-test('Wiring check: runtime modules import combatCore4 with v717 cache query', () => {
+test('Wiring check: runtime modules import combatCore4 with v718 cache query', () => {
   const files = [
     'v2/js/modules/enemySpecials.js',
     'v2/js/modules/bossPhaseRites.js',
@@ -265,6 +265,6 @@ test('Wiring check: runtime modules import combatCore4 with v717 cache query', (
   ];
   for (const rel of files) {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    assert.match(src, /combatCore4\.js\?v=v717/, `${rel} must import combatCore4.js?v=v717`);
+    assert.match(src, /combatCore4\.js\?v=v718/, `${rel} must import combatCore4.js?v=v718`);
   }
 });

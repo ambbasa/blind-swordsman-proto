@@ -5,12 +5,12 @@
  *  - driveBossGlbMotion(G, H, dt): glbboss.tickBossGlb 가 mixer.update 전에 호출, 구간 재생 시간을 직접 기록
  *  - applyBossMotionBones(G): mixer.update 뒤 연격 반전 비트의 상체 보정
  */
-import { SOUL_A } from './bossSoulslikeA.js?v=v717';
-import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v717';
-import { clamp01 } from './mathUtil.js?v=v717';
-import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v717';
-import { getBossTaeSpec, resolveBossTaeMoveKey, sampleBossTaeState } from './bossTaeEngine.js?v=v717';
-import { MOTION_META } from '../data/motionMeta.generated.js?v=v717';
+import { SOUL_A } from './bossSoulslikeA.js?v=v718';
+import { BOSS_SIGNATURE_SPECS } from './bossSignatureData.js?v=v718';
+import { clamp01 } from './mathUtil.js?v=v718';
+import { currentActionWeight, fadeOutOtherActions, fadeInAction } from './soulslikeMotionAuto.js?v=v718';
+import { getBossTaeSpec, resolveBossTaeMoveKey, sampleBossTaeState } from './bossTaeEngine.js?v=v718';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v718';
 
 const ALIAS = { boss: 'dokkaebi_boss', boss_act2: 'gumiho_boss', boss_act3: 'jeoseung_boss', boss_act4: 'imugi_king_boss' };
 
@@ -179,7 +179,7 @@ export function resolveBossAnim(z, moved) {
     const tele = (z.sweep && z.sweep.tele) || 0.92;
     let swClip = rev ? 'slam' : 'attack';
     if (z.bossGlbKey === 'dokkaebi_boss') {
-      swClip = rev ? 'attackbackhand' : (beat === 1 ? 'attackwhirlwind' : (beat >= 2 ? 'attackrampage3' : ((z.phase || 1) >= 2 ? 'attackcombo2' : 'attack')));
+      swClip = rev ? 'attackbackhand' : (beat === 1 ? 'attackwhirlwind' : (beat >= 2 ? 'attackcombo2' : ((z.phase || 1) >= 2 ? 'attackcombo2' : 'attack')));
     } else if (_bm) {
       swClip = rev
         ? (_bm.attackbackhand ? 'attackbackhand' : 'slam')
@@ -200,7 +200,7 @@ export function resolveBossAnim(z, moved) {
     const tele = (z.soulCharge && z.soulCharge.tele) || z.teleDur || 0.9;
     let chClip = 'attack';
     if (z.bossGlbKey === 'dokkaebi_boss') {
-      chClip = ((z.phase || 1) >= 2 || (beat & 1) === 1) ? 'attackantlerrush' : 'attackthrust';
+      chClip = 'attackthrust';
     } else if (_bm && _bm.attackthrust) {
       chClip = 'attackthrust';
     }
@@ -215,11 +215,13 @@ export function resolveBossAnim(z, moved) {
     return { state: 'recover', mode: 'recover', clip: 'stagger', phase: 'recover', u: clamp01((z.stateT || 0) / Math.max(0.1, z.recoverDur || SOUL_A.recover2)), beat: beat };
   }
   if (CAST_STATES[st]) {
-    return { state: 'cast', mode: 'cast', clip: 'cast', phase: 'cast', u: 0, src: st };
+    const roarClip = (st === 'kiai' || st === 'phase3Ult') ? 'phaseroar' : 'cast';
+    return { state: 'cast', mode: 'cast', clip: roarClip, phase: 'cast', u: 0, src: st };
   }
-  /* v647: 인살 연출 — 접근: 무릎 꿇은 경직 유지, 찌르기: Hit, 뽑아 베기: Stagger */
+  /* v647/v718: 인살 연출 — 접근: 무릎 꿇은 경직, 찌르기: Hit, 뽑아 베기/붕괴: ExecCollapse(폴백 Stagger) */
   if (st === 'execution') {
     if (z._execPhase === 'thrust') return { state: 'stun', mode: 'base', clip: 'hit', phase: 'execution', u: 0 };
+    if (z._execPhase === 'draw' || z._execPhase === 'collapse') return { state: 'groggy', mode: 'kneel', clip: 'execcollapse', phase: 'execution', u: 0 };
     return { state: 'groggy', mode: 'kneel', clip: 'stagger', phase: 'execution', u: 0 };
   }
   /* v654: 돌진 중 스턴·빙결·히트스톱으로 멈춘 프레임은 달리기 모션 대신 대기 자세 */
@@ -279,7 +281,7 @@ export function canDriveBossGlbMotion(G, H) {
   if (mode === 'swing') return !!(G.actions[p.clip] || G.actions[G._bmLastClip] || G.actions.attack);
   if (mode === 'gap') return !!(G.actions[G._bmLastClip] || G.actions[p.clip] || G.actions.attack);
   if (mode === 'recover') return !!(G.actions.stagger || G.actions.hit);
-  if (mode === 'cast') return !!G.actions.cast;
+  if (mode === 'cast') return !!(G.actions[p.clip] || G.actions.cast);
   return false;
 }
 
@@ -366,18 +368,19 @@ export function driveBossGlbMotion(G, H, dt) {
     return true;
   }
   if (mode === 'cast') {
-    if (!G.actions.cast) return false;
-    if (G._bmClip !== 'cast') {
-      const to = ensureClip(G, 'cast', 0.14);
+    const cClip = (p.clip && G.actions[p.clip]) ? p.clip : 'cast';
+    if (!G.actions[cClip]) return false;
+    if (G._bmClip !== cClip) {
+      const to = ensureClip(G, cClip, 0.14);
       if (!to) return false;
       to.time = 0;
     }
-    const act = G.actions.cast;
+    const act = G.actions[cClip];
     const cd = (act.getClip && act.getClip().duration) || 1;
     act.setEffectiveTimeScale(evalBossCastTimeScale(act.time / cd));
     G.lockT = 0.25;
     G._bmActive = true;
-    G._bmClip = 'cast';
+    G._bmClip = cClip;
     return true;
   }
   return false;

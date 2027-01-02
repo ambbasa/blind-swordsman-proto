@@ -4,8 +4,8 @@
  *  - 록온 4방향 이동(idle/walk/run/walk_back/strafe_l/strafe_r) + 상체 마스킹(block/hit/영약)
  *  - Zero-GC 슬롯 재사용, 핫루프 .filter() 없음, Three.js 비의존(생성자 인자로 주입)
  */
-import { MOTION_META } from '../data/motionMeta.generated.js?v=v717';
-import { COMBAT_ANIM_LIMITS, stepBoneSpring } from './soulslikeMotionAuto.js?v=v717';
+import { MOTION_META } from '../data/motionMeta.generated.js?v=v718';
+import { COMBAT_ANIM_LIMITS, stepBoneSpring } from './soulslikeMotionAuto.js?v=v718';
 
 export const HERO_BLADE_LOCAL = Object.freeze({
   baseLocal: Object.freeze([0, 0.14, 0.04]),

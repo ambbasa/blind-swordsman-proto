@@ -171,18 +171,18 @@ test('Phase 3: applyBossTwoHandGripIk engages 2H bosses, skips dual-fan gumiho a
   assert.equal(far.foreL.quaternion.w, 1);
 });
 
-test('Phase 3: runtime wiring parity (?v=v717) & zero CJK in bossTaeEngine.js', () => {
+test('Phase 3: runtime wiring parity (?v=v718) & zero CJK in bossTaeEngine.js', () => {
   const taeSrc = fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossTaeEngine.js'), 'utf8');
   assert.equal(/[\u4E00-\u9FFF]/.test(taeSrc), false, 'zero CJK in bossTaeEngine.js');
   assert.doesNotMatch(taeSrc, /from\s+['"]three['"]/, 'bossTaeEngine.js must stay Node-testable without bare three');
 
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/weapons3d.js'), 'utf8'), /weaponSlots/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /bossTaeEngine\.js\?v=v717/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /bossTaeEngine\.js\?v=v718/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8'), /applyBossTwoHandGripIk/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/inkmonsters3d.js'), 'utf8'), /group\.userData\.weaponRoots\s*=/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v717/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v717/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v717/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /bossTaeEngine\.js\?v=v718/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossEngine.js'), 'utf8'), /dokkaebiAttackTae\.js\?v=v718/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'v2/js/modules/bossMotionResolver.js'), 'utf8'), /bossTaeEngine\.js\?v=v718/);
 });
 
 test('Phase 4: all 24 BOSS_TURN_ARCHETYPE bosses resolve valid TAE specs, weapons, and 2H grip rules', () => {
@@ -258,4 +258,21 @@ test('Phase 5: all 24 bosses wire baked mocap clips (backhand/combo2/leapslam/th
       assert.equal(applyBossTwoHandGripIk(rig.G, { st: 'boss:meleeSwing' }, 0.05), true, `${gripKey}.${clip} 2H IK`);
     }
   }
+});
+
+test('Phase 6: Dokkaebi uses live GLB clips only, PhaseRoar/ExecCollapse wired, and mocap super-armor/zanshin active', () => {
+  const dokSweep2 = resolveBossAnim({ bossGlbKey: 'dokkaebi_boss', state: 'sweepTele', stateT: 0.2, soulBeat: 2, phase: 2 }, false);
+  assert.equal(dokSweep2.clip, 'attackcombo2', 'dokkaebi beat>=2 sweep must use live attackcombo2 clip');
+  const dokCharge = resolveBossAnim({ bossGlbKey: 'dokkaebi_boss', state: 'telegraph', stateT: 0.2, soulBeat: 1, phase: 2 }, false);
+  assert.equal(dokCharge.clip, 'attackthrust', 'dokkaebi telegraph must use live attackthrust clip');
+
+  const roarPlan = resolveBossAnim({ bossGlbKey: 'gumiho_boss', state: 'phase3Ult', stateT: 0.1 }, false);
+  assert.equal(roarPlan.clip, 'phaseroar', 'phase3Ult selects phaseroar clip');
+  const execPlan = resolveBossAnim({ bossGlbKey: 'jeoseung_boss', state: 'execution', _execPhase: 'draw' }, false);
+  assert.equal(execPlan.clip, 'execcollapse', 'execution draw selects execcollapse clip');
+
+  const glbSrc = fs.readFileSync(path.join(ROOT, 'v2/js/glbboss.js'), 'utf8');
+  assert.match(glbSrc, /function isBossAttackClip\(/);
+  assert.match(glbSrc, /isBossAttackClip\(G\.cur\)/);
+  assert.match(glbSrc, /execcollapse/);
 });
